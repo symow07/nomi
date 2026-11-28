@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * The public site's pictures of the app (F45), taken from the LOCAL site demo workspace and written to
- * assets/site/<name>.<locale>.<wide|phone>.webp.
+ * assets/site/<name>.<wide|phone>.webp. The site is English only (the owner, 2026-11-28), so are its pictures.
  *
  *   MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi node tools/seed-site-demo.mjs
+ *   npm run build && MIGRATE_DATABASE_URL=… DATABASE_URL=…nomi_app… node tools/seed-site-demo-books.mjs
  *   # start the server with PILOT_BUSINESS_ID set to the id it prints, OWNER_ACCESS_CODE=smoke-code
  *   node tools/site-shots.mjs [http://127.0.0.1:8787]
  *
@@ -27,9 +28,14 @@ mkdirSync(out, { recursive: true });
 const NS = '5d0e0000-0000-4000-8000-';
 /** Each picture: where it is taken and what is shown. */
 const SHOTS = [
-  { name: 'answer', path: `/app/inbox/${NS}e00000000001`, phonePath: `/app/inbox/${NS}e00000000001` },
+  { name: 'inbox', path: `/app/inbox/${NS}e00000000001` },
+  { name: 'today', path: '/app' },
+  { name: 'together', path: `/app/inbox/${NS}e00000000004` },
+  { name: 'books', path: '/app/books' },
+  { name: 'invoices', path: '/app/books/invoices' },
+  { name: 'products', path: '/app/products' },
+  { name: 'customers', path: '/app/customers' },
 ];
-const LOCALES = ['en', 'zh', 'ar', 'es', 'fr'];
 const SIZES = { wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 
 const browser = await chromium.launch();
@@ -40,10 +46,12 @@ try {
     await page.goto(`${base}/login?with=code`);
     await page.fill('input[name=code], input[type=password]', code);
     await Promise.all([page.waitForNavigation(), page.click('button[type=submit]')]);
-    for (const locale of LOCALES) {
-      await page.goto(`${base}/locale?set=${locale}&next=/app`);
+    await page.goto(`${base}/locale?set=en&next=/app`);
+    {
       for (const s of SHOTS) {
-        await page.goto(base + (size === 'phone' ? s.phonePath : s.path));
+        await page.goto(base + s.path);
+        // A local instance cannot send: its "not switched on here" notice is not part of the product's picture.
+        await page.addStyleTag({ content: '.notlive{display:none!important}' });
         await page.evaluate(() => document.fonts.ready);
         const png = await page.screenshot({ type: 'png' });
         const webp = await page.evaluate(async (b64) => {
@@ -56,7 +64,7 @@ try {
           for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
           return btoa(bin);
         }, png.toString('base64'));
-        const file = join(out, `${s.name}.${locale}.${size}.webp`);
+        const file = join(out, `${s.name}.${size}.webp`);
         writeFileSync(file, Buffer.from(webp, 'base64'));
         console.log(file);
       }

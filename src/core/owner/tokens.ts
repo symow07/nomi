@@ -224,6 +224,16 @@ export const DESIGN_TOKENS = {
     demoWhatsappMine: '#D9FDD3',
     demoInstagramMine: '#3797F0',
     demoInstagramTheirs: '#EFEFEF',
+    // The public site's art (F45, the owner's mix of 2026-11-28): the dark band behind the first screen and the closing
+    // call, glowing in the seal's own magentas; and the blush tiles behind the screenshots, light tints only (the owner:
+    // "no dark patches in the blush panels; smooth gradients only"). Used by the site alone.
+    artNight: '#17060F',
+    artNightWine: '#5A0A2E',
+    artNightGlow: '#C2357F',
+    artBlush: '#F6E1EA',
+    artBlushRose: '#F2C4D8',
+    artBlushPeach: '#FBE6D8',
+    artBlushLilac: '#EED6EC',
     // Seal artwork and favicon retain their supplied colours.
     coin: '#5A0A2E',
     coinGround: '#F5F1EA',

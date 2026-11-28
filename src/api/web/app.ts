@@ -120,7 +120,7 @@ import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
 import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from './site.js';
 import { renderSiteReel, reelReady } from './siteReel.js';
-import { renderSiteHome, siteShotAt } from './siteHome.js';
+import { renderSiteHome, renderSiteFeatures, siteShotAt } from './siteHome.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';
 import { canonicalCountry } from '../../core/owner/business.js';
@@ -494,6 +494,11 @@ export type WebDeps = {
    */
   readonly legalContact?: string | null;
   /**
+   * F45 — the site's own address for a trial request (`SITE_CONTACT_EMAIL`, hello@). The legal address (privacy@) stays
+   * on the legal pages; absent, the site falls back to it, so a request always has somewhere to go.
+   */
+  readonly siteContact?: string | null;
+  /**
    * The person who runs Nomi until the company exists (`OPERATOR_PERSON`; the owner's decision at the Phase 4 gate,
    * 2026-10-14): each legal page says so at its top, and that "we" on it means them. Absent, it names nobody.
    */
@@ -723,6 +728,7 @@ export const PUBLIC_ROUTES: readonly {
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
   { method: 'GET', url: '/site/new', why: 'F45 — the rebuilt site, for the owner to review before it replaces the current one; noindex, reads nothing, names no tenant' },
+  { method: 'GET', url: '/site/new/features', why: 'F45 — the rebuilt site\'s features page ("Learn more"), under review; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/assets/site/:file', why: 'F45 — the site\'s pictures of the app, taken from the local demo workspace: the same files for everyone, read from the build, never from the database; names no tenant. Only names of the folder\'s one shape are served' },
   { method: 'GET', url: '/site/next', why: 'Phase 3a — the motion-led draft of the site, for the owner to read before it replaces the first screen; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/login', why: 'the login form itself' },
@@ -1838,7 +1844,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // F45 — the rebuilt site, under review. Noindex; the same words for everyone.
   app.get('/site/new', async (req, reply) =>
     reply.type('text/html; charset=utf-8').send(renderSiteHome({
-      locale: localeOf(req), path: '/site/new', noindex: true, contact: deps.legalContact ?? null,
+      path: '/site/new', noindex: true, contact: deps.siteContact ?? deps.legalContact ?? null,
+      signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
+      // The preview shows the plan rows as they stand; the page at / will ask as the site does (payments on).
+      pricing: await sitePricing(deps.db),
+    })));
+  app.get('/site/new/features', async (req, reply) =>
+    reply.type('text/html; charset=utf-8').send(renderSiteFeatures({
+      path: '/site/new/features', home: '/site/new', noindex: true, contact: deps.siteContact ?? deps.legalContact ?? null,
       signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
     })));
   app.get('/assets/site/:file', async (req, reply) => {

@@ -1,7 +1,8 @@
 /**
  * The public site's demo workspace: an invented clothing brand, Halden Studio,
- * whose customers write in English, Chinese and Arabic over WhatsApp,
- * Instagram, Messenger and e-mail.
+ * whose customers write over WhatsApp, Instagram, Messenger and e-mail. The
+ * site is English only (the owner, 2026-11-28, 20:52 UTC), so every customer
+ * writes in English; the brand still serves en/zh/ar.
  *
  * The site's screenshots are taken from it (the owner, 2026-11-28: "seed a new
  * local demo: an invented clothing brand, customers in English, Chinese and
@@ -60,18 +61,18 @@ const CUSTOMERS: Customer[] = [
     ],
     draft: { capability: 'negotiate', ago: 5, quote: { qty: 2, unit: 58 },
       text: 'I can’t go as low as $50, but for two I can do $58 each, so $116 for both. Does that work for you?' } },
-  { n: 2, name: '王静', lang: 'zh', country: 'SG', channel: 'whatsapp', handle: '6580000102', product: 3, phase: 'qualification',
+  { n: 2, name: 'Priya Shah', lang: 'en', country: 'SG', channel: 'whatsapp', handle: '6580000102', product: 3, phase: 'qualification',
     messages: [
-      { dir: 'inbound', text: '你好，裹身裙有黑色吗？我平时穿S码。', ago: 18 },
+      { dir: 'inbound', text: 'Hi, does the wrap dress come in black? I’m usually a size S.', ago: 18 },
     ],
     draft: { capability: 'recommend', ago: 17, quote: { qty: 1, unit: 96 },
-      text: '你好！裹身裙有黑色，S码现在有货，价格是96美元。需要我帮你留一件吗？' } },
-  { n: 3, name: 'ليلى حداد', lang: 'ar', country: 'AE', channel: 'whatsapp', handle: '971500000103', product: 5, phase: 'qualification',
+      text: 'Hi Priya! Yes, the wrap dress comes in black, and S is in stock at $96. Shall I keep one aside for you?' } },
+  { n: 3, name: 'Layla Haddad', lang: 'en', country: 'AE', channel: 'whatsapp', handle: '971500000103', product: 5, phase: 'qualification',
     messages: [
-      { dir: 'inbound', text: 'مرحبا، ما الألوان المتوفرة من كارديغان المرينو؟', ago: 27 },
+      { dir: 'inbound', text: 'Hello, which colours does the merino cardigan come in?', ago: 27 },
     ],
     draft: { capability: 'recommend', ago: 26, quote: { qty: 1, unit: 110 },
-      text: 'أهلاً ليلى! كارديغان المرينو متوفر بالرمادي والكريمي والأخضر الزيتي، وسعره 110 دولارات. أي لون يعجبك؟' } },
+      text: 'Hi Layla! The merino cardigan comes in grey, cream and olive, at $110. Which colour do you like?' } },
   { n: 4, name: 'Sofia Martins', lang: 'en', country: 'PT', channel: 'email', handle: 'sofia.martins@example.com', product: 2, phase: 'confirmation',
     messages: [
       { dir: 'inbound', text: 'Hello, I would like to order the wide-leg trousers in navy, size 38.', ago: 190 },
@@ -82,15 +83,15 @@ const CUSTOMERS: Customer[] = [
       { dir: 'inbound', text: 'Do you ship the silk scarf to Lagos?', ago: 75 },
       { dir: 'outbound', text: 'Hi Daniel, we do. Delivery to Lagos usually takes five to seven working days.', ago: 74 },
     ] },
-  { n: 6, name: '陈晓雨', lang: 'zh', country: 'MY', channel: 'instagram', handle: '17841400000000106', product: 1, phase: 'qualification',
+  { n: 6, name: 'Chloe Tan', lang: 'en', country: 'MY', channel: 'instagram', handle: '17841400000000106', product: 1, phase: 'qualification',
     messages: [
-      { dir: 'inbound', text: '亚麻衬衫可以机洗吗？', ago: 130 },
-      { dir: 'outbound', text: '可以的，建议30度轻柔模式，反面洗，自然晾干。', ago: 129 },
+      { dir: 'inbound', text: 'Can the linen shirt go in the washing machine?', ago: 130 },
+      { dir: 'outbound', text: 'It can. A gentle 30° wash, inside out, then let it dry naturally.', ago: 129 },
     ] },
-  { n: 7, name: 'نور الخطيب', lang: 'ar', country: 'SA', channel: 'instagram', handle: '17841400000000107', product: 3, phase: 'commercial_discussion',
+  { n: 7, name: 'Noor Khatib', lang: 'en', country: 'SA', channel: 'instagram', handle: '17841400000000107', product: 3, phase: 'commercial_discussion',
     messages: [
-      { dir: 'inbound', text: 'هل يمكنني إرجاع الفستان إذا لم يناسبني المقاس؟', ago: 260 },
-      { dir: 'outbound', text: 'نعم، يمكنك إرجاعه خلال 30 يوماً ما دام بحالته الأصلية.', ago: 258 },
+      { dir: 'inbound', text: 'Can I return the dress if the size isn’t right?', ago: 260 },
+      { dir: 'outbound', text: 'Yes, you can return it within 30 days as long as it’s unworn, with the tags on.', ago: 258 },
     ] },
   { n: 8, name: 'Maya Rossi', lang: 'en', country: 'IT', channel: 'whatsapp', handle: '393000000108', product: 5, phase: 'closed',
     messages: [
@@ -102,10 +103,10 @@ const CUSTOMERS: Customer[] = [
       { dir: 'inbound', text: 'What’s the inside leg on the wide-leg trousers?', ago: 320 },
       { dir: 'outbound', text: 'Hi James, the inside leg is 78 cm on every size. Happy to help with sizing.', ago: 318 },
     ] },
-  { n: 10, name: '林佳', lang: 'zh', country: 'TW', channel: 'whatsapp', handle: '886900000110', product: 4, phase: 'warm_intake',
+  { n: 10, name: 'Hannah Wright', lang: 'en', country: 'CA', channel: 'whatsapp', handle: '15550000110', product: 4, phase: 'warm_intake',
     messages: [
-      { dir: 'inbound', text: '真丝围巾可以包装成礼物吗？', ago: 400 },
-      { dir: 'outbound', text: '可以，我们可以免费礼品包装，还能附上一张手写卡片。', ago: 398 },
+      { dir: 'inbound', text: 'Can you gift-wrap the silk scarf?', ago: 400 },
+      { dir: 'outbound', text: 'We can. Gift wrap is free, and we can add a handwritten card.', ago: 398 },
     ] },
 ];
 

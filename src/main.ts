@@ -171,6 +171,7 @@ export type ProdConfig = {
    * boot's checklist. The boot is where the rule lives; the type is not a rule.
    */
   LEGAL_CONTACT_EMAIL?: string;
+  SITE_CONTACT_EMAIL?: string;
   PORT: number;
   // 360dialog (present iff provider === '360dialog')
   D360_API_KEY?: string;
@@ -334,6 +335,7 @@ export function validateEnv(env: Record<string, string | undefined>, recipients:
       ANTHROPIC_API_KEY: env['ANTHROPIC_API_KEY'] ?? '',
       WEBHOOK_VERIFY_TOKEN: env['WEBHOOK_VERIFY_TOKEN']!,
       LEGAL_CONTACT_EMAIL: env['LEGAL_CONTACT_EMAIL']!.trim(),
+      ...(env['SITE_CONTACT_EMAIL'] && LEGAL_CONTACT_SHAPE(env['SITE_CONTACT_EMAIL'].trim()) ? { SITE_CONTACT_EMAIL: env['SITE_CONTACT_EMAIL'].trim() } : {}),
       CREDENTIAL_KEY: env['CREDENTIAL_KEY']!,
       PORT: Number(env['PORT']) || 8787,
       META_GRAPH_API_VERSION: graphVersion,
@@ -1129,6 +1131,7 @@ export async function buildProduction(
       // Named on /privacy and /data-deletion; absent, those pages say to write
       // to the business from the account you used.
       legalContact: cfg.LEGAL_CONTACT_EMAIL ?? null,
+      siteContact: cfg.SITE_CONTACT_EMAIL ?? null,
       // Phase 4 gate (2026-10-14) — who "we" means on the legal pages until the company exists.
       operatorPerson: cfg.OPERATOR_PERSON?.trim() || null,
       legalFacts,
