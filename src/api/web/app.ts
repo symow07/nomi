@@ -120,7 +120,7 @@ import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
 import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from './site.js';
 import { renderSiteReel, reelReady } from './siteReel.js';
-import { renderSiteHome, renderSiteFeatures, siteShotAt } from './siteHome.js';
+import { renderSiteHome, renderSiteFeatures, siteShotAt, siteArtAt } from './siteHome.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';
 import { canonicalCountry } from '../../core/owner/business.js';
@@ -730,6 +730,7 @@ export const PUBLIC_ROUTES: readonly {
   { method: 'GET', url: '/site/new', why: 'F45 — the rebuilt site, for the owner to review before it replaces the current one; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/site/new/features', why: 'F45 — the rebuilt site\'s features page ("Learn more"), under review; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/assets/site/:file', why: 'F45 — the site\'s pictures of the app, taken from the local demo workspace: the same files for everyone, read from the build, never from the database; names no tenant. Only names of the folder\'s one shape are served' },
+  { method: 'GET', url: '/assets/site/art/:file', why: 'F45 — the owner\'s backdrop images for the site (hero, panel, close): the same files for everyone, read from the build, never from the database; names no tenant. Only the three slots\' names are served' },
   { method: 'GET', url: '/site/next', why: 'Phase 3a — the motion-led draft of the site, for the owner to read before it replaces the first screen; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/login', why: 'the login form itself' },
   { method: 'POST', url: '/login', why: 'submitting an e-mail and password, or an access code' },
@@ -1854,6 +1855,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       path: '/site/new/features', home: '/site/new', noindex: true, contact: deps.siteContact ?? deps.legalContact ?? null,
       signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
     })));
+  app.get('/assets/site/art/:file', async (req, reply) => {
+    const found = siteArtAt((req.params as { file: string }).file);
+    if (!found) return reply.callNotFound();
+    return reply.header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
+      .type(found.type).send(found.bytes);
+  });
   app.get('/assets/site/:file', async (req, reply) => {
     const found = siteShotAt((req.params as { file: string }).file);
     if (!found) return reply.callNotFound();

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { markSmall } from '../../core/owner/brand.js';
+import { markDetail, markSmall } from '../../core/owner/brand.js';
 import type { SitePricing } from '../../db/billing.js';
 import { priceText } from '../../core/billing/status.js';
 import { publicFrame, esc } from './layout.js';
@@ -17,6 +17,12 @@ import { solarSvg } from './icons.js';
  *     the one customer record that sales and the books share; the integrations; the price, shown openly; "What stays
  *     yours" in place of testimonials; the questions; a closing call over the dark band again.
  *   - Blush tiles are light tints only: no dark patch, smooth gradients (the owner, 20:52 UTC).
+ *   - THE SEAL (the owner, 21:10 UTC): nothing leaves without your seal. The owner's backdrop images behind the first
+ *     screen, the screenshots and the closing call (`ART`, assets/site/art/; the gradients stand in until they are
+ *     there); a paper grain on the light sections; Approve in the demo presses the seal onto the reply, which then flies
+ *     to the customer's phone; ONE scroll story in place of the feature blocks (a sticky phone while one customer goes
+ *     from question to paid in the books); one type moment with the floor drawn across the screen; the price as an
+ *     embossed certificate. No library: a few lines of script, CSS animations, the reduced-motion setting obeyed.
  *
  * Every claim maps to a line of the inventory (docs/SITE-CLAIMS.md). No figure of the product's performance, no
  * invented testimonial, logo or number, nothing "coming soon". The screenshots are the app itself, taken from an
@@ -71,6 +77,37 @@ export function siteShotAt(file: string): Buffer | null {
 }
 
 /**
+ * THE OWNER'S BACKDROP IMAGES (2026-11-28): one file per slot in assets/site/art/, named `<slot>.<webp|avif|jpg|png>`.
+ * `hero` lies behind the first screen, `panel` behind every screenshot's tile, `close` behind the closing call. A slot
+ * with no file keeps the gradient it has today, so an image swaps in with no other change. Read once, at start.
+ */
+const ART_DIR = new URL('../../../assets/site/art/', import.meta.url);
+const ART_NAME = /^(hero|panel|close)\.(webp|avif|jpg|png)$/;
+const ART_TYPE: Readonly<Record<string, string>> = { webp: 'image/webp', avif: 'image/avif', jpg: 'image/jpeg', png: 'image/png' };
+const ARTS: readonly string[] = (() => {
+  try { return readdirSync(ART_DIR).filter((f) => ART_NAME.test(f)).sort(); } catch { return []; }
+})();
+const artBytes = new Map<string, Buffer>();
+/** A backdrop image by its exact name, with its type, or null. */
+export function siteArtAt(file: string): { readonly bytes: Buffer; readonly type: string } | null {
+  if (!ARTS.includes(file)) return null;
+  let b = artBytes.get(file);
+  if (!b) { b = readFileSync(new URL(file, ART_DIR)); artBytes.set(file, b); }
+  return { bytes: b, type: ART_TYPE[file.split('.')[1]!]! };
+}
+const artOf = (slot: 'hero' | 'panel' | 'close'): string | null => {
+  const f = ARTS.find((x) => x.startsWith(`${slot}.`));
+  return f ? `/assets/site/art/${f}` : null;
+};
+/** The rules that lay each present image over its slot's gradient; the gradient stays under it while it loads. */
+function artCss(): string {
+  const hero = artOf('hero'), panel = artOf('panel'), close = artOf('close');
+  return (hero ? `.band-top { background-image:url(${hero}); background-size:cover; background-position:center; }` : '')
+    + (panel ? `.tile, .story-stage { background-image:url(${panel}); background-size:cover; background-position:center; }` : '')
+    + (close ? `.band-end { background-image:url(${close}); background-size:cover; background-position:center; }` : '');
+}
+
+/**
  * One place in the app: the wide picture, and the phone's on a narrow screen. `first` is the hero's: fetched at once
  * and first (it is the largest thing on the first screen, so it decides the LCP); every other picture waits its turn.
  */
@@ -82,28 +119,52 @@ function shot(name: string, alt: string, o: { readonly first?: boolean; readonly
     + `<img src="/assets/site/${wide}" alt="${esc(alt)}" width="2880" height="1800" ${load} decoding="async"></picture>`;
 }
 
+/** A story picture: the phone's, the moment as a customer's business sees it in Nomi on a phone. */
+function phoneShot(name: string, alt: string, cls = ''): string {
+  const file = `${name}.phone.webp`;
+  if (!SHOTS.has(file)) return '';
+  return `<img${cls ? ` class="${cls}"` : ''} src="/assets/site/${file}" alt="${esc(alt)}" width="780" height="1880" loading="lazy" decoding="async">`;
+}
+
 // ── The page ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const GRAIN = `<svg class="grain" aria-hidden="true" focusable="false"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>`;
 const ARROW = '<span aria-hidden="true">→</span>';
+/** The paper the light sections are printed on: a faint, warm grain, one small tile drawn once by the browser. */
+const PAPER = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="p"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .32  0 0 0 0 .16  0 0 0 0 .22  0 0 0 .075 0"/></filter><rect width="100%" height="100%" filter="url(#p)"/></svg>`).toString('base64')}`;
+/** Ink: a seal pressed by hand is never a flat print. Speckled where the paper took less, its edge a little uneven. */
+const INK = `<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0"><filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="t"/><feColorMatrix in="t" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="s"/><feDisplacementMap in="s" in2="t" scale="2.5"/></filter></svg>`;
+/** The seal as it is pressed: the detail cut in one ink. */
+const stamp = (cls: string): string => `<span class="stamp ${cls}" aria-hidden="true">${markDetail(96, null)}</span>`;
 
-type Block = { readonly id: string; readonly kicker: string; readonly title: string; readonly body: string; readonly shot: string; readonly alt: string; readonly more: string };
-const BLOCKS: readonly Block[] = [
-  { id: 'today', kicker: 'Sales assistant', title: 'Today shows who needs you, in one look',
-    body: 'Replies waiting for your tap come first, each with the draft ready to send. Below them: what your assistant handled, and how sales and the books stand this month.',
-    shot: 'today', alt: 'Today: a drafted reply to Emma Clarke waiting for Send, two more replies to review, and this month’s sales and books.', more: 'features#answer' },
-  { id: 'prices', kicker: 'Sales assistant', title: 'Your products, your prices, your limits',
-    body: 'Add products from a price list, a photo of one, your online store or a file, and tick each line before it is saved. Set the lowest price you accept: no quote goes under it, whatever the customer says.',
-    shot: 'products', alt: 'Products: five items of Halden Studio, each with its price per item.', more: 'features#sell' },
-  { id: 'customers', kicker: 'Sales assistant', title: 'Everyone who wrote, in one list',
-    body: 'Each customer with their conversations, orders, labels and what they asked about, whichever channel they used. Hand a conversation to a teammate, or take it over and hand it back.',
-    shot: 'customers', alt: 'Customers: the people who wrote to Halden Studio, with their channel and last message.', more: 'features#team' },
-  { id: 'invoices', kicker: 'Books', title: 'An order becomes its invoice in one step',
-    body: 'Issue and number invoices, send one in the chat it belongs to, and have an unpaid one reminded. Record payments, refunds and credit notes against it.',
-    shot: 'invoices', alt: 'Invoices: paid and open invoices for Halden Studio’s customers.', more: 'features#books' },
-  { id: 'books', kicker: 'Books', title: 'Cash, what you are owed and profit, from the entries behind them',
-    body: 'Spending with receipts you photograph, a bank statement read in and matched line by line, reports in plain words, and a sign-in for your accountant that reads and downloads the books.',
-    shot: 'books', alt: 'Books: cash today, money received and paid out this month, what customers owe and profit this year.', more: 'features#books' },
+type Step = { readonly id: string; readonly shot: string; readonly n: string; readonly title: string; readonly body: string; readonly alt: string };
+/**
+ * ONE CUSTOMER, START TO FINISH (the owner, 21:10 UTC): question → draft → floor price → seal → order → invoice → paid in
+ * the books. Each step's picture is the app on a phone at that moment, taken from the local demo in order
+ * (tools/site-shots.mjs story-*, tools/seed-site-story.mjs). The seal's step shows the draft with the seal pressed on it.
+ */
+const STORY: readonly Step[] = [
+  { id: 'ask', shot: 'ask', n: 'The question', title: 'Emma asks for two shirts, at $50 each.',
+    body: 'She writes on Instagram at nine in the evening. The conversation opens in your Inbox with what she asked about.',
+    alt: 'Emma Clarke on Instagram: is the linen shirt in sand, size M; then, could you do $50 each for two?' },
+  { id: 'draft', shot: 'draft', n: 'The draft', title: 'Your assistant writes the answer.',
+    body: 'From your own products, stock and prices, in Emma’s language. It waits for you; nothing has gone out.',
+    alt: 'Lily’s drafted reply to Emma, waiting for Send.' },
+  { id: 'floor', shot: 'floor', n: 'The floor', title: 'It stops at your lowest price.',
+    body: 'You set $58 as the least you accept for the shirt. The draft offers $58, not $50, however she asks.',
+    alt: 'Your price limits: the linen shirt is $68, and the lowest price you accept is $58.' },
+  { id: 'seal', shot: 'draft', n: 'Your seal', title: 'You read it, and you send it.',
+    body: 'One tap is your seal. Until you give it, the reply stays with you.',
+    alt: 'The drafted reply to Emma, with your seal pressed on it.' },
+  { id: 'order', shot: 'order', n: 'The order', title: 'She says yes. The order is yours to confirm.',
+    body: 'An order always waits for your tap. Confirmed, it sits on Emma’s record: two shirts, $116.',
+    alt: 'Emma’s conversation: she says “Perfect, two please!” and order HS-1048 is confirmed.' },
+  { id: 'invoice', shot: 'invoice', n: 'The invoice', title: 'The order becomes its invoice.',
+    body: 'One step makes the invoice from the order, numbered, for $116, to send in the chat it came from.',
+    alt: 'Invoice F-2026-0019 for Emma Clarke: $116.00 still owed.' },
+  { id: 'paid', shot: 'paid', n: 'Paid, in the books', title: 'The money lands, and the books count it.',
+    body: 'The payment is recorded against the invoice and in your bank account. The same sale, one record, from her first message.',
+    alt: 'Invoice F-2026-0019 for Emma Clarke: $116.00, paid.' },
 ];
 
 type Tile = { readonly name: string; readonly logo?: BrandLogo | 'email' | 'webchat'; readonly line: string };
@@ -151,15 +212,16 @@ export function renderSiteHome(v: SiteHomeInput): string {
   const trialHref = v.contact ? `mailto:${v.contact}?subject=${encodeURIComponent('A trial of Nomi')}&body=${encodeURIComponent('Our business:\nWhat we sell:\nWhere our customers write to us:\n')}` : null;
   const trial = (cls: string) => (trialHref ? `<a class="${cls}" href="${esc(trialHref)}">Request a trial</a>` : '');
   const home = esc(v.path);
-  const more = (anchor: string, what: string) => `<a class="more" href="${home.replace(/\/$/, '')}/${anchor}">Learn more<span class="vh"> about ${esc(what)}</span> ${ARROW}</a>`;
 
   const bubble = (l: Line) => `<li class="b ${l.who === 'customer' ? 'mine' : 'theirs'}">${esc(l.text)}</li>`;
   const money = (n: number) => `$${n}`;
 
-  const block = (b: Block, i: number) => `<section class="feat${i % 2 ? ' flip' : ''}" id="${b.id}" aria-labelledby="${b.id}-h">
-    <div class="feat-text"><p class="kicker">${esc(b.kicker)}</p><h3 id="${b.id}-h">${esc(b.title)}</h3><p>${esc(b.body)}</p>${more(b.more, b.title)}</div>
-    <div class="tile tile-${(i % 3) + 1}">${shot(b.shot, b.alt)}</div>
-  </section>`;
+  const step = (x: Step, i: number) => `<li class="sstep${i === 0 ? ' on' : ''}" id="story-${x.id}" data-step="${x.id}" data-shot="${x.shot}">
+      <p class="sstep-n"><span aria-hidden="true">${i + 1}</span>${esc(x.n)}</p><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p>
+      <div class="sstep-pic tile tile-${(i % 3) + 1}${x.id === 'seal' ? ' sealed' : ''}">${phoneShot(x.shot, x.alt)}${x.id === 'seal' ? stamp('stamp-pic') : ''}</div>
+    </li>`;
+  const screens = STORY.filter((x, i) => STORY.findIndex((y) => y.shot === x.shot) === i)
+    .map((x, i) => phoneShot(x.shot, '', `scr${i === 0 ? ' on' : ''}" data-shot="${x.shot}`)).join('');
 
   const tile = (t: Tile) => {
     const logo = t.logo === 'email' ? solarSvg('it-logo', 'letter', 26) : t.logo === 'webchat' ? solarSvg('it-logo', 'chat-round-dots', 26)
@@ -168,7 +230,9 @@ export function renderSiteHome(v: SiteHomeInput): string {
   };
 
   const plans = v.pricing?.plans ?? [];
-  const priceCards = plans.length > 0 ? plans.map((p) => `<div class="price-card">
+  const seal = `<span class="emboss" aria-hidden="true">${markDetail(84, null)}</span>`;
+  const priceCards = plans.length > 0 ? plans.map((p) => `<div class="price-card cert">
+      <p class="cert-of">Nomi · a plan for your business</p>
       <h3>${esc(p.name)}</h3>
       <p class="price"><b>${esc(priceText('en', p.amountMinor, p.currency))}</b> a month</p>
       <ul>
@@ -178,8 +242,8 @@ export function renderSiteHome(v: SiteHomeInput): string {
         <li>${v.pricing?.trialDays ? `A trial of up to ${v.pricing.trialDays} days before the first payment.` : 'A trial before the first payment, on request.'}</li>
         <li>Renews every month until you cancel; cancel at any time.</li>
       </ul>
-      ${trial('go')}
-    </div>`).join('') : `<div class="price-card"><h3>Nomi</h3><p class="price">The price is sent with your trial.</p>${trial('go')}</div>`;
+      <div class="cert-foot">${trial('go')}${seal}</div>
+    </div>`).join('') : `<div class="price-card cert"><p class="cert-of">Nomi · a plan for your business</p><h3>Nomi</h3><p class="price">The price is sent with your trial.</p><div class="cert-foot">${trial('go')}${seal}</div></div>`;
   const included = `<div class="price-card price-incl"><h3>Included in every plan</h3><ul>
       <li>The sales assistant on every channel you connect</li>
       <li>The Inbox, Today, Customers and Products</li>
@@ -192,12 +256,12 @@ export function renderSiteHome(v: SiteHomeInput): string {
 
   return publicFrame({
     locale: 'en', title: 'Nomi · Every customer gets an answer', noindex: v.noindex, mainClass: 'www',
-    extraCss: HOME_CSS,
-    body: `<a class="skip" href="#hero-h">Skip to the content</a>
+    extraCss: HOME_CSS + artCss(),
+    body: `<a class="skip" href="#hero-h">Skip to the content</a>${INK}
 <div class="band band-top">${GRAIN}
 <header class="top">
   <a class="brand" href="${home}">${markSmall(32, null)}<span>Nomi</span></a>
-  <nav class="top-nav" aria-label="The site"><a href="#products">Sales assistant</a><a href="#books">Books</a><a href="#price">Pricing</a><a href="#questions">Questions</a></nav>
+  <nav class="top-nav" aria-label="The site"><a href="#products">Sales assistant</a><a href="#together">Books</a><a href="#price">Pricing</a><a href="#questions">Questions</a></nav>
   <div class="top-end"><a class="signin" href="${esc(v.signIn)}">Sign in</a>${trial('go go-s go-light')}</div>
 </header>
 <section class="hero" aria-labelledby="hero-h">
@@ -232,7 +296,7 @@ export function renderSiteHome(v: SiteHomeInput): string {
       <div class="side side-card"><p class="side-label">You, in Nomi</p>
         <div class="card">
           <p class="card-who">${markSmall(18, null)}<span>${ASSISTANT} drafted</span><span class="card-wait">Waits for you</span></p>
-          <p class="card-draft">${esc(DEMO.draft)}</p>
+          <div class="card-paper"><p class="card-draft">${esc(DEMO.draft)}</p>${stamp('stamp-demo')}</div>
           <div class="floor">
             <dl class="floor-nums">
               <div class="asked"><dt>Asked</dt><dd>${money(DEMO.prices.asked)}</dd></div>
@@ -254,14 +318,30 @@ export function renderSiteHome(v: SiteHomeInput): string {
   <h2 id="two-h">Two products, one place</h2>
   <p class="lead">The conversations that make a sale and the books that record it, side by side. ${FEATURE_LINE}</p>
   <div class="two-grid">
-    <a class="two-card" href="#today"><div class="tile tile-1">${shot('inbox', 'The Inbox with a drafted reply waiting.')}</div>
+    <a class="two-card" href="${home.replace(/\/$/, '')}/features#answer"><div class="tile tile-1">${shot('inbox', 'The Inbox with a drafted reply waiting.')}</div>
       <h3>Sales assistant</h3><p>Answers customers on every channel from your catalogue, inside your price limits, and hands you anything that needs a person.</p><span class="more">Learn more ${ARROW}</span></a>
-    <a class="two-card" href="#books"><div class="tile tile-3">${shot('books', 'The Books overview.')}</div>
+    <a class="two-card" href="${home.replace(/\/$/, '')}/features#books"><div class="tile tile-3">${shot('books', 'The Books overview.')}</div>
       <h3>Books</h3><p>Invoices, spending, bank matching and reports, kept for Morocco, the United Kingdom and the United States.</p><span class="more">Learn more ${ARROW}</span></a>
   </div>
 </section>
 
-${BLOCKS.map(block).join('\n')}
+<section class="story" id="story" aria-labelledby="story-h">
+  <div class="story-head">
+    <p class="kicker">One customer, start to finish</p>
+    <h2 id="story-h">From a question at nine in the evening to money in the bank</h2>
+  </div>
+  <div class="story-grid">
+    <ol class="story-steps">${STORY.map(step).join('')}</ol>
+    <div class="story-side" aria-hidden="true"><div class="story-stage tile tile-2"><div class="story-phone">${screens}${stamp('stamp-scr')}</div></div></div>
+  </div>
+  <p class="story-more"><a class="more" href="${home.replace(/\/$/, '')}/features">Everything Nomi does ${ARROW}</a></p>
+</section>
+
+<section class="floorline" aria-labelledby="floor-h">
+  <h2 id="floor-h">It never goes below your price.</h2>
+  <div class="fl-rule" aria-hidden="true"><span class="fl-line"></span><span class="fl-tag">Your lowest price</span></div>
+  <p>Every figure in a reply is worked out from your own rows. A reply whose price does not match them is stopped before it leaves.</p>
+</section>
 
 <section class="together" id="together" aria-labelledby="together-h">
   <div class="together-text">
@@ -466,7 +546,7 @@ const FEATURES_CSS = `
 // ── The page's rules ──────────────────────────────────────────────────────────────────────────────────────────────
 
 const HOME_CSS = `
-  main.www { max-width:none; margin:0; padding:0; }
+  main.www { max-width:none; margin:0; padding:0; background:url(${PAPER}), var(--color-paper); }
   .www { --wrap:75rem; --gut:clamp(1.25rem, 4vw, 2.5rem); }
   .www section, .www .top, .www .spill, .www .foot { max-width:var(--wrap); margin-inline:auto; padding-inline:var(--gut); box-sizing:border-box; }
   .www h1, .www h2, .www h3 { color:var(--color-ink); text-wrap:balance; }
@@ -568,6 +648,10 @@ const HOME_CSS = `
   .card-wait::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50vh; background:var(--color-cue); margin-inline-end:6px; vertical-align:1px; }
   .card-draft { margin-block:var(--space-12) !important; padding:var(--space-12); border:1px solid var(--color-control-line); border-radius:var(--radius-control);
     color:var(--color-ink) !important; font-size:var(--font-size-small); line-height:1.45; }
+  .card-paper { position:relative; }
+  .card-paper .stamp { width:5.25rem; height:5.25rem; inset-inline-end:-0.75rem; bottom:-1.5rem; }
+  .flyer { position:fixed; z-index:20; margin:0; pointer-events:none; max-width:16rem; padding:var(--space-8) var(--space-12); border-radius:14px;
+    font-size:var(--font-size-small); line-height:1.4; color:var(--color-ink); background:var(--color-surface); box-shadow:var(--shadow-lift2); }
   .floor { margin-bottom:var(--space-12); }
   .floor-nums { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--space-8); margin:0 0 var(--space-8); }
   .floor-nums dt { font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
@@ -604,13 +688,67 @@ const HOME_CSS = `
   .two-card p { margin:0 0 var(--space-8); max-width:34rem; }
   .two-card:hover .more { text-decoration:none; opacity:.7; }
 
-  /* Feature blocks */
-  .feat { display:grid; grid-template-columns:5fr 7fr; gap:var(--space-48); align-items:center; padding-block:clamp(2.5rem, 5vw, 4rem); }
-  .feat.flip .feat-text { order:2; }
-  .feat h3 { font-size:clamp(1.6rem, 1.1rem + 1.4vw, 2.3rem); line-height:1.12; letter-spacing:-0.015em; margin:0 0 var(--space-12); }
-  .feat p:not(.kicker) { font-size:var(--font-size-base); margin:0 0 var(--space-16); }
-  .feat .tile { padding:var(--space-48) 0 0 var(--space-48); }
-  .feat .tile img { width:145%; max-width:none; border-radius:0.75rem 0 0 0; }
+  /* The seal: pressed in one ink, a little rough, never a flat print */
+  .defs { position:absolute; width:0; height:0; }
+  .stamp { position:absolute; pointer-events:none; opacity:0; transform:rotate(-7deg); mix-blend-mode:multiply; }
+  .www .stamp .mark { display:block; width:100%; height:100%; filter:url(#ink); --color-brand:var(--color-cue); }
+  @keyframes press { 0% { opacity:0; transform:rotate(-14deg) scale(1.7); } 55% { opacity:1; transform:rotate(-7deg) scale(.92); }
+    75% { transform:rotate(-7deg) scale(1.03); } 100% { opacity:.9; transform:rotate(-7deg) scale(1); } }
+  .pressed .stamp { opacity:.9; animation:press 400ms cubic-bezier(.3,.7,.2,1) both; }
+  .pressed .stamp::after { content:""; position:absolute; inset:-14%; border-radius:50vh; border:2px solid var(--color-cue); opacity:0;
+    animation:ring 520ms 160ms ease-out both; }
+  @keyframes ring { from { opacity:.5; transform:scale(.6); } to { opacity:0; transform:scale(1.25); } }
+
+  /* The story: one customer, start to finish */
+  .story { padding-block:clamp(4rem, 8vw, 6.5rem) var(--space-48); border-top:1px solid var(--color-border); }
+  .story-head { max-width:46rem; margin-bottom:var(--space-32); }
+  .story-grid { display:grid; grid-template-columns:6fr 5fr; gap:clamp(2rem, 6vw, 6rem); }
+  .story-steps { list-style:none; margin:0; padding:0; }
+  .sstep { margin:0; padding-block:var(--space-24); }
+  .sstep-n { display:flex; align-items:center; gap:var(--space-12); font-size:var(--font-size-small); font-weight:700; color:var(--color-ink) !important; margin:0 0 var(--space-8); }
+  .sstep-n span { width:2rem; height:2rem; border-radius:50vh; display:grid; place-items:center; font-size:var(--font-size-caption);
+    background:var(--color-sand); color:var(--color-ink); transition:background var(--motion-normal), color var(--motion-normal); }
+  .sstep h3 { font-size:clamp(1.45rem, 1rem + 1.3vw, 2.1rem); line-height:1.12; letter-spacing:-0.015em; margin:0 0 var(--space-12); }
+  .sstep p:not(.sstep-n) { font-size:var(--font-size-title); line-height:1.5; margin:0; max-width:32rem; }
+  .sstep-pic { position:relative; margin-top:var(--space-24); padding:var(--space-32) var(--space-32) 0; }
+  .sstep-pic img, .story-phone img { display:block; width:100%; height:auto; }
+  .sstep-pic img { max-width:20rem; margin:0 auto; border-radius:1.5rem 1.5rem 0 0; box-shadow:var(--shadow-lift2); background:var(--color-surface);
+    max-height:30rem; object-fit:cover; object-position:top; }
+  .sstep-pic .stamp, .story-phone .stamp { width:7rem; height:7rem; inset-inline-end:9%; top:66%; }
+  .sstep-pic.sealed img { object-position:center 62%; }
+  .sstep-pic.sealed .stamp { top:42%; inset-inline-end:16%; }
+  .sstep-pic.sealed .stamp { opacity:.9; }
+  .story-side { display:none; }
+  .story-more { margin:var(--space-32) 0 0; }
+  html.js .story-side { display:block; }
+  @media (min-width: 60.01rem) {
+    html.js .sstep { min-height:72vh; display:flex; flex-direction:column; justify-content:center; padding-block:0; opacity:.35; transition:opacity var(--motion-normal); }
+    html.js .sstep:first-child { min-height:56vh; justify-content:flex-start; }
+    html.js .sstep.on { opacity:1; }
+    html.js .sstep.on .sstep-n span { background:var(--color-ink); color:var(--color-surface); }
+    html.js .sstep-pic { display:none; }
+    .story-side { position:sticky; top:calc(50vh - 22rem); align-self:start; height:44rem; }
+    .story-stage { height:100%; display:grid; place-items:center; border-radius:2rem; }
+    .story-phone { position:relative; width:21.5rem; height:40rem; border-radius:2.4rem; border:8px solid var(--color-ink); overflow:hidden;
+      background:var(--color-surface); box-shadow:var(--shadow-lift2); }
+    .story-phone img { position:absolute; inset:0 0 auto; opacity:0; transform:translateY(12px); transition:opacity 320ms var(--motion-ease), transform 320ms var(--motion-ease); }
+    .story-phone img.on { opacity:1; transform:none; }
+  }
+  @media (max-width: 60rem) { html.js .story-side { display:none; } }
+
+  /* The type moment: the floor, drawn across the screen */
+  .floorline { max-width:none !important; padding:clamp(4.5rem, 10vw, 8rem) 0 clamp(4rem, 8vw, 6rem) !important; text-align:center; overflow:hidden; }
+  .floorline h2 { font-size:clamp(2.6rem, 1rem + 6.4vw, 7.5rem); line-height:.98; letter-spacing:-0.045em; font-weight:800; max-width:14ch;
+    margin:0 auto; padding-inline:var(--gut); position:relative; z-index:1; }
+  .fl-rule { position:relative; height:3rem; margin-top:calc(var(--space-12) * -1); }
+  .fl-line { position:absolute; inset-inline:0; top:50%; height:4px; margin-top:-2px; background:var(--color-cue); transform-origin:left center; }
+  .fl-tag { position:absolute; inset-inline-end:var(--gut); top:calc(50% + var(--space-8)); font-size:var(--font-size-small); font-weight:700; color:var(--color-cue); }
+  html.js .floorline:not(.drawn) .fl-line { transform:scaleX(0); }
+  html.js .floorline:not(.drawn) .fl-tag { opacity:0; }
+  .floorline.drawn .fl-line { animation:draw 1100ms cubic-bezier(.6,0,.2,1) both; }
+  .floorline.drawn .fl-tag { animation:rise 400ms 900ms var(--motion-ease) both; }
+  @keyframes draw { from { transform:scaleX(0); } }
+  .floorline > p { max-width:38rem; margin:var(--space-16) auto 0; padding-inline:var(--gut); font-size:var(--font-size-title); }
 
   /* Together */
   .together { display:grid; grid-template-columns:5fr 7fr; gap:var(--space-48); align-items:center; padding-block:clamp(4rem, 8vw, 6rem);
@@ -641,6 +779,21 @@ const HOME_CSS = `
   .price b { font-size:clamp(2.2rem, 1.6rem + 1.6vw, 3rem); color:var(--color-ink); letter-spacing:-0.02em; }
   .price-card ul { margin:0 0 var(--space-24); padding-inline-start:1.1rem; color:var(--color-ink-secondary); display:grid; gap:var(--space-8); }
   .price-incl { background:var(--color-art-blush); border-color:transparent; box-shadow:none; }
+  .price-card.cert { position:relative; border-radius:6px; background:url(${PAPER}), var(--color-surface); border:1px solid var(--color-ink);
+    outline:1px solid var(--color-ink); outline-offset:-9px; box-shadow:var(--shadow-lift2); padding:var(--space-48) var(--space-48) var(--space-32); }
+  .cert::before, .cert::after { content:""; position:absolute; width:22px; height:22px; border:1px solid var(--color-cue); pointer-events:none; }
+  .cert::before { top:15px; inset-inline-start:15px; border-inline-end:0; border-bottom:0; }
+  .cert::after { bottom:15px; inset-inline-end:15px; border-inline-start:0; border-top:0; }
+  .cert-of { font-size:var(--font-size-caption); font-weight:700; letter-spacing:.12em; text-transform:uppercase; margin:0 0 var(--space-8); }
+  .cert h3 { font-size:var(--font-size-display); }
+  .cert ul { border-top:1px solid var(--color-border); padding-top:var(--space-16); }
+  .cert-foot { display:flex; align-items:center; justify-content:space-between; gap:var(--space-16); border-top:1px dashed var(--color-control-line); padding-top:var(--space-24); }
+  .emboss { position:relative; flex:none; width:7.5rem; height:7.5rem; border-radius:50vh; display:grid; place-items:center; background:var(--color-paper);
+    box-shadow:inset 4px 4px 7px var(--color-surface), inset -4px -4px 9px var(--color-control-line), 0 1px 0 var(--color-surface), 0 -1px 0 var(--color-border);
+    transform:rotate(-6deg); }
+  .emboss::before { content:""; position:absolute; inset:7px; border-radius:50vh; border:1.5px dotted var(--color-control-line); }
+  /* Blind embossed: the seal in the paper's own white, raised by its light and shadow alone. */
+  .www .emboss .mark { filter:brightness(0) invert(.975) drop-shadow(-1px -1px 0 var(--color-surface)) drop-shadow(1.5px 1.5px 0 var(--color-ink-secondary)) drop-shadow(0 0 1px var(--color-control-line)); }
 
   /* What stays yours */
   .yours { padding-block:clamp(3rem, 6vw, 5rem); border-top:1px solid var(--color-border); }
@@ -669,8 +822,7 @@ const HOME_CSS = `
   .foot a { min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
 
   @media (max-width: 60rem) {
-    .hero, .demo-sec, .feat, .together { grid-template-columns:1fr; gap:var(--space-24); }
-    .feat.flip .feat-text { order:0; }
+    .hero, .demo-sec, .together, .story-grid { grid-template-columns:1fr; gap:var(--space-24); }
     .rules { grid-template-columns:1fr 1fr; }
   }
   @media (max-width: 40rem) {
@@ -687,9 +839,14 @@ const HOME_CSS = `
     .side-card .side-label { display:none; }
     .phone { height:26rem; }
     .two-grid, .price-grid, .rules { grid-template-columns:1fr; }
-    .feat .tile, .together .tile { padding:var(--space-24) 0 0 var(--space-24); }
-    .feat .tile img, .together .tile img { width:78%; margin:0 auto; border-radius:1.25rem 1.25rem 0 0; }
-    .feat .tile picture, .together .tile picture { padding-inline-end:var(--space-24); }
+    .together .tile { padding:var(--space-24) 0 0 var(--space-24); }
+    .together .tile img { width:78%; margin:0 auto; border-radius:1.25rem 1.25rem 0 0; }
+    .together .tile picture { padding-inline-end:var(--space-24); }
+    .sstep-pic { padding:var(--space-24) var(--space-24) 0; }
+    .sstep-pic img { max-height:26rem; }
+    .cert { padding:var(--space-32) var(--space-24) var(--space-24); }
+    .emboss { width:5.5rem; height:5.5rem; }
+    .emboss .mark { width:64px; height:64px; }
     .two-card .tile { aspect-ratio:auto; height:18rem; padding:var(--space-24) 0 0; }
     .two-card .tile img { width:78%; margin:0 auto; border-radius:1.25rem 1.25rem 0 0; }
     .integ-grid { grid-template-columns:1fr 1fr; }
@@ -697,7 +854,9 @@ const HOME_CSS = `
     .it-logo, .it-mono { grid-row:auto; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .b.new, .demo.sliding .dot, .demo.waiting .approve, .b.typing i { animation:none; }
+    .b.new, .demo.sliding .dot, .demo.waiting .approve, .b.typing i, .pressed .stamp, .pressed .stamp::after,
+      .floorline.drawn .fl-line, .floorline.drawn .fl-tag { animation:none; }
+    .story-phone img { transition:none; }
   }
 `;
 
@@ -710,6 +869,7 @@ document.documentElement.classList.add('js');
 var D=JSON.parse(document.getElementById('demo-data').textContent);
 var fig=document.querySelector('.demo');if(!fig)return;
 var chat=fig.querySelector('.chat'),sent=fig.querySelector('.card-sent'),again=fig.querySelector('.again');
+var paper=fig.querySelector('.card-paper'),draftEl=fig.querySelector('.card-draft');
 var steps=document.querySelectorAll('.steps li');
 var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var timers=[];
@@ -721,7 +881,8 @@ function add(e){var t=chat.querySelector('.typing');if(t)t.remove();if(!calm)e.c
 function state(s){fig.classList.remove('before','sliding','waiting','sent');s.forEach(function(c){fig.classList.add(c);});}
 function on(n){steps.forEach(function(x){x.classList.toggle('on',x.dataset.step===n);});}
 function play(){
-  clear();chat.innerHTML='';sent.hidden=true;again.hidden=true;state(['before']);on('');
+  clear();chat.innerHTML='';sent.hidden=true;again.hidden=true;state(['before']);on('');paper.classList.remove('pressed');
+  document.querySelectorAll('.flyer').forEach(function(f){f.remove();});
   if(calm){D.lines.forEach(function(x){add(li(x.who,x.text));});state(['waiting']);on('approve');return;}
   var t=300;
   D.lines.forEach(function(x,i){
@@ -733,14 +894,45 @@ function play(){
   later(t,function(){on('floor');});t+=1300;
   later(t,function(){state(['waiting']);on('approve');});
 }
+// Approve: the seal is pressed onto the reply (400 ms), then the reply flies to the customer's phone and lands as
+// their message. Reduced motion: the seal is there at once and the message is simply in the chat.
+function fly(bubble,done){
+  var a=draftEl.getBoundingClientRect(),f=document.createElement('p');f.className='flyer';f.textContent=D.draft;
+  f.style.left=a.left+'px';f.style.top=a.top+'px';f.style.width=Math.min(a.width,256)+'px';document.body.appendChild(f);
+  bubble.style.visibility='hidden';add(bubble);
+  var b=bubble.getBoundingClientRect(),c=f.getBoundingClientRect();
+  var dx=b.left-c.left,dy=b.top-c.top,s=b.width/c.width;
+  var an=f.animate([{transform:'none',opacity:1},{transform:'translate('+dx*0.55+'px,'+(dy-60)+'px) scale('+((1+s)/2)+') rotate(-3deg)',opacity:1,offset:.6},
+    {transform:'translate('+dx+'px,'+dy+'px) scale('+s+')',opacity:1}],{duration:700,easing:'cubic-bezier(.5,0,.2,1)'});
+  an.onfinish=function(){f.remove();bubble.style.visibility='';done();};
+}
 function approve(){
   if(!fig.classList.contains('waiting'))return;
-  clear();state(['sent']);sent.hidden=false;add(li('shop',D.draft));
-  later(900,function(){add(typing('customer'));});
-  later(2000,function(){add(li('customer',D.after));again.hidden=false;});
+  clear();state(['sent']);sent.hidden=false;paper.classList.add('pressed');
+  var after=function(){later(900,function(){add(typing('customer'));});later(2000,function(){add(li('customer',D.after));again.hidden=false;});};
+  if(calm||!Element.prototype.animate){add(li('shop',D.draft));after();return;}
+  timers.push(setTimeout(function(){fly(li('shop',D.draft),after);},450));
 }
 fig.querySelector('.approve').addEventListener('click',approve);
 again.addEventListener('click',play);
 document.querySelectorAll('a[href="#demo"]').forEach(function(a){a.addEventListener('click',function(){play();});});
 if('IntersectionObserver' in window&&!calm){var seen=false;new IntersectionObserver(function(es,o){if(!seen&&es[0].isIntersecting){seen=true;o.disconnect();play();}},{threshold:.4}).observe(fig);}else{play();}
+
+// The story: the step in the middle of the screen is lit, and the phone beside it shows that step's moment.
+var phone=document.querySelector('.story-phone'),ss=document.querySelectorAll('.sstep');
+function show(li){
+  ss.forEach(function(x){x.classList.toggle('on',x===li);});
+  if(!phone)return;
+  phone.querySelectorAll('img').forEach(function(i){i.classList.toggle('on',i.dataset.shot===li.dataset.shot);});
+  phone.classList.toggle('pressed',li.dataset.step==='seal');
+}
+if(phone&&'IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)show(e.target);});},{rootMargin:'-45% 0px -45% 0px'});
+  ss.forEach(function(x){io.observe(x);});
+}
+
+// The floor is drawn across the screen when it is first seen.
+var fl=document.querySelector('.floorline');
+if(fl){if(calm||!('IntersectionObserver' in window)){fl.classList.add('drawn');}
+  else{new IntersectionObserver(function(es,o){if(es[0].isIntersecting){fl.classList.add('drawn');o.disconnect();}},{threshold:.5}).observe(fl);}}
 })();`;
