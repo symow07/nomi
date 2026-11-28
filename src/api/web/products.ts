@@ -19,6 +19,7 @@ import { mayLoad } from './thirdParty.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, assistantName } from './say.js';
+import { UNIT_CODES, unitLabel, unitOne } from './units.js';
 import { labelled, formatList } from '../../core/owner/i18n/format.js';
 import { generatedSku, ownSku } from '../../core/owner/sku.js';
 import { cleanName, parseCustomerNames, MAX_ALIAS_LENGTH } from '../../core/onboard/aliases.js';
@@ -55,10 +56,7 @@ const ownerDecides = (locale: Locale): string =>
 
 const displayName = (locale: Locale, name: string, nameZh: string | null): string =>
   locale === 'zh' ? (nameZh ?? name) : name;
-/** RT — the unit codes a price can be per, each in the reader's language; the owner's own word as she typed it. */
-const UNIT_CODES = new Set(['item', 'pcs', 'pair', 'set', 'pack', 'box', 'carton', 'dozen', 'bottle', 'kg', 'g', 'm', 'l', 'ml']);
-export const unitLabel = (locale: Locale, unit: string): string =>
-  UNIT_CODES.has(unit) ? t(locale, `product.unit.${unit}` as MessageKey) : unit;
+export { unitLabel } from './units.js';
 /**
  * The warmth run, phase 9 (w4-products-knowledge-07) — the units a price can be
  * per, as a choice: "item" and "pcs" are one unit under two codes (a shop's word
@@ -71,13 +69,6 @@ export function unitChoices(current: string, ownDefault: string): readonly strin
   const drop = twin[current] ?? twin[ownDefault] ?? 'item';
   return [...(UNIT_CODES.has(current) ? [] : [current]), ...[...UNIT_CODES].filter((c) => c !== drop)];
 }
-/**
- * Phase 9 (V1-317) — the unit ONE of something is counted in, for a price per
- * unit: "$1.05/pc", never "$1.05/pcs". Only `pcs` has a plural label; every
- * other code is already said in the singular.
- */
-const unitOne = (locale: Locale, unit: string): string =>
-  unit === 'pcs' ? t(locale, 'product.unit.pcs.one') : unitLabel(locale, unit);
 /**
  * Phase 9 (V1-299) — ONE way to write a product's price, on the list, the
  * product's page and its recent quotes: the price of one unit. The list said

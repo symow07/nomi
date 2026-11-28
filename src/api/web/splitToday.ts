@@ -17,6 +17,7 @@ import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, renderWaitingPeople, shortName, type TodayData } from './today.js';
 import { workspaceZone } from './zone.js';
 import * as show from './values.js';
+import { quantityIn } from './units.js';
 
 /**
  * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
@@ -84,9 +85,10 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
     ? first ? t(locale, 'split.q.price', { name: first }) : t(locale, 'split.q.price.anon')
     : first ? t(locale, 'split.q.reply', { name: first }) : t(locale, 'split.q.reply.anon');
   const product = productName(locale, d.product);
-  const unit = d.reading?.quantity?.unit || t(locale, 'product.unit.pcs');
+  // The customer's own word for the unit when they said one, else the product's unit ("2 items", not "2 pcs").
+  const said = d.reading?.quantity?.unit;
   const deal = d.quote && statesPrice
-    ? [d.quote.quantity > 1 ? show.quantityOf(locale, d.quote.quantity, unit) : null, whole(show.money(locale, d.quote.total))].filter(Boolean).join(' · ')
+    ? [d.quote.quantity > 1 ? (said ? show.quantityOf(locale, d.quote.quantity, said) : quantityIn(locale, d.quote.quantity, d.product.unit)) : null, whole(show.money(locale, d.quote.total))].filter(Boolean).join(' · ')
     : product ?? '';
   const channel = d.channel ? channelName(locale, d.channel) : null;
   const who = extras.clientId ? { clientId: extras.clientId, name: d.buyer, photo: extras.photo } : null;

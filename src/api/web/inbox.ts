@@ -49,6 +49,7 @@ import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
 import * as show from './values.js';
+import { quantityIn, perOneOf } from './units.js';
 import { quantitiesSaid } from '../../core/conversation/acceptance.js';
 import { workspaceZone } from './zone.js';
 import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
@@ -667,7 +668,7 @@ export type ConversationDetail = {
   readonly country: string | null;
   readonly status: InboxStatus;
   /** The fix wave (V1-220) — `sku`: the product's own code, so the card reads "ZX-300" as the code. Optional for fixtures. */
-  readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null };
+  readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
   readonly quote: { readonly productId?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
   /**
@@ -937,11 +938,11 @@ export async function loadConversationDetail(
   return withTenantTx(db, bid.value, async (tx) => {
     const head = (await sql<{
       id: string; buyer: string | null; country: string | null;
-      product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; qty: number | null;
+      product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
     }>`
-      select c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku,
+      select c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1121,7 +1122,7 @@ export async function loadConversationDetail(
     const st = statusOf({ pending: head.pending, assigned_to: head.assigned_to, closed_at: head.closed_at });
     return {
       conversationId: head.id, buyer: head.buyer, country: head.country, status: st.status,
-      product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku }, quantity: head.qty ?? null,
+      product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku, unit: head.unit }, quantity: head.qty ?? null,
       // G18 — both halves in the quote's OWN currency, and no dollar fallback:
       // a row whose currency this build cannot price is a row it must not put a
       // "$" in front of, so the context line is left off instead.
@@ -2092,7 +2093,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
   const understood = [
     intentKey && t(locale, intentKey) !== intentKey ? t(locale, intentKey) : null,
     prod,
-    r?.quantity ? show.quantityOf(locale, r.quantity.value, r.quantity.unit || t(locale, 'product.unit.pcs')) : null,
+    r?.quantity ? (r.quantity.unit ? show.quantityOf(locale, r.quantity.value, r.quantity.unit) : quantityIn(locale, r.quantity.value, d.product.unit)) : null,
     r?.language ? languageName(locale, r.language) : null,
   ].filter((x): x is string => !!x);
   const und = understood.length
@@ -2353,7 +2354,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     : about.qty !== null
       ? esc(t(locale, 'catchup.askedQty', { product: '\u0000', qty: '\u0001' }))
           .replace('\u0000', `<bdi>${esc(about.name)}</bdi>`)
-          .replace('\u0001', `<bdi class="fig">${esc(show.quantityOf(locale, about.qty, t(locale, 'product.unit.pcs')))}</bdi>`)
+          .replace('\u0001', `<bdi class="fig">${esc(quantityIn(locale, about.qty, d.product.unit))}</bdi>`)
       : around('catchup.asked', 'product', `<bdi>${esc(about.name)}</bdi>`);
   const facts = !c ? [] : c.bought.length > 0 ? [
     around('catchup.bought', 'items', `${c.bought.map((b) => `<bdi>${esc(productName(locale, b) ?? '')}</bdi>${
@@ -2381,7 +2382,6 @@ export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
   options: { readonly returnHref?: string } = {},
 ): string {
-  const pcs = t(locale, 'product.unit.pcs');
   const prod = productName(locale, d.product);
   // Each figure isolated: in Arabic one run of quantity, unit, price and total
   // reordered itself ("1.45$/قطعة"). The separators keep the page's direction.
@@ -2389,8 +2389,8 @@ export function renderConversationDetail(
   const fig = (x: string): string => `<bdi class="fig">${esc(x)}</bdi>`;
   const context = (d.quote || d.order) ? `<div class="ctx">
       ${d.quote ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.quote'))}</span> ${[
-        fig(show.quantityOf(locale, d.quote.quantity, pcs)),
-        fig(perPiece(locale, d.quote.unitPrice)),
+        fig(quantityIn(locale, d.quote.quantity, d.product.unit)),
+        fig(perOneOf(locale, d.quote.unitPrice, d.product.unit)),
         fig(`${t(locale, 'product.detail.total')} ${show.money(locale, d.quote.total)}`),
       ].join(' · ')}${inHerMoney(d.quote.total, d.rate, locale)}</div>` : ''}
       ${d.order ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.order'))}</span> ${[
@@ -2762,7 +2762,7 @@ export function renderConversationDetail(
     ${/* The fix wave (w4-conversation-05, -15) — the strip names it, labelled; this line stays only where the strip has no customer rows. */ ''}${
       !d.catchUp && (prod || d.quantity !== null) ? `<div class="muted subline">${[
       prod ? `<bdi>${esc(prod)}</bdi>` : '',
-      d.quantity !== null ? `<bdi>${esc(show.quantityOf(locale, d.quantity, pcs))}</bdi>` : '',
+      d.quantity !== null ? `<bdi>${esc(quantityIn(locale, d.quantity, d.product.unit))}</bdi>` : '',
     ].filter(Boolean).join(' · ')}</div>` : ''}
     </div>
     <div class="conv-thread" role="region" tabindex="0" aria-label="${esc(t(locale, 'inbox.detail.log'))}"><div class="conv-thread-in">
