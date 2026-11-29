@@ -120,7 +120,9 @@ export async function followUpRefusal(tx: Tx, businessId: BusinessId, r: FollowU
     select b.is_active as active, c.is_active, b.practice_of, c.owner_testing, c.assigned_to, c.closed_at,
       exists (select 1 from client_channels cc join opt_outs oo on oo.business_id = cc.business_id
         and oo.channel = cc.channel and oo.identity = cc.channel_user_id and oo.lifted_at is null
-        where cc.client_id = c.client_id and cc.business_id = b.id) as opted_out,
+        -- Block P (0244) — a stop on any channel of the person stops follow-ups to all of it (consent stays per channel).
+        where cc.client_id in (select pr.id from clients pr where pr.person_id = (select ps.person_id from clients ps where ps.id = c.client_id))
+          and cc.business_id = b.id) as opted_out,
       exists (select 1 from client_channels cc join suppressions s on s.business_id = cc.business_id
         and s.channel = cc.channel and s.identity = cc.channel_user_id
         where cc.client_id = c.client_id and cc.business_id = b.id) as suppressed,

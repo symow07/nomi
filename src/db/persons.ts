@@ -24,8 +24,8 @@ export async function autoLinkDue(db: Db, max: number): Promise<SweepResult> {
 }
 
 /** Why two rows are one person, or may be. */
-export type LinkProof = 'same_phone' | 'same_email' | 'person';
-export type SuggestionReason = 'same_name' | 'shared_phone' | 'shared_email' | 'person';
+export type LinkProof = 'same_phone' | 'same_email' | 'code' | 'person';
+export type SuggestionReason = 'same_name' | 'shared_phone' | 'shared_email' | 'code' | 'person';
 
 /** One customer record of a person: its channel accounts, as the card lists them. */
 export type PersonRecord = {
@@ -128,3 +128,40 @@ export async function dismissPair(tx: Tx, a: string, b: string, by: string): Pro
  */
 export const personRowsOf = (clientId: string): RawBuilder<unknown> =>
   sql`(select pr.id from clients pr where pr.person_id = (select ps.person_id from clients ps where ps.id = ${clientId}::uuid))`;
+
+/**
+ * P3 — the link code: a person on the team makes one on the customer's page and gives it to the customer, who sends it
+ * from their other account. One per customer at a time, seven days. Nothing is sent by making it.
+ */
+export async function makeLinkCode(tx: Tx, clientId: string, by: string): Promise<string> {
+  return (await sql<{ code: string }>`select person_code_make(${clientId}::uuid, ${by}) as code`.execute(tx)).rows[0]!.code;
+}
+
+/** The customer's code still waiting to be sent, if any. */
+export async function linkCodeOf(tx: Tx, clientId: string): Promise<{ readonly code: string; readonly expiresAt: Date } | null> {
+  const r = (await sql<{ code: string; expires_at: Date }>`
+    select code, expires_at from person_link_codes where client_id = ${clientId}::uuid and expires_at > now()`.execute(tx)).rows[0];
+  return r ? { code: r.code, expiresAt: r.expires_at } : null;
+}
+
+/** What a code looks like inside a message: read before asking the database, so most messages ask nothing. */
+export const MAY_CARRY_CODE = /(^|[^a-z0-9])p-[a-z0-9]{8}($|[^a-z0-9])/i;
+
+/**
+ * A message arrived in this conversation: if it carries a code this workspace made for another customer, the two are
+ * one person (Verified). Never fails the message: the database's function swallows its own refusals.
+ */
+export async function useLinkCode(tx: Tx, conversationId: string, text: string): Promise<string | null> {
+  if (!MAY_CARRY_CODE.test(text)) return null;
+  return (await sql<{ other: string | null }>`
+    select person_code_use((select client_id from conversations where id = ${conversationId}::uuid), ${text})::text as other`
+    .execute(tx)).rows[0]?.other ?? null;
+}
+
+/**
+ * P6 — the rows of this customer's person that a chain of proof reaches (the same phone or e-mail, or the customer's
+ * own code), as a subquery: what the ASSISTANT may read across a person. A link a person made by hand is the owner's
+ * view only (the owner's decision 2, 2026-11-29). For an unlinked row, exactly the row itself.
+ */
+export const verifiedRowsOf = (clientId: string): RawBuilder<unknown> =>
+  sql`(select unnest(person_verified_rows(${clientId}::uuid)))`;
