@@ -8,6 +8,7 @@ import { QUEUES, type InboundJob } from '../queue/boss.js';
 import { ownershipOf, canTransition, WAITING_HUMAN_AGENT } from '../core/conversation/ownership.js';
 import { asksForDeletion } from '../core/safety/deletion.js';
 import { readOptOut } from '../core/scoring/detect.js';
+import { useLinkCode } from '../db/persons.js';
 
 /**
  * G2c — recording a message she will not answer: a reaction or a sticker she
@@ -43,6 +44,8 @@ export async function recordTypedMessage(
     values (${conversationId}, ${messageId}, 'inbound', 'text', ${text}, clock_timestamp())
     on conflict do nothing
   `.execute(tx);
+  // Block P (0244) — a link code the customer sent from their other account makes the two one person.
+  await useLinkCode(tx, conversationId, text);
 }
 
 export async function recordReceivedMessage(

@@ -303,7 +303,7 @@ export async function loadInboxList(
       pending: number; unit_price: string | null; quote_currency: string | null; handoff_reason: string | null;
       answered_by: string | null; assistants: number; deletion_waiting: boolean; order_waiting: boolean; live: boolean; unopened: boolean;
     }>`
-      select c.id::text as id, c.client_id::text as client_id, cl.display_name as buyer, cl.country, c.channel, c.is_active as live,
+      select c.id::text as id, c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as buyer, cl.country, c.channel, c.is_active as live,
              -- Phase 9 (V1-005) — the name only once chosen (rule 7, chosenName):
              -- the row's default name said "Lily drafted" before the owner had chosen it.
              coalesce(
@@ -333,12 +333,15 @@ export async function loadInboxList(
                (select max(s.created_at) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null))) as unopened
         from conversations c
         left join clients cl on cl.id = c.client_id
+        -- Block P (0244) — the person's name (their main record's, else this one's) and the person's last contact.
+        left join clients pm on pm.id = cl.person_id
         left join conversation_state cs on cs.conversation_id = c.id
         left join products p on p.id = cs.identified_product_id
         -- Phase 4 — the CUSTOMER's last contact: their newest message on any of their conversations.
         left join lateral (select m.text_content, m.direction, m.sent_at, m.external_id
                              from messages m join conversations c2 on c2.id = m.conversation_id
-                            where c2.client_id = c.client_id order by m.sent_at desc, m.id desc limit 1) lm on true
+                            where c2.client_id in (select pr.id from clients pr where pr.person_id = cl.person_id)
+                            order by m.sent_at desc, m.id desc limit 1) lm on true
         left join lateral (select unit_price_usd, currency from quotes qq
                             where qq.conversation_id = c.id order by qq.created_at desc limit 1) q on true
         left join lateral (select kind from conversation_signals cs

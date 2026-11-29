@@ -80,6 +80,8 @@ import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { productArea } from './productArea.js';
 import { productReturnHref } from './productNavigation.js';
 import { renderCustomers, renderCustomerRecord, customerArea, customerReturnHref } from './customers.js';
+import { renderPersonSection, renderSamePersonPage, samePersonBack } from './samePerson.js';
+import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, suggestedPairs, unlinkPerson } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
 import { cardOpenedFrom } from './customerCard.js';
 import { tenantRepos } from '../../db/repos.js';
@@ -8411,6 +8413,49 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * this site's own conversation page) is told to the card: its door does
    * not lead back to it, and the page's back link does.
    */
+  /**
+   * Block P (0244) — THE SAME PERSON. Customers → Possible same person lists each open pair; the customer's page links,
+   * unlinks, makes a record main and makes a link code. Owner and team; the accountant's guard turns them away, and
+   * the database refuses them too. Every write is the database's function, naming who did it; nothing moves.
+   */
+  app.get('/app/customers/same-person', authed('customers', async (s, req, locale, reply) => {
+    const bid = parseBusinessId(s.businessId);
+    const pairs = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => suggestedPairs(tx, 50)) : [];
+    return { title: t(locale, 'samePerson.title'),
+      bodyHtml: customerArea(renderSamePersonPage(pairs, locale, new Date(), flashBanner(takeFlash(req, reply))), locale, 'all') };
+  }));
+  const samePersonWrite = (
+    write: (tx: Tx, req: FastifyRequest, by: string) => Promise<unknown>, done: MessageKey,
+  ) => async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app/customers');
+    const back = samePersonBack((req.body as { back?: unknown } | undefined)?.back);
+    try {
+      await withTenantTx(deps.db, bid.value, (tx) => write(tx, req, personOf(s).id));
+    } catch (e) {
+      const code = (e as { code?: unknown }).code;
+      return flashTo(reply, back, code === 'NP003' ? 'samePerson.flash.limit' : 'samePerson.flash.refused');
+    }
+    return flashTo(reply, back, done);
+  };
+  const pairOf = (req: FastifyRequest): readonly [string, string] => {
+    const b = (req.body ?? {}) as { a?: unknown; b?: unknown };
+    const a = typeof b.a === 'string' && UUID.test(b.a) ? b.a : null;
+    const c = typeof b.b === 'string' && UUID.test(b.b) ? b.b : null;
+    if (!a || !c) throw Object.assign(new Error('two customers'), { code: 'NP001' });
+    return [a, c];
+  };
+  const clientOf = (req: FastifyRequest): string => {
+    const id = (req.params as { clientId: string }).clientId;
+    if (!UUID.test(id)) throw Object.assign(new Error('a customer'), { code: 'NP001' });
+    return id;
+  };
+  app.post('/app/customers/same-person/link', samePersonWrite((tx, req, by) => { const [a, b] = pairOf(req); return linkPersons(tx, a, b, by); }, 'samePerson.flash.linked'));
+  app.post('/app/customers/same-person/dismiss', samePersonWrite((tx, req, by) => { const [a, b] = pairOf(req); return dismissPair(tx, a, b, by); }, 'samePerson.flash.dismissed'));
+  app.post('/app/customers/:clientId/person/unlink', samePersonWrite((tx, req, by) => unlinkPerson(tx, clientOf(req), by), 'samePerson.flash.unlinked'));
+  app.post('/app/customers/:clientId/person/main', samePersonWrite((tx, req, by) => setPersonMain(tx, clientOf(req), by), 'samePerson.flash.main'));
+  app.post('/app/customers/:clientId/person/code', samePersonWrite((tx, req, by) => makeLinkCode(tx, clientOf(req), by), 'samePerson.flash.code'));
+
   app.get('/app/customers/:clientId', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -8449,13 +8494,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const factsHtml = panel && selection.conversationId ? customerFacts(panel, (await loadCalendar(deps.db, s.businessId, {
       from: today, to: addDays(today, 15), category: null, buyer: panel.clientId, outreach: outreachShown(),
     }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
+    // Block P (0244) — the person this customer belongs to: their records, what may be them, the link code, the history.
+    const linkQ = (req.query as Record<string, unknown>)['link'];
+    const person = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => personView(tx, selection.card.clientId, typeof linkQ === 'string' ? linkQ : '')) : null;
+    const personHtml = person ? renderPersonSection(person, selection.card.clientId, locale, now, `/app/customers/${selection.card.clientId}`) : '';
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
       bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
         {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
           ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
             ...(selection.conversationId ? {conversation:selection.conversationId} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
-          ...(factsHtml ? {factsHtml} : {})}),locale,'all'),
+          ...(factsHtml ? {factsHtml} : {}),personHtml}),locale,'all'),
     }));
   });
 

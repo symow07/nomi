@@ -179,6 +179,11 @@ export const QUEUES = {
    */
   faces: 'ops.faces',
   /**
+   * Block P (0244) — every five minutes: customer rows never looked at (or with an order since), linked to the rows
+   * an exact phone or e-mail proves are the same person, and suggestions for the rest (src/db/persons.ts).
+   */
+  samePerson: 'ops.same_person',
+  /**
    * BILLING RESILIENCE (0128) — every five minutes: while the model provider
    * refuses for billing, one small call asks whether it answers again, the
    * operator's escalating alert goes when it is due, and the "it answers
