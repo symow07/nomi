@@ -50,7 +50,7 @@ export const COPILOT_SCRIPT = String.raw`
     if (viewScroll && window.scrollTo) window.scrollTo(viewScroll[0], viewScroll[1]);
     if (viewScroll && region) region.scrollTop = viewScroll[2];
     readingScroll.forEach(function (saved) { saved[0].scrollTop = saved[1]; saved[0].scrollLeft = saved[2]; });
-    if (restore !== false) focus(opener);
+    if (restore !== false) focus(opener || root.querySelector('[data-open-tool="ask"]'));
   }
   function close(restore) {
     if (root.hasAttribute('data-tool-open')) shut(1);
@@ -63,9 +63,10 @@ export const COPILOT_SCRIPT = String.raw`
   function open(which, link, remember) {
     var already = root.hasAttribute('data-tool-open'), draftTop = null;
     if ((!already || !opener) && remember !== false) {
+      /* Opened on arrival, it has no place to keep: closing it later must not take the reader back to the top. */
       opener = link;
-      viewScroll = [window.scrollX, window.scrollY, region ? region.scrollTop : 0];
-      readingScroll = Array.from(root.querySelectorAll('.conv-thread, .conv-acts, .listpane')).map(function (el) { return [el, el.scrollTop, el.scrollLeft]; });
+      viewScroll = remember === 'quiet' ? null : [window.scrollX, window.scrollY, region ? region.scrollTop : 0];
+      readingScroll = remember === 'quiet' ? [] : Array.from(root.querySelectorAll('.conv-thread, .conv-acts, .listpane')).map(function (el) { return [el, el.scrollTop, el.scrollLeft]; });
       home = location.pathname + location.search + location.hash;
       /* F13: the decision keeps its height while its width changes; the draft stays put. */
       var acts = root.querySelector('.conv-acts');
@@ -131,7 +132,10 @@ export const COPILOT_SCRIPT = String.raw`
     open(a.getAttribute('data-open-tool') || a.getAttribute('data-tool-tab'), a);
   });
   doc.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !root.hasAttribute('data-tool-open') || doc.querySelector('dialog[open]')) return;
+    if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !root.hasAttribute('data-tool-open') || doc.querySelector('dialog[open]')) return;
+    /* Escape in the reply box is the reply's: only the pane, or nothing in particular, closes the pane. */
+    var at = doc.activeElement;
+    if (at && at.closest && at.closest('textarea, input, select, [contenteditable]') && !tools.contains(at)) return;
     e.preventDefault(); close(); try { history.replaceState(null, '', home); } catch (_) {}
   });
   window.addEventListener('popstate', function (e) {

@@ -52,7 +52,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
   const reply = view.answer?.reply;
   const who = `<bdi>${esc(view.customerName ?? t(locale, 'common.buyer'))}</bdi>`;
   // The owner, 2026-11-29: "the unnecessary comments, they're still everywhere". What a question costs is said only when
-  // it cannot be asked; the history and the processor share one caption line at the foot.
+  // it cannot be asked; the history and the processor are the foot's two caption lines.
   const foot = [
     view.history.keeping ? '' : esc(t(locale, 'inbox.tools.noHistory')),
     view.history.processor ? esc(view.history.processor) : '',
@@ -79,6 +79,6 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
       </form><noscript><p dir="auto">${esc(t(locale, 'inbox.tools.copyHint'))}</p></noscript></section>` : ''}
     <footer class="cp-history">${view.history.threadHref && sourceHref(view.history.threadHref) ? `<a href="${esc(view.history.threadHref)}">${esc(t(locale, 'inbox.tools.history'))}</a>` : ''}
       ${view.history.consent ? `<section class="cp-consent"><h3>${esc(t(locale, 'advisor.memory.title'))}</h3><p dir="auto">${esc(t(locale, 'advisor.memory.ask'))}</p><p dir="auto">${esc(t(locale, 'advisor.memory.what', { processor: view.history.processor }))} ${esc(t(locale, 'advisor.memory.off'))}</p><form method="post" action="/app/advisor/consent"><button class="btn" type="submit" name="choice" value="allow">${esc(t(locale, 'advisor.memory.allow'))}</button><button class="btn ghost" type="submit" name="choice" value="notnow">${esc(t(locale, 'advisor.memory.notNow'))}</button></form><a href="/privacy#advisor">${esc(t(locale, 'advisor.memory.more'))}</a></section>` : ''}
-      ${foot.length ? `<p class="cp-foot" dir="auto">${foot.join(' · ')}</p>` : ''}</footer>
+      ${foot.length ? `<p class="cp-foot" dir="auto">${foot.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}</footer>
   </section>`;
 }

@@ -79,7 +79,12 @@ ${WS} .bubble.sent-photo img { display:block; max-inline-size:100%; border-radiu
 @media (min-width:1100px) {
   ${WS} .conv-acts:not(:empty) { border:0; background:transparent; margin-block-end:var(--space-8); padding-block:var(--space-8) var(--space-8); }
 }
+/* A column whose parts never shrink: squeezed to the region's height, the draft's acts wrapped into a second column, off
+   screen (the tester, 2026-11-29). The region scrolls instead, as it did as a block. */
 ${WS} .conv-acts { display:flex; flex-direction:column; }
+${WS} .conv-acts > * { flex-shrink:0; }
+/* The draft's form is a column: wrapping lets a browser measure it short and send its acts into a second column. */
+.owner-shell ${WS} .conv-acts form.approve { flex-wrap:nowrap; }
 ${WS} .conv-acts > .card { margin-block:var(--space-8); }
 ${WS} .conv-acts > .card.takeover.dock { order:1; }
 ${WS} .conv-acts > .card.refused, ${WS} .conv-acts > .card.takeover:not(.dock) { padding:var(--space-12) var(--space-16); border:0; border-radius:var(--radius-panel);
@@ -94,16 +99,24 @@ ${WS} .dock .dock-state .pill { padding:0; background:none; color:var(--color-in
 ${WS} .dock .lastact { flex:1 1 12rem; min-inline-size:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--font-size-caption); }
 ${WS} .dock > form { margin:0; margin-inline-start:auto; }
 ${WS} .dock > form .btn { min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
+/* An ink button stays ink under the pointer (the shell's hover is sand, which left white words on it); a blush ring says it. */
+.owner-shell ${WS} .dock > form .btn:not(:disabled):not(.is-disabled):hover, .owner-shell .cp-composer .btn.cp-send:not(:disabled):not(.is-disabled):hover {
+  background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); box-shadow:0 0 0 3px var(--color-rail-bottom); }
 .as-dot { display:inline-block; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-voice-assistant); box-shadow:inset 0 0 0 2px var(--color-rail-bottom); }
 .dock-live { position:relative; display:inline-block; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
 .dock-live::after { content:""; position:absolute; inset:0; border-radius:var(--radius-chip); background:var(--color-ok); opacity:0; }
 @media (max-width:720px) {
-  ${WS} .conv-acts > .card.takeover.dock { border-radius:var(--radius-panel); padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16); }
+  ${WS} .conv-acts > .card.takeover.dock { flex-wrap:nowrap; gap:var(--space-8); padding:var(--space-4) var(--space-4) var(--space-4) var(--space-12); }
+  ${WS} .dock .dock-state { min-inline-size:0; }
+  ${WS} .dock .dock-state .pill { font-size:var(--font-size-caption); }
+  ${WS} .dock .lastact { display:none; }
+  ${WS} .dock > form .btn { padding-inline:var(--space-12); white-space:nowrap; }
 }
 ${WS} .conv-acts .draft textarea, ${WS} .conv-acts .replyform textarea { border-radius:var(--radius-panel); }
 
 /* 5 · The Copilot pane. */
 ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var(--color-rail-top), transparent 70%), var(--color-surface); padding:var(--space-16) var(--space-20); }
+[dir="rtl"] ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 0 0, var(--color-rail-top), transparent 70%), var(--color-surface); }
 .conversation-tools .ct-head { margin-block-end:var(--space-8); }
 .conversation-tools .ct-title { display:flex; align-items:center; gap:var(--space-8); margin:0; min-block-size:44px; font-size:var(--font-size-title); font-weight:600; }
 .conversation-tools:has([data-copilot-panel]) .ct-title { display:none; }
@@ -111,10 +124,12 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .conversation-tools .ct-head > a.back:hover { background:var(--color-sand); }
 @media (min-width:1300px) {
   ${WS} .conversation-tools .ct-head { position:relative; display:block; padding-inline-end:0; min-block-size:44px; }
-  ${WS} .conversation-tools .ct-head > a.back { position:absolute; inset-block-start:0; inset-inline-end:calc(44px + var(--space-4)); z-index:1; }
+  ${WS} .conversation-tools .ct-head > a.back { position:absolute; inset-block-start:calc(-1 * var(--space-4)); inset-inline-end:calc(44px + var(--space-12)); z-index:1; }
+  ${WS} .conversation-tools .copilot-panel .cp-head { padding-inline-end:calc(88px + var(--space-12)); }
   ${WS} .conversation-tools .ct-head:has(~ [data-tool-content] [data-copilot-panel]) { min-block-size:0; margin:0; }
 }
 .cp-waiting { display:flex; gap:var(--space-4); padding-block:var(--space-24); }
+.conversation-tools:has(.ct-recovery:not([hidden])) .cp-waiting { display:none; }
 .cp-waiting i { inline-size:6px; block-size:6px; border-radius:var(--radius-chip); background:var(--color-rail-bottom); }
 .copilot-panel { max-inline-size:68ch; }
 .copilot-panel .cp-head h2 { display:flex; align-items:center; gap:var(--space-8); font-size:var(--font-size-title); font-weight:600; }
@@ -138,6 +153,10 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-suggestion blockquote { background:var(--color-voice-assistant); border-radius:var(--radius-panel); }
 .copilot-panel .cp-history { border:0; margin-block-start:var(--space-16); padding:0; }
 .copilot-panel .cp-foot { margin:var(--space-8) 0 0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
+.copilot-panel .cp-foot > span { display:block; }
+
+/* The customer's page: what the panel beside a conversation used to hold, under that conversation. */
+.customer-record .ca-facts { margin-block-start:var(--space-24); max-inline-size:60ch; }
 
 /* The Copilot page: the pane is a slice of it, so it wears the same title, composer and answer. */
 .ask-page h1.ask-title { display:flex; align-items:center; gap:var(--space-12); }
