@@ -25,6 +25,8 @@ import type { MessageKey } from './i18n/messages.js';
 
 /** What she asked for did not happen. Drawn in the warning tone, announced as an alert. */
 export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
+  // Block P (0244) — a link past the 20-record limit, and a change the database refused.
+  'samePerson.flash.limit', 'samePerson.flash.refused',
   'contactImport.flash.none', 'contactImport.flash.gone',
   'paymentLinks.flash.refused',
   'followUp.flash.changed',
@@ -183,6 +185,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
 
 /** It happened. The jade banner, announced as a passing status. */
 export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
+  // Block P (0244) — the same person: linked, unlinked, a new main record, not the same person, a link code.
+  'samePerson.flash.linked', 'samePerson.flash.unlinked', 'samePerson.flash.main', 'samePerson.flash.dismissed', 'samePerson.flash.code',
   'contactImport.flash.added.one', 'contactImport.flash.added.other', 'contactImport.flash.discarded',
   'paymentLinks.flash.connected', 'paymentLinks.flash.saved', 'paymentLinks.flash.made', 'paymentLinks.flash.queued',
   'paymentLinks.flash.expired', 'paymentLinks.flash.disconnected', 'paymentLinks.flash.posted', 'paymentLinks.flash.checked',
