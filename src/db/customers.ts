@@ -87,7 +87,12 @@ export async function readCustomerSelection(tx: Tx, o: CustomerPageOptions & { r
       (select max(m.sent_at) from messages m where m.conversation_id = c.id) as order_at
     from conversations c where c.business_id = ${o.businessId}::uuid and c.client_id = ${o.clientId}::uuid and not c.owner_testing`,
   ['customer-conversations',o.businessId,authorised.id,o.viewerId ?? null],o);
-  const conversationId = o.conversationId?.toLowerCase() ?? card.conversationId;
+  // Block P (0244) — the card reads the whole person, so its conversation may be another record's: this page opens
+  // one of THIS record's own conversations (the person's other records each have their own page).
+  const cardOwn = card.conversationId && (await sql<{ id: string }>`select id::text as id from conversations
+    where id = ${card.conversationId}::uuid and client_id = ${authorised.id}::uuid and not owner_testing`.execute(tx)).rows[0]
+    ? card.conversationId : page.rows[0]?.id ?? null;
+  const conversationId = o.conversationId?.toLowerCase() ?? cardOwn;
   // F15: the same recorded stage as Inbox/Today, scoped to the already validated selection.
   const stage = conversationId ? (await stageFacts(tx, [conversationId])).get(conversationId) ?? null : null;
   return {card,conversationId,stage,conversations:{...page,
