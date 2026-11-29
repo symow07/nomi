@@ -132,7 +132,7 @@ main:has(.customer-area){max-width:var(--measure-column);}
 .sm-note{max-inline-size:var(--measure-prose);margin-block:var(--space-12);}
 .sm-search{display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-12);margin-block:var(--space-24) var(--space-12);}
 .sm-search label{display:grid;gap:var(--space-8);flex:1 1 18rem;font-weight:600;}
-.sm-search button{min-block-size:44px;}
+.sm-search button{min-block-size:44px;align-self:flex-end;margin:0;}
 .sm-code{max-inline-size:var(--measure-prose);}
 .sm-code p{margin-block:var(--space-8);line-height:var(--line-height);}
 .sm-the-code{font-size:var(--font-size-overview-title);font-weight:600;letter-spacing:0.04em;}

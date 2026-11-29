@@ -57,7 +57,11 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
       values ($1, $2, $3, $4, $5, 1, 'pcs', $6, 'confirmed')`, [`SP-${RUN}-${orders}`, SHOP, r.client, r.conv, product, email]);
   };
   const personOf = async (id: string) => (await admin.query(`select person_id::text as p from clients where id = $1`, [id])).rows[0].p as string;
-  const sweep = async () => (await admin.query(`select persons_auto_link_due(500) as r`)).rows[0].r as { rows: number; linked: number; failed: number };
+  // The sweep, for this test's two shops only: other test files' customers running beside it are left alone.
+  const sweep = async () => {
+    const [a, b] = await Promise.all([SHOP, OTHER].map(async (biz) => (await admin.query(`select persons_auto_link_due(500, $1) as r`, [biz])).rows[0].r as { rows: number; linked: number; failed: number }));
+    return { rows: a!.rows + b!.rows, linked: a!.linked + b!.linked, failed: a!.failed + b!.failed };
+  };
   const asShop = <T>(biz: string, fn: (tx: import('../../src/db/client.js').Tx) => Promise<T>) => withTenantTx(db, biz as never, fn);
   const call = (biz: string, q: ReturnType<typeof sql>) => asShop(biz, async (tx) => (await q.execute(tx)).rows);
   /** Every row a link might have moved, as it stands — compared before and after. */
@@ -81,8 +85,6 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
       await admin.query(`insert into businesses (id, name, owner_locale) values ($1, $2, 'en')`, [id, name]);
     }
     product = (await admin.query(`insert into products (business_id, sku, name) values ($1, $2, 'Tote') returning id::text as id`, [SHOP, `SP-${RUN}`])).rows[0].id;
-    // Nothing else waits for the sweep: earlier rows of other runs are looked at once, here, and left as they are.
-    await sweep();
     R.wa = await row(SHOP, `Amal ${RUN}`, { phone: PHONE }, 'whatsapp', PHONE);
     R.ig = await row(SHOP, `amal.ig.${RUN}`, { phone: PHONE_WRITTEN }, 'instagram', `ig-${RUN}`);
     R.mail = await row(SHOP, `Amal Mail ${RUN}`, { email: EMAIL.toUpperCase() }, 'email', EMAIL.toUpperCase());
