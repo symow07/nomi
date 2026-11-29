@@ -51,24 +51,14 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
   };
   const reply = view.answer?.reply;
   const who = `<bdi>${esc(view.customerName ?? t(locale, 'common.buyer'))}</bdi>`;
-  // The owner, 2026-11-29: "the unnecessary comments, they're still everywhere". What a question costs is said only when
-  // it cannot be asked; the history and the processor are the foot's two caption lines.
-  const foot = [
-    view.history.keeping ? '' : esc(t(locale, 'inbox.tools.noHistory')),
-    view.history.processor ? esc(view.history.processor) : '',
-  ].filter(Boolean);
+  // The owner, 2026-11-29: "the unnecessary comments, they're still everywhere" — and of the pane's last caption (history,
+  // processor): "I would like it to be removed". What a question costs is said only when it cannot be asked; the processor
+  // is named on the privacy page, and the history choice is still asked where it is the person's to make.
   return `<section class="copilot-panel${view.answer ? ' has-answer' : ''}" data-copilot-panel data-conversation-id="${esc(view.conversationId)}" data-revision="${esc(view.revision)}" aria-labelledby="copilot-title">
     <a class="cp-back" href="${conversationUrl(view.conversationId)}">${esc(t(locale, 'inbox.tools.close'))}</a>
     <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
       <p dir="auto">${esc(t(locale, 'inbox.tools.context', { customer: '\u0000' })).replace('\u0000', who)}</p>
     </header>
-    <div class="cp-prompts">${prompts.map(([intent, key]) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, key))}</button></form>`).join('')}</div>
-    <form method="post" action="${base}" class="cp-question" data-copilot-ask>
-      <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
-      <div class="cp-composer"><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
-      <button class="btn cp-send" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, 'inbox.tools.submit'))}</button></div>
-      ${disabled ? `<p class="cp-allowance" role="status" dir="auto">${esc(t(locale, `inbox.tools.allowance.${view.allowance}`))}</p>` : ''}
-    </form>
     ${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><p class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p><p dir="auto">${esc(view.answer.text)}</p></section>
       ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}` : ''}
     ${reply ? `<section class="cp-suggestion"><h3>${esc(t(locale, 'inbox.tools.suggestion'))}</h3><blockquote dir="auto">${esc(reply.text)}</blockquote>
@@ -79,6 +69,15 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
       </form><noscript><p dir="auto">${esc(t(locale, 'inbox.tools.copyHint'))}</p></noscript></section>` : ''}
     <footer class="cp-history">${view.history.threadHref && sourceHref(view.history.threadHref) ? `<a href="${esc(view.history.threadHref)}">${esc(t(locale, 'inbox.tools.history'))}</a>` : ''}
       ${view.history.consent ? `<section class="cp-consent"><h3>${esc(t(locale, 'advisor.memory.title'))}</h3><p dir="auto">${esc(t(locale, 'advisor.memory.ask'))}</p><p dir="auto">${esc(t(locale, 'advisor.memory.what', { processor: view.history.processor }))} ${esc(t(locale, 'advisor.memory.off'))}</p><form method="post" action="/app/advisor/consent"><button class="btn" type="submit" name="choice" value="allow">${esc(t(locale, 'advisor.memory.allow'))}</button><button class="btn ghost" type="submit" name="choice" value="notnow">${esc(t(locale, 'advisor.memory.notNow'))}</button></form><a href="/privacy#advisor">${esc(t(locale, 'advisor.memory.more'))}</a></section>` : ''}
-      ${foot.length ? `<p class="cp-foot" dir="auto">${foot.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}</footer>
+</footer>
+    ${/* The owner, 2026-11-29: "the typing box should be at the bottom", with a glow of the brand rising into it. */ ''}<div class="cp-ask">
+    <div class="cp-prompts">${prompts.map(([intent, key]) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, key))}</button></form>`).join('')}</div>
+    <form method="post" action="${base}" class="cp-question" data-copilot-ask>
+      <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
+      <div class="cp-composer"><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
+      <button class="btn cp-send" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, 'inbox.tools.submit'))}</button></div>
+      ${disabled ? `<p class="cp-allowance" role="status" dir="auto">${esc(t(locale, `inbox.tools.allowance.${view.allowance}`))}</p>` : ''}
+    </form>
+    </div>
   </section>`;
 }

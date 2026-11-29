@@ -142,7 +142,7 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-question { margin-block:0 var(--space-16); }
 .cp-composer { position:relative; }
 .owner-shell .layout .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
-  border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:${LIFT}; font-size:var(--font-size-small); }
+  border:1px solid var(--color-rail-bottom); border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:${LIFT}, 0 -10px 28px -16px var(--color-cue); font-size:var(--font-size-small); }
 .owner-shell .layout .cp-composer textarea:not(.bare):focus { outline:0; border-color:var(--color-control-line); box-shadow:0 0 0 4px var(--color-rail-top); }
 .cp-composer .btn.cp-send { position:absolute; inset-block-end:var(--space-8); inset-inline-end:var(--space-8); min-block-size:32px; padding-inline:var(--space-16);
   border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); font-size:var(--font-size-caption); }
@@ -152,8 +152,28 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-answer > p:last-child { margin:0; font-size:var(--font-size-small); line-height:1.5; }
 .copilot-panel .cp-suggestion blockquote { background:var(--color-voice-assistant); border-radius:var(--radius-panel); }
 .copilot-panel .cp-history { border:0; margin-block-start:var(--space-16); padding:0; }
-.copilot-panel .cp-foot { margin:var(--space-8) 0 0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
-.copilot-panel .cp-foot > span { display:block; }
+/* The box at the foot of the pane (the owner, 2026-11-29: "the typing box should be at the bottom"): the pane is a column,
+   the box keeps to its end, and stays in view while a long answer scrolls under it. */
+.owner-shell ${WS}[data-tool-open] > .conversation-tools { display:flex; flex-direction:column; }
+${WS} > .conversation-tools > [data-tool-content], ${WS} [data-copilot-slot] { display:flex; flex-direction:column; flex:1 1 auto; min-block-size:0; }
+.copilot-panel { display:flex; flex-direction:column; flex:1 1 auto; }
+.copilot-panel .cp-ask { position:sticky; inset-block-end:0; z-index:1; margin-block-start:auto; padding-block:var(--space-32) var(--space-8);
+  background:linear-gradient(to bottom, transparent, var(--color-surface) 45%); }
+.copilot-panel .cp-ask .cp-question { margin:var(--space-32) 0 0; }
+/* …and a glow of the brand rising into it, with glints of light over its edge ("something to break the ice"); drawn, never a
+   star character: the icon rule keeps the four-point star off every screen. */
+.cp-question { position:relative; isolation:isolate; }
+.cp-question::before { content:""; position:absolute; inset:-48px -20px -16px; z-index:-1; pointer-events:none;
+  background:radial-gradient(55% 50% at 50% 85%, color-mix(in srgb, var(--color-cue) 22%, transparent), transparent 75%),
+    radial-gradient(70% 60% at 50% 78%, var(--color-rail-bottom), transparent 72%); opacity:0.8; }
+.cp-question::after { content:""; position:absolute; inset-block-start:-30px; inset-inline:6%; block-size:28px; z-index:1; pointer-events:none;
+  filter:drop-shadow(0 0 3px var(--color-cue));
+  background:radial-gradient(circle at 8% 72%, var(--color-cue) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 24% 28%, var(--color-rail-bottom) 0 2px, transparent 3px),
+    radial-gradient(circle at 43% 62%, var(--color-cue) 0 2px, transparent 3.5px),
+    radial-gradient(circle at 61% 22%, var(--color-cue) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 79% 66%, var(--color-rail-bottom) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 94% 30%, var(--color-cue) 0 1px, transparent 2px); }
 
 /* The customer's page: what the panel beside a conversation used to hold, under that conversation. */
 .customer-record .ca-facts { margin-block-start:var(--space-24); max-inline-size:60ch; }
@@ -179,7 +199,11 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
   .copilot-panel .cp-answer { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; animation-delay:var(--motion-step); }
   .cp-composer textarea { transition:box-shadow var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
   .card.takeover.dock { transition:box-shadow var(--motion-fast) var(--motion-ease); }
+  .cp-question::after { animation:cp-twinkle calc(var(--motion-max) * 10) var(--motion-ease) infinite alternate; }
+  .cp-question::before { animation:cp-glow calc(var(--motion-max) * 16) var(--motion-ease) infinite alternate; }
 }
 @keyframes dock-ping { 0% { opacity:0.45; transform:scale(1); } 70%, 100% { opacity:0; transform:scale(2.6); } }
+@keyframes cp-twinkle { from { opacity:0.35; transform:translateY(2px) scale(0.92); } to { opacity:1; transform:translateY(-2px) scale(1.06); } }
+@keyframes cp-glow { from { opacity:0.6; } to { opacity:1; } }
 @keyframes cp-orb-glint { 50% { transform:scale(1.12) rotate(12deg); } }
 `;
