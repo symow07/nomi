@@ -83,10 +83,10 @@ export const COPILOT_SCRIPT = String.raw`
       try { history[already ? 'replaceState' : 'pushState']({ nomiTool: which }, '', '#nomi-' + which); } catch (_) {}
     }
     if (remember !== false) shut(0);
-    if (which === 'ask' && !loaded) loadPanel(tools.getAttribute('data-copilot-url'), null);
+    if (which === 'ask' && !loaded) loadPanel(tools.getAttribute('data-copilot-url'), null, remember === 'quiet');
     else if (remember !== 'quiet') focus(tools.querySelector(which === 'ask' ? '#copilot-title' : '[data-close-tool]'));
   }
-  function loadPanel(url, body) {
+  function loadPanel(url, body, quiet) {
     retryRequest = [url, body];
     invalidateUse();
     var turn = ++pending;
@@ -108,7 +108,7 @@ export const COPILOT_SCRIPT = String.raw`
       if (!panel || panel.getAttribute('data-conversation-id') !== cid) throw new Error('unavailable');
       slot.replaceChildren(doc.importNode(panel, true));
       loaded = true; expose(); say('');
-      if (root.getAttribute('data-tool-open') === 'ask') focus(slot.querySelector('#copilot-title'));
+      if (!quiet && root.getAttribute('data-tool-open') === 'ask') focus(slot.querySelector('#copilot-title'));
     }).catch(function () { if (turn === pending) say('failed'); })
       .finally(function () { if (turn === pending) slot.removeAttribute('aria-busy'); });
   }
@@ -135,7 +135,7 @@ export const COPILOT_SCRIPT = String.raw`
     e.preventDefault(); close(); try { history.replaceState(null, '', home); } catch (_) {}
   });
   window.addEventListener('popstate', function (e) {
-    if (e.state && (e.state.nomiTool === 'ask' || e.state.nomiTool === 'customer')) open(e.state.nomiTool, null, false);
+    if (e.state && e.state.nomiTool === 'ask') open('ask', null, false);
     else {
       close(false);
       /* B2-V02: restore after the browser's own #latest reset, next turn. */
@@ -170,14 +170,13 @@ export const COPILOT_SCRIPT = String.raw`
       .finally(function () { using = false; });
   });
   expose();
-  if (location.hash === '#customer' || location.hash === '#nomi-customer' || location.hash === '#nomi-ask') {
+  if (location.hash === '#nomi-ask') {
     home = location.pathname + location.search + '#latest';
-    var initial = location.hash === '#nomi-ask' ? 'ask' : 'customer';
-    opener = root.querySelector('[data-open-tool="' + initial + '"]');
-    open(initial, opener, false);
+    opener = root.querySelector('[data-open-tool="ask"]');
+    open('ask', opener, false);
   } else {
-    /* Wide screen: the customer is open from the start unless closed in this tab (2026-11-26). */
-    if (!shut() && window.matchMedia && window.matchMedia('(min-width:1300px)').matches) open('customer', null, 'quiet');
+    /* Wide screen: Copilot is open from the start unless closed in this tab (2026-11-29). */
+    if (!shut() && window.matchMedia && window.matchMedia('(min-width:1300px)').matches) open('ask', null, 'quiet');
   }
 })();
 `;

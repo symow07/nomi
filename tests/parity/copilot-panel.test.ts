@@ -9,7 +9,7 @@ const view: CopilotPanelView = {
 };
 describe('grounded panel presentation',()=>{
   it('draws the conversation return as a door and supplies both promised error recovery controls', () => {
-    const html=renderConversationTools('', 'c1', 'en');
+    const html=renderConversationTools('c1', 'en');
     expect(html).toContain('class="back" href="#latest" data-close-tool');
     expect(html).toContain('data-retry-tool');expect(html).toContain('>Try again</button>');
     expect(html).toContain('class="deeper" href="/app/inbox/c1/copilot"');expect(html).toContain('Open the full page');
