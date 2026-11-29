@@ -59,6 +59,9 @@ const STAFF_JOB = new Set([
   'POST /app/settings/business/profile', 'POST /app/settings/business/hours',
   // Outreach: staff draft a sequence; approving it (the exact words) is the owner's, and an approved one cannot be edited.
   'POST /app/sequences', 'POST /app/sequences/:id/steps', 'POST /app/sequences/:id/steps/:position',
+  // Rule 105 (Block P, 0244) — the same person: "who may merge: the owner and team members" (the owner's spec, 2026-11-29).
+  'POST /app/customers/same-person/link', 'POST /app/customers/same-person/dismiss', 'POST /app/customers/:clientId/person/unlink',
+  'POST /app/customers/:clientId/person/main', 'POST /app/customers/:clientId/person/code',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
