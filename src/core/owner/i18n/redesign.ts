@@ -25,6 +25,7 @@ import { AD_SPEND_EN } from './adSpend.js';
 import { HELP_EN } from './help.js';
 import { UI_FINISH_EN } from './uiFinish.js';
 import { NAVIGATION_EN } from './navigation.js';
+import { SAME_PERSON_EN } from './samePerson.js';
 
 /**
  * The approved redesign is English-only. New words still pass through t(),
@@ -59,6 +60,7 @@ export const REDESIGN_EN = {
   ...HELP_EN,
   ...UI_FINISH_EN,
   ...NAVIGATION_EN,
+  ...SAME_PERSON_EN,
   'nav.customers': 'Customers',
   'nav.assistant': 'Assistant',
   'nav.more': 'More',

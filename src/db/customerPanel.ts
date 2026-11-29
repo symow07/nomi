@@ -4,6 +4,7 @@ import { zoneOf } from './zone.js';
 import { dayKey } from '../core/owner/i18n/format.js';
 import { faceVersions } from './faces.js';
 import { type Money, moneyFromRow } from '../core/types/money.js';
+import { personRowsOf } from './persons.js';
 
 /**
  * THE CUSTOMER PANEL (the design pass, 2026-09-29; the plan's §3): the
@@ -62,24 +63,26 @@ const ACTIVITY_SHOWN = 6;
 
 export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise<CustomerPanel | null> {
   const who = (await sql<{ client_id: string; name: string | null; country: string | null; channel: string; address: string | null }>`
-    select c.client_id::text as client_id, cl.display_name as name, cl.country, c.channel,
+    select c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as name, cl.country, c.channel,
            (select cc.channel_user_id from client_channels cc
              where cc.client_id = c.client_id and cc.channel = c.channel
                and cc.channel in ('whatsapp', 'email') limit 1) as address
       from conversations c left join clients cl on cl.id = c.client_id
+      -- Block P (0244) — the person's name: their main record's, else this one's.
+      left join clients pm on pm.id = cl.person_id
      where c.id = ${conversationId}::uuid`.execute(tx)).rows[0];
   if (!who) return null;
   const client = who.client_id;
 
   const span = (await sql<{ first: Date | null; n: number }>`
     select (select min(m.sent_at) from messages m join conversations c on c.id = m.conversation_id
-             where c.client_id = ${client}::uuid and m.direction = 'inbound') as first,
-           (select count(*)::int from conversations c where c.client_id = ${client}::uuid) as n`.execute(tx)).rows[0];
+             where c.client_id in ${personRowsOf(client)} and m.direction = 'inbound') as first,
+           (select count(*)::int from conversations c where c.client_id in ${personRowsOf(client)}) as n`.execute(tx)).rows[0];
 
   const language = (await sql<{ lang: string | null }>`
     select t.analysis->'language'->>'detected' as lang
       from turns t join conversations c on c.id = t.conversation_id
-     where c.client_id = ${client}::uuid and t.analysis->'language'->>'detected' is not null
+     where c.client_id in ${personRowsOf(client)} and t.analysis->'language'->>'detected' is not null
      order by t.created_at desc limit 1`.execute(tx)).rows[0]?.lang ?? null;
 
   // Compared as text: a product id the analysis wrote that is not a uuid matches nothing, and breaks nothing.
@@ -88,7 +91,7 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
       from turns t
       join conversations c on c.id = t.conversation_id
       join products p on p.id::text = t.analysis->'intent'->'productCandidate'->>'productId'
-     where c.client_id = ${client}::uuid
+     where c.client_id in ${personRowsOf(client)}
      group by p.id, p.name, p.name_zh
      order by max(t.created_at) desc limit 5`.execute(tx)).rows
     .map((r) => ({ name: r.name, nameZh: r.name_zh, count: r.n, lastAt: r.last_at }));
@@ -99,7 +102,7 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
            (select min(m.sent_at) from messages m where m.quote_id = q.id and m.direction = 'outbound') as told_at
       from quotes q join conversations c on c.id = q.conversation_id
       left join products p on p.id = q.product_id
-     where c.client_id = ${client}::uuid
+     where c.client_id in ${personRowsOf(client)}
      order by q.created_at desc limit 3`.execute(tx)).rows
     // G18 — a quote in a currency this build cannot price is left off, never shown in dollars.
     .flatMap((r) => {
@@ -110,7 +113,7 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
   const samples = (await sql<{ asked_at: Date; handled_at: Date | null }>`
     select s.requested_at as asked_at, s.handled_at
       from sample_requests s join conversations c on c.id = s.conversation_id
-     where c.client_id = ${client}::uuid
+     where c.client_id in ${personRowsOf(client)}
      order by s.requested_at desc limit 3`.execute(tx)).rows
     .map((r) => ({ askedAt: r.asked_at, handledAt: r.handled_at }));
 
@@ -120,14 +123,14 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
   const promised = (await sql<{ said: string; due_on: string; said_by: string; conversation_id: string }>`
     select p.said, to_char(p.due_on, 'YYYY-MM-DD') as due_on, p.said_by, p.conversation_id::text as conversation_id
       from promised_dates p join conversations c on c.id = p.conversation_id
-     where c.client_id = ${client}::uuid and p.kept_at is null
+     where c.client_id in ${personRowsOf(client)} and p.kept_at is null
        and (p.kind <> 'price_end' or p.due_on >= ${today}::date)
      order by p.due_on limit 4`.execute(tx)).rows
     .map((r) => ({ said: r.said, dueOn: r.due_on, byAssistant: r.said_by === 'assistant', conversationId: r.conversation_id }));
 
   const orders = (await sql<{ id: string; reference: string; status: string; at: Date }>`
     select o.id::text as id, o.order_reference as reference, o.status, o.created_at as at
-      from orders o where o.client_id = ${client}::uuid
+      from orders o where o.client_id in ${personRowsOf(client)}
      order by o.created_at desc limit 3`.execute(tx)).rows;
 
   // Who acted: each sent row by its own origin; a reply the assistant wrote is
@@ -138,11 +141,11 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
              where d.conversation_id = o.conversation_id and d.status in ('approved', 'edited')
                and d.sent_text = o.body limit 1) as decided
       from outbound_messages o join conversations c on c.id = o.conversation_id
-     where c.client_id = ${client}::uuid and o.origin in ('employee', 'owner')
+     where c.client_id in ${personRowsOf(client)} and o.origin in ('employee', 'owner')
      order by coalesce(o.sent_at, o.created_at) desc limit ${ACTIVITY_SHOWN}`.execute(tx)).rows;
   const waiting = (await sql<{ at: Date }>`
     select d.created_at as at from drafts d join conversations c on c.id = d.conversation_id
-     where c.client_id = ${client}::uuid and d.status = 'pending'
+     where c.client_id in ${personRowsOf(client)} and d.status = 'pending'
      order by d.created_at desc limit 1`.execute(tx)).rows[0];
 
   const activity: PanelActivity[] = [

@@ -107,10 +107,11 @@ describe('phase 4 · one customer, one row', () => {
     expect(page).toContain('select distinct on (client_id) client_id, id as conversation_id, rank');
     expect(page).toContain('order by client_id, rank, at_us desc nulls last, id desc');
     // the last contact is the customer's, on any of their conversations
-    expect(page).toMatch(/max\(m\.sent_at\)\)[\s\S]*where c2\.client_id = ch\.client_id/);
+    // Block P (0244) — a customer is a person: the person's records, every one of them.
+    expect(page).toMatch(/max\(m\.sent_at\)\)[\s\S]*where c2\.client_id in \(select pr\.id from clients pr where pr\.person_id = ch\.client_id\)/);
     // and every count is of customers
     await readBuyerCounts(r.tx);
-    expect(r.seen[1]!.sql.match(/count\(distinct c\.client_id\)/g)).toHaveLength(7);
+    expect(r.seen[1]!.sql.match(/count\(distinct cp\.person_id\)/g)).toHaveLength(7);
   });
 });
 
