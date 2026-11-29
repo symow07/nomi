@@ -126,7 +126,8 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
     // The owner, 2026-11-29: no panel beside a conversation; what it knew is on the customer's page, under the conversation.
     expect(await page(`/app/inbox/${maya}`)).not.toContain('<aside class="panel"');
     const html = await page(`/app/customers/${mayaClient}?conversation=${maya}`);
-    const panel = html.slice(html.indexOf('<div class="ca-facts">'), html.indexOf('</section>', html.indexOf('<div class="ca-facts">')));
+    // The whole facts block: it holds several sections, so it runs to the block's own end (the selected section's).
+    const panel = html.slice(html.indexOf('<div class="ca-facts">'), html.indexOf('</div></section>', html.indexOf('<div class="ca-facts">')));
     expect(panel.length).toBeGreaterThan(0);
     expect(panel).toMatch(/<bdi>Rose Face Serum<\/bdi><\/span><span class="pn-r">2 times · /);
     expect(panel).toContain('<bdi>$34.90</bdi> · <bdi>Rose Face Serum</bdi>');
