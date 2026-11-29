@@ -50,14 +50,13 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
       ${links.length ? `<ul>${links.map((s) => `<li>${s}</li>`).join('')}</ul>` : `<p dir="auto">${esc(t(locale, 'inbox.tools.unsupported'))}</p>`}</details>`;
   };
   const reply = view.answer?.reply;
-  const who = `<bdi>${esc(view.customerName ?? t(locale, 'common.buyer'))}</bdi>`;
   // The owner, 2026-11-29: "the unnecessary comments, they're still everywhere" — and of the pane's last caption (history,
   // processor): "I would like it to be removed". What a question costs is said only when it cannot be asked; the processor
-  // is named on the privacy page, and the history choice is still asked where it is the person's to make.
+  // is named on the privacy page, and the history choice is still asked where it is the person's to make. The line under
+  // the title ("Using the current conversation with …") is gone too, on the owner's word: the pane sits beside that conversation.
   return `<section class="copilot-panel${view.answer ? ' has-answer' : ''}" data-copilot-panel data-conversation-id="${esc(view.conversationId)}" data-revision="${esc(view.revision)}" aria-labelledby="copilot-title">
     <a class="cp-back" href="${conversationUrl(view.conversationId)}">${esc(t(locale, 'inbox.tools.close'))}</a>
     <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
-      <p dir="auto">${esc(t(locale, 'inbox.tools.context', { customer: '\u0000' })).replace('\u0000', who)}</p>
     </header>
     ${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><p class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p><p dir="auto">${esc(view.answer.text)}</p></section>
       ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}` : ''}
