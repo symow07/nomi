@@ -33,20 +33,20 @@ class Element {
   replaceChildren(c:Element) { this.children=[];this.add(c); }
 }
 const flush = async () => { for (let i=0;i<12;i++) await Promise.resolve(); };
-function fixture(phone = false, delayAsk = false, failPanel = false) {
+/* The conversation redrawn (the owner, 2026-11-29): no Customer tab — the pane is Copilot alone, and a wide screen opens
+ * it on arrival unless it was closed in this tab. `shutBefore` stands for that closing, so a test starts from a closed pane. */
+function fixture(phone = false, delayAsk = false, failPanel = false, shutBefore = true) {
   const handlers:Record<string,((e:any)=>void)[]> = {};
   const root = new Element({'data-conversation':'c1'});
-  const ask = new Element({'data-open-tool':'ask'}), customer = new Element({'data-open-tool':'customer'});
+  const ask = new Element({'data-open-tool':'ask'});
   const form = new Element({},'form'), id = new Element({name:'draftId'},'input'); id.value='actual-draft';
   const box = new Element({'data-keep':'c1:edit'},'textarea'); box.value='my exact words';box.setSelectionRange(3,7);box.form=form; form.add(id,box);
   const slot = new Element({'data-copilot-slot':''}), status = new Element({'data-tool-status':'','data-stale':'stale','data-used':'used','data-no-composer':'take over','data-failed':'failed','data-busy':'Working on your question…'});
   const close = new Element({'data-close-tool':''}), retry = new Element({'data-retry-tool':''});
   const recovery = new Element({'data-tool-recovery':''}).add(retry);recovery.hidden=true;
-  const tabs = ['customer','ask'].map(x => new Element({'data-tool-tab':x}));
-  const panes = ['customer','ask'].map(x => new Element({'data-tool-content':x}));
-  const tools = new Element({'data-conversation-tools':'','data-copilot-url':'/app/inbox/c1/copilot'}).add(close,...tabs,...panes,slot,status,recovery);
+  const tools = new Element({'data-conversation-tools':'','data-copilot-url':'/app/inbox/c1/copilot'}).add(close,slot,status,recovery);
   const thread = new Element({class:'conv-thread'}), acts = new Element({class:'conv-acts'});
-  thread.scrollTop=-80; acts.scrollTop=24; root.add(ask,customer,form,tools,thread,acts);
+  thread.scrollTop=-80; acts.scrollTop=24; root.add(ask,form,tools,thread,acts);
   const doc = new Element().add(root) as Element & {addEventListener:Function;importNode:Function};
   doc.addEventListener=(kind:string,handler:(e:any)=>void)=>{(handlers[kind]??=[]).push(handler);};doc.importNode=(x:Element)=>x;
   const calls:{url:string;options:any}[]=[];
@@ -61,19 +61,20 @@ function fixture(phone = false, delayAsk = false, failPanel = false) {
   };
   const scrolls: number[][] = [], timers: (()=>void)[] = [];
   const window = {fetch,addEventListener:doc.addEventListener,scrollX:0,scrollY:420,matchMedia:(q:string)=>({matches:q.includes('min-width')?!phone:phone}),scrollTo(x:number,y:number){scrolls.push([x,y]);this.scrollY=y;}};
-  runInNewContext(COPILOT_SCRIPT,{document:doc,window,fetch,location:{pathname:'/app/inbox/c1',search:'',hash:'',href:'https://nomi.test/app/inbox/c1'},history:{pushState(){},replaceState(){}},setTimeout:(fn:()=>void)=>{timers.push(fn);return timers.length;},clearTimeout:()=>{},URL,URLSearchParams,
+  runInNewContext(COPILOT_SCRIPT,{document:doc,window,fetch,location:{pathname:'/app/inbox/c1',search:'',hash:'',href:'https://nomi.test/app/inbox/c1'},history:{pushState(){},replaceState(){}},sessionStorage:{getItem:()=>shutBefore?'1':null,setItem(){},removeItem(){}},setTimeout:(fn:()=>void)=>{timers.push(fn);return timers.length;},clearTimeout:()=>{},URL,URLSearchParams,
     FormData:class { [Symbol.iterator]() {return [['revision','r1'],['q','draft a reply']][Symbol.iterator]();} },
     DOMParser:class {parseFromString(){return new Element().add(panel);}},Event:class {constructor(readonly type:string){}}});
   const fire=(kind:string,target:Element,extra:Record<string,unknown>={})=>{const e={target,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...extra};handlers[kind]?.forEach(h=>h(e));return e;};
   const use = new Element({'data-copilot-use':''},'form'); use.action='/app/inbox/c1/copilot/reply'; tools.add(use);
-  return {window,scrolls,timers,thread,acts,retry,recovery,root,box,id,ask,customer,close,tabs,status,calls,use,tools,fire,resolve:(x:any)=>resolveReply(x)};
+  return {window,scrolls,timers,thread,acts,retry,recovery,root,box,id,ask,close,status,calls,use,tools,fire,resolve:(x:any)=>resolveReply(x)};
 }
 describe('context panel keeps owner work',()=>{
-  it('the Intercom pass (2026-11-26): a wide screen opens the customer beside the conversation, taking no focus', () => {
-    const f=fixture();
-    expect(f.root.getAttribute('data-tool-open')).toBe('customer');
-    expect(f.box.focused).toBe(false);expect(f.calls).toHaveLength(0);
-    const p=fixture(true);expect(p.root.hasAttribute('data-tool-open')).toBe(false);
+  it('the conversation redrawn (2026-11-29): a wide screen opens Copilot beside the conversation, taking no focus', async () => {
+    const f=fixture(false,false,false,false);await flush();
+    expect(f.root.getAttribute('data-tool-open')).toBe('ask');
+    expect(f.box.focused).toBe(false);expect(f.calls.map(c=>c.options.method)).toEqual(['GET']);
+    const p=fixture(true,false,false,false);expect(p.root.hasAttribute('data-tool-open')).toBe(false);
+    const shut=fixture();expect(shut.root.hasAttribute('data-tool-open')).toBe(false);expect(shut.calls).toHaveLength(0);
   });
   it('holds the existing desktop decision-region height while the pane narrows it', () => {
     const f=fixture();f.fire('click',f.ask);
@@ -89,16 +90,15 @@ describe('context panel keeps owner work',()=>{
     expect(f.recovery.hidden).toBe(true);expect(f.status.textContent).toBe('');
     expect(f.box.value).toBe('my exact words');
   });
-  it('opening uses only GET, tabs never replace the composer, Escape returns focus and selection',async()=>{
+  it('opening uses only GET, the pane never replaces the composer, Escape returns focus and selection',async()=>{
     const f=fixture();f.fire('click',f.ask);await flush();
     expect(f.calls.map(c=>c.options.method)).toEqual(['GET']);
-    f.fire('click',f.tabs[0]!);f.fire('click',f.tabs[1]!);
     f.fire('keydown',f.close,{key:'Escape'});
     expect(f.box.value).toBe('my exact words');expect([f.box.selectionStart,f.box.selectionEnd]).toEqual([3,7]);
     expect(f.ask.focused).toBe(true);expect(f.root.hasAttribute('data-tool-open')).toBe(false);
   });
   it('starts a phone pane at its heading and restores the exact conversation scroll on close', () => {
-    const f=fixture(true);f.fire('click',f.customer);expect(f.scrolls.at(-1)).toEqual([0,0]);
+    const f=fixture(true);f.fire('click',f.ask);expect(f.scrolls.at(-1)).toEqual([0,0]);
     f.fire('click',f.close);expect(f.scrolls.at(-1)).toEqual([0,420]);
     expect(f.box.value).toBe('my exact words');expect([f.box.selectionStart,f.box.selectionEnd]).toEqual([3,7]);
   });
@@ -126,7 +126,7 @@ describe('context panel keeps owner work',()=>{
     expect(f.ask.focused).toBe(true);expect(f.box.value).toBe('my exact words');
   });
   it('keeps the latest caret when the owner edits while a desktop pane is open',()=>{
-    const f=fixture();f.fire('click',f.customer);f.box.value+=' typed';f.box.setSelectionRange(19,19);
+    const f=fixture();f.fire('click',f.ask);f.box.value+=' typed';f.box.setSelectionRange(19,19);
     f.fire('click',f.close);expect([f.box.selectionStart,f.box.selectionEnd]).toEqual([19,19]);
   });
   it('validates only once, appends to words typed during validation and never submits the reply',async()=>{
@@ -149,13 +149,13 @@ describe('context panel keeps owner work',()=>{
     }
   });
   it('clears dismissed validation status but preserves a newer question status', async () => {
-    for (const next of ['close', 'tab', 'new ask']) {
+    for (const next of ['close', 'new ask']) {
       const f=fixture(false,true);f.fire('click',f.ask);await flush();f.fire('submit',f.use);
       expect(f.status.textContent).toBe('Working on your question…');
       if (next === 'new ask') {
         const form=new Element({'data-copilot-ask':''},'form');form.action='/app/inbox/c1/copilot';f.tools.add(form);f.fire('submit',form);
       }
-      f.fire('click',next === 'tab' ? f.tabs[0]! : f.close);
+      f.fire('click',f.close);
       f.fire('click',f.ask);
       expect(f.status.textContent).toBe(next === 'new ask' ? 'Working on your question…' : '');
       f.resolve({ok:true,text:'Dismissed suggestion',draftId:'actual-draft',assignedTo:null});await flush();

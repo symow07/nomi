@@ -6,6 +6,7 @@ import { FILTER_BAR_CSS } from './filterBarStyle.js';
 import { LISTS_CSS } from './listsStyle.js';
 import { EDIT_FOLD_CSS } from './editFoldStyle.js';
 import { CONTROLS_CSS } from './controlsStyle.js';
+import { CONVERSATION_LOOK_CSS } from './conversationLookStyle.js';
 import { STATE_CSS } from './stateBlockStyle.js';
 import { pageFrom } from './helpTopics.js';
 import { settingsHref } from './settingsNavigation.js';
@@ -62,7 +63,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app/products', id: 'products' },
   { href: '/app/assistant', id: 'assistant' },
   { href: '/app/books', id: 'books' },
-  // The navigation block (2026-11-25): Reports is its own area; Ask Nomi sits at the rail's foot, by Settings.
+  // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
   { href: '/app/assistant/ask', id: 'ask' },
   { href: '/app/settings', id: 'settings' },
@@ -2307,7 +2308,7 @@ const STYLE_PAGES = `
   .irows > li + li { border-top:1px solid var(--color-border); }
   .irow { display:flex; align-items:stretch; min-height:64px; color:var(--color-ink); }
   .irow:hover, .irow:focus-within, .irow.on { background:var(--color-paper); }
-  @media (prefers-reduced-motion: no-preference) { .si-row { transition:background-color var(--motion-fast) var(--motion-ease); } }
+  @media (prefers-reduced-motion: no-preference) { .si-row { transition:background-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); } }
   .irow > .ir-face { flex:none; display:inline-flex; align-items:center; padding-inline:var(--space-4) 10px; }
   .ir-main { flex:1 1 auto; min-width:0; display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:var(--space-8);
     align-content:center; align-items:baseline; padding-block:5px; padding-inline-end:var(--space-12); color:inherit; }
@@ -2991,7 +2992,7 @@ export const PUBLIC_TOP_CSS = `${LANGSW_CSS}${LANGMENU_CSS}
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,
@@ -3132,7 +3133,7 @@ export function hubFor(path: string, active: string): string {
 // page reached from one entry and listed nowhere itself.
 export const BACK_TO: Readonly<Record<string, { readonly href: string; readonly label: MessageKey }>> = {
   '/app/settings/channels/technical': { href: '/app/settings/channels', label: 'settingsArea.channels' },
-  // Rule 104: a person's Ask Nomi history is reached from Ask Nomi, not from the Settings menu.
+  // Rule 104: a person's Copilot history is reached from Copilot, not from the Settings menu.
   '/app/settings/personal/advisor-history': { href: '/app/assistant/ask', label: 'assistantArea.ask' },
   '/app/onboarding/practice': { href: '/app/assistant/practice', label: 'assistantArea.practice' },
   '/app/onboarding/activity': { href: '/app/results', label: 'nav.reports' },

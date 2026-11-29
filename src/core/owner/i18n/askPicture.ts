@@ -1,5 +1,5 @@
 /**
- * THE PICTURE OF AN ANSWER (the owner, 2026-11-26) — the words Ask Nomi's pictures carry. The same keys in every
+ * THE PICTURE OF AN ANSWER (the owner, 2026-11-26) — the words Copilot's pictures carry. The same keys in every
  * language; the zh / ar / es / fr lines are listed for a native read in docs/NATIVE-REVIEW-UI.md.
  */
 export const ASK_PICTURE_EN = {

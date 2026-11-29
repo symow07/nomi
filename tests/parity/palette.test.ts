@@ -67,6 +67,8 @@ describe('the palette', () => {
       'controlLine',
       // The rail (the owner, 2026-11-26): a soft gradient of the magenta behind the icon rail, and its tile's shadow.
       'railTop', 'railBottom', 'railShadow',
+      // The conversation's voices (the owner, 2026-11-29): the assistant's words on a blush of the brand.
+      'voiceAssistant',
       // The channels' own colours (the owner, 2026-11-26), for their logos alone (brandLogos.ts).
       'logoWhatsapp', 'logoTelegram', 'logoShopify', 'logoTiktokCyan', 'logoTiktokRed',
       'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5',

@@ -331,7 +331,8 @@ describe('conversation-new-06, V1-238, V1-263 · the hand-over card reads down, 
     for (const l of LOCALES) {
       const html = renderConversationDetail(draft({ pendingDraft: null, status: 'done' }), l, NOW, null);
       expect(html, l).not.toContain('<div class="empty muted">');
-      const takeover = html.slice(html.indexOf('<div class="card takeover"'), html.indexOf('</div>', html.indexOf('<div class="card takeover"')));
+      // The conversation redrawn (the owner, 2026-11-29): the card is also the dock bar, `card takeover dock`.
+      const takeover = html.slice(html.indexOf('<div class="card takeover'), html.indexOf('</div>', html.indexOf('<div class="card takeover')));
       // The cleanup (2026-11-26): the pill is the whole statement. "No reply is waiting for you here" said nothing had happened.
       expect(takeover, l).toContain(`<span class="pill as">${esc(t(l, 'takeover.status.ai'))}</span>`);
       expect(takeover, l).not.toContain('takeover-note');

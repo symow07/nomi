@@ -176,9 +176,10 @@ export function renderCustomerPanel(
  * ones in use offered as the box is typed in; a new name makes a new label). Owner and staff; the buyer's, erased with
  * them.
  */
-function labelsBlock(p: CustomerPanel, locale: Locale, conversationId: string): string {
+export function labelsBlock(p: Pick<CustomerPanel, 'clientId' | 'labels' | 'allLabels'>, locale: Locale, conversationId: string | null): string {
   const client = encodeURIComponent(p.clientId);
-  const back = `<input type="hidden" name="back" value="${esc(conversationId)}" />`;
+  // Where the form comes back to: the conversation it was put on from, else the customer's own page.
+  const back = conversationId ? `<input type="hidden" name="back" value="${esc(conversationId)}" />` : `<input type="hidden" name="record" value="${esc(p.clientId)}" />`;
   const on = (p.labels ?? []).map((l) => `<li class="label-on"><bdi>${esc(l.name)}</bdi>
       <form method="post" action="/app/buyers/${client}/labels/${encodeURIComponent(l.id)}/off" class="inline">${back}
         <button class="btn ghost small" type="submit" aria-label="${esc(t(locale, 'labels.takeOff', { name: l.name }))}">×</button></form></li>`).join('');
@@ -203,4 +204,4 @@ function languageName(locale: Locale, code: string): string {
 
 /** The panes: the list, the conversation, the customer. */
 export const renderPanes = (list: string, conversation: string, panel: string, tools?: { readonly conversationId: string; readonly locale: Locale }): string =>
-  `<div class="panes${tools ? ' conversation-workspace' : ''}"${tools ? ` data-conversation="${esc(tools.conversationId)}"` : ''}>${list}<div class="conv">${conversation}</div>${tools ? renderConversationTools(panel, tools.conversationId, tools.locale) : panel}</div>`;
+  `<div class="panes${tools ? ' conversation-workspace' : ''}"${tools ? ` data-conversation="${esc(tools.conversationId)}"` : ''}>${list}<div class="conv">${conversation}</div>${tools ? renderConversationTools(tools.conversationId, tools.locale) : panel}</div>`;

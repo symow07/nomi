@@ -203,9 +203,10 @@ describe('w4-whole-13, w4-conversation-16 · one customer, two things to open, e
     for (const l of LOCALES) {
       const html = page(detail(), l);
       const about = esc(t(l, 'conv.file.title'));
-      expect(html, l).toContain('data-open-tool="customer"');
-      expect(html.match(/data-open-tool="customer"/g), l).toHaveLength(1);
-      expect(html, l).toContain(`>${about}<span class="go"`);
+      // The conversation redrawn (the owner, 2026-11-29): no Customer tab and no door of its own — the name and face open
+      // the customer's card, which is "About this customer" on its own page.
+      expect(html, l).not.toContain('data-open-tool="customer"');
+      expect(html, l).not.toContain(`>${about}<span class="go"`);
       expect(html, l).not.toContain('class="deeper panel-open"');
       expect(t(l, 'panel.open'), l).toBe(t(l, 'conv.file.title'));
       expect(t(l, 'panel.label'), l).toBe(t(l, 'conv.file.title'));
@@ -215,7 +216,7 @@ describe('w4-whole-13, w4-conversation-16 · one customer, two things to open, e
     const css = linkedCss(shell({ title: 'T', active: 'inbox', locale: 'en', path: '/app/inbox', bodyHtml: '' }));
     expect(css).toContain('.conversation-tools { display:none;');
     expect(css).toContain('.conversation-workspace:has(#customer:target) > .conversation-tools');
-    expect(css).toContain('.conversation-workspace .conversation-actions .file-door { display:inline-flex; }');
+    expect(css).not.toContain('.file-door { display:inline-flex; }');
   });
 
   it('the panel\'s door onward names the full page; an order\'s way back names the conversation it opens', () => {
