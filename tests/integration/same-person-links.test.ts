@@ -88,7 +88,7 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
     R.wa = await row(SHOP, `Amal ${RUN}`, { phone: PHONE }, 'whatsapp', PHONE);
     R.ig = await row(SHOP, `amal.ig.${RUN}`, { phone: PHONE_WRITTEN }, 'instagram', `ig-${RUN}`);
     R.mail = await row(SHOP, `Amal Mail ${RUN}`, { email: EMAIL.toUpperCase() }, 'email', EMAIL.toUpperCase());
-    // An order from the Instagram row carries the e-mail: that links the e-mail row to the person too.
+    // An order from the Instagram row carries the e-mail, TYPED in a chat: a claim, so only a suggestion.
     await order(R.ig, EMAIL);
     R.tg = await row(SHOP, null, {}, 'telegram', `tg-${RUN}`);
     // One office line, three rows: not one person's for certain.
@@ -111,23 +111,43 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
     for (const r of Object.values(R)) expect(await personOf(r.client)).toBe(r.client);
     await expect(admin.query(`update clients set person_id = $1 where id = $2`, [R.wa.client, R.ig.client]))
       .rejects.toMatchObject({ constraint: 'clients_person_write' });
-    // Not even the app role in its own workspace.
+    // Not even the app role in its own workspace, and not by setting the trigger's own switch (the independent test).
     await expect(call(SHOP, sql`update clients set person_id = ${R.wa.client}::uuid where id = ${R.ig.client}::uuid`))
-      .rejects.toThrow(/person changes only through/);
+      .rejects.toThrow(/permission denied/);
+    await expect(asShop(SHOP, async (tx) => {
+      await sql`select set_config('nomi.person_write', 'on', true)`.execute(tx);
+      await sql`update clients set person_id = ${R.wa.client}::uuid where id = ${R.ig.client}::uuid`.execute(tx);
+    })).rejects.toThrow(/permission denied/);
+    await expect(call(SHOP, sql`update clients set person_checked_at = null where id = ${R.ig.client}::uuid`)).rejects.toThrow(/permission denied/);
   });
 
-  it('the sweep links an exact phone and an exact e-mail with their proof, and moves nothing', async () => {
+  it('every other column of clients stays writable by the app', async () => {
+    const cols = (await admin.query(`select attname from pg_attribute where attrelid = 'clients'::regclass and attnum > 0
+      and not attisdropped and attname not in ('person_id', 'person_checked_at')`)).rows.map((r) => r.attname as string);
+    const missing = (await admin.query(`select c from unnest($1::text[]) c where not has_column_privilege('nomi_app', 'clients', c, 'UPDATE')`, [cols])).rows;
+    expect(missing).toEqual([]);
+    expect(cols.length).toBeGreaterThan(10);
+  });
+
+  it('the sweep links an exact phone with its proof, a typed e-mail only suggests, and nothing moves', async () => {
     const before = await footprint([R.wa, R.ig, R.mail]);
     const done = await sweep();
     expect(done.failed).toBe(0);
     const main = await personOf(R.wa.client);
     expect(main).toBe(R.wa.client); // the oldest main row keeps the person
     expect(await personOf(R.ig.client)).toBe(main);
-    expect(await personOf(R.mail.client)).toBe(main);
+    // The e-mail on the Instagram order was typed there: the e-mail row is suggested, never linked by itself.
+    expect(await personOf(R.mail.client)).toBe(R.mail.client);
+    const typed = (await admin.query(`select reason from person_suggestions where state = 'open'
+      and client_a = least($1::uuid, $2::uuid) and client_b = greatest($1::uuid, $2::uuid)`, [R.ig.client, R.mail.client])).rows;
+    expect(typed).toEqual([{ reason: 'typed_email' }]);
     expect(await footprint([R.wa, R.ig, R.mail])).toEqual(before);
     const proofs = (await admin.query(`select proof, by_who from person_events where business_id = $1 and kind = 'linked' order by at`, [SHOP])).rows;
-    expect(proofs.map((p) => p.proof).sort()).toEqual(['same_email', 'same_phone']);
+    expect(proofs.map((p) => p.proof)).toEqual(['same_phone']);
     expect(proofs.every((p) => p.by_who === null)).toBe(true);
+    // A person who checked links it (the rest of this file needs the three as one person).
+    await call(SHOP, sql`select person_link(${R.ig.client}::uuid, ${R.mail.client}::uuid, ${BY})`);
+    expect(await personOf(R.mail.client)).toBe(main);
     // The other shop's Amal is not reached.
     expect(await personOf(R.elsewhere.client)).toBe(R.elsewhere.client);
     // Nothing for the Telegram row, and the sweep does not look at a looked-at row again.
