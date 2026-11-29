@@ -70,8 +70,11 @@ export const CONVERSATION_CSS = `
   /* The cleanup (2026-11-26) - the head's first row is the page's first: the workspace's name is not drawn over it,
      and the row keeps clear of the help door, which stands at its end. */
   main:has(.conversation-workspace) > .business-name { display:none; }
-  .conversation-workspace .conv-top .dhead { padding-inline-end:var(--space-48); column-gap:var(--space-4); }
+  .conversation-workspace .conv-top .dhead { column-gap:var(--space-4); }
+  .conversation-workspace .conv-top .conversation-actions > .help-door { order:3; }
 }
+/* The owner, 2026-11-29: the "?" is the conversation head's last control, in the row (not over the page). */
+.owner-shell .conversation-workspace .conversation-actions > .help-door { position:static; flex:none; }
 /* A phone (the fix rounds of 2026-11-13; the owner's rule: no control rests under the tab bar, no control covers
    content). Held by CONSTRUCTION, not by measuring a conversation:
    1. On a conversation the tab bar is a ROW of the screen, not a layer over the page. The screen is a column — the

@@ -68,6 +68,8 @@ ${WS} .msg.outbound .bubble:not(.by-as) :is(.msg-toggle, .msg-close, a) { color:
 ${WS} .msg.mid.inbound .bubble { border-end-start-radius:var(--radius-control); }
 ${WS} .msg.mid.outbound .bubble { border-end-end-radius:var(--radius-control); }
 ${WS} .msg-by { display:flex; align-items:center; gap:var(--space-4); margin-block-end:var(--space-4); }
+/* The owner, 2026-11-29: the colour says who wrote it (magenta the assistant, ink a person); the name is read aloud only. */
+${WS} .msg-by { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; }
 ${WS} .msg-by .pill, ${WS} .msg-by > * { padding:0; background:none; font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink-secondary); }
 ${WS} .msg.outbound .msg-by { justify-content:flex-end; }
 ${WS} .msg .ts { margin-block-start:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
@@ -124,11 +126,10 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .conversation-tools .ct-head > a.back:hover { background:var(--color-sand); }
 @media (min-width:1300px) {
   ${WS} .conversation-tools .ct-head { position:relative; display:block; padding-inline-end:0; min-block-size:44px; }
-  ${WS} .conversation-tools .ct-head > a.back { position:absolute; inset-block-start:calc(-1 * var(--space-4)); inset-inline-end:calc(44px + var(--space-12)); z-index:1; }
-  ${WS} .conversation-tools .copilot-panel .cp-head { padding-inline-end:calc(88px + var(--space-12)); }
+  ${/* The owner, 2026-11-29: the "?" left the pane, so its close sits in the pane's own corner, on the title's line. */ ''}${WS} .conversation-tools .ct-head > a.back { position:absolute; inset-block-start:calc(-1 * var(--space-4)); inset-inline-end:calc(-1 * var(--space-8)); z-index:1; }
+  ${WS} .conversation-tools .copilot-panel .cp-head { padding-inline-end:calc(44px + var(--space-8)); }
   /* The owner, 2026-11-29: with the pane open its door leaves the head, so More keeps to the column's edge. */
   .owner-shell ${WS}[data-tool-open="ask"] .conversation-actions > [data-open-tool="ask"] { display:none; }
-  .owner-shell ${WS}[data-tool-open="ask"] .conv-top .conversation-actions { padding-inline-end:0; }
   ${WS} .conversation-tools .ct-head:has(~ [data-tool-content] [data-copilot-panel]) { min-block-size:0; margin:0; }
 }
 .cp-waiting { display:flex; gap:var(--space-4); padding-block:var(--space-24); }
