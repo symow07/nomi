@@ -426,7 +426,8 @@ revoke all on function person_auto_link(uuid, uuid) from public;
 
 -- THE SWEEP (src/worker/samePerson.ts): rows never looked at, or with an order since they were. Every workspace, so
 -- security definer, like faces_due. Each row in a savepoint of its own: one row's refusal never stops the rest.
-create or replace function persons_auto_link_due(max_rows integer) returns jsonb
+-- p_business: one workspace only (the tests'); the worker passes none.
+create or replace function persons_auto_link_due(max_rows integer, p_business uuid default null) returns jsonb
 language plpgsql volatile security definer set search_path = public, pg_temp set row_security = off as $$
 declare
   r record;
@@ -434,7 +435,7 @@ declare
 begin
   -- A practice copy's customers are Practice's own (0086): never linked, so never looked at.
   for r in select c.business_id, c.id from clients c join businesses b on b.id = c.business_id
-            where b.practice_of is null
+            where b.practice_of is null and (p_business is null or c.business_id = p_business)
               and (c.person_checked_at is null
                    or exists (select 1 from orders o where o.client_id = c.id and o.created_at > c.person_checked_at))
             order by c.person_checked_at nulls first, c.created_at
@@ -449,8 +450,8 @@ begin
   end loop;
   return jsonb_build_object('rows', v_rows, 'linked', v_links, 'failed', v_failed);
 end $$;
-revoke all on function persons_auto_link_due(integer) from public;
-grant execute on function persons_auto_link_due(integer) to nomi_app;
+revoke all on function persons_auto_link_due(integer, uuid) from public;
+grant execute on function persons_auto_link_due(integer, uuid) to nomi_app;
 
 
 -- ── P3: the link code ───────────────────────────────────────────────────────────────────────────────────────────
