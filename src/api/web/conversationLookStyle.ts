@@ -126,9 +126,9 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-prompts .btn.cp-prompt:not(:disabled):hover { background:var(--color-rail-top); border-color:var(--color-rail-bottom); }
 .copilot-panel .cp-question { margin-block:0 var(--space-16); }
 .cp-composer { position:relative; }
-.owner-shell .cp-composer textarea { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
+.owner-shell .layout .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
   border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:${LIFT}; font-size:var(--font-size-small); }
-.owner-shell .cp-composer textarea:focus { outline:0; border-color:var(--color-control-line); box-shadow:0 0 0 4px var(--color-rail-top); }
+.owner-shell .layout .cp-composer textarea:not(.bare):focus { outline:0; border-color:var(--color-control-line); box-shadow:0 0 0 4px var(--color-rail-top); }
 .cp-composer .btn.cp-send { position:absolute; inset-block-end:var(--space-8); inset-inline-end:var(--space-8); min-block-size:32px; padding-inline:var(--space-16);
   border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); font-size:var(--font-size-caption); }
 .copilot-panel .cp-allowance { margin:var(--space-8) 0 0; }
