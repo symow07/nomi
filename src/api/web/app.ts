@@ -8432,7 +8432,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (selection.conversationId && !file) return reply.callNotFound();
     // A label put on from this page comes back with `opened`: the conversation the page was first opened from (2026-11-29).
     const openedParam = (req.query as Record<string, unknown>)['opened'];
-    const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host) ?? (typeof openedParam === 'string' && UUID.test(openedParam) ? openedParam.toLowerCase() : null);
+    const openedAsked = cardOpenedFrom(req.headers.referer, req.headers.host) ?? (typeof openedParam === 'string' && UUID.test(openedParam) ? openedParam.toLowerCase() : null);
+    // Only a conversation of THIS customer, in this workspace, is a way back: another workspace's id (or another customer's)
+    // is dropped, never drawn as a link or carried in a form (the authorization walk).
+    const openedFrom = openedAsked && bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ id: string }>`
+      select id::text as id from conversations where id = ${openedAsked}::uuid and business_id = ${bid.value}::uuid
+         and client_id = ${selection.card.clientId}::uuid`.execute(tx)).rows[0]?.id ?? null) : null;
     // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page (the owner, 2026-11-29).
     const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
       clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
@@ -8449,7 +8454,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
         {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
           ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
-            ...(query.conversation !== undefined ? {conversation:query.conversation} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
+            ...(selection.conversationId ? {conversation:selection.conversationId} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
           ...(factsHtml ? {factsHtml} : {})}),locale,'all'),
     }));
   });
