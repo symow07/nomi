@@ -1,6 +1,6 @@
 /** Approved Inbox additions; other owner locales use the explicit English fallback. */
 export const INBOX_CONVERSATION_EN = {
-  'inbox.tools.ask': 'Ask Nomi',
+  'inbox.tools.ask': 'Copilot',
   'inbox.tools.customer': 'Customer',
   'inbox.tools.label': 'Conversation details',
   'inbox.tools.close': 'Back to conversation',

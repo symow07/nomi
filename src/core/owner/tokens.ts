@@ -205,6 +205,10 @@ export const DESIGN_TOKENS = {
     railTop: '#FCF3F8',
     railBottom: '#F3D9E7',
     railShadow: '#E2B8CF',
+    // The conversation's voices (the owner, 2026-11-29: "highlighting the color of the conversations better"): what the
+    // assistant said sits on a blush of the brand, the customer's words on sand, a person's own reply on ink. A wash, never
+    // an edge. ink on voiceAssistant 15.1:1.
+    voiceAssistant: '#F7E4EE',
     // The channels' own colours (the owner, 2026-11-26: "use the exact colors and icons of each channel"), for their
     // logos alone (brandLogos.ts): WhatsApp's green, Telegram's blue, TikTok's cyan and red, Instagram's gradient.
     logoWhatsapp: '#25D366',

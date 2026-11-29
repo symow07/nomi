@@ -137,7 +137,8 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
       expect(s, l).toMatch(/<span class="face face-l t\d" aria-hidden="true"><span class="face-i">A<\/span><\/span><\/a>/);
       expect(s, l).not.toContain('<img');
       // the name, as the header always drew it
-      expect(s, l).toContain('<h1 class="who"><b><bdi>Aisha Bello</bdi></b>');
+      // The conversation redrawn (the owner, 2026-11-29): the name is the door to who they are.
+      expect(s, l).toMatch(/<h1 class="who"><a class="who-door" href="[^"]+"(?: data-card)?><b><bdi>Aisha Bello<\/bdi><\/b>/);
       // where they write: the channel's word. The number is the panel's (the cleanup, 2026-11-26): not said twice.
       expect(s, l).toContain(`<p class="cu-where">${esc(t(l, 'conv.channel.whatsapp'))}</p>`);
       expect(s, l).not.toContain('+2348035550101');
@@ -203,7 +204,8 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
   it('with no customer rows (a fixture, no customer on record) it is the name and who holds it, as the header was', () => {
     const html = page(detail({ catchUp: null, ownership: 'OWNER_CONTROLLED' }), 'en');
     const s = strip(html);
-    expect(s).toContain('<h1 class="who"><b><bdi>Aisha Bello</bdi></b>');
+    // The conversation redrawn (the owner, 2026-11-29): the name is the door to who they are.
+    expect(s).toMatch(/<h1 class="who"><a class="who-door" href="[^"]+"(?: data-card)?><b><bdi>Aisha Bello<\/bdi><\/b>/);
     expect(s).toContain('<header class="catchup bare">');
     expect(s).not.toContain('face-link');
     expect(s).not.toContain('cu-where');

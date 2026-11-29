@@ -237,7 +237,7 @@ import { renderMonthReport } from './monthReport.js';
 import { loadMonthReport, monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
 import { isMonth, type MonthPageOptions } from '../../core/report/month.js';
 import { renderCalendar, parseCalendarQuery, legacyCalendarAddress } from './calendar.js';
-import { renderListPane, renderCustomerPanel, renderPanes, paneRowOf } from './panes.js';
+import { renderListPane, renderPanes, paneRowOf, labelsBlock } from './panes.js';
 import { loadCustomerPanel } from '../../db/customerPanel.js';
 import { loadCatchUp } from '../../db/catchUp.js';
 import { recordSpendAlone } from '../../db/usage.js';
@@ -2674,7 +2674,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   app.get('/app/settings/business/data', ownerPage('data_rights', 'settings', '/app/settings/setup',
     async (s, req, reply, locale) => {
-      // Rule 104 — the workspace's Ask Nomi history policy is a section of this page: whether the workspace allows
+      // Rule 104 — the workspace's Copilot history policy is a section of this page: whether the workspace allows
       // history, and the team (never what anyone kept). Read through the same narrow port; without it (or when it
       // does not answer) the policy reads off and nobody is listed, as its older page read.
       const mem = deps.advisorMemory, me = personOf(s).id;
@@ -5158,19 +5158,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
     }), returnHref };
-    const customer = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => {
-      const panel = await loadCustomerPanel(tx, conversationId);
-      // S2 (0196) — the buyer's labels, and the workspace's to pick from.
-      return panel ? { ...panel, labels: await labelsOf(tx, bid.value, panel.clientId), allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) } : null;
-    }) : null;
+    // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's
+    // facts are their card and their page (labels included), so only what the head's catch-up line reads is loaded here.
+    const customer = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, conversationId)) : null;
     // The warmth run, phase 5 — the catch-up strip over the messages: their face, what they bought, where things stand.
     const catchUp = customer && bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => loadCatchUp(tx, customer, conversationId, now)) : null;
-    const today = dayKey(now, workspaceZone());
-    const dated = customer
-      ? (await loadCalendar(deps.db, s.businessId, {
-          from: today, to: addDays(today, 15), category: null, buyer: customer.clientId, outreach: outreachShown(),
-        }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4)
-      : [];
     // 0128 — whether the model provider refuses for billing, said on the page while it lasts.
     const refusing = await providerRefusing(deps.db);
     const followUps = bid.ok ? await withTenantTx(deps.db, bid.value, tx => followUpsOf(tx, bid.value, conversationId)) : [];
@@ -5184,7 +5176,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
         renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
-        customer ? renderCustomerPanel(customer, dated, locale, now, conversationId) : '', { conversationId, locale })),
+        '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
       ...(mark && bid.ok ? { live:
         withAssistantName(detail.assistantName, () => liveRegion(locale, conversationWatch(conversationId, mark, detail.working === true && detail.ownership === 'AI'))) } : {}),
@@ -5599,7 +5591,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * database refuses them these rows. Back to the conversation the panel was beside.
    */
   const labelBack = (req: FastifyRequest): string => {
-    const b = (req.body as { back?: unknown } | undefined)?.back;
+    const body = req.body as { back?: unknown; record?: unknown } | undefined;
+    const b = body?.back, r = body?.record;
+    // The owner, 2026-11-29: labels are put on from the customer's own page now; a page left open beside a conversation still comes back to it.
+    if (typeof r === 'string' && UUID.test(r)) return `/app/customers/${encodeURIComponent(r)}#labels`;
     return typeof b === 'string' && UUID.test(b) ? `${conversationUrl(b).replace(/#.*$/, '')}#labels` : '/app/inbox';
   };
   app.post('/app/buyers/:clientId/labels', async (req, reply) => {
@@ -8426,10 +8421,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       {realOnly:true,expectedClientId:selection.card.clientId}) : null;
     if (selection.conversationId && !file) return reply.callNotFound();
     const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host);
+    // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page (the owner, 2026-11-29).
+    const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
+      clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
+      allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) })) : null;
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
       bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,new Date(),personOf(s),
-        {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply)}),locale,'all'),
+        {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
+          ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null)} : {})}),locale,'all'),
     }));
   });
 

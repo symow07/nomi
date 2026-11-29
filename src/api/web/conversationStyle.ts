@@ -56,17 +56,17 @@ export const CONVERSATION_CSS = `
 .conversation-workspace .catchup { border:0; border-block-end:1px solid var(--color-border); border-radius:0; background:none; padding:0 0 var(--space-16); }
 .conversation-workspace .catchup h1.who { font-size:var(--font-size-title); }
 /* THE UI CORRECTION (2026-11-13, audit F12) — the compact head. One row: the way back, the live line, the two tools
-   and "More"; then who (face, name, channel on one line), the facts and the state. Ask Nomi is a quiet button here:
+   and "More"; then who (face, name, channel on one line), the facts and the state. Copilot is a quiet button here:
    the one fill on this page is the act on the reply below. */
 .conversation-workspace .conv-top { padding-block-end:var(--space-12); border-block-end:1px solid var(--color-border); }
 .conversation-workspace .conv-top .dhead { margin-block-end:var(--space-4); gap:var(--space-8) var(--space-12); }
-/* A phone: the way back, Ask Nomi and More share the first row; the customer's door takes the next. */
+/* A phone: the way back, Copilot and More share the first row. */
 @media (max-width:1099px) {
   .conversation-workspace .conv-top .conversation-actions { display:contents; }
   .conversation-workspace .conv-top .dhead > .back { order:1; margin-inline-end:auto; }
   .conversation-workspace .conv-top .conv-more { order:3; }
   .conversation-workspace .conv-top .dhead > .live { order:4; flex-basis:100%; }
-  .conversation-workspace .conv-top .conversation-actions > .file-door { order:2; margin:0; }
+  .conversation-workspace .conv-top .conversation-actions > .cp-open { order:2; margin:0; }
   /* The cleanup (2026-11-26) - the head's first row is the page's first: the workspace's name is not drawn over it,
      and the row keeps clear of the help door, which stands at its end. */
   main:has(.conversation-workspace) > .business-name { display:none; }
@@ -210,7 +210,6 @@ export const CONVERSATION_CSS = `
 .conversation-workspace .conv-thread .block { margin:0; }
 @media (max-width:1099px) { .conversation-workspace .conv-acts > .takeover:first-child { margin-block-start:0; padding-block-start:var(--space-8); } }
 .conversation-workspace .conv-acts > .draft:first-child, .conversation-workspace .conv-acts > .flash + .draft { padding-block-start:var(--space-16); }
-.conversation-workspace .conversation-actions .file-door { display:inline-flex; }
 .conversation-actions .btn, .cp-head h2, .cp-attribution { display:flex; align-items:center; gap:var(--space-8); }
 .conversation-workspace .draft { background:transparent; border:0; border-block-start:1px solid var(--color-border); border-radius:0; padding:var(--space-16) 0; }
 .conversation-workspace .draft .top .as { display:inline-flex; align-items:center; gap:var(--space-8); }
@@ -229,9 +228,6 @@ export const CONVERSATION_CSS = `
 .conversation-tools .panel-close, .conversation-tools .cp-back { display:none; }
 .ct-head { margin-block-end:var(--space-16); }
 .ct-head > a { display:inline-flex; min-height:44px; align-items:center; }
-.ct-tabs { display:flex; gap:var(--space-16); border-block-end:1px solid var(--color-border); }
-.ct-tabs a { display:inline-flex; gap:var(--space-8); align-items:center; min-height:44px; text-decoration:none; color:var(--color-ink-secondary); border-block-end:2px solid transparent; }
-.ct-tabs a[aria-current] { color:var(--color-accent); border-block-end-color:var(--color-accent); }
 .ct-status:empty { display:none; }
 .ct-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-16); margin-block-end:var(--space-16); }
 .ct-recovery[hidden] { display:none; }
@@ -269,7 +265,7 @@ export const CONVERSATION_CSS = `
 .cp-fact p, .cp-fact ul { margin-block:var(--space-8); }
 .cp-suggestion blockquote { margin-inline:0; }
 .cp-history { border-block-start:1px solid var(--color-border); margin-block-start:var(--space-24); padding-block-start:var(--space-16); }
-/* THE UI CORRECTION (2026-11-13, audit F13) — opening Ask Nomi or the customer's facts moves nothing the owner was
+/* THE UI CORRECTION (2026-11-13, audit F13) — opening Copilot moves nothing the owner was
    looking at. The list never leaves and the thread's own edge never moves: where the window is wide enough the pane is
    a third column at the far side (the thread gives it the room from its far edge). Where it is not, the pane takes the
    conversation's own place — never drawn over its words or its reply (V1-241) — with the way back first; the
@@ -298,8 +294,6 @@ export const CONVERSATION_CSS = `
      visible for successive frames after their button has hidden, including in loading/error states. */
   .conversation-workspace [data-open-tool="ask"], .conversation-workspace [data-open-tool="ask"] * { transition:none; }
   .conversation-workspace[data-tool-open="ask"] [data-open-tool="ask"] { visibility:hidden; }
-  .conversation-workspace [data-open-tool="customer"], .conversation-workspace [data-open-tool="customer"] * { transition:none; }
-  .conversation-workspace[data-tool-open="customer"] [data-open-tool="customer"] { visibility:hidden; }
   .conversation-workspace[data-tool-open] .conv-acts { flex-basis:var(--conversation-acts-height, auto); flex-shrink:0; max-block-size:var(--conversation-acts-height, 62dvh); }
 
   .conversation-workspace[data-tool-open], .conversation-workspace:has(#customer:target) { grid-template-columns:300px minmax(0,1fr) 340px; }
@@ -307,7 +301,6 @@ export const CONVERSATION_CSS = `
   /* The cleanup (2026-11-26) - beside the conversation the pane is closed by a mark at the end of its tabs: the
      conversation is on screen, so "Back to conversation" is its name for a reader, not a line of its own. */
   .conversation-workspace .ct-head { display:flex; align-items:stretch; padding-inline-end:calc(44px + var(--space-8)); }
-  .conversation-workspace .ct-head > .ct-tabs { order:1; flex:1 1 auto; }
   .conversation-workspace .ct-head > a.back { order:2; flex:none; inline-size:44px; margin:0; justify-content:center; font-size:0; text-decoration:none;
     color:var(--color-ink-secondary); border-block-end:1px solid var(--color-border); }
   .conversation-workspace .ct-head > a.back > * { display:none; }
