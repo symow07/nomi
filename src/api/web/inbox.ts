@@ -25,7 +25,7 @@ import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
-import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT } from './layout.js';
+import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
 import { faceLink, cardHref } from './faces.js';
 import { copilotOrb } from './copilotPanel.js';
@@ -2347,26 +2347,8 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     }
   })();
 
-  // What this conversation is about: its own product and quantity, else what they asked about last.
-  const about = !c ? null
-    : productName(locale, d.product) ? { name: productName(locale, d.product)!, qty: d.quantity }
-    : c.askedAbout && productName(locale, c.askedAbout) ? { name: productName(locale, c.askedAbout)!, qty: null } : null;
-  const boughtNames = new Set((c?.bought ?? []).map((b) => productName(locale, b)));
-  const asked = !about || boughtNames.has(about.name) ? ''
-    : about.qty !== null
-      ? esc(t(locale, 'catchup.askedQty', { product: '\u0000', qty: '\u0001' }))
-          .replace('\u0000', `<bdi>${esc(about.name)}</bdi>`)
-          .replace('\u0001', `<bdi class="fig">${esc(show.quantityOf(locale, about.qty, t(locale, 'product.unit.pcs')))}</bdi>`)
-      : around('catchup.asked', 'product', `<bdi>${esc(about.name)}</bdi>`);
-  const facts = !c ? [] : c.bought.length > 0 ? [
-    around('catchup.bought', 'items', `${c.bought.map((b) => `<bdi>${esc(productName(locale, b) ?? '')}</bdi>${
-      b.orders > 1 ? `&nbsp;<bdi dir="ltr">×${esc(show.count(locale, b.orders))}</bdi>` : ''}`).join(LIST_SEP[locale])}${
-      c.boughtMore > 0 ? ` ${esc(t(locale, 'catchup.more', { n: c.boughtMore }))}` : ''}`),
-    asked,
-    // The sum and its word never wrap apart (`.fig`): "$1,240.00" at a line's end and "spent" under it read as two facts.
-    c.value.spent ? `<span class="fig">${around('catchup.spent', 'money', `<bdi>${esc(show.money(locale, c.value.spent))}</bdi>`)}</span>` : '',
-  ].filter(Boolean) : [asked].filter(Boolean);
-  const regular = c?.value.regular ? ` <span class="cu-regular">${esc(t(locale, 'catchup.regular'))}</span>` : '';
+  // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
+  // name), not typed under the name here.
 
   // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
   return `<header class="catchup${c ? '' : ' bare'}">
@@ -2377,7 +2359,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* One line under the name, from the name's own edge: where they write (the channel's word; the address is the
           panel's), what they bought or asked about, and where things stand. */ ''}${c || pill || story ? `<div class="cu-line">${
         c ? `<p class="cu-where">${reachedOn(locale, c.channel, null)}</p>` : ''}${
-        facts.length || regular ? `<p class="cu-facts">${facts.join(CU_SEP)}${regular}</p>` : ''}${
+
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
     </header>`;
 }
@@ -2760,6 +2742,7 @@ export function renderConversationDetail(
            are their card, opened from their face and name below; there is no second door to them. */ ''}
       <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></a>
       ${more}
+      ${/* The owner, 2026-11-29: the page's "?" belongs to the conversation, at the end of its head, not over Copilot. */ ''}${helpDoor(locale, conversationUrl(d.conversationId).split('#')[0]!, true)}
     </nav>
     </div>
     ${catchUpStrip(d, locale, now, viewer)}

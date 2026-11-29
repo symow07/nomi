@@ -1485,6 +1485,35 @@ const STYLE_PAGES = `
   .help-video video { inline-size:100%; max-inline-size:100%; block-size:auto; border-radius:var(--radius-card); margin-block:var(--space-8); }
   .help-ask textarea, .help-write textarea { inline-size:100%; max-inline-size:100%; box-sizing:border-box; }
   .help-answer { padding:var(--space-12) var(--space-16); border-inline-start:3px solid var(--color-border); background:var(--color-paper); margin-block-end:var(--space-12); }
+  /* The owner, 2026-11-29 ("not clear, not structured"): in the sheet the help is a title, rows that open, a box to ask
+     and a closed last resort. The sheet's own close is the way back, so the page's back link is not drawn twice. */
+  dialog.sheet .help > a.back { display:none; }
+  .help-head h1 { margin:0; }
+  .help-head p { margin:var(--space-4) 0 0; font-size:var(--font-size-small); }
+  .help .help-guides { gap:var(--space-8); }
+  .help .help-guide, .help .help-write > details { padding:0; border:1px solid var(--color-border); border-radius:var(--radius-card); background:var(--color-surface); box-shadow:none; }
+  .help :is(.help-guide, .help-write) > details > summary { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12);
+    min-block-size:44px; padding:var(--space-8) var(--space-16); cursor:pointer; list-style:none; border-radius:var(--radius-card); }
+  .help :is(.help-guide, .help-write) > details > summary::-webkit-details-marker { display:none; }
+  .help :is(.help-guide, .help-write) > details > summary::before { content:none; display:none; }
+  .help :is(.help-guide, .help-write) > details > summary::after { content:""; flex:none; inline-size:7px; block-size:7px;
+    border-inline-end:1.5px solid var(--color-ink-secondary); border-block-end:1.5px solid var(--color-ink-secondary); transform:rotate(45deg); }
+  .help :is(.help-guide, .help-write) > details[open] > summary::after { transform:rotate(-135deg); }
+  .help :is(.help-guide, .help-write) > details > summary:hover { background:var(--color-paper); }
+  .help :is(.help-guide, .help-write) > details > summary h2 { flex:1 1 auto; margin:0; text-align:start; font-size:var(--font-size-base); font-weight:600; }
+  @media (min-width:720px) { dialog.sheet .help { inline-size:min(560px, 92vw); max-inline-size:none; box-sizing:border-box; } }
+  .help .help-guide-body { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-12); padding:0 var(--space-16) var(--space-16); }
+  .help .help-guide .help-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
+  .help .help-lines li { position:relative; padding-inline-start:var(--space-16); }
+  .help .help-lines li::before { content:""; position:absolute; inset-inline-start:0; inset-block-start:0.62em; inline-size:6px; block-size:6px; border-radius:var(--radius-chip); background:var(--color-cue); }
+  .help .help-guide-body .help-video { align-self:stretch; }
+  .help .help-ask { display:flex; flex-direction:column; gap:var(--space-8); }
+  .help .help-ask h2, .help .help-write h2 { margin:0; font-size:var(--font-size-base); font-weight:600; }
+  .help-composer { position:relative; }
+  .help .help-composer textarea { display:block; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 52px; font:inherit; font-size:var(--font-size-small); border:1px solid var(--color-border); border-radius:var(--radius-panel); font-size:var(--font-size-small); }
+  .help .help-composer textarea:focus { outline:none; border-color:var(--color-ink-secondary); box-shadow:0 0 0 4px var(--color-rail-top); }
+  .help .help-composer .btn { position:absolute; inset-block-end:var(--space-8); inset-inline-end:var(--space-8); margin:0; background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
+  .help .help-ask .hint { margin:0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
   /* ── guide.ts — the guided path: five steps, each with its video and its words. */
   .guide { list-style:none; margin:var(--space-16) 0 var(--space-32); padding:0; display:flex; flex-direction:column; gap:var(--space-24); }
   .guide-step { border:0; border-radius:var(--radius-card); padding:var(--space-16); background:var(--color-surface); box-shadow:var(--shadow-lift1); }
@@ -3309,7 +3338,7 @@ ${scriptTo(LIVE_JS)}</head>
   </nav>${sidebar}
   <div class="content">
     ${chooser}
-    ${helpDoor(locale, input.path)}
+    ${/* The owner, 2026-11-29: a page that draws its own "?" in its head (the conversation) gets no second one. */ ''}${input.bodyHtml.includes('data-help-here') ? '' : helpDoor(locale, input.path)}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
 </div>${toasts}${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
@@ -3321,11 +3350,11 @@ ${scriptTo(LIVE_JS)}</head>
  * path, which the help page reads only through `pageFrom`. With the page's one script it opens in the sheet
  * (`data-card`, the profile card's way); without it, it is the help page. Not drawn on the help page itself.
  */
-export const helpDoor = (locale: Locale, path: string): string => {
+export const helpDoor = (locale: Locale, path: string, here = false): string => {
   const from = pageFrom(path);
   if (from === '/app/help' || from?.startsWith('/app/help/')) return '';
   // `pageFrom` admits plain path characters only, so the address needs no escaping beyond the attribute's.
-  return `<a class="help-door" href="/app/help/page${from ? `?from=${esc(from)}` : ''}" data-card aria-label="${esc(t(locale, 'help.door'))}">${icon('question', 'hdi')}</a>`;
+  return `<a class="help-door"${here ? ' data-help-here' : ''} href="/app/help/page${from ? `?from=${esc(from)}` : ''}" data-card title="${esc(t(locale, 'help.door'))}" aria-label="${esc(t(locale, 'help.door'))}">${icon('question', 'hdi')}</a>`;
 };
 
 /**
