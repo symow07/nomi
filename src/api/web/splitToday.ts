@@ -6,6 +6,7 @@ import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { zoneOf } from '../../db/zone.js';
+import { openSuggestionCount } from '../../db/persons.js';
 import { RECENT_CUSTOMERS, decisionExtras, loadSplitBooks, loadSplitSales, type DecisionExtras, type BooksEntry, type RecentCustomer, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
@@ -34,6 +35,8 @@ export type SplitData = {
   readonly sales: SplitSales;
   /** Null where the books are off, or this person may not see them. */
   readonly books: SplitBooks | null;
+  /** Block P (0244) — pairs of customers that may be one person, waiting for someone to decide. Absent: none. */
+  readonly samePerson?: number;
 };
 
 export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean }[] }, now: Date): Promise<SplitData> {
@@ -48,6 +51,7 @@ export async function loadSplitData(db: Db, businessId: string, opts: { readonly
       decision: detail?.pendingDraft ? { detail, extras: await decisionExtras(tx, detail.conversationId) } : null,
       sales: await loadSplitSales(tx, B, zone, now),
       books: opts.showBooks ? await loadSplitBooks(tx, businessId, dayKey(now, zone)) : null,
+      samePerson: await openSuggestionCount(tx),
     };
   });
 }
@@ -310,6 +314,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
         <div class="sp-phead"><h3 class="sp-cap" id="sp-recent">${esc(t(locale, 'split.recent'))}</h3></div>
         <ul class="sp-rows">${recent.map((r) => recentRow(r, waiting, locale, now, zone)).join('')}</ul>
       </section>` : ''}
+      ${data.samePerson ? `<a class="sp-card sp-door" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
       ${lead ? `<div class="sp-card today-worth">${lead}</div>` : ''}
       ${/* The cleanup (2026-11-26) - which channels send is Settings' to say; here only when sending is paused. */ ''}${
         parts.live && (s.assistantStoppedAt || s.opsSilenced) && today.sending.length > 0 ? `<div class="sp-card">${renderSending(today, locale, true)}</div>` : ''}

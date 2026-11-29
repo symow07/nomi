@@ -158,10 +158,91 @@ export async function useLinkCode(tx: Tx, conversationId: string, text: string):
     .execute(tx)).rows[0]?.other ?? null;
 }
 
-/**
- * P6 — the rows of this customer's person that a chain of proof reaches (the same phone or e-mail, or the customer's
- * own code), as a subquery: what the ASSISTANT may read across a person. A link a person made by hand is the owner's
- * view only (the owner's decision 2, 2026-11-29). For an unlinked row, exactly the row itself.
- */
-export const verifiedRowsOf = (clientId: string): RawBuilder<unknown> =>
-  sql`(select unnest(person_verified_rows(${clientId}::uuid)))`;
+
+/** What the customer's page and the suggestions page show of one customer record. */
+export type PersonSide = {
+  readonly clientId: string;
+  readonly name: string | null;
+  readonly channels: readonly string[];
+  readonly lastContactAt: Date | null;
+  readonly orders: number;
+};
+
+/** The facts of some customer records, by id: name, channels, last contact, orders. Row security keeps them the workspace's. */
+export async function sidesOf(tx: Tx, ids: readonly string[]): Promise<ReadonlyMap<string, PersonSide>> {
+  if (!ids.length) return new Map();
+  const rows = (await sql<{ id: string; name: string | null; channels: string[] | null; last_at: Date | null; orders: number }>`
+    select c.id::text as id, c.display_name as name,
+           array(select distinct cc.channel from client_channels cc where cc.client_id = c.id order by cc.channel) as channels,
+           (select max(m.sent_at) from messages m join conversations v on v.id = m.conversation_id where v.client_id = c.id) as last_at,
+           (select count(*)::int from orders o where o.client_id = c.id) as orders
+      from clients c where c.id = any(${[...new Set(ids)]}::uuid[])`.execute(tx)).rows;
+  return new Map(rows.map((r) => [r.id, { clientId: r.id, name: r.name, channels: r.channels ?? [], lastContactAt: r.last_at, orders: r.orders }]));
+}
+
+/** One line of the history, with the names it needs. `byName` null with `by` set: someone no longer on the team. */
+export type PersonEventLine = PersonEvent & { readonly nameA: string | null; readonly nameB: string | null; readonly byName: string | null };
+
+/** A suggestion about one of this person's records: the other customer, and why. */
+export type PersonHint = { readonly mine: string; readonly other: PersonSide; readonly reason: SuggestionReason };
+
+/** The "Same person" section of a customer's page. */
+export type PersonView = {
+  readonly records: readonly (PersonRecord & { readonly lastContactAt: Date | null })[];
+  readonly history: readonly PersonEventLine[];
+  readonly hints: readonly PersonHint[];
+  readonly code: { readonly code: string; readonly expiresAt: Date } | null;
+  /** "Link another customer": the search, and what it found (never this person's own records). */
+  readonly q: string;
+  readonly matches: readonly PersonSide[];
+};
+
+const likeOf = (q: string): string => `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+
+export async function personView(tx: Tx, clientId: string, q = ''): Promise<PersonView> {
+  const records = await personRecords(tx, clientId);
+  const mine = records.map((r) => r.clientId);
+  const events = await personHistory(tx, clientId, 20);
+  const hintRows = (await sql<{ mine: string; other: string; reason: SuggestionReason }>`
+    select case when s.client_a = any(${mine}::uuid[]) then s.client_a else s.client_b end::text as mine,
+           case when s.client_a = any(${mine}::uuid[]) then s.client_b else s.client_a end::text as other, s.reason
+      from person_suggestions s
+      join clients ca on ca.id = s.client_a join clients cb on cb.id = s.client_b
+     where s.state = 'open' and ca.person_id <> cb.person_id
+       and (s.client_a = any(${mine}::uuid[]) or s.client_b = any(${mine}::uuid[]))
+     order by s.created_at desc limit 10`.execute(tx)).rows;
+  const query = q.trim().slice(0, 80);
+  const found = query.length < 2 ? [] : (await sql<{ id: string }>`
+    select c.id::text as id from clients c
+     where c.person_id <> (select person_id from clients where id = ${clientId}::uuid)
+       and (c.display_name ilike ${likeOf(query)} or c.email ilike ${likeOf(query)} or c.phone ilike ${likeOf(query)}
+            or exists (select 1 from client_channels cc where cc.client_id = c.id and cc.channel_user_id ilike ${likeOf(query)}))
+     order by c.display_name nulls last, c.created_at desc limit 8`.execute(tx)).rows.map((r) => r.id);
+  const named = [...new Set([...mine, ...hintRows.map((h) => h.other), ...found,
+    ...events.flatMap((e) => [e.clientA, ...(e.clientB ? [e.clientB] : [])])])];
+  const sides = await sidesOf(tx, named);
+  const people = new Map((await sql<{ id: string; name: string }>`
+    select id::text as id, name from people where id::text = any(${events.flatMap((e) => (e.by ? [e.by] : []))}::text[])`.execute(tx)).rows
+    .map((p) => [p.id, p.name]));
+  return {
+    records: records.map((r) => ({ ...r, lastContactAt: sides.get(r.clientId)?.lastContactAt ?? null })),
+    history: events.map((e) => ({ ...e, nameA: sides.get(e.clientA)?.name ?? null, nameB: e.clientB ? sides.get(e.clientB)?.name ?? null : null,
+      byName: e.by ? people.get(e.by) ?? null : null })),
+    hints: hintRows.flatMap((h) => { const other = sides.get(h.other); return other ? [{ mine: h.mine, other, reason: h.reason }] : []; }),
+    code: await linkCodeOf(tx, clientId),
+    q: query,
+    matches: found.flatMap((id) => { const s = sides.get(id); return s ? [s] : []; }),
+  };
+}
+
+/** The "Possible same person" page: each open pair, both sides. */
+export type SuggestedPair = { readonly a: PersonSide; readonly b: PersonSide; readonly reason: SuggestionReason; readonly createdAt: Date };
+
+export async function suggestedPairs(tx: Tx, limit = 50): Promise<readonly SuggestedPair[]> {
+  const open = await openSuggestions(tx, limit);
+  const sides = await sidesOf(tx, open.flatMap((s) => [s.a, s.b]));
+  return open.flatMap((s) => {
+    const a = sides.get(s.a); const b = sides.get(s.b);
+    return a && b ? [{ a, b, reason: s.reason, createdAt: s.createdAt }] : [];
+  });
+}
