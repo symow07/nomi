@@ -58,11 +58,9 @@ describe('w4-conversation-05, -13 · the strip says what they asked about, that 
       const html = page(carlos, l);
       expect(stateLine(html), l).toContain(`<b>${esc(t(l, 'catchup.state.quoted'))}</b>`);
       expect(stateLine(html).match(/<b>/g), l).toHaveLength(1);
-      const f = facts(html);
-      expect(f, l).toContain('<bdi>' + (l === 'zh' ? 'LED灯串' : 'LED String Lights 10m') + '</bdi>');
-      expect(f, l).toContain(`<bdi class="fig">${plain(show.quantityOf(l, 2000, t(l, 'product.unit.pcs')))}</bdi>`);
-      // the cleanup (2026-11-26): what they asked about is the whole line; "nothing bought yet" is not said
-      expect(f, l).not.toContain('·');
+      // The owner, 2026-11-29: what they bought, asked about and spent is on their card, not under the name.
+      expect(facts(html), l).toBe('');
+      expect(strip(html), l).not.toContain('LED String Lights 10m');
     }
   });
 
@@ -76,11 +74,12 @@ describe('w4-conversation-05, -13 · the strip says what they asked about, that 
       const html = page(bought, l);
       expect(stateLine(html), l).toContain(`<b>${esc(t(l, 'catchup.state.ordered'))}</b>`);
       expect(stateLine(html), l).toContain('<bdi class="fig">USAB-de300000-0001</bdi>');
-      // w4-conversation-15 — the product they bought is said once: no "asked about" for it, no line under the strip
+      // w4-conversation-15, then the owner (2026-11-29): the product they bought is on their card, not in the strip
       const name = l === 'zh' ? '保温杯' : 'Stainless Steel Thermos 500ml';
-      expect(strip(html).split(`<bdi>${name}</bdi>`).length - 1, l).toBe(1);
+      expect(strip(html).split(`<bdi>${name}</bdi>`).length - 1, l).toBe(0);
       expect(html, l).not.toContain('class="muted subline"');
-      for (const side of [esc(t(l, 'catchup.bought', { items: '\u0000' })).split('\u0000')[0]!]) expect(facts(html), l).toContain(side);
+      // The owner, 2026-11-29: what they bought, asked about and spent is on their card, not under the name.
+      expect(facts(html), l).toBe('');
     }
   });
 
@@ -89,10 +88,10 @@ describe('w4-conversation-05, -13 · the strip says what they asked about, that 
       bought: [{ name: 'Stainless Steel Thermos 500ml', nameZh: '保温杯', orders: 2 }],
       value: { clientId: CLIENT, spent: usd('23500'), orders: 2, lastOrderAt: ago(40 * DAY), regular: false, quietSince: null },
     }), 'en');
-    const f = facts(html);
-    expect(f.indexOf('Bought')).toBeLessThan(f.indexOf('Asked about'));
-    expect(f).toContain('<bdi>LED String Lights 10m</bdi>');
-    expect(f).toContain('spent');
+    // The owner, 2026-11-29: what they bought, asked about and spent is on their card, not under the name.
+    expect(facts(html)).toBe('');
+    expect(strip(html)).not.toContain('Bought');
+    expect(strip(html)).not.toContain('spent');
   });
 });
 
