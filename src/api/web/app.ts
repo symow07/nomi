@@ -237,7 +237,7 @@ import { renderMonthReport } from './monthReport.js';
 import { loadMonthReport, monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
 import { isMonth, type MonthPageOptions } from '../../core/report/month.js';
 import { renderCalendar, parseCalendarQuery, legacyCalendarAddress } from './calendar.js';
-import { renderListPane, renderPanes, paneRowOf, labelsBlock } from './panes.js';
+import { renderListPane, renderPanes, paneRowOf, labelsBlock, customerFacts } from './panes.js';
 import { loadCustomerPanel } from '../../db/customerPanel.js';
 import { loadCatchUp } from '../../db/catchUp.js';
 import { recordSpendAlone } from '../../db/usage.js';
@@ -5592,9 +5592,19 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const labelBack = (req: FastifyRequest): string => {
     const body = req.body as { back?: unknown; record?: unknown } | undefined;
-    const b = body?.back, r = body?.record;
-    // The owner, 2026-11-29: labels are put on from the customer's own page now; a page left open beside a conversation still comes back to it.
-    if (typeof r === 'string' && UUID.test(r)) return `/app/customers/${encodeURIComponent(r)}#labels`;
+    const b = body?.back;
+    // The owner, 2026-11-29: labels are put on from the customer's own page now, and the form comes back to that page with
+    // the way back it had (the conversation it was opened from, the list's filters). The customer is the URL's, never the body's.
+    if (body?.record !== undefined) {
+      const id = (req.params as { clientId?: string }).clientId ?? '';
+      if (!UUID.test(id)) return '/app/inbox';
+      const f = req.body as { opened?: unknown; conversation?: unknown; from?: unknown };
+      const q = new URLSearchParams();
+      if (typeof f.opened === 'string' && UUID.test(f.opened)) q.set('opened', f.opened);
+      if (typeof f.conversation === 'string' && UUID.test(f.conversation)) q.set('conversation', f.conversation);
+      if (typeof f.from === 'string') q.set('from', customerReturnHref(f.from));
+      return `/app/customers/${encodeURIComponent(id)}${q.size ? `?${q}` : ''}#labels`;
+    }
     return typeof b === 'string' && UUID.test(b) ? `${conversationUrl(b).replace(/#.*$/, '')}#labels` : '/app/inbox';
   };
   app.post('/app/buyers/:clientId/labels', async (req, reply) => {
@@ -8420,16 +8430,27 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const file = selection.conversationId ? await loadCustomerFile(deps.db,s.businessId,selection.conversationId,
       {realOnly:true,expectedClientId:selection.card.clientId}) : null;
     if (selection.conversationId && !file) return reply.callNotFound();
-    const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host);
+    // A label put on from this page comes back with `opened`: the conversation the page was first opened from (2026-11-29).
+    const openedParam = (req.query as Record<string, unknown>)['opened'];
+    const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host) ?? (typeof openedParam === 'string' && UUID.test(openedParam) ? openedParam.toLowerCase() : null);
     // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page (the owner, 2026-11-29).
     const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
       clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
       allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) })) : null;
+    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    const now = new Date();
+    const panel = bid.ok && selection.conversationId && file ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, selection.conversationId!)) : null;
+    const today = dayKey(now, workspaceZone());
+    const factsHtml = panel && selection.conversationId ? customerFacts(panel, (await loadCalendar(deps.db, s.businessId, {
+      from: today, to: addDays(today, 15), category: null, buyer: panel.clientId, outreach: outreachShown(),
+    }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
-      bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,new Date(),personOf(s),
+      bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
         {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
-          ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null)} : {})}),locale,'all'),
+          ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
+            ...(query.conversation !== undefined ? {conversation:query.conversation} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
+          ...(factsHtml ? {factsHtml} : {})}),locale,'all'),
     }));
   });
 

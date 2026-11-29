@@ -186,7 +186,7 @@ d('0224 · the quote a reply carried, a price taken off, a practice photo and vo
       const message = (await sql<{ quote_id: string | null; text: string }>`select quote_id::text as quote_id, text_content as text from messages where external_id = ${'out:' + row}`.execute(tx)).rows[0]!;
       expect(message.quote_id).toBe(told);
       expect(message.text).toContain('$2.50');
-      return { conversationId: c.conversationId, told, unsent, panel: await loadCustomerPanel(tx, c.conversationId) };
+      return { conversationId: c.conversationId, clientId: c.clientId, told, unsent, panel: await loadCustomerPanel(tx, c.conversationId) };
     });
     const prices = got.panel!.prices;
     expect(prices).toHaveLength(2);
@@ -195,7 +195,8 @@ d('0224 · the quote a reply carried, a price taken off, a practice photo and vo
     expect(toldRow.toldAt).toBeInstanceOf(Date);
     expect(unsentRow.toldAt).toBeNull();
     // On the page: the told figure says so; the other keeps the time it was worked out.
-    const page = await prod.app.inject({ method: 'GET', url: `/app/inbox/${got.conversationId}`, headers: { cookie } });
+    // The owner, 2026-11-29: the panel's facts are on the customer's page, under the conversation it was opened on.
+    const page = await prod.app.inject({ method: 'GET', url: `/app/customers/${got.clientId}?conversation=${got.conversationId}`, headers: { cookie } });
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('Told ');
   });

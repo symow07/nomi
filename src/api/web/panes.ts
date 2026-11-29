@@ -98,11 +98,6 @@ const MARK: Record<PanelActivity['kind'], 'as' | 'you' | 'none'> = {
 export function renderCustomerPanel(
   p: CustomerPanel, calendar: readonly CalendarEntry[], locale: Locale, now: Date, conversationId: string,
 ): string {
-  const name = assistantName(locale);
-  const block = (title: MessageKey, rows: readonly string[]) => rows.length === 0 ? ''
-    : `<section class="pn-block"><h3>${esc(t(locale, title))}</h3><ul class="pn-rows">${rows.join('')}</ul></section>`;
-  const li = (left: string, right = '') => `<li><span>${left}</span>${right ? `<span class="pn-r">${right}</span>` : ''}</li>`;
-
   const language = p.language ? languageName(locale, p.language) : null;
   const facts = [
     // Where they write — the catch-up strip draws the same line (`reachedOn`).
@@ -116,6 +111,32 @@ export function renderCustomerPanel(
     p.firstWrote ? esc(labelled(locale, t(locale, 'conv.file.firstContact'), show.day(locale, p.firstWrote, now))) : '',
     p.conversations > 0 ? esc(tn(locale, 'panel.conversations', p.conversations)) : '',
   ].filter(Boolean).join(' · ');
+  return `<aside class="panel" id="customer" aria-label="${esc(t(locale, 'panel.label'))}">
+      <a class="panel-close" href="#latest">${esc(t(locale, 'panel.close'))}</a>
+      <header class="pn-head">
+        ${/* The warmth pass — the customer's face beside their name, as everywhere they are named; the panel is already about them, so it opens nothing. */ ''}<div class="pn-who"${since ? ` title="${since}" tabindex="0"` : ''}>${face({ clientId: p.clientId, name: p.name, photo: p.photo ?? null }, 'm')}<h2><bdi>${esc(p.name ?? t(locale, 'common.buyer'))}</bdi></h2></div>
+        ${facts ? `<p class="pn-facts">${facts}</p>` : ''}
+        ${/* The cleanup (2026-11-26) — when they first wrote is said on hover, on focus (the name takes it) and to a screen reader, not as a standing line; a screen with no hover shows it small. */ ''}${since ? `<p class="pn-facts sr">${since}</p>` : ''}
+      </header>
+      ${labelsBlock(p, locale, conversationId)}
+      ${customerFacts(p, calendar, locale, now, conversationId)}
+      ${/* The fix wave (w4-whole-13) — the panel IS "About this customer" (its door's words); its door onward is the full page. */ ''}${
+        deeper(`/app/conversations/${encodeURIComponent(conversationId)}`, t(locale, 'panel.fileDoor'))}
+    </aside>`;
+}
+
+/**
+ * What the panel knew beyond who they are: asked about, prices worked out (and told), promised, on record, on the
+ * calendar, what happened. The owner, 2026-11-29: there is no panel beside a conversation now, so the customer's own page
+ * draws these, for the conversation it was opened on.
+ */
+export function customerFacts(
+  p: CustomerPanel, calendar: readonly CalendarEntry[], locale: Locale, now: Date, conversationId: string,
+): string {
+  const name = assistantName(locale);
+  const block = (title: MessageKey, rows: readonly string[]) => rows.length === 0 ? ''
+    : `<section class="pn-block"><h3>${esc(t(locale, title))}</h3><ul class="pn-rows">${rows.join('')}</ul></section>`;
+  const li = (left: string, right = '') => `<li><span>${left}</span>${right ? `<span class="pn-r">${right}</span>` : ''}</li>`;
 
   const asked = p.askedAbout.map((a) => li(`<bdi>${esc(productName(locale, a) ?? '')}</bdi>`,
     esc(`${tn(locale, 'panel.times', a.count)} · ${show.shortWhen(locale, a.lastAt, now)}`)));
@@ -152,23 +173,8 @@ export function renderCustomerPanel(
     return li(`${glyph} ${said}`, esc(show.shortWhen(locale, a.at, now)));
   });
 
-  return `<aside class="panel" id="customer" aria-label="${esc(t(locale, 'panel.label'))}">
-      <a class="panel-close" href="#latest">${esc(t(locale, 'panel.close'))}</a>
-      <header class="pn-head">
-        ${/* The warmth pass — the customer's face beside their name, as everywhere they are named; the panel is already about them, so it opens nothing. */ ''}<div class="pn-who"${since ? ` title="${since}" tabindex="0"` : ''}>${face({ clientId: p.clientId, name: p.name, photo: p.photo ?? null }, 'm')}<h2><bdi>${esc(p.name ?? t(locale, 'common.buyer'))}</bdi></h2></div>
-        ${facts ? `<p class="pn-facts">${facts}</p>` : ''}
-        ${/* The cleanup (2026-11-26) — when they first wrote is said on hover, on focus (the name takes it) and to a screen reader, not as a standing line; a screen with no hover shows it small. */ ''}${since ? `<p class="pn-facts sr">${since}</p>` : ''}
-      </header>
-      ${labelsBlock(p, locale, conversationId)}
-      ${block('panel.askedAbout', asked)}
-      ${block('panel.prices', prices)}
-      ${block('panel.promised', promises)}
-      ${block('panel.onRecord', record)}
-      ${block('panel.onCalendar', dated)}
-      ${block('panel.activity', act)}
-      ${/* The fix wave (w4-whole-13) — the panel IS "About this customer" (its door's words); its door onward is the full page. */ ''}${
-        deeper(`/app/conversations/${encodeURIComponent(conversationId)}`, t(locale, 'panel.fileDoor'))}
-    </aside>`;
+  return [block('panel.askedAbout', asked), block('panel.prices', prices), block('panel.promised', promises),
+    block('panel.onRecord', record), block('panel.onCalendar', dated), block('panel.activity', act)].join('');
 }
 
 /**
@@ -176,10 +182,13 @@ export function renderCustomerPanel(
  * ones in use offered as the box is typed in; a new name makes a new label). Owner and staff; the buyer's, erased with
  * them.
  */
-export function labelsBlock(p: Pick<CustomerPanel, 'clientId' | 'labels' | 'allLabels'>, locale: Locale, conversationId: string | null): string {
+export function labelsBlock(p: Pick<CustomerPanel, 'clientId' | 'labels' | 'allLabels'>, locale: Locale, conversationId: string | null,
+  carry: Readonly<Record<string, string>> = {}): string {
   const client = encodeURIComponent(p.clientId);
   // Where the form comes back to: the conversation it was put on from, else the customer's own page.
-  const back = conversationId ? `<input type="hidden" name="back" value="${esc(conversationId)}" />` : `<input type="hidden" name="record" value="${esc(p.clientId)}" />`;
+  // On the customer's page, `carry` keeps where that page came from (the conversation, the list), so its way back survives the form.
+  const back = conversationId ? `<input type="hidden" name="back" value="${esc(conversationId)}" />`
+    : `<input type="hidden" name="record" value="${esc(p.clientId)}" />${Object.entries(carry).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}" />`).join('')}`;
   const on = (p.labels ?? []).map((l) => `<li class="label-on"><bdi>${esc(l.name)}</bdi>
       <form method="post" action="/app/buyers/${client}/labels/${encodeURIComponent(l.id)}/off" class="inline">${back}
         <button class="btn ghost small" type="submit" aria-label="${esc(t(locale, 'labels.takeOff', { name: l.name }))}">×</button></form></li>`).join('');
