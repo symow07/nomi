@@ -93,13 +93,13 @@ create table if not exists person_events (
   client_a     uuid not null references clients(id) on delete cascade,
   client_b     uuid references clients(id) on delete cascade,
   kind         text not null check (kind in ('linked', 'unlinked', 'main', 'dismissed')),
-  -- Why: an exact phone or e-mail, or a person's own decision.
-  proof        text check (proof is null or proof in ('same_phone', 'same_email', 'person')),
+  -- Why: an exact phone or e-mail, the code the customer sent from the other account, or a person's own decision.
+  proof        text check (proof is null or proof in ('same_phone', 'same_email', 'code', 'person')),
   -- Who: a person's id or the owner's sentinel; null when the automatic links did it (the proof says why).
   by_who       text check (by_who is null or length(btrim(by_who)) between 1 and 120),
   at           timestamptz not null default now(),
   constraint person_events_linked_proved check (kind <> 'linked' or proof is not null),
-  constraint person_events_someone_or_proof check (by_who is not null or proof in ('same_phone', 'same_email'))
+  constraint person_events_someone_or_proof check (by_who is not null or proof in ('same_phone', 'same_email', 'code'))
 );
 create index if not exists person_events_a on person_events (client_a, at);
 create index if not exists person_events_b on person_events (client_b) where client_b is not null;
@@ -112,11 +112,15 @@ create table if not exists person_suggestions (
   client_a     uuid not null references clients(id) on delete cascade,
   client_b     uuid not null references clients(id) on delete cascade,
   -- What made it a question: the same name, or a phone or e-mail too many rows share to be one person's for certain.
-  reason       text not null check (reason in ('same_name', 'shared_phone', 'shared_email', 'person')),
+  -- 'code': a pair someone said is not the same person, asked again by the customer's own code (never linked by it).
+  reason       text not null check (reason in ('same_name', 'shared_phone', 'shared_email', 'code', 'person')),
   state        text not null default 'open' check (state in ('open', 'linked', 'dismissed')),
   created_at   timestamptz not null default now(),
   decided_at   timestamptz,
   decided_by   text check (decided_by is null or length(btrim(decided_by)) between 1 and 120),
+  -- When the pair was first said not to be the same person (or unlinked). Never cleared: such a pair is never linked
+  -- automatically again, whatever proof arrives later; it can only be suggested.
+  dismissed_at timestamptz,
   constraint person_suggestions_ordered check (client_a < client_b),
   constraint person_suggestions_decided check ((state = 'open') = (decided_at is null)),
   unique (client_a, client_b)
@@ -190,10 +194,12 @@ revoke all on function person_size(uuid) from public;
 create or replace function person_decide_pair(p_business uuid, p_a uuid, p_b uuid, p_state text, p_reason text, p_by text)
 returns void
 language sql volatile security definer set search_path = public set row_security = off as $$
-  insert into person_suggestions as s (business_id, client_a, client_b, reason, state, decided_at, decided_by)
-  values (p_business, least(p_a, p_b), greatest(p_a, p_b), p_reason, p_state, now(), p_by)
+  insert into person_suggestions as s (business_id, client_a, client_b, reason, state, decided_at, decided_by, dismissed_at)
+  values (p_business, least(p_a, p_b), greatest(p_a, p_b), p_reason, p_state, now(), p_by,
+          case when p_state = 'dismissed' then now() end)
   on conflict (client_a, client_b) do update
-     set state = excluded.state, decided_at = excluded.decided_at, decided_by = excluded.decided_by
+     set state = excluded.state, decided_at = excluded.decided_at, decided_by = excluded.decided_by,
+         dismissed_at = coalesce(s.dismissed_at, excluded.dismissed_at)
 $$;
 revoke all on function person_decide_pair(uuid, uuid, uuid, text, text, text) from public;
 
@@ -378,7 +384,7 @@ begin
   for r in select distinct on (m.other) m.other, m.proof, m.holders from person_identity_matches(p_business, p_client) m
            order by m.other, m.holders, m.proof loop
     if exists (select 1 from person_suggestions s where s.client_a = least(p_client, r.other)
-                  and s.client_b = greatest(p_client, r.other) and s.state = 'dismissed') then
+                  and s.client_b = greatest(p_client, r.other) and s.dismissed_at is not null) then
       continue;
     end if;
     select person_id into v_main from clients where id = p_client;
@@ -446,6 +452,157 @@ end $$;
 revoke all on function persons_auto_link_due(integer) from public;
 grant execute on function persons_auto_link_due(integer) to nomi_app;
 
+
+-- ── P3: the link code ───────────────────────────────────────────────────────────────────────────────────────────
+-- A customer who writes "I also wrote you on WhatsApp" can prove it: a person on the team makes a code on the
+-- customer's page and gives it to them; when that code arrives as a message from another account, the two rows are one
+-- person (proof 'code', Verified). Nothing is sent by this: the code travels in the customer's own message. One code per
+-- customer at a time, for seven days, used once, and only in the workspace that made it.
+create table if not exists person_link_codes (
+  id           uuid primary key default gen_random_uuid(),
+  business_id  uuid not null references businesses(id) on delete cascade,
+  client_id    uuid not null references clients(id) on delete cascade,
+  code         text not null check (code ~ '^P-[A-HJ-NP-Z2-9]{8}$'),
+  made_by      text not null check (length(btrim(made_by)) between 1 and 120),
+  created_at   timestamptz not null default now(),
+  expires_at   timestamptz not null default now() + interval '7 days',
+  unique (business_id, code),
+  unique (client_id)
+);
+alter table person_link_codes enable row level security;
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'person_link_codes' and policyname = 'person_link_codes_tenant') then
+    create policy person_link_codes_tenant on person_link_codes for all to nomi_app
+      using (business_id = current_business_id()) with check (business_id = current_business_id());
+  end if;
+end $$;
+grant select on person_link_codes to nomi_app;
+revoke insert, update, delete, truncate on person_link_codes from nomi_app;
+drop policy if exists not_for_accountants on person_link_codes;
+create policy not_for_accountants on person_link_codes as restrictive for all
+  using (not (select viewer_is_accountant())) with check (not (select viewer_is_accountant()));
+do $$
+begin
+  if not exists (select 1 from pg_trigger where tgname = 'person_link_codes_practice_refuses') then
+    create trigger person_link_codes_practice_refuses before insert or update on person_link_codes
+      for each row execute function practice_refuses();
+  end if;
+  if not exists (select 1 from pg_trigger where tgname = 'person_link_codes_same_workspace') then
+    create trigger person_link_codes_same_workspace after insert or update of business_id, client_id on person_link_codes
+      for each row execute function tenant_ref_check('client_id', 'clients', 'person_link_codes_same_workspace');
+  end if;
+end $$;
+
+-- A new code for a customer (the earlier one, if any, stops working). Eight letters and digits that cannot be misread.
+create or replace function person_code_make(p_client uuid, p_by text) returns text
+language plpgsql volatile security definer set search_path = public, pg_temp set row_security = off as $$
+declare
+  v_business uuid := person_check_writer(p_by);
+  v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_code text;
+  v_try integer := 0;
+begin
+  if not exists (select 1 from clients where id = p_client and business_id = v_business) then
+    raise exception 'that customer is not this workspace''s' using errcode = 'NP001';
+  end if;
+  delete from person_link_codes where client_id = p_client;
+  loop
+    -- The random bytes of a version-4 uuid (not its version and variant bytes, 6 and 8): 256 is a multiple of 32.
+    v_code := 'P-' || (select string_agg(substr(v_alphabet, 1 + (get_byte(b, i) % 32), 1), '' order by o)
+                         from (select uuid_send(gen_random_uuid()) as b) x,
+                              unnest(array[0, 1, 2, 3, 4, 5, 10, 11]) with ordinality as u(i, o));
+    begin
+      insert into person_link_codes (business_id, client_id, code, made_by) values (v_business, p_client, v_code, btrim(p_by));
+      return v_code;
+    exception when unique_violation then
+      v_try := v_try + 1;
+      if v_try > 5 then raise; end if;
+    end;
+  end loop;
+end $$;
+revoke all on function person_code_make(uuid, text) from public;
+grant execute on function person_code_make(uuid, text) to nomi_app;
+
+-- A message arrived on this customer's row (src/pipeline/received.ts, recordTypedMessage): if it carries a code this
+-- workspace made for ANOTHER customer, still valid, the two are linked as Verified and the code is spent. A pair once
+-- said not to be the same person is never linked by it: the pair is asked about again instead (reason 'code'). Any
+-- refusal (the 20-row limit) leaves the message exactly as it was: this never fails the message it reads.
+-- Returns the customer it was linked to, or null.
+create or replace function person_code_use(p_client uuid, p_text text) returns uuid
+language plpgsql volatile security definer set search_path = public, pg_temp set row_security = off as $$
+declare
+  v_business uuid := current_business_id();
+  v_code record;
+begin
+  if v_business is null or p_text is null or p_text !~* 'P-[A-Z0-9]{8}' then
+    return null;
+  end if;
+  if exists (select 1 from businesses where id = v_business and practice_of is not null) then
+    return null;
+  end if;
+  select k.* into v_code from person_link_codes k
+   where k.business_id = v_business and k.client_id <> p_client and k.expires_at > now()
+     and upper(p_text) ~ ('(^|[^A-Z0-9])' || k.code || '($|[^A-Z0-9])')
+   order by k.created_at desc limit 1;
+  if v_code.id is null or not exists (select 1 from clients where id = p_client and business_id = v_business) then
+    return null;
+  end if;
+  begin
+    delete from person_link_codes where id = v_code.id;
+    if exists (select 1 from person_suggestions s where s.client_a = least(p_client, v_code.client_id)
+                  and s.client_b = greatest(p_client, v_code.client_id) and s.dismissed_at is not null) then
+      update person_suggestions set state = 'open', reason = 'code', decided_at = null, decided_by = null
+       where client_a = least(p_client, v_code.client_id) and client_b = greatest(p_client, v_code.client_id);
+      return null;
+    end if;
+    perform person_join(v_business, v_code.client_id, p_client, 'code', null);
+    return v_code.client_id;
+  exception when others then
+    return null;
+  end;
+end $$;
+revoke all on function person_code_use(uuid, text) from public;
+grant execute on function person_code_use(uuid, text) to nomi_app;
+
+-- ── P6: what the assistant may read across a person ─────────────────────────────────────────────────────────────
+-- The owner's decision 2 (2026-11-29): the assistant uses facts from VERIFIED links only. A link a person made by hand
+-- (perhaps on a name) joins the owner's view and nothing more, so a wrong match never puts one customer's order in
+-- another's reply. The rows of this customer's person that a chain of proof reaches: the same normalised phone or
+-- e-mail, or a code the customer sent from one row to the other (since neither row last left a person). Always the
+-- row itself first.
+create or replace function person_verified_rows(p_client uuid) returns uuid[]
+language sql stable security definer set search_path = public set row_security = off as $$
+  with recursive me as (
+    select id, person_id, business_id from clients where id = p_client and business_id = current_business_id()
+  ), mates as (
+    select c.id from clients c join me on c.person_id = me.person_id and c.business_id = me.business_id
+  ), ids as (
+    select cc.client_id as id, cc.channel as ch, cc.channel_user_id as identity
+      from client_channels cc where cc.client_id in (select id from mates) and cc.channel in ('whatsapp', 'email')
+    union all select id, 'whatsapp', phone from clients where id in (select id from mates) and phone is not null
+    union all select id, 'email', email from clients where id in (select id from mates) and email is not null
+    union all select client_id, 'email', client_email from orders where client_id in (select id from mates) and client_email is not null
+  ), norm as (
+    select distinct id, ch, erasure_identity(ch, identity) as val from ids where erasure_identity(ch, identity) is not null
+  ), edges as (
+    select a.id as x, b.id as y from norm a join norm b on a.ch = b.ch and a.val = b.val and a.id <> b.id
+    union
+    select e.client_a, e.client_b from person_events e
+     where e.kind = 'linked' and e.proof = 'code' and e.client_a in (select id from mates) and e.client_b in (select id from mates)
+       and not exists (select 1 from person_events u where u.kind = 'unlinked' and u.at > e.at
+                         and u.client_a in (e.client_a, e.client_b))
+  ), both_ways as (select x, y from edges union select y, x from edges),
+  reach(id) as (
+    select id from me
+    union
+    select w.y from reach r join both_ways w on w.x = r.id
+  )
+  select coalesce(array_agg(id order by id <> p_client, id), '{}') from reach
+$$;
+revoke all on function person_verified_rows(uuid) from public;
+grant execute on function person_verified_rows(uuid) to nomi_app;
+
 -- ── P2: the same person, for deletion ─────────────────────────────────────────────────────────────────────────────
 -- Re-made from its latest definition (0139), with one more way to be reached: a row linked into the same person. The requested row first,
 -- then by id, as before.
@@ -492,7 +649,7 @@ returns table (tbl text, action text, clear text[], blank text[], detach text[],
 language sql immutable set search_path = public as $$
   select * from customer_erasure_contract_before_0244()
   union all select t, 'erase', null::text[], null::text[], null::text[], null::text
-    from unnest(array['person_events', 'person_suggestions']) t
+    from unnest(array['person_events', 'person_suggestions', 'person_link_codes']) t
 $$;
 revoke all on function customer_erasure_contract() from public;
 revoke all on function customer_erasure_contract_before_0244() from public;
@@ -502,7 +659,8 @@ language sql immutable set search_path = public as $$
   select * from customer_erasure_edges_before_0244()
   union all select * from (values
     ('person_events', 'client_a', 'clients', 'id'), ('person_events', 'client_b', 'clients', 'id'),
-    ('person_suggestions', 'client_a', 'clients', 'id'), ('person_suggestions', 'client_b', 'clients', 'id')) x
+    ('person_suggestions', 'client_a', 'clients', 'id'), ('person_suggestions', 'client_b', 'clients', 'id'),
+    ('person_link_codes', 'client_id', 'clients', 'id')) x
 $$;
 revoke all on function customer_erasure_edges() from public;
 revoke all on function customer_erasure_edges_before_0244() from public;
@@ -516,6 +674,7 @@ declare
   v_counts jsonb;
   v_events bigint;
   v_suggestions bigint;
+  v_codes bigint;
 begin
   if exists (select 1 from clients where id = p_client and business_id = p_business) then
     perform person_leave(p_business, p_client, null, false);
@@ -524,10 +683,12 @@ begin
   get diagnostics v_events = row_count;
   delete from person_suggestions where business_id = p_business and (client_a = p_client or client_b = p_client);
   get diagnostics v_suggestions = row_count;
+  delete from person_link_codes where business_id = p_business and client_id = p_client;
+  get diagnostics v_codes = row_count;
   v_counts := erase_customer_rows_before_0244(p_business, p_client, p_request, p_restored);
   return jsonb_set(v_counts, '{erased}',
-    erasure_add(erasure_add(coalesce(v_counts -> 'erased', '{}'::jsonb), 'person_events', v_events),
-                'person_suggestions', v_suggestions));
+    erasure_add(erasure_add(erasure_add(coalesce(v_counts -> 'erased', '{}'::jsonb), 'person_events', v_events),
+                'person_suggestions', v_suggestions), 'person_link_codes', v_codes));
 end $$;
 revoke all on function erase_customer_rows(uuid, uuid, uuid, boolean) from public;
 revoke all on function erase_customer_rows_before_0244(uuid, uuid, uuid, boolean) from public;

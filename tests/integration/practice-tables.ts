@@ -79,7 +79,7 @@ export const PRACTICE_SKIP = [
   // 0237 — her own Shopify store, its credential, and the lookups of real customers' orders: Practice never asks Shopify.
   'shopify_connections', 'shopify_order_lookups',
   // 0244 — which of the workspace's customers are one person: real customers' links, never practised.
-  'person_events', 'person_suggestions',
+  'person_events', 'person_suggestions', 'person_link_codes',
   // 0238 — her own ad account, its grant and Meta's spend: never practised (a copy is refused one).
   'ad_spend_connections', 'ad_spend_days', 'ad_spend_day_history', 'ad_spend_reads', 'ad_spend_recorded',
   // WA (0120) — her own WhatsApp number and its token: a person's, never practised.
