@@ -364,6 +364,9 @@ export const RULES = Object.freeze({
   shopify_connections: { do: 'unrelated' },   // 0237 — a business's own Shopify store and its sealed credential; no customer in it
   // 0237 — that a customer's Shopify order was looked up: when, the outcome, the verified order's name. Theirs.
   shopify_order_lookups: { do: 'erase' },
+  // 0244 — which rows are one person: the history of links (who, on what proof) and the suggestions. Theirs.
+  person_events: { do: 'erase' },
+  person_suggestions: { do: 'erase' }, person_link_codes: { do: 'erase' },
   // 0238 — the business's own ad account and Meta's spend by day and placement; no customer in any of it.
   ad_spend_connections: { do: 'unrelated' },
   ad_spend_days: { do: 'unrelated' },

@@ -498,7 +498,10 @@ import type { Db } from './client.js';
 //       never asked for approval again (0242).
 // 243 = Log out ends the session on the server: the ended session's random id, kept until its cookie would have
 //       expired, refused by the session gate (0243).
-export const REQUIRED_SCHEMA_VERSION = 243;
+// 244 = the same person, linked: `clients.person_id` groups one person's customer rows (nothing moves), the link
+//       history and the suggestions, the automatic links on an exact phone or e-mail, and the deletion's
+//       `same_person_clients` reaching linked rows (0244).
+export const REQUIRED_SCHEMA_VERSION = 244;
 
 export type SchemaState = {
   readonly required: number;
