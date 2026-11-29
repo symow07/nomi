@@ -2523,6 +2523,7 @@ const STYLE_PAGES = `
   .pn-block h3 { font-size:var(--font-size-small); font-weight:600; margin:0 0 var(--space-4); }
   .pn-rows { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-small); }
   .pn-rows li { display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-8); }
+  .pn-rows li > span:first-child { min-width:0; overflow-wrap:anywhere; }
   .pn-r { flex:none; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
   .pn-you { color:var(--color-ink); }
   .pn-none { color:var(--color-ink-secondary); }
