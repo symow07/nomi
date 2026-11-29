@@ -25,7 +25,7 @@ export async function autoLinkDue(db: Db, max: number): Promise<SweepResult> {
 
 /** Why two rows are one person, or may be. */
 export type LinkProof = 'same_phone' | 'same_email' | 'code' | 'person';
-export type SuggestionReason = 'same_name' | 'shared_phone' | 'shared_email' | 'code' | 'person';
+export type SuggestionReason = 'same_name' | 'shared_phone' | 'shared_email' | 'typed_phone' | 'typed_email' | 'code' | 'person';
 
 /** One customer record of a person: its channel accounts, as the card lists them. */
 export type PersonRecord = {
