@@ -54,9 +54,14 @@ export async function customerValues(tx: Tx, clientIds: readonly string[], now: 
   if (ids.length === 0) return out;
   const rows = (await sql<{ client_id: string; currency: string | null; spent: string | null; orders: number; last_at: Date | null; median_gap_days: number | null; omitted: number; unknown_amount: number }>`
     with o as (
-      select o.id, o.client_id, o.currency, o.total_value_usd, coalesce(o.confirmed_at, o.created_at) as at
-        from orders o
-       where o.client_id = any(${ids}::uuid[]) and o.status = any(${[...SPEND_STATUSES]}::text[])
+      -- Block P (0244) — a customer's value is their PERSON's: every order of every row linked into it, keyed by the
+      -- row asked for. An unlinked row is its own person, so for it this is exactly its own orders.
+      select o.id, a.id as client_id, o.currency, o.total_value_usd, coalesce(o.confirmed_at, o.created_at) as at
+        from unnest(${ids}::uuid[]) as a(id)
+        join clients ac on ac.id = a.id
+        join clients oc on oc.person_id = ac.person_id
+        join orders o on o.client_id = oc.id
+       where o.status = any(${[...SPEND_STATUSES]}::text[])
          ${scope.realOnly ? sql`and not exists (select 1 from conversations tc where tc.id = o.conversation_id and tc.owner_testing)` : sql``}
     ), newest as (
       select distinct on (client_id) client_id, currency from o order by client_id, at desc${scope.realOnly ? sql`, id desc` : sql``}
