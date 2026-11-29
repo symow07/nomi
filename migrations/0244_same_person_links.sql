@@ -85,6 +85,20 @@ drop trigger if exists clients_person_shape on clients;
 create trigger clients_person_shape before insert or update of person_id, phone, email on clients
   for each row execute function clients_person_shape();
 
+-- The app role may not write the two columns at all (the independent test, 2026-11-29: the setting above is a
+-- convention any role can set). Its UPDATE becomes a column grant on every OTHER column of clients; a later migration
+-- that adds a column the app updates grants it too (tests/integration/same-person-links.test.ts holds every column but
+-- these two updatable).
+do $$
+declare v_cols text;
+begin
+  select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols
+    from pg_attribute where attrelid = 'clients'::regclass and attnum > 0 and not attisdropped
+     and attname not in ('person_id', 'person_checked_at');
+  revoke update on clients from nomi_app;
+  execute format('grant update (%s) on clients to nomi_app', v_cols);
+end $$;
+
 -- ── The two tables ──────────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists person_events (
   id           uuid primary key default gen_random_uuid(),
@@ -113,7 +127,8 @@ create table if not exists person_suggestions (
   client_b     uuid not null references clients(id) on delete cascade,
   -- What made it a question: the same name, or a phone or e-mail too many rows share to be one person's for certain.
   -- 'code': a pair someone said is not the same person, asked again by the customer's own code (never linked by it).
-  reason       text not null check (reason in ('same_name', 'shared_phone', 'shared_email', 'code', 'person')),
+  -- 'typed_*': the same address, but typed in a chat on one side: a claim, never a link by itself.
+  reason       text not null check (reason in ('same_name', 'shared_phone', 'shared_email', 'typed_phone', 'typed_email', 'code', 'person')),
   state        text not null default 'open' check (state in ('open', 'linked', 'dismissed')),
   created_at   timestamptz not null default now(),
   decided_at   timestamptz,
@@ -343,23 +358,31 @@ grant execute on function person_dismiss(uuid, uuid, text) to nomi_app;
 -- ── The automatic links ─────────────────────────────────────────────────────────────────────────────────────────
 -- The rows that share a normalised phone or e-mail with this one, directly — 0139's identities, the deletion's own —
 -- with how many rows of the business hold that identity.
+-- PROVEN or only CLAIMED (the independent test, 2026-11-29): a channel's own address (the WhatsApp number a customer
+-- writes from, the e-mail address mail arrives from; `client_channels`, and `clients.phone`, which is the WhatsApp
+-- identity or the owner's own import) is proven. An address someone TYPED in a chat (`clients.email` set from a
+-- message, `orders.client_email`) is only a claim: a stranger can type another customer's address. A pair is linked by
+-- itself only when BOTH sides are proven; a claim makes a suggestion at most, so a typed address never joins a stranger
+-- to a customer, nor shows the stranger their orders.
 create or replace function person_identity_matches(p_business uuid, p_client uuid)
-returns table (other uuid, proof text, holders integer)
+returns table (other uuid, proof text, holders integer, proven boolean)
 language sql stable security definer set search_path = public set row_security = off as $$
   with ids as (
-    select cc.client_id as id, cc.channel as ch, cc.channel_user_id as identity
+    select cc.client_id as id, cc.channel as ch, cc.channel_user_id as identity, true as proven
       from client_channels cc where cc.business_id = p_business and cc.channel in ('whatsapp', 'email')
-    union all select id, 'whatsapp', phone from clients where business_id = p_business and phone is not null
-    union all select id, 'email', email from clients where business_id = p_business and email is not null
-    union all select client_id, 'email', client_email from orders
+    union all select id, 'whatsapp', phone, true from clients where business_id = p_business and phone is not null
+    union all select id, 'email', email, false from clients where business_id = p_business and email is not null
+    union all select client_id, 'email', client_email, false from orders
                where business_id = p_business and client_id is not null and client_email is not null
   ), norm as materialized (
-    select distinct id, ch, erasure_identity(ch, identity) as val from ids where erasure_identity(ch, identity) is not null
+    select id, ch, erasure_identity(ch, identity) as val, bool_or(proven) as proven
+      from ids where erasure_identity(ch, identity) is not null group by 1, 2, 3
   ), mine as (
-    select ch, val from norm where id = p_client
+    select ch, val, proven from norm where id = p_client
   )
   select n.id, case when m.ch = 'whatsapp' then 'same_phone' else 'same_email' end,
-         (select count(distinct n3.id)::integer from norm n3 where n3.ch = m.ch and n3.val = m.val)
+         (select count(distinct n3.id)::integer from norm n3 where n3.ch = m.ch and n3.val = m.val),
+         m.proven and n.proven
     from mine m join norm n on n.ch = m.ch and n.val = m.val and n.id <> p_client
     join clients c on c.id = n.id and c.business_id = p_business
 $$;
@@ -381,8 +404,8 @@ declare
   v_main uuid; v_other_main uuid;
   v_key text;
 begin
-  for r in select distinct on (m.other) m.other, m.proof, m.holders from person_identity_matches(p_business, p_client) m
-           order by m.other, m.holders, m.proof loop
+  for r in select distinct on (m.other) m.other, m.proof, m.holders, m.proven from person_identity_matches(p_business, p_client) m
+           order by m.other, m.proven desc, m.holders, m.proof loop
     if exists (select 1 from person_suggestions s where s.client_a = least(p_client, r.other)
                   and s.client_b = greatest(p_client, r.other) and s.dismissed_at is not null) then
       continue;
@@ -390,6 +413,14 @@ begin
     select person_id into v_main from clients where id = p_client;
     select person_id into v_other_main from clients where id = r.other;
     if v_main = v_other_main then
+      continue;
+    end if;
+    -- Only typed on one side: a claim. A person decides.
+    if not r.proven then
+      insert into person_suggestions (business_id, client_a, client_b, reason)
+      values (p_business, least(p_client, r.other), greatest(p_client, r.other),
+              case when r.proof = 'same_phone' then 'typed_phone' else 'typed_email' end)
+      on conflict (client_a, client_b) do nothing;
       continue;
     end if;
     -- Three rows or more on one phone or address: a family's or an office's, maybe. A person decides.
@@ -576,18 +607,33 @@ create or replace function person_verified_rows(p_client uuid) returns uuid[]
 language sql stable security definer set search_path = public set row_security = off as $$
   with recursive me as (
     select id, person_id, business_id from clients where id = p_client and business_id = current_business_id()
+       and not (select viewer_is_accountant())
   ), mates as (
     select c.id from clients c join me on c.person_id = me.person_id and c.business_id = me.business_id
   ), ids as (
+    -- PROVEN identities only (person_identity_matches): never an address typed in a chat.
     select cc.client_id as id, cc.channel as ch, cc.channel_user_id as identity
       from client_channels cc where cc.client_id in (select id from mates) and cc.channel in ('whatsapp', 'email')
     union all select id, 'whatsapp', phone from clients where id in (select id from mates) and phone is not null
-    union all select id, 'email', email from clients where id in (select id from mates) and email is not null
-    union all select client_id, 'email', client_email from orders where client_id in (select id from mates) and client_email is not null
   ), norm as (
     select distinct id, ch, erasure_identity(ch, identity) as val from ids where erasure_identity(ch, identity) is not null
+  ), holders as (
+    -- How many of the WORKSPACE's rows hold each identity: one three rows share is no one's proof (the sweep's rule).
+    select n.ch, n.val, count(distinct x.id) as n from (select distinct ch, val from norm) n
+      join lateral (
+        select cc.client_id as id from client_channels cc
+         where cc.business_id = (select business_id from me) and cc.channel = n.ch and erasure_identity(cc.channel, cc.channel_user_id) = n.val
+        union
+        select c.id from clients c
+         where c.business_id = (select business_id from me) and n.ch = 'whatsapp' and c.phone is not null and erasure_identity('whatsapp', c.phone) = n.val
+      ) x on true
+     group by n.ch, n.val
   ), edges as (
     select a.id as x, b.id as y from norm a join norm b on a.ch = b.ch and a.val = b.val and a.id <> b.id
+      join holders h on h.ch = a.ch and h.val = a.val
+     where h.n <= 2
+       and not exists (select 1 from person_suggestions s where s.client_a = least(a.id, b.id) and s.client_b = greatest(a.id, b.id)
+                         and s.dismissed_at is not null)
     union
     select e.client_a, e.client_b from person_events e
      where e.kind = 'linked' and e.proof = 'code' and e.client_a in (select id from mates) and e.client_b in (select id from mates)
