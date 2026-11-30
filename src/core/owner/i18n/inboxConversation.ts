@@ -38,6 +38,7 @@ export const INBOX_CONVERSATION_EN = {
   'inbox.tools.noComposer': 'Open a reply box or use Hand to me in the conversation first.',
   'inbox.tools.history': 'Earlier questions',
   'inbox.tools.collapse': 'Close Copilot',
+  'inbox.tools.open': 'Open Copilot',
   'inbox.tools.followUps': 'Follow ups',
   'inbox.tools.tryAsking': 'Try asking',
   'inbox.tools.head.summarise_chat': 'What happened',

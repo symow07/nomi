@@ -149,7 +149,49 @@ ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); fon
   ${WS} .replyform .answer > .btn { grid-column:2; grid-row:4; min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); }
 }
 
+/* 7 · The owner, 2026-12-01. The thread's scroll bar stands at the window's own edge, thinner, so it covers nothing
+   (it stood inside the column's padding, over the faces). Every scroller of the page wears the same bar. */
+${WS} :is(.listpane, .conv-thread, .conv-acts, .conversation-tools), ${WS} > :is(.listpane, .conversation-tools) { scrollbar-width:thin; scrollbar-color:var(--color-ink-secondary) transparent; }
+@media (min-width:1100px) and (min-height:640px) {
+  ${WS} .conv-thread, ${WS} .conv-acts { margin-inline-end:calc(-1 * var(--space-24)); padding-inline-end:var(--space-16); scrollbar-gutter:stable; }
+}
+
+/* The head's end: what is rarely pressed is three dots, then the "?", then Copilot's door at the very edge, where the
+   pane's own corner control stands once it is open. The door is the pane's glyph with its side still empty. */
+${WS} .conv-top .conv-more > summary { justify-content:center; inline-size:36px; min-block-size:36px; padding:0; }
+${WS} .conv-top .conv-more > summary::before, ${WS} .conv-top .conv-more[open] > summary::before { content:""; inline-size:18px; block-size:6px; margin:0; border:0; transform:none; mask:none; -webkit-mask:none;
+  background:radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; }
+${WS} .conv-top :is(.conv-more-name, .cp-open-name) { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+${WS} .conv-top .conversation-actions > .cp-open { order:5; position:relative; justify-content:center; inline-size:36px; block-size:36px; min-block-size:36px; padding:0; gap:0;
+  border-radius:var(--radius-control); background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
+${WS} .conv-top .conversation-actions > .cp-open:hover { background:var(--color-rail-top); color:var(--color-ink); transform:none; }
+${WS} .cp-door { position:relative; box-sizing:border-box; display:block; inline-size:18px; block-size:14px; border:1.5px solid currentColor; border-radius:calc(var(--radius-control) / 2);
+  background:linear-gradient(to left, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+[dir="rtl"] ${WS} .cp-door { background:linear-gradient(to right, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+${WS} .cp-door > .cp-orb { position:absolute; inset-block-start:-5px; inset-inline-end:-5px; inline-size:9px; block-size:9px; box-shadow:0 0 0 2px var(--color-surface); }
+${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to left, var(--color-cue) 5px, transparent 5px); border-color:var(--color-cue); }
+[dir="rtl"] ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to right, var(--color-cue) 5px, transparent 5px); }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .cp-open { order:2; inline-size:44px; block-size:44px; } ${WS} .conv-top .conv-more > summary { inline-size:44px; min-block-size:44px; } }
+
+/* Copilot closes by leaving: it keeps its own width and slides off the window's edge while the conversation grows
+   into its place, so nothing in it is redrawn narrower on the way ("it's just shrinking … in a smooth way. Nothing gets
+   mixed up together"). The pane is always in the row here; shut, it is past the edge, unseen and out of reach. */
+@media (min-width:1300px) and (min-height:640px) {
+  .owner-shell .layout:has(.conversation-workspace > .conversation-tools) > .content { background:transparent; }
+  ${WS}:has(> .conversation-tools) { min-block-size:0; background:transparent; grid-template-columns:300px minmax(0, 1fr) auto; }
+  ${WS}:has(> .conversation-tools) > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
+  ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { display:flex; flex-direction:column; box-sizing:border-box; inline-size:340px; margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
+    background:transparent; box-shadow:none; }
+  ${WS} > .conversation-tools .copilot-panel .cp-ask { background:transparent; }
+  ${WS} > .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
+  ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-340px - var(--space-8)); opacity:0; visibility:hidden; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
+  @media (min-width:1300px) and (min-height:640px) {
+    .owner-shell [data-tool-moves] .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }
+    .owner-shell [data-tool-moves]:not([data-tool-open]) .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease), visibility var(--motion-normal) step-end; }
+  }
 }
 `;

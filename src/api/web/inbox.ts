@@ -2800,7 +2800,7 @@ export function renderConversationDetail(
    * scroll region, then what the owner does about its newest message, held under it. Every card and control that
    * was here is still here, in CC-25's order: the transcript, then the reply for approval, then the rest.
    */
-  const more = viewer.isOwner ? `<details class="conv-more"><summary>${esc(t(locale, 'conv.more'))}</summary><div class="conv-more-menu">
+  const more = viewer.isOwner ? `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
@@ -2816,7 +2816,7 @@ export function renderConversationDetail(
       <nav class="conversation-actions" aria-label="${esc(t(locale, 'inbox.tools.label'))}">
       ${/* The owner, 2026-11-29 — the pane is Copilot alone: its door is here, a real link to the same GET. The customer's facts
            are their card, opened from their face and name below; there is no second door to them. */ ''}
-      <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></a>
+      <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false" title="${esc(t(locale, 'inbox.tools.open'))}">${/* The owner, 2026-12-01: "the same thing that we have been using for closing it, to be there for opening it, but as a button": the pane's own glyph, its side still empty, with Copilot's orb where the pane will stand. */ ''}<span class="cp-door" aria-hidden="true">${copilotOrb()}</span><span class="cp-open-name">${esc(t(locale, 'inbox.tools.ask'))}</span></a>
       ${more}
       ${/* The owner, 2026-11-29: the page's "?" belongs to the conversation, at the end of its head, not over Copilot. */ ''}${helpDoor(locale, conversationUrl(d.conversationId).split('#')[0]!, true)}
     </nav>
