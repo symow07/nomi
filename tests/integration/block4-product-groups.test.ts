@@ -123,7 +123,9 @@ d('F26 — the product page saves one group at a time', () => {
     expect(page.statusCode).toBe(200);
     expect(page.body).not.toContain('/edit"');
     expect(page.body).not.toContain('name="group"');
-    expect(page.body).not.toMatch(/<form[^>]*method="post"/);
+    // The profile bubble (the owner, 2026-11-30) puts Log out — a post to /logout — on every page; no other form posts.
+    expect(page.body).not.toMatch(/<form[^>]*method="post"(?![^>]*action="\/logout")[^>]*>/);
+    expect(page.body.match(/<form[^>]*method="post"[^>]*>/g)).toEqual(['<form method="post" action="/logout" class="mp-out">']);
   });
 
   it('(e) a post with no group marker (an older page in a tab) behaves exactly as today', async () => {
