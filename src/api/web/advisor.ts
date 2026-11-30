@@ -202,7 +202,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
       ${history.card&&exchange!==null?consentCard(locale,history.card.processor):''}
     </div>
     <form method="post" action="/app/advisor" class="ask-form"><label class="sr" for="advisor-q">${esc(t(locale,'advisor.label'))}</label>
-      <div class="cp-composer"><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
+      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
       ${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send cp-send" type="submit">${esc(t(locale,'advisor.ask'))}</button></div>
     </form></div></div></div>`;
 }
