@@ -5,7 +5,6 @@ import { COPILOT_SCRIPT } from './copilotScript.js';
  * address the picture names, on a page that has one and on no other.
  */
 const ASK_PICTURE_LOADER = `(function(){var p=document.querySelector('[data-ap-src]');p&&import(p.getAttribute('data-ap-src'));})();
-(function(){var l=document.querySelector('[data-light-src]');l&&import(l.getAttribute('data-light-src'));})();
 `;
 /**
  * CC-26 — THE ONE SCRIPT, as the browser receives it.
