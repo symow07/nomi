@@ -32,6 +32,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { LIVE_SCRIPT } from './liveScript.js';
 import { ASK_PICTURE_SCRIPT } from './askPictureScript.js';
+import { COMPOSER_LIGHT_SCRIPT } from './composerLightScript.js';
 import { TYPE_CSS, TYPE_ZH_CSS, typeSetFor, facesFor, fontAt } from './type.js';
 import { SPLIT_CSS } from './splitStyle.js';
 import { INBOX_LIST_CSS } from './inboxListStyle.js';
@@ -3096,6 +3097,8 @@ const ORB_JS = asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core,
  * script asks for it on a page that drew a picture (askPicture.ts names it there). tests/parity/ask-picture.test.ts.
  */
 export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
+/** The Copilot box's edge light (composerLightScript.ts): linked by no page, asked for by the one script where the box is drawn. */
+export const COMPOSER_LIGHT_JS = asset('light', 'js', COMPOSER_LIGHT_SCRIPT);
 const scriptTo = (href: string): string => `<script src="${href}" defer></script>`;
 
 /**

@@ -9,7 +9,7 @@ import { messages } from '../../core/owner/i18n/messages.js';
 import { t, businessName } from './say.js';
 import { copilotOrb } from './copilotPanel.js';
 import { solarSvg } from './icons.js';
-import { esc, deeper, back } from './layout.js';
+import { esc, deeper, back, COMPOSER_LIGHT_JS } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
 import { answerFollowUp, type AdvisorAnswer, type AdvisorSpent } from '../../advisor/answer.js';
@@ -202,7 +202,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
       ${history.card&&exchange!==null?consentCard(locale,history.card.processor):''}
     </div>
     <form method="post" action="/app/advisor" class="ask-form"><label class="sr" for="advisor-q">${esc(t(locale,'advisor.label'))}</label>
-      <div class="cp-composer"><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
+      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true" data-light-src="${COMPOSER_LIGHT_JS}"><i class="cp-halo"></i><svg class="cp-trail" focusable="false"><rect x="1" y="1" data-trail="320"/><rect x="1" y="1" data-trail="250"/><rect x="1" y="1" data-trail="190"/><rect x="1" y="1" data-trail="140"/><rect x="1" y="1" data-trail="100"/><rect x="1" y="1" data-trail="66"/><rect x="1" y="1" data-trail="40"/><rect x="1" y="1" data-trail="20"/></svg></span><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
       ${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send cp-send" type="submit">${esc(t(locale,'advisor.ask'))}</button></div>
     </form></div></div></div>`;
 }
