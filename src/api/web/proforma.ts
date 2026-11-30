@@ -11,7 +11,7 @@ import { publicFrame, esc } from './layout.js';
 import { loadOrder, proformaText } from './orders.js';
 import { buyerLocale } from './proof.js';
 import { productName } from './inbox.js';
-import { unitLabel } from './products.js';
+import { unitFor } from './products.js';
 import { withZone } from './zone.js';
 import * as show from './values.js';
 
@@ -111,7 +111,7 @@ export function renderProformaPage(v: ProformaView): string {
   return withZone(v.zone, () => {
     const l = v.locale;
     const iso = (s: string): string => `<bdi>${esc(s)}</bdi>`;
-    const qty = show.quantityOf(l, v.quantity, unitLabel(l, v.unit));
+    const qty = show.quantityOf(l, v.quantity, unitFor(l, v.unit, v.quantity));
     const due = v.sampleCredit ? roundMoney(subMoney(v.total, v.sampleCredit)) : null;
     const sumRow = (label: string, value: string, cls = ''): string =>
       `<div class="pi-sumrow${cls}"><dt>${esc(label)}</dt><dd>${iso(value)}</dd></div>`;

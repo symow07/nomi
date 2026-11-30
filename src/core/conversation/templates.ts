@@ -30,8 +30,16 @@ const UNIT_WORDS: Readonly<Record<Exclude<FixedLanguage, 'en'>, Readonly<Record<
   fr: { pcs: ['pièce', 'pièces'], item: ['pièce', 'pièces'], items: ['pièce', 'pièces'], sets: ['lot', 'lots'], pairs: ['paire', 'paires'], cartons: ['carton', 'cartons'], dozen: ['douzaine', 'douzaines'], rolls: ['rouleau', 'rouleaux'], m: ['mètre', 'mètres'], kg: ['kg', 'kg'] },
   pt: { pcs: ['unidade', 'unidades'], item: ['unidade', 'unidades'], items: ['unidade', 'unidades'], sets: ['conjunto', 'conjuntos'], pairs: ['par', 'pares'], cartons: ['caixa', 'caixas'], dozen: ['dúzia', 'dúzias'], rolls: ['rolo', 'rolos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
 };
+/**
+ * 2026-11-30 — English too tells one from many: the confirmation said "2 item of …". Only the unit CODES whose word
+ * changes (products.ts, `UNIT_CODES`); the owner's own word, and `pcs`, `dozen`, `kg` …, are left as written.
+ */
+const EN_MANY: Readonly<Record<string, string>> = { item: 'items', pair: 'pairs', set: 'sets', pack: 'packs', box: 'boxes', carton: 'cartons', bottle: 'bottles' };
+/** The unit codes a product is sold by, under the older plural keys each language already has a word for. */
+const CODE_AS: Readonly<Record<string, string>> = { pair: 'pairs', set: 'sets', carton: 'cartons' };
 const unitIn = (lang: FixedLanguage, unit: string, n: number): string =>
-  (lang === 'en' ? unit : UNIT_WORDS[lang][unit]?.[n === 1 ? 0 : 1] ?? unit);
+  (lang === 'en' ? (n === 1 ? unit : EN_MANY[unit] ?? unit)
+    : (UNIT_WORDS[lang][unit] ?? UNIT_WORDS[lang][CODE_AS[unit] ?? unit])?.[n === 1 ? 0 : 1] ?? unit);
 /** A figure and its unit: set together in Chinese, a space between elsewhere (CC-13). */
 const qtyIn = (lang: FixedLanguage, n: number, unit: string): string =>
   `${n.toLocaleString('en-US')}${lang === 'zh' ? '' : ' '}${unitIn(lang, unit, n)}`;

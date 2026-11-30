@@ -5409,8 +5409,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const notLive = !messagingEnabled || verdict === 'not_activated' || verdict === 'not_connected';
     const r = await confirmOrderProposal(
       { db: deps.db, now: () => new Date(), kickOutbound: deps.kickOutbound },
-      { businessId: bid.value, conversationId: cid, proposalId, decidedBy: personOf(s).id },
+      // 2026-11-30 — confirming drafts the order's invoice: the books' stand-in customer is named in this reader's language.
+      { businessId: bid.value, conversationId: cid, proposalId, decidedBy: personOf(s).id, invoiceFor: t(localeOf(req), 'books.orderParty.name') },
     );
+    if (r.invoiceError !== undefined && deps.reportError) void deps.reportError(r.invoiceError, 'web', { route: 'POST /app/inbox/:conversationId/order/confirm (invoice draft)', businessId: s.businessId });
     // The conversation already holds an open order: said in words, naming it, with a door to it; the proposal waits.
     if (r.outcome === 'order_open' && r.orderId && r.orderReference) {
       // The door's label is a door's words, not a notice: it has no tone of its own (the notice's is a refusal).
@@ -5420,6 +5422,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = r.outcome === 'confirmed' && notLive
       ? 'order.flash.confirmedNotLive'
       : `order.flash.${r.outcome}` as MessageKey;
+    // The invoice it drafted is said, with a door to it, to whoever may open the books (staff record orders and cannot).
+    if (r.invoiceId && booksMay(personOf(s), 'see')) {
+      // The door's label is a door's words, not a notice: it has no tone of its own.
+      const draft: FlashDoor = { href: `/app/books/invoices/${r.invoiceId}`, key: 'order.invoiceDoor' };
+      return flashTo(reply, conversationUrl(cid), [{ key }, { key: 'order.flash.invoiceDrafted' }], undefined, undefined, draft);
+    }
     return flashTo(reply, conversationUrl(cid), key);
   });
 

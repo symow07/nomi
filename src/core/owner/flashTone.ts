@@ -229,6 +229,8 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // B13 — a promise marked kept.
   'calendar.flash.kept',
   'order.flash.confirmed', 'order.flash.set_aside', 'order.flash.prepare.prepared',
+  // 2026-11-30 — the second sentence of a confirmation that also drafted the order's invoice.
+  'order.flash.invoiceDrafted',
   // Block 4.3 — the month page: the minutes saved or removed, the monthly e-mail stopped or started.
   'monthMail.flash.minutesSaved', 'monthMail.flash.minutesCleared', 'monthMail.flash.mailOff', 'monthMail.flash.mailOn',
   'account.flash.changed', 'activation.flash.activated', 'activation.flash.deactivated',

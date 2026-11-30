@@ -10,6 +10,7 @@ import { assistantHold, HOLD_OUTCOME } from '../db/assistantStop.js';
 import { invoiceSendingOn } from '../db/invoiceSending.js';
 import { takeOver } from '../conversations/takeover.js';
 import { noteSurveyDue } from '../db/surveys.js';
+import { draftInvoiceOnConfirm, type OrderInvoiceSkip } from '../db/booksOrders.js';
 
 /**
  * 0080 — THE OWNER'S TAP ON AN ORDER.
@@ -29,6 +30,12 @@ import { noteSurveyDue } from '../db/surveys.js';
  *
  * Idempotent: the proposal is locked FOR UPDATE and decided only while it is
  * pending, so a double tap or a refresh cannot create or send twice.
+ *
+ * 2026-11-30 (the owner: "Draft it automatically") — where the caller names the books' stand-in customer
+ * (`invoiceFor`), confirming also DRAFTS the order's invoice, in this transaction (db/booksOrders.ts,
+ * `draftInvoiceOnConfirm`). A draft only: issuing stays the owner's tap. It can never stop the order — books not
+ * set up, or any refusal, and the order waits on "Orders into the books" as before. Practice names no stand-in:
+ * its copy has no books to draft in.
  *
  * Not owner-only, by the rule in core/conversation/people.ts: a sales
  * assistant "can record an order". The price was set when the customer said
@@ -57,11 +64,14 @@ export type ProposalDeps = {
 
 export async function confirmOrderProposal(
   deps: ProposalDeps,
-  input: { businessId: BusinessId; conversationId: string; proposalId: string; decidedBy: string },
-): Promise<{ outcome: ProposalOutcome; orderReference?: string; orderId?: string }> {
+  input: { businessId: BusinessId; conversationId: string; proposalId: string; decidedBy: string;
+    /** The name the books' stand-in customer is given the first time it is made; absent, no invoice is drafted. */
+    invoiceFor?: string },
+): Promise<{ outcome: ProposalOutcome; orderReference?: string; orderId?: string; invoiceId?: string; invoiceSkipped?: OrderInvoiceSkip; invoiceError?: unknown }> {
   const now = deps.now();
   const r = await withTenantTx(deps.db, input.businessId, async (tx): Promise<{
     outcome: ProposalOutcome; orderReference?: string; orderId?: string; sendText: string | null;
+    invoiceId?: string; invoiceSkipped?: OrderInvoiceSkip; invoiceError?: unknown;
   }> => {
     const p = await lockProposal(tx, input.conversationId, input.proposalId);
     if (!p) return { outcome: 'not_found', sendText: null };
@@ -112,10 +122,17 @@ export async function confirmOrderProposal(
     });
     // B7 — queued in this transaction: the order and the message that tells the customer commit together.
     if (sendText) await deps.kickOutbound(input.businessId, input.conversationId, sendText, null, null, tx);
-    return { outcome: 'confirmed', orderReference: created.orderReference, sendText };
+    // Last, and inside its own savepoint: the order, its message and the conversation's close are already written,
+    // and nothing the books refuse can take them back.
+    const invoice = !created.alreadyExisted && input.invoiceFor !== undefined
+      ? await draftInvoiceOnConfirm(tx, input.businessId, created.orderId, input.decidedBy, input.invoiceFor) : null;
+    return { outcome: 'confirmed', orderReference: created.orderReference, sendText,
+      ...(invoice?.kind === 'drafted' ? { invoiceId: invoice.id } : {}), ...(invoice?.kind === 'skipped' ? { invoiceSkipped: invoice.reason, ...(invoice.error === undefined ? {} : { invoiceError: invoice.error }) } : {}) };
   });
 
-  return { outcome: r.outcome, ...(r.orderReference ? { orderReference: r.orderReference } : {}), ...(r.orderId ? { orderId: r.orderId } : {}) };
+  return { outcome: r.outcome, ...(r.orderReference ? { orderReference: r.orderReference } : {}), ...(r.orderId ? { orderId: r.orderId } : {}),
+    ...(r.invoiceId ? { invoiceId: r.invoiceId } : {}), ...(r.invoiceSkipped ? { invoiceSkipped: r.invoiceSkipped } : {}),
+    ...(r.invoiceError === undefined ? {} : { invoiceError: r.invoiceError }) };
 }
 
 /**
