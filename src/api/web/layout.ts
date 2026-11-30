@@ -1472,49 +1472,80 @@ const STYLE_PAGES = `
   @media (max-width:720px) { .content .area-nav .area-chooser { margin-inline-end:calc(44px + var(--space-8)); } }
   .help-door:hover { color:var(--color-ink); background:var(--color-sand); }
   .help-door:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
-  .help { display:flex; flex-direction:column; gap:var(--space-16); }
-  dialog.sheet .help { max-inline-size:var(--measure-column); max-block-size:85vh; overflow:auto; padding:var(--space-24);
-    background:var(--color-surface); border-radius:var(--radius-card); }
-  .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-16); }
-  .help-guide { padding:var(--space-16); border-radius:var(--radius-card); background:var(--color-surface); box-shadow:var(--shadow-lift1); }
-  .help-guide h2, .help-ask h2, .help-write h2 { font-size:var(--font-size-title); margin:0 0 var(--space-8); }
-  .help-guide ul { margin:0 0 var(--space-8); padding-inline-start:var(--space-24); }
+  /* The owner, 2026-11-30 ("totally misaligned ... a lot of talking for no reason"): the help is ONE centred card as wide
+     as its sheet, its close inside it on the title's own line, and under the title only rows that open, a box to ask and
+     a closed last resort. The rows share one tile in the app's one lift; the open row carries the brand bar at its start. */
+  .help { display:flex; flex-direction:column; gap:var(--space-16); inline-size:100%; max-inline-size:560px; margin-inline:auto; box-sizing:border-box; }
+  @media (min-width:721px) { dialog.sheet:has(.help) { inline-size:min(520px, calc(100vw - var(--space-32))); max-width:none; } }
+  .help > * { flex:none; }
+  dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior:contain;
+    padding:0 var(--space-24) var(--space-24); background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); }
+  dialog.sheet:has(.help) .sheet-bar { position:absolute; z-index:2; inset-block-start:var(--space-12); inset-inline-end:var(--space-12); margin:0; padding:0; }
+  dialog.sheet:has(.help) .sheet-x { background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
+  dialog.sheet:has(.help) .sheet-x:hover { background:var(--color-sand); color:var(--color-ink); }
+  dialog.sheet:has(.help) .sheet-x:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+  dialog.sheet .help > a.back { display:none; }
+  .help-head { display:flex; align-items:center; box-sizing:content-box; min-block-size:44px; }
+  dialog.sheet .help-head { position:sticky; z-index:1; inset-block-start:0; margin-block-end:calc(-1 * var(--space-8));
+    padding-block:var(--space-12) var(--space-8); padding-inline-end:var(--space-48); background:var(--color-surface); }
+  .help .help-head h1.page { margin:0; font-size:var(--font-size-title); line-height:1.2; }
+  .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
+    background:var(--color-surface); box-shadow:var(--shadow-lift1); }
+  .help-guide { position:relative; }
+  .help-guide + .help-guide { border-block-start:1px solid var(--color-border); }
+  .help-guide:has(> details[open])::before { content:""; position:absolute; inset-inline-start:0; inset-block:var(--space-12); inline-size:3px;
+    border-radius:var(--radius-chip); background:var(--color-cue); }
+  .help .help-write > details { border-radius:var(--radius-card); background:var(--color-surface); box-shadow:var(--shadow-lift1); }
+  .help :is(.help-guide, .help-write) > details > summary { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12);
+    min-block-size:48px; box-sizing:border-box; padding:var(--space-8) var(--space-16); cursor:pointer; list-style:none; border-radius:var(--radius-card); }
+  .help :is(.help-guide, .help-write) > details > summary::-webkit-details-marker { display:none; }
+  .help :is(.help-guide, .help-write) > details > summary::before { content:none; display:none; }
+  .help :is(.help-guide, .help-write) > details > summary::after { content:""; flex:none; inline-size:7px; block-size:7px; margin-inline-end:var(--space-4);
+    border-inline-end:1.5px solid var(--color-ink-secondary); border-block-end:1.5px solid var(--color-ink-secondary); transform:translateY(-2px) rotate(45deg); }
+  .help :is(.help-guide, .help-write) > details[open] > summary::after { transform:translateY(2px) rotate(-135deg); }
+  .help :is(.help-guide, .help-write) > details:not([open]) > summary:hover { background:var(--color-sand); }
+  .help-guide > details > summary:focus-visible, .help-write > details > summary:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+  .help :is(.help-guide, .help-write) > details > summary h2 { flex:1 1 auto; margin:0; text-align:start; font-size:var(--font-size-base); font-weight:600; }
+  .help .help-guide-body { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-4); padding:0 var(--space-16) var(--space-8); }
+  .help .help-guide-body > :is(.help-lines, .help-video, form):last-child { margin-block-end:var(--space-8); }
+  .help .help-guide-body > .help-video, .help .help-guide-body > .deeper { margin-block:0; }
+  .help .help-guide-body > p { margin:0; font-size:var(--font-size-small); }
+  .help .help-guide .help-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
+  .help .help-lines li { position:relative; padding-inline-start:var(--space-16); }
+  .help .help-lines li::before { content:""; position:absolute; inset-inline-start:0; inset-block-start:0.62em; inline-size:6px; block-size:6px; border-radius:var(--radius-chip); background:var(--color-cue); }
   /* The notice's lines are English in every language, each left to right by its own dir="auto": on a right-to-left page
      a line's bullet sits on its left, outside the list. Room on both sides keeps it inside whichever way a line runs
      (F1: 7 px of sideways scroll on the Arabic help page at 390). tools/check-help-fits.mjs measures it. */
   .help-sends { padding-inline:var(--space-24); }
+  .help .help-sends { margin:0; font-size:var(--font-size-small); }
   .help-video video { inline-size:100%; max-inline-size:100%; block-size:auto; border-radius:var(--radius-card); margin-block:var(--space-8); }
-  .help-ask textarea, .help-write textarea { inline-size:100%; max-inline-size:100%; box-sizing:border-box; }
-  .help-answer { padding:var(--space-12) var(--space-16); border-inline-start:3px solid var(--color-border); background:var(--color-paper); margin-block-end:var(--space-12); }
-  /* The owner, 2026-11-29 ("not clear, not structured"): in the sheet the help is a title, rows that open, a box to ask
-     and a closed last resort. The sheet's own close is the way back, so the page's back link is not drawn twice. */
-  dialog.sheet .help > a.back { display:none; }
-  .help-head h1 { margin:0; }
-  .help-head p { margin:var(--space-4) 0 0; font-size:var(--font-size-small); }
-  .help .help-guides { gap:var(--space-8); }
-  .help .help-guide, .help .help-write > details { padding:0; border:1px solid var(--color-border); border-radius:var(--radius-card); background:var(--color-surface); box-shadow:none; }
-  .help :is(.help-guide, .help-write) > details > summary { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12);
-    min-block-size:44px; padding:var(--space-8) var(--space-16); cursor:pointer; list-style:none; border-radius:var(--radius-card); }
-  .help :is(.help-guide, .help-write) > details > summary::-webkit-details-marker { display:none; }
-  .help :is(.help-guide, .help-write) > details > summary::before { content:none; display:none; }
-  .help :is(.help-guide, .help-write) > details > summary::after { content:""; flex:none; inline-size:7px; block-size:7px;
-    border-inline-end:1.5px solid var(--color-ink-secondary); border-block-end:1.5px solid var(--color-ink-secondary); transform:rotate(45deg); }
-  .help :is(.help-guide, .help-write) > details[open] > summary::after { transform:rotate(-135deg); }
-  .help :is(.help-guide, .help-write) > details > summary:hover { background:var(--color-paper); }
-  .help :is(.help-guide, .help-write) > details > summary h2 { flex:1 1 auto; margin:0; text-align:start; font-size:var(--font-size-base); font-weight:600; }
-  @media (min-width:720px) { dialog.sheet .help { inline-size:min(560px, 92vw); max-inline-size:none; box-sizing:border-box; } }
-  .help .help-guide-body { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-12); padding:0 var(--space-16) var(--space-16); }
-  .help .help-guide .help-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
-  .help .help-lines li { position:relative; padding-inline-start:var(--space-16); }
-  .help .help-lines li::before { content:""; position:absolute; inset-inline-start:0; inset-block-start:0.62em; inline-size:6px; block-size:6px; border-radius:var(--radius-chip); background:var(--color-cue); }
   .help .help-guide-body .help-video { align-self:stretch; }
+  .help-ask textarea, .help-write textarea { inline-size:100%; max-inline-size:100%; box-sizing:border-box; }
+  .owner-shell :is(.layout, dialog) .help :is(.help-ask, .help-write) textarea:not(.bare) { inline-size:100%; max-inline-size:none; }
+  .help .help-write form { align-self:stretch; display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-8); }
+  .help .help-write label { font-size:var(--font-size-small); font-weight:600; }
+  .help-answer { padding:var(--space-12) var(--space-16); border-inline-start:3px solid var(--color-cue); border-radius:var(--radius-control); background:var(--color-paper); font-size:var(--font-size-small); }
+  .help-answer > :first-child { margin-block-start:0; }
+  .help-answer > :last-child { margin-block-end:0; }
   .help .help-ask { display:flex; flex-direction:column; gap:var(--space-8); }
-  .help .help-ask h2, .help .help-write h2 { margin:0; font-size:var(--font-size-base); font-weight:600; }
+  .help .help-ask form { display:flex; flex-direction:column; gap:var(--space-8); margin:0; }
   .help-composer { position:relative; }
   .help .help-composer textarea { display:block; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 52px; font:inherit; font-size:var(--font-size-small); border:1px solid var(--color-border); border-radius:var(--radius-panel); font-size:var(--font-size-small); }
   .help .help-composer textarea:focus { outline:none; border-color:var(--color-ink-secondary); box-shadow:0 0 0 4px var(--color-rail-top); }
   .help .help-composer .btn { position:absolute; inset-block-end:var(--space-8); inset-inline-end:var(--space-8); margin:0; background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
   .help .help-ask .hint { margin:0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
+  @media (max-width:720px) {
+    dialog.sheet:has(.help) .sheet-bar { inset-inline-end:var(--space-4); }
+    dialog.sheet .help { border-end-start-radius:0; border-end-end-radius:0; padding-inline:var(--space-16); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .help-guide > details > summary, .help-write > details > summary { transition:background-color var(--motion-fast) var(--motion-ease); }
+    .help-guide > details > summary::after, .help-write > details > summary::after { transition:transform var(--motion-normal) var(--motion-ease); }
+    .help .help-guide, .help .help-ask, .help .help-write { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
+    .help .help-guide + .help-guide { animation-delay:calc(var(--motion-fast) / 2); }
+    .help .help-ask { animation-delay:var(--motion-fast); }
+    .help .help-write { animation-delay:calc(var(--motion-fast) * 4 / 3); }
+  }
   /* ── guide.ts — the guided path: five steps, each with its video and its words. */
   .guide { list-style:none; margin:var(--space-16) 0 var(--space-32); padding:0; display:flex; flex-direction:column; gap:var(--space-24); }
   .guide-step { border:0; border-radius:var(--radius-card); padding:var(--space-16); background:var(--color-surface); box-shadow:var(--shadow-lift1); }

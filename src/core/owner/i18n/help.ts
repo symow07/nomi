@@ -8,13 +8,11 @@
  */
 export const HELP_EN = {
   'help.door': 'Help for this page',
-  'help.title': 'Help for this page',
-  'help.lede': 'Short guides for what you see here. If they leave something out, ask below.',
+  'help.title': 'Help',
   'help.video': 'Watch it done',
   'help.back': 'Back to the page',
-  'help.ask.title': 'Ask support',
-  'help.ask.label': 'Your question',
-  'help.ask.hint': 'Answered from these guides and Nomi’s help. Nothing about your customers is read.',
+  'help.ask.label': 'Ask a question',
+  'help.ask.hint': 'Nothing about your customers is read.',
   'help.ask.go': 'Ask',
   'help.ask.you': 'You asked',
   'help.ask.answer': 'Answer',
@@ -26,8 +24,8 @@ export const HELP_EN = {
   'help.ask.allowance': 'Today’s allowance is used up, so questions wait until it renews. Write to us below.',
   'help.ask.empty': 'Type a question first.',
   'help.ask.tooLong': 'That question is too long. Keep it under 1,000 characters.',
-  'help.write.title': 'Still stuck? Write to us',
-  'help.write.lede': 'We receive only this, nothing about your customers:',
+  'help.write.title': 'Write to us',
+  'help.write.lede': 'We receive only:',
   // One line per field of the mail (src/core/owner/helpMail.ts, HELP_MAIL_FIELDS): the notice says what is sent.
   'help.write.sends.words': 'your message',
   'help.write.sends.page': 'the page you were on',
