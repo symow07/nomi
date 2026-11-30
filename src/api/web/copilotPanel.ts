@@ -12,7 +12,8 @@ import { markDetail } from '../../core/owner/brand.js';
 export function renderConversationTools(conversationId: string, locale: Locale): string {
   const href = `/app/inbox/${encodeURIComponent(conversationId)}/copilot`;
   return `<aside class="conversation-tools" id="conversation-tools" data-conversation-tools data-copilot-url="${href}" aria-label="${esc(t(locale, 'inbox.tools.ask'))}">
-    <header class="ct-head">${back('#latest', t(locale, 'inbox.tools.close'), 'data-close-tool')}
+    <header class="ct-head">${/* The owner, 2026-11-30 (after Intercom's): the pane's own corner holds one control that folds it away, drawn as
+        the pane it closes. Its words ("Back to conversation") are its name where the pane is the whole screen. */ ''}${back('#latest', t(locale, 'inbox.tools.close'), `data-close-tool title="${esc(t(locale, 'inbox.tools.collapse'))}"`)}
       <p class="ct-title">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p>
     </header>
     ${/* Audit F13 — ONE line says the pane is opening, working, or could not answer: this one, above what it speaks of. The slot starts empty. */ ''}<p class="ct-status" data-tool-status role="status" aria-live="polite"
@@ -60,7 +61,8 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
     </header>
     ${/* The owner, 2026-11-30: before anything is asked, the seal rests faded in the middle of the pane. */ ''}${view.answer ? '' : `<div class="cp-seal" aria-hidden="true">${markDetail(120, null)}</div>`}
-    ${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><p class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p><p dir="auto">${esc(view.answer.text)}</p></section>
+    ${/* The owner, 2026-11-30 (after Intercom's Copilot): an answer is set out in parts, not one block: a heading that says what this is, the words in their paragraphs, then what they rest on. */ ''}${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><h3 class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, view.intent ? `inbox.tools.head.${view.intent}` : 'inbox.tools.answer'))}</span></h3>${
+        view.answer.text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p dir="auto">${esc(p)}</p>`).join('')}</section>
       ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}` : ''}
     ${reply ? `<section class="cp-suggestion"><h3>${esc(t(locale, 'inbox.tools.suggestion'))}</h3><blockquote dir="auto">${esc(reply.text)}</blockquote>
       <form method="post" action="${base}/reply" data-copilot-use title="${esc(t(locale, 'inbox.tools.useHint'))}">
@@ -72,7 +74,9 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
       ${view.history.consent ? `<section class="cp-consent"><h3>${esc(t(locale, 'advisor.memory.title'))}</h3><p dir="auto">${esc(t(locale, 'advisor.memory.ask'))}</p><p dir="auto">${esc(t(locale, 'advisor.memory.what', { processor: view.history.processor }))} ${esc(t(locale, 'advisor.memory.off'))}</p><form method="post" action="/app/advisor/consent"><button class="btn" type="submit" name="choice" value="allow">${esc(t(locale, 'advisor.memory.allow'))}</button><button class="btn ghost" type="submit" name="choice" value="notnow">${esc(t(locale, 'advisor.memory.notNow'))}</button></form><a href="/privacy#advisor">${esc(t(locale, 'advisor.memory.more'))}</a></section>` : ''}
 </footer>
     ${/* The owner, 2026-11-29: "the typing box should be at the bottom", with a glow of the brand rising into it. */ ''}<div class="cp-ask">
-    <div class="cp-prompts">${prompts.map(([intent, key]) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, key))}</button></form>`).join('')}</div>
+    ${/* The owner, 2026-11-30: the next things to ask stand in one box over the typing box, numbered. Before anything is
+        asked they are the three starts; after an answer, the ones not just asked. Each is a real ask: nothing here acts alone. */ ''}<section class="cp-follow" aria-labelledby="cp-follow-title"><h3 id="cp-follow-title">${esc(t(locale, view.answer ? 'inbox.tools.followUps' : 'inbox.tools.tryAsking'))}</h3>
+    <div class="cp-prompts">${prompts.filter(([intent]) => !view.answer || intent !== view.intent).map(([intent, key], i) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}><span class="cp-n" aria-hidden="true">${i + 1}</span><span>${esc(t(locale, key))}</span></button></form>`).join('')}</div></section>
     <form method="post" action="${base}" class="cp-question" data-copilot-ask>
       <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
       <div class="cp-composer"><span class="cp-orbit" aria-hidden="true" data-light-src="${COMPOSER_LIGHT_JS}"><i class="cp-halo"></i><svg class="cp-trail" focusable="false"><rect x="1" y="1" data-trail="320"/><rect x="1" y="1" data-trail="250"/><rect x="1" y="1" data-trail="190"/><rect x="1" y="1" data-trail="140"/><rect x="1" y="1" data-trail="100"/><rect x="1" y="1" data-trail="66"/><rect x="1" y="1" data-trail="40"/><rect x="1" y="1" data-trail="20"/></svg></span><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
