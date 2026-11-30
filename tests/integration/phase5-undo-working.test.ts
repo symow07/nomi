@@ -152,7 +152,7 @@ d('phase 5 · undo over confirm, and the assistant at work (requires DATABASE_UR
     const pageNow = (await prod.app.inject({ method: 'GET', url: `/app/inbox/${cid}`, headers: { cookie } })).body;
     expect(pageNow).toContain('class="block working" role="status"');
     expect(pageNow).toContain('data-live-working="1"');
-    expect(pageNow).toContain('class="card takeover"');
+    expect(pageNow).toMatch(/class="card takeover(?: dock)?"/);   // the bar at the foot (2026-11-29) is the same card
     const mark = /data-live="\/app\/live\/conversation\/[^?]+\?since=([^"]+)"/.exec(pageNow)?.[1] ?? '';
     expect((await get(`/app/live/conversation/${cid}?since=${mark}`)).json()).toMatchObject({ news: false, working: true });
 

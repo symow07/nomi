@@ -47,7 +47,7 @@ export const ASSISTANT_AREA_EN = {
  'assistantArea.practice':'Practice',
  'assistantArea.review':'Check replies',
  'assistantArea.activity':'Activity',
- 'assistantArea.ask':'Ask Nomi',
+ 'assistantArea.ask':'Copilot',
  'assistantArea.settings':'Assistant settings',
  'assistantArea.mode': 'Mode',
  'assistantArea.work':'Ready for your attention',

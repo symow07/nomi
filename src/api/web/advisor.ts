@@ -1,5 +1,4 @@
 import { stateBlock, stateNext } from './stateBlock.js';
-import { markSmall } from '../../core/owner/brand.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
@@ -7,6 +6,7 @@ import type { Db } from '../../db/client.js';
 import type { AdvisorModel } from '../../llm/ports.js';
 import { messages } from '../../core/owner/i18n/messages.js';
 import { t, businessName } from './say.js';
+import { copilotOrb } from './copilotPanel.js';
 import { esc, deeper, back } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
@@ -108,7 +108,7 @@ export type HistoryView = {
 /** One line of the exchange, in the conversation page's own pieces: the owner's words, or the advisor's. */
 const bubble = (who: 'owner' | 'advisor', inner: string, label: string, latest = false, after = ''): string =>
   `<div${latest ? ' id="latest"' : ''} class="msg ${who === 'owner' ? 'outbound' : 'inbound'}">
-      <div dir="auto" class="bubble${who === 'advisor' ? ' adv' : ''}">${who === 'advisor' ? markSmall(16,null) : ''}${inner}</div>
+      <div dir="auto" class="bubble${who === 'advisor' ? ' adv' : ''}">${who === 'advisor' ? copilotOrb('is-small') : ''}${inner}</div>
       <div class="ts muted">${esc(label)}</div>${after}
     </div>`;
 const words = (s: string): string => `<bdi>${esc(s)}</bdi>`;
@@ -187,7 +187,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
   const earlier=(history.earlier??[]).filter(r=>r.id!==thread);
   const question=exchange?.answer.kind==='failed'?exchange.asked:'';
   const business=businessName();
-  return `<div class="ask-page"><h1 class="page">${esc(name)}</h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
+  return `<div class="ask-page"><h1 class="page ask-title">${copilotOrb()}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
     <div class="ask-workspace${atRest&&earlier.length===0?' is-alone':''}"><div class="ask-conversation">
     ${atRest?`<details class="ask-examples"><summary>${esc(t(locale,'assistantAsk.examples'))}</summary><ul>${EXAMPLES.map(k=>`<li>${esc(t(locale,k))}</li>`).join('')}</ul></details>`:''}
     <div class="timeline ask-line">${history.unreadable?bubble('advisor',`<p>${words(t(locale,'advisor.thread.unreadable'))}</p>`,name,exchange===null):''}
@@ -195,10 +195,10 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
       ${exchange===null?'':exchangeHtml(locale,exchange.asked,exchange.answer,true)}
       ${history.card&&exchange!==null?consentCard(locale,history.card.processor):''}
     </div>
-    <form method="post" action="/app/advisor" class="ask-form"><label for="advisor-q">${esc(t(locale,'advisor.label'))}</label>
-      <textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
-      ${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send" type="submit">${esc(t(locale,'advisor.ask'))}</button>
-    </form>${/* Rule 104: a person's Ask Nomi history is reached from here, not from the Settings menu. */''}<p class="caption ask-kept"><a href="/app/settings/personal/advisor-history">${esc(t(locale,'advisor.history.title'))}</a></p></div>${atRest&&earlier.length===0?'':`<aside class="ask-history" aria-label="${esc(t(locale,'advisor.thread.earlier'))}"><a href="/app/assistant/ask?new=1">${esc(t(locale,'advisor.thread.new'))}</a>${earlier.length?`<h2>${esc(t(locale,'advisor.thread.earlier'))}</h2><ul>${earlier.slice(0,8).map(r=>`<li><a href="/app/assistant/ask/${esc(r.id)}#latest"><bdi>${esc(r.title===''?show.date(locale,r.startedAt):r.title??t(locale,'advisor.thread.unreadable'))}</bdi></a></li>`).join('')}</ul>`:''}<a href="/app/assistant/ask/history">${esc(t(locale,'assistantAsk.history'))}</a>
+    <form method="post" action="/app/advisor" class="ask-form"><label class="sr" for="advisor-q">${esc(t(locale,'advisor.label'))}</label>
+      <div class="cp-composer"><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
+      ${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send cp-send" type="submit">${esc(t(locale,'advisor.ask'))}</button></div>
+    </form>${/* Rule 104: a person's Copilot history is reached from here, not from the Settings menu. */''}<p class="caption ask-kept"><a href="/app/settings/personal/advisor-history">${esc(t(locale,'advisor.history.title'))}</a></p></div>${atRest&&earlier.length===0?'':`<aside class="ask-history" aria-label="${esc(t(locale,'advisor.thread.earlier'))}"><a href="/app/assistant/ask?new=1">${esc(t(locale,'advisor.thread.new'))}</a>${earlier.length?`<h2>${esc(t(locale,'advisor.thread.earlier'))}</h2><ul>${earlier.slice(0,8).map(r=>`<li><a href="/app/assistant/ask/${esc(r.id)}#latest"><bdi>${esc(r.title===''?show.date(locale,r.startedAt):r.title??t(locale,'advisor.thread.unreadable'))}</bdi></a></li>`).join('')}</ul>`:''}<a href="/app/assistant/ask/history">${esc(t(locale,'assistantAsk.history'))}</a>
     </aside>`}</div></div>`;
 }
 

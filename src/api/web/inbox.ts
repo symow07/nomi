@@ -1,4 +1,3 @@
-import { markSmall } from '../../core/owner/brand.js';
 import { extractNumerals, near } from '../../core/safety/numerals.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
@@ -26,9 +25,10 @@ import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
-import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT } from './layout.js';
+import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
-import { faceLink } from './faces.js';
+import { faceLink, cardHref } from './faces.js';
+import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { PROBLEM_SIGNAL_KINDS } from '../../core/scoring/signals.js';
@@ -1695,7 +1695,9 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // Phase 9 (conversation-new-06) — with nothing waiting, the card says so itself: in a dashed box
       // of its own the line read as an empty drop zone, narrower than the cards around it.
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
-      return `<div class="card takeover"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span>${last}${takeBtn}</div>`;
+      // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
+      // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
+      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -1993,7 +1995,8 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
 
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
-  const top = `<div class="top"><span class="as">${markSmall(16, null)} ${
+  // The owner, 2026-11-29 ("just the logo everywhere"): the assistant's name says who drafted it; the seal is not repeated here.
+  const top = `<div class="top"><span class="as"><span class="as-dot" aria-hidden="true"></span> ${
     esc(t(locale, 'card.drafted', { name }))}</span>${channel ? `<span class="k">${esc(t(locale, 'card.goes', { channel }))}</span>` : ''}</div>`;
 
   return `<section class="card draft" id="approve" aria-labelledby="approve-h">
@@ -2347,35 +2350,19 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     }
   })();
 
-  // What this conversation is about: its own product and quantity, else what they asked about last.
-  const about = !c ? null
-    : productName(locale, d.product) ? { name: productName(locale, d.product)!, qty: d.quantity }
-    : c.askedAbout && productName(locale, c.askedAbout) ? { name: productName(locale, c.askedAbout)!, qty: null } : null;
-  const boughtNames = new Set((c?.bought ?? []).map((b) => productName(locale, b)));
-  const asked = !about || boughtNames.has(about.name) ? ''
-    : about.qty !== null
-      ? esc(t(locale, 'catchup.askedQty', { product: '\u0000', qty: '\u0001' }))
-          .replace('\u0000', `<bdi>${esc(about.name)}</bdi>`)
-          .replace('\u0001', `<bdi class="fig">${esc(show.quantityOf(locale, about.qty, t(locale, 'product.unit.pcs')))}</bdi>`)
-      : around('catchup.asked', 'product', `<bdi>${esc(about.name)}</bdi>`);
-  const facts = !c ? [] : c.bought.length > 0 ? [
-    around('catchup.bought', 'items', `${c.bought.map((b) => `<bdi>${esc(productName(locale, b) ?? '')}</bdi>${
-      b.orders > 1 ? `&nbsp;<bdi dir="ltr">×${esc(show.count(locale, b.orders))}</bdi>` : ''}`).join(LIST_SEP[locale])}${
-      c.boughtMore > 0 ? ` ${esc(t(locale, 'catchup.more', { n: c.boughtMore }))}` : ''}`),
-    asked,
-    // The sum and its word never wrap apart (`.fig`): "$1,240.00" at a line's end and "spent" under it read as two facts.
-    c.value.spent ? `<span class="fig">${around('catchup.spent', 'money', `<bdi>${esc(show.money(locale, c.value.spent))}</bdi>`)}</span>` : '',
-  ].filter(Boolean) : [asked].filter(Boolean);
-  const regular = c?.value.regular ? ` <span class="cu-regular">${esc(t(locale, 'catchup.regular'))}</span>` : '';
+  // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
+  // name), not typed under the name here.
 
   // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
   return `<header class="catchup${c ? '' : ' bare'}">
       ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }) }) : ''}
-      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${buyerWho(locale, d.buyer, d.country)}</h1>
+      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
+        ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, d.country)}</a>`
+        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, d.country)}</a>`}</h1>
       ${/* One line under the name, from the name's own edge: where they write (the channel's word; the address is the
           panel's), what they bought or asked about, and where things stand. */ ''}${c || pill || story ? `<div class="cu-line">${
         c ? `<p class="cu-where">${reachedOn(locale, c.channel, null)}</p>` : ''}${
-        facts.length || regular ? `<p class="cu-facts">${facts.join(CU_SEP)}${regular}</p>` : ''}${
+
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
     </header>`;
 }
@@ -2754,9 +2741,11 @@ export function renderConversationDetail(
       ${back(esc(options.returnHref ?? '/app/inbox'), t(locale, 'inbox.detail.back'))}
       ${LIVE_SLOT}
       <nav class="conversation-actions" aria-label="${esc(t(locale, 'inbox.tools.label'))}">
-      ${/* The cleanup (2026-11-26) - Ask Nomi is the pane's own tab, beside "Customer": not a second button here. */ ''}
-      <a class="deeper file-door" href="${d.catchUp ? '#customer' : `/app/conversations/${encodeURIComponent(d.conversationId)}`}" data-open-tool="customer" aria-controls="conversation-tools" aria-expanded="false">${esc(t(locale, 'panel.open'))}${GO}</a>
+      ${/* The owner, 2026-11-29 — the pane is Copilot alone: its door is here, a real link to the same GET. The customer's facts
+           are their card, opened from their face and name below; there is no second door to them. */ ''}
+      <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></a>
       ${more}
+      ${/* The owner, 2026-11-29: the page's "?" belongs to the conversation, at the end of its head, not over Copilot. */ ''}${helpDoor(locale, conversationUrl(d.conversationId).split('#')[0]!, true)}
     </nav>
     </div>
     ${catchUpStrip(d, locale, now, viewer)}

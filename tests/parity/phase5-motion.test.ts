@@ -6,6 +6,8 @@ import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { mintFlash, readFlash, flashBanner, liveRegion, UNDO_ACTION } from '../../src/api/web/flash.js';
 import { conversationWatch, practiceWatch } from '../../src/api/web/live.js';
 import { workingLine, renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
+import { renderConversationTools, renderCopilotPanel } from '../../src/api/web/copilotPanel.js';
+import type { CopilotPanelView } from '../../src/api/web/conversationAdvisor.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY, type TodayData } from '../../src/api/web/today.js';
@@ -144,6 +146,12 @@ const assistant: EmployeeProfile = {
   growth: [], promoted: true, conditions: [],
 };
 const SECRET = 's'.repeat(32);
+/* The conversation redrawn (the owner, 2026-11-29): Copilot's pane, open beside a conversation the assistant holds. */
+const copilotView: CopilotPanelView = {
+  conversationId: 'c-1', customerId: 'customer', customerName: 'Maya Rahman', revision: 'r', allowance: 'available', asked: 'When did Maya last order?', intent: 'last_order',
+  answer: { kind: 'fact', text: 'From current records.', facts: [], reply: null },
+  history: { threadHref: null, consent: false, processor: 'provider' },
+};
 const notice = flashBanner(readFlash(SECRET, mintFlash(SECRET, [{ key: 'forbidden.flash.removed' }], NOW.getTime()), 'en', NOW.getTime()));
 
 const PAGES: Readonly<Record<string, string>> = {
@@ -157,6 +165,7 @@ const PAGES: Readonly<Record<string, string>> = {
   assistant: inShell('/app/settings/assistant', withWorkspace(scope(), () => renderEmployee(assistant, 'en', null))),
   inbox: inShell('/app/inbox', withZone('Asia/Shanghai', () => renderInboxList(inbox, 'en', NOW))),
   month: inShell('/app/calendar', month),
+  copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
 };
 const TREES: readonly El[] = Object.values(PAGES).map(parse);

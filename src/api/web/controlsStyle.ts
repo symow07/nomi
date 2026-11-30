@@ -154,7 +154,7 @@ ${AT} .find-quiet.find-quiet { min-block-size:0; min-inline-size:0; }
   .owner-shell .conversation-workspace .conv-top > .dhead { display:contents; }
   .owner-shell .conversation-workspace .conv-top > .dhead > .back { display:none; }
   .owner-shell .conversation-workspace .conv-top > .dhead > .live { grid-column:1 / -1; grid-row:2; }
-  .owner-shell .conversation-workspace .conv-top .conversation-actions { grid-column:2; grid-row:1; margin:0; padding-inline-end:var(--space-48); }
+  .owner-shell .conversation-workspace .conv-top .conversation-actions { grid-column:2; grid-row:1; margin:0; padding-inline-end:0; }
   .owner-shell .conversation-workspace .conv-top > .catchup { grid-column:1; grid-row:1; display:flex; flex-wrap:wrap; align-items:center; column-gap:var(--space-8); row-gap:0; }
   .owner-shell .conversation-workspace .catchup::after { content:""; order:3; flex-basis:100%; }
   .owner-shell .conversation-workspace .catchup > * { align-self:center; }

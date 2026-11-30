@@ -351,7 +351,9 @@ describe('Phase D · the reply is a colleague’s work, not a queue item', () =>
     expect(top).not.toContain('<b><bdi>Ahmed</bdi></b>');
     expect(top).toContain('class="as"');
     expect(top).toContain(shown('en', 'card.drafted'));
-    expect(top).toContain(markSmall(16, null));
+    // The conversation redrawn (the owner, 2026-11-29: "just the logo everywhere"): a blush dot, not the seal.
+    expect(top).toContain('<span class="as-dot" aria-hidden="true"></span>');
+    expect(top).not.toContain(markSmall(16, null));
     expect(html).toContain('For 5,000 pcs: $0.92/pc FOB Ningbo.');
     expect(html).not.toContain('Pending draft');
     expect(html).not.toContain('⚠️');                       // reviewing a colleague is not an alarm

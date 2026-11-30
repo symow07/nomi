@@ -65,20 +65,24 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
 // `from` has passed `pageFrom`: plain path characters only.
 const helpHref = (from: string | null): string => `/app/help/page${from ? `?from=${from}` : ''}`;
 
-function guideHtml(locale: Locale, id: GuideId): string {
+/** The owner, 2026-11-29 ("not clear, not structured"): each guide is a row that opens — the first one open — its lines
+ * a short list, its video and its door under them. A door to the page the help was opened from is not drawn. */
+const here = (from: string | null, door: string): boolean => !!from && (from === door || from.startsWith(`${door}/`));
+
+function guideHtml(locale: Locale, id: GuideId, open = false, from: string | null = null): string {
   const g = GUIDES[id];
   const video = g.video && hasVideo(g.video, locale)
     ? `<details class="help-video"><summary dir="auto">${esc(t(locale, 'help.video'))}</summary><video controls preload="none" playsinline poster="/assets/guide/${g.video}.${locale}.jpg" src="/assets/guide/${g.video}.${locale}.webm"><track kind="captions" default srclang="${locale}" src="/assets/guide/${g.video}.${locale}.vtt"></video></details>`
     : '';
-  return `<li class="help-guide" id="guide-${id}"><h2 dir="auto">${esc(t(locale, guideTitle(id)))}</h2>
-    <ul>${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>${video}
-    ${deeper(g.door, t(locale, guideDoor(id)))}</li>`;
+  return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, guideTitle(id)))}</h2></summary>
+    <div class="help-guide-body"><ul class="help-lines">${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>${video}
+    ${here(from, g.door) ? '' : deeper(g.door, t(locale, guideDoor(id)))}</div></details></li>`;
 }
 
 /** A settings page's longer explanation (helpTopics.ts `PAGE_NOTES`): drawn as a guide is, before the guides. */
-const noteHtml = (locale: Locale, n: PageNote): string =>
-  `<li class="help-guide help-note"><h2 dir="auto">${wordsHtml(locale, n.title)}</h2>
-    <ul>${n.lines.map((k) => `<li dir="auto">${wordsHtml(locale, k)}</li>`).join('')}</ul></li>`;
+const noteHtml = (locale: Locale, n: PageNote, open = false): string =>
+  `<li class="help-guide help-note"><details${open ? ' open' : ''}><summary><h2 dir="auto">${wordsHtml(locale, n.title)}</h2></summary>
+    <div class="help-guide-body"><ul class="help-lines">${n.lines.map((k) => `<li dir="auto">${wordsHtml(locale, k)}</li>`).join('')}</ul></div></details></li>`;
 
 function answerHtml(locale: Locale, a: HelpAnswer): string {
   switch (a.kind) {
@@ -114,14 +118,15 @@ export function renderHelp(locale: Locale, v: HelpView): string {
       ${v.asked ? `<div class="help-answer" role="status"><p class="help-you"><span class="muted">${esc(t(locale, 'help.ask.you'))}</span> <bdi>${esc(v.asked.question)}</bdi></p>${v.asked.answer}</div>` : ''}
       ${v.refused ? `<p class="fwarn" role="alert" dir="auto">${esc(t(locale, v.refused))}</p>` : ''}
       ${v.canAsk ? `<form method="post" action="/app/help/ask">${hidden}
-        <label for="help-q" dir="auto">${esc(t(locale, 'help.ask.label'))}</label>
-        <textarea id="help-q" name="q" rows="2" maxlength="${HELP_MAX}" dir="auto" required></textarea>
-        <p class="hint" dir="auto">${esc(t(locale, 'help.ask.hint'))}</p>
-        <button class="btn" type="submit">${esc(t(locale, 'help.ask.go'))}</button></form>`
+        <label class="sr" for="help-q" dir="auto">${esc(t(locale, 'help.ask.label'))}</label>
+        <div class="help-composer"><textarea id="help-q" name="q" rows="2" maxlength="${HELP_MAX}" dir="auto" placeholder="${esc(t(locale, 'help.ask.label'))}" required></textarea>
+        <button class="btn" type="submit">${esc(t(locale, 'help.ask.go'))}</button></div>
+        <p class="hint" dir="auto">${esc(t(locale, 'help.ask.hint'))}</p></form>`
         : `<p class="muted">${esc(t(locale, 'help.ask.unavailable'))}</p>`}
     </section>`;
-  const write = !asks ? '' : `<section class="help-write" id="write" aria-labelledby="help-write-h">
-      <h2 id="help-write-h" dir="auto">${esc(t(locale, 'help.write.title'))}</h2>
+  // "Still stuck?" is the last resort: closed until it is wanted (open after an answer, with the question carried over).
+  const write = !asks ? '' : `<section class="help-write" id="write" aria-labelledby="help-write-h"><details${v.asked ? ' open' : ''}>
+      <summary><h2 id="help-write-h" dir="auto">${esc(t(locale, 'help.write.title'))}</h2></summary><div class="help-guide-body">
       <p dir="auto">${esc(t(locale, 'help.write.lede'))}</p>
       <ul class="help-sends">${HELP_MAIL_FIELDS.map((f) => `<li dir="auto">${esc(t(locale, helpNoticeKey(f)))}</li>`).join('')}</ul>
       <p dir="auto">${esc(t(locale, 'help.write.promise'))}</p>
@@ -130,13 +135,13 @@ export function renderHelp(locale: Locale, v: HelpView): string {
         <textarea id="help-w" name="words" rows="3" maxlength="${HELP_MAX}" dir="auto" required>${esc(v.asked?.question ?? '')}</textarea>
         <button class="btn" type="submit">${esc(t(locale, 'help.write.go'))}</button></form>`
         : `<p class="muted">${esc(t(locale, 'help.write.cannot'))}</p>`}
-    </section>`;
+    </div></details></section>`;
   return `<article class="help" data-card-body aria-labelledby="pc-name">
     ${v.from ? `<a class="back pc-open" href="${esc(v.from)}">${BACK}${esc(t(locale, 'help.back'))}</a>` : ''}
-    <h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1>
-    <p class="muted" dir="auto">${esc(t(locale, 'help.lede'))}</p>
+    <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1>
+    <p class="muted" dir="auto">${esc(t(locale, 'help.lede'))}</p></header>
     ${v.flash ? flashBanner(v.flash) : ''}
-    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id)).join('')}</ol>
+    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n, i) => noteHtml(locale, n, i === 0)).join('')}${helpFor(v.from ?? '/app').map((id, i) => guideHtml(locale, id, i === 0 && notesFor(v.from ?? '/app').length === 0, v.from)).join('')}</ol>
     ${ask}${write}
   </article>`;
 }

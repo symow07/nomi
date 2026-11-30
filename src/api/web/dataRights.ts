@@ -90,7 +90,7 @@ export type DataRightsView = {
   /** E1 (0205) — the papers kept, and whether the owner's own copy holds them all; null when there are none. */
   readonly papers?: PapersHolding | null;
   /**
-   * Rule 104 — the workspace's Ask Nomi history policy, a section of this page (it was a page of its own): whether
+   * Rule 104 — the workspace's Copilot history policy, a section of this page (it was a page of its own): whether
    * the workspace allows history, and the team whose history the owner may delete unread. Absent: not drawn.
    */
   readonly history?: { readonly workspaceOn: boolean; readonly team: readonly { readonly id: string; readonly name: string }[] } | null;

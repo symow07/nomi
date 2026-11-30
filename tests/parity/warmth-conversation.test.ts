@@ -137,21 +137,16 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
       expect(s, l).toMatch(/<span class="face face-l t\d" aria-hidden="true"><span class="face-i">A<\/span><\/span><\/a>/);
       expect(s, l).not.toContain('<img');
       // the name, as the header always drew it
-      expect(s, l).toContain('<h1 class="who"><b><bdi>Aisha Bello</bdi></b>');
+      // The conversation redrawn (the owner, 2026-11-29): the name is the door to who they are.
+      expect(s, l).toMatch(/<h1 class="who"><a class="who-door" href="[^"]+"(?: data-card)?><b><bdi>Aisha Bello<\/bdi><\/b>/);
       // where they write: the channel's word. The number is the panel's (the cleanup, 2026-11-26): not said twice.
       expect(s, l).toContain(`<p class="cu-where">${esc(t(l, 'conv.channel.whatsapp'))}</p>`);
       expect(s, l).not.toContain('+2348035550101');
-      // what they bought: the products of their orders that stand, with how many
-      const [tote, apron] = l === 'zh' ? ['帆布袋', '围裙'] : ['Canvas tote', 'Apron'];
-      expect(s, l).toContain(`<bdi>${tote}</bdi>&nbsp;<bdi dir="ltr">×2</bdi>`);
-      expect(s, l).toContain(`<bdi>${apron}</bdi>`);
-      expect(s, l).not.toContain(`<bdi>${apron}</bdi>&nbsp;<bdi dir="ltr">`);
-      for (const side of sides(l, 'catchup.bought', 'items')) expect(s, l).toContain(side);
-      // what they spent, and the Regular mark
-      expect(s, l).toContain(`<span class="fig">`);
-      expect(s, l).toContain(`<bdi>${plain(show.money(l, usd('1240')))}</bdi>`);
-      for (const side of sides(l, 'catchup.spent', 'money')) expect(s, l).toContain(side);
-      expect(s, l).toContain(`<span class="cu-regular">${esc(t(l, 'catchup.regular'))}</span>`);
+      // The owner, 2026-11-29: what they bought, what they spent and Regular are on their card (the face and the name
+      // open it), not typed under the name.
+      expect(s, l).not.toContain('class="cu-facts"');
+      expect(s, l).not.toContain(`<bdi>${plain(show.money(l, usd('1240')))}</bdi>`);
+      expect(s, l).not.toContain('cu-regular');
     }
   });
 
@@ -161,15 +156,14 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
       // the conversation's own product and quantity, labelled (w4-conversation-05): not an unlabelled line under the strip
       const html = page(detail({}, { ...none, photo: 'abc123def456' }), l);
       const s = strip(html);
-      expect(s, l).toContain(esc(t(l, 'catchup.askedQty', { product: '\u0000', qty: '\u0001' }))
-        .replace('\u0000', '<bdi>Vacuum cup</bdi>').replace('\u0001', `<bdi class="fig">${plain(show.quantityOf(l, 5000, t(l, 'product.unit.pcs')))}</bdi>`));
+      // The owner, 2026-11-29: what they asked about is on their card, not under the name.
+      expect(s, l).not.toContain('<bdi>Vacuum cup</bdi>');
       // the cleanup (2026-11-26): that nothing was bought is not a line; what they bought shows when they have
       expect(s, l).not.toContain('<span class="fig"></span>');
       expect(html, l).not.toContain('class="muted subline"');
       // no product of its own: the panel's reading, else the newest price worked out for them (the loader)
       const bare = strip(page(detail({ product: { name: null, nameZh: null }, quantity: null }, none), l));
-      for (const side of sides(l, 'catchup.asked', 'product')) expect(bare, l).toContain(side);
-      expect(bare, l).toContain(`<bdi>${l === 'zh' ? '帆布袋' : 'Canvas tote'}</bdi>`);
+      expect(bare, l).not.toContain('class="cu-facts"');
       // nothing asked and nothing bought: no line of facts at all
       expect(strip(page(detail({ product: { name: null, nameZh: null }, quantity: null }, { ...none, askedAbout: null }), l)), l)
         .not.toContain('class="cu-facts"');
@@ -180,11 +174,11 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
     }
   });
 
-  it('more products than it names says how many more', () => {
+  it('what they bought is not listed under the name (the owner, 2026-11-29: it is on their card)', () => {
     const s = strip(page(detail({}, {
       bought: [{ name: 'A', nameZh: null, orders: 1 }, { name: 'B', nameZh: null, orders: 1 }, { name: 'C', nameZh: null, orders: 4 }], boughtMore: 2,
     }), 'en'));
-    expect(s).toContain('<bdi>A</bdi>, <bdi>B</bdi>, <bdi>C</bdi>&nbsp;<bdi dir="ltr">×4</bdi> and 2 more');
+    expect(s).not.toContain('and 2 more');
   });
 
   it('right to left, the face sits at the start and every Latin name keeps its own order', () => {
@@ -192,7 +186,6 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
     expect(s.indexOf('class="face-link"')).toBeGreaterThan(-1);
     expect(s.indexOf('class="face-link"')).toBeLessThan(s.indexOf('<h1 class="who">'));
     expect(s).toContain('<bdi>Aisha Bello</bdi>');
-    expect(s).toContain('<bdi>Canvas tote</bdi>');
     // the strip's own rules use the logical sides only, so they mirror with the page
     const css = linkedCss(shell({ title: 'T', active: 'inbox', locale: 'ar', path: '/app/inbox', bodyHtml: '' }));
     const own = [...css.matchAll(/([^{}]*\.(?:catchup|cu-[a-z]+)[^{}]*)\{([^{}]*)\}/g)];
@@ -203,7 +196,8 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
   it('with no customer rows (a fixture, no customer on record) it is the name and who holds it, as the header was', () => {
     const html = page(detail({ catchUp: null, ownership: 'OWNER_CONTROLLED' }), 'en');
     const s = strip(html);
-    expect(s).toContain('<h1 class="who"><b><bdi>Aisha Bello</bdi></b>');
+    // The conversation redrawn (the owner, 2026-11-29): the name is the door to who they are.
+    expect(s).toMatch(/<h1 class="who"><a class="who-door" href="[^"]+"(?: data-card)?><b><bdi>Aisha Bello<\/bdi><\/b>/);
     expect(s).toContain('<header class="catchup bare">');
     expect(s).not.toContain('face-link');
     expect(s).not.toContain('cu-where');

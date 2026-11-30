@@ -361,9 +361,10 @@ describe('A · Customers is Buyers now — the doors, the map, the redirect', ()
     };
     for (const l of LOCALES) {
       const h = withoutIsolates(renderConversationDetail(detail, l, NOW, null));
-      // `file-door`: where the customer panel stands beside the conversation, it carries this door instead (the design pass)
-      expect(h, l).toContain('href="/app/conversations/c-1"');
-      expect(h, l).toContain(shown(l, 'panel.open'));
+      // The conversation redrawn (the owner, 2026-11-29): no Customer tab and no "About this customer" door — the name
+      // itself is the door, to their card where there is one, else to this page.
+      expect(h, l).toContain('<a class="who-door" href="/app/conversations/c-1">');
+      expect(h, l).not.toContain(shown(l, 'panel.open'));
       expect(h, l).not.toContain('<style');
     }
   });
