@@ -15,7 +15,7 @@ import { t, assistantName } from './say.js';
 import { labelled } from '../../core/owner/i18n/format.js';
 import { isGeneratedSku } from '../../core/owner/sku.js';
 import { tradesForExport } from '../../core/owner/sellingStyle.js';
-import { unitLabel } from './products.js';
+import { unitFor } from './products.js';
 import { esc, back, deeper, conversationUrl } from './layout.js';
 import { productName, proformaRow } from './inbox.js';
 import { proformaUrl } from '../../db/proformaLinks.js';
@@ -293,7 +293,7 @@ export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
     // Phase 9 (V1-192) — the product's name in the page's language, as the Customers list gives it.
     [t(locale, 'order.field.product'), productName(locale, { name: v.productName, nameZh: v.productNameZh ?? null }) ?? v.productSku],
     // CC-13 — the unit in the page's language, spaced the locale's way ("5,000 pcs", "5000个").
-    [t(locale, 'order.field.quantity'), show.quantityOf(locale, v.quantity, unitLabel(locale, v.unit))],
+    [t(locale, 'order.field.quantity'), show.quantityOf(locale, v.quantity, unitFor(locale, v.unit, v.quantity))],
     ...(total ? [[t(locale, 'order.field.total'), show.money(locale, total)]] : []),
     // Phase 9 (V1-193) — with its year: an order outlives the year it was confirmed in.
     ...(v.confirmedAt && !confirmedNow ? [[t(locale, 'order.field.confirmed'), show.dateYear(locale, v.confirmedAt)]] : []),

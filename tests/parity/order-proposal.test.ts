@@ -234,4 +234,20 @@ describe('0080 · the card the owner decides on', () => {
     const none = renderConversationDetail(detail({ orderProposal: null }), 'en', NOW, null, OWNER_VIEW);
     expect(none).not.toContain('order/confirm');
   });
+
+  it('counts the unit: "2 items" on the card and in what the customer will be sent, "1 item" for one (2026-11-30: it said "2 item")', () => {
+    const of = (quantity: number, locale: 'en' | 'fr' | 'zh' = 'en') => renderConversationDetail(
+      detail({ orderProposal: { ...detail().orderProposal!, productName: 'Lip tint', quantity, unit: 'item' } }), locale, NOW, null, OWNER_VIEW).replace(/[\u2066-\u2069]/g, '');
+    const two = of(2);
+    expect(two).toContain('2\u00a0items');
+    expect(two).toContain('2 items of Lip tint');
+    expect(two).not.toMatch(/2[\u00a0 ]item\b(?!s)/);
+    const one = of(1);
+    expect(one).toContain('1\u00a0item<');
+    expect(one).toContain('1 item of Lip tint');
+    // The reader's own word for the unit, counted where the language counts: French tells one from many, Chinese does not.
+    expect(of(2, 'fr')).toContain('2\u00a0pièces');
+    expect(of(1, 'fr')).toContain('1\u00a0pièce<');
+    expect(of(2, 'zh')).toContain('2件');
+  });
 });
