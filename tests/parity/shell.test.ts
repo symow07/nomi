@@ -190,6 +190,7 @@ describe('Phase F · the shell is usable with a thumb', () => {
       'aria-invalid', // phase 9 (cross-new-03) — a field sent back is a state the owner reacts to
       'navcount', 'pc-wait', // the warmth run — customers waiting for the owner: the waiting signal
       'data-fresh', // the warmth run, phase 8 — the rail's marker when a customer newly waits
+      'dock-live', // the conversation redrawn (2026-11-29) — the live dot while the assistant holds a conversation
     ];
     const { readdir, readFile } = await import('node:fs/promises');
     const dir = new URL('../../src/api/web/', import.meta.url);
