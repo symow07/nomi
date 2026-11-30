@@ -22,6 +22,7 @@ import { setupFrom } from '../../src/db/setup.js';
 import { dayKey } from '../../src/core/owner/i18n/format.js';
 import { moneyFromRow } from '../../src/core/types/money.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
+import { COPILOT_SCRIPT } from '../../src/api/web/copilotScript.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { linkedCss } from './linked-css.js';
@@ -189,9 +190,11 @@ const SCRIPT_MADE: readonly [RegExp, RegExp][] = [
   [/\.out(?![\w-])/g, /c\.className = 'toast out';/],
   [/\[aria-busy="true"\]/g, /setAttribute\('aria-busy', 'true'\)/],
   [/\[data-drawn-again\]/g, /setAttribute\('data-drawn-again', '1'\)/],
+  // Copilot's pane slides only after a person's own press: the conversation's script says so (2026-12-01).
+  [/\[data-tool-moves\]/g, /setAttribute\('data-tool-moves', ''\)/],
 ];
 /** States a reader or the script brings to an element the page already holds. */
-const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]/g;
+const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]|:not\(\[data-tool-open\]\)/g;
 
 /** Every rule that moves anything: those in the no-preference blocks. */
 const calm = mediaBlocks(css, 'prefers-reduced-motion: no-preference');
@@ -233,7 +236,7 @@ describe('the motion pass · every rule that moves names something the product r
         if (one.startsWith('::view-transition')) continue;          // the browser's own, held below
         let left = one.replace(STATE, '');
         for (const [made, by] of SCRIPT_MADE) {
-          if (made.test(left)) { expect(LIVE_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
+          if (made.test(left)) { expect(LIVE_SCRIPT + COPILOT_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
           made.lastIndex = 0;
         }
         left = left.replace(/\s+/g, ' ').replace(/[>+~]\s*$/, '').trim();
