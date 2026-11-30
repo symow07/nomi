@@ -27,7 +27,9 @@ import { ownershipOf, type ConversationOwnership } from '../../core/conversation
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
 import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
-import { faceLink, cardHref } from './faces.js';
+import { face, faceLink, cardHref } from './faces.js';
+import { brandSvg } from './brandLogos.js';
+import { agentMark } from './agentMark.js';
 import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -617,6 +619,8 @@ export type TimelineMessage = {
   playable?: boolean | undefined;
   /** Phase 2d — a product photo that left, by the address Nomi serves it at (`/media/<token>`). */
   photo?: string | undefined;
+  /** How far a message that left got, by the channel's own receipt: absent where the channel gave none. */
+  delivery?: 'sent' | 'delivered' | 'read' | undefined;
 };
 
 /** Phase 2d — a picture that left, drawn only when it is a photo Nomi serves: its path from the root, or null. */
@@ -884,6 +888,8 @@ export type ConversationDetail = {
    * and who holds the conversation, as the header always said.
    */
   readonly catchUp?: CatchUp | null;
+  /** The names of the Shopify orders verified in this conversation (`shopify_order_lookups`): a mention of one is drawn as a chip. */
+  readonly shopifyOrders?: readonly string[];
 };
 
 export type CardReading = {
@@ -995,6 +1001,7 @@ export async function loadConversationDetail(
           ...(spoken && m.media ? { playable: true } : {}),
           ...(m.direction === 'inbound' && m.sender === 'unconfirmed' ? { unconfirmed: true as const } : {}),
           ...(m.direction === 'outbound' && m.input_type === 'image' && sentPhotoPath(m.image_url) ? { photo: sentPhotoPath(m.image_url)! } : {}),
+          ...(m.direction === 'outbound' && (m.delivery === 'sent' || m.delivery === 'delivered' || m.delivery === 'read') ? { delivery: m.delivery } : {}),
         };
       });
 
@@ -1198,6 +1205,9 @@ export async function loadConversationDetail(
       productCards: head.channel === 'whatsapp' ? await sendableCatalogueProducts(tx, bid.value) : [],
       // The quote's figures are read with or without a turn on record.
       reading: cardReadingOf(turn?.analysis ?? null, turn?.own_understanding ?? null, q),
+      shopifyOrders: (await sql<{ order_name: string }>`
+        select distinct order_name from shopify_order_lookups
+         where conversation_id = ${conversationId}::uuid and outcome = 'verified' and order_name is not null`.execute(tx)).rows.map((r) => r.order_name),
     };
   });
 }
@@ -1315,12 +1325,38 @@ export function messageOpening(text: string): string | null {
   return opening !== '' && (held > 120 || heldLines >= 4) ? opening : null;
 }
 /** A typed line in its bubble: whole, or — a long one — its opening with the whole message one press away. */
-export function messageBubble(locale: Locale, text: string, cls: string): string {
+export function messageBubble(locale: Locale, text: string, cls: string, refs: readonly OrderRef[] = []): string {
+  const said = (x: string): string => withOrderChips(esc(x), refs);
   const opening = messageOpening(text);
-  if (opening === null) return `<div dir="auto" class="${cls}">${esc(text)}</div>`;
-  return `<div class="${cls} long"><details class="msg-long"><summary><span dir="auto" class="msg-opening">${esc(opening)}${opening.endsWith('…') ? '' : '…'}</span>`
+  if (opening === null) return `<div dir="auto" class="${cls}">${said(text)}</div>`;
+  return `<div class="${cls} long"><details class="msg-long"><summary><span dir="auto" class="msg-opening">${said(opening)}${opening.endsWith('…') ? '' : '…'}</span>`
     + `<span class="msg-toggle"><span class="mt-more">${esc(t(locale, 'conv.message.whole'))}</span><span class="mt-less">${esc(t(locale, 'conv.message.less'))}</span></span></summary>`
-    + `<div dir="auto" class="msg-whole">${esc(text)}</div><button type="button" class="msg-close" data-message-close hidden>${esc(t(locale, 'conv.message.less'))}</button></details></div>`;
+    + `<div dir="auto" class="msg-whole">${said(text)}</div><button type="button" class="msg-close" data-message-close hidden>${esc(t(locale, 'conv.message.less'))}</button></details></div>`;
+}
+
+/**
+ * AN ORDER NAMED IN A MESSAGE (the owner, 2026-11-30: "if you mention any Shopify order … highlighted", in Nomi's own
+ * colours). Only an order on record is a chip: a Shopify order this conversation's own lookup verified (its name is
+ * all Nomi keeps of it, so the chip is a mark and not a door), or the customer's order in Nomi (a door to it). A
+ * number nobody verified stays plain words: the chip says "this is a real order", and it must be true.
+ */
+export type OrderRef = { readonly name: string; readonly kind: 'shopify' | 'order'; readonly href?: string; readonly title: string };
+export function orderRefsOf(d: Pick<ConversationDetail, 'shopifyOrders' | 'order'>, locale: Locale): readonly OrderRef[] {
+  return [
+    ...(d.shopifyOrders ?? []).map((name): OrderRef => ({ name, kind: 'shopify', title: t(locale, 'conv.chip.shopify') })),
+    ...(d.order ? [{ name: d.order.reference, kind: 'order' as const, href: `/app/orders/${encodeURIComponent(d.order.id)}`, title: t(locale, 'order.open') }] : []),
+  ].filter((r) => r.name.trim().length >= 2);
+}
+/** `html` is already escaped; a name is matched whole (not inside a longer number or word), longest first. */
+export function withOrderChips(html: string, refs: readonly OrderRef[]): string {
+  if (refs.length === 0) return html;
+  const byName = new Map(refs.map((r) => [esc(r.name), r]));
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return html.replace(new RegExp(`(?<![\\p{L}\\p{N}#_-])(?:${names.join('|')})(?![\\p{L}\\p{N}_-])`, 'gu'), (hit) => {
+    const r = byName.get(hit)!;
+    const inner = `${r.kind === 'shopify' ? brandSvg('rc-logo', 'shopify', 14) : ''}<bdi>${hit}</bdi>`;
+    return r.href ? `<a class="ref-chip" href="${esc(r.href)}" title="${esc(r.title)}">${inner}</a>` : `<span class="ref-chip" title="${esc(r.title)}">${inner}</span>`;
+  });
 }
 
 /**
@@ -1707,6 +1743,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         ${takeFromColleague}
         ${handToForm}
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform">
+          ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
@@ -2296,6 +2333,8 @@ const LIST_SEP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '�
 function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: Viewer): string {
   const c = d.catchUp ?? null;
   const who = d.buyer ?? t(locale, 'common.buyer');
+  const spoken = (d.reading?.language ?? '').trim().toLowerCase().slice(0, 2);
+  const writesIn = /^[a-z]{2}$/.test(spoken) && spoken !== locale.slice(0, 2).toLowerCase() ? spoken : null;
   const row = {
     orderWaiting: Boolean(d.orderProposal), deletionWaiting: Boolean(d.deletionAsk), ownership: d.ownership,
     handoffReason: d.handoffReasons[0] ?? null, awaitingReview: d.pendingDraft !== null && d.ownership === 'AI',
@@ -2355,15 +2394,26 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
 
   // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
   return `<header class="catchup${c ? '' : ' bare'}">
-      ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }) }) : ''}
+      ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }),
+        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)}</a>`
-        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
+        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>${
+        /* The owner, 2026-11-30: under the name, the language they write in, where it is not the reader's own. It says what
+           is known (the analysis's own reading of their last message); nothing here is translated yet, so it does not say so. */ ''}${
+        writesIn ? `<p class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></p>` : ''}
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
     </header>`;
 }
+
+/** The customer wrote within the last five minutes: the one thing Nomi knows about whether they are there now. */
+export const ACTIVE_WINDOW_MS = 5 * 60_000;
+export const customerActive = (d: Pick<ConversationDetail, 'catchUp' | 'messages'>, now: Date): boolean => {
+  const at = d.catchUp?.lastFromThemAt ?? [...d.messages].reverse().find((m) => m.direction === 'inbound')?.at ?? null;
+  return at !== null && now.getTime() - new Date(at).getTime() >= 0 && now.getTime() - new Date(at).getTime() <= ACTIVE_WINDOW_MS;
+};
 
 export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
@@ -2432,6 +2482,30 @@ export function renderConversationDetail(
   const sameRun = (a: TimelineMessage | undefined, b: TimelineMessage | undefined): boolean =>
     !!a && !!b && speakerOf(a) === speakerOf(b) && !!a.at && !!b.at && dayOf(a) === dayOf(b)
     && Math.abs(b.at.getTime() - a.at.getTime()) <= RUN_GAP_MS;
+  /*
+   * The owner, 2026-11-30 (after Intercom's inbox): "the exact hour that the message has been sent at, it's outside and
+   * looks so disturbing … merged", "the seen", "the picture, and shows whether the person is online or not".
+   *   - The time, and how far a message that left got (the channel's own receipt: Sent, Delivered, Seen), are the
+   *     bubble's last line, inside it (the stylesheet sets `.ts` in the bubble's foot).
+   *   - Who spoke stands beside the last bubble of their run: the customer's face, the assistant's mark on its blush, a
+   *     person's on ink. A dot on it says what is true and no more: the customer wrote within the last five minutes
+   *     (no channel tells Nomi who is online), the assistant holds the conversation now.
+   */
+  const refs = orderRefsOf(d, locale);
+  const customerHere = customerActive(d, now);
+  const liveDot = (title: string): string => `<span class="ok-dot" title="${esc(title)}"></span>`;
+  const whoBeside = (m: TimelineMessage): string => {
+    const s = speakerOf(m);
+    if (s === 'buyer') {
+      return `<span class="msg-face" aria-hidden="true">${d.catchUp ? face({ clientId: d.catchUp.clientId, name: d.buyer, photo: d.catchUp.photo }, 'xs')
+        : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
+    }
+    return s === 'assistant'
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="face face-xs"><span class="face-i">${agentMark(16, 'fi')}</span></span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
+  };
+  const receipt = (m: TimelineMessage): string => m.delivery
+    ? `<span class="rcpt${m.delivery === 'read' ? ' is-seen' : ''}">${esc(t(locale, `conv.receipt.${m.delivery}` as MessageKey))}</span>` : '';
   const timeline = d.messages.length
     ? `<div class="timeline${few ? ' few' : ''}">${d.messages.map((m, i) => `${divider(m, i)}<span id="message-${i}"></span>
         <div${i === last ? ' id="latest"' : ''} class="msg ${m.direction}${sameRun(m, d.messages[i + 1]) ? ' mid" tabindex="0' : ''}">
@@ -2441,14 +2515,15 @@ export function renderConversationDetail(
           ${m.heard ? voiceBubble(locale, m, d.conversationId)
             : m.received ? receivedBubble(locale, m)
             : m.photo ? `<div class="bubble sent-photo"><img src="${esc(m.photo)}" alt="${esc(t(locale, 'photo.sent.alt'))}" loading="lazy" /></div>`
-            : messageBubble(locale, m.text, bubbleClass(speakerOf(m)))}
+            : messageBubble(locale, m.text, bubbleClass(speakerOf(m)), refs)}
           ${m.unconfirmed ? `<p class="note muted" role="note">${esc(t(locale, 'conv.senderUnconfirmed'))}</p>` : ''}
           <div class="ts muted">${[m.at ? esc(show.time(locale, m.at)) : '',
             // The design pass (UI-PASS 5): each speaker by their name — the
             // customer's, "You", the assistant's — never a role word; a
             // customer with no name yet is just their message.
-            m.direction === 'outbound' && m.by === 'owner' ? esc(t(locale, 'conv.by.you')) : ''].filter(Boolean).join(' · ')}${
+            m.direction === 'outbound' && m.by === 'owner' ? esc(t(locale, 'conv.by.you')) : '', receipt(m)].filter(Boolean).join(' · ')}${
             m.direction === 'inbound' && d.buyer ? `<span class="sr"> · <bdi>${esc(d.buyer)}</bdi></span>` : ''}</div>
+          ${/* Who spoke, beside the run's last bubble: the last thing in the message, placed by the stylesheet. */ ''}${sameRun(m, d.messages[i + 1]) ? '' : whoBeside(m)}
         </div>`).join('')}</div>`
     // "No messages yet" only where it is true: not on a window further back,
     // and not on one whose every message was a reaction left out (G2c).

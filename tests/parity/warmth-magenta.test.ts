@@ -193,6 +193,8 @@ describe('rounded for warmth: one rule for corners (w4-whole-17; the warmth pass
    */
   const KEPT: Readonly<Record<string, string>> = {
     '.sp-sheet > .sp-card': 'flat sections within one sheet',
+    '.owner-shell .conversation-workspace .conversation-tools .ct-head > a.back::after': 'a 16 px drawing of the pane it folds away, not a box',
+    '.owner-shell .layout .conversation-workspace .replyform .answer > textarea': 'the words inside the reply card: the card has the corner',
     '.si-row .si-face': 'round customer identity',
     '.sp-dot': 'circular stage marker',
     '.split .si-dot .row-dot': 'circular waiting marker',
