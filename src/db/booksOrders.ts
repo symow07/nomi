@@ -22,13 +22,21 @@ export type OrderToEnter = {
   readonly buyer: string | null;
 };
 
-export async function ordersToEnter(tx: Tx, businessId: string): Promise<OrderToEnter[]> {
+/**
+ * The orders that wait for the books, oldest first, a hundred at most — or, with `only`, that ONE order if it waits
+ * (the draft of a single order must find it however many are ahead of it: 2026-11-30, the tester's finding — the
+ * order just confirmed is the newest, and with a hundred waiting it was not on the list). The day it was confirmed is
+ * the WORKSPACE's day (`businesses.timezone`), not the database's: late on a month's last day in UTC, a workspace
+ * east of it is already in the next month.
+ */
+export async function ordersToEnter(tx: Tx, businessId: string, only?: string): Promise<OrderToEnter[]> {
   return (await sql<OrderToEnter>`
-    select o.id::text as id, o.order_reference as reference, coalesce(o.confirmed_at, o.created_at)::date::text as "confirmedOn",
+    select o.id::text as id, o.order_reference as reference,
+           (coalesce(o.confirmed_at, o.created_at) at time zone coalesce((select b.timezone from businesses b where b.id = o.business_id), 'UTC'))::date::text as "confirmedOn",
            o.total_value_usd::text as total, o.currency, c.display_name as buyer
       from orders o left join clients c on c.id = o.client_id
      where o.business_id = ${businessId}::uuid and o.status in ('confirmed', 'in_production', 'shipped')
-       and o.total_value_usd > 0
+       and o.total_value_usd > 0 and (${only ?? null}::uuid is null or o.id = ${only ?? null}::uuid)
        and not exists (select 1 from journal_entries e where e.business_id = o.business_id and e.source_order_id = o.id and e.state <> 'discarded')
        and not exists (select 1 from invoices i where i.business_id = o.business_id and i.source_order_id = o.id and i.state <> 'discarded')
      order by coalesce(o.confirmed_at, o.created_at), o.order_reference limit 100`.execute(tx)).rows;
@@ -60,7 +68,7 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
   Promise<{ readonly kind: 'drafted'; readonly id: string } | EntryRefusal | { readonly kind: 'refused'; readonly reason: 'accounts_not_set' | 'not_an_order' | 'no_customer' | 'tax_not_found'; readonly detail: null }> {
   const a = await booksAccountsOf(tx, businessId);
   if (!a.salesJournalId || !a.receivableAccountId || !a.salesAccountId) return { kind: 'refused', reason: 'accounts_not_set', detail: null };
-  const order = (await ordersToEnter(tx, businessId)).find((o) => o.id === orderId);
+  const order = (await ordersToEnter(tx, businessId, orderId))[0];
   const total = order ? parseDecimal(order.total) : null;
   if (!order || total === null) return { kind: 'refused', reason: 'not_an_order', detail: null };
   const party = (await sql<{ id: string }>`select id::text as id from parties where business_id = ${businessId}::uuid and id = ${partyId}::uuid
@@ -99,6 +107,10 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
  * switched off or its code taken by a supplier, a locked period, a failure of any kind: the order is confirmed all
  * the same, nothing is drafted, and the order waits on "Orders into the books" as every order did before. All of it
  * runs inside a savepoint, so whatever it wrote before a refusal is taken back (the stand-in too).
+ *
+ * ONLY FOR SOMEONE WHO MAY POST IN THE BOOKS. Staff record orders and the books are closed to them by the database
+ * itself (the `not_for_staff` policy on parties and invoices): the caller does not ask for a draft on a staff
+ * member's tap, and the order waits on "Orders into the books" for the owner.
  */
 export const ORDER_PARTY_CODE = 'ORDERS';
 export type OrderInvoiceSkip = 'accounts_not_set' | 'stand_in_off' | 'refused' | 'failed';

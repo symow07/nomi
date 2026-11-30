@@ -18,7 +18,9 @@ const TAG: Readonly<Partial<Record<Locale, string>>> = { en: 'en', es: 'es', fr:
 
 /** The word for `n` of a unit: `one` (the unit's own label) where the locale counts `n` as one, else its word for many. */
 export function unitCounted(locale: Locale, code: string, one: string, n: number): string {
-  const many = MANY[locale]?.[code];
-  if (many === undefined) return one;
+  // The unit may be the owner's own word, any word at all: looked up as an OWN key, never one the object inherits.
+  const table = MANY[locale];
+  if (table === undefined || !Object.hasOwn(table, code)) return one;
+  const many = table[code]!;
   return new Intl.PluralRules(TAG[locale]).select(n) === 'one' ? one : many;
 }
