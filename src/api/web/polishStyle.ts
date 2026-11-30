@@ -135,14 +135,23 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-page .ask-form { position:sticky; inset-block-end:var(--space-16); z-index:2; margin-block:auto 0; padding-block-start:var(--space-16); }
 .ask-page .ask-conversation:not(:has(> .cp-seal)) > .ask-form { margin-block-start:var(--space-16); }
 .ask-page .cp-composer textarea { min-block-size:96px; }
-/* The owner, 2026-11-30: a click in the box does not light a ring around it at once. A thin line of the brand draws itself
-   from the foot, up both sides, and meets at the top; it winds back and fades when the box is left. */
-.cp-composer::after { content:""; position:absolute; inset:0; z-index:1; padding:1.5px; border-radius:var(--radius-panel); pointer-events:none; opacity:0;
-  clip-path:inset(100% 0 0 0 round var(--radius-panel));
-  background:linear-gradient(to top, var(--color-cue), color-mix(in srgb, var(--color-cue) 70%, var(--color-rail-bottom)));
-  -webkit-mask:linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0); -webkit-mask-composite:xor;
-  mask:linear-gradient(var(--color-ink) 0 0) content-box exclude, linear-gradient(var(--color-ink) 0 0); }
-.cp-composer:focus-within::after { clip-path:inset(0 0 0 0 round var(--radius-panel)); opacity:1; }
+/* The owner, 2026-11-30: no ring lit at once around the box. A light travels round its edge while it is used, quicker
+   for a moment with each key, and comes to rest where it is when the box is left: it never winds back to the foot.
+   The light is a line drawn on the box's own rounded edge (one closed path, so no corner or seam breaks it), in eight
+   layers that end at the same head and fade towards the tail; the halo is the same light, blurred, under the box.
+   The one script moves both (liveScript, orbit) and leaves them still for a reader who asked for less motion. */
+.cp-composer { isolation:isolate; }
+.cp-orbit { position:absolute; inset:0; pointer-events:none; }
+.cp-orbit > .cp-trail { position:absolute; inset:0; z-index:1; inline-size:100%; block-size:100%; overflow:visible; }
+.cp-trail rect { width:calc(100% - 2px); height:calc(100% - 2px); rx:calc(var(--radius-panel) - 1px); fill:none; stroke:var(--color-cue); stroke-width:2; stroke-opacity:0.16; }
+.cp-orbit i { position:absolute; inset-block-start:0; left:0; offset-path:inset(1px round var(--radius-panel)); offset-rotate:auto; offset-distance:0; }
+.cp-orbit .cp-halo { z-index:-1; inline-size:140px; block-size:var(--space-16); opacity:0.3; filter:blur(10px); offset-anchor:80% 50%;
+  background:radial-gradient(closest-side, var(--color-cue), transparent); }
+.cp-composer:not([data-orbit]) .cp-orbit { visibility:hidden; }
+/* With the light there, the edge underneath is the plain line: the light is the one highlight, wherever it rests. */
+.owner-shell .layout .cp-composer[data-orbit] textarea:not(.bare), .owner-shell .layout .cp-composer[data-orbit] textarea:not(.bare):focus {
+  background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(var(--color-border), var(--color-border)) border-box;
+  box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent); }
 .ask-page .ask-form::before { content:""; position:absolute; inset:calc(-1 * var(--space-32)) calc(-1 * var(--space-16)) calc(-1 * var(--space-16)); z-index:-1; pointer-events:none;
   background:radial-gradient(closest-side at 50% 80%, color-mix(in srgb, var(--color-cue) 12%, transparent), transparent); }
 /* Copilot's own page for one conversation (a phone opens it there): the same column, the box at the foot, no white band. */
@@ -212,7 +221,6 @@ body.owner-shell { overscroll-behavior:none; }
   /* The box: its glow drifts while it waits, and swells when it is used. */
   .cp-question::before, .ask-page .ask-form::before { animation:pl-aura calc(var(--motion-max) * 20) var(--motion-ease) infinite alternate; }
   .cp-question:focus-within::before, .ask-page .ask-form:focus-within::before { animation:pl-aura-on calc(var(--motion-max) * 6) var(--motion-ease) infinite alternate; }
-  .cp-composer::after { transition:clip-path calc(var(--motion-max) * 4) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }
   .cp-composer .btn.cp-send { transition:transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); }
   /* Waiting: three dots in a wave, not a blink. */
   .cp-waiting i { animation:pl-wave calc(var(--motion-max) * 4) var(--motion-ease) infinite; }

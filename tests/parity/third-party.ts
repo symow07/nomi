@@ -49,7 +49,8 @@ const DESCRIBES_ONLY = new Set(['canonical', 'alternate', 'author', 'license', '
 /** The attributes the page's own script turns into a fetch (liveScript.ts). */
 // `data-total` (F18, 2026-11-13): the invoice form's own preview route, asked by the page's script as its lines change.
 // `data-ap-src` (2026-11-26): the file that joins an answer's picture, named by the picture and imported by the page's script.
-const SCRIPT_ADDRESSES = ['data-live', 'data-rail', 'data-push-save', 'data-orb', 'data-total', 'data-ap-src'] as const;
+// `data-light-src` (2026-11-30): the Copilot box's edge light, named by the box and imported by the page's script.
+const SCRIPT_ADDRESSES = ['data-live', 'data-rail', 'data-push-save', 'data-orb', 'data-total', 'data-ap-src', 'data-light-src'] as const;
 
 /** What a stylesheet asks the browser to fetch: url(…), image-set("…"), @import. */
 export function cssRequests(css: string): PageRequest[] {
