@@ -30,7 +30,7 @@ import { afterDisclosure } from '../../core/conversation/disclosure.js';
 /** The five views, in the owner's order. */
 const VIEWS: readonly InboxFilter[] = ['pending', 'quiet', 'assistant', 'team', 'all'];
 const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
-  mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all',
+  mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done',
 };
 
 type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null };
@@ -122,7 +122,8 @@ const hidden = (name: string, value: string | null): string => value ? `<input t
 const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pending' ? data.waitingCount
   : f === 'blocked' ? data.blockedCount : f === 'deletion' ? data.deletionCount ?? null
   : f === 'mine' ? data.mineCount ?? null : f === 'quiet' ? data.views?.quiet ?? null
-  : f === 'assistant' ? data.views?.assistant ?? null : f === 'team' ? data.views?.team ?? null : data.views?.everyone ?? null;
+  : f === 'assistant' ? data.views?.assistant ?? null : f === 'team' ? data.views?.team ?? null
+  : f === 'snoozed' ? data.views?.snoozed ?? null : f === 'done' ? data.views?.done ?? null : data.views?.everyone ?? null;
 const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW_WORD[filter] ?? 'inbox.view.all');
 
 /** The same scoped views on the full Inbox and above the conversation's combined views/list pane. */
@@ -131,7 +132,7 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   const choices = [
     ...VIEWS.filter((f) => f !== 'team' || (viewCount(data, 'team') ?? 0) > 0 || data.filter === 'team'),
     ...(data.filter === 'mine' ? ['mine' as const] : []),
-    ...(['blocked', 'deletion'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
+    ...(['snoozed', 'done', 'blocked', 'deletion'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
   ];
   const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}">${choices.map((f) =>
     `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
@@ -172,6 +173,7 @@ function emptyWords(locale: Locale, data: InboxList, view: View): string {
     : data.filter === 'pending' ? 'inbox.empty.allGoodBody'
     : data.filter === 'quiet' ? 'inbox.empty.quiet' : data.filter === 'assistant' ? 'inbox.empty.assistant'
     : data.filter === 'team' ? 'inbox.empty.team' : data.filter === 'mine' ? 'inbox.empty.mine'
+    : data.filter === 'snoozed' ? 'inbox.empty.snoozed' : data.filter === 'done' ? 'inbox.empty.done'
     : data.filter === 'deletion' ? 'inbox.empty.deletion' : data.filter === 'blocked' ? 'refused.none' : 'inbox.empty.noneBody';
   const unfiltered = !view.q && !view.stage && !view.label && data.filter === 'all';
   return `<div class="il-empty">${data.filter === 'pending' && !view.q && !view.stage ? `<h3>${esc(t(locale, 'buyers.empty.calm'))}</h3>` : unfiltered ? `<h3>${esc(t(locale, 'inbox.empty.none'))}</h3>` : ''}
