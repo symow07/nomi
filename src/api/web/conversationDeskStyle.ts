@@ -89,9 +89,12 @@ ${WS} .msg-face .face { inline-size:24px; block-size:24px; }
 ${WS} .msg-face.is-as .face { background:var(--color-voice-assistant); color:var(--color-cue); }
 ${WS} .msg-face.is-me .face { background:var(--color-ink); color:var(--color-surface); }
 ${WS} .msg-face .fi { inline-size:14px; block-size:14px; }
+/* The owner, 2026-12-01: beside what Nomi sent stands Nomi's own mark, not a nameless outline. */
+${WS} .msg-face.is-as .face > svg { display:block; inline-size:24px; block-size:24px; }
+${WS} .msg-face.is-as .face { overflow:hidden; }
 ${WS} .msg-face .ok-dot { inline-size:8px; block-size:8px; }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .bubble { padding-block-end:calc(var(--space-4) + 22px); }
-${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:20px; line-height:20px; white-space:nowrap; pointer-events:none; text-align:end; }
+${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; inset-block-start:calc(-1 * var(--space-8)); margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:16px; line-height:16px; white-space:nowrap; pointer-events:none; text-align:end; }
 ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) > .ts { color:color-mix(in srgb, var(--color-surface) 76%, transparent); }
 ${WS} .rcpt.is-seen { color:var(--color-cue); font-weight:600; }
 ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { color:var(--color-rail-bottom); }
@@ -130,6 +133,10 @@ a.ref-chip:focus-visible { outline:2px solid var(--color-brand); outline-offset:
   font-size:var(--font-size-caption); font-weight:600; font-variant-numeric:tabular-nums; box-shadow:${LIFT}; }
 .copilot-panel .cp-follow .cp-prompt:not(:disabled):hover .cp-n { color:var(--color-cue); }
 .copilot-panel .cp-ask .cp-question { margin:var(--space-12) 0 0; }
+/* The owner, 2026-12-01: once something is asked the starting cards go ("that's how it works in all of the others"),
+   and the box keeps one place and one height whatever is in it. */
+[data-copilot-slot][aria-busy="true"] .cp-follow { display:none; }
+.owner-shell .layout .copilot-panel .cp-composer textarea:not(.bare) { min-block-size:104px; }
 
 /* 6 · The owner's reply box: one card, its bar at the foot. */
 ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
