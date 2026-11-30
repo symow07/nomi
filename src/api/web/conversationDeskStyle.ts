@@ -217,6 +217,10 @@ ${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-
 ${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
 ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
 
+/* The owner, 2026-12-01: "this orbit, I'm not comfortable with it. Just delete it from the Copilot." Copilot is its name
+   alone: no orb beside the title, an answer's heading, or on the button that opens it. */
+.owner-shell .cp-orb { display:none; }
+
 @media (prefers-reduced-motion: no-preference) {
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
   @media (min-width:1300px) and (min-height:640px) {
