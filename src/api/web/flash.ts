@@ -61,8 +61,8 @@ export type Flash = {
 
 /** A notice's door on its way: where, and the sentence that labels it (a message key and its values). */
 export type FlashDoor = { readonly href: string; readonly key: MessageKey; readonly params?: Record<string, string | number> };
-/** The only addresses a notice's door may lead to: an order's own page, by its id. */
-export const DOOR_HREF = new RegExp(`^/app/orders/${'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'}$`);
+/** The only addresses a notice's door may lead to: an order's own page, or an invoice's (the draft a confirmed order made), by its id. */
+export const DOOR_HREF = new RegExp(`^/app/(?:orders|books/invoices)/${'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'}$`);
 
 /** The only addresses an Undo may post to: a thing's own restore, by its id. */
 const UNDO_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

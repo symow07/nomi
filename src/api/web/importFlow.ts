@@ -29,7 +29,7 @@ import { t, tn, assistantName } from './say.js';
 import { esc, back } from './layout.js';
 import { importSteps } from './importSteps.js';
 import { flashBanner, type Flash, type FlashPart } from './flash.js';
-import { catalogueForTx, importFlash, writeImportRows, unitLabel, unitChoices, perUnit, type ImportResult } from './products.js';
+import { catalogueForTx, importFlash, writeImportRows, unitLabel, unitFor, unitChoices, perUnit, type ImportResult } from './products.js';
 import { currencySymbol } from '../../core/types/money.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
@@ -575,7 +575,7 @@ function rowHtml(locale: Locale, m: ReviewModel, r: ImportRow, errors: readonly 
   const asking = r.challenge === 'ask';
   // Phase 9 (V1-345) — one notation, in sentence case: "$18.00/pc · No minimum", "No price yet · Min. order: 500 pcs".
   const price = r.price === null ? t(locale, 'import.row.noPrice') : perUnit(locale, { amount: r.price, currency: m.imp.currency }, r.unit);
-  const minimum = r.moq === null ? t(locale, 'product.noMinimum') : labelled(locale, t(locale, 'product.list.moq'), show.quantityOf(locale, r.moq, unitLabel(locale, r.unit)));
+  const minimum = r.moq === null ? t(locale, 'product.noMinimum') : labelled(locale, t(locale, 'product.list.moq'), show.quantityOf(locale, r.moq, unitFor(locale, r.unit, r.moq)));
   const v = (field: string, fallback: string): string => typed[`${field}:${r.key}`] ?? fallback;
   const err = errors.length ? `<p class="perr" role="alert">${errors.map((e) => esc(t(locale, `import.error.${e}` as MessageKey))).join(' ')}</p>` : '';
   // Phase 9 (V1-337) — a flagged row says why in its own line; its form opens
