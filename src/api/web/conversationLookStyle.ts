@@ -155,7 +155,7 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .owner-shell .layout .cp-composer textarea:not(.bare):focus { outline:0;
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(to top, var(--color-cue), var(--color-rail-bottom) 45%, var(--color-control-line) 80%) border-box;
-  box-shadow:0 0 0 4px var(--color-rail-top), 0 12px 28px -14px color-mix(in srgb, var(--color-cue) 65%, transparent); }
+  box-shadow:inset 0 -18px 26px -22px color-mix(in srgb, var(--color-cue) 30%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--color-cue) 65%, transparent); }
 .cp-composer .btn.cp-send { position:absolute; inset-block-end:var(--space-8); inset-inline-end:var(--space-8); min-block-size:32px; padding-inline:var(--space-16);
   border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); font-size:var(--font-size-caption); }
 .copilot-panel .cp-allowance { margin:var(--space-8) 0 0; }
