@@ -135,26 +135,17 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-page .ask-form { position:sticky; inset-block-end:var(--space-16); z-index:2; margin-block:auto 0; padding-block-start:var(--space-16); }
 .ask-page .ask-conversation:not(:has(> .cp-seal)) > .ask-form { margin-block-start:var(--space-16); }
 .ask-page .cp-composer textarea { min-block-size:96px; }
-/* The owner, 2026-11-30: "a glow … like a flow that's surrounding the entire box … every time some random part gets
-   highlighted more, and it's flowing, and it's free". The whole edge glows softly, one even width all round; three
-   soft patches of stronger light drift along it at their own paces, two one way and one the other, so where it is
-   brightest keeps changing. Each patch is a round fade with no edge of its own: nothing begins or ends anywhere. The
-   same patches, blurred, are the glow under the box. They move while the box is used and rest where they are when it
-   is left (composerLightScript.ts); nothing moves for a reader who asked for less motion. */
+/* The owner, 2026-11-30: one soft glow round the whole box, the same width and strength all the way round, at rest
+   and in use alike. Nothing in it moves (he had the drifting highlights removed the same day): the edge is one even
+   line of the brand, and the same shape, blurred, is the glow under the box. */
 .cp-composer { isolation:isolate; }
 .cp-orbit { position:absolute; inset:0; pointer-events:none; }
 .cp-orbit > span { position:absolute; inset:0; border-radius:var(--radius-panel); }
-.cp-orbit > .cp-ring { z-index:1; padding:2px; overflow:hidden; background:color-mix(in srgb, var(--color-cue) 30%, var(--color-rail-bottom));
+.cp-orbit > .cp-ring { z-index:1; padding:2px; background:color-mix(in srgb, var(--color-cue) 30%, var(--color-rail-bottom));
   -webkit-mask:linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(var(--color-ink) 0 0) content-box exclude, linear-gradient(var(--color-ink) 0 0); }
 .cp-orbit > .cp-glow { z-index:-1; inset:calc(-1 * var(--space-4)); filter:blur(10px); opacity:0.32; background:color-mix(in srgb, var(--color-cue) 30%, transparent); }
-.cp-orbit i { position:absolute; inset-block-start:0; left:0; inline-size:46%; max-inline-size:340px; aspect-ratio:1;
-  offset-path:inset(0 round var(--radius-panel)); offset-rotate:0deg; offset-distance:0;
-  background:radial-gradient(closest-side, var(--color-cue), color-mix(in srgb, var(--color-cue) 55%, transparent) 45%, transparent); }
-.cp-orbit .cp-glow i { inline-size:18%; min-inline-size:72px; max-inline-size:120px; }
-.cp-composer:not([data-orbit]) .cp-orbit { visibility:hidden; }
-/* With the light there, the edge underneath is the plain line: the light is the one highlight, wherever it rests. */
-.owner-shell .layout .cp-composer[data-orbit] textarea:not(.bare), .owner-shell .layout .cp-composer[data-orbit] textarea:not(.bare):focus {
+.owner-shell .layout .cp-composer textarea:not(.bare), .owner-shell .layout .cp-composer textarea:not(.bare):focus {
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(var(--color-border), var(--color-border)) border-box;
   box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent); }
 .ask-page .ask-form::before { content:""; position:absolute; inset:calc(-1 * var(--space-32)) calc(-1 * var(--space-16)) calc(-1 * var(--space-16)); z-index:-1; pointer-events:none;

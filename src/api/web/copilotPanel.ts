@@ -1,6 +1,6 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { CopilotPanelView } from './conversationAdvisor.js';
-import { esc, conversationUrl, back, deeper, COMPOSER_LIGHT_JS } from './layout.js';
+import { esc, conversationUrl, back, deeper } from './layout.js';
 import { t } from './say.js';
 import { markDetail } from '../../core/owner/brand.js';
 
@@ -23,7 +23,7 @@ export function renderConversationTools(conversationId: string, locale: Locale):
       <button class="btn" type="button" data-retry-tool>${esc(t(locale, 'inbox.tools.retry'))}</button>
       ${deeper(href, t(locale, 'inbox.tools.fullPage'))}
     </div>
-    <div data-tool-content="ask"><div data-copilot-slot data-light-src="${COMPOSER_LIGHT_JS}"><div class="cp-waiting" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
+    <div data-tool-content="ask"><div data-copilot-slot><div class="cp-waiting" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
   </aside>`;
 }
 
@@ -75,7 +75,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     <div class="cp-prompts">${prompts.map(([intent, key]) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, key))}</button></form>`).join('')}</div>
     <form method="post" action="${base}" class="cp-question" data-copilot-ask>
       <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
-      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true" data-light-src="${COMPOSER_LIGHT_JS}"><span class="cp-glow"><i></i><i></i><i></i></span><span class="cp-ring"><i></i><i></i><i></i></span></span><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
+      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
       <button class="btn cp-send" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, 'inbox.tools.submit'))}</button></div>
       ${disabled ? `<p class="cp-allowance" role="status" dir="auto">${esc(t(locale, `inbox.tools.allowance.${view.allowance}`))}</p>` : ''}
     </form>
