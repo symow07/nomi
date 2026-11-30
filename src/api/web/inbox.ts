@@ -2359,10 +2359,8 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, d.country)}</a>`
         : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, d.country)}</a>`}</h1>
-      ${/* One line under the name, from the name's own edge: where they write (the channel's word; the address is the
-          panel's), what they bought or asked about, and where things stand. */ ''}${c || pill || story ? `<div class="cu-line">${
-        c ? `<p class="cu-where">${reachedOn(locale, c.channel, null)}</p>` : ''}${
-
+      ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
+          with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
     </header>`;
 }
