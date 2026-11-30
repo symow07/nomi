@@ -2819,13 +2819,15 @@ export function renderConversationDetail(
    * was here is still here, in CC-25's order: the transcript, then the reply for approval, then the rest.
    */
   // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
+  // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
+  // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.
   const shelf = d.setAside
-    ? `<form class="conv-shelf is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
-        ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn ghost quiet" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
-    : `<details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snoozeHint'))}">${esc(t(locale, 'conv.shelf.snooze'))}</summary>
-        <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze">${(['hours', 'tomorrow', 'week'] as const).map((k) =>
-          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details>
-      <form class="conv-shelf" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>`;
+    ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
+        ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
+    : `<div class="conv-setaside"><form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>
+        <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}"><span class="conv-clock" aria-hidden="true"></span><span class="sr">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
+        <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze"><p class="conv-menu-h">${esc(t(locale, 'conv.shelf.snooze'))}</p>${(['hours', 'tomorrow', 'week'] as const).map((k) =>
+          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details></div>`;
   const more = viewer.isOwner ? `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
