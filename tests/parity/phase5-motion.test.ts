@@ -25,6 +25,7 @@ import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { linkedCss } from './linked-css.js';
+import { renderHelp } from '../../src/api/web/helpPanel.js';
 import { parse, select, type El } from './dom-lite.js';
 
 /**
@@ -169,6 +170,8 @@ const PAGES: Readonly<Record<string, string>> = {
   month: inShell('/app/calendar', month),
   copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
+  /* The help panel (the owner, 2026-11-30): its rows, its box and its last resort rise in one after another. */
+  help: inShell('/app/help/page', renderHelp('en', { from: '/app/products', role: 'owner', canAsk: true, canWrite: true })),
   /* The polish pass (the owner, 2026-11-30): the profile bubble at the rail's foot, Copilot's page and pane at rest (the
      seal), and a head whose state sits in its middle. */
   polish: withWorkspace(scope(), () => shell({ title: 'T', active: 'ask', locale: 'en', path: '/app/assistant/ask', me: profileMenu('en', { id: 'p-1', name: 'Pat Lee' }),
