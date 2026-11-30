@@ -76,6 +76,8 @@ export type TranscriptRow = {
   readonly origin: string | null;
   /** R1 (0132) — 'unconfirmed': an e-mail whose sender the receiving server could not confirm. */
   readonly sender?: string | null;
+  /** How far a message that left got, from its sent row: 'sent', 'delivered', 'read' (the channel's own receipts). */
+  readonly delivery?: string | null;
 };
 
 export type TranscriptWindow = {
@@ -109,7 +111,8 @@ export async function loadTranscriptWindow(tx: Tx, conversationId: string, befor
            m.ai_analysis->>'sender' as sender,
            -- D4 — the sent row it was copied from, by the id it was copied under.
            -- CH3 — or the owner's own reply from Meta's app, which no sent row holds.
-           coalesce(o.origin, case when m.external_id like 'echo:%' then 'owner' end) as origin
+           coalesce(o.origin, case when m.external_id like 'echo:%' then 'owner' end) as origin,
+           o.status as delivery
       from messages m
       left join outbound_messages o
         on m.direction = 'outbound' and m.external_id = 'out:' || o.id::text
