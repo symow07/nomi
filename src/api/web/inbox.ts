@@ -51,6 +51,7 @@ import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
 import * as show from './values.js';
+import { unitFor } from './products.js';
 import { quantitiesSaid } from '../../core/conversation/acceptance.js';
 import { workspaceZone } from './zone.js';
 import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
@@ -1627,7 +1628,7 @@ export function orderCard(d: ConversationDetail, locale: Locale, targets?: Order
   const to: OrderTargets = targets ?? { confirm: `/app/inbox/${cid}/order/confirm`, stepIn: `/app/inbox/${cid}/order/step-in` };
   const fields: readonly (readonly [MessageKey, string])[] = [
     ['order.field.product', p.productName],
-    ['order.field.quantity', show.quantityOf(locale, p.quantity, p.unit)],
+    ['order.field.quantity', show.quantityOf(locale, p.quantity, unitFor(locale, p.unit, p.quantity))],
     // 2026-10-14 (the owner) — the price itself, beside the quantity it is for, before any button.
     ['order.field.unitPrice', show.money(locale, p.unitPrice)],
     ['order.field.total', show.money(locale, p.total)],
@@ -2637,13 +2638,13 @@ export function renderConversationDetail(
           ${offer ? `<p class="muted">${esc(t(locale, 'maybeYes.offer'))}</p>
           <ul class="rows">
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.product'))}</span> <bdi>${esc(offer.productName)}</bdi></li>
-            <li class="row"><span class="muted">${esc(t(locale, 'order.field.quantity'))}</span> <bdi>${esc(show.quantityOf(locale, offer.quantity, offer.unit))}</bdi></li>
+            <li class="row"><span class="muted">${esc(t(locale, 'order.field.quantity'))}</span> <bdi>${esc(show.quantityOf(locale, offer.quantity, unitFor(locale, offer.unit, offer.quantity)))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.unitPrice'))}</span> <bdi>${esc(show.money(locale, offer.unitPrice))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.total'))}</span> <bdi>${esc(show.money(locale, offer.total))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'maybeYes.given'))}</span> ${esc(show.date(locale, new Date(offer.givenAt)))}</li>
           </ul>` : `<div class="rf-t">${esc(t(locale, 'maybeYes.noOffer'))}</div>`}
           ${otherQuantities.length && offer ? `<div class="rf-t" role="alert"><strong>${esc(t(locale, 'maybeYes.mismatch', {
-            said: otherQuantities.join(', '), given: show.quantityOf(locale, offer.quantity, offer.unit) }))}</strong></div>` : ''}
+            said: otherQuantities.join(', '), given: show.quantityOf(locale, offer.quantity, unitFor(locale, offer.unit, offer.quantity)) }))}</strong></div>` : ''}
           <div class="rf-d muted">${esc(t(locale, 'maybeYes.do'))}</div>
           ${offer && !d.orderProposal ? `<form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/maybe-yes/order" class="pform maybe-order">
             <p class="muted">${esc(t(locale, 'maybeYes.prepare.intro'))}</p>
