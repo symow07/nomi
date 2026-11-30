@@ -28,6 +28,8 @@ import { personRowsOf } from './persons.js';
 export type CustomerCard = {
   readonly clientId: string;
   readonly name: string | null;
+  /** Their country (ISO code), shown on the card — not in the conversation's head (the owner, 2026-11-30). */
+  readonly country?: string | null;
   readonly photo: string | null;
   /** The channels they write on, newest conversation first. */
   readonly channels: readonly string[];
@@ -44,8 +46,9 @@ export type CustomerCard = {
 
 export async function loadCustomerCard(tx: Tx, clientId: string, viewerId?: string, scope: CustomerReadScope = {}): Promise<CustomerCard | null> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientId)) return null;
-  const who = (await sql<{ name: string | null }>`
-    select coalesce((select m.display_name from clients m where m.id = clients.person_id), display_name) as name
+  const who = (await sql<{ name: string | null; country: string | null }>`
+    select coalesce((select m.display_name from clients m where m.id = clients.person_id), display_name) as name,
+           coalesce((select m.country from clients m where m.id = clients.person_id), country) as country
       from clients where id = ${clientId}::uuid
       ${scope.realOnly ? sql`and (not exists (select 1 from conversations c where c.client_id = clients.id)
         or exists (select 1 from conversations c where c.client_id = clients.id and not c.owner_testing))` : sql``}`.execute(tx)).rows[0];
@@ -84,7 +87,7 @@ export async function loadCustomerCard(tx: Tx, clientId: string, viewerId?: stri
 
   const [values, faces] = await Promise.all([customerValues(tx, [clientId], new Date(), scope), faceVersions(tx, [clientId])]);
   return {
-    clientId, name: who.name, photo: faces.get(clientId) ?? null,
+    clientId, name: who.name, country: who.country, photo: faces.get(clientId) ?? null,
     channels: channels.map((c) => c.channel),
     lastWrote, bought, askedAbout,
     value: values.get(clientId)!,
