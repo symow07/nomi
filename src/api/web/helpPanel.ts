@@ -65,8 +65,9 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
 // `from` has passed `pageFrom`: plain path characters only.
 const helpHref = (from: string | null): string => `/app/help/page${from ? `?from=${from}` : ''}`;
 
-/** The owner, 2026-11-29 ("not clear, not structured"): each guide is a row that opens — the first one open — its lines
- * a short list, its video and its door under them. A door to the page the help was opened from is not drawn. */
+/** The owner, 2026-11-29 ("not clear, not structured") and 2026-11-30 ("direct, without a lot of talking"): each guide is
+ * a row that opens — every one closed until it is wanted, so the panel is its titles — its lines a short list, its video
+ * and its door under them. A door to the page the help was opened from is not drawn. */
 const here = (from: string | null, door: string): boolean => !!from && (from === door || from.startsWith(`${door}/`));
 
 function guideHtml(locale: Locale, id: GuideId, open = false, from: string | null = null): string {
@@ -113,8 +114,7 @@ export type HelpView = {
 export function renderHelp(locale: Locale, v: HelpView): string {
   const asks = v.role !== 'accountant';
   const hidden = v.from ? `<input type="hidden" name="from" value="${esc(v.from)}">` : '';
-  const ask = !asks ? '' : `<section class="help-ask" id="ask" aria-labelledby="help-ask-h">
-      <h2 id="help-ask-h" dir="auto">${esc(t(locale, 'help.ask.title'))}</h2>
+  const ask = !asks ? '' : `<section class="help-ask" id="ask" aria-label="${esc(t(locale, 'help.ask.label'))}">
       ${v.asked ? `<div class="help-answer" role="status"><p class="help-you"><span class="muted">${esc(t(locale, 'help.ask.you'))}</span> <bdi>${esc(v.asked.question)}</bdi></p>${v.asked.answer}</div>` : ''}
       ${v.refused ? `<p class="fwarn" role="alert" dir="auto">${esc(t(locale, v.refused))}</p>` : ''}
       ${v.canAsk ? `<form method="post" action="/app/help/ask">${hidden}
@@ -138,10 +138,9 @@ export function renderHelp(locale: Locale, v: HelpView): string {
     </div></details></section>`;
   return `<article class="help" data-card-body aria-labelledby="pc-name">
     ${v.from ? `<a class="back pc-open" href="${esc(v.from)}">${BACK}${esc(t(locale, 'help.back'))}</a>` : ''}
-    <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1>
-    <p class="muted" dir="auto">${esc(t(locale, 'help.lede'))}</p></header>
+    <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1></header>
     ${v.flash ? flashBanner(v.flash) : ''}
-    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n, i) => noteHtml(locale, n, i === 0)).join('')}${helpFor(v.from ?? '/app').map((id, i) => guideHtml(locale, id, i === 0 && notesFor(v.from ?? '/app').length === 0, v.from)).join('')}</ol>
+    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
     ${ask}${write}
   </article>`;
 }
