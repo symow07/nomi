@@ -135,6 +135,14 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-page .ask-form { position:sticky; inset-block-end:var(--space-16); z-index:2; margin-block:auto 0; padding-block-start:var(--space-16); }
 .ask-page .ask-conversation:not(:has(> .cp-seal)) > .ask-form { margin-block-start:var(--space-16); }
 .ask-page .cp-composer textarea { min-block-size:96px; }
+/* The owner, 2026-11-30: a click in the box does not light a ring around it at once. A thin line of the brand draws itself
+   from the foot, up both sides, and meets at the top; it winds back and fades when the box is left. */
+.cp-composer::after { content:""; position:absolute; inset:0; z-index:1; padding:1.5px; border-radius:var(--radius-panel); pointer-events:none; opacity:0;
+  clip-path:inset(100% 0 0 0 round var(--radius-panel));
+  background:linear-gradient(to top, var(--color-cue), color-mix(in srgb, var(--color-cue) 70%, var(--color-rail-bottom)));
+  -webkit-mask:linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(var(--color-ink) 0 0) content-box exclude, linear-gradient(var(--color-ink) 0 0); }
+.cp-composer:focus-within::after { clip-path:inset(0 0 0 0 round var(--radius-panel)); opacity:1; }
 .ask-page .ask-form::before { content:""; position:absolute; inset:calc(-1 * var(--space-32)) calc(-1 * var(--space-16)) calc(-1 * var(--space-16)); z-index:-1; pointer-events:none;
   background:radial-gradient(closest-side at 50% 80%, color-mix(in srgb, var(--color-cue) 12%, transparent), transparent); }
 /* Copilot's own page for one conversation (a phone opens it there): the same column, the box at the foot, no white band. */
@@ -204,6 +212,7 @@ body.owner-shell { overscroll-behavior:none; }
   /* The box: its glow drifts while it waits, and swells when it is used. */
   .cp-question::before, .ask-page .ask-form::before { animation:pl-aura calc(var(--motion-max) * 20) var(--motion-ease) infinite alternate; }
   .cp-question:focus-within::before, .ask-page .ask-form:focus-within::before { animation:pl-aura-on calc(var(--motion-max) * 6) var(--motion-ease) infinite alternate; }
+  .cp-composer::after { transition:clip-path calc(var(--motion-max) * 4) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }
   .cp-composer .btn.cp-send { transition:transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); }
   /* Waiting: three dots in a wave, not a blink. */
   .cp-waiting i { animation:pl-wave calc(var(--motion-max) * 4) var(--motion-ease) infinite; }
