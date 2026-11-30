@@ -29,7 +29,7 @@ import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark,
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
 import { brandSvg } from './brandLogos.js';
-import { agentMark } from './agentMark.js';
+import { markSmall } from '../../core/owner/brand.js';
 import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -2501,7 +2501,7 @@ export function renderConversationDetail(
         : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
     }
     return s === 'assistant'
-      ? `<span class="msg-face is-as" aria-hidden="true"><span class="face face-xs"><span class="face-i">${agentMark(16, 'fi')}</span></span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="face face-xs">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
       : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
   };
   const receipt = (m: TimelineMessage): string => m.delivery
