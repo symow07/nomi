@@ -29,11 +29,12 @@ export const CONVERSATION_DESK_CSS = `
   ${WS} > .conversation-tools { padding-block-end:0; }
   ${WS}[data-tool-open] > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
   /* The owner, 2026-11-30: "the background of the Copilot shouldn't be white … the light magenta that is in the background".
-     The card is the ground's own blush, a shade lighter, with a white hairline so its round edge still reads; what is
-     typed in or pressed (the follow ups, the box, the facts) stays white on it. */
+     Then, of the card drawn for it: "don't add any card to it, don't add this white line … the exact colour of the
+     background". So Copilot has no surface and no edge of its own: it stands on the ground; what is typed in or
+     pressed (the follow ups, the box, the facts) stays white on it. */
   ${WS}[data-tool-open] > .conversation-tools, [dir="rtl"] ${WS}[data-tool-open] > .conversation-tools { margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
-    background:color-mix(in srgb, var(--color-rail-top) 72%, transparent); box-shadow:inset 0 0 0 1px var(--color-surface); }
-  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-ask { background:linear-gradient(to bottom, transparent, var(--color-rail-top) 40%); }
+    background:transparent; box-shadow:none; }
+  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-ask { background:transparent; }
   ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
   ${WS}[data-tool-open] .conversation-tools .ct-head > a.back:hover { background:var(--color-surface); }
   ${WS}[data-tool-open] { grid-template-columns:300px minmax(0, 1fr) calc(340px + var(--space-8)); }
