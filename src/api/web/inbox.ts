@@ -2511,7 +2511,7 @@ export function renderConversationDetail(
         : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
     }
     return s === 'assistant'
-      ? `<span class="msg-face is-as" aria-hidden="true"><span class="face face-xs">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
       : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
   };
   // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.
