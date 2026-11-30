@@ -501,7 +501,9 @@ import type { Db } from './client.js';
 // 244 = the same person, linked: `clients.person_id` groups one person's customer rows (nothing moves), the link
 //       history and the suggestions, the automatic links on an exact phone or e-mail, and the deletion's
 //       `same_person_clients` reaching linked rows (0244).
-export const REQUIRED_SCHEMA_VERSION = 244;
+// 245 = a conversation set aside: `snoozed_at`/`snoozed_until` and `done_at` on the conversation, read against the
+//       customer's newest message (never cleared by the message path), and who wrote a staff note (0245).
+export const REQUIRED_SCHEMA_VERSION = 245;
 
 export type SchemaState = {
   readonly required: number;

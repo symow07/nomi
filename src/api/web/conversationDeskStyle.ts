@@ -194,6 +194,29 @@ ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:lin
   ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-340px - var(--space-8)); opacity:0; visibility:hidden; }
 }
 
+/* 8 · Set aside, and the team's notes (0245; the owner, 2026-12-01). Snooze and Done stand in the head as words; a note
+   is a slip of paper between the messages, ruled with dashes: it was never sent. */
+${WS} .conv-snooze { position:relative; }
+${WS} .conv-snooze > summary { display:inline-flex; align-items:center; min-block-size:36px; padding-inline:var(--space-12); border-radius:var(--radius-control);
+  font-size:var(--font-size-small); font-weight:500; color:var(--color-ink-secondary); cursor:pointer; list-style:none; white-space:nowrap; }
+${WS} .conv-snooze > summary::-webkit-details-marker, ${WS} .conv-snooze > summary::before { display:none; }
+${WS} .conv-snooze[open] > summary, ${WS} .conv-snooze > summary:hover { background:var(--color-rail-top); color:var(--color-ink); }
+${WS} .conv-snooze > .conv-more-menu { display:flex; flex-direction:column; gap:var(--space-4); margin:0; }
+${WS} .conv-shelf { display:inline-flex; align-items:center; gap:var(--space-8); margin:0; }
+${WS} .conv-shelf .btn { min-block-size:36px; padding-inline:var(--space-16); white-space:nowrap; }
+${WS} .conv-aside { font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
+/* Set aside, who holds it is the lesser fact: in a narrow head the words about the shelf stand alone. */
+@container (inline-size < 900px) { ${WS} .conv-top:has(.conv-shelf.is-aside) > .catchup .cu-line { display:none; } }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > :is(.conv-snooze, .conv-shelf) { order:4; } }
+${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); margin:var(--space-8) auto; padding:var(--space-8) var(--space-12);
+  border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
+${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+${WS} .conv-note { margin-block-start:var(--space-8); padding-inline:var(--space-16); }
+${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-size:36px; font-size:var(--font-size-small); color:var(--color-ink-secondary); cursor:pointer; }
+${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
+${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
+
 @media (prefers-reduced-motion: no-preference) {
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
   @media (min-width:1300px) and (min-height:640px) {
