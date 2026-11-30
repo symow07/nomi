@@ -69,6 +69,8 @@ describe('the palette', () => {
       'railTop', 'railBottom', 'railShadow',
       // The conversation's voices (the owner, 2026-11-29): the assistant's words on a blush of the brand.
       'voiceAssistant',
+      // A conversation gone quiet (the owner, 2026-11-30): its own amber and wash, in the head's middle.
+      'quiet', 'quietWash',
       // The channels' own colours (the owner, 2026-11-26), for their logos alone (brandLogos.ts).
       'logoWhatsapp', 'logoTelegram', 'logoShopify', 'logoTiktokCyan', 'logoTiktokRed',
       'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5',
