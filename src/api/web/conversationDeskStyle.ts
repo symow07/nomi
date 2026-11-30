@@ -205,18 +205,32 @@ ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:lin
 
 /* 8 · Set aside, and the team's notes (0245; the owner, 2026-12-01). Snooze and Done stand in the head as words; a note
    is a slip of paper between the messages, ruled with dashes: it was never sent. */
-${WS} .conv-snooze { position:relative; }
-${WS} .conv-snooze > summary { display:inline-flex; align-items:center; min-block-size:36px; padding-inline:var(--space-12); border-radius:var(--radius-control);
-  font-size:var(--font-size-small); font-weight:500; color:var(--color-ink-secondary); cursor:pointer; list-style:none; white-space:nowrap; }
+${WS} .conv-setaside { display:inline-flex; align-items:stretch; block-size:36px; margin:0; border:1px solid var(--color-control-line); border-radius:var(--radius-chip); background:var(--color-surface); }
+${WS} .conv-setaside > form { display:flex; margin:0; }
+${WS} .conv-setaside .btn.conv-done { min-block-size:0; padding-inline:var(--space-16) var(--space-12); border:0; background:transparent; box-shadow:none;
+  font-size:var(--font-size-small); font-weight:600; color:var(--color-ink); white-space:nowrap; }
+${WS} .conv-setaside .btn.conv-done:hover { background:transparent; box-shadow:none; color:var(--color-cue); transform:none; }
+${WS} .conv-snooze { position:relative; display:block; block-size:34px; }
+${WS} .conv-snooze > summary { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; inline-size:36px; block-size:34px; min-block-size:0; margin:0; padding:0; padding-inline-end:var(--space-4); border-inline-start:1px solid var(--color-control-line);
+  color:var(--color-ink-secondary); cursor:pointer; list-style:none; }
 ${WS} .conv-snooze > summary::-webkit-details-marker, ${WS} .conv-snooze > summary::before { display:none; }
-${WS} .conv-snooze[open] > summary, ${WS} .conv-snooze > summary:hover { background:var(--color-rail-top); color:var(--color-ink); }
+${WS} .conv-snooze[open] > summary, ${WS} .conv-snooze > summary:hover { color:var(--color-cue); }
+/* A clock, drawn: a ring and two hands. */
+${WS} .conv-clock { box-sizing:border-box; inline-size:16px; block-size:16px; border:1.5px solid currentColor; border-radius:var(--radius-chip);
+  background:linear-gradient(currentColor, currentColor) 5.75px 2px / 1.5px 5px no-repeat, linear-gradient(currentColor, currentColor) 5.75px 5.75px / 4.5px 1.5px no-repeat; }
 ${WS} .conv-snooze > .conv-more-menu { display:flex; flex-direction:column; gap:var(--space-4); margin:0; }
-${WS} .conv-shelf { display:inline-flex; align-items:center; gap:var(--space-8); margin:0; }
-${WS} .conv-shelf .btn { min-block-size:36px; padding-inline:var(--space-16); white-space:nowrap; }
+${WS} .conv-menu-h { margin:0; padding:var(--space-4) var(--space-12); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .conv-setaside.is-aside { align-items:center; padding-inline-start:var(--space-12); }
+${WS} .conv-setaside.is-aside .btn.conv-done { padding-inline:var(--space-12); color:var(--color-cue); }
+/* The head's end reads as two things: what to do with the conversation, then a tight row of three small doors. */
+@media (min-width:1100px) {
+  ${WS} .conv-top .conversation-actions { gap:var(--space-4); flex-wrap:nowrap; }
+  ${WS} .conv-top .conversation-actions > .conv-setaside { margin-inline-end:var(--space-12); }
+}
 ${WS} .conv-aside { font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
 /* Set aside, who holds it is the lesser fact: in a narrow head the words about the shelf stand alone. */
-@container (inline-size < 900px) { ${WS} .conv-top:has(.conv-shelf.is-aside) > .catchup .cu-line { display:none; } }
-@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > :is(.conv-snooze, .conv-shelf) { order:4; } }
+@container (inline-size < 900px) { ${WS} .conv-top:has(.conv-setaside.is-aside) > .catchup .cu-line { display:none; } }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .conv-setaside { order:4; } }
 ${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); margin:var(--space-8) auto; padding:var(--space-8) var(--space-12);
   border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
 ${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
