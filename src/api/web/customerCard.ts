@@ -3,7 +3,7 @@ import type { CustomerValue } from '../../db/customerValue.js';
 import type { CustomerCard } from '../../db/customerCard.js';
 import type { StageFacts } from '../../db/customerStage.js';
 import { t } from './say.js';
-import { orderStatusName } from '../../core/owner/i18n/messages.js';
+import { countryName, orderStatusName } from '../../core/owner/i18n/messages.js';
 import { esc, conversationUrl, deeper } from './layout.js';
 import { face } from './faces.js';
 import { GO } from './icons.js';
@@ -39,6 +39,8 @@ export function renderCustomerCard(c: CustomerCard, locale: Locale, now: Date, o
   const name = c.name ?? t(locale, 'common.buyer');
   const where = c.channels.length > 0
     ? t(locale, 'pcard.on', { channels: c.channels.map((ch) => channelName(locale, ch)).join(' · ') }) : '';
+  // The owner, 2026-11-30: where the customer is from lives here with where they write, not in the conversation's head.
+  const from = countryName(locale, c.country ?? null);
   const wrote = c.lastWrote ? t(locale, 'pcard.lastWrote', { when: show.when(locale, c.lastWrote, now) }) : t(locale, 'pcard.neverWrote');
   const item = (p: { name: string | null; nameZh: string | null; quantity?: number | null; unit?: string | null }): string => {
     const label = productName(locale, p) ?? t(locale, 'pcard.unnamedProduct');
@@ -65,7 +67,7 @@ export function renderCustomerCard(c: CustomerCard, locale: Locale, now: Date, o
   if (opts.overview) return `<article class="pcard record-overview" data-card-body aria-labelledby="pc-name">
     <div class="pc-top">${face({ clientId: c.clientId, name: c.name, photo: c.photo }, 'xl')}
       <h1 class="pc-name" id="pc-name"><bdi>${esc(name)}</bdi></h1>
-      <p class="pc-meta">${where ? `<span>${esc(where)}</span>` : ''}<span>${esc(wrote)}</span></p>
+      <p class="pc-meta">${from ? `<span>${esc(from)}</span>` : ''}${where ? `<span>${esc(where)}</span>` : ''}<span>${esc(wrote)}</span></p>
       <div class="record-state">${opts.stage ? `<span>${esc(t(locale, 'record.stage'))}: <b>${esc(t(locale, `split.stage.${opts.stage.stage}`))}</b></span>` : ''}${c.waiting && !door ? `<span class="pc-wait">${esc(t(locale, 'inbox.filter.pending'))}</span>` : ''}${c.value.regular ? `<span>${esc(t(locale, 'pcard.regular'))}</span>` : ''}</div>
     </div>
     ${door}
@@ -82,7 +84,7 @@ export function renderCustomerCard(c: CustomerCard, locale: Locale, now: Date, o
       <h1 class="pc-name" id="pc-name"><bdi>${esc(name)}</bdi></h1>
       ${c.value.regular ? `<p class="pc-regular">${esc(t(locale, 'pcard.regular'))}</p>` : ''}
       ${c.waiting ? `<p class="pc-wait">${esc(t(locale, 'inbox.filter.pending'))}</p>` : ''}
-      <p class="pc-meta">${where ? `<span>${esc(where)}</span>` : ''}<span>${esc(wrote)}</span></p>
+      <p class="pc-meta">${from ? `<span>${esc(from)}</span>` : ''}${where ? `<span>${esc(where)}</span>` : ''}<span>${esc(wrote)}</span></p>
     </div>
     <dl class="pc-facts">
       <div><dt>${esc(t(locale, opts.overview ? 'customers.orderValue' : 'pcard.spent'))}</dt><dd>${esc(spent)}</dd></div>
