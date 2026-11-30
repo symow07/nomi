@@ -22,13 +22,21 @@ export type OrderToEnter = {
   readonly buyer: string | null;
 };
 
-export async function ordersToEnter(tx: Tx, businessId: string): Promise<OrderToEnter[]> {
+/**
+ * The orders that wait for the books, oldest first, a hundred at most — or, with `only`, that ONE order if it waits
+ * (the draft of a single order must find it however many are ahead of it: 2026-11-30, the tester's finding — the
+ * order just confirmed is the newest, and with a hundred waiting it was not on the list). The day it was confirmed is
+ * the WORKSPACE's day (`businesses.timezone`), not the database's: late on a month's last day in UTC, a workspace
+ * east of it is already in the next month.
+ */
+export async function ordersToEnter(tx: Tx, businessId: string, only?: string): Promise<OrderToEnter[]> {
   return (await sql<OrderToEnter>`
-    select o.id::text as id, o.order_reference as reference, coalesce(o.confirmed_at, o.created_at)::date::text as "confirmedOn",
+    select o.id::text as id, o.order_reference as reference,
+           (coalesce(o.confirmed_at, o.created_at) at time zone coalesce((select b.timezone from businesses b where b.id = o.business_id), 'UTC'))::date::text as "confirmedOn",
            o.total_value_usd::text as total, o.currency, c.display_name as buyer
       from orders o left join clients c on c.id = o.client_id
      where o.business_id = ${businessId}::uuid and o.status in ('confirmed', 'in_production', 'shipped')
-       and o.total_value_usd > 0
+       and o.total_value_usd > 0 and (${only ?? null}::uuid is null or o.id = ${only ?? null}::uuid)
        and not exists (select 1 from journal_entries e where e.business_id = o.business_id and e.source_order_id = o.id and e.state <> 'discarded')
        and not exists (select 1 from invoices i where i.business_id = o.business_id and i.source_order_id = o.id and i.state <> 'discarded')
      order by coalesce(o.confirmed_at, o.created_at), o.order_reference limit 100`.execute(tx)).rows;
@@ -60,7 +68,7 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
   Promise<{ readonly kind: 'drafted'; readonly id: string } | EntryRefusal | { readonly kind: 'refused'; readonly reason: 'accounts_not_set' | 'not_an_order' | 'no_customer' | 'tax_not_found'; readonly detail: null }> {
   const a = await booksAccountsOf(tx, businessId);
   if (!a.salesJournalId || !a.receivableAccountId || !a.salesAccountId) return { kind: 'refused', reason: 'accounts_not_set', detail: null };
-  const order = (await ordersToEnter(tx, businessId)).find((o) => o.id === orderId);
+  const order = (await ordersToEnter(tx, businessId, orderId))[0];
   const total = order ? parseDecimal(order.total) : null;
   if (!order || total === null) return { kind: 'refused', reason: 'not_an_order', detail: null };
   const party = (await sql<{ id: string }>`select id::text as id from parties where business_id = ${businessId}::uuid and id = ${partyId}::uuid
@@ -79,6 +87,63 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
   } catch (e) {
     if (String((e as { code?: unknown } | null)?.code ?? '') === '23505') return { kind: 'refused', reason: 'not_an_order', detail: null };
     throw e;
+  }
+}
+
+/**
+ * A CONFIRMED ORDER DRAFTS ITS INVOICE BY ITSELF (the owner, 2026-11-30: "Draft it automatically").
+ *
+ * The owner's tap that confirms an order (pipeline/orderProposal.ts) drafts the order's invoice in the same
+ * transaction — the same one line `draftInvoiceFromOrder` writes, with no tax code. A DRAFT ONLY: it posts nothing
+ * and takes no number; checking it, changing it and issuing it stay the owner's.
+ *
+ * WHO IT IS MADE OUT TO. A party is not a buyer and is never linked to one (docs/PHASE-5.md, decision 17), and the
+ * buyer's name is never written into the books — so the draft cannot be for "this customer". It is for ONE STAND-IN
+ * customer the workspace's books hold under the code `ORDERS`, made the first time it is needed and named in the
+ * language of whoever confirmed. It is the owner's party from then on: renamed on its page like any other, and
+ * changed on each draft, before issuing, where an invoice has to name who it is to.
+ *
+ * NOTHING HERE CAN STOP AN ORDER. The books not set up (no sales journal, receivable or sales account), the stand-in
+ * switched off or its code taken by a supplier, a locked period, a failure of any kind: the order is confirmed all
+ * the same, nothing is drafted, and the order waits on "Orders into the books" as every order did before. All of it
+ * runs inside a savepoint, so whatever it wrote before a refusal is taken back (the stand-in too).
+ *
+ * ONLY FOR SOMEONE WHO MAY POST IN THE BOOKS. Staff record orders and the books are closed to them by the database
+ * itself (the `not_for_staff` policy on parties and invoices): the caller does not ask for a draft on a staff
+ * member's tap, and the order waits on "Orders into the books" for the owner.
+ */
+export const ORDER_PARTY_CODE = 'ORDERS';
+export type OrderInvoiceSkip = 'accounts_not_set' | 'stand_in_off' | 'refused' | 'failed';
+export type OrderInvoiceOutcome = { readonly kind: 'drafted'; readonly id: string } | { readonly kind: 'skipped'; readonly reason: OrderInvoiceSkip; /** What was thrown, for the error recorder: only with `failed`. */ readonly error?: unknown };
+
+/** The stand-in's id: found by its code, made where the code is free; null where the owner switched it off or it is not a customer. */
+async function orderPartyOf(tx: Tx, businessId: string, name: string): Promise<string | null> {
+  const made = (await sql<{ id: string }>`insert into parties (business_id, code, name, kind)
+    values (${businessId}::uuid, ${ORDER_PARTY_CODE}, ${name}, 'customer')
+    on conflict (business_id, code) do nothing returning id::text as id`.execute(tx)).rows[0];
+  if (made) return made.id;
+  return (await sql<{ id: string }>`select id::text as id from parties where business_id = ${businessId}::uuid and code = ${ORDER_PARTY_CODE}
+    and kind = 'customer' and is_active`.execute(tx)).rows[0]?.id ?? null;
+}
+
+export async function draftInvoiceOnConfirm(tx: Tx, businessId: string, orderId: string, by: string, standInName: string): Promise<OrderInvoiceOutcome> {
+  await sql`savepoint order_invoice`.execute(tx);
+  const skip = async (reason: OrderInvoiceSkip, error?: unknown): Promise<OrderInvoiceOutcome> => {
+    await sql`rollback to savepoint order_invoice`.execute(tx);
+    await sql`release savepoint order_invoice`.execute(tx);
+    return { kind: 'skipped', reason, ...(error === undefined ? {} : { error }) };
+  };
+  try {
+    const a = await booksAccountsOf(tx, businessId);
+    if (!a.salesJournalId || !a.receivableAccountId || !a.salesAccountId) return await skip('accounts_not_set');
+    const party = await orderPartyOf(tx, businessId, standInName);
+    if (party === null) return await skip('stand_in_off');
+    const out = await draftInvoiceFromOrder(tx, businessId, orderId, party, null, by);
+    if (out.kind !== 'drafted') return await skip('refused');
+    await sql`release savepoint order_invoice`.execute(tx);
+    return out;
+  } catch (e) {
+    return await skip('failed', e);
   }
 }
 

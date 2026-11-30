@@ -24,14 +24,24 @@ import { formatDecimal } from '../types/decimal.js';
  * where the language tells them apart; one it does not know is left as written.
  */
 const UNIT_WORDS: Readonly<Record<Exclude<FixedLanguage, 'en'>, Readonly<Record<string, readonly [string, string]>>>> = {
-  zh: { pcs: ['件', '件'], item: ['件', '件'], items: ['件', '件'], sets: ['套', '套'], pairs: ['双', '双'], cartons: ['箱', '箱'], dozen: ['打', '打'], rolls: ['卷', '卷'], m: ['米', '米'], kg: ['公斤', '公斤'] },
-  ar: { pcs: ['قطعة', 'قطعة'], item: ['قطعة', 'قطعة'], items: ['قطعة', 'قطعة'], sets: ['طقم', 'طقم'], pairs: ['زوج', 'زوج'], cartons: ['كرتون', 'كرتون'], dozen: ['دزينة', 'دزينة'], rolls: ['لفة', 'لفة'], m: ['متر', 'متر'], kg: ['كغ', 'كغ'] },
-  es: { pcs: ['unidad', 'unidades'], item: ['unidad', 'unidades'], items: ['unidad', 'unidades'], sets: ['juego', 'juegos'], pairs: ['par', 'pares'], cartons: ['caja', 'cajas'], dozen: ['docena', 'docenas'], rolls: ['rollo', 'rollos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
-  fr: { pcs: ['pièce', 'pièces'], item: ['pièce', 'pièces'], items: ['pièce', 'pièces'], sets: ['lot', 'lots'], pairs: ['paire', 'paires'], cartons: ['carton', 'cartons'], dozen: ['douzaine', 'douzaines'], rolls: ['rouleau', 'rouleaux'], m: ['mètre', 'mètres'], kg: ['kg', 'kg'] },
-  pt: { pcs: ['unidade', 'unidades'], item: ['unidade', 'unidades'], items: ['unidade', 'unidades'], sets: ['conjunto', 'conjuntos'], pairs: ['par', 'pares'], cartons: ['caixa', 'caixas'], dozen: ['dúzia', 'dúzias'], rolls: ['rolo', 'rolos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
+  zh: { pack: ['包', '包'], box: ['盒', '盒'], bottle: ['瓶', '瓶'], pcs: ['件', '件'], item: ['件', '件'], items: ['件', '件'], sets: ['套', '套'], pairs: ['双', '双'], cartons: ['箱', '箱'], dozen: ['打', '打'], rolls: ['卷', '卷'], m: ['米', '米'], kg: ['公斤', '公斤'] },
+  ar: { pack: ['عبوة', 'عبوة'], box: ['علبة', 'علبة'], bottle: ['زجاجة', 'زجاجة'], pcs: ['قطعة', 'قطعة'], item: ['قطعة', 'قطعة'], items: ['قطعة', 'قطعة'], sets: ['طقم', 'طقم'], pairs: ['زوج', 'زوج'], cartons: ['كرتون', 'كرتون'], dozen: ['دزينة', 'دزينة'], rolls: ['لفة', 'لفة'], m: ['متر', 'متر'], kg: ['كغ', 'كغ'] },
+  es: { pack: ['paquete', 'paquetes'], box: ['caja', 'cajas'], bottle: ['botella', 'botellas'], pcs: ['unidad', 'unidades'], item: ['unidad', 'unidades'], items: ['unidad', 'unidades'], sets: ['juego', 'juegos'], pairs: ['par', 'pares'], cartons: ['caja', 'cajas'], dozen: ['docena', 'docenas'], rolls: ['rollo', 'rollos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
+  fr: { pack: ['paquet', 'paquets'], box: ['boîte', 'boîtes'], bottle: ['bouteille', 'bouteilles'], pcs: ['pièce', 'pièces'], item: ['pièce', 'pièces'], items: ['pièce', 'pièces'], sets: ['lot', 'lots'], pairs: ['paire', 'paires'], cartons: ['carton', 'cartons'], dozen: ['douzaine', 'douzaines'], rolls: ['rouleau', 'rouleaux'], m: ['mètre', 'mètres'], kg: ['kg', 'kg'] },
+  pt: { pack: ['pacote', 'pacotes'], box: ['caixa', 'caixas'], bottle: ['garrafa', 'garrafas'], pcs: ['unidade', 'unidades'], item: ['unidade', 'unidades'], items: ['unidade', 'unidades'], sets: ['conjunto', 'conjuntos'], pairs: ['par', 'pares'], cartons: ['caixa', 'caixas'], dozen: ['dúzia', 'dúzias'], rolls: ['rolo', 'rolos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
 };
+/**
+ * 2026-11-30 — English too tells one from many: the confirmation said "2 item of …". Only the unit CODES whose word
+ * changes (products.ts, `UNIT_CODES`); the owner's own word, and `pcs`, `dozen`, `kg` …, are left as written.
+ */
+const EN_MANY: Readonly<Record<string, string>> = { item: 'items', pair: 'pairs', set: 'sets', pack: 'packs', box: 'boxes', carton: 'cartons', bottle: 'bottles' };
+/** The unit codes a product is sold by, under the older plural keys each language already has a word for. */
+const CODE_AS: Readonly<Record<string, string>> = { pair: 'pairs', set: 'sets', carton: 'cartons' };
+/** A table's OWN entry: the unit may be the owner's own word, any word at all, and never one the object inherits. */
+const own = <T>(table: Readonly<Record<string, T>>, key: string): T | undefined => (Object.hasOwn(table, key) ? table[key] : undefined);
 const unitIn = (lang: FixedLanguage, unit: string, n: number): string =>
-  (lang === 'en' ? unit : UNIT_WORDS[lang][unit]?.[n === 1 ? 0 : 1] ?? unit);
+  (lang === 'en' ? (n === 1 ? unit : own(EN_MANY, unit) ?? unit)
+    : (own(UNIT_WORDS[lang], unit) ?? own(UNIT_WORDS[lang], own(CODE_AS, unit) ?? unit))?.[n === 1 ? 0 : 1] ?? unit);
 /** A figure and its unit: set together in Chinese, a space between elsewhere (CC-13). */
 const qtyIn = (lang: FixedLanguage, n: number, unit: string): string =>
   `${n.toLocaleString('en-US')}${lang === 'zh' ? '' : ' '}${unitIn(lang, unit, n)}`;

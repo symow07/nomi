@@ -9,6 +9,7 @@ import { face } from './faces.js';
 import { GO } from './icons.js';
 import { channelName, productName } from './inbox.js';
 import * as show from './values.js';
+import { unitFor } from './products.js';
 
 /**
  * THE WARMTH RUN (2026-10-03), phase 3 — THE PROFILE CARD.
@@ -44,7 +45,7 @@ export function renderCustomerCard(c: CustomerCard, locale: Locale, now: Date, o
   const wrote = c.lastWrote ? t(locale, 'pcard.lastWrote', { when: show.when(locale, c.lastWrote, now) }) : t(locale, 'pcard.neverWrote');
   const item = (p: { name: string | null; nameZh: string | null; quantity?: number | null; unit?: string | null }): string => {
     const label = productName(locale, p) ?? t(locale, 'pcard.unnamedProduct');
-    const qty = p.quantity && p.unit ? ` <span class="pc-qty">${esc(show.quantityOf(locale, p.quantity, p.unit))}</span>` : '';
+    const qty = p.quantity && p.unit ? ` <span class="pc-qty">${esc(show.quantityOf(locale, p.quantity, unitFor(locale, p.unit, p.quantity)))}</span>` : '';
     return `<li><bdi>${esc(label)}</bdi>${qty}</li>`;
   };
   const things = c.bought.length > 0
