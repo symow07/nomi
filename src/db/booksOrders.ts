@@ -83,6 +83,59 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
 }
 
 /**
+ * A CONFIRMED ORDER DRAFTS ITS INVOICE BY ITSELF (the owner, 2026-11-30: "Draft it automatically").
+ *
+ * The owner's tap that confirms an order (pipeline/orderProposal.ts) drafts the order's invoice in the same
+ * transaction — the same one line `draftInvoiceFromOrder` writes, with no tax code. A DRAFT ONLY: it posts nothing
+ * and takes no number; checking it, changing it and issuing it stay the owner's.
+ *
+ * WHO IT IS MADE OUT TO. A party is not a buyer and is never linked to one (docs/PHASE-5.md, decision 17), and the
+ * buyer's name is never written into the books — so the draft cannot be for "this customer". It is for ONE STAND-IN
+ * customer the workspace's books hold under the code `ORDERS`, made the first time it is needed and named in the
+ * language of whoever confirmed. It is the owner's party from then on: renamed on its page like any other, and
+ * changed on each draft, before issuing, where an invoice has to name who it is to.
+ *
+ * NOTHING HERE CAN STOP AN ORDER. The books not set up (no sales journal, receivable or sales account), the stand-in
+ * switched off or its code taken by a supplier, a locked period, a failure of any kind: the order is confirmed all
+ * the same, nothing is drafted, and the order waits on "Orders into the books" as every order did before. All of it
+ * runs inside a savepoint, so whatever it wrote before a refusal is taken back (the stand-in too).
+ */
+export const ORDER_PARTY_CODE = 'ORDERS';
+export type OrderInvoiceSkip = 'accounts_not_set' | 'stand_in_off' | 'refused' | 'failed';
+export type OrderInvoiceOutcome = { readonly kind: 'drafted'; readonly id: string } | { readonly kind: 'skipped'; readonly reason: OrderInvoiceSkip; /** What was thrown, for the error recorder: only with `failed`. */ readonly error?: unknown };
+
+/** The stand-in's id: found by its code, made where the code is free; null where the owner switched it off or it is not a customer. */
+async function orderPartyOf(tx: Tx, businessId: string, name: string): Promise<string | null> {
+  const made = (await sql<{ id: string }>`insert into parties (business_id, code, name, kind)
+    values (${businessId}::uuid, ${ORDER_PARTY_CODE}, ${name}, 'customer')
+    on conflict (business_id, code) do nothing returning id::text as id`.execute(tx)).rows[0];
+  if (made) return made.id;
+  return (await sql<{ id: string }>`select id::text as id from parties where business_id = ${businessId}::uuid and code = ${ORDER_PARTY_CODE}
+    and kind = 'customer' and is_active`.execute(tx)).rows[0]?.id ?? null;
+}
+
+export async function draftInvoiceOnConfirm(tx: Tx, businessId: string, orderId: string, by: string, standInName: string): Promise<OrderInvoiceOutcome> {
+  await sql`savepoint order_invoice`.execute(tx);
+  const skip = async (reason: OrderInvoiceSkip, error?: unknown): Promise<OrderInvoiceOutcome> => {
+    await sql`rollback to savepoint order_invoice`.execute(tx);
+    await sql`release savepoint order_invoice`.execute(tx);
+    return { kind: 'skipped', reason, ...(error === undefined ? {} : { error }) };
+  };
+  try {
+    const a = await booksAccountsOf(tx, businessId);
+    if (!a.salesJournalId || !a.receivableAccountId || !a.salesAccountId) return await skip('accounts_not_set');
+    const party = await orderPartyOf(tx, businessId, standInName);
+    if (party === null) return await skip('stand_in_off');
+    const out = await draftInvoiceFromOrder(tx, businessId, orderId, party, null, by);
+    if (out.kind !== 'drafted') return await skip('refused');
+    await sql`release savepoint order_invoice`.execute(tx);
+    return out;
+  } catch (e) {
+    return await skip('failed', e);
+  }
+}
+
+/**
  * D4 (0190) — the books started from the CGNC chart: its accounts and Nomi's six journals added where the workspace
  * lacks them (the owner's own are never changed), then — only where the owner has not chosen yet — the accounts
  * Nomi drafts with: the sales journal VE, the receivable 3421 Clients, sales 7111, exchange loss 6331 and gain 7331.
