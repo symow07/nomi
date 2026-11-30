@@ -34,8 +34,8 @@ import { draftInvoiceOnConfirm, type OrderInvoiceSkip } from '../db/booksOrders.
  * 2026-11-30 (the owner: "Draft it automatically") — where the caller names the books' stand-in customer
  * (`invoiceFor`), confirming also DRAFTS the order's invoice, in this transaction (db/booksOrders.ts,
  * `draftInvoiceOnConfirm`). A draft only: issuing stays the owner's tap. It can never stop the order — books not
- * set up, or any refusal, and the order waits on "Orders into the books" as before. Practice names no stand-in:
- * its copy has no books to draft in.
+ * set up, or any refusal, and the order waits on "Orders into the books" as before. Practice names no stand-in
+ * (its copy has no books to draft in), and neither does a staff member's tap: the books are closed to staff.
  *
  * Not owner-only, by the rule in core/conversation/people.ts: a sales
  * assistant "can record an order". The price was set when the customer said

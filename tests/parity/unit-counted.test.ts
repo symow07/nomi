@@ -35,4 +35,23 @@ describe('a unit beside a count', () => {
     expect(say(1, 'set', 'es')).toContain('1 juego');
     expect(say(2, 'carton', 'zh')).toContain('2箱');
   });
+
+  it('pack, box and bottle have their word in every language the confirmation speaks', () => {
+    const say = (unit: string, language: 'fr' | 'es' | 'pt' | 'ar' | 'zh') =>
+      orderConfirmedReply({ orderReference: 'ORD-1', productName: 'Lip tint', quantity: 2, unit, language });
+    for (const language of ['fr', 'es', 'pt', 'ar', 'zh'] as const) {
+      // The code itself, as a word after the figure, is what must not be left (French "paires" and "cartons" begin with theirs).
+      for (const unit of ['pack', 'box', 'bottle', 'item', 'pair', 'set', 'carton']) expect(say(unit, language), `${language} ${unit}`).not.toMatch(new RegExp(`2 ?${unit}\\.`));
+    }
+    expect(say('box', 'fr')).toContain('2 boîtes');
+    expect(say('bottle', 'zh')).toContain('2瓶');
+  });
+
+  it('a unit that is the owner\'s own word is never read as something the table inherits', () => {
+    for (const unit of ['constructor', 'toString', 'valueOf', '__proto__']) {
+      expect(unitFor('en', unit, 2)).toBe(unit);
+      expect(orderConfirmedReply({ orderReference: 'ORD-1', productName: 'P', quantity: 2, unit })).toContain(`2 ${unit} of P`);
+      expect(orderConfirmedReply({ orderReference: 'ORD-1', productName: 'P', quantity: 2, unit, language: 'fr' })).toContain(`2 ${unit}`);
+    }
+  });
 });

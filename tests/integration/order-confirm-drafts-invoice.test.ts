@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { sql } from 'kysely';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHmac } from 'node:crypto';
 import { offlineModels } from '../pipeline/fakes.js';
 
 /**
@@ -20,7 +20,7 @@ const RUN = randomUUID().slice(0, 8);
 const BIZ = `dd820000-0000-4000-8000-${RUN}0001`;
 const PID = `dd820000-0000-4000-8001-${RUN}0001`;
 const CLIENT = `dd820000-0000-4000-8002-${RUN}0001`;
-const conv = (n: number) => `dd820000-0000-4000-8003-${RUN}000${n}`;
+const conv = (n: number) => `dd820000-0000-4000-8003-${RUN}${String(n).padStart(4, '0')}`;
 const BUYER = `Mina Okafor ${RUN}`;
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 type Tx = import('../../src/db/client.js').Tx;
@@ -28,6 +28,7 @@ type Tx = import('../../src/db/client.js').Tx;
 d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', { timeout: 120_000 }, () => {
   let prod: import('../../src/main.js').Production;
   let cookie = '';
+  let staff = '';
   const proposals: string[] = [];
   const q = async <T>(fn: (tx: Tx) => Promise<T>) => {
     const { withTenantTx } = await import('../../src/db/client.js');
@@ -51,15 +52,15 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
   });
   const parties = () => q(async (tx) => (await sql<{ code: string; name: string; kind: string; active: boolean }>`
     select code, name, kind, is_active as active from parties where business_id = ${BIZ}::uuid order by code`.execute(tx)).rows);
-  const confirm = (n: number) => prod.app.inject({ method: 'POST', url: `/app/inbox/${conv(n)}/order/confirm`, headers: { cookie, ...FORM },
+  const confirm = (n: number, who = cookie) => prod.app.inject({ method: 'POST', url: `/app/inbox/${conv(n)}/order/confirm`, headers: { cookie: who, ...FORM },
     payload: new URLSearchParams({ proposalId: proposals[n]! }).toString() });
   /** The notice on the page the tap lands on: its tone and its words, marks of direction taken out. */
-  const notice = async (res: { headers: Record<string, unknown> }) => {
+  const notice = async (res: { headers: Record<string, unknown> }, who = cookie) => {
     const flash = ([] as string[]).concat(res.headers['set-cookie'] as string | string[]).map((c) => c.split(';')[0]!).find((c) => c.startsWith('yf_flash='))!;
-    const page = await prod.app.inject({ method: 'GET', url: String(res.headers['location']).split('#')[0]!, headers: { cookie: `${cookie}; ${flash}` } });
+    const page = await prod.app.inject({ method: 'GET', url: String(res.headers['location']).split('#')[0]!, headers: { cookie: `${who}; ${flash}` } });
     expect(page.statusCode).toBe(200);
     const m = /<div class="flash( bad)?[^"]*" role="(?:alert|status)"[^>]*>([\s\S]*?)<\/div>/.exec(page.body);
-    return { bad: Boolean(m?.[1]), html: (m?.[2] ?? '').replace(/[⁦-⁩]/g, '') };
+    return { bad: Boolean(m?.[1]), html: (m?.[2] ?? '').replace(/[\u2066-\u2069]/g, '') };
   };
   const ordersPage = async () => (await prod.app.inject({ method: 'GET', url: '/app/books/orders', headers: { cookie } })).body;
 
@@ -84,7 +85,7 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
       await sql`insert into clients (id, business_id, display_name, email) values (${CLIENT}, ${BIZ}, ${BUYER}, 'mina@example.com')`.execute(t);
       await sql`insert into client_channels (client_id, channel, channel_user_id, last_inbound_at) values (${CLIENT}, 'whatsapp', ${'9719' + RUN.replace(/\D/g, '1').slice(0, 7)}, now())`.execute(t);
       // Four conversations, each with a customer's "yes" waiting (a conversation holds one open order).
-      for (const n of [0, 1, 2, 3]) {
+      for (const n of [0, 1, 2, 3, 4, 5, 6]) {
         await sql`insert into conversations (id, business_id, client_id, channel, phase) values (${conv(n)}, ${BIZ}, ${CLIENT}, 'whatsapp', 'confirmation')`.execute(t);
         proposals[n] = (await sql<{ id: string }>`insert into order_proposals (business_id, conversation_id, client_id, product_id, quantity, unit, unit_price, total, currency, client_email)
           values (${BIZ}, ${conv(n)}, ${CLIENT}, ${PID}, 2, 'item', 12.50, 25, 'USD', 'mina@example.com') returning id::text as id`.execute(t)).rows[0]!.id;
@@ -101,6 +102,14 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
     const login = await prod.app.inject({ method: 'POST', url: '/login', headers: FORM, payload: `code=${encodeURIComponent(prod.ownerAccessCode)}` });
     cookie = String(login.headers['set-cookie'] ?? '').split(';')[0] ?? '';
     expect(cookie).not.toBe('');
+    // A member of staff: records orders, and the books are closed to them.
+    const { addPerson } = await import('../../src/api/web/people.js');
+    const secret = createHmac('sha256', 'b'.repeat(64)).update('yf-web-session').digest('hex');
+    const st = await addPerson(prod.db, BIZ, secret, `Staff ${RUN}`, 'team');
+    if (st.code !== 'added') throw new Error(`staff fixture: ${st.code}`);
+    const sl = await prod.app.inject({ method: 'POST', url: '/login', headers: FORM, payload: `code=${encodeURIComponent(st.accessCode)}` });
+    staff = ([] as string[]).concat(sl.headers['set-cookie'] as string | string[]).map((x) => String(x).split(';')[0]!).find((x) => x.startsWith('yf_session=')) ?? '';
+    expect(staff).not.toBe('');
   }, 60_000);
   afterAll(async () => { await prod?.close(); });
 
@@ -195,5 +204,52 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
     expect(said.html).not.toContain('invoice');
     expect(await ordersPage()).toContain(got.order[0]!.reference);
     expect(await parties()).toHaveLength(1);
+    await q((tx) => sql`update parties set is_active = true where business_id = ${BIZ}::uuid and code = 'ORDERS'`.execute(tx));
+  });
+
+  it('A STAFF MEMBER\'S TAP confirms the order and drafts nothing — the books are closed to staff — with no error; it waits for the owner', async () => {
+    const errorsBefore = await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from app_errors`.execute(tx)).rows[0]!.n).catch(() => null);
+    const res = await confirm(4, staff);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(302);
+    const got = await after(4);
+    expect(got.order).toHaveLength(1);
+    expect(got.order[0]!.status).toBe('confirmed');
+    expect(got.sent).toHaveLength(1);
+    expect(got.invoices).toEqual([]);
+    const said = await notice(res, staff);
+    expect(said.bad).toBe(false);
+    expect(said.html).toContain('Order confirmed');
+    expect(said.html).not.toContain('invoice');
+    if (errorsBefore !== null) expect(await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from app_errors`.execute(tx)).rows[0]!.n)).toBe(errorsBefore);
+    expect(await ordersPage()).toContain(got.order[0]!.reference);
+  });
+
+  it('THE WORKSPACE\'S DAY dates the draft, not the database\'s: fourteen hours ahead of UTC, it is the day there', async () => {
+    await q((tx) => sql`update businesses set timezone = 'Pacific/Kiritimati' where id = ${BIZ}::uuid`.execute(tx));
+    const res = await confirm(5);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(302);
+    const got = await after(5);
+    expect(got.invoices).toHaveLength(1);
+    const day = await q(async (tx) => (await sql<{ issue: string; there: string }>`
+      select i.issue_date::text as issue, (o.confirmed_at at time zone 'Pacific/Kiritimati')::date::text as there
+        from invoices i join orders o on o.id = i.source_order_id where i.id = ${got.invoices[0]!.id}::uuid`.execute(tx)).rows[0]!);
+    expect(day.issue).toBe(day.there);
+    await q((tx) => sql`update businesses set timezone = 'UTC' where id = ${BIZ}::uuid`.execute(tx));
+  });
+
+  it('A HUNDRED ORDERS ALREADY WAITING for the books do not hide the one just confirmed: it is drafted all the same', async () => {
+    await q(async (tx) => {
+      for (let n = 100; n < 200; n += 1) {
+        await sql`insert into conversations (id, business_id, client_id, channel, phase) values (${conv(n)}, ${BIZ}, ${CLIENT}, 'whatsapp', 'confirmation')`.execute(tx);
+        await sql`insert into orders (order_reference, business_id, client_id, conversation_id, product_id, quantity, unit, total_value_usd, currency, status, confirmed_at)
+          values (${`OLD-${RUN}-${n}`}, ${BIZ}, ${CLIENT}, ${conv(n)}, ${PID}, 1, 'item', 12.50, 'USD', 'confirmed', now() - interval '30 days')`.execute(tx);
+      }
+    });
+    const res = await confirm(6);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(302);
+    const got = await after(6);
+    expect(got.order).toHaveLength(1);
+    expect(got.invoices).toHaveLength(1);
+    expect(got.invoices[0]).toMatchObject({ state: 'draft', code: 'ORDERS' });
   });
 });
