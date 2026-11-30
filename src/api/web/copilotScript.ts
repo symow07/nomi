@@ -50,7 +50,7 @@ export const COPILOT_SCRIPT = String.raw`
     if (viewScroll && window.scrollTo) window.scrollTo(viewScroll[0], viewScroll[1]);
     if (viewScroll && region) region.scrollTop = viewScroll[2];
     readingScroll.forEach(function (saved) { saved[0].scrollTop = saved[1]; saved[0].scrollLeft = saved[2]; });
-    if (restore !== false) focus(opener);
+    if (restore !== false) focus(opener || root.querySelector('[data-open-tool="ask"]'));
   }
   function close(restore) {
     if (root.hasAttribute('data-tool-open')) shut(1);
@@ -63,9 +63,10 @@ export const COPILOT_SCRIPT = String.raw`
   function open(which, link, remember) {
     var already = root.hasAttribute('data-tool-open'), draftTop = null;
     if ((!already || !opener) && remember !== false) {
+      /* Opened on arrival, it has no place to keep: closing it later must not take the reader back to the top. */
       opener = link;
-      viewScroll = [window.scrollX, window.scrollY, region ? region.scrollTop : 0];
-      readingScroll = Array.from(root.querySelectorAll('.conv-thread, .conv-acts, .listpane')).map(function (el) { return [el, el.scrollTop, el.scrollLeft]; });
+      viewScroll = remember === 'quiet' ? null : [window.scrollX, window.scrollY, region ? region.scrollTop : 0];
+      readingScroll = remember === 'quiet' ? [] : Array.from(root.querySelectorAll('.conv-thread, .conv-acts, .listpane')).map(function (el) { return [el, el.scrollTop, el.scrollLeft]; });
       home = location.pathname + location.search + location.hash;
       /* F13: the decision keeps its height while its width changes; the draft stays put. */
       var acts = root.querySelector('.conv-acts');
@@ -83,10 +84,10 @@ export const COPILOT_SCRIPT = String.raw`
       try { history[already ? 'replaceState' : 'pushState']({ nomiTool: which }, '', '#nomi-' + which); } catch (_) {}
     }
     if (remember !== false) shut(0);
-    if (which === 'ask' && !loaded) loadPanel(tools.getAttribute('data-copilot-url'), null);
+    if (which === 'ask' && !loaded) loadPanel(tools.getAttribute('data-copilot-url'), null, remember === 'quiet');
     else if (remember !== 'quiet') focus(tools.querySelector(which === 'ask' ? '#copilot-title' : '[data-close-tool]'));
   }
-  function loadPanel(url, body) {
+  function loadPanel(url, body, quiet) {
     retryRequest = [url, body];
     invalidateUse();
     var turn = ++pending;
@@ -108,7 +109,7 @@ export const COPILOT_SCRIPT = String.raw`
       if (!panel || panel.getAttribute('data-conversation-id') !== cid) throw new Error('unavailable');
       slot.replaceChildren(doc.importNode(panel, true));
       loaded = true; expose(); say('');
-      if (root.getAttribute('data-tool-open') === 'ask') focus(slot.querySelector('#copilot-title'));
+      if (!quiet && root.getAttribute('data-tool-open') === 'ask') focus(slot.querySelector('#copilot-title'));
     }).catch(function () { if (turn === pending) say('failed'); })
       .finally(function () { if (turn === pending) slot.removeAttribute('aria-busy'); });
   }
@@ -131,11 +132,14 @@ export const COPILOT_SCRIPT = String.raw`
     open(a.getAttribute('data-open-tool') || a.getAttribute('data-tool-tab'), a);
   });
   doc.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !root.hasAttribute('data-tool-open') || doc.querySelector('dialog[open]')) return;
+    if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented || !root.hasAttribute('data-tool-open') || doc.querySelector('dialog[open]')) return;
+    /* Escape in the reply box is the reply's: only the pane, or nothing in particular, closes the pane. */
+    var at = doc.activeElement;
+    if (at && at.closest && at.closest('textarea, input, select, [contenteditable]') && !tools.contains(at)) return;
     e.preventDefault(); close(); try { history.replaceState(null, '', home); } catch (_) {}
   });
   window.addEventListener('popstate', function (e) {
-    if (e.state && (e.state.nomiTool === 'ask' || e.state.nomiTool === 'customer')) open(e.state.nomiTool, null, false);
+    if (e.state && e.state.nomiTool === 'ask') open('ask', null, false);
     else {
       close(false);
       /* B2-V02: restore after the browser's own #latest reset, next turn. */
@@ -170,14 +174,13 @@ export const COPILOT_SCRIPT = String.raw`
       .finally(function () { using = false; });
   });
   expose();
-  if (location.hash === '#customer' || location.hash === '#nomi-customer' || location.hash === '#nomi-ask') {
+  if (location.hash === '#nomi-ask') {
     home = location.pathname + location.search + '#latest';
-    var initial = location.hash === '#nomi-ask' ? 'ask' : 'customer';
-    opener = root.querySelector('[data-open-tool="' + initial + '"]');
-    open(initial, opener, false);
+    opener = root.querySelector('[data-open-tool="ask"]');
+    open('ask', opener, false);
   } else {
-    /* Wide screen: the customer is open from the start unless closed in this tab (2026-11-26). */
-    if (!shut() && window.matchMedia && window.matchMedia('(min-width:1300px)').matches) open('customer', null, 'quiet');
+    /* Wide screen: Copilot is open from the start unless closed in this tab (2026-11-29). */
+    if (!shut() && window.matchMedia && window.matchMedia('(min-width:1300px)').matches) open('ask', null, 'quiet');
   }
 })();
 `;

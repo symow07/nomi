@@ -93,7 +93,8 @@ describe('UI Block 6 fix 1 · F39 — the Results scope, the assistant area and 
   it('every assistantArea.* key is translated in zh / ar / es / fr', () => {
     const area = (Object.keys(messages.en) as MessageKey[]).filter((k) => k.startsWith('assistantArea.'));
     expect(area.length).toBeGreaterThan(20);   // six descriptions and hints left in the text cleanup (2026-11-26)
-    for (const k of area) translated(k);
+    // The conversation redrawn (the owner, 2026-11-29): Copilot is a name, the same in every language.
+    for (const k of area) if (k !== 'assistantArea.ask') translated(k);
   });
   it('the report header is its title and its period: no sentence says what the rows under it already name', () => {
     for (const l of ['en', ...OTHER] as const) {

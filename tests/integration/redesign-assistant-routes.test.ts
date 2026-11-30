@@ -25,7 +25,7 @@ d('Approved daily Assistant destinations preserve grants and commands',()=>{
  });
  it('offers daily pages to owner and staff, keeps accountant in Books, and opens without a model or send',async()=>{
   for(const path of ['/app/assistant','/app/assistant/knowledge','/app/assistant/knowledge?view=products','/app/assistant/knowledge?view=readings','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/ask','/app/assistant/ask/history']){
-   // The navigation block (2026-11-25): Ask Nomi has its own slot in the rail.
+   // The navigation block (2026-11-25): Copilot (once "Ask Nomi") has its own slot in the rail.
    const lit=path.startsWith('/app/assistant/ask')?'ask':'assistant';
    for(const cookie of [owner,staff]){const r=await get(path,cookie);expect(r.statusCode,path).toBe(200);expect(r.body,path).toContain(`data-nav="${lit}" aria-current="page"`);expect(r.body.match(/<h1\b/g)?.length,path).toBe(1);}
    expect((await get(path,accountant)).headers.location,path).toBe('/app/books');
