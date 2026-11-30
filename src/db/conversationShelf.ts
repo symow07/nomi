@@ -21,13 +21,18 @@ export const snoozeForOf = (raw: unknown): SnoozeFor | null => (raw === 'hours' 
  */
 export function snoozeUntil(choice: SnoozeFor, now: Date, zone: string): Date {
   if (choice === 'hours') return new Date(now.getTime() + 3 * 3_600_000);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' }).formatToParts(now);
-  const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
-  const minutesToday = Number(get('hour')) * 60 + Number(get('minute'));
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
-  const days = choice === 'tomorrow' ? 1 : ((8 - weekday) % 7 || 7);
-  // Minutes from now to nine o'clock that many days on (a clock change in between moves it by that hour; said once here).
-  return new Date(now.getTime() + (days * 1440 + 9 * 60 - minutesToday) * 60_000);
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const read = (at: Date): { minutes: number; weekday: number } => {
+    const parts = fmt.formatToParts(at);
+    const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
+    return { minutes: Number(get('hour')) * 60 + Number(get('minute')), weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday')) };
+  };
+  const here = read(now);
+  const days = choice === 'tomorrow' ? 1 : ((8 - here.weekday) % 7 || 7);
+  const whole = Math.floor(now.getTime() / 60_000) * 60_000;
+  const guess = new Date(whole + (days * 1440 + 9 * 60 - here.minutes) * 60_000);
+  // A clock change in between leaves the guess an hour off nine: read the zone's clock there and step back onto it.
+  return new Date(guess.getTime() + (9 * 60 - read(guess).minutes) * 60_000);
 }
 
 const own = (bid: BusinessId, id: string): RawBuilder<boolean> => sql<boolean>`id = ${id}::uuid and business_id = ${bid}::uuid`;

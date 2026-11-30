@@ -21,6 +21,12 @@ describe('a snooze ends at a time the workspace would call nine o\'clock', () =>
     expect(wall(until, 'Europe/London')).toBe('Mon 09:00');
     expect(Math.round((until.getTime() - monday.getTime()) / 86_400_000)).toBe(7);
   });
+  it('nine o\'clock holds across a clock change', () => {
+    // Saturday before the United States' clocks go forward (2027-03-14), and before they go back (2026-11-01).
+    expect(wall(snoozeUntil('tomorrow', new Date('2027-03-13T20:00:00Z'), 'America/New_York'), 'America/New_York')).toBe('Sun 09:00');
+    expect(wall(snoozeUntil('week', new Date('2027-03-12T20:00:00Z'), 'America/New_York'), 'America/New_York')).toBe('Mon 09:00');
+    expect(wall(snoozeUntil('tomorrow', new Date('2026-10-31T20:00:00Z'), 'America/New_York'), 'America/New_York')).toBe('Sun 09:00');
+  });
   it('only the three lengths are a length', () => {
     expect(['hours', 'tomorrow', 'week', 'forever', '', undefined].map(snoozeForOf)).toEqual(['hours', 'tomorrow', 'week', null, null, null]);
   });
