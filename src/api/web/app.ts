@@ -92,6 +92,7 @@ import { renderSplitInbox } from './splitInbox.js';
 import { safeInboxReturn } from './inboxNavigation.js';
 import { stageOf } from '../../db/customerStage.js';
 import { face } from './faces.js';
+import { profileMenu } from './profileMenu.js';
 import { loadProof, renderProof, notFoundPage, issueProofLink, revokeProofLink, loadProofLinkState } from './proof.js';
 import { loadProformaPage, renderProformaPage } from './proforma.js';
 import { makeProformaLink, stopProformaLink, proformaUrl } from '../../db/proformaLinks.js';
@@ -1243,8 +1244,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * that watch for something new while they are open.
    */
   /** The Split rail's foot: who is signed in. */
-  const splitRail = (person: { readonly id: string; readonly name: string }): { readonly me: string } => ({
-    me: `<a class="sp-me" href="/app/settings/personal/account" aria-label="${esc(person.name)}">${face({ clientId: person.id, name: person.name }, 'xs')}<span dir="auto">${esc(person.name)}</span></a>`,
+  // The owner, 2026-11-30: the face opens a profile bubble (who, their own pages, Log out), not Settings.
+  const splitRail = (person: { readonly id: string; readonly name: string }, locale: Locale): { readonly me: string } => ({
+    me: profileMenu(locale, person),
   });
   const page = (req: FastifyRequest, o: { title: string; active: string; bodyHtml: string; booksPath?:string; live?: string; wide?: boolean; split?: { readonly me: string } }): string => {
     const locale = localeOf(req), s = sessionOf(req), path = o.booksPath??req.url.split('?')[0]!;
@@ -1257,7 +1259,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // right-to-left page (an option cannot hold a <bdi>; `isolateOptions`).
     const books = /^\/app\/(?:settings\/)?books(?:\/|$)/.test(path);
     // The rail's foot names who is signed in on every page, not only Today and the Inbox (the owner, 2026-11-25).
-    const me = o.split?.me ?? (s ? splitRail(personOf(s)).me : undefined);
+    const me = o.split?.me ?? (s ? splitRail(personOf(s), locale).me : undefined);
     return shell({ ...o, ...(me ? { me } : {}), bodyHtml: books ? show.isolateOptions(locale, bodyHtml) : bodyHtml, locale, path: o.booksPath??req.url });
   };
 
@@ -5056,7 +5058,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.rows }, now);
       return {
         title: t(locale, 'split.title'), wide: true,
-        split: splitRail(person),
+        split: splitRail(person, locale),
         bodyHtml: renderSplitToday(snapshot, locale, today, renderInsights(insights, locale, { bare: true }), data, now),
         live: liveRegion(locale, todayWatch(todayMark(snapshot.attention, snapshot.providerRefusing === true, decisionRevision), data.decision !== null)),
       };
@@ -5099,7 +5101,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, views: true }),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s)),
+        title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
         bodyHtml: renderSplitInbox(shown, locale, new Date(), await loadPeople(deps.db, s.businessId)),
         ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), explicit: true }))) } : {}),
       }));

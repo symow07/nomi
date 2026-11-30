@@ -1,4 +1,5 @@
 import { stateBlock, stateNext } from './stateBlock.js';
+import { markDetail } from '../../core/owner/brand.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
@@ -190,6 +191,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
   return `<div class="ask-page"><h1 class="page ask-title">${copilotOrb()}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
     <div class="ask-workspace${atRest&&earlier.length===0?' is-alone':''}"><div class="ask-conversation">
     ${atRest?`<details class="ask-examples"><summary>${esc(t(locale,'assistantAsk.examples'))}</summary><ul>${EXAMPLES.map(k=>`<li>${esc(t(locale,k))}</li>`).join('')}</ul></details>`:''}
+    ${/* The owner, 2026-11-30: an empty Copilot page shows the seal, faded, in its middle; the box sits at the foot. */''}${atRest?`<div class="cp-seal" aria-hidden="true">${markDetail(160,null)}</div>`:''}
     <div class="timeline ask-line">${history.unreadable?bubble('advisor',`<p>${words(t(locale,'advisor.thread.unreadable'))}</p>`,name,exchange===null):''}
       ${turns.map((k,i)=>{const newest=exchange===null&&i===turns.length-1,a=asAnswer(k);return exchangeHtml(locale,k.question,newest&&history.picture&&a.kind==='fact'?{...a,picture:history.picture}:a,newest);}).join('')}
       ${exchange===null?'':exchangeHtml(locale,exchange.asked,exchange.answer,true)}
