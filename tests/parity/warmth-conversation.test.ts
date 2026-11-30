@@ -139,8 +139,9 @@ describe('the catch-up strip — above the messages, in the first screen', () =>
       // the name, as the header always drew it
       // The conversation redrawn (the owner, 2026-11-29): the name is the door to who they are.
       expect(s, l).toMatch(/<h1 class="who"><a class="who-door" href="[^"]+"(?: data-card)?><b><bdi>Aisha Bello<\/bdi><\/b>/);
-      // where they write: the channel's word. The number is the panel's (the cleanup, 2026-11-26): not said twice.
-      expect(s, l).toContain(`<p class="cu-where">${esc(t(l, 'conv.channel.whatsapp'))}</p>`);
+      // where they write is on their card, not in the head (the owner, 2026-11-30: "email shouldn't be placed there
+      // instead it should be inside the client profile"); the number is not said here either.
+      expect(s, l).not.toContain('cu-where');
       expect(s, l).not.toContain('+2348035550101');
       // The owner, 2026-11-29: what they bought, what they spent and Regular are on their card (the face and the name
       // open it), not typed under the name.
@@ -324,8 +325,8 @@ describe('the assistant\'s words are marked as the assistant\'s; a person\'s are
     for (const l of LOCALES) {
       const line = `${esc(t(l, 'conv.channel.whatsapp'))} <bdi dir="ltr">+2348035550101</bdi>`;
       expect(plain(renderCustomerPanel(panel, [], l, NOW, 'c')), l).toContain(line);
-      // the strip says the channel in the same word; the number is the panel's alone (the cleanup, 2026-11-26)
-      expect(strip(page(detail(), l)), l).toContain(`<p class="cu-where">${esc(t(l, 'conv.channel.whatsapp'))}</p>`);
+      // the head no longer says the channel (the owner, 2026-11-30): the card does, in the panel's word
+      expect(strip(page(detail(), l)), l).not.toContain('cu-where');
     }
   });
 });

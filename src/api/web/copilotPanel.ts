@@ -2,6 +2,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { CopilotPanelView } from './conversationAdvisor.js';
 import { esc, conversationUrl, back, deeper } from './layout.js';
 import { t } from './say.js';
+import { markDetail } from '../../core/owner/brand.js';
 
 /**
  * THE COPILOT PANE (the owner, 2026-11-29: "there should be no customer" in it; "the Copilot … is just a snip from the
@@ -58,6 +59,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     <a class="cp-back" href="${conversationUrl(view.conversationId)}">${esc(t(locale, 'inbox.tools.close'))}</a>
     <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
     </header>
+    ${/* The owner, 2026-11-30: before anything is asked, the seal rests faded in the middle of the pane. */ ''}${view.answer ? '' : `<div class="cp-seal" aria-hidden="true">${markDetail(120, null)}</div>`}
     ${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><p class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p><p dir="auto">${esc(view.answer.text)}</p></section>
       ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}` : ''}
     ${reply ? `<section class="cp-suggestion"><h3>${esc(t(locale, 'inbox.tools.suggestion'))}</h3><blockquote dir="auto">${esc(reply.text)}</blockquote>

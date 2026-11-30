@@ -7,6 +7,8 @@ import { mintFlash, readFlash, flashBanner, liveRegion, UNDO_ACTION } from '../.
 import { conversationWatch, practiceWatch } from '../../src/api/web/live.js';
 import { workingLine, renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
 import { renderConversationTools, renderCopilotPanel } from '../../src/api/web/copilotPanel.js';
+import { profileMenu } from '../../src/api/web/profileMenu.js';
+import { renderAdvisor } from '../../src/api/web/advisor.js';
 import type { CopilotPanelView } from '../../src/api/web/conversationAdvisor.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
@@ -167,6 +169,10 @@ const PAGES: Readonly<Record<string, string>> = {
   month: inShell('/app/calendar', month),
   copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
+  /* The polish pass (the owner, 2026-11-30): the profile bubble at the rail's foot, Copilot's page and pane at rest (the
+     seal), and a head whose state sits in its middle. */
+  polish: withWorkspace(scope(), () => shell({ title: 'T', active: 'ask', locale: 'en', path: '/app/assistant/ask', me: profileMenu('en', { id: 'p-1', name: 'Pat Lee' }),
+    bodyHtml: `${renderAdvisor('en')}${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null, ownership: 'WAITING_HUMAN' }, 'en', NOW, null))}${renderCopilotPanel('en', { ...copilotView, answer: null })}` })),
 };
 const TREES: readonly El[] = Object.values(PAGES).map(parse);
 
@@ -182,7 +188,7 @@ const SCRIPT_MADE: readonly [RegExp, RegExp][] = [
   [/\[data-drawn-again\]/g, /setAttribute\('data-drawn-again', '1'\)/],
 ];
 /** States a reader or the script brings to an element the page already holds. */
-const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus)\b|:not\(\[open\]\)|\[open\]/g;
+const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]/g;
 
 /** Every rule that moves anything: those in the no-preference blocks. */
 const calm = mediaBlocks(css, 'prefers-reduced-motion: no-preference');

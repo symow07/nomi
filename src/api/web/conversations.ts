@@ -656,7 +656,7 @@ export function renderCustomerFile(
       ${/* The fix wave (w4-conversation-19) — the one customer page that had no face: theirs, opening their card like every other. */ ''}${
         f.customer ? faceLink({ clientId: f.customer.clientId, name: f.buyer, photo: f.customer.photo },
           { size: 'm', label: t(locale, 'catchup.card', { who: f.buyer ?? t(locale, 'common.buyer') }) }) : ''}
-      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${buyerWho(locale, f.buyer, f.country)}</h1>
+      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${buyerWho(locale, f.buyer, null)}</h1>
       ${statusPill(relLabel(locale, f.status), f.statusTone)}
     </div>`}
     <div class="muted subline">${esc(channelName(locale, f.channel))}${f.address

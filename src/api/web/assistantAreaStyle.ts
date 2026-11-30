@@ -48,7 +48,6 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .aa-body a{display:inline-flex;align-items:center;min-height:44px;}
 .ask-business{display:none;}
 .ask-workspace{display:grid;grid-template-columns:minmax(0,1fr) 13rem;gap:var(--space-32);}
-.ask-workspace.is-alone{grid-template-columns:minmax(0,1fr);}
 .ask-conversation,.ask-history{min-width:0;}
 .ask-history{border-inline-start:1px solid var(--color-border);padding-inline-start:var(--space-24);}
 .ask-history h2{font-size:var(--font-size-base);margin-top:var(--space-32);}
@@ -62,7 +61,6 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ask-line .bubble{max-width:100%;}
 .ask-line .bubble.adv{background:var(--color-assistant-wash);padding:var(--space-24);}
 .ask-line .bubble.adv>svg{width:16px;height:16px;display:block;margin-bottom:var(--space-12);}
-.ask-examples li{padding-block:var(--space-8);}
 .ask-sources{margin-top:var(--space-16);font-size:var(--font-size-small);}
 .assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;}
 .assistant-practice .sbx-note{font-size:var(--font-size-small);margin-block:var(--space-16);}
