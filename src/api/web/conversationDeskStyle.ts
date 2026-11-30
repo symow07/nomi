@@ -23,12 +23,19 @@ export const CONVERSATION_DESK_CSS = `
 /* 1 · Copilot, its own window. */
 @media (min-width:1300px) and (min-height:640px) {
   /* The columns end where the window does, so a corner drawn on one is a corner seen. */
-  ${WS} > .listpane, ${WS} > .conv, ${WS} > .conversation-tools { block-size:calc(100dvh - ${FRAME}); max-block-size:calc(100dvh - ${FRAME}); }
+  ${WS} > .listpane, ${WS} > .conv, ${WS} > .conversation-tools { block-size:calc(100dvh - ${FRAME}); min-block-size:0; max-block-size:calc(100dvh - ${FRAME}); }
   .owner-shell .layout:has(.conversation-workspace[data-tool-open]) > .content { background:transparent; }
   ${WS}[data-tool-open] { min-block-size:0; background:transparent; }
   ${WS} > .conversation-tools { padding-block-end:0; }
-  ${WS}[data-tool-open] > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); }
-  ${WS}[data-tool-open] > .conversation-tools { margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel); }
+  ${WS}[data-tool-open] > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
+  /* The owner, 2026-11-30: "the background of the Copilot shouldn't be white … the light magenta that is in the background".
+     The card is the ground's own blush, a shade lighter, with a white hairline so its round edge still reads; what is
+     typed in or pressed (the follow ups, the box, the facts) stays white on it. */
+  ${WS}[data-tool-open] > .conversation-tools, [dir="rtl"] ${WS}[data-tool-open] > .conversation-tools { margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
+    background:color-mix(in srgb, var(--color-rail-top) 72%, transparent); box-shadow:inset 0 0 0 1px var(--color-surface); }
+  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-ask { background:linear-gradient(to bottom, transparent, var(--color-rail-top) 40%); }
+  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
+  ${WS}[data-tool-open] .conversation-tools .ct-head > a.back:hover { background:var(--color-surface); }
   ${WS}[data-tool-open] { grid-template-columns:300px minmax(0, 1fr) calc(340px + var(--space-8)); }
 }
 ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { background:var(--color-surface); }
