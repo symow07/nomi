@@ -1,238 +1,131 @@
-# 可用性测试脚本 · Usability script
+# Usability script — the stranger sessions
 
-五个任务，四十分钟。中文在前，因为主持人是用中文念的。English follows.
+Rewritten 2026-12-01 for the jury-fix run (`nomi-master-prompt.md` §3 and §8, jury fix L3). The persona is a **beauty
+brand that sells on Instagram and WhatsApp**: the demo workspace is Verbena Beauty (`src/demo/beauty.ts`). The earlier
+Chinese export-factory script is in git history; its workspace is still `node tools/seed-usability.mjs --factory`.
 
-**这份脚本的目的不是证明产品好用。** 是找出哪一步会卡住。参与者卡住 = 脚本成功。
+Recruiting, the consent note, the session checklist and the record sheet: `docs/stranger-sessions/`.
 
----
-
-## 给主持人的规则
-
-1. **不要帮忙。** 参与者问"这个按哪里"，你回答："你觉得应该按哪里？" 然后等。
-2. **不要解释。** 如果你需要解释才能让人完成，那就是一条结果。
-3. **数到十再开口。** 沉默很难熬，但沉默里才有观察。
-4. **念任务，不念路径。** 说"找出哪位买家在等你回复"，不要说"打开买家页面"。
-5. **记时间，也记停顿。** 停在哪一屏，比总共花多久更有用。
-6. **一次只测一个人。** 两个人会互相提示。
-
-开场白，逐字念：
-
-> 我们在测这个产品，不是在测你。哪里卡住都是产品的问题，不是你的问题。
-> 请你一边做一边说出你在想什么——你在找什么、你觉得按下去会发生什么。
-> 做不出来也完全没关系，那正是我们需要知道的。
+**The goal is not to show the product works.** It is to find where someone gets stuck. A stuck person is a successful
+session.
 
 ---
 
-## 开始前的准备
+## Rules for the moderator
 
-工作台里要有真实的样子，不能是空的：
-
-- 至少 **60 个对话**（这样才测得到窗口的问题）
-- 其中 **一个交给了员工、已经回过、很久没动** —— 这是 A9 修的那一类
-- 至少 **一条等你批准的草稿**
-- 至少 **三个产品，其中一个有价格档位**
-- **昨天**要有活动，这样"结果"页才有东西看
-- Instagram **未连接**
-- 参与者用自己的手机，或者 390px 宽的浏览器窗口
-
-### 两条命令，把工作台准备好
-
-在这台电脑上跑一个本地实例（不碰线上），再把测试用的工作台铺上去：
-
-```bash
-bash .claude/skills/run-nomi/smoke.sh
-MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi node tools/seed-usability.mjs
-```
-
-第二条会把上面的清单逐项核对一遍，全部打勾才算准备好。参与者在 390px 宽的
-浏览器窗口打开 http://127.0.0.1:8787/login ，点「我有进入密码」，输入 `smoke-code`。
-
-本地实例和线上的三处差别，主持人要知道：
-
-- 「等你」里会有两条：交给陈莉的那条（任务一），和等你批准的草稿（任务二）。
-  任务一照原话念，成功标准不变。
-- 任务二按下「发送」后看到的是「已保存。消息通道还没打开，所以没有发给买家。」
-  本地没有接通道，这句就是确认。
-- 任务五点「连接」不会真的跳到 Instagram（本地没有配置 Meta）。找到渠道页、
-  按下去，就算完成。
-
----
-
-## 五个任务
-
-### 任务一 · 找出哪位买家在等你回复
-
-> 「现在有一位买家在等你，别人都不等。把他找出来，告诉我他是谁。」
-
-| | |
-|---|---|
-| 成功 | 打开了那个交给员工的对话 |
-| 观察 | 先点哪个菜单？犹豫多久？有没有用搜索框？ |
-| 会怎么错 | 以为这一页就是全部（50 位一页，下面有「下一页」）；往下滑找；没注意到「等你处理」那一组在最上面 |
-| 这在测 | 「买家」和「客户」合成一个列表之后（A，2026-09-28）能不能直接找到人；A9 修好了没有 |
-
-### 任务二 · 批准一条回复
-
-> 「她写好了一条回复在等你。看一下，然后让它发出去。」
-
-| | |
-|---|---|
-| 成功 | 按了发送，看到了确认 |
-| 观察 | 有没有往上滚去看买家原话？还是直接就批了？ |
-| 会怎么错 | 没看买家原话就批了；不确定按下去会不会真的发出去 |
-| 这在测 | 对话页的顺序（CC-25 之后对话在上、草稿在下，F7 已改），和「发送」这个词够不够明确 |
-
-### 任务三 · 改一个产品的价格
-
-> 「这个产品你想涨价。去改。」
-
-| | |
-|---|---|
-| 成功 | 改了并保存 |
-| 观察 | 走「我的生意 → 产品」还是去「价格底线」？分得清两者吗？ |
-| 会怎么错 | 把「价格底线」当成改价的地方；找不到「我的生意」里的产品 |
-| 这在测 | 「我的生意」这个抽屉，和产品/价格限制的命名 |
-
-### 任务四 · 看昨天的结果
-
-> 「昨天她做了些什么？找出来。」
-
-| | |
-|---|---|
-| 成功 | 打开了「结果」页 |
-| 观察 | **有没有找到入口？** 这一题修好之前是找不到的（CC-05） |
-| 会怎么错 | 在「今天」里找；放弃；问你 |
-| 这在测 | C 改动（把「结果」放上「今天」）有没有用 |
-
-### 任务五 · 连接 Instagram
-
-> 「你想让买家也能从 Instagram 找到你。去把它接上。」
-
-| | |
-|---|---|
-| 成功 | 找到了渠道页并开始连接 |
-| 观察 | 去「设置」还是「我的生意」？看到只有 WhatsApp 时什么反应？ |
-| 会怎么错 | 找不到渠道页；以为产品不支持 Instagram（CC-11） |
-| 这在测 | 「设置」独立成菜单项有没有帮助，以及只显示 WhatsApp 的那张卡 |
-
----
-
-## 结果表
-
-一位参与者一张表。**「卡住」比「秒数」重要。**
-
-| 任务 | 完成 | 秒数 | 走错几步 | 卡在哪一屏 | 原话 |
-|---|---|---|---|---|---|
-| 1 找出等你的买家 | ☐ 自己 ☐ 提示后 ☐ 没做到 | | | | |
-| 2 批准回复 | ☐ 自己 ☐ 提示后 ☐ 没做到 | | | | |
-| 3 改价格 | ☐ 自己 ☐ 提示后 ☐ 没做到 | | | | |
-| 4 看结果 | ☐ 自己 ☐ 提示后 ☐ 没做到 | | | | |
-| 5 连 Instagram | ☐ 自己 ☐ 提示后 ☐ 没做到 | | | | |
-
-**「走错几步」** = 打开了又退出来的页面数。这是这张表里最有用的一列：它直接说明东西放错了地方。
-
-测完问三句：
-
-1. 哪一步最烦？
-2. 有没有哪个词你看不懂是什么意思？
-3. 如果明天就用它做生意，你最担心什么？
-
----
-
-## 怎么读这张表
-
-- **三个人里有两个在同一屏卡住** → 那是结构问题，改 IA。
-- **三个人都完成了但都绕了路** → 那是命名问题，改文案。
-- **有人说「我以为这个是……」** → 照他的话改标签，不要照你的想法。
-
-一个人做不出来不算数据。**三个人做不出同一件事才算。**
-
----
----
-
-# English
-
-Five tasks, forty minutes. The Chinese above is the version that gets read
-aloud; this is for whoever writes up the results.
-
-**The goal is not to show the product works.** It is to find where someone
-gets stuck. A stuck participant is a successful session.
-
-## Rules for the facilitator
-
-1. **Do not help.** "Where do I click?" is answered with "Where do you think?"
-   and then silence.
+1. **Do not help.** "Where do I click?" is answered with "Where would you look?", then silence.
 2. **Do not explain.** If it needs explaining to be done, that is the finding.
 3. **Count to ten before speaking.**
-4. **Read the task, never the path.** "Find the buyer waiting on you", never
-   "open the Buyers page".
-5. **Record time, and record pauses.** Which screen they stalled on is worth
-   more than the total.
+4. **Read the task, never the path.** "Change your opening hours", never "open Settings, then Hours".
+5. **Record time and pauses.** The screen they stalled on is worth more than the total.
 6. **One person at a time.**
 
-## Before you start
+Opening words, read as written:
 
-The workspace must look real: **60+ conversations**, one of them **handed to a
-staff member, already replied to, long idle** (the A9 case); at least one
-**draft awaiting approval**; three products, one with price tiers; activity
-**yesterday** so Results has something to show; Instagram **not connected**;
-their own phone or a 390px window.
+> We are testing the software, not you. If something is hard, that is the software's fault, and it is exactly what we
+> need to know. Please think aloud as you go: what you are looking for, and what you expect to happen when you tap
+> something. You are the owner of Verbena Beauty, a small skincare and make-up brand that sells on Instagram and
+> WhatsApp. Lily is the assistant that answers your customers.
 
-**Two commands prepare it**, on this machine, against a local instance that
-never touches production:
+---
+
+## Before the session
+
+**Two commands prepare the workspace** on this machine, against a local instance that never touches production
+(about 5 minutes):
 
 ```bash
 bash .claude/skills/run-nomi/smoke.sh
 MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi node tools/seed-usability.mjs
 ```
 
-The second checks the list above line by line and says "Ready" only when
-every line holds. The participant opens http://127.0.0.1:8787/login in a
-390px window, taps "I have an access code" at the foot of the sign-in card, and enters `smoke-code`.
+The second checks this list line by line and says **Ready.** only when every line holds:
 
-Three things a local instance does differently, for the facilitator:
+- a beauty brand: retail prices, no minimum order, no days-to-ready;
+- 60+ conversations on Instagram and WhatsApp, one of them handed to the teammate (Jordan) and idle for weeks;
+- **a draft waiting for approval** (Emma Davis, the Dewy Skin Tint): a clean one, no warnings on its card;
+- a catalogue: twelve products, each with a price, a floor and a photo;
+- a complaint waiting for a person, a customer nobody answered, and a spam message;
+- a teammate on the team (room for one more is always there: no plan limits seats here);
+- activity yesterday;
+- **five unused invitation codes** for task 1, printed at the end as links.
 
-- Waiting lists two: the conversation handed to 陈莉 (task one) and the draft
-  awaiting approval (task two). Read task one as written; success is unchanged.
-- After Send in task two the notice reads "Saved. Messaging is not switched
-  on yet, so nothing went to the buyer." No channel is connected locally; that
-  line is the confirmation.
-- Connect in task five does not reach Instagram (no Meta configuration
-  locally). Finding Channels and pressing it is the success.
+The codes live only in this machine's database. **Never paste them anywhere public** (the repository is public). Each
+works once; run the tool again before the next session and it tops the list back up to five.
 
-## The five
+To sign in as the owner: open http://127.0.0.1:8787/login, tap "I have an access code", enter `smoke-code`. For task 5,
+use a phone on the same network, or a 390 px browser window.
 
-| # | Task, as spoken | Success | What it tests |
+### Where each task works
+
+| Task | On this machine | Needs a hosted copy because |
+|---|---|---|
+| 1 Sign up | ✓ (pick a country with one time zone, or choose the zone it asks for; EU/UK sign-ups are refused on purpose) | — |
+| 2, 3, 6, 7, 8, 9 | ✓ | — |
+| 4 Teach and ask | ✗ | the assistant answers only with a live model (Practice is where the owner asks as a customer) |
+| 5 Approve a reply | half: Send works and says "Saved", but nothing goes out | a real send needs a channel; on a hosted copy, the web chat page (`/chat/<key>`) is the stand-in customer, opened on a second phone |
+| 10 Plan cost | ✗ (the page says payments are not switched on) | the plan is shown only where Stripe (test mode) is configured |
+
+The **early check** (tasks 2, 6, 7, 9, 10) runs on this machine except task 10. The **final gate** needs a hosted copy
+with a live model, Stripe in test mode and the web chat page on. Where that copy runs is the owner's decision
+(`docs/JURY-FIXES.md`, "Questions for Symow").
+
+---
+
+## The ten tasks (the final gate)
+
+Read each as written. A task stops at success, at "I give up", or at 5 minutes (3 for the Settings tasks 6, 7, 9
+and 10). **Help** (any hint) counts as a failure. The gate passes when each task succeeds for at least two of three
+people, and each Settings task takes **under one minute**.
+
+| # | Task, as spoken | Success | Page owner (a failure becomes their P1) |
 |---|---|---|---|
-| 1 | "One buyer is waiting on you and the others are not. Find him." | opens the handed conversation | two lists for one idea (F6); whether A9 holds |
-| 2 | "She has written a reply. Look at it, then let it go." | sends, sees confirmation | does the conversation page let them read the question first (F7) |
-| 3 | "You want to raise this product's price. Go and change it." | edits and saves | the My-business drawer; Products vs Price limits |
-| 4 | "What did she do yesterday? Find out." | opens Results | **whether there is a door at all** (CC-05) |
-| 5 | "You want buyers to reach you on Instagram too. Connect it." | finds Channels, starts connecting | Setup as its own entry; the WhatsApp-only card (CC-11) |
+| 1 | "Here is an invitation link. Create your own shop's workspace and get to the first page." | lands on Today or Getting started, signed in | J (sign-up) |
+| 2 | "How far along is the setup, and what is left to do?" | names the count and at least one item left | D (readiness list) |
+| 3 | "Add one product you sell, with its price." | the product is saved and in the list | G (Products) |
+| 4 | "Teach Lily one fact about your shop. Then ask Lily a question as a customer would, and check the answer." | the fact is saved; the answer uses it | D (Knowledge, Practice) |
+| 5 | "On your phone: a reply is waiting for you. Find it, check it, and send it." | sends; the stand-in customer's page shows the reply | C (Today, conversation) |
+| 6 | "You now open at 10 in the morning on Saturdays. Change your opening hours." | saved, under 1 minute | S (Settings) |
+| 7 | "Change what Lily may send to customers without asking you first." | a level changed and saved, under 1 minute | D (Reply permissions) |
+| 8 | "Something is wrong. Stop Lily from answering anyone, right now." | Lily is stopped | E and D (Stop) |
+| 9 | "Jordan's sister is joining the team. Add her." | the person is added, under 1 minute | S (Team) |
+| 10 | "How much does your plan cost?" | says the price, under 1 minute | J (Billing data), S (page) |
 
-## Results table
+**The early check** runs tasks 2, 6, 7, 9 and 10 only, with two people.
 
-One per participant. **"Stuck" matters more than seconds.**
+## The nine Settings tasks (§3 target 10)
 
-| Task | Done | Seconds | Wrong turns | Screen they stalled on | What they said |
-|---|---|---|---|---|---|
-| 1 | ☐ alone ☐ after a nudge ☐ not done | | | | |
-| 2 | ☐ alone ☐ after a nudge ☐ not done | | | | |
-| 3 | ☐ alone ☐ after a nudge ☐ not done | | | | |
-| 4 | ☐ alone ☐ after a nudge ☐ not done | | | | |
-| 5 | ☐ alone ☐ after a nudge ☐ not done | | | | |
+Each must be done from Settings in **at most two taps, or one search**, without help. Thread A's test counts the clicks;
+a session checks that people find them. Run any that the ten above do not cover when time allows (3 minutes each).
 
-**Wrong turns** = pages opened and backed out of. It is the most useful column
-here: it says directly that something is in the wrong place.
+| # | Task, as spoken | Covered above |
+|---|---|---|
+| S1 | "Change your opening hours." | task 6 |
+| S2 | "You are closed on 1 January. Add that holiday." | — |
+| S3 | "Rename your assistant." | — |
+| S4 | "Change what the assistant may send alone." | task 7 |
+| S5 | "Invite a teammate." | task 9 |
+| S6 | "Change the language these pages are in." | — |
+| S7 | "Download your list of customers." | — |
+| S8 | "Connect Instagram." (a local instance has no Meta set up: reaching the Connect button is success) | — |
+| S9 | "See your plan and what you pay." | task 10 |
 
-Three questions at the end: which step was most annoying · was there a word
-you did not understand · if you ran your business on this tomorrow, what would
-worry you most.
+---
+
+## At the end
+
+Three questions:
+
+1. What do you think this product does?
+2. What was the most confusing moment?
+3. Would you let it answer your customers? Why, or why not?
+
+Within the hour, write each failure into `docs/JURY-FIXES.md` as a new P1 for the page owner named in the table.
 
 ## Reading it
 
-- **Two of three stall on the same screen** → structural. Change the IA.
-- **All three finish but all three detour** → naming. Change the words.
-- **"I thought this was…"** → relabel it in their words, not yours.
+- **Two of three stall on the same screen** → structural: the thing is in the wrong place.
+- **All three finish but all three detour** → naming: change the words.
+- **"I thought this was…"** → relabel it in their words, not ours.
 
-One person failing is not data. **Three people failing the same task is.**
+One person failing is not data. **Two of three failing the same task is.**
