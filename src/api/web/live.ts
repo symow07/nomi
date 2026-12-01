@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 import { RECEIVED_KINDS } from '../../core/conversation/inbound.js';
+import { IS_NOT_CUSTOMER } from '../../db/notCustomers.js';
 import { DELETION_WAITING, IS_BLOCKED, ORDER_WAITING, needsOwnerFor, readBuyerCounts } from '../../db/buyersList.js';
 import { WAITING_HUMAN_AGENT } from '../../core/conversation/ownership.js';
 import { readAttention, type AttentionCounts } from './operations.js';
@@ -424,9 +425,10 @@ export const railRose = (since: string, newestAt: number | null): boolean => {
  * waiting in it: answering from the phone or pressing "Hand to me" makes the
  * conversation the reader's, and that is no news (w4-whole-04).
  */
-const GENUINELY_WAITING = sql<boolean>`(c.assigned_to = ${WAITING_HUMAN_AGENT}
+// Jury fix C7 — a sender set aside (spam, blocked, not a customer) is nobody's news, but a deletion they asked for is.
+const GENUINELY_WAITING = sql<boolean>`((not ${IS_NOT_CUSTOMER} and (c.assigned_to = ${WAITING_HUMAN_AGENT}
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
-  or ${ORDER_WAITING} or ${DELETION_WAITING})`;
+  or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 /** The moment a conversation began to wait: its hand-over, its waiting reply, its order, its deletion asked — never a later message. */
 const BEGAN_TO_WAIT = sql<Date | null>`greatest(
   case when c.assigned_to = ${WAITING_HUMAN_AGENT} then c.assigned_at end,

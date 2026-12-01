@@ -88,7 +88,9 @@ const MOST = 200;
 const SLIPPING = (client: ReturnType<typeof sql.ref>, viewerId?: string) => sql<boolean>`(
   not exists (select 1 from conversations c where c.client_id = ${client} and ${needsOwnerFor(viewerId)})
   and not exists (select 1 from deletion_requests dr
-                   where dr.client_id = ${client} and dr.scope = 'buyer' and dr.state = 'open'))`;
+                   where dr.client_id = ${client} and dr.scope = 'buyer' and dr.state = 'open')
+  -- Jury fix C7 (0248) — a sender set aside as spam, blocked or not a customer has not "gone quiet" on anyone.
+  and not exists (select 1 from clients nq where nq.id = ${client} and nq.not_customer_at is not null))`;
 
 export async function readAttention(tx: Tx, now: Date, viewerId?: string): Promise<readonly AttentionItem[]> {
   const from = new Date(now.getTime() - QUIET_UNTIL_DAYS * 86_400_000);

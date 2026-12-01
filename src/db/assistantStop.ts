@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { senderNotCustomer } from './notCustomers.js';
 import { withTenantTx, type Db, type Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { loadKillSwitches } from './opsFlags.js';
@@ -86,14 +87,18 @@ export async function assistantHold(tx: Tx, businessId: BusinessId | string): Pr
  * answered this month are answered as before; approving, handing back and
  * orders are never refused for it.
  */
-export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit';
+export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit' | 'not_customer';
 export async function turnHold(tx: Tx, businessId: BusinessId | string, conversationId: string): Promise<TurnHold | null> {
+  // Jury fix C7 (0248) — first: a sender set aside as spam, blocked or not a customer is recorded and held, whatever
+  // else holds; the worker hands nobody anything for it and alerts nobody.
+  if (await senderNotCustomer(tx, conversationId)) return 'not_customer';
   return (await assistantHold(tx, businessId)) ?? ((await planLimitReached(tx, conversationId)) ? 'plan_limit' : null);
 }
 
 /** The hand-off reason each hold gives a waiting customer. */
 export const HOLD_REASON = {
   silenced: 'ops_silenced', stopped: 'assistant_stopped', allowance: 'allowance_used', billing: 'billing_lapsed', trial_over: 'billing_trial_over', plan_limit: 'plan_limit',
+  not_customer: 'not_customer',
 } as const satisfies Record<TurnHold, string>;
 
 /** What a refused approve, hand-back or order says, per hold: the flash keys are named after these. */

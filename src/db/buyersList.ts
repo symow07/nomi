@@ -6,6 +6,7 @@ import { PRICE_GIVEN } from './quotesGiven.js';
 import { STAGE_OF_CONVERSATION, type Stage } from './customerStage.js';
 import { isPositive, moneyFromRow, type Money } from '../core/types/money.js';
 import { IS_SNOOZED, IS_DONE, IS_SET_ASIDE } from './conversationShelf.js';
+import { IS_NOT_CUSTOMER } from './notCustomers.js';
 
 /**
  * A — Buyers and Customers are ONE list (the owner's decision 5, 2026-09-28;
@@ -62,7 +63,7 @@ import { IS_SNOOZED, IS_DONE, IS_SET_ASIDE } from './conversationShelf.js';
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */
 export const BUYERS_PAGE = 50;
 
-export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done';
+export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers';
 
 /** The two orders of the one list (phase 4): who is waiting now, and who matters most by what they spent. */
 export type BuyersLens = 'waiting' | 'value';
@@ -102,9 +103,11 @@ export const UNANSWERED = sql<boolean>`(c.assigned_to is null and c.is_active an
   and coalesce((select m.direction = 'inbound' from messages m where m.conversation_id = c.id
                  order by m.sent_at desc, m.id desc limit 1), false))`;
 
-export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
+// Jury fix C7 (0248) — a sender set aside as spam, blocked or not a customer needs nobody; only a deletion request
+// still waiting reaches the owner whoever wrote it (rule 18).
+export const NEEDS_OWNER = sql<boolean>`((not ${IS_NOT_CUSTOMER} and (c.assigned_to is not null
   or exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
-  or ${UNANSWERED} or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 
 /**
  * Phase 9 (V1-163) — the same, as one reader sees it: a conversation a
@@ -113,9 +116,9 @@ export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
  * still counts; with no reader known, everyone's — as before.
  */
 export const needsOwnerFor = (viewerId?: string): RawBuilder<boolean> => viewerId === undefined ? NEEDS_OWNER
-  : sql<boolean>`((c.assigned_to is not null and (c.assigned_to = ${WAITING_HUMAN_AGENT} or ${heldBy(viewerId)}))
+  : sql<boolean>`((not ${IS_NOT_CUSTOMER} and ((c.assigned_to is not null and (c.assigned_to = ${WAITING_HUMAN_AGENT} or ${heldBy(viewerId)}))
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
-  or ${UNANSWERED} or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 
 /**
  * M22 — holding a message that never reached the buyer, in the last week.
@@ -141,6 +144,12 @@ const HELD_BY_A_PERSON = sql<boolean>`(c.assigned_to is not null and c.assigned_
 
 /** Which rows a tab holds, decided BEFORE any page is cut. 'mine' with no viewer is nobody's. */
 export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
+  // Jury fix C7 (0248) — a sender set aside is in their own view ("Not customers") and in no other, except where a
+  // deletion request of theirs still waits ("Needs you", rule 18).
+  filter === 'notcustomers' ? IS_NOT_CUSTOMER
+    : filter === 'pending' ? needsOwnerFor(viewerId)
+    : sql<boolean>`(not ${IS_NOT_CUSTOMER} and ${eligibleBeside(filter, viewerId)})`;
+const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
   filter === 'pending' ? needsOwnerFor(viewerId)
     : filter === 'blocked' ? IS_BLOCKED
     : filter === 'mine' ? (viewerId ? sql<boolean>`(${heldBy(viewerId)} and not ${IS_SET_ASIDE})` : sql<boolean>`false`)
@@ -502,20 +511,22 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
   readonly waiting: number; readonly blocked: number; readonly mine: number;
   readonly deletion: number; readonly channels: number;
   readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed: number; readonly done: number;
+  readonly notCustomers: number;
 }> {
-  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number }>`
+  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number }>`
     select count(distinct cp.person_id) filter (where ${needsOwnerFor(viewerId)})::int as waiting,
-           count(distinct cp.person_id) filter (where ${IS_BLOCKED})::int as blocked,
+           count(distinct cp.person_id) filter (where ${eligibleFor('blocked')})::int as blocked,
            count(distinct cp.person_id) filter (where ${eligibleFor('mine', viewerId)})::int as mine,
            count(distinct cp.person_id) filter (where ${DELETION_WAITING})::int as deletion,
-           count(distinct c.channel)::int as channels,
+           count(distinct c.channel) filter (where not ${IS_NOT_CUSTOMER})::int as channels,
            count(distinct cp.person_id) filter (where ${eligibleFor('assistant', viewerId)})::int as assistant,
            count(distinct cp.person_id) filter (where ${eligibleFor('team', viewerId)})::int as team,
-           count(distinct cp.person_id) filter (where not ${IS_SET_ASIDE})::int as everyone,
-           count(distinct cp.person_id) filter (where ${IS_SNOOZED})::int as snoozed,
-           count(distinct cp.person_id) filter (where ${IS_DONE})::int as done
+           count(distinct cp.person_id) filter (where ${eligibleFor('all')})::int as everyone,
+           count(distinct cp.person_id) filter (where ${eligibleFor('snoozed')})::int as snoozed,
+           count(distinct cp.person_id) filter (where ${eligibleFor('done')})::int as done,
+           count(distinct cp.person_id) filter (where ${IS_NOT_CUSTOMER})::int as "notCustomers"
       from conversations c
       -- Block P (0244) — of PERSONS, as the rows are: one person on two linked records is one in the count.
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
-    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0 };
+    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0 };
 }

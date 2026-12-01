@@ -1,4 +1,5 @@
 import { renderResultsTabs } from './resultsNavigation.js';
+import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
 import { boardToolFacts } from '../../db/boardTools.js';
 import type { BoardState, BoardTools } from './switchboard.js';
 import {registerPaymentRoutes} from './paymentRoutes.js';
@@ -5118,7 +5119,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
@@ -5183,7 +5184,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
@@ -5323,6 +5324,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     await withTenantTx(deps.db, bid.value, (tx) => sql`
       update conversations set owner_testing = ${on} where id = ${cid}::uuid and business_id = ${bid.value}::uuid`.execute(tx));
     return flashTo(reply, conversationUrl(cid), on ? 'conv.testing.flash.on' : 'conv.testing.flash.off');
+  });
+
+  // Jury fix C7 (0248, DESK-32) — spam, blocked, not a customer; or brought back (an empty kind). Anyone who works the
+  // Inbox (owner and staff); the accountant never reaches a conversation. Marking rejects the sender's waiting drafts.
+  app.post('/app/inbox/:conversationId/not-customer', async (req, reply) => {
+    const s = sessionOf(req);
+    if (!s) return reply.redirect('/login');
+    if (personOf(s).kind === 'accountant') return reply.redirect('/app/inbox');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const raw = (req.body as { kind?: unknown } | undefined)?.kind;
+    const kind = notCustomerKindOf(raw);
+    if (raw !== '' && kind === null) return reply.redirect(conversationUrl(cid));
+    const changed = await withTenantTx(deps.db, bid.value, (tx) => markNotCustomer(tx, bid.value, cid, kind, personOf(s).id));
+    if (!changed) return reply.redirect(conversationUrl(cid));
+    return flashTo(reply, conversationUrl(cid), kind ? 'conv.notCustomer.flash.marked' : 'conv.notCustomer.flash.back');
   });
 
   // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
