@@ -35,7 +35,7 @@ const bodyOf = (sel: string, sheet = rules) => sheet.filter((r) => r.sel.split('
 const MEANING = /var\(--color-(needs|assistant)[a-z-]*\)/;
 const BRAND = /var\(--color-brand\)/;
 /** Where the keyboard is (the owner, 2026-12-01): a soft tint of the brand, and focus is the only thing it draws. */
-const FOCUS = /var\(--color-focus-(edge|glow)\)/;
+const FOCUS = /var\(--color-focus-edge\)/;
 const EDGE = /^\s*(border|outline|box-shadow|text-decoration|column-rule)[a-z-]*\s*:/;
 
 /** The edge of the ONE thing you are on — the third edge the brand may draw. */
@@ -80,9 +80,9 @@ describe('the identity system: the brand draws, the meanings do not', () => {
   });
 
   it('the focus ring is the brand on every sheet a person types or presses on', () => {
-    expect(bodyOf('a:focus-visible')).toContain('outline:2px solid var(--color-focus-edge)');
-    expect(bodyOf('a:focus-visible', parse(doorCss))).toContain('outline:2px solid var(--color-focus-edge)');
-    expect(bodyOf('a:focus-visible', parse(publicCss))).toContain('outline:2px solid var(--color-focus-edge)');
+    expect(bodyOf('a:focus-visible')).toContain('box-shadow:0 0 12px 1px var(--color-focus-edge) !important');
+    expect(bodyOf('a:focus-visible', parse(doorCss))).toContain('box-shadow:0 0 12px 1px var(--color-focus-edge) !important');
+    expect(bodyOf('a:focus-visible', parse(publicCss))).toContain('box-shadow:0 0 12px 1px var(--color-focus-edge) !important');
   });
 
   it('a wash is only a ground under ink or its own shade — never a band of colour on its own', () => {

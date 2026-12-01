@@ -33,7 +33,7 @@ export const PRODUCT_IMPORT_CSS = String.raw`
 .product-import .import-source-door,.product-import .import-return{display:inline-flex;align-items:center;min-height:44px;}
 .product-import #import-review{scroll-margin-block-start:var(--space-24);}
 .product-import-columns .imp-table{max-width:100%;}
-.product-import-columns .imp-table:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:2px;}
+.product-import-columns .imp-table:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .product-import-columns .imp-table table{font-size:var(--font-size-small);}
 .product-import-columns .imp-table th,.product-import-columns .imp-table td{padding:var(--space-12);}
 .product-import-columns .imp-cols{max-width:var(--measure-prose);}

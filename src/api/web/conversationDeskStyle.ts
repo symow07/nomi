@@ -105,7 +105,7 @@ ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { colo
   box-shadow:inset 0 0 0 1px var(--color-rail-bottom); }
 .ref-chip .rc-logo { flex:none; }
 a.ref-chip:hover { background:var(--color-rail-top); }
-a.ref-chip:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 
 /* 5 · Copilot's answer in parts; what to ask next in one box. */
 .copilot-panel .cp-answer { margin-block:var(--space-16) var(--space-8); padding:0; background:none; box-shadow:none; }
