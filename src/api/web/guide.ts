@@ -6,6 +6,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { SETUP_STEPS, type NamesWanted, type SetupStep } from '../../db/setup.js';
 import { namesWantedLines } from './namesWanted.js';
 import { STEP_LINK } from './onboarding.js';
+import { GO_LIVE_HREF, type GoLiveStepKey } from '../../db/goLive.js';
 import { SETUP_MILESTONE_KEYS, type SetupMilestones, type SetupMilestoneKey } from '../../core/onboard/setupMinutes.js';
 import * as show from './values.js';
 import { shape } from './marks.js';
@@ -103,8 +104,10 @@ export function renderSetupMilestones(milestones: SetupMilestones, locale: Local
  * It takes the step, not an address, so it can only ever open a setup step; and this is the one place in the
  * source that writes `<a class="btn`. Every other link is a door.
  */
-export const firstStepButton = (locale: Locale, next: SetupStep): string =>
-  `<a class="btn send" data-first-step href="${esc(STEP_LINK[next])}">${esc(t(locale, 'guide.do'))}</a>`;
+const stepHref = (next: SetupStep | GoLiveStepKey): string =>
+  next in STEP_LINK ? STEP_LINK[next as SetupStep] : GO_LIVE_HREF[next as GoLiveStepKey];
+export const firstStepButton = (locale: Locale, next: SetupStep | GoLiveStepKey): string =>
+  `<a class="btn send" data-first-step href="${esc(stepHref(next))}">${esc(t(locale, 'guide.do'))}</a>`;
 
 /** Textual setup instructions; recordings remain available at their stable asset addresses. */
 export function renderGuide(

@@ -156,7 +156,7 @@ export function renderHub(v: HubView, locale: Locale, flash: Flash | null, secti
   return `${pageHead(t(locale, 'settingsArea.selling'), t(locale, 'ws.selling.lede', { name }))}
     ${flashBanner(flash)}
     ${setSection({ id: 'questions', title: t(locale, 'hs.questions.title'), help: t(locale, 'ws.selling.ticks'), rows: [
-      `<p class="hs-count">${esc(t(locale, 'hs.count', { done: show.count(locale, answered), total: show.count(locale, v.order.length) }))}</p>`,
+      // D1 (jury fix) — no count of its own: each row says its state; the one count is Getting started's.
       // One filled act a page: where the terms and the sample policy are sections here, that act is the page's Save.
       first ? `<form method="get" action="${HS_BASE}/${first}" class="hs-start"><button class="btn${sections ? '' : ' send'}" type="submit">${esc(t(locale,
         done.size === 0 ? 'hs.start' : 'hs.continue', { i: show.count(locale, position(first).i), n: show.count(locale, position(first).n) }))}</button></form>`

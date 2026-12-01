@@ -16,6 +16,7 @@
  * THE WARMTH RUN (2026-10-03), phase 7 — the page is a menu now, and each of
  * its sections a screen a level down (see "the menu" below).
  */
+import { goLiveDoor } from './goLive.js';
 import { currencyOfCountry } from '../../core/owner/currencies.js';
 import { sql } from 'kysely';
 import { type Money, isZero, moneyFromRow } from '../../core/types/money.js';
@@ -789,7 +790,8 @@ export function renderFactory(
   // How you sell: where the questions stand (the owner's — rule 11).
   const hs = m?.howYouSell ?? null;
   const how = menuRow({ href: BUSINESS_SCREEN_PATH.how, icon: 'sell', label: t(locale, 'factory.sellhow.title'),
-    value: hs ? t(locale, 'hs.progress', { done: hs.answered, total: hs.total }) : null,
+    // D1 (jury fix) — a state in words; the one count is Getting started's.
+    value: hs ? t(locale, hs.answered >= hs.total ? 'setup.state.done' : 'setup.state.toDo') : null,
     tone: hs && hs.answered >= hs.total ? 'ok' : undefined });
 
   return `<h1 class="page">${esc(t(locale, 'nav.factory'))}</h1>
@@ -971,8 +973,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     const wiredOnly = b === 'no_channel' && f.connection.connected?.whatsapp === true;
     const href = wiredOnly ? null : BLOCKER_FIX[b];
     // B16 — "not ready" says how far the checklist is, in the words Getting ready and Ready for customers use.
-    const count = b === 'not_ready' && r.practice && !r.practice.complete
-      ? ` · ${t(locale, 'pilot.ready.count', { done: r.practice.done, total: r.practice.total })}` : '';
+    // D1 (jury fix) — no count of its own: the one list, on Getting started, says what is left.
+    const count = '';
     const line = esc(wiredOnly ? t(locale, 'golive.waNoProvider') : t(locale, `activation.blocker.${b}` as MessageKey, { name }) + count);
     return `<li>${shape('waiting')} ${href ? `<a class="blink" href="${href}">${line}</a>` : line}</li>`;
   }).join('')}</ul>`;
@@ -1068,8 +1070,6 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
         // Phase 9 (w4-business-assistant-14) — the answer line above already says nothing is connected; here, only while it says something else (held).
         : `${s.held ? `<p class="fdesc" data-golive="none">${esc(t(locale, 'golive.none', { name }))}</p>` : ''}
            ${deeper(BUSINESS_SCREEN_PATH.channels, t(locale, 'factory.reach.title'))}`}
-       ${r.practice && !r.practice.complete
-         ? `<p class="fdesc" data-golive="practice">${esc(t(locale, 'pilot.ready.count', { done: r.practice.done, total: r.practice.total }))}</p>` : ''}
        ${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}`) + allowanceBlock;
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
@@ -1094,7 +1094,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     <section class="fblock">
       ${readyBody}
       ${rehearsed}
-      ${deeper('/app/get-started', t(locale, 'pilot.title'))}
+      ${goLiveDoor(locale)}
     </section>`;
 }
 
@@ -1163,7 +1163,8 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const hs = m?.howYouSell ?? null;
   const questions = !viewer.isOwner ? '' : menuGroup('questions', null, [menuRow({
     href: HS_BASE, icon: 'question', label: t(locale, 'hs.questions.title'),
-    value: hs ? t(locale, 'hs.progress', { done: hs.answered, total: hs.total }) : null,
+    // D1 (jury fix) — a state in words; the one count is Getting started's.
+    value: hs ? t(locale, hs.answered >= hs.total ? 'setup.state.done' : 'setup.state.toDo') : null,
     tone: hs && hs.answered >= hs.total ? 'ok' : undefined })]);
   // CUR — the rate door only where there is something to convert: a workspace
   // that sells in another currency than its country's own (`ratePairOf`).

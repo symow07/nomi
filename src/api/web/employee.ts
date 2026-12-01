@@ -816,7 +816,7 @@ export function renderEmployeeScreen(
         ...(k.selling ? [{
           // How you sell's own menu, which staff may open too (its questions stay the owner's, rule 11).
           href: '/app/business/how-you-sell', icon: 'sell' as const, label: t(locale, 'factory.sellhow.title'),
-          desc: t(locale, 'setup.desc.selling'), value: t(locale, 'hs.progress', { done: k.selling.answered, total: k.selling.total }),
+          desc: t(locale, 'setup.desc.selling'), value: t(locale, k.selling.answered >= k.selling.total ? 'setup.state.done' : 'setup.state.toDo'),   // D1: no count of its own
           ...(k.selling.answered >= k.selling.total ? { tone: 'ok' as const } : {}) }] : []),
         { href: '/app/products', icon: 'products', label: t(locale, 'nav.products'),
           // A product's name carries its figures ("38x40cm", "500ml"): isolated, so Arabic does not reorder them.

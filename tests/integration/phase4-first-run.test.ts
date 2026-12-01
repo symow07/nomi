@@ -84,7 +84,9 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
   /** The Getting ready row for the channel item, done or not. */
   const channelRow = (html: string, done: boolean) =>
     // Phase 9 of the warmth run (w4-today-setup-06) — the open mark is the to-do ○: a chore, never the waiting signal.
-    html.includes(`<div class="pr ${done ? `done" title="${esc(t('en', 'pilot.verifiedBySystem'))}` : 'todo'}">${done ? '<span class="mk"><span class="shape s-ok" aria-hidden="true"></span></span>' : '<span class="mk dot todo"><span class="shape s-waiting" aria-hidden="true"></span></span>'} <span class="lbl">${esc(t('en', 'pilot.item.channel'))}</span>`);
+    // D1 (jury fix) — the one list's channel step, done or still to do.
+    new RegExp(`<li class="guide-step${done ? ' done' : '[^"]*'}" id="step-channel">`).test(html)
+      && (html.match(/<li class="guide-step[^"]*" id="step-channel">/)?.[0].includes(' done') ?? false) === done;
 
   beforeAll(async () => {
     const { createDb } = await import('../../src/db/client.js');
@@ -123,7 +125,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
   it('before anything is connected, the step is open everywhere it is shown', async () => {
     expect(await channelsStep(IG_BIZ)).toBe(false);
     const today = await get(ig, igOwner, '/app');
-    expect(today.body).toContain(esc(t('en', 'nav.setup.progress', { done: 0, total: 5 })));
+    expect(today.body).not.toContain(esc(t('en', 'nav.setup.progress', { done: 0, total: 5 })));   // D1: the count is Getting started's
     expect(channelRow((await get(ig, igOwner, '/app/get-started')).body, false)).toBe(true);
   });
 
@@ -134,8 +136,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     // the same answer on every surface that states it
     expect(channelRow((await get(ig, igOwner, '/app/get-started')).body, true)).toBe(true);
     const today = await get(ig, igOwner, '/app');
-    expect(today.body).toContain(esc(t('en', 'nav.setup.progress', { done: 1, total: 5 })));
-    expect(today.body).not.toContain(esc(t('en', 'nav.setup.progress', { done: 0, total: 5 })));
+    expect(today.body).not.toContain(esc(t('en', 'nav.setup.progress', { done: 1, total: 5 })));   // D1: no count on Today
     // and Setup's one definition agrees with the Channels page's
     const { metaLinkStatus } = await import('../../src/api/web/metaChannels.js');
     expect((await metaLinkStatus(db, IG_BIZ)).instagram).toBe(true);

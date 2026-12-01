@@ -257,8 +257,9 @@ describe('Phase 9 · Today', () => {
       expect(t(l, 'today.setup.line', { done: 3, total: 5 }), l).not.toContain(t(l, 'nav.settings'));
       const h = todayHtml(l);
       expect(h, l).toContain(`<div class="today-next"><a class="deeper" href="${STEP_LINK.profile}">`);
-      expect(h, l).toContain(esc(t(l, 'area1.setup.help')));
-      expect(h, l).toContain('href="/app/get-started#profile"');
+      // D1 (jury fix) — the door goes to the one list, which names no count elsewhere.
+      expect(h, l).toContain(esc(t(l, 'goLive.seeList')));
+      expect(h, l).toContain('href="/app/get-started"');
       expect(h, l).not.toContain(esc(t(l, 'guide.watch')));
     }
     expect(t('en', 'area1.setup.help')).toBe('Read the steps');

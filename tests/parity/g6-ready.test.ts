@@ -61,7 +61,7 @@ describe('G6 · the Ready for customers page', () => {
       const name = assistantName(l);
       const html = withoutIsolates(renderReady(view(['quoted', 'bot_answered']), l));
       expect(html).toContain(esc(t(l, 'ready.title')));
-      expect(html).toContain(`2/${readyTotal(view([]))}`);
+      expect(html).not.toContain(`2/${readyTotal(view([]))}`);   // D1: no count outside Getting started
       for (const i of items) expect(html).toContain(esc(withoutIsolates(t(l, `practice.check.${i}` as never, { name }))));
       expect(html).toContain(esc(withoutIsolates(t(l, 'ready.name.done', { name }))));
       expect(html).toContain(esc(t(l, 'ready.channel.todo')));
@@ -85,7 +85,7 @@ describe('G6 · the machine room is the installation\'s', () => {
     const at = app.indexOf("app.get('/app/settings/channels/technical', {");
     expect(at).toBeGreaterThan(-1);
     expect(app.slice(at, at + 300)).toContain('if (s && s.businessId !== deps.businessId) return reply.callNotFound();');
-    expect(app).toContain('renderPilotRunbook(data, locale, flash, feedback, personOf(s), { embedded: true })');
+    expect(app).toContain('renderGoLiveList({ list: goLive, viewer: personOf(s)');
     expect(src('src/api/web/pilot.ts')).not.toContain("deeper('/app/onboarding/technical'");
   });
 });

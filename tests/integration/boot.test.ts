@@ -1136,8 +1136,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     const cookie = await login();
     const res = await prod.app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain(esc(t('en', 'pilot.title')));             // English default
-    expect(res.body).toContain('Checked for you');          // detected badge (demo has products/channel)
+    expect(res.body).toContain('data-readiness-count');     // D1: the one list with the one count
+    expect(res.body).toContain('<li class="guide-step done" id="step-channel">');   // detected (demo has a channel)
     expect(res.body).toContain('action="/app/onboarding/validate"');   // sandbox check
     expect(res.body).toContain('action="/app/onboarding/attest"');     // owner attestation form
     const noauth = await prod.app.inject({ method: 'GET', url: '/app/get-started' });
