@@ -12,7 +12,8 @@ const rulesUsing = (needle: string): string[] =>
 
 describe('the Split Today sheet', () => {
   it('is flat: no drop shadow anywhere, and the shell\'s own are switched off', () => {
-    expect(SPLIT_CSS).not.toMatch(/box-shadow:(?!none)/);
+    // The one glow the sheet draws is where the keyboard is (the owner, 2026-12-01); it is a focus mark, not a lift.
+    expect(SPLIT_CSS.replace(/box-shadow:(inset )?0 0 1[02]px 1px var\(--color-focus-edge\) !important/g, '')).not.toMatch(/box-shadow:(?!none)/);
     expect(SPLIT_CSS).toContain('--shadow-lift1:none');
   });
 

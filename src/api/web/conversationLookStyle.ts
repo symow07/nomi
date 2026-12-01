@@ -32,8 +32,9 @@ ${LIST} .sp-row, ${LIST} .sp-rows li:first-child .sp-row { border-block:0; }
 ${LIST} .si-row.is-selected::before { content:""; position:absolute; inset-inline-start:0; inset-block:var(--space-16); inline-size:3px;
   border-radius:var(--radius-chip); background:var(--color-cue); }
 ${LIST} .si-row.is-selected .sp-rname { color:var(--color-ink); font-weight:600; }
-${LIST} .si-row .si-door:focus-visible { outline:0; }
-${LIST} .si-row:has(.si-door:focus-visible) { outline:2px solid var(--color-brand); outline-offset:-2px; }
+${LIST} .si-row .si-door:focus-visible { outline:0; box-shadow:none !important; }
+${LIST} .si-row .si-door:focus-visible::after { box-shadow:none !important; }
+${LIST} .si-row:has(.si-door:focus-visible) { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
 ${LIST} .sp-rday { font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 
 /* 2 · The head. */
@@ -46,7 +47,7 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
   border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); text-decoration:none; font-size:var(--font-size-small); font-weight:500;
   box-shadow:${LIFT}; }
 .cp-open:hover { background:var(--color-rail-top); }
-.cp-open:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.cp-open:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 
 /* The orb: Copilot's mark, lit from its upper corner. */
 .cp-orb { position:relative; display:inline-block; flex:none; inline-size:18px; block-size:18px; border-radius:var(--radius-chip);
