@@ -383,7 +383,8 @@ export async function loadInboxList(
         : r.last_dir === 'outbound' ? (r.last_origin === 'owner' ? 'person' : 'assistant') : undefined;
       return [{
         conversationId: r.id, buyer: r.buyer, country: r.country,
-        status: st.status, needsAction: st.needs,
+        // Jury fix C1 — nobody answered them: it needs a person as a waiting draft does.
+        status: st.status, needsAction: st.needs || r.waiting_reply,
         ownership: ownershipOf(r.assigned_to),
         heldBy: r.assigned_to,
         answeredBy: r.assistants > 1 ? r.answered_by : null,
