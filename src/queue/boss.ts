@@ -308,6 +308,7 @@ export type NotifyJob = {
   // Language-NEUTRAL event code (P3): the notify consumer localizes via t().
   kind: 'hot_lead' | 'handoff' | 'draft_waiting' | 'signup_digest' | 'allowance_warn' | 'allowance_reached' | 'deletion_requested' | 'deletion_reminder' | 'morning_summary' | 'order_proposed' | 'delivery_failed' | 'dead_letter' | 'backup_stale' | 'deletion_due' | 'app_error' | 'meta_errors' | 'self_demoted' | 'spend_breaker' | 'connection_approved' | 'connection_refused'
     | 'billing_trial_ending' | 'billing_payment_failed' | 'billing_lapsed' | 'plan_limit' | 'billing_trial_over'
+    | 'plan_nearing' | 'plan_extra'
     | 'provider_refusing' | 'provider_answering' | 'provider_balance'
     | 'deploy_behind' | 'deploy_caught_up' | 'deploy_unseen' | 'deploy_seen_again'
     | 'backup_failed' | 'mailbox_disconnected' | 'comment_asking'
@@ -359,6 +360,8 @@ export type NotifyJob = {
   check?: { cards: number; refused: number; why: { outcome: 'card' | 'refused'; reason: string; n: number }[] };
   /** BILL: the trial's end (`billing_trial_ending`), ISO. */
   billingAt?: string;
+  /** `plan_nearing` / `plan_extra` / `plan_limit` (0246): the plan's customers a month, and what a further one costs where it is charged. */
+  plan?: { customers: number; extraMinor?: number; currency?: string };
   /** `spend_breaker` (KS5): the installation's day so far, and its ceiling. */
   spend?: { tokens: number; calls: number; maxTokens: number; maxCalls: number };
   /** `self_demoted` (R5): which capabilities stepped back on their own, and why (`DemotionReason` codes). */

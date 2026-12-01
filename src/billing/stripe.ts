@@ -83,6 +83,11 @@ export function isNomiPortal(c: unknown): boolean {
     && f['subscription_update']?.['enabled'] !== true;
 }
 
+export type StripePrice = {
+  readonly id: string; readonly amountMinor: number; readonly currency: string; readonly interval: 'month' | 'year';
+  readonly active: boolean; readonly metered: boolean; readonly meter: string | null;
+};
+
 export type StripeClient = {
   createCustomer(input: { readonly businessId: string; readonly email: string | null; readonly name: string }): Promise<StripeOutcome<{ id: string }>>;
   /** A Checkout page in setup mode: the card is saved, nothing is charged. */
@@ -90,9 +95,25 @@ export type StripeClient = {
   setupIntentPaymentMethod(setupIntentId: string): Promise<StripeOutcome<{ paymentMethod: string }>>;
   setDefaultPaymentMethod(customerId: string, paymentMethod: string): Promise<StripeOutcome<null>>;
   /** The subscription, its trial ending at `trialEnd` (unix seconds) or none. */
-  createSubscription(input: { readonly customerId: string; readonly priceId: string; readonly businessId: string; readonly trialEnd: number | null }): Promise<StripeOutcome<{ id: string; status: string; currentPeriodEnd: number | null; trialEnd: number | null }>>;
-  /** A price as Stripe holds it: what a plan charges, read rather than typed. */
-  price(priceId: string): Promise<StripeOutcome<{ id: string; amountMinor: number; currency: string; interval: 'month' | 'year'; active: boolean }>>;
+  /**
+   * The subscription, its trial ending at `trialEnd` (unix seconds) or none. `extraPriceId` (0246): the plan's
+   * metered price for each further customer, as a second item — nothing is charged on it until usage is reported.
+   */
+  createSubscription(input: { readonly customerId: string; readonly priceId: string; readonly businessId: string; readonly trialEnd: number | null; readonly extraPriceId?: string | null }): Promise<StripeOutcome<{ id: string; status: string; currentPeriodEnd: number | null; trialEnd: number | null }>>;
+  /**
+   * A price as Stripe holds it: what a plan charges, read rather than typed. `metered` with its `meter` is a price
+   * charged by reported usage (the further customers); otherwise a flat one.
+   */
+  price(priceId: string): Promise<StripeOutcome<StripePrice>>;
+  /** 0246 — a meter as Stripe holds it: the event name usage is reported under, and whether it sums one value per customer. */
+  meter(meterId: string): Promise<StripeOutcome<{ id: string; eventName: string; usable: boolean }>>;
+  /** 0246 — the further-customer price added to a subscription made before its plan had one. Nothing is prorated. */
+  addSubscriptionItem(input: { readonly subscriptionId: string; readonly priceId: string }): Promise<StripeOutcome<{ id: string }>>;
+  /**
+   * 0246 — one further customer, told to the meter. `ref` is opaque and makes a retry the same event; `at` is when
+   * the customer was first answered (Stripe takes no event older than 35 days).
+   */
+  meterEvent(input: { readonly eventName: string; readonly customerId: string; readonly ref: string; readonly at: Date }): Promise<StripeOutcome<null>>;
   /** Stripe's own page for the card, the invoices and cancelling — always with Nomi's configuration (`PORTAL_FEATURES`). */
   portal(input: { readonly customerId: string; readonly returnUrl: string; readonly locale: string }): Promise<StripeOutcome<{ url: string }>>;
 };
@@ -157,15 +178,34 @@ export function stripeClient(config: StripeConfig, fetchImpl: StripeFetch = fetc
       return r.ok ? { ok: true, value: null } : { ok: false, error: r.error, retryable: r.retryable };
     },
     createSubscription: (i) => call('POST', '/subscriptions', {
-      customer: i.customerId, items: [{ price: i.priceId }], trial_end: i.trialEnd ?? undefined,
+      customer: i.customerId, items: i.extraPriceId ? [{ price: i.priceId }, { price: i.extraPriceId }] : [{ price: i.priceId }],
+      trial_end: i.trialEnd ?? undefined,
       payment_behavior: 'allow_incomplete', metadata: { business_id: i.businessId },
-    }, `subscription-${i.businessId}-${i.priceId}`, (b) => (str(b['id']) && str(b['status'])
+    }, `subscription-${i.businessId}-${i.priceId}${i.extraPriceId ? `-${i.extraPriceId}` : ''}`, (b) => (str(b['id']) && str(b['status'])
       ? { id: str(b['id'])!, status: str(b['status'])!, currentPeriodEnd: num(b['current_period_end']), trialEnd: num(b['trial_end']) } : null)),
     price: (id) => call('GET', `/prices/${encodeURIComponent(id)}`, null, null, (b) => {
-      const interval = (b['recurring'] as { interval?: unknown } | null | undefined)?.interval;
+      const recurring = (b['recurring'] as { interval?: unknown; usage_type?: unknown; meter?: unknown } | null | undefined) ?? {};
+      const interval = recurring.interval;
       return str(b['id']) && num(b['unit_amount']) !== null && str(b['currency']) && (interval === 'month' || interval === 'year')
-        ? { id: str(b['id'])!, amountMinor: num(b['unit_amount'])!, currency: str(b['currency'])!, interval, active: b['active'] === true } : null;
+        ? { id: str(b['id'])!, amountMinor: num(b['unit_amount'])!, currency: str(b['currency'])!, interval, active: b['active'] === true,
+            metered: recurring.usage_type === 'metered', meter: str(recurring.meter) } : null;
     }),
+    meter: (id) => call('GET', `/billing/meters/${encodeURIComponent(id)}`, null, null, (b) => {
+      const key = (o: unknown): unknown => ((o ?? {}) as Record<string, unknown>)['event_payload_key'];
+      // Usable as Nomi reports to it: active, one event a customer summed, under Stripe's own two payload keys.
+      return str(b['id']) && str(b['event_name']) ? { id: str(b['id'])!, eventName: str(b['event_name'])!,
+        usable: b['status'] === 'active' && ((b['default_aggregation'] ?? {}) as Record<string, unknown>)['formula'] === 'sum'
+          && key(b['customer_mapping']) === 'stripe_customer_id' && key(b['value_settings']) === 'value' } : null;
+    }),
+    addSubscriptionItem: (i) => call('POST', '/subscription_items', { subscription: i.subscriptionId, price: i.priceId, proration_behavior: 'none' },
+      `subscription-item-${i.subscriptionId}-${i.priceId}`, (b) => (str(b['id']) ? { id: str(b['id'])! } : null)),
+    meterEvent: async (i) => {
+      const r = await call('POST', '/billing/meter_events', {
+        event_name: i.eventName, payload: { stripe_customer_id: i.customerId, value: 1 },
+        identifier: i.ref, timestamp: Math.floor(i.at.getTime() / 1000),
+      }, `meter-event-${i.ref}`, (b) => (str(b['identifier']) || str(b['event_name']) ? true : null));
+      return r.ok ? { ok: true, value: null } : { ok: false, error: r.error, retryable: r.retryable };
+    },
     portal: async (i) => {
       // The page's own links go to this installation's privacy page and terms, on the address it returns to.
       let site: string;
