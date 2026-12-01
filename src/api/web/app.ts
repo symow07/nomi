@@ -55,6 +55,7 @@ import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal
 import { renderGuide, guideFileAt } from './guide.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
+import { markReaderOpened, markReaderSeen, viewersOf, isPersonId } from '../../db/conversationReaders.js';
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
@@ -5109,7 +5110,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // "Mine" was team machinery (the owner ruled it out): its old address leads
     // to the closest lens — the whole list, where a customer a person here
     // holds sits in its own group, near the top — keeping the lens and the search.
-    if (requested === 'mine') return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it (they were coded, then thrown away).
     const me = personOf(s).id;
     // "All" is the list itself; a narrowing is "Needs you" (Today's doors),
     // "Did not send" or "Deletion requests" (rule 18).
@@ -5119,7 +5120,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
@@ -5179,12 +5180,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const people = await loadPeople(deps.db, s.businessId);
     // 0223 — opened: before the list beside it is read, so this row is not bold there.
     if (bid.ok) await markConversationOpened(deps.db, bid.value, conversationId);
+    // 0250 (jury fix C9) — and opened by this person; who else on the team has it open now.
+    if (bid.ok) await markReaderOpened(deps.db, bid.value, conversationId, me);
+    const viewers = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, conversationId, isPersonId(me) ? me : null)) : [];
     // A record returns to the exact Inbox scope, page and row it came from.
     const returnHref = safeInboxReturn((req.query as { from?: unknown } | undefined)?.from) ?? '/app/inbox';
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
@@ -5205,7 +5209,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         renderListPane(list, locale, now, conversationId, people,
           list.conversations.find((c) => c.conversationId === conversationId)
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
-        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing }, locale, now, flash, personOf(s), { returnHref })
+        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, viewers }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
         '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
@@ -5238,6 +5242,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     const q = (req.query ?? {}) as { since?: unknown };
     const id = String((req.params as { conversationId?: string } | undefined)?.conversationId ?? '');
+    // 0250 (jury fix C9) — an open conversation's page asking for news says its reader is still there.
+    if (kind === 'conversation' && s.person) await markReaderSeen(deps.db, bid.value, id, s.person.id);
     const answer = await liveAnswer(deps.db, bid.value, kind, q.since, id);
     return reply.code(answer.status).header('cache-control', 'no-store').send(answer.said);
   };
