@@ -141,7 +141,7 @@ export const RULES = Object.freeze({
   conversation_signals: { do: 'erase' },
   conversation_events: { do: 'erase' },
   conversation_notes: { do: 'erase' },
-  // 0246 — a file or a voice message a person sent this customer: theirs.
+  // 0247 — a file or a voice message a person sent this customer: theirs.
   reply_files: { do: 'erase' },
   escalation_events: { do: 'erase' },
   handoffs: { do: 'erase' },

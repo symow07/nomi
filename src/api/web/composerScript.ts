@@ -1,5 +1,5 @@
 /**
- * THE TYPING BOX'S TOOLS, as the browser receives them (composer.ts draws the row; 0246).
+ * THE TYPING BOX'S TOOLS, as the browser receives them (composer.ts draws the row; 0247).
  *
  * A file of its own, asked for by the one script on a page that names it (layout.ts, COMPOSER_JS): the emoji that
  * lands where the caret is, the chosen file's name, the recording of a voice message, the browser's own dictation in

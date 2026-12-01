@@ -52,7 +52,7 @@ describe('S7 · Telegram out', () => {
     expect(calls[0]!.url).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
     expect(JSON.parse(calls[0]!.body)).toEqual({ chat_id: '555', text: 'Yes, from 500 pieces.' });
   });
-  it('0246 · a recorded voice message goes by Telegram\'s voice method (the one that takes Ogg Opus), never its music player\'s', async () => {
+  it('0247 · a recorded voice message goes by Telegram\'s voice method (the one that takes Ogg Opus), never its music player\'s', async () => {
     const { calls, adapter } = scripted([{ status: 200, body: { ok: true, result: { message_id: 43 } } }]);
     expect(await adapter.sendAudio!('555', { url: 'https://nomi.test/media/t/voice-message.ogg' })).toEqual({ ok: true, providerMessageId: 'tg:555:43' });
     expect(calls[0]!.url).toBe(`https://api.telegram.org/bot${TOKEN}/sendVoice`);

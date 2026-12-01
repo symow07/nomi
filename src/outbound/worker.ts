@@ -49,7 +49,7 @@ export type OutboundWorkRow = OutboundRow & {
   /** C4.b — a schedule released this row, not a person (see `GateInput.automated`). */
   readonly automated?: boolean;
   readonly sendingSince: Date | null;
-  /** M26 — 'text' (default), 'quote_card', or 'image'; 0226 — 'document' (a file Nomi serves, `mediaUrl` where); 0246 — 'audio' (a voice message, the same). */
+  /** M26 — 'text' (default), 'quote_card', or 'image'; 0226 — 'document' (a file Nomi serves, `mediaUrl` where); 0247 — 'audio' (a voice message, the same). */
   readonly kind?: string;
   /** M26 — where the picture is, for kind='image'. One of the owner's own
    *  product_images.url rows. Null for every text row. */
@@ -564,7 +564,7 @@ export async function prepareConversationOutbound(
       return done([...effects, { kind: 'canceled', id: candidate.id, reason: 'media_unsupported' }]);
     }
   }
-  // 0246 — a VOICE MESSAGE the same way: only from Nomi's own address, and only through an adapter that carries audio.
+  // 0247 — a VOICE MESSAGE the same way: only from Nomi's own address, and only through an adapter that carries audio.
   if (candidate.kind === 'audio') {
     const a = adapterFor(deps, candidate.channel);
     if (!candidate.mediaUrl || !servedByNomi(candidate.mediaUrl, deps.mediaOrigin ?? null) || !a?.sendAudio) {
@@ -678,7 +678,7 @@ export async function prepareConversationOutbound(
     if (candidate.kind === 'product') {
       return product && adapter.sendProduct ? adapter.sendProduct(candidate.to, product) : { ok: false, retryable: false, error: 'product card unavailable' };
     }
-    // 0246 — a voice message goes as audio or not at all: never as an empty line of text.
+    // 0247 — a voice message goes as audio or not at all: never as an empty line of text.
     if (candidate.kind === 'audio') {
       return audioUrl && adapter.sendAudio ? adapter.sendAudio(candidate.to, { url: audioUrl }) : { ok: false, retryable: false, error: 'voice message unavailable' };
     }

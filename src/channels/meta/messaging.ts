@@ -355,7 +355,7 @@ export function metaFileSender(cfg: MetaSendConfig) {
 }
 
 /**
- * 0246 — a voice message, as an `audio` attachment Meta fetches from the address given (one Nomi serves). Messenger
+ * 0247 — a voice message, as an `audio` attachment Meta fetches from the address given (one Nomi serves). Messenger
  * and Instagram both carry one.
  */
 export function metaAudioSender(cfg: MetaSendConfig) {

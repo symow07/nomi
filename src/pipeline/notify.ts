@@ -9,6 +9,7 @@ import type { SendResult } from '../channels/contract.js';
 import { assistantNameOfConversation, mainAssistantName } from '../db/assistants.js';
 import { ownerLoginEmail, channelIsLive } from '../db/backups.js';
 import { formatDate, formatTime, formatList } from '../core/owner/i18n/format.js';
+import { priceText } from '../core/billing/status.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { deletionDueBy } from '../core/ops/deletions.js';
 import { isPracticeCopy } from '../db/practice.js';
@@ -107,7 +108,7 @@ export const goesByMail = (kind: AlertKind): boolean =>
 export const PAYMENT_LINKS_PAGE = '/app/payments/stripe';
 
 /** BILL (0117) — the owner's billing e-mails; each opens Billing. */
-export const BILLING_ALERT_KINDS = ['billing_trial_ending', 'billing_payment_failed', 'billing_lapsed', 'plan_limit', 'billing_trial_over'] as const satisfies readonly AlertKind[];
+export const BILLING_ALERT_KINDS = ['billing_trial_ending', 'billing_payment_failed', 'billing_lapsed', 'plan_limit', 'billing_trial_over', 'plan_nearing', 'plan_extra'] as const satisfies readonly AlertKind[];
 export const isBillingAlert = (kind: AlertKind): boolean => (BILLING_ALERT_KINDS as readonly AlertKind[]).includes(kind);
 export const BILLING_PAGE = '/app/settings/billing';
 
@@ -279,6 +280,8 @@ export type OperatorAlertDetail = {
   readonly check?: { readonly cards: number; readonly refused: number; readonly why: readonly { readonly outcome: 'card' | 'refused'; readonly reason: string; readonly n: number }[] };
   /** `billing_trial_ending` (BILL): when the trial ends, ISO. */
   readonly billingAt?: string;
+  /** `plan_nearing` / `plan_extra` (0246): the plan's customers a month, and a further one's price where it is charged. */
+  readonly plan?: { readonly customers: number; readonly extraMinor?: number; readonly currency?: string };
   /** `allowance_warn` / `allowance_reached` (G3): how much is used, and when it renews. */
   readonly allowancePct?: number;
   readonly renewsAt?: Date;
@@ -396,6 +399,14 @@ export function renderOwnerAlert(
     return t(locale, 'notify.billing_trial_ending', { date: formatDate(locale, detail.billingAt ? new Date(detail.billingAt) : new Date(), detail.zone ?? 'UTC') });
   }
   if (kind === 'billing_payment_failed' || kind === 'billing_lapsed' || kind === 'plan_limit' || kind === 'billing_trial_over') return t(locale, `notify.${kind}`);
+  // 0246 — the plan's count near, or reached where a further customer is charged: the count and the price as the
+  // plan holds them. Near the count with no price charged (a trial, a plan without one), the month will hold.
+  if (kind === 'plan_nearing' || kind === 'plan_extra') {
+    const p = detail.plan;
+    const price = p?.extraMinor && p.currency ? priceText(locale, p.extraMinor, p.currency) : null;
+    if (kind === 'plan_extra') return t(locale, 'notify.plan_extra', { n: p?.customers ?? 0, price: price ?? '' });
+    return price ? t(locale, 'notify.plan_nearing', { n: p?.customers ?? 0, price }) : t(locale, 'notify.plan_nearing.held', { n: p?.customers ?? 0 });
+  }
   // R5 — which replies wait for the owner again, and why; a reason with no words is left out.
   if (kind === 'self_demoted') {
     const d = detail.demoted ?? { capabilities: [], reasons: [] };
@@ -969,6 +980,7 @@ function operatorDetailOf(job: NotifyJob): OperatorAlertDetail {
     ...(job.approvals ? { approvals: job.approvals } : {}),
     ...(job.check ? { check: job.check } : {}),
     ...(job.billingAt ? { billingAt: job.billingAt } : {}),
+    ...(job.plan ? { plan: job.plan } : {}),
     ...(job.allowancePct !== undefined ? { allowancePct: job.allowancePct } : {}),
     ...(job.renewsAt ? { renewsAt: new Date(job.renewsAt) } : {}),
     ...(job.demoted ? { demoted: job.demoted } : {}),

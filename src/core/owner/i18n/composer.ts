@@ -1,5 +1,5 @@
 /**
- * 0246 — the tools of the reply box and of Copilot's ask box (the owner, 2026-12-01): a file, an emoji, the
+ * 0247 — the tools of the reply box and of Copilot's ask box (the owner, 2026-12-01): a file, an emoji, the
  * voice. English, registered in the redesign's explicit fallback until the translations are commissioned. A
  * business's customer is a customer; nobody is gendered.
  */

@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- 0246 — A FILE OR A VOICE MESSAGE A PERSON SENDS IN A CONVERSATION (the owner, 2026-12-01).
+-- 0247 — A FILE OR A VOICE MESSAGE A PERSON SENDS IN A CONVERSATION (the owner, 2026-12-01).
 --
 -- "I would like to add these to the conversation box … they should be functional so people can add attachment …
 -- and also recording a voice message." The person holding a conversation attaches a picture or a PDF, or records
@@ -36,9 +36,9 @@ create table if not exists reply_files (
 create index if not exists reply_files_conversation on reply_files (conversation_id, created_at desc);
 
 comment on table reply_files is
-  '0246: a picture, a GIF, a PDF or a voice message a person sent in a conversation; the bytes Nomi serves at /media/<token>.';
+  '0247: a picture, a GIF, a PDF or a voice message a person sent in a conversation; the bytes Nomi serves at /media/<token>.';
 comment on column outbound_messages.media_url is
-  '0024/0226/0246: for kind=''image'', where the picture is (product_images.url or a reply file); for kind=''document'', the file Nomi serves (invoice_links or a reply file); for kind=''audio'', the voice message (a reply file). NULL for text.';
+  '0024/0226/0247: for kind=''image'', where the picture is (product_images.url or a reply file); for kind=''document'', the file Nomi serves (invoice_links or a reply file); for kind=''audio'', the voice message (a reply file). NULL for text.';
 
 alter table reply_files enable row level security;
 drop policy if exists reply_files_tenant on reply_files;
@@ -65,14 +65,14 @@ grant execute on function reply_file(text) to nomi_app;
 -- ── Erasure: rename and wrap, as 0244 does ────────────────────────────────────────────────────────────────────────
 do $$
 begin
-  if to_regprocedure('customer_erasure_contract_before_0246()') is null then
-    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0246;
+  if to_regprocedure('customer_erasure_contract_before_0247()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0247;
   end if;
-  if to_regprocedure('customer_erasure_edges_before_0246()') is null then
-    alter function customer_erasure_edges() rename to customer_erasure_edges_before_0246;
+  if to_regprocedure('customer_erasure_edges_before_0247()') is null then
+    alter function customer_erasure_edges() rename to customer_erasure_edges_before_0247;
   end if;
-  if to_regprocedure('erase_customer_rows_before_0246(uuid, uuid, uuid, boolean)') is null then
-    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0246;
+  if to_regprocedure('erase_customer_rows_before_0247(uuid, uuid, uuid, boolean)') is null then
+    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0247;
   end if;
 end $$;
 
@@ -80,19 +80,19 @@ end $$;
 create function customer_erasure_contract()
 returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
 language sql immutable set search_path = public as $$
-  select * from customer_erasure_contract_before_0246()
+  select * from customer_erasure_contract_before_0247()
   union all select 'reply_files', 'erase', null::text[], null::text[], null::text[], null::text
 $$;
 revoke all on function customer_erasure_contract() from public;
-revoke all on function customer_erasure_contract_before_0246() from public;
+revoke all on function customer_erasure_contract_before_0247() from public;
 
 create function customer_erasure_edges() returns table (child text, col text, parent text, pcol text)
 language sql immutable set search_path = public as $$
-  select * from customer_erasure_edges_before_0246()
+  select * from customer_erasure_edges_before_0247()
   union all select 'reply_files', 'conversation_id', 'conversations', 'id'
 $$;
 revoke all on function customer_erasure_edges() from public;
-revoke all on function customer_erasure_edges_before_0246() from public;
+revoke all on function customer_erasure_edges_before_0247() from public;
 
 -- erase_customer_rows, wrapped: the customer's files go first (their conversations are still there to find them by),
 -- counted under 'erased'.
@@ -107,12 +107,12 @@ begin
    where f.business_id = p_business and c.id = f.conversation_id
      and c.business_id = p_business and c.client_id = p_client;
   get diagnostics v_files = row_count;
-  v_counts := erase_customer_rows_before_0246(p_business, p_client, p_request, p_restored);
+  v_counts := erase_customer_rows_before_0247(p_business, p_client, p_request, p_restored);
   return jsonb_set(v_counts, '{erased}',
     erasure_add(coalesce(v_counts -> 'erased', '{}'::jsonb), 'reply_files', v_files));
 end $$;
 revoke all on function erase_customer_rows(uuid, uuid, uuid, boolean) from public;
-revoke all on function erase_customer_rows_before_0246(uuid, uuid, uuid, boolean) from public;
+revoke all on function erase_customer_rows_before_0247(uuid, uuid, uuid, boolean) from public;
 
-insert into _migrations (version, name) values (246, 'reply_files')
+insert into _migrations (version, name) values (247, 'reply_files')
   on conflict (version) do nothing;

@@ -1,5 +1,5 @@
 /**
- * 0246 — what a person may send from the reply box, and which channel carries it. Plain facts with no database in
+ * 0247 — what a person may send from the reply box, and which channel carries it. Plain facts with no database in
  * them, so a page can read them (composer.ts) without reaching the tables (db/replyFiles.ts keeps the bytes).
  */
 

@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { channelCarries, GIF_CHANNELS, VOICE_FORMATS } from '../../core/media/replyKinds.js';
 
 /**
- * THE TOOLS OF A TYPING BOX (0246; the owner, 2026-12-01: "add these to the copilot input boxes and the conversation
+ * THE TOOLS OF A TYPING BOX (0247; the owner, 2026-12-01: "add these to the copilot input boxes and the conversation
  * box, they should be functional so people can add attachment and emojies … and also recording a voice message").
  *
  * One row of quiet marks at the box's foot. Each one WORKS or is not drawn: a channel that carries no file shows no
