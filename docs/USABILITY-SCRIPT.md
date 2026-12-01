@@ -66,9 +66,11 @@ use a phone on the same network, or a 390 px browser window.
 | 5 Approve a reply | half: Send works and says "Saved", but nothing goes out | a real send needs a channel; on a hosted copy, the web chat page (`/chat/<key>`) is the stand-in customer, opened on a second phone |
 | 10 Plan cost | ✗ (the page says payments are not switched on) | the plan is shown only where Stripe (test mode) is configured |
 
-The **early check** (tasks 2, 6, 7, 9, 10) runs on this machine except task 10. The **final gate** needs a hosted copy
-with a live model, Stripe in test mode and the web chat page on. Where that copy runs is the owner's decision
-(`docs/JURY-FIXES.md`, "Questions for Symow").
+**The owner's decision (2026-12-01): every session runs on this machine.** Run tasks 4, 5 and 10 anyway, and score
+what can be scored: for task 4, whether the person finds where to teach a fact and where to ask as a customer; for task
+5, whether they find, check and press Send on the reply ("Saved" is success here); for task 10, whether they reach
+Billing. Note beside each that the real outcome (an answer, a send, a price) could not happen locally; those three are
+not counted against the pass mark until they can be run where it can.
 
 ---
 
