@@ -107,7 +107,9 @@ describe('where Stop is asked', () => {
       }
     }
     expect(src('src/worker/main.ts')).toContain('{ kind: HOLD_REASON[hold] }');
-    expect(HOLD_REASON).toEqual({ silenced: 'ops_silenced', stopped: 'assistant_stopped', allowance: 'allowance_used', billing: 'billing_lapsed', trial_over: 'billing_trial_over', plan_limit: 'plan_limit' });
+    expect(HOLD_REASON).toEqual({ silenced: 'ops_silenced', stopped: 'assistant_stopped', allowance: 'allowance_used', billing: 'billing_lapsed', trial_over: 'billing_trial_over', plan_limit: 'plan_limit',
+      // Jury fix C7 (0248) — held in silence: the worker hands nobody anything for it.
+      not_customer: 'not_customer' });
   });
 
   it('4.1 fix D4 — the trial over with no card has its own words wherever the lapse has its own, in every language', () => {

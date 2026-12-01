@@ -17180,3 +17180,9 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   conversation over), `takeover.flash.sentBack` (the notice after a reply that handed it back). To read first: the
   three name the assistant only as `{name}`, with no pronoun; the zh and ar say "hand back", matching
   `takeover.action.resume`.
+- Spam, blocked, not a customer (jury fix C7): `inbox.view.notCustomers`, `inbox.empty.notCustomers`,
+  `conv.notCustomer.h`, `conv.notCustomer.mark.*`, `conv.notCustomer.is.*`, `conv.notCustomer.confirm`,
+  `conv.notCustomer.undo`, `conv.notCustomer.flash.marked / .back`. To read first: the es "spam" button reads
+  "Correo no deseado" and the fr one "Indésirable" (the catalogue test refuses a word identical to English), but the
+  sender may be on Instagram or WhatsApp, not mail: a native word for junk that is not about e-mail is wanted. The fr
+  confirm avoids "il" for the sender (rule 6).

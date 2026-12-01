@@ -5951,6 +5951,19 @@ const EN = {
   'takeover.handBack': 'Hand back to {name} after this reply',
   'takeover.replyTakes': 'Sending takes this conversation over, and {name} pauses.',
   'takeover.flash.sentBack': 'Your reply is waiting to send, and {name} has the conversation again.',
+  'inbox.view.notCustomers': 'Not customers',
+  'inbox.empty.notCustomers': 'Nobody is marked as spam, blocked or not a customer.',
+  'conv.notCustomer.h': 'This sender is…',
+  'conv.notCustomer.mark.spam': 'Spam',
+  'conv.notCustomer.mark.blocked': 'Blocked',
+  'conv.notCustomer.mark.not_customer': 'Not a customer',
+  'conv.notCustomer.confirm': 'This sender leaves the Inbox, nothing more is drafted for them, and they never count toward your plan. You can undo it under Not customers.',
+  'conv.notCustomer.is.spam': 'Marked as spam',
+  'conv.notCustomer.is.blocked': 'Blocked',
+  'conv.notCustomer.is.not_customer': 'Not a customer',
+  'conv.notCustomer.undo': 'Undo',
+  'conv.notCustomer.flash.marked': 'Done. This sender is under Not customers now, and nothing is drafted for them.',
+  'conv.notCustomer.flash.back': 'This sender is a customer again. Their next message is answered as usual.',
 };
 
 export type MessageKey = keyof typeof EN;
@@ -11915,6 +11928,19 @@ const ZH: Record<MessageKey, string> = {
   'takeover.handBack': '这条回复发出后交回给{name}',
   'takeover.replyTakes': '发送即由你接手这段对话，{name}会暂停。',
   'takeover.flash.sentBack': '你的回复等着发出去，对话已交回给{name}。',
+  'inbox.view.notCustomers': '非客户',
+  'inbox.empty.notCustomers': '没有被标为垃圾信息、已屏蔽或非客户的发件人。',
+  'conv.notCustomer.h': '这个发件人是……',
+  'conv.notCustomer.mark.spam': '垃圾信息',
+  'conv.notCustomer.mark.blocked': '屏蔽',
+  'conv.notCustomer.mark.not_customer': '非客户',
+  'conv.notCustomer.confirm': '这个发件人会离开收件箱，不再为其起草回复，也不会计入你的套餐。之后可以在「非客户」里撤销。',
+  'conv.notCustomer.is.spam': '已标为垃圾信息',
+  'conv.notCustomer.is.blocked': '已屏蔽',
+  'conv.notCustomer.is.not_customer': '非客户',
+  'conv.notCustomer.undo': '撤销',
+  'conv.notCustomer.flash.marked': '好了。这个发件人已移到「非客户」，不再为其起草回复。',
+  'conv.notCustomer.flash.back': '这个发件人重新算作客户，下一条消息照常回复。',
 };
 
 const AR: Record<MessageKey, string> = {
@@ -17873,6 +17899,19 @@ const AR: Record<MessageKey, string> = {
   'takeover.handBack': 'إعادة المحادثة إلى {name} بعد هذا الرد',
   'takeover.replyTakes': 'الإرسال يجعل المحادثة بين يديك، ويتوقّف {name}.',
   'takeover.flash.sentBack': 'ردّك في انتظار الإرسال، وعادت المحادثة إلى {name}.',
+  'inbox.view.notCustomers': 'ليسوا عملاء',
+  'inbox.empty.notCustomers': 'لا أحد معلَّم كرسائل مزعجة أو محظور أو ليس عميلًا.',
+  'conv.notCustomer.h': 'هذا المرسِل…',
+  'conv.notCustomer.mark.spam': 'رسائل مزعجة',
+  'conv.notCustomer.mark.blocked': 'محظور',
+  'conv.notCustomer.mark.not_customer': 'ليس عميلًا',
+  'conv.notCustomer.confirm': 'يخرج هذا المرسِل من الرسائل، ولا تُكتب له مسودات بعد الآن، ولا يُحسب أبدًا ضمن باقتك. يمكن التراجع عن ذلك في «ليسوا عملاء».',
+  'conv.notCustomer.is.spam': 'معلَّم كرسائل مزعجة',
+  'conv.notCustomer.is.blocked': 'محظور',
+  'conv.notCustomer.is.not_customer': 'ليس عميلًا',
+  'conv.notCustomer.undo': 'تراجع',
+  'conv.notCustomer.flash.marked': 'تم. هذا المرسِل في «ليسوا عملاء» الآن، ولا تُكتب له مسودات.',
+  'conv.notCustomer.flash.back': 'عاد هذا المرسِل عميلًا. يُردّ على رسالته التالية كالمعتاد.',
 };
 
 /**
@@ -23772,6 +23811,19 @@ const ES: Record<MessageKey, string> = {
   'takeover.handBack': 'Devolver a {name} después de esta respuesta',
   'takeover.replyTakes': 'Al enviar, tomas esta conversación y {name} se detiene.',
   'takeover.flash.sentBack': 'Tu respuesta está por enviarse y {name} vuelve a llevar la conversación.',
+  'inbox.view.notCustomers': 'No son clientes',
+  'inbox.empty.notCustomers': 'Nadie está marcado como spam, bloqueado o no cliente.',
+  'conv.notCustomer.h': 'Este remitente es…',
+  'conv.notCustomer.mark.spam': 'Correo no deseado',
+  'conv.notCustomer.mark.blocked': 'Bloqueado',
+  'conv.notCustomer.mark.not_customer': 'No es cliente',
+  'conv.notCustomer.confirm': 'Este remitente sale de la bandeja, no se le redactan más respuestas y nunca cuenta para tu plan. Puedes deshacerlo en No son clientes.',
+  'conv.notCustomer.is.spam': 'Marcado como spam',
+  'conv.notCustomer.is.blocked': 'Bloqueado',
+  'conv.notCustomer.is.not_customer': 'No es cliente',
+  'conv.notCustomer.undo': 'Deshacer',
+  'conv.notCustomer.flash.marked': 'Hecho. Este remitente está ahora en No son clientes y no se le redacta nada.',
+  'conv.notCustomer.flash.back': 'Este remitente vuelve a ser cliente. Su próximo mensaje se responde como siempre.',
 };
 
 
@@ -29677,6 +29729,19 @@ const FR: Record<MessageKey, string> = {
   'takeover.handBack': 'Rendre à {name} après cette réponse',
   'takeover.replyTakes': 'En envoyant, vous reprenez cette conversation et {name} s’arrête.',
   'takeover.flash.sentBack': 'Votre réponse attend d’être envoyée, et {name} reprend la conversation.',
+  'inbox.view.notCustomers': 'Pas des clients',
+  'inbox.empty.notCustomers': 'Personne n’est marqué comme spam, bloqué ou pas un client.',
+  'conv.notCustomer.h': 'Cet expéditeur est…',
+  'conv.notCustomer.mark.spam': 'Indésirable',
+  'conv.notCustomer.mark.blocked': 'Bloqué',
+  'conv.notCustomer.mark.not_customer': 'Pas un client',
+  'conv.notCustomer.confirm': 'Cet expéditeur quitte la boîte de réception, plus aucune réponse n’est rédigée à son intention et cet expéditeur ne compte jamais dans votre forfait. Vous pouvez annuler dans Pas des clients.',
+  'conv.notCustomer.is.spam': 'Marqué comme spam',
+  'conv.notCustomer.is.blocked': 'Bloqué',
+  'conv.notCustomer.is.not_customer': 'Pas un client',
+  'conv.notCustomer.undo': 'Annuler',
+  'conv.notCustomer.flash.marked': 'C’est fait. Cet expéditeur est maintenant dans Pas des clients, et rien n’est rédigé à son intention.',
+  'conv.notCustomer.flash.back': 'Cet expéditeur est de nouveau un client. Son prochain message reçoit une réponse comme d’habitude.',
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en: EN, zh: ZH, ar: AR, es: ES, fr: FR };

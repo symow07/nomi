@@ -111,7 +111,7 @@ describe('phase 4 · one customer, one row', () => {
     expect(page).toMatch(/max\(m\.sent_at\)\)[\s\S]*where c2\.client_id in \(select pr\.id from clients pr where pr\.person_id = ch\.client_id\)/);
     // and every count is of customers
     await readBuyerCounts(r.tx);
-    expect(r.seen[1]!.sql.match(/count\(distinct cp\.person_id\)/g)).toHaveLength(9);   // 0245: Snoozed and Done are counted too
+    expect(r.seen[1]!.sql.match(/count\(distinct cp\.person_id\)/g)).toHaveLength(10);   // 0245: Snoozed and Done are counted too; 0248: Not customers
   });
 });
 
@@ -283,7 +283,9 @@ describe('phase 4 · the "needs attention" band', () => {
     const asked = r.seen.filter((s) => /with sent as|cross join lateral|having count/.test(s.sql));
     expect(asked).toHaveLength(3);
     for (const s of asked) {
-      expect(s.sql).toMatch(/not exists \(select 1 from conversations c where c\.client_id = "\w+"\."\w+" and \(c\.assigned_to is not null/);
+      // Jury fix C7 (0248): a sender set aside needs nobody, but a deletion of theirs still does.
+      expect(s.sql).toMatch(/not exists \(select 1 from conversations c where c\.client_id = "\w+"\."\w+" and \(\(not exists \(select 1 from clients nc[\s\S]*?\(c\.assigned_to is not null/);
+      expect(s.sql).toContain('nq.not_customer_at is not null');
       expect(s.sql).toContain("from deletion_requests dr");
       expect(s.sql).toContain("dr.state = 'open'");
     }
