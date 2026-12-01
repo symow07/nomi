@@ -1118,7 +1118,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* Native navigation disclosures keep working without this enhancement. */
   function navigationMenus() {
     var menus = [].slice.call(doc.querySelectorAll('details')).filter(function (menu) {
-      return /(^| )(nav-more|area-chooser)( |$)/.test(menu.getAttribute('class') || '');
+      return /(^| )(nav-more|area-chooser|ask-threads)( |$)/.test(menu.getAttribute('class') || '');
     });
     if (!menus.length) return;
     doc.addEventListener('keydown', function (e) {
