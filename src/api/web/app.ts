@@ -297,8 +297,9 @@ import { applyOwnerCommand } from '../../pipeline/approve.js';
 import { confirmOrderProposal, stepIntoOrder } from '../../pipeline/orderProposal.js';
 import { prepareOrderFromMaybe } from '../../pipeline/maybeOrder.js';
 import { takeOver, resumeAi, handTo } from '../../conversations/takeover.js';
-import { ownerReply, ownerPhoto, ownerProductCard } from '../../outbound/ownerReply.js';
+import { ownerReply, ownerPhoto, ownerFile, ownerProductCard } from '../../outbound/ownerReply.js';
 import { saveProductPhoto, removeProductPhoto, servedProductPhoto } from '../../db/productPhotos.js';
+import { servedReplyFile } from '../../db/replyFiles.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import type { PageTranscriber, DocumentReader, DraftTranslator, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
 import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept } from './pageFacts.js';
@@ -752,6 +753,7 @@ export const PUBLIC_ROUTES: readonly {
    */
   { method: 'GET', url: '/catalogue-media/:token', why: '0235 — a photo of an owner-ticked catalogue item, fetched by Meta with no session. The unguessable token IS the credential and lapses with the publication; the bytes only, the same answer to anyone' },
   { method: 'GET', url: '/inv/:token/:name', why: '0226 — an invoice as a PDF, rendered on demand for the channel that fetches it (WhatsApp, Messenger, Telegram). The unguessable token IS the credential and expires; the bytes only — no business id, no customer beyond what the invoice names' },
+  { method: 'GET', url: '/media/:token/:name', why: '0246 — a file, a voice message or a GIF a person sent in a chat: the channel fetches it by this unguessable address. The bytes, their type and their name only — no conversation, no business' },
   { method: 'GET', url: '/media/:token', why: 'Phase 2d — a product photo the owner sent in a chat: Meta and WhatsApp fetch it by this unguessable address. The bytes only — no product, no business' },
   { method: 'GET', url: '/chat/:key', why: 'S7 — a business\'s chat page. The unguessable key IS the address the owner shares; it shows only this browser\'s own conversation (its cookie), and nothing while the page is off' },
   { method: 'POST', url: '/chat/:key', why: 'S7 — a message to that page, stored once and queued like a webhook\'s; throttled per caller; refused while the page is off or the workspace frozen' },
@@ -1678,7 +1680,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // the bytes and their type, nothing else; 404 for every failure alike; never cached, so a removed photo is gone.
   app.get('/media/:token', async (req, reply) => {
     const token = String((req.params as { token: string }).token ?? '');
-    const photo = /^[A-Za-z0-9_-]{32,}$/.test(token) ? await servedProductPhoto(deps.db, token) : null;
+    // 0246 — or a picture a person attached in a conversation (the same address shape, another table).
+    const own = /^[A-Za-z0-9_-]{32,}$/.test(token) ? await servedProductPhoto(deps.db, token) : null;
+    const sent = own || !/^[A-Za-z0-9_-]{32,}$/.test(token) ? null : await servedReplyFile(deps.db, token);
+    const photo = own ?? (sent && sent.kind === 'image' ? sent : null);
     if (!photo) return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
     return reply.type(photo.mediaType)
       .header('cache-control', 'no-store')
@@ -1687,6 +1692,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .header('x-robots-tag', 'noindex, nofollow')
       .header('content-disposition', 'inline')
       .send(photo.bytes);
+  });
+
+  // 0246 — a file, a voice message or a GIF a person sent in a conversation, for the provider that delivers it (and
+  // the conversation page): the bytes, their type and their name, nothing else; 404 for every failure alike. The name
+  // in the address must be the file's own, so one address is one file.
+  app.get('/media/:token/:name', async (req, reply) => {
+    const { token, name } = req.params as { token: string; name: string };
+    const file = /^[A-Za-z0-9_-]{32,}$/.test(String(token ?? '')) ? await servedReplyFile(deps.db, token) : null;
+    if (!file || file.filename !== name) return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
+    return reply.type(file.mediaType)
+      .header('cache-control', 'no-store')
+      .header('x-content-type-options', 'nosniff')
+      .header('referrer-policy', 'no-referrer')
+      .header('x-robots-tag', 'noindex, nofollow')
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .header('content-disposition', `${file.kind === 'document' ? 'attachment' : 'inline'}; filename="${file.filename}"`)
+      .send(file.bytes);
   });
 
   // Phase 2c (0151) — the proforma as a page the customer opens: the same rules as the price link above.
@@ -5814,6 +5836,48 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     return takeoverFlash(reply, cid, r.outcome);
   });
+
+  /**
+   * 0246 — the person holding the conversation sends a file of their own (`/attach`: a picture, a PDF) or a voice
+   * message they recorded (`/voice`): the same checks as their words (`ownerSendWindow`), and inside WhatsApp's 24
+   * hours only — the reopening template carries no file. One file, read whole; what it is comes from its own bytes.
+   */
+  const sendOwnFile = (as: 'file' | 'voice') => async (req: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const back = conversationUrl(cid);
+    let bytes: Buffer | null = null;
+    let filename: string | null = null;
+    try {
+      for await (const part of req.parts({ limits: { files: 1, parts: 2 } })) {
+        if (part.type === 'file') {
+          const got = await part.toBuffer();
+          if (part.fieldname === 'file') { bytes = got; filename = part.filename ?? null; }
+        }
+      }
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      return flashTo(reply, back, code === 'FST_REQ_FILE_TOO_LARGE' ? 'attach.flash.too_large' : 'attach.flash.failed');
+    }
+    if (!bytes || bytes.length === 0) return flashTo(reply, back, 'attach.flash.empty');
+    const { verdict, reopening } = await ownerSendWindow(bid.value, cid);
+    if (verdict !== 'ok') return flashTo(reply, back, `inbox.blocked.${verdict}` as MessageKey);
+    if (reopening) return flashTo(reply, back, 'attach.flash.window');
+    const r = await ownerFile(
+      { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}) },
+      { businessId: bid.value, conversationId: cid, bytes, filename, as, actor: personOf(s).id, publicBaseUrl: deps.publicBaseUrl },
+    );
+    if (r.outcome === 'sent') return flashTo(reply, back, !messagingEnabled ? 'inbox.flash.sentNotLive' : as === 'voice' ? 'attach.flash.voiceSent' : 'attach.flash.sent');
+    if (r.outcome === 'empty' || r.outcome === 'too_large' || r.outcome === 'not_a_file' || r.outcome === 'not_a_voice' || r.outcome === 'voice_format'
+      || r.outcome === 'file_unsupported' || r.outcome === 'no_address') {
+      return flashTo(reply, back, `attach.flash.${r.outcome}` as MessageKey);
+    }
+    return takeoverFlash(reply, cid, r.outcome);
+  };
+  app.post('/app/inbox/:conversationId/attach', sendOwnFile('file'));
+  app.post('/app/inbox/:conversationId/voice', sendOwnFile('voice'));
 
   /**
    * Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card: the same checks

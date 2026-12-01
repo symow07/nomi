@@ -51,6 +51,8 @@ export const SOLAR_WANTED = [
   // The controls pass (2026-11-25): the search box's own mark, drawn inside the box; the sidebar's look (2026-11-26):
   // an area's overview (a grid of what is in it)
   'magnifier', 'alt-arrow-down', 'widget-2',
+  // The reply box's and Copilot's tools (0246): an emoji, stopping a recording, discarding it
+  'smile-circle', 'stop', 'trash-bin-minimalistic',
 ];
 
 
@@ -62,12 +64,22 @@ export const SOLAR_AUTHOR_URL = 'https://www.figma.com/community/file/1166831539
 /** The Linear set's shape: one group, or one path, drawn in a 1.5-unit round line, nothing filled. */
 export const LINEAR_SHAPE = /^<(g|path) fill="none" stroke="currentColor" stroke-linecap="round"( stroke-linejoin="round")? stroke-width="1\.5"[^>]*>/;
 
+/**
+ * The same shape with the line's width written on each part inside the group, not on the group (the smiling face:
+ * its outline and mouth at 1.5, its eyes as dots): still one group, a round line, nothing filled, and every width
+ * that is written is 1.5.
+ */
+const LINEAR_GROUP = /^<g fill="none" stroke="currentColor" stroke-linecap="round">/;
+export const isLinearShape = (body) => LINEAR_SHAPE.test(body)
+  || (LINEAR_GROUP.test(body) && body.includes('stroke-width="1.5"')
+    && [...body.matchAll(/stroke-width="([^"]*)"/g)].every((m) => m[1] === '1.5'));
+
 /** One Linear drawing as the package ships it, or a refusal naming it. */
 export function solarDrawingOf(icons, name) {
   const icon = icons.icons[`${name}-linear`];
   if (!icon) throw new Error(`solar ${name}-linear: not in the package`);
   if ((icon.width ?? icons.width) !== 24 || (icon.height ?? icons.height) !== 24) throw new Error(`solar ${name}-linear: not on the 24 grid`);
-  if (!LINEAR_SHAPE.test(icon.body) || icon.body.includes("'") || /fill="(?!none")/.test(icon.body)) {
+  if (!isLinearShape(icon.body) || icon.body.includes("'") || /fill="(?!none")/.test(icon.body)) {
     throw new Error(`solar ${name}-linear: not one group or path of a 1.5-unit round line; this tool copies, it does not redraw`);
   }
   return icon.body;

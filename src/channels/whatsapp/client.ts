@@ -106,6 +106,19 @@ export function whatsappClient(cfg: {
       });
     },
     /**
+     * 0246 — a voice message by link, as the image: Meta fetches the address. Audio carries no caption. Same `post`,
+     * same rules.
+     */
+    sendAudio(to: string, url: string): Promise<WhatsAppSendResult> {
+      return post({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to,
+        type: 'audio',
+        audio: { link: url },
+      });
+    },
+    /**
      * Part B (5.3) — a single-product message from the business's linked catalogue: interactive `product`, no
      * header, no body or footer (both optional in Meta's reference). Same `post`, same rules.
      */

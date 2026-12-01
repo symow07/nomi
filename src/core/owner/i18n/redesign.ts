@@ -13,6 +13,7 @@ import { COPILOT_EN } from './copilot.js';
 import { CUSTOMER_AREA_EN } from './customerArea.js';
 import { INBOX_CONVERSATION_EN } from './inboxConversation.js';
 import { INBOX_LISTS_EN } from './inboxLists.js';
+import { COMPOSER_EN } from './composer.js';
 import { PROCEDURES_EN } from './procedures.js';
 import { CASES_EN } from './cases.js';
 import { MONTH_REPORT_EN } from './monthReport.js';
@@ -48,6 +49,7 @@ export const REDESIGN_EN = {
   ...COPILOT_EN,
   ...INBOX_CONVERSATION_EN,
   ...INBOX_LISTS_EN,
+  ...COMPOSER_EN,
   ...PROCEDURES_EN,
   ...CASES_EN,
   ...MONTH_REPORT_EN,

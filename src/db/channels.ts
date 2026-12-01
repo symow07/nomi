@@ -667,7 +667,7 @@ export async function enqueueOutboundRow(
    * Part B (5.3) — or a WhatsApp product card (`kind: 'product'`, no address): its item is kept beside the row
    * (`wa_catalogue_sends`) and its body is what the transcript shows.
    */
-  media: { readonly url: string; readonly kind?: 'image' | 'document' } | { readonly url: null; readonly kind: 'product' } | null = null,
+  media: { readonly url: string; readonly kind?: 'image' | 'document' | 'audio' } | { readonly url: null; readonly kind: 'product' } | null = null,
   /**
    * Audit batch 1 (B8) — false where the caller's own transaction makes the row exactly once (a person's approval,
    * an order confirmed): two identical replies approved minutes apart are two replies, and both go. Left true for a

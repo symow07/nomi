@@ -61,6 +61,14 @@ export type OutboundProduct = {
   readonly retailerId: string;
 };
 
+/**
+ * 0246 — a VOICE MESSAGE a person recorded, by the address Nomi serves it at (the worker refuses any other, F1).
+ * It carries no words: what is said is in the recording.
+ */
+export type OutboundAudio = {
+  readonly url: string;
+};
+
 /** 0226 — a file attached to a mail: the bytes themselves, since a mail carries no link a provider fetches. */
 export type MailAttachment = {
   readonly filename: string;
@@ -129,6 +137,11 @@ export interface ChannelAdapter {
    * and the web chat carry none; e-mail attaches the bytes through `sendMail` instead.
    */
   sendDocument?(to: string, document: OutboundDocument): Promise<SendResult>;
+  /**
+   * 0246 — a voice message. Optional like `sendMedia`: an adapter that cannot carry one says so by omission, and the
+   * worker refuses the row (`media_unsupported`). The web chat and e-mail carry none.
+   */
+  sendAudio?(to: string, audio: OutboundAudio): Promise<SendResult>;
   /**
    * Part B (5.3) — a product card. Optional like `sendMedia`: an adapter that cannot carry one says so by omission,
    * and the worker refuses the row (`media_unsupported`). It is never sent as its transcript words instead: a line of
