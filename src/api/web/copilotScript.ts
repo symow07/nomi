@@ -122,6 +122,7 @@ export const COPILOT_SCRIPT = String.raw`
     var a = e.target && e.target.closest ? e.target.closest('[data-open-tool], [data-tool-tab], [data-close-tool], [data-retry-tool]') : null;
     if (!a || !root.contains(a) || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    root.setAttribute('data-tool-moves', '');
     if (a.hasAttribute('data-retry-tool')) {
       if (retryRequest) loadPanel(retryRequest[0], retryRequest[1]);
       return;
@@ -136,7 +137,7 @@ export const COPILOT_SCRIPT = String.raw`
     /* Escape in the reply box is the reply's: only the pane, or nothing in particular, closes the pane. */
     var at = doc.activeElement;
     if (at && at.closest && at.closest('textarea, input, select, [contenteditable]') && !tools.contains(at)) return;
-    e.preventDefault(); close(); try { history.replaceState(null, '', home); } catch (_) {}
+    e.preventDefault(); root.setAttribute('data-tool-moves', ''); close(); try { history.replaceState(null, '', home); } catch (_) {}
   });
   window.addEventListener('popstate', function (e) {
     if (e.state && e.state.nomiTool === 'ask') open('ask', null, false);

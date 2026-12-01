@@ -89,9 +89,12 @@ ${WS} .msg-face .face { inline-size:24px; block-size:24px; }
 ${WS} .msg-face.is-as .face { background:var(--color-voice-assistant); color:var(--color-cue); }
 ${WS} .msg-face.is-me .face { background:var(--color-ink); color:var(--color-surface); }
 ${WS} .msg-face .fi { inline-size:14px; block-size:14px; }
+/* The owner, 2026-12-01: beside what Nomi sent stands Nomi's own seal, whole and square, on no ground: "just the
+   square seal next to it". */
+${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > svg { display:block; inline-size:24px; block-size:24px; }
 ${WS} .msg-face .ok-dot { inline-size:8px; block-size:8px; }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .bubble { padding-block-end:calc(var(--space-4) + 22px); }
-${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:20px; line-height:20px; white-space:nowrap; pointer-events:none; text-align:end; }
+${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; inset-block-start:calc(-1 * var(--space-8)); margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:16px; line-height:16px; white-space:nowrap; pointer-events:none; text-align:end; }
 ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) > .ts { color:color-mix(in srgb, var(--color-surface) 76%, transparent); }
 ${WS} .rcpt.is-seen { color:var(--color-cue); font-weight:600; }
 ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { color:var(--color-rail-bottom); }
@@ -130,6 +133,19 @@ a.ref-chip:focus-visible { outline:2px solid var(--color-brand); outline-offset:
   font-size:var(--font-size-caption); font-weight:600; font-variant-numeric:tabular-nums; box-shadow:${LIFT}; }
 .copilot-panel .cp-follow .cp-prompt:not(:disabled):hover .cp-n { color:var(--color-cue); }
 .copilot-panel .cp-ask .cp-question { margin:var(--space-12) 0 0; }
+/* The owner, 2026-12-01: once something is asked the starting cards go ("that's how it works in all of the others"),
+   and the box keeps one place and one height whatever is in it. */
+[data-copilot-slot][aria-busy="true"] .cp-follow { display:none; }
+/* The owner, 2026-12-01 (after Intercom's box, and Claude's): one line, with Ask at its end; it grows upward with what is
+   typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
+.owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
+  line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }
+.owner-shell .layout .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.owner-shell .cp-composer .btn.cp-send { inset-block-end:var(--space-4); inset-inline-end:var(--space-4); min-block-size:36px; }
+/* The pane's width is the pane's, never its widest word's. */
+.conversation-tools .copilot-panel { box-sizing:border-box; inline-size:100%; min-inline-size:0; margin-inline:0; }
+${WS} > .conversation-tools { overflow-x:clip; }
+@supports not (field-sizing:content) { .owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:64px; } }
 
 /* 6 · The owner's reply box: one card, its bar at the foot. */
 ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
@@ -149,7 +165,90 @@ ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); fon
   ${WS} .replyform .answer > .btn { grid-column:2; grid-row:4; min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); }
 }
 
+/* 7 · The owner, 2026-12-01. The thread's scroll bar stands at the window's own edge, thinner, so it covers nothing
+   (it stood inside the column's padding, over the faces). Every scroller of the page wears the same bar. */
+${WS} :is(.listpane, .conv-thread, .conv-acts, .conversation-tools), ${WS} > :is(.listpane, .conversation-tools) { scrollbar-width:thin; scrollbar-color:var(--color-ink-secondary) transparent; }
+@media (min-width:1100px) and (min-height:640px) {
+  ${WS} .conv-thread, ${WS} .conv-acts { margin-inline-end:calc(-1 * var(--space-24)); padding-inline-end:var(--space-16); scrollbar-gutter:stable; }
+}
+
+/* The head's end: what is rarely pressed is three dots, then the "?", then Copilot's door at the very edge, where the
+   pane's own corner control stands once it is open. The door is the pane's glyph with its side still empty. */
+${WS} .conv-top .conv-more > summary { justify-content:center; inline-size:36px; min-block-size:36px; padding:0; }
+${WS} .conv-top .conv-more > summary::before, ${WS} .conv-top .conv-more[open] > summary::before { content:""; inline-size:18px; block-size:6px; margin:0; border:0; transform:none; mask:none; -webkit-mask:none;
+  background:radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; }
+${WS} .conv-top :is(.conv-more-name, .cp-open-name) { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+${WS} .conv-top .conversation-actions > .cp-open { order:5; position:relative; justify-content:center; inline-size:36px; block-size:36px; min-block-size:36px; padding:0; gap:0;
+  border-radius:var(--radius-control); background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
+${WS} .conv-top .conversation-actions > .cp-open:hover { background:var(--color-rail-top); color:var(--color-ink); transform:none; }
+${WS} .cp-door { position:relative; box-sizing:border-box; display:block; inline-size:18px; block-size:14px; border:1.5px solid currentColor; border-radius:calc(var(--radius-control) / 2);
+  background:linear-gradient(to left, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+[dir="rtl"] ${WS} .cp-door { background:linear-gradient(to right, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+${WS} .cp-door > .cp-orb { position:absolute; inset-block-start:-5px; inset-inline-end:-5px; inline-size:9px; block-size:9px; box-shadow:0 0 0 2px var(--color-surface); }
+${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to left, var(--color-cue) 5px, transparent 5px); border-color:var(--color-cue); }
+[dir="rtl"] ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to right, var(--color-cue) 5px, transparent 5px); }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .cp-open { order:2; inline-size:44px; block-size:44px; } ${WS} .conv-top .conv-more > summary { inline-size:44px; min-block-size:44px; } }
+
+/* Copilot closes by leaving: it keeps its own width and slides off the window's edge while the conversation grows
+   into its place, so nothing in it is redrawn narrower on the way ("it's just shrinking … in a smooth way. Nothing gets
+   mixed up together"). The pane is always in the row here; shut, it is past the edge, unseen and out of reach. */
+@media (min-width:1300px) and (min-height:640px) {
+  .owner-shell .layout:has(.conversation-workspace > .conversation-tools) > .content { background:transparent; }
+  ${WS}:has(> .conversation-tools) { min-block-size:0; background:transparent; grid-template-columns:300px minmax(0, 1fr) auto; }
+  ${WS}:has(> .conversation-tools) > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
+  ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { display:flex; flex-direction:column; box-sizing:border-box; inline-size:340px; margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
+    background:transparent; box-shadow:none; }
+  ${WS} > .conversation-tools .copilot-panel .cp-ask { background:transparent; }
+  ${WS} > .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
+  ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-340px - var(--space-8)); opacity:0; visibility:hidden; }
+}
+
+/* 8 · Set aside, and the team's notes (0245; the owner, 2026-12-01). Snooze and Done stand in the head as words; a note
+   is a slip of paper between the messages, ruled with dashes: it was never sent. */
+${WS} .conv-setaside { display:inline-flex; align-items:stretch; block-size:36px; margin:0; border:1px solid var(--color-control-line); border-radius:var(--radius-chip); background:var(--color-surface); }
+${WS} .conv-setaside > form { display:flex; margin:0; }
+${WS} .conv-setaside .btn.conv-done { min-block-size:0; padding-inline:var(--space-16) var(--space-12); border:0; background:transparent; box-shadow:none;
+  font-size:var(--font-size-small); font-weight:600; color:var(--color-ink); white-space:nowrap; }
+${WS} .conv-setaside .btn.conv-done:hover { background:transparent; box-shadow:none; color:var(--color-cue); transform:none; }
+${WS} .conv-snooze { position:relative; display:block; block-size:34px; }
+${WS} .conv-snooze > summary { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; inline-size:36px; block-size:34px; min-block-size:0; margin:0; padding:0; padding-inline-end:var(--space-4); border-inline-start:1px solid var(--color-control-line);
+  color:var(--color-ink-secondary); cursor:pointer; list-style:none; }
+${WS} .conv-snooze > summary::-webkit-details-marker, ${WS} .conv-snooze > summary::before { display:none; }
+${WS} .conv-snooze[open] > summary, ${WS} .conv-snooze > summary:hover { color:var(--color-cue); }
+/* A clock, drawn: a ring and two hands. */
+${WS} .conv-clock { box-sizing:border-box; inline-size:16px; block-size:16px; border:1.5px solid currentColor; border-radius:var(--radius-chip);
+  background:linear-gradient(currentColor, currentColor) 5.75px 2px / 1.5px 5px no-repeat, linear-gradient(currentColor, currentColor) 5.75px 5.75px / 4.5px 1.5px no-repeat; }
+${WS} .conv-snooze > .conv-more-menu { display:flex; flex-direction:column; gap:var(--space-4); margin:0; }
+${WS} .conv-menu-h { margin:0; padding:var(--space-4) var(--space-12); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .conv-setaside.is-aside { align-items:center; padding-inline-start:var(--space-12); }
+${WS} .conv-setaside.is-aside .btn.conv-done { padding-inline:var(--space-12); color:var(--color-cue); }
+/* The head's end reads as two things: what to do with the conversation, then a tight row of three small doors. */
+@media (min-width:1100px) {
+  ${WS} .conv-top .conversation-actions { gap:var(--space-4); flex-wrap:nowrap; }
+  ${WS} .conv-top .conversation-actions > .conv-setaside { margin-inline-end:var(--space-12); }
+}
+${WS} .conv-aside { font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
+/* Set aside, who holds it is the lesser fact: in a narrow head the words about the shelf stand alone. */
+@container (inline-size < 900px) { ${WS} .conv-top:has(.conv-setaside.is-aside) > .catchup .cu-line { display:none; } }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .conv-setaside { order:4; } }
+${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); margin:var(--space-8) auto; padding:var(--space-8) var(--space-12);
+  border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
+${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+${WS} .conv-note { margin-block-start:var(--space-8); padding-inline:var(--space-16); }
+${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-size:36px; font-size:var(--font-size-small); color:var(--color-ink-secondary); cursor:pointer; }
+${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
+${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
+
+/* The owner, 2026-12-01: "this orbit, I'm not comfortable with it. Just delete it from the Copilot." Copilot is its name
+   alone: no orb beside the title, an answer's heading, or on the button that opens it. */
+.owner-shell .cp-orb { display:none; }
+
 @media (prefers-reduced-motion: no-preference) {
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
+  @media (min-width:1300px) and (min-height:640px) {
+    .owner-shell [data-tool-moves] .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }
+    .owner-shell [data-tool-moves]:not([data-tool-open]) .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease), visibility var(--motion-normal) step-end; }
+  }
 }
 `;
