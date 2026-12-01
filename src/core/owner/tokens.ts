@@ -195,6 +195,9 @@ export const DESIGN_TOKENS = {
     border: '#E4E4E1',
     // A field's or a quiet button's edge: darker than a separator, because a control's boundary must be seen (3:1).
     controlLine: '#8A8A86',
+    // Where the keyboard is (the owner, 2026-12-01: no ink ring anywhere, "softer, not sharp, just like a soft glow"):
+    // a pale tint of the brand, drawn blurred round what has the focus. His choice of softness over a 3:1 line.
+    focusEdge: '#DDA6C5',
     okWash: '#FFFFFF',
     okLine: '#E4E4E1',
     warnWash: '#FFFFFF',
@@ -426,6 +429,8 @@ export const PUBLIC_TOKENS = {
     warnWash: '#FFFDFA',
     warnLine: '#DED7CF',
     orbGlow: '#9A0F5E',
+    // The same focus mark as the workspace's.
+    focusEdge: '#DDA6C5',
     // Seal artwork and favicon retain their supplied colours.
     coin: '#5A0A2E',
     coinGround: '#F5F1EA',

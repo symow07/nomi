@@ -67,7 +67,7 @@ main:has(.entry-form){max-width:100%;}
 .books-area .bk-rows td.bk-date,.books-area .bk-rows td.bk-key{white-space:nowrap;overflow-wrap:normal;}
 .books-area .bk-rows td>a,.books-area .bk-rows td>span>a{display:inline-flex;align-items:center;min-height:44px;}
 @media(min-width:901px){.books-area .bk-cards td{vertical-align:middle;}.books-area .bk-rows td.bk-key,.books-area .bk-rows td.bk-text,.books-area .bk-rows td.bk-date,.books-area .bk-rows td.num,.books-area .bk-rows td.bk-state{padding-block:var(--space-8);}}
-.books-area .bk-rows:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;}
+.books-area .bk-rows:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 main:has(.bk-orders){max-width:100%;}
 .bk-orders .pform{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));align-items:end;gap:var(--space-8) var(--space-12);margin:0;max-width:100%;}
 .bk-orders .pform .pq{min-width:0;margin:0;}
@@ -167,7 +167,7 @@ main:has(.bk-tb){max-width:100%;}
    name - never a standing line, never out of a reader's reach. */
 .ba-fig>.ba-note{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .ba-fig:is(:hover,:focus-within,:active)>.ba-note{position:static;inline-size:auto;block-size:auto;overflow:visible;clip-path:none;white-space:normal;}
-.ba-fig dt[tabindex]:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px;}
+.ba-fig dt[tabindex]:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .ba-period{font-size:var(--font-size-caption);color:var(--color-ink-secondary);margin:0;}
 .ba-source{font-size:var(--font-size-small);margin:0;}
 .ba-source a{display:inline-flex;align-items:center;min-height:44px;margin:0;}
