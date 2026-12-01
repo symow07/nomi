@@ -576,7 +576,7 @@ export const LANGMENU_CSS = `  .langmenu { position:relative; margin:0; padding:
     border:1px solid var(--color-border); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink);
     font-size:var(--font-size-caption); line-height:1.2; cursor:pointer; list-style:none; white-space:nowrap; }
   .langmenu > summary::-webkit-details-marker, .langmenu > summary::before { display:none; }
-  .langmenu > summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .langmenu > summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .langmenu > summary::after { content:""; inline-size:0.4em; block-size:0.4em; border-inline-end:2px solid currentColor;
     border-block-end:2px solid currentColor; transform:translateY(-0.12em) rotate(45deg); }
   .langmenu[open] > summary::after { transform:translateY(0.12em) rotate(-135deg); }
@@ -645,8 +645,8 @@ ${cssVariables()}
      photo that does not arrive leaves the initial, never a hole. */
 ${FACE_CSS}
   .face-link { display:inline-flex; align-items:center; gap:var(--space-8); color:inherit; min-width:0; }
-  .face-link:focus-visible { outline:none; }
-  .face-link:focus-visible .face { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .face-link:focus-visible { outline:none; box-shadow:none !important; }
+  .face-link:focus-visible .face { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   /* w4-whole-22 — a pressed face is opening its card: it dims until the card is there. */
   .face-link[aria-busy="true"] .face { opacity:0.6; }
   .layout { display: grid; grid-template-columns: 208px 1fr; min-height: 100vh; }
@@ -1123,7 +1123,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
      and flipping it would make Nomi a different mark for Arabic readers. Only
      directional glyphs mirror. Do not add .mark to this rule. */
   a:focus-visible, button:focus-visible, input:focus-visible,
-  textarea:focus-visible, select:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  textarea:focus-visible, select:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .muted { color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
   /* M49 — one empty state, aligned like everything else. It was centred while
      the page around it was left-aligned, which is the single clearest way to
@@ -1180,7 +1180,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .msg.mid:is(:hover, :focus, :focus-within, :active) > .ts { inline-size:auto; block-size:auto; overflow:visible; clip-path:none; z-index:1;
     inset-block-end:0; padding-inline:var(--space-4); border-radius:var(--radius-chip); background:var(--color-surface); }
   .msg.mid.inbound > .ts { inset-inline-start:calc(100% + var(--space-4)); } .msg.mid.outbound > .ts { inset-inline-end:calc(100% + var(--space-4)); }
-  .msg.mid:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; border-radius:var(--radius-card); }
+  .msg.mid:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; border-radius:var(--radius-card); }
   .msg.mid:focus:not(:focus-visible) { outline:0; }
   /* A phone has no room beside a wide bubble: the time takes its own line under it while the message is held. */
   @media (max-width:720px) {
@@ -1189,7 +1189,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   }
   .pn-head:is(:hover, :focus-within) > .pn-facts.sr { position:static; inline-size:auto; block-size:auto; overflow:visible; clip-path:none; white-space:normal; margin:var(--space-4) 0 0; }
   @media (hover:none) { .pn-head > .pn-facts.sr { position:static; inline-size:auto; block-size:auto; overflow:visible; clip-path:none; white-space:normal; margin:var(--space-4) 0 0; font-size:var(--font-size-caption); } }
-  .pn-who:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; border-radius:var(--radius-chip); }
+  .pn-who:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; border-radius:var(--radius-chip); }
   /* Audit F14 — a long message: its opening, then the whole of it by one press, closed again by the same press. */
   .bubble.long { white-space:normal; }
   .msg-long > summary { display:block; cursor:pointer; list-style:none; border-radius:var(--radius-control); font:inherit; }
@@ -1342,7 +1342,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
      pointer. Only the components page under Setup wears them. */
   .btn:hover:not(.send):not(.ghost), .btn.is-hover:not(.send):not(.ghost) { background:var(--color-paper); }
   .btn.send.is-hover { box-shadow:var(--shadow-lift2); }
-  .is-focus { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .is-focus { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .btn:disabled, .btn.is-disabled { background:var(--color-paper); border-color:var(--color-border);
     color:var(--color-ink-secondary); box-shadow:none; cursor:default; }
   /* The UI correction's fix round (2026-11-13) — on every signed-in page a button that cannot be pressed READS as one,
@@ -1472,7 +1472,7 @@ const STYLE_PAGES = `
      by the door and a gap. tools/check-help-door.mjs measures every shell page against every control. */
   @media (max-width:720px) { .content .area-nav .area-chooser { margin-inline-end:calc(44px + var(--space-8)); } }
   .help-door:hover { color:var(--color-ink); background:var(--color-sand); }
-  .help-door:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .help-door:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   /* The owner, 2026-11-30 ("totally misaligned ... a lot of talking for no reason"): the help is ONE centred card as wide
      as its sheet, its close inside it on the title's own line, and under the title only rows that open, a box to ask and
      a closed last resort. The rows share one tile in the app's one lift; the open row carries the brand bar at its start. */
@@ -1484,7 +1484,7 @@ const STYLE_PAGES = `
   dialog.sheet:has(.help) .sheet-bar { position:absolute; z-index:2; inset-block-start:var(--space-12); inset-inline-end:var(--space-12); margin:0; padding:0; }
   dialog.sheet:has(.help) .sheet-x { background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
   dialog.sheet:has(.help) .sheet-x:hover { background:var(--color-sand); color:var(--color-ink); }
-  dialog.sheet:has(.help) .sheet-x:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  dialog.sheet:has(.help) .sheet-x:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   dialog.sheet .help > a.back { display:none; }
   .help-head { display:flex; align-items:center; box-sizing:content-box; min-block-size:44px; }
   dialog.sheet .help-head { position:sticky; z-index:1; inset-block-start:0; margin-block-end:calc(-1 * var(--space-8));
@@ -1505,7 +1505,7 @@ const STYLE_PAGES = `
     border-inline-end:1.5px solid var(--color-ink-secondary); border-block-end:1.5px solid var(--color-ink-secondary); transform:translateY(-2px) rotate(45deg); }
   .help :is(.help-guide, .help-write) > details[open] > summary::after { transform:translateY(2px) rotate(-135deg); }
   .help :is(.help-guide, .help-write) > details:not([open]) > summary:hover { background:var(--color-sand); }
-  .help-guide > details > summary:focus-visible, .help-write > details > summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
+  .help-guide > details > summary:focus-visible, .help-write > details > summary:focus-visible { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
   .help :is(.help-guide, .help-write) > details > summary h2 { flex:1 1 auto; margin:0; text-align:start; font-size:var(--font-size-base); font-weight:600; }
   .help .help-guide-body { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-4); padding:0 var(--space-16) var(--space-8); }
   .help .help-guide-body > :is(.help-lines, .help-video, form):last-child { margin-block-end:var(--space-8); }
@@ -1886,7 +1886,7 @@ const STYLE_PAGES = `
      (focusable, named by its label) but is not drawn, and the line beside it says whether one was chosen. */
   .filepick { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-12); margin:var(--space-12) 0; }
   .filepick input[type=file] { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
-  .filepick:focus-within .btn { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .filepick:focus-within .btn { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .filepick input:invalid ~ .filepick-some, .filepick input:valid ~ .filepick-none { display:none; }
   .filepick-some { font-size:var(--font-size-small); color:var(--color-ink); }
   textarea { width:100%; resize:none; margin:var(--space-12) 0; }
@@ -1994,7 +1994,7 @@ const STYLE_PAGES = `
     .hs-claims:has(input[name="category"][value="apparel"]:checked) .hs-cat-apparel { display:flex; }
   }
   .hs-more > summary { display:flex; align-items:center; min-height:44px; cursor:pointer; font-weight:600; }
-  .hs-more > summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  .hs-more > summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .hs-more[open] > summary { margin-bottom:var(--space-8); }
   .hs-more .pform { margin-bottom:var(--space-16); }
   .hs-acts .btn:not(.send), .hs-later .btn { background:transparent; color:var(--color-ink); border:1px solid var(--color-ink); }
@@ -2259,8 +2259,8 @@ const STYLE_PAGES = `
   .mo-d::after { content:""; position:absolute; inset:0; border-radius:var(--radius-control); }
   .mo td:hover .mo-d::after { box-shadow:inset 0 0 0 1px var(--color-border); }
   .mo td.sel .mo-d::after { box-shadow:inset 0 0 0 2px var(--color-ink); }
-  .mo-d:focus-visible { outline:none; }
-  .mo-d:focus-visible::after { box-shadow:inset 0 0 0 2px var(--color-focus-edge), 0 0 0 3px var(--color-focus-glow); }
+  .mo-d:focus-visible { outline:none; box-shadow:none !important; }
+  .mo-d:focus-visible::after { box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .mo td.sel .mo-d { font-weight:700; }
   .mo-e .face-link, .mo-more { position:relative; z-index:1; }
   .mo-e > .face { pointer-events:none; }
@@ -2374,7 +2374,7 @@ const STYLE_PAGES = `
   .irow > .ir-face { flex:none; display:inline-flex; align-items:center; padding-inline:var(--space-4) 10px; }
   .ir-main { flex:1 1 auto; min-width:0; display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:var(--space-8);
     align-content:center; align-items:baseline; padding-block:5px; padding-inline-end:var(--space-12); color:inherit; }
-  .ir-main:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
+  .ir-main:focus-visible { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
   .ir-l1 { grid-row:1; grid-column:1; display:flex; align-items:baseline; gap:var(--space-8); min-width:0; font-size:var(--font-size-small); }
   .ir-name { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:match-parent; }
   /* A row that needs you: a dot at its start, always; its name bold until it is opened. */
@@ -2930,7 +2930,7 @@ ${cssVariables(PUBLIC_TOKENS)}
   h1, h2 { text-wrap:balance; }
   ul, ol { margin:0 0 var(--space-12); padding-inline-start:var(--space-24); }
   a { color:var(--color-ink); text-decoration-color:var(--color-brand); text-underline-offset:0.2em; }
-  a:focus-visible, button:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  a:focus-visible, button:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   ::selection { background:var(--color-brand); color:var(--color-surface); }
   main { overflow-wrap:anywhere; }
   .updated { margin-top:var(--space-48); }
@@ -3015,7 +3015,7 @@ ${cssVariables(DESIGN_TOKENS)}
   ul, ol { margin:0 0 var(--space-12); padding-inline-start:var(--space-24); }
   a { color:var(--color-ink); text-decoration-color:var(--color-ink-secondary); text-underline-offset:0.2em; }
   a:hover { text-decoration-color:var(--color-ink); }
-  :focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  :focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   ::selection { background:var(--color-ink); color:var(--color-surface); }
   main { overflow-wrap:break-word; }
   .solo a { display:inline-flex; align-items:center; min-height:44px; min-width:44px; }
@@ -3427,7 +3427,7 @@ const DOOR_STYLE = `
   body.door { --color-brand:var(--color-ink); caret-color:var(--color-ink); }
   body.door .mark { --color-brand:var(--color-cue); }
   body.door ::selection { background:var(--color-ink); color:var(--color-surface); }
-  body.door summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
+  body.door summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .login { max-width: var(--measure-form); margin: 0 auto var(--space-48); padding: 0 var(--space-16); box-sizing:content-box; }
   /* Block 8 (F42) — one quiet top line: whose door (the mark, the name, what it is) and the language menu. */
   .login .door-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12);
