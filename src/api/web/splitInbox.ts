@@ -85,9 +85,11 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
   const stage: Stage = c.stage ?? 'asked';
   const prod = productName(locale, c.product);
   const said = lastSaid(locale, c);
-  // The cleanup (2026-11-26) - name, preview and time. Why a row NEEDS the owner stays in sight, and so does what a
-  // search found; any other reason (gone quiet since, who holds it) is kept for a reader, out of sight beside the preview.
-  const quietWhy = !!why && !!said && !needs && !o.q;
+  // Jury fix C1 (DESK-1, 2026-12-01) — every reason stays in sight. The cleanup (2026-11-26) had clipped any reason but
+  // "needs you" out of sight, and "Gone quiet" then said nothing of why a customer was listed there.
+  // Jury fix C2 (DESK-11) — a row that needs a person says how long the customer has waited, where the time stands.
+  const when = needs && c.waitingSince ? t(locale, 'inbox.row.waitingFor', { time: show.waited(locale, c.waitingSince, o.now) })
+    : quietWords(locale, c.latestAt, o.now, o.zone);
   const returnToRow = `${o.returnHref.split('#')[0]}#inbox-${c.conversationId}`;
   const door = `${conversationUrl(c.conversationId).split('#')[0]}?from=${encodeURIComponent(returnToRow)}#latest`;
   const theFace = c.clientId
@@ -103,11 +105,11 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
     <div class="si-who"><a class="si-door" href="${esc(door)}"${o.selectedId === c.conversationId ? ' aria-current="page"' : ''}><bdi class="sp-rname">${markHit(who, o.q)}</bdi></a>${
       needs ? `<span class="sr">${esc(t(locale, 'buyers.group.needsYou'))}</span>` : ''}${isNew(c) ? `<span class="sr">${esc(t(locale, 'buyers.row.unopened'))}</span>` : ''}${
       why || said ? `<div class="si-line">${
-        why ? `<span class="si-why${quietWhy ? ' is-quiet' : ''}">${why}</span>` : ''}${said}</div>` : ''}</div>
+        why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}</div>
     ${thumb}
     <span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>
     <span class="sp-rval">${value ? esc(whole(show.money(locale, value))) : ''}</span>
-    <span class="sp-rday">${esc(quietWords(locale, c.latestAt, o.now, o.zone))}</span>
+    <span class="sp-rday${needs && c.waitingSince ? ' is-waiting' : ''}">${esc(when)}</span>
     ${GO}
   </div></li>`;
 }

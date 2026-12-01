@@ -46,10 +46,11 @@ import { PRICE_GIVEN } from './quotesGiven.js';
  *   the line holds a question mark — ? ？ or ؟. A last word that asked
  *   nothing ("Thank you, see you soon") is not a reply anyone is owed.
  *
- *   ASKED (phase 9, w4-customers-03) — the other way round: the last word
- *   on every conversation of theirs is THEIRS, it asked something (the same
- *   question mark), and nothing answered it in 3 to 30 days. The Inbox
- *   stamped such rows "No reply yet" and nothing counted them anywhere.
+ *   ASKED (phase 9, w4-customers-03) — no longer listed (jury fix C1,
+ *   2026-12-01): a customer whose last word nobody answered needs a person
+ *   from the first minute, question mark or not, and is in "Needs you"
+ *   (`UNANSWERED`, `buyersList.ts`), never filed here as quiet. The kind
+ *   stays in the type so an older reader still types.
  *
  *   REGULAR — a regular who has not ordered in a while: `customerValues`'s
  *   `quietSince` (three orders that stand or more, the last one older than
@@ -118,6 +119,9 @@ export async function readAttention(tx: Tx, now: Date, viewerId?: string): Promi
                            order by m.sent_at desc, m.id desc limit 1) lw
      where lw.sent_at >= ${from}::timestamptz and lw.sent_at <= ${to}::timestamptz
        and lw.text_content ~ '[?？؟]'
+       -- Jury fix C1 (DESK-1): a customer WE never answered is not "quiet" — they are in "Needs you" from the first
+       -- minute (UNANSWERED, buyersList.ts). Only our own unanswered question is a relationship slipping.
+       and lw.direction = 'outbound'
        and ${SLIPPING(sql.ref('cl.id'), viewerId)}
      limit ${MOST}`.execute(tx)).rows;
 

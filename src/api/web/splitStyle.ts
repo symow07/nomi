@@ -186,13 +186,13 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .si-row.is-new .sp-rname { font-weight:700; }
 .si-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-8); min-inline-size:0; }
 .si-why { font-size:var(--font-size-caption); line-height:1.4; color:var(--color-ink-secondary); }
-.owner-shell .si-row .si-why.is-quiet { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 /* The last message: one faded line, cut by the isolate that holds it. */
 .si-said { flex:1 1 40%; display:flex; align-items:baseline; gap:var(--space-4); min-inline-size:0; font-size:var(--font-size-caption); line-height:1.4; color:var(--color-ink-secondary); }
 .si-by { flex:none; }
 .si-last { flex:1 1 auto; min-inline-size:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:match-parent; }
 [dir="rtl"] .si-last:dir(ltr), [dir="ltr"] .si-last:dir(rtl) { text-align:end; }
 .si-row.is-needs .si-why { color:var(--color-ink); }
+.si-row .sp-rday.is-waiting { color:var(--color-ink); }
 .si-empty { margin:0; padding-block:var(--space-24); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
 .si-empty strong { color:var(--color-ink); font-weight:600; }
 .si-emptydoor { padding-block-end:var(--space-24); }

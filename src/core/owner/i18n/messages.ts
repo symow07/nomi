@@ -5943,6 +5943,8 @@ const EN = {
   'buyers.badge.reviewShort': 'Reply to review',
   'order.heading': 'Order from {who}',
   'order.invoice.english': 'The proforma is in English, as most customers abroad expect it.',
+  // ── Thread C (jury fixes, 2026-12-01) ──
+  'inbox.row.waitingFor': 'Waiting {time}',
 };
 
 export type MessageKey = keyof typeof EN;
@@ -11899,6 +11901,8 @@ const ZH: Record<MessageKey, string> = {
   'buyers.badge.reviewShort': '看看这条回复',
   'order.heading': '{who} 的订单',
   'order.invoice.english': '形式发票用英文写，这是大多数海外客户习惯的格式。',
+  // ── Thread C (jury fixes, 2026-12-01) ──
+  'inbox.row.waitingFor': '已等 {time}',
 };
 
 const AR: Record<MessageKey, string> = {
@@ -17849,6 +17853,8 @@ const AR: Record<MessageKey, string> = {
   'buyers.badge.reviewShort': 'ردّ للمراجعة',
   'order.heading': 'طلب شراء من {who}',
   'order.invoice.english': 'الفاتورة المبدئية بالإنجليزية، كما يتوقعها معظم العملاء في الخارج.',
+  // ── Thread C (jury fixes, 2026-12-01) ──
+  'inbox.row.waitingFor': 'الانتظار: {time}',
 };
 
 /**
@@ -23740,6 +23746,8 @@ const ES: Record<MessageKey, string> = {
   'buyers.badge.reviewShort': 'Respuesta por revisar',
   'order.heading': 'Pedido de {who}',
   'order.invoice.english': 'La factura proforma va en inglés, como la espera la mayoría de los clientes en el extranjero.',
+  // ── Thread C (jury fixes, 2026-12-01) ──
+  'inbox.row.waitingFor': 'Esperando {time}',
 };
 
 
@@ -29637,6 +29645,8 @@ const FR: Record<MessageKey, string> = {
   'buyers.badge.reviewShort': 'Réponse à relire',
   'order.heading': 'Commande de {who}',
   'order.invoice.english': 'La facture proforma est en anglais, comme l’attendent la plupart des clients à l’étranger.',
+  // ── Thread C (jury fixes, 2026-12-01) ──
+  'inbox.row.waitingFor': 'En attente depuis {time}',
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en: EN, zh: ZH, ar: AR, es: ES, fr: FR };
