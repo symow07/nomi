@@ -75,6 +75,11 @@ Answer any time; work goes on with the other items meanwhile.
 - **Q-5 · Where the final stranger gate runs (§8; from thread L).** A local instance has no model, no sending and no
   price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
   channel, the model switched on), set up before the final gate.
+- **Q-D3 · How long Nomi's team takes (SELLER-3, AGENT-31; thread D).** Going live now says, for each wait that is
+  not the owner's, who it waits on, when it usually ends and "Ask by e-mail" (to `LEGAL_CONTACT_EMAIL`). The wording
+  in the build is "Nomi's team: usually within one working day" and "Meta's review usually takes one to four weeks"
+  (one key each, `goLive.wait.team.when` and `goLive.wait.meta.when`). Is one working day a promise you can keep, and
+  should the ask go to another address? Recommended: keep one working day while the cohort is small.
 
 ## Named concepts before the first reply goes out alone
 
@@ -176,6 +181,20 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 - New question: Q-5 (where the final stranger gate runs).
 - For thread J when it starts: Billing shows no plan or price while Stripe is not configured; consider showing the
   plan's price before payments are on (S4, J3, Q12).
+
+### 2026-12-01 · thread D
+
+- **Open, not merged:** PR #507 (the Assistant-area map, D2, D1, D3), draft, waiting for Symow's "looks good" (visual)
+  and CI. Pictures: `/mnt/project-files/jury-fixes/thread-d/` (1-getting-started, 2-today, 3-go-live).
+- **D3:** Getting started and Going live are one page, `/app/assistant/go-live` (the old addresses redirect): the one
+  list, one "Start answering customers" (switched off with its reasons while something is left), Stop just below,
+  "Answer every customer" moved here from the test numbers' page, and "Waiting on others" with who, when and a way to
+  ask. Home's sidebar lost "Getting started"; the Assistant sidebar's "Going live" opens the new address.
+- **Concepts removed:** Getting started's two lists (one now); Going live's own blocker count; the separate Getting
+  started page.
+- **New question:** Q-D3. **Blocked:** nothing.
+- **New strings:** 26 new, 3 reworded (queued in docs/NATIVE-REVIEW-UI.md).
+- **Next:** D4 (honest states), D5, D8, then D6, D15, D16, D7; D9 after a live model check.
 
 ## Findings
 

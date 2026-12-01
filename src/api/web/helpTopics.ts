@@ -30,7 +30,7 @@ export type Guide = {
 };
 
 export const GUIDES: Readonly<Record<GuideId, Guide>> = {
-  setup: { id: 'setup', door: '/app/get-started', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
+  setup: { id: 'setup', door: '/app/assistant/go-live', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
   profile: { id: 'profile', door: '/app/settings/business/profile', video: 'profile', lines: 3, source: 'page' },
   channels: { id: 'channels', door: '/app/settings/channels', video: 'channels', lines: 3, source: 'docs/kb/02-connect-whatsapp.md' },
   whatsapp: { id: 'whatsapp', door: '/app/settings/channels/whatsapp', lines: 3, source: 'docs/kb/02-connect-whatsapp.md' },
@@ -96,7 +96,7 @@ const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app/calendar', ['calendar', 'away']],
   ['/app/results', ['away', 'alone']],
   ['/app/analytics', ['away', 'alone']],
-  ['/app/get-started', ['setup', 'channels', 'practice']],
+  ['/app/assistant/go-live', ['setup', 'channels', 'practice']],
   ['/app/guide', ['setup', 'channels', 'practice']],
   ['/app/onboarding', ['setup', 'channels', 'practice']],
   ['/app/ready', ['setup', 'practice', 'alone']],

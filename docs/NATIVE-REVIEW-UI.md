@@ -17166,3 +17166,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   «نحو {n} دقيقة» uses the singular after every number; a native reader should say whether دقائق reads better for 3–10.
 - D1 also translated the three English-only lines of Getting started (`area1.setup.title`, `.intro`, `.help`), which
   showed as English on every non-English page; the title reuses `nav.getStarted` in each language.
+- D3 added nineteen lines `goLive.start*`, `goLive.wa.*`, `goLive.wait*`, `goLive.ask*` and `goLive.answer.notYet`
+  (Going live: the Start button and its reasons, WhatsApp's state, and "Waiting on others"). Please check Meta's name
+  in Arabic (ميتا, as `meta.panel.reviewing` already writes it) and that «بانتظار آخرين» reads naturally as a heading.

@@ -48,11 +48,13 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
   });
 
   it('combines guide and readiness without losing the owner confirmations', async () => {
-    const page = await app.inject({ url: '/app/get-started', headers: { cookie } });
+    const page = await app.inject({ url: '/app/assistant/go-live', headers: { cookie } });
     expect(page.statusCode).toBe(200);
     expect((page.body.match(/<h1\b/g) ?? [])).toHaveLength(1);
-    expect(page.body).toContain('id="readiness"');
-    expect(page.body).toContain('action="/app/onboarding/assistant-name"');
+    // Jury fixes D1/D2/D3 — the one list (its one count) on Going live; the name opens its own page, the owner's
+    // confirmations stay forms on the list.
+    expect(page.body.match(/data-readiness-count/g)).toHaveLength(1);
+    expect(page.body).toContain('href="/app/settings/assistant/name"');
     expect(page.body).toContain('action="/app/onboarding/attest"');
     expect(page.body).not.toContain('<video');
   });
@@ -61,7 +63,7 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
     for (const url of ['/app/guide', '/app/onboarding']) {
       const old = await app.inject({ url, headers: { cookie } });
       expect(old.statusCode).toBe(302);
-      expect(old.headers.location).toBe('/app/get-started');
+      expect(old.headers.location).toBe('/app/assistant/go-live');
       const anonymous = await app.inject({ url });
       expect(anonymous.headers.location).toBe('/login');
     }

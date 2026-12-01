@@ -26,12 +26,15 @@ export const GO_LIVE_MINUTES: Readonly<Record<GoLiveStepKey, number>> = {
   profile: 3, products: 10, prices: 3, knowledge: 5, claims: 2, name: 1, channel: 10, practice: 10, outside: 0, start: 1,
 };
 
+/** Jury fix D3 — Go live, the one page: the list, Start, Stop and what waits on others (the Assistant-area map). */
+export const GO_LIVE_PATH = '/app/assistant/go-live';
+
 /** Where each step is done: its own form, at an address that answers itself (D2). */
 export const GO_LIVE_HREF: Readonly<Record<GoLiveStepKey, string>> = {
   profile: '/app/settings/business/profile', products: '/app/products/add', prices: '/app/products/price-limits',
   knowledge: '/app/assistant/knowledge', claims: '/app/settings/business/selling/certifications',
   name: '/app/settings/assistant/name', channel: '/app/settings/channels', practice: '/app/assistant/practice',
-  outside: '/app/get-started', start: '/app/get-started',
+  outside: `${GO_LIVE_PATH}#step-outside`, start: `${GO_LIVE_PATH}#step-start`,
 };
 
 export type GoLiveStepState = 'done' | 'todo' | 'waiting';
@@ -57,7 +60,8 @@ export type GoLiveList = {
 };
 
 export function goLiveFrom(f: GoLiveFacts, selfServe = true): GoLiveList {
-  const steps = GO_LIVE_STEPS.map((key): GoLiveStep => ({
+  // The operator's checks apply only to a workspace the operator made (G6): a self-serve one is never shown them.
+  const steps = GO_LIVE_STEPS.filter((key) => !(selfServe && key === 'outside')).map((key): GoLiveStep => ({
     key, href: GO_LIVE_HREF[key], minutes: GO_LIVE_MINUTES[key],
     state: f[key] ? 'done' : key === 'outside' ? 'waiting' : 'todo',
   }));

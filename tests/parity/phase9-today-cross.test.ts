@@ -147,7 +147,7 @@ describe('Phase 9 · the shell', () => {
     expect(css).toContain('.brand { flex-wrap:wrap; }');
   });
   it('V1-105 · on a phone every page says whose workspace it is', () => {
-    for (const path of ['/app', '/app/settings', '/app/guide', '/app/get-started', '/app/settings/channels/technical', '/app/ready'])
+    for (const path of ['/app', '/app/settings', '/app/guide', '/app/assistant/go-live', '/app/settings/channels/technical', '/app/ready'])
       expect(page('zh', path, '<h1 class="page">x</h1>'), path).toContain('<p class="business-name"><bdi>义乌宏发日用品厂 (demo)</bdi></p>');
   });
   // THE WARMTH RUN (2026-10-03) — on a phone the five entries are five tiles,
@@ -259,7 +259,7 @@ describe('Phase 9 · Today', () => {
       expect(h, l).toContain(`<div class="today-next"><a class="deeper" href="${STEP_LINK.profile}">`);
       // D1 (jury fix) — the door goes to the one list, which names no count elsewhere.
       expect(h, l).toContain(esc(t(l, 'goLive.seeList')));
-      expect(h, l).toContain('href="/app/get-started"');
+      expect(h, l).toContain('href="/app/assistant/go-live"');
       expect(h, l).not.toContain(esc(t(l, 'guide.watch')));
     }
     expect(t('en', 'area1.setup.help')).toBe('Read the steps');
