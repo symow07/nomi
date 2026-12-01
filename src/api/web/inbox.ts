@@ -49,7 +49,7 @@ import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals
 import { orderConfirmedReply } from '../../core/conversation/templates.js';
 import { fixedLanguage } from '../../core/conversation/gateLanguage.js';
 import { buyerDeletionOf } from './dataRights.js';
-import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, UNANSWERED, WAITING_SINCE, lensOf, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
+import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, UNANSWERED, WAITING_SINCE, lensOf, channelOf, channelsInUse, type InboxChannel, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
 import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
@@ -240,6 +240,9 @@ export type InboxList = {
   readonly lens?: BuyersLens;
   /** The stage the list is narrowed to. */
   readonly stage?: Stage | null;
+  /** Jury fix C3 — the channel the list is narrowed to, and the channels this workspace's conversations are on. */
+  readonly channel?: InboxChannel | null;
+  readonly channelsOn?: readonly InboxChannel[];
   /** The Inbox's view counts, of everything. Absent: not asked for. */
   readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number };
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
@@ -277,6 +280,8 @@ export type InboxAsk = {
   readonly label?: unknown;
   /** The Inbox's stage filter. */
   readonly stage?: unknown;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: unknown;
   /** The restyled Inbox: read each row's stage, figure and photo, and the views' counts. */
   readonly views?: boolean;
 };
@@ -303,9 +308,10 @@ export async function loadInboxList(
     const labels = (await listLabels(tx, bid.value)).map((l) => ({ id: l.id, name: l.name, buyers: l.buyers }));
     const label = isLabelId(ask.label) ? (labels.find((l) => l.id === ask.label) ?? null) : null;
     const stage = stageOf(ask.stage);
+    const channel = channelOf(ask.channel);
     // Who has gone quiet is the band's own verdict; the view lists those customers and nobody else.
     const attention = ask.attention === true || ask.views === true || filter === 'quiet' ? await readAttention(tx, new Date(), viewerId) : [];
-    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage,
+    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage, channel,
       ...(filter === 'quiet' ? { among: attention.map((a) => a.clientId) } : {}) });
     const rows = page.ids.length === 0 ? [] : (await sql<{
       id: string; client_id: string; buyer: string | null; country: string | null; channel: string;
@@ -419,7 +425,8 @@ export async function loadInboxList(
     const sampled = ask.views === true ? (await sql<{ kind: string | null; any: boolean }>`
       select b.kind, exists (select 1 from sample_requests s where s.business_id = b.id) as any from businesses b where b.id = ${bid.value}::uuid`.execute(tx)).rows[0] : null;
     return {
-      filter, lens, conversations, attention, stage,
+      filter, lens, conversations, attention, stage, channel,
+      ...(ask.views === true ? { channelsOn: await channelsInUse(tx) } : {}),
       ...(ask.views === true ? {
         views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done },
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
@@ -1480,6 +1487,8 @@ export const buyersHref = (o: {
   readonly label?: string | null | undefined;
   /** The Inbox's stage filter. */
   readonly stage?: Stage | null | undefined;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: InboxChannel | null | undefined;
   /** The restyled Inbox opens on "Needs you" while someone waits, so "Everyone" has to say so. */
   readonly explicit?: boolean;
 }): string => {
@@ -1489,6 +1498,7 @@ export const buyersHref = (o: {
   const parts = [
     o.filter && (o.filter !== 'all' || o.explicit) ? `filter=${o.filter}` : '',
     o.stage ? `stage=${o.stage}` : '',
+    o.channel ? `channel=${o.channel}` : '',
     o.lens === 'value' ? 'lens=value' : '',
     o.q ? `q=${typed(o.q)}` : '',
     o.label ? `label=${o.label}` : '',

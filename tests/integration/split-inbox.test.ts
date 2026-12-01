@@ -229,6 +229,16 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(names(await get('/app/inbox?filter=all&stage=nonsense'))).toHaveLength(9);
   });
 
+  it('jury fix C3 · the channel filter narrows the real rows; a word that is no channel is no filter', async () => {
+    expect(names(await get('/app/inbox?filter=all&channel=instagram'))).toHaveLength(9);
+    expect(names(await get('/app/inbox?filter=all&channel=whatsapp'))).toEqual([]);
+    expect(names(await get('/app/inbox?filter=all&channel=nonsense'))).toHaveLength(9);
+    // One channel in use here: no row carries a mark, and no channel filter is offered.
+    const html = await get('/app/inbox?filter=all');
+    expect(html).not.toContain('class="si-ch"');
+    expect(html).not.toContain('channel=instagram');
+  });
+
   it('a sample is not offered to a shop that has none', async () => {
     expect(await get('/app/inbox?filter=all')).not.toContain('stage=sample');
   });
