@@ -121,7 +121,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
     ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
   ];
   // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
-  const FORMER_SETUP = ['/app/guide', '/app/onboarding', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+  const FORMER_SETUP = ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
     '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'];
 
   for (const l of LOCALES) {
