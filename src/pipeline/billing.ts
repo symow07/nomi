@@ -5,7 +5,7 @@ import type { StripeClient, StripeEvent } from '../billing/stripe.js';
 import { statusFromStripe, trialEndFrom } from '../core/billing/status.js';
 import {
   businessForCustomer, claimStripeEvent, markCardSaved, recordSubscription, recordPaymentFailed, workspacesToSubscribe,
-  recordSubscribed, claimBillingAlerts,
+  recordSubscribed, claimBillingAlerts, subscriptionsToAddExtra, recordExtraAdded, extrasToReport, recordExtraReported,
 } from '../db/billing.js';
 
 /**
@@ -72,22 +72,49 @@ export async function subscribeSweep(db: Db, stripe: StripeClient, now: Date): P
     const trialEnd = trialEndFrom(w.firstChannelAt, w.trialDays, now);
     const r = await stripe.createSubscription({
       customerId: w.customerId, priceId: w.priceId, businessId: w.businessId,
-      trialEnd: trialEnd ? Math.floor(trialEnd.getTime() / 1000) : null,
+      trialEnd: trialEnd ? Math.floor(trialEnd.getTime() / 1000) : null, extraPriceId: w.extraPriceId,
     });
     if (!r.ok) { console.warn(`[billing] subscription for ${w.businessId} not made: ${r.error}`); continue; }
     await recordSubscribed(db, {
       businessId: w.businessId, subscriptionId: r.value.id, status: statusFromStripe(r.value.status),
       trialStartedAt: w.firstChannelAt, trialEnd: r.value.trialEnd ? new Date(r.value.trialEnd * 1000) : trialEnd,
       periodEnd: r.value.currentPeriodEnd ? new Date(r.value.currentPeriodEnd * 1000) : null,
+      extraPriceId: w.extraPriceId,
     });
     made++;
   }
   return made;
 }
 
+/**
+ * 0246 — THE FURTHER CUSTOMERS, in the same five minutes. First, a subscription made before its plan had a price for
+ * them gets that price as an item (until Stripe says yes the month holds for that workspace, as before). Then every
+ * customer recorded past the plan's count and not yet told is told to Stripe's meter, once: the reference makes a
+ * retry the same event, and the row is marked only on Stripe's yes. A refusal is logged and asked again next time.
+ * One call at a time — Stripe takes one event at a time per customer and meter.
+ */
+export async function extraCustomersSweep(db: Db, stripe: StripeClient): Promise<{ readonly added: number; readonly reported: number }> {
+  let added = 0;
+  for (const w of await subscriptionsToAddExtra(db)) {
+    const r = await stripe.addSubscriptionItem({ subscriptionId: w.subscriptionId, priceId: w.extraPriceId });
+    if (!r.ok) { console.warn(`[billing] further-customer price for ${w.businessId} not added: ${r.error}`); continue; }
+    await recordExtraAdded(db, w.businessId, w.subscriptionId, w.extraPriceId);
+    added++;
+  }
+  let reported = 0;
+  for (const e of await extrasToReport(db)) {
+    const r = await stripe.meterEvent({ eventName: e.meterEvent, customerId: e.customerId, ref: e.ref, at: e.at });
+    if (!r.ok) { console.warn(`[billing] a further customer of ${e.businessId} not reported: ${r.error}`); continue; }
+    await recordExtraReported(db, e);
+    reported++;
+  }
+  return { added, reported };
+}
+
 /** The owner's billing e-mails, each once (`claim_billing_alerts()`). */
 export async function billingAlerts(db: Db): Promise<NotifyJob[]> {
   return (await claimBillingAlerts(db)).map((a) => ({
     businessId: a.businessId, kind: a.kind, conversationId: null, ...(a.at ? { billingAt: a.at.toISOString() } : {}),
+    ...(a.customers ? { plan: { customers: a.customers, ...(a.extraMinor && a.currency ? { extraMinor: a.extraMinor, currency: a.currency } : {}) } } : {}),
   }));
 }
