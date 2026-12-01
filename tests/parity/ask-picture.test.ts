@@ -114,10 +114,11 @@ describe('the picture of an answer · on Ask Nomi\'s page', () => {
   it('an answer with no picture is drawn as before: no picture, no radios, no file asked for', () => {
     for (const l of LOCALES) {
       const html = renderAdvisor(l, { asked: 'How many?', answer: fact });
-      expect(html, l).not.toMatch(/ask-pic|data-ap-|ap-show/);
+      // 0246: the box's own tools ask for their script by the same attribute; nothing of the picture is here.
+      expect(html.replace(/data-ap-src="\/assets\/composer\.[^"]+"/g, ''), l).not.toMatch(/ask-pic|data-ap-|ap-show/);
       expect(html, l).toContain('Count: 5');
     }
-    expect(renderAdvisor('en')).not.toMatch(/ask-pic|data-ap-/);
+    expect(renderAdvisor('en').replace(/data-ap-src="\/assets\/composer\.[^"]+"/g, '')).not.toMatch(/ask-pic|data-ap-/);
   });
 });
 
@@ -128,7 +129,7 @@ describe('the picture of an answer · its own file, and its motion', () => {
     expect(served?.current).toBe(true);
     expect(String(served!.body)).toBe(ASK_PICTURE_SCRIPT);
     expect(pictureHtml('en', FLOW, LINES)).toContain(`data-ap-src="${ASK_PICTURE_JS}"`);
-    expect(LIVE_SCRIPT).toContain("var p=document.querySelector('[data-ap-src]');p&&import(p.getAttribute('data-ap-src'));");
+    expect(LIVE_SCRIPT).toContain("document.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))});");
     expect(LIVE_SCRIPT).not.toContain('ap-ribbon');
   });
 

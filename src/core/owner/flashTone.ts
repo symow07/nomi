@@ -157,6 +157,9 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'staff.notAllowed', 'product.add.nothingRead', 'business.kind.invalid', 'pi.owner.flash.failed',
   'product.photo.flash.not_a_photo', 'product.photo.flash.too_large', 'product.photo.flash.empty', 'product.photo.flash.failed',
   'photo.flash.no_photo', 'photo.flash.no_address', 'photo.flash.photo_unsupported', 'photo.flash.window',
+  // 0246 — a file or a voice message that did not go.
+  'attach.flash.empty', 'attach.flash.failed', 'attach.flash.too_large', 'attach.flash.not_a_file', 'attach.flash.not_a_voice', 'attach.flash.voice_format',
+  'attach.flash.file_unsupported', 'attach.flash.no_address', 'attach.flash.window',
   'prospects.flash.exists', 'prospects.flash.failed', 'prospects.flash.invalid',
   'prospects.flash.not_found', 'rate.flash.failed', 'rate.flash.missing', 'rate.flash.not_a_number', 'rate.flash.ambiguous',
   'rate.flash.not_positive', 'rate.flash.same_currency',
@@ -284,6 +287,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // reads) and the business kind saved.
   'signup.welcome', 'signup.welcome.card', 'business.kind.saved', 'pi.owner.flash.made', 'pi.owner.flash.off',
   'product.photo.flash.saved', 'product.photo.flash.removed', 'photo.flash.sent',
+  'attach.flash.sent', 'attach.flash.voiceSent',
   'proof.owner.flash.revoked', 'prospects.flash.added', 'prospects.flash.removed', 'prospects.flash.saved',
   'rate.flash.set', 'reach.inbound.flash.connected', 'samples.flash.address', 'samples.flash.done',
   'samples.flash.saved', 'seq.flash.added', 'seq.flash.approved', 'seq.flash.archived',

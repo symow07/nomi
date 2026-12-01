@@ -44,6 +44,8 @@ import { agentMark } from './agentMark.js';
 import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
+import { COMPOSER_CSS } from './composerStyle.js';
+import { COMPOSER_SCRIPT } from './composerScript.js';
 import { AREAS, sectionSidebar, sectionChooser, isSectionPage, type AreaId } from './sections.js';
 import { mayLoad } from './thirdParty.js';
 
@@ -3055,7 +3057,7 @@ export const PUBLIC_TOP_CSS = `${LANGSW_CSS}${LANGMENU_CSS}
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,
@@ -3097,6 +3099,12 @@ const ORB_JS = asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core,
  * script asks for it on a page that drew a picture (askPicture.ts names it there). tests/parity/ask-picture.test.ts.
  */
 export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
+/**
+ * THE TYPING BOX'S TOOLS (0246) — the file that makes the reply box's and Copilot's tools work (composerScript.ts).
+ * Served like the picture's, at an address named by its content, and linked by NO page: the one script asks for it
+ * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
+ */
+export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
 const scriptTo = (href: string): string => `<script src="${href}" defer></script>`;
 
 /**

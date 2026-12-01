@@ -503,7 +503,9 @@ import type { Db } from './client.js';
 //       `same_person_clients` reaching linked rows (0244).
 // 245 = a conversation set aside: `snoozed_at`/`snoozed_until` and `done_at` on the conversation, read against the
 //       customer's newest message (never cleared by the message path), and who wrote a staff note (0245).
-export const REQUIRED_SCHEMA_VERSION = 245;
+// 246 = what a person sends in a conversation besides words: `reply_files` keeps a picture, a PDF or a voice message
+//       behind an unguessable token Nomi serves, erased with the customer; a queued message may be audio (0246).
+export const REQUIRED_SCHEMA_VERSION = 246;
 
 export type SchemaState = {
   readonly required: number;

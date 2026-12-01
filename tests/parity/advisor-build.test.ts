@@ -402,7 +402,8 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
       expect(html.match(/<form\b/g)).toHaveLength(4);
       expect(html.match(/class="ask-card"/g)).toHaveLength(3);
       expect(html.match(/<textarea\b/g)).toHaveLength(1);
-      expect(html.match(/<button\b/g)).toHaveLength(4);
+      // 0246: the box's tools (an emoji, dictation) are buttons of their own kind, none of which submits.
+      expect(html.match(/<button\b(?![^>]*(data-tk-|class="tk-))/g)).toHaveLength(4);
       expect(html).not.toMatch(/<canvas|data-orb/);
     });
 
