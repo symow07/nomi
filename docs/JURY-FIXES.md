@@ -95,7 +95,78 @@ Each thread's daily report says which of these its work removed, merged or added
 
 ## Maps (written on day one by threads S and D)
 
-- **Settings map:** _to be written by thread S._
+- **Settings map** (thread S, written 2026-12-01; the plan for S1, S3 and S4 — E builds the rail and phone bar from it):
+
+  **The menu.** Six groups named by the seller's jobs. Addresses do not move (no new redirects); only the menu, the
+  labels and the home page change. Books off: **10 entries** (target ≤ 12). Books on: **16** (target ≤ 17).
+
+  | Group | Entry (label = page h1) | Address | One-line description (en) | Status mark |
+  |---|---|---|---|---|
+  | Your business | Business profile | `/app/settings/business/profile` | What you sell, where you are, the languages your customers write in | **Needs you** while what you sell, the country or the languages are missing; else **Done** |
+  | | Hours and holidays (was "Hours and closures") | `/app/settings/business/hours` | When you answer, day by day, and the days you are closed | **Needs you** until a week of hours is saved; else **Done** |
+  | | Currency | `/app/settings/business/currency` | The value, e.g. "US dollar · fixed since your first price" | **Done** (asked at sign-up) |
+  | Where customers reach you | Channels | `/app/settings/channels` (the switchboard, PR 502, kept) | "WhatsApp and Instagram connected" / "Nothing connected yet" | **Needs you** when nothing is connected or a connected channel needs a step; else **Done** |
+  | Your assistant | Your assistant (Q8: one row) | the Assistant area's settings page (D's map names it) | Name, what it may send alone, promises, prices, how you sell | From D1's one readiness list: **Needs you** while a step is open; **Off** while stopped; else **Done** |
+  | Your team | Team | `/app/settings/team` | "Just you" / "3 people" | **Done** (nothing here can block) |
+  | Your plan | Plan and billing (was "Billing") | `/app/settings/billing` | Plan, price, trial end (data from J3); "No charge yet" until a price is set | **Needs you** when a payment failed or the trial ends within 3 days; else **Done** |
+  | | Your data (was "Data and privacy") | `/app/settings/business/data` | Download everything, Copilot history, close the workspace | **Done** |
+  | You | Account | `/app/settings/personal/account` | Your name, language, password, sign out | **Needs you** while the person has no name; else **Done** |
+  | | Notifications | `/app/settings/personal/notifications` | Where alerts reach you: phone, e-mail, WhatsApp | **Needs you** when no route can deliver; **Off** when every alert is switched off; else **Done** |
+  | Books (owner, Books on) | thread I's entries | `/app/settings/books/*` | thread I writes them | thread I; at most **6** entries (today 6) |
+
+  - **Sub-pages, not menu entries** (reached from their parent and from search; they do not count): WhatsApp,
+    Instagram and Messenger, E-mail and Shopify (each a place on the Channels board; Web chat, Telegram and TikTok
+    only where connectable, rule 104 condition 3); WhatsApp test numbers; any part split off a long page (S5, e.g.
+    Team › "What each role can do").
+  - **Leaving Settings** (Q8, D's pages): Reply permissions, Name and identity, Promises and words, How you sell. Each
+    keeps its address until D moves it; Settings search (S2) still finds each by name and field. Going live is
+    already in the Assistant area.
+  - **One home for Copilot history:** Your data. `/app/settings/personal/advisor-history` and
+    `/app/settings/assistant/history-policy` become sections of it (one sentence each).
+  - **Roles:** staff see Your business (read-only values with "Change" hidden), Channels, Your assistant, Account,
+    Notifications. The accountant sees Books and Account. Team, Plan and billing, and Your data are the owner's.
+
+  **The home page** (`/app/settings`, every width): the h1 "Settings" (IA-36), the search field (S2), then a
+  **"Needs you"** group holding every row whose mark is Needs you, then the six groups without those rows, so each
+  row is drawn once. Each row: icon, label, the one-line description, the mark as a word (rule 38's status mark,
+  A2's pattern). **No sidebar on this page at desktop** (target 9); every other settings page keeps the sidebar, in
+  the fixed group order, each row with its mark. Sign out stays on Account only.
+
+  **One home per fact (S3).** Each fact below has one edit form; everywhere else it is a value with "Change".
+
+  | Fact | Its one home | Other edit forms today → what they become | Who removes them |
+  |---|---|---|---|
+  | Opening hours | Hours and holidays | How you sell q8 → value + Change; Business profile's pointer box → removed | D (q8), S (profile) |
+  | Holidays / closures | Hours and holidays ("Add a holiday") | How you sell q8 → value + Change | D |
+  | Time zone | Hours and holidays (named by city) | none | — |
+  | Words to avoid | Promises (D16) | How you sell q9 → value + Change | D |
+  | Certifications and claims | each product (D7) | How you sell q6, Promises → value + Change | D |
+  | The assistant's name | Name page (Assistant area) | Getting started, Reply permissions, Going live, Practice → value + Change | D |
+  | Currency | Currency | Books › Country and tax → value + Change; Business profile's pointer box → removed | I (Books), S (profile) |
+  | Country | Business profile ("where you are") | Books › Country and tax → value + Change | I |
+  | What you sell | Business profile | sign-up keeps asking once (first value); How you sell's product-claims question → value + Change | J (sign-up wording only), D |
+  | Languages customers write in | Business profile | none found yet; search for others in S3 | — |
+  | Your language (the page language) | Account | `/app/settings/personal/language` already redirects there | — |
+  | Notifications, monthly e-mail | Notifications | Reports › monthly e-mail switch → value + Change | K |
+
+  A build check (A3, "one fact has two edit forms") holds the table once it runs.
+
+  **The nine §3.10 tasks, from the Settings home:** hours → Hours and holidays (1 tap); holiday → Hours and
+  holidays › Add a holiday (2); the assistant's name → Your assistant › Name (2, D); send alone → Your assistant ›
+  Reply permissions (2, D); invite → Team › Invite (2); my language → Account (1, the field is first); download my
+  customers → Your data › Download (2); connect Instagram → Channels › Instagram (2); plan and price → Plan and
+  billing (1). Each also by one search.
+
+  **Claude's calls, for the owner to overrule:** the "Needs you" group at the top of the home page (rather than
+  reordering the groups); Channels as one entry whose places are sub-pages (the board already opens each); Team and
+  Your data always "Done"; "Hours and holidays", "Plan and billing", "Your data" as the new labels (five locales,
+  queued for native reading).
+
+  **Requests to other threads** (also in their PRs when they come): D — remove the duplicate forms above on its pages
+  and give Settings search the field list of each Assistant-area settings page; I — currency and country on Country
+  and tax as values with Change, and keep Books ≤ 6 entries; J — Billing's plan, price, trial end and usage (J3);
+  K — the monthly e-mail switch becomes a value with Change to Notifications; E — the Settings group of `sections.ts`
+  is built by S in S1 (E is not running yet); E keeps it when it starts.
 - **Assistant-area map:** _to be written by thread D._
 
 ## Before and after (§9)
@@ -129,6 +200,11 @@ Instant switches were not told apart from other checkboxes by this first version
 ## Daily reports
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
+
+**2026-12-01 · S (Settings).** Merged: nothing yet. Written: the Settings map (above). Blocked: nothing; page layout
+waits for A1/A2's helpers (§7.3), logic does not. Next: S1 (the menu, the home page, descriptions and status marks),
+then S3's removals on S's own pages. New strings: 0. Concepts: none removed yet (S1 will drop "Data and privacy"
+and "Billing" as names; "Your assistant" replaces four rows).
 
 ## Findings
 
