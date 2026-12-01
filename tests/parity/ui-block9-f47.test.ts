@@ -80,7 +80,7 @@ describe('F47 · a page in a state says which state, why, and the one next step'
       expect(none.next[0], l).toContain('href="/app/books/invoices"');
       expect(one(renderBooksUnmatched(l, scope, nothing), 'empty').next[0], l).toContain('href="/app/books/bank"');
       const bill = renderBilling(billingOff, l, null, 'Back');
-      expect(one(bill, 'unavailable').next[0], l).toContain('href="/app/settings/setup"');
+      expect(one(bill, 'unavailable').next[0], l).toContain('href="/app/get-started"');
       // the lede still says payments are off; the rows still say what is charged (w5-settings-a, phase9-inbox-settings)
       expect(plain(bill), l).toMatch(/<\/h1><p class="lede set-lede">/);
       // rule 104 — "payments are not switched on" is a line ON the page, beside the state

@@ -48,7 +48,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   // state of its own with its one next step; the plan and the charge still shown as none.
   if (!v.configured) return `${head}
     ${setNotice({ id: 'billing-closed', text: t(locale, 'billing.notConfigured') })}
-    ${stateBlock('unavailable', { heading: t(locale, 'state.billing.h'), body: t(locale, 'state.billing.p'), nextHtml: stateNext('/app/settings/setup', t(locale, 'state.billing.next')) })}
+    ${stateBlock('unavailable', { heading: t(locale, 'state.billing.h'), body: t(locale, 'state.billing.p'), nextHtml: stateNext('/app/get-started', t(locale, 'state.billing.next')) })}
     ${none}`;
   if (!v.state.billed) return `${head}
     ${setNotice({ text: t(locale, 'billing.notBilled') })}

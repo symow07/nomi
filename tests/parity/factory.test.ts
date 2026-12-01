@@ -229,7 +229,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     for (const step of ['profile', 'products', 'channels'] as const) {
       expect(menu({ ...fresh, nextStep: step }), step).not.toContain('class="deeper next"');
     }
-    for (const [step, href] of [['name', '/app/onboarding#name'], ['first_success', '/app/inbox']] as const) {
+    for (const [step, href] of [['name', '/app/settings/assistant/name'], ['first_success', '/app/inbox']] as const) {
       const html = menu({ ...fresh, nextStep: step });
       expect(html.split('class="deeper next"').length - 1, step).toBe(1);
       expect(html).toContain(`class="deeper next" href="${href}"`);
@@ -247,8 +247,8 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
   it('every section offers a way through to the surface that owns it', () => {
     // P5 — Practice is every workspace's own: its door is always drawn.
     const all = everything(complete);
-    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/knowledge',
-      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/onboarding', '/app/sandbox',
+    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/assistant/knowledge',
+      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/get-started', '/app/assistant/practice',
       ...Object.values(BUSINESS_SCREEN_PATH)])
       expect(all, href).toContain(`href="${href}"`);
   });
@@ -293,7 +293,7 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
   });
 
   it('uses the shell’s one “go deeper” link and the menu’s one row, rather than page-local variants', () => {
-    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/knowledge">');
+    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/assistant/knowledge">');
     expect(menu(complete)).toContain('<a class="srow sr-menu" href="/app/settings/business/profile">');
     expect(menu(complete)).toContain(GO);
     expect(everything(complete)).not.toContain('class="fmore"');
@@ -530,10 +530,10 @@ describe('M20.2 · the activation readiness surface', () => {
     expect(withReadiness({ canActivate: false, blockers: ['no_channel'] }))
       .toContain('<a class="blink" href="/app/settings/channels/whatsapp">');
     expect(withReadiness({ canActivate: false, blockers: ['assistant_not_named'] }))
-      .toContain('<a class="blink" href="/app/onboarding">');
+      .toContain('<a class="blink" href="/app/settings/assistant/name">');
     // Phase 9 — the keys are the operator's: nothing for the owner to open.
     expect(withReadiness({ canActivate: false, blockers: ['secrets_not_rotated'] }))
-      .not.toContain('<a class="blink" href="/app/onboarding">');
+      .not.toContain('<a class="blink" href="/app/get-started">');
   });
 
   it('phase 7 · the list of who may be messaged is a screen of its own, so its blocker opens it', () => {
@@ -921,16 +921,16 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-395 · a gap is a sentence and a door, not an underlined heading; no "checked all 12" under a list', () => {
     const html = screen('ready', audit);
-    expect(html).not.toContain('class="blink" href="/app/knowledge"');
+    expect(html).not.toContain('class="blink" href="/app/assistant/knowledge"');
     expect(html).toContain(`<p class="fgap-s">${esc(say('en', 'factory.rehearsal.nothing_taught'))}</p>`);
-    expect(html).toContain(`href="/app/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
+    expect(html).toContain(`href="/app/assistant/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
     expect(html).not.toContain('Checked all 12 of your products');
     expect(css).toMatch(/\.fgap-s \{[^}]*font-size:var\(--font-size-small\)/);
   });
 
   it('V1-396 · the door names the list it opens', () => {
     // w4-business-assistant-04 — the door says the name of the page it opens.
-    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/onboarding">${esc(say(l, 'pilot.title'))}`);
+    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/get-started">${esc(say(l, 'pilot.title'))}`);
   });
 
   it('V1-397 · one language for the names on a Chinese page', () => {

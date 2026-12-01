@@ -134,7 +134,8 @@ describe('phase 6 · nothing waits for something that never comes', () => {
     expect(html).not.toContain('<video');
     expect(html).not.toContain('/assets/guide/');
     expect(html).toContain('<details class="gs-help" open>');
-    expect(html).toContain(t('en', 'guide.profile.cap.1'));
+    expect(html).not.toContain(t('en', 'guide.profile.cap.1'));   // D2: no written menu path on the page
+    expect(html).toContain(t('en', 'guide.profile.cap.2'));
     expect(html).toContain('data-first-step href="/app/settings/business/profile"');
   });
 });
