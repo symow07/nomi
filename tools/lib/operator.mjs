@@ -359,6 +359,7 @@ export async function setPlan(c, input) {
     if (!xp.metered || !xp.meter || !m || m.id !== xp.meter || !m.usable || !String(m.eventName ?? '').trim()) return 'extra_not_metered';
     if (xp.currency !== p.currency || xp.interval !== p.interval || xp.id === p.id) return 'extra_mismatch';
   }
+  if (x && (await c.query(`select count(*)::int as n from plans where extra_price_id = $1 and id <> $2`, [x.price.id, input.id])).rows[0]?.n > 0) return 'extra_taken';
   // A subscription already carries the price it was made with: changing or removing it under paying workspaces would
   // leave them charged at a price the plan no longer names. A new plan is the way to a new price.
   const carried = (await c.query(`select count(*)::int as n from workspace_billing where plan_id = $1 and extra_price_id is not null

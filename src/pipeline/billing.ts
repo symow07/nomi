@@ -4,7 +4,7 @@ import type { NotifyJob } from '../queue/boss.js';
 import type { StripeClient, StripeEvent } from '../billing/stripe.js';
 import { statusFromStripe, trialEndFrom } from '../core/billing/status.js';
 import {
-  businessForCustomer, claimStripeEvent, markCardSaved, recordSubscription, recordPaymentFailed, workspacesToSubscribe,
+  businessForCustomer, claimStripeEvent, markCardSaved, recordSubscription, recordSubscriptionItems, recordPaymentFailed, workspacesToSubscribe,
   recordSubscribed, claimBillingAlerts, subscriptionsToAddExtra, recordExtraAdded, extrasToReport, recordExtraReported,
 } from '../db/billing.js';
 
@@ -43,13 +43,18 @@ export async function handleStripeEvent(db: Db, stripe: StripeClient, e: StripeE
     await markCardSaved(db, business, customer);
     outcome = 'applied';
   } else if (e.type.startsWith('customer.subscription.') && customer && business) {
-    const items = (o['items'] as { data?: { price?: { id?: unknown } }[] } | undefined)?.data ?? [];
+    const items = (o['items'] as { data?: { price?: { id?: unknown; recurring?: { usage_type?: unknown } | null } }[] } | undefined)?.data ?? [];
+    // 0246 — the plan is the flat item, wherever Stripe lists it; the metered one is the further customers' price.
+    const flat = items.find((i) => i.price?.recurring?.usage_type !== 'metered') ?? items[0];
+    const eventAt = new Date(e.created * 1000);
     await recordSubscription(db, {
       customerId: customer, subscriptionId: str(o['id']) ?? '',
       status: e.type === 'customer.subscription.deleted' ? 'lapsed' : statusFromStripe(str(o['status']) ?? ''),
-      periodEnd: at(o['current_period_end']), trialEnd: at(o['trial_end']), priceId: str(items[0]?.price?.id) ?? null,
-      eventAt: new Date(e.created * 1000),
+      periodEnd: at(o['current_period_end']), trialEnd: at(o['trial_end']), priceId: str(flat?.price?.id) ?? null,
+      eventAt,
     });
+    // …and which prices the subscription holds: only what Stripe has is treated as charged.
+    await recordSubscriptionItems(db, customer, items.map((i) => str(i.price?.id)).filter((p): p is string => p !== null), eventAt);
     outcome = 'applied';
   } else if (e.type === 'invoice.payment_failed' && customer && business) {
     await recordPaymentFailed(db, customer);
@@ -102,9 +107,12 @@ export async function extraCustomersSweep(db: Db, stripe: StripeClient): Promise
     added++;
   }
   let reported = 0;
+  // A workspace Stripe refuses is left after its first no this time: the others are not kept waiting behind it.
+  const refused = new Set<string>();
   for (const e of await extrasToReport(db)) {
+    if (refused.has(e.businessId)) continue;
     const r = await stripe.meterEvent({ eventName: e.meterEvent, customerId: e.customerId, ref: e.ref, at: e.at });
-    if (!r.ok) { console.warn(`[billing] a further customer of ${e.businessId} not reported: ${r.error}`); continue; }
+    if (!r.ok) { refused.add(e.businessId); console.warn(`[billing] a further customer of ${e.businessId} not reported: ${r.error}`); continue; }
     await recordExtraReported(db, e);
     reported++;
   }

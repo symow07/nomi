@@ -199,17 +199,23 @@ grant execute on function billing_extra_added(uuid, text, text) to nomi_app;
 
 -- ── Telling Stripe's meter, each further customer once ──────────────────────
 -- The reference is opaque: nothing of the customer leaves. Stripe takes an event no older than 35 days; one older
--- and never told stays on record here for the operator (tools/billing.mjs) and is not sent.
+-- and never told stays on record here for the operator (tools/billing.mjs) and is not sent. At most fifty a
+-- workspace a sweep, every workspace's first before anyone's second: one workspace Stripe refuses never keeps the
+-- others waiting (the independent tester's finding; the sweep also leaves a refused workspace after its first no).
+-- A workspace exempted since is not told.
 create or replace function billing_extras_to_report()
 returns table (business_id uuid, month date, ref text, customer text, meter_event text, at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select a.business_id, a.month, md5(a.business_id::text || ':' || a.month::text || ':' || a.client_id::text),
-         w.stripe_customer_id, a.extra_meter_event, a.first_at
-    from customers_answered a join workspace_billing w on w.business_id = a.business_id
-   where a.extra_price_id is not null and a.extra_reported_at is null and w.stripe_customer_id is not null
-     and a.first_at > now() - interval '34 days'
-   order by a.first_at
-   limit 200
+  select r.business_id, r.month, r.ref, r.customer, r.meter_event, r.at
+    from (select a.business_id, a.month, md5(a.business_id::text || ':' || a.month::text || ':' || a.client_id::text) as ref,
+                 w.stripe_customer_id as customer, a.extra_meter_event as meter_event, a.first_at as at,
+                 row_number() over (partition by a.business_id order by a.first_at) as nth
+            from customers_answered a join workspace_billing w on w.business_id = a.business_id
+           where a.extra_price_id is not null and a.extra_reported_at is null and w.stripe_customer_id is not null
+             and w.exempt_by is null and a.first_at > now() - interval '34 days') r
+   where r.nth <= 50
+   order by r.nth, r.at
+   limit 1000
 $$;
 revoke all on function billing_extras_to_report() from public;
 grant execute on function billing_extras_to_report() to nomi_app;
@@ -222,6 +228,35 @@ language sql volatile security definer set search_path = public as $$
 $$;
 revoke all on function billing_extra_reported(uuid, date, text) from public;
 grant execute on function billing_extra_reported(uuid, date, text) to nomi_app;
+
+-- Stripe's word on the subscription's items (the webhook, after `billing_subscription` applied the same event): the
+-- price carried is the plan's own further-customer price when the subscription holds it, else none — so a
+-- subscription restarted or changed in Stripe without the item is never treated as charged (the month holds, and the
+-- sweep adds the item), and one that has it is known to have it even when Nomi's own note of the add was lost.
+create or replace function billing_subscription_items(p_customer text, p_prices text[], p_event_at timestamptz) returns void
+language sql volatile security definer set search_path = public as $$
+  update workspace_billing w
+     set extra_price_id = (select pl.extra_price_id from plans pl where pl.id = w.plan_id and pl.extra_price_id = any(p_prices)),
+         updated_at = now()
+   where w.stripe_customer_id = p_customer and w.stripe_event_at = p_event_at
+$$;
+revoke all on function billing_subscription_items(text, text[], timestamptz) from public;
+grant execute on function billing_subscription_items(text, text[], timestamptz) to nomi_app;
+
+-- The workspace's OWN plan, on offer or not: a plan taken off offer still binds, and still charges, the workspaces
+-- on it, so the page must still say its count and its price.
+create or replace function billing_own_plan()
+returns table (id text, name text, amount_minor integer, currency text, period text,
+               customers_a_month integer, seats integer, assistants integer, stripe_price_id text,
+               extra_amount_minor integer)
+language sql stable security definer set search_path = public as $$
+  select pl.id, pl.name, pl.amount_minor, pl.currency, pl.period, pl.customers_a_month, pl.seats, pl.assistants,
+         pl.stripe_price_id, pl.extra_amount_minor
+    from workspace_billing w join plans pl on pl.id = w.plan_id
+   where w.business_id = current_business_id()
+$$;
+revoke all on function billing_own_plan() from public;
+grant execute on function billing_own_plan() to nomi_app;
 
 -- ── The owner's e-mails: before the plan's count, and at it ─────────────────
 -- Re-made from 0240's, with two more: `plan_nearing` once a month at four fifths of the plan's count, and at the count
