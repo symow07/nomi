@@ -149,9 +149,24 @@ describe('0247 · a tool is drawn only where it works', () => {
     expect(ask).not.toContain('data-tk-voice');
     expect(askTools('en', true)).toBe('');          // a box that cannot ask offers nothing to add
   });
+  it('the owner, 2026-12-01: a dictation the browser cannot do says so; the marks are centred; a notice leaves by itself or on its X', () => {
+    // A browser can have the interface and no service behind it: any error but silence and a stop is said in words.
+    expect(askTools('en')).toContain('data-unavailable="Dictation is not available in this browser. You can type instead."');
+    expect(COMPOSER_SCRIPT).toContain("else if (e.error !== 'no-speech' && e.error !== 'aborted') say(btn, btn.getAttribute('data-unavailable'));");
+    expect(COMPOSER_CSS).toContain('.tk-ask { position:absolute; inset-block:0;');
+    expect(COMPOSER_CSS).toContain('.owner-shell .tk-ask > .tk-btn, .owner-shell .tk-ask > .tk-pop { align-self:center; }');
+    expect(COMPOSER_SCRIPT).toContain("var wait = n.querySelector('[role=alert], .refused') ? 10000 : 5000");
+    expect(COMPOSER_SCRIPT).toContain("if (x) { leave(x.closest('[data-toast]')); return; }");
+    // Out of the page's flow, so nothing under it moves when it goes; the X is drawn only where the script can take it away.
+    expect(COMPOSER_CSS).toMatch(/\.conv-toasts \{ position:relative; z-index:6; block-size:0; \}/);
+    expect(COMPOSER_CSS).toContain('.tk-on .toast-x { display:inline-flex; }');
+  });
+
   it('the script reaches no other host and keeps nothing in the browser', () => {
     expect(COMPOSER_SCRIPT).not.toMatch(/https?:\/\//);
-    expect(COMPOSER_SCRIPT).not.toMatch(/\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie/);
+    expect(COMPOSER_SCRIPT).not.toMatch(/\bfetch\(|XMLHttpRequest|localStorage|document\.cookie/);
+    // The one thing kept, for the tab's life only: that a standing notice was seen, by the notice's own name (no id, no words).
+    expect(COMPOSER_SCRIPT.match(/sessionStorage\.[a-zA-Z]+\([^)]*/g)).toEqual(["sessionStorage.getItem('toast:' + key", "sessionStorage.setItem('toast:' + key, '1'"]);
   });
 });
 
