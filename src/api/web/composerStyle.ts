@@ -83,8 +83,27 @@ ${WS} .msg.outbound .bubble.sent-voice { padding-inline:var(--space-4); padding-
 ${WS} .bubble.sent-voice > audio::-webkit-media-controls-panel { background:var(--color-sand); }
 ${WS} .bubble.sent-voice > audio { display:block; inline-size:min(280px, 60vw); block-size:36px; }
 
-/* Copilot's box: the marks stand inside it, at its start and its foot; the words begin after them. */
-.tk-ask { position:absolute; inset-block-end:var(--space-4); inset-inline-start:var(--space-8); z-index:2; }
+/* Copilot's box: the marks stand inside it, at its start, centred on the box's one line; the words begin after them. */
+.tk-ask { position:absolute; inset-block:0; inset-inline-start:var(--space-8); z-index:2; }
+.owner-shell .tk-ask > .tk-btn, .owner-shell .tk-ask > .tk-pop { align-self:center; }
+
+/* The owner, 2026-12-01: a notice on the conversation page pops over the thread's head and leaves (the script takes
+   it away; the X is its own). Out of the page's flow, so nothing under it moves when it goes. */
+${WS} .conv-toasts { position:relative; z-index:6; block-size:0; }
+${WS} .conv-toasts { display:flex; flex-direction:column; align-items:center; gap:var(--space-8); overflow:visible; }
+${WS} .pop-note { position:relative; flex:none; box-sizing:border-box; inline-size:min(560px, 100%); margin-block-start:var(--space-8); border-radius:var(--radius-panel);
+  background:var(--color-surface); box-shadow:var(--shadow-lift2); }
+${WS} .pop-note:first-child { margin-block-start:var(--space-12); }
+${WS} .pop-note > .flash, ${WS} .pop-note > .card { margin:0; padding-inline-end:var(--space-48); box-shadow:none; }
+.toast-x { display:none; position:absolute; inset-block-start:var(--space-8); inset-inline-end:var(--space-8); }
+.toast-x::before, .toast-x::after { content:""; position:absolute; inline-size:14px; block-size:2px; border-radius:var(--radius-chip); background:currentColor; transform:rotate(45deg); }
+.toast-x::after { transform:rotate(-45deg); }
+${WS} .pop-note > .flash { padding-block:var(--space-12); border:0; background:none; }
+${WS} .pop-note > .card { padding-block:var(--space-12); border:0; background:none; }
+.tk-on .toast-x { display:inline-flex; }
+/* Where the page itself scrolls (a phone, a tablet, a short window: the thread scrolls inside only from 1100 by 640), its head
+   scrolls away as the page lands on the newest message: there the notice holds to the top of the screen. */
+@media (max-width:1099px), (max-height:639px) { ${WS} .conv-toasts { position:fixed; inset-block-start:calc(env(safe-area-inset-top, 0px) + var(--space-8)); inset-inline:var(--space-16); z-index:60; } }
 .tk-on ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--space-40) + var(--space-4)); }
 .tk-on.tk-listens ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--space-40) + var(--space-32) + var(--space-4)); }
 .cp-composer > .tk-note { margin-block-start:var(--space-8); }

@@ -97,7 +97,19 @@ d('CC-25 · every way back lands on the newest message (requires DATABASE_URL)',
     expect(i, needle).toBeGreaterThan(-1);
     return i;
   };
-  /** Where a page lands after an action: the notice, carrying the one `latest` mark. */
+  /**
+   * The conversation page since 2026-12-01 (the owner: "It should just pop as a notification and then leaves"): the
+   * notice stands over the thread's head with its X, and the page lands on the newest message, which keeps the mark.
+   */
+  const popped = (html: string): number => {
+    const m = /<div class="conv-toasts"><div class="pop-note" data-toast><div class="flash(?: bad)?" role="(?:status|alert)">/.exec(html);
+    expect(m, 'the notice pops over the thread').not.toBeNull();
+    expect(html.split('data-toast>').length - 1, 'one notice').toBe(1);
+    expect(html.split('id="latest"').length - 1, 'one landing').toBe(1);
+    expect(html, 'the newest message is the landing').toMatch(/id="latest" class="msg (?:inbound|outbound)/);
+    return m!.index;
+  };
+  /** Practice: where a page lands after an action: the notice, carrying the one `latest` mark. */
   const landing = (html: string): number => {
     const m = /<div class="flash(?: bad)?" role="(?:status|alert)" id="latest">/.exec(html);
     expect(m, 'the notice carries the landing mark').not.toBeNull();
@@ -225,16 +237,15 @@ d('CC-25 · every way back lands on the newest message (requires DATABASE_URL)',
     expect(said).not.toBe('');
     const html = await land(res);
     const newest = at(html, '>line-6</div>');
-    const notice = landing(html);                  // the page opens on the notice itself
+    const notice = popped(html);                   // over the thread's head; the page opens on the newest message
     const approve = at(html, 'class="card draft"');
-    expect(notice).toBeGreaterThan(newest);
-    expect(notice).toBeLessThan(approve);
-    expect(html.slice(notice, approve)).toContain(esc(said));
+    expect(notice).toBeLessThan(at(html, 'class="conv-thread"'));
+    expect(newest).toBeLessThan(approve);
+    expect(html.slice(notice, at(html, 'class="conv-thread"'))).toContain(esc(said));
+    expect(html.slice(notice, at(html, 'class="conv-thread"'))).toContain('data-toast-x');
     expect(html).toContain('We can do 500 pcs at 2.40 each.');   // the newer reply, still waiting
-    expect(html.slice(newest, notice)).not.toMatch(/class="card|<form/);
-    // nothing of it above the transcript, where it used to be drawn
-    // The live line's template waits in the header (UI-PASS 6); a template is never drawn.
-    expect(html.slice(at(html, '<main'), at(html, '<div class="block">')).replace(/<template[\s\S]*?<\/template>/g, '')).not.toContain('class="flash');
+    // nothing between the newest message and the reply to approve but the end of the transcript
+    expect(html.slice(newest, approve)).not.toMatch(/class="card|<form|class="flash/);
   });
 
   it('Arabic: the same landing, right to left', async () => {
@@ -242,11 +253,10 @@ d('CC-25 · every way back lands on the newest message (requires DATABASE_URL)',
     expect(res.headers['location']).toBe(`/app/inbox/${conv}#latest`);
     const html = await land(res, 'ar');
     expect(html).toContain('<html lang="ar" dir="rtl"');
-    const notice = landing(html);
-    expect(html.slice(notice)).toMatch(/^<div class="flash bad" role="alert" id="latest">/);   // a refusal, announced as one
-    expect(notice).toBeGreaterThan(at(html, '>line-6</div>'));
-    expect(notice).toBeLessThan(at(html, 'class="card draft"'));
-    expect(html.slice(notice, at(html, 'class="card draft"'))).not.toContain('Nobody by that name');   // in Arabic, not English
+    const notice = popped(html);
+    expect(html.slice(notice)).toMatch(/^<div class="conv-toasts"><div class="pop-note" data-toast><div class="flash bad" role="alert">/);   // a refusal, announced as one
+    expect(notice).toBeLessThan(at(html, 'class="conv-thread"'));
+    expect(html.slice(notice, at(html, 'class="conv-thread"'))).not.toContain('Nobody by that name');   // in Arabic, not English
   });
 
   it('every action on a conversation answers 302 onto its newest message', async () => {
@@ -274,10 +284,10 @@ d('CC-25 · every way back lands on the newest message (requires DATABASE_URL)',
       expect(r.statusCode, what).toBe(302);
       expect(r.headers['location'], what).toBe(back);
       expect(flashSaid(r, SECRET) !== '', what).toBe(notice);
-      // and where it lands: on the notice, under the newest message — or, with
-      // nothing to say, on the newest message itself
+      // and where it lands: on the newest message, with the notice popped over the thread — or, with
+      // nothing to say, on the newest message alone
       const html = await land(r);
-      if (notice) expect(landing(html), what).toBeGreaterThan(at(html, '>line-6</div>'));
+      if (notice) expect(popped(html), what).toBeLessThan(at(html, 'class="conv-thread"'));
       else expect(html, what).toMatch(/id="latest" class="msg (?:inbound|outbound)">\s*(?:<div class="msg-by">.*?<\/div>\s*)?<div dir="auto" class="bubble(?: by-as)?">line-6</);
     }
     expect(answered).toEqual([conv]);   // "answer now" reached the worker's door, once

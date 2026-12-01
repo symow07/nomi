@@ -25,7 +25,7 @@ import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
-import { replyTools, replyToolForms, composerScriptMark } from './composer.js';
+import { replyTools, replyToolForms, composerScriptMark, toast } from './composer.js';
 import { sentFile } from '../../db/replyFiles.js';
 import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
@@ -2494,7 +2494,8 @@ export function renderConversationDetail(
    */
   const older = d.transcript?.older === true;
   const earlier = d.transcript?.earlier ?? null;
-  const last = flash === null ? d.messages.length - 1 : -1;
+  // The notice pops over the thread now (the owner, 2026-12-01), so the newest message is always where the page lands.
+  const last = d.messages.length - 1;
   const dayOf = (m: TimelineMessage): string | null => (m.at ? dayKey(m.at, workspaceZone()) : null);
   const divider = (m: TimelineMessage, i: number): string => {
     const k = dayOf(m);
@@ -2805,7 +2806,7 @@ export function renderConversationDetail(
    * she scrolled up to learn whether it went. `flashBanner` still paints it;
    * this only decides where.
    */
-  const flashHtml = flashBanner(flash, 'latest');
+  const flashHtml = toast(locale, flashBanner(flash));
 
   /**
    * CC-25 — THE ORDER OF THE PAGE. The transcript first; then what the owner
@@ -2824,7 +2825,6 @@ export function renderConversationDetail(
     ${working}
     ${d.ownership === 'OWNER_CONTROLLED' ? '' : draftCard}
     ${takeoverCard(d, locale, now, viewer)}
-    ${billingCard}
     ${maybeYesCard}
     ${deletionCard}
     ${unheardCard}
@@ -2886,12 +2886,13 @@ export function renderConversationDetail(
       d.quantity !== null ? `<bdi>${esc(show.quantityOf(locale, d.quantity, pcs))}</bdi>` : '',
     ].filter(Boolean).join(' · ')}</div>` : ''}
     </div>
+    ${/* The owner, 2026-12-01: what an action said, and that the assistant cannot write just now, pop over the thread and leave. */ ''}${
+      flashHtml || (!older && billingCard) ? `<div class="conv-toasts">${flashHtml}${older ? '' : toast(locale, billingCard, 'billing')}</div>` : ''}
     <div class="conv-thread" role="region" tabindex="0" aria-label="${esc(t(locale, 'inbox.detail.log'))}"><div class="conv-thread-in">
     ${log}
     </div></div>
     ${/* 0247 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
     <div class="conv-acts"${bandOf(acts)}>
-    ${flashHtml}
     ${acts}
     <details class="conv-note"><summary>${esc(t(locale, 'conv.note.add'))}</summary>
       <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/note"><label class="sr" for="conv-note-text">${esc(t(locale, 'conv.note.label'))}</label>

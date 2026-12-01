@@ -88,9 +88,19 @@ export function askTools(locale: Locale, disabled = false): string {
   return `<div class="tk tk-ask" data-tk data-ap-src="${COMPOSER_JS}" role="group" aria-label="${esc(t(locale, 'composer.tools'))}">
       ${emojiPop(locale)}
       <button type="button" class="tk-btn tk-dictate" data-tk-dictate aria-pressed="false" data-on="${esc(t(locale, 'composer.dictate.stop'))}" data-off="${esc(t(locale, 'composer.dictate'))}"
-        data-blocked="${esc(t(locale, 'composer.voice.blocked'))}" title="${esc(t(locale, 'composer.dictate'))}">${mark('voice')}<span class="sr" data-tk-said>${esc(t(locale, 'composer.dictate'))}</span></button>
+        data-blocked="${esc(t(locale, 'composer.voice.blocked'))}" data-unavailable="${esc(t(locale, 'composer.dictate.unavailable'))}" title="${esc(t(locale, 'composer.dictate'))}">${mark('voice')}<span class="sr" data-tk-said>${esc(t(locale, 'composer.dictate'))}</span></button>
     </div>${note}`;
 }
+
+/**
+ * A NOTICE THAT POPS AND LEAVES (the owner, 2026-12-01: "It just sticks there … It should just pop as a notification
+ * and then leaves", with "an X at the far edge"). The conversation page's notices stand over the thread's head, out of
+ * the page's flow; the script takes each away after a few seconds, or at once on its X. `once` names a standing
+ * notice (the assistant cannot write just now): seen in this browser session, it is not shown again. Without the
+ * script a notice stays where it is, as it always did.
+ */
+export const toast = (locale: Locale, inner: string, once?: string): string => inner === '' ? ''
+  : `<div class="pop-note" data-toast${once ? ` data-toast-once="${esc(once)}"` : ''}>${inner}<button type="button" class="tk-btn toast-x" data-toast-x title="${esc(t(locale, 'composer.notice.dismiss'))}">${said(locale, 'composer.notice.dismiss')}</button></div>`;
 
 /** A page whose tools arrive later (Copilot's pane beside a conversation) names the script itself. */
 export const composerScriptMark = (): string => `<span hidden data-ap-src="${COMPOSER_JS}"></span>`;

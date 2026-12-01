@@ -26,6 +26,8 @@ export const COMPOSER_EN = {
   'composer.voice.cannot': 'This browser cannot record a voice message {channel} accepts. Try Safari or Firefox.',
   'composer.dictate': 'Speak instead of typing',
   'composer.dictate.stop': 'Stop listening',
+  'composer.dictate.unavailable': 'Dictation is not available in this browser. You can type instead.',
+  'composer.notice.dismiss': 'Dismiss',
   'composer.dictate.on': 'Listening',
   'conv.sent.file': 'File sent: {name}',
   'conv.sent.voice': 'Voice message',

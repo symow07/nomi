@@ -154,7 +154,11 @@ function dictate(btn) {
     t.value = (base + done + now).slice(0, limit(t));
     typed(t);
   };
-  sr.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say(btn, btn.getAttribute('data-blocked')); };
+  // Some browsers have the interface and no service behind it: say so, or the mark seems to do nothing.
+  sr.onerror = function (e) {
+    if (e.error === 'not-allowed') say(btn, btn.getAttribute('data-blocked'));
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') say(btn, btn.getAttribute('data-unavailable'));
+  };
   sr.onend = function () {
     heard = null;
     btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('is-on');
@@ -168,9 +172,36 @@ function dictate(btn) {
   try { sr.start(); } catch (e) { sr.onend(); }
 }
 
+/* A notice pops over the thread and leaves: after a few seconds, or at once on its X. A standing one shows once a session. */
+function seen(key) { try { return sessionStorage.getItem('toast:' + key) === '1'; } catch (e) { return false; } }
+function leave(n) {
+  if (!n.isConnected) return;
+  var key = n.getAttribute('data-toast-once');
+  if (key) { try { sessionStorage.setItem('toast:' + key, '1'); } catch (e) {} }
+  n.remove();
+}
+function toasts() {
+  d.querySelectorAll('[data-toast]:not([data-toast-set])').forEach(function (n) {
+    n.setAttribute('data-toast-set', '');
+    var key = n.getAttribute('data-toast-once');
+    if (key && seen(key)) return n.remove();
+    var wait = n.querySelector('[role=alert], .refused') ? 10000 : 5000, timer = 0;
+    var go = function () { timer = setTimeout(function () { leave(n); }, wait); };
+    var hold = function () { clearTimeout(timer); };
+    n.addEventListener('pointerenter', hold); n.addEventListener('focusin', hold);
+    n.addEventListener('pointerleave', go); n.addEventListener('focusout', go);
+    go();
+  });
+}
+toasts();
+// The page can be drawn again in place (liveScript): a notice that arrives then is treated the same.
+if (window.MutationObserver) new MutationObserver(toasts).observe(d.body, { childList: true, subtree: true });
+
 d.addEventListener('click', function (e) {
   var el = e.target instanceof Element ? e.target : null;
   if (!el) return;
+  var x = el.closest('[data-toast-x]');
+  if (x) { leave(x.closest('[data-toast]')); return; }
   var hit = function (sel) { return el.closest(sel); };
   var b;
   if ((b = hit('[data-tk-e]'))) { insert(boxOf(b), b.textContent); return; }
