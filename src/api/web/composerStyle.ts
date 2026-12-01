@@ -101,8 +101,9 @@ ${WS} .pop-note > .flash, ${WS} .pop-note > .card { margin:0; padding-inline-end
 ${WS} .pop-note > .flash { padding-block:var(--space-12); border:0; background:none; }
 ${WS} .pop-note > .card { padding-block:var(--space-12); border:0; background:none; }
 .tk-on .toast-x { display:inline-flex; }
-/* A phone's page scrolls its head away: there the notice holds to the top of the screen. */
-@media (max-width:720px) { ${WS} .conv-toasts { position:fixed; inset-block-start:calc(env(safe-area-inset-top, 0px) + var(--space-8)); inset-inline:var(--space-16); z-index:60; } }
+/* Where the page itself scrolls (a phone, a tablet, a short window: the thread scrolls inside only from 1100 by 640), its head
+   scrolls away as the page lands on the newest message: there the notice holds to the top of the screen. */
+@media (max-width:1099px), (max-height:639px) { ${WS} .conv-toasts { position:fixed; inset-block-start:calc(env(safe-area-inset-top, 0px) + var(--space-8)); inset-inline:var(--space-16); z-index:60; } }
 .tk-on ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--space-40) + var(--space-4)); }
 .tk-on.tk-listens ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--space-40) + var(--space-32) + var(--space-4)); }
 .cp-composer > .tk-note { margin-block-start:var(--space-8); }
