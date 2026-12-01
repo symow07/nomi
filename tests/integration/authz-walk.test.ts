@@ -506,7 +506,10 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/products/whatsapp/preview": ["refused: waCatalog.flash.connection", "the WhatsApp catalogue needs a connected WhatsApp Business account (not configured)"],
 };
 
-d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 1_800_000 }, () => {
+// The walk's time grows with every route and every drawn form. On CI it had reached 1,757 s of its 1,800 (run 46605584349,
+// green, 2026-12-01), and the reply box's two routes took it past (1,803 s: the walk was cut, and its workers, still
+// alive, answered the next file's messages). The limit is the walk's room to finish, not a pace it must keep.
+d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 2_700_000 }, () => {
   let admin: pg.Client;
   let db: import('../../src/db/client.js').Db;
   type WS = { name: 'A' | 'B' | 'C'; w: string; conv: string; seeded: Record<string, string>; tableOf: Map<string, string>; app: import('fastify').FastifyInstance; cookie: string; personCookie: string; personCode: string };

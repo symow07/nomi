@@ -6,6 +6,8 @@ import { replyFileType, replyFileName, replyFilePath, replyFileUrl, sentFile } f
 import { replyFileKind, channelCarries, typeCarried, voiceTypeCarried, VOICE_FORMATS } from '../../src/core/media/replyKinds.js';
 import { replyTools, replyToolForms, askTools } from '../../src/api/web/composer.js';
 import { COMPOSER_SCRIPT } from '../../src/api/web/composerScript.js';
+import { COMPOSER_CSS } from '../../src/api/web/composerStyle.js';
+import { readFileSync } from 'node:fs';
 
 /**
  * 0246 — THE TOOLS OF THE REPLY BOX AND OF COPILOT'S BOX (the owner, 2026-12-01): "they should be functional so
@@ -211,5 +213,39 @@ describe('0246 · a voice message on the one send path', () => {
       expect(a.sent, String(url)).toEqual([]);
       expect(s.refusals).toEqual(['media_unsupported']);
     }
+  });
+});
+
+describe('rule 108 · the reply area is one box, and what left is one soft colour (the owner, 2026-12-01)', () => {
+  const page = readFileSync(new URL('../../src/api/web/inbox.ts', import.meta.url), 'utf8');
+  const held = page.slice(page.indexOf('class="card takeover owner calm"'));
+  const menu = held.slice(held.indexOf('class="tk-pop reply-more"'), held.indexOf('</div></div>', held.indexOf('class="tk-pop reply-more"')));
+
+  it('everything that is not typing a reply waits in the box’s own menu', () => {
+    expect(held.indexOf('class="tk-pop reply-more"')).toBeGreaterThan(0);
+    for (const part of ['${last}', '${takeFromColleague}', '${handToForm}', 'photoForm(d, locale)', 'productCardForm(d, locale)', '/resume"', 'href="/app/replies"']) {
+      expect(menu, part).toContain(part);
+    }
+    // a button that opens, never one that submits; and a name a screen reader says
+    expect(menu).toMatch(/<button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false"[^>]*><span class="sr">/);
+  });
+
+  it('with no script the menu’s parts are drawn under the box, and its button is not', () => {
+    expect(COMPOSER_CSS).toMatch(/html:not\(\.tk-on\) \.reply-more > \.rm-open \{ display:none; \}/);
+    expect(COMPOSER_CSS).toMatch(/html:not\(\.tk-on\) \.reply-more > \.rm-menu \{ display:grid; position:static;/);
+  });
+
+  it('a sent picture has no frame; a file and a voice message are sand with ink words', () => {
+    expect(COMPOSER_CSS).toMatch(/\.msg\.outbound \.bubble\.sent-photo \{[^}]*background:none;[^}]*color:var\(--color-ink\);/);
+    expect(COMPOSER_CSS).toMatch(/\.msg\.outbound \.bubble\.sent-file \{[^}]*background:var\(--color-sand\);/);
+    expect(COMPOSER_CSS).toMatch(/audio::-webkit-media-controls-panel \{ background:var\(--color-sand\); \}/);
+    expect(page).toContain('class="bubble sent-photo sent-file sent-voice"');
+    expect(page).toContain('class="bubble sent-photo sent-file"');
+  });
+
+  it('the marks stand close on a desk, and keep a finger’s size on a phone', () => {
+    expect(COMPOSER_CSS).toMatch(/\.tk \{ display:flex; align-items:center; gap:0; \}/);
+    expect(COMPOSER_CSS).toMatch(/\.tk-btn \{[^}]*inline-size:32px; block-size:32px;/);
+    expect(COMPOSER_CSS).toMatch(/\.tk-btn \{ inline-size:var\(--control-touch\); block-size:var\(--control-touch\); \}/);
   });
 });
