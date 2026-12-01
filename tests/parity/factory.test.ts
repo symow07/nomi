@@ -213,12 +213,12 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
 
   it('connection says which of the four states it is in, and what that means', () => {
     const on = screen('channels', complete);
+    // The switchboard (the owner, 2026-12-01) — the board says the state in its own word; what the state means, and
+    // the number, are on WhatsApp's own page, which the mark opens.
     expect(on).toContain('Connected');
-    expect(on).toContain(shown('en', 'channel.state.ready.hint'));
-    expect(on).toContain('+971 50 ••• 4444');
+    expect(on).toContain('<a class="sb-link" href="/app/settings/channels/whatsapp">');
     const off = screen('channels', fresh);
     expect(off).toContain('Not connected');
-    expect(off).toContain('Customers who write to your WhatsApp are not answered until it is connected.');
   });
 
   it('a finished factory shows no next step; a new one shows exactly one', () => {
@@ -302,7 +302,7 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
   it('Latin runs are isolated so an Arabic reader gets them in source order', () => {
     // a connected number and a value she typed are Latin inside an Arabic page;
     // a value's cell takes the page's direction and its <bdi> isolates the words (w4-whole-08)
-    expect(screen('channels', complete, 'ar')).toContain('<bdi>+971 50 ••• 4444</bdi>');
+    expect(screen('channels', complete, 'ar')).toMatch(/<span class="sb-st ok"><bdi>[^<]+<\/bdi><\/span>/);
     expect(menu({ ...complete, promises: { ...complete.promises, certs: [] }, menu: { kind: null, howYouSell: null, terms: null,
       samples: { price: null, waiting: 0 }, closure: null, rate: null } }, 'ar')).toMatch(/<span class="sr-value[^"]*"><bdi>/);
   });
@@ -311,10 +311,10 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
     // Phase 9 (new-01) — a paused number waits for the owner (○); one never
     // connected waits on nothing, so it carries no state colour.
     const wa = (lc: FactoryView['readiness']['lifecycle'], l: Locale = 'ar') => screen('channels', { ...complete, readiness: { ...complete.readiness, lifecycle: lc } } as FactoryView, l)
-      .match(new RegExp(`<a class="srow sr-menu sr-two" href="/app/settings/channels/whatsapp">[^]*?<span class="sr-label">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
-    expect(wa('paused')).toContain(`<span class="sr-value warn"><bdi>${shown('ar', 'channel.state.paused')}</bdi></span>`);
-    expect(wa('not_connected')).toContain(`<span class="sr-value"><bdi>${shown('ar', 'channel.state.not_connected')}</bdi></span>`);
-    for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sr-value ok">');
+      .match(new RegExp(`<a class="sb-link" href="/app/settings/channels/whatsapp">[^]*?<span class="sb-name">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
+    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'channel.state.paused')}</bdi></span>`);
+    expect(wa('not_connected')).toContain(`<span class="sb-st"><bdi>${shown('ar', 'channel.state.not_connected')}</bdi></span>`);
+    for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sb-st ok">');
   });
 
   it('RTL-safe layout: no physical left/right in the page’s styles, which live in the shell now', () => {
@@ -672,11 +672,11 @@ describe('M20.3.1 · activation truth, localized', () => {
 
   it('each state reads as itself, and says what it means for the owner’s day', () => {
     expect(at('not_connected', 'en')).toContain('Not connected');
-    expect(at('not_connected', 'en')).toContain('are not answered until it is connected');
-    expect(at('ready', 'en')).toContain(shown('en', 'channel.state.ready.hint'));
-    expect(at('active', 'en')).toContain(shown('en', 'channel.state.active.hint'));
+    // The switchboard (2026-12-01) — the board says each state in its own word; what it means for the day is said
+    // on WhatsApp's own page (channels-web.test.ts) and on the page that starts the assistant.
+    expect(at('ready', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.ready')}</bdi></span>`);
+    expect(at('active', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.active')}</bdi></span>`);
     expect(at('paused', 'en')).toContain('Paused');
-    expect(at('paused', 'en')).toContain('Reconnect to continue. Nothing was deleted');
   });
 
   it('THE BUG: a paused channel never offers to start, and never claims to be ready', () => {
@@ -708,7 +708,6 @@ describe('M20.3.1 · activation truth, localized', () => {
       }
     }
     expect(at('paused', 'zh')).toContain('已暂停');
-    expect(at('paused', 'zh')).toContain('重新连接就能继续');
     expect(at('paused', 'ar')).toContain('متوقف');
     expect(at('ready', 'zh')).toContain('准备好了');
     expect(at('active', 'ar')).toContain('يعمل');
@@ -903,7 +902,8 @@ describe('Phase 9 · B5 · My business', () => {
     expect(page('en')).not.toContain('href="/app/settings">');
     // Phase 9 (w4-business-assistant-05) — each channel row opens its own screen, once.
     const reach = screen('channels', audit);
-    for (const s of ['whatsapp', 'meta', 'email', 'alerts']) expect(reach.split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, s).toBe(1);
+    // The switchboard: Instagram and Messenger are two marks and open the one page a Facebook Page connects.
+    for (const s of ['whatsapp', 'meta', 'email', 'alerts']) expect(reach.split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, s).toBe(s === 'meta' ? 2 : 1);
     expect(reach).not.toContain('href="/app/channels"');
     expect(reach).not.toContain(esc(say('en', 'factory.reach.more')));
     const ready = screen('ready', { ...audit, connection: { ...audit.connection, channelsUsed: [] } });
@@ -953,10 +953,9 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('new-01 · missed-02 · a WhatsApp never connected is a plain door, and speaks of WhatsApp only', () => {
     const html = screen('channels', audit);
-    expect(html).toMatch(new RegExp(`<a class="srow sr-menu sr-two" href="/app/settings/channels/whatsapp"><svg[^]*?</svg><span class="sr-main"><span class="sr-label">WhatsApp</span><span class="sr-desc">Customers who write to your WhatsApp are not answered until it is connected.</span><span class="ch-states"><span class="ch-state"><span class="ch-k">Connection</span><span class="sr-value"><bdi>`));
-    // UI Block 7 (F34) — pin moved, not loosened: the row now shows Connection, Ready to answer and Replies as three
-    // labelled states inside the row, so the connection's value sits under its label. It is still a plain sr-value (no
-    // warn or bad tone) and the line still speaks of WhatsApp only, which is what new-01 and missed-02 hold.
+    // The switchboard (2026-12-01) — pin moved, not loosened: WhatsApp's mark is a plain door whose state is plain
+    // words (no warn or bad tone), which is what new-01 holds; the page still never speaks of other channels' failure.
+    expect(html).toMatch(/<a class="sb-link" href="\/app\/settings\/channels\/whatsapp"><span class="sb-tile"><svg[^]*?<\/svg><\/span><span class="sb-text"><span class="sb-name">WhatsApp<\/span><span class="sb-state"><span class="sb-st"><bdi>/);
     expect(html).not.toContain('cannot receive or answer a customer');
     // phase 7 — the cards' rules went with the cards
     expect(css).not.toMatch(/\.fconn\.todo \{/);

@@ -28,7 +28,7 @@ import { SOLAR } from './solar.js';
  * `FLIPS` — an icon that points (Log out's arrow, a reply's) is mirrored on a right-to-left page, as the
  * doors' carets are.
  */
-type SolarName = keyof typeof SOLAR;
+export type SolarName = keyof typeof SOLAR;
 
 const ICON = {
   // The assistant's menu: what it can talk about, what it was taught, what it still needs, the words it never

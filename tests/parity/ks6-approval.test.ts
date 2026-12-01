@@ -56,7 +56,7 @@ describe('KS6 · the card', () => {
     const page = src('src/api/web/factory.ts');
     const home = page.slice(page.indexOf('function channelsScreen('));
     expect(home.indexOf('${approvalHtml}')).toBeGreaterThan(-1);
-    expect(home.indexOf('${approvalHtml}')).toBeLessThan(home.indexOf("${menuGroup('channels', null, rows)}"));
+    expect(home.indexOf('${approvalHtml}')).toBeLessThan(home.indexOf('${board}'));
   });
 });
 
