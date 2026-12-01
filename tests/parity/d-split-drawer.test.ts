@@ -153,7 +153,8 @@ describe('D · the Today card', () => {
     // CHANGED at the Phase 3 stop-gate (the owner, 2026-10-13): on a quiet day a workspace still setting up is led by
     // the next step itself — where setup stands, its name, and "Do it now" as the page's one filled button — in place of
     // the line at the foot. The line stays for a day with someone waiting (w5-today-setup).
-    expect(html).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
+    expect(html).not.toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));   // D1: the count is Getting started's
+    expect(html).toContain(`href="/app/get-started">${t('en', 'goLive.seeList')}`);
     expect(html).not.toContain('today-foot setup');
     // the next step here is the name — confirmed on Getting ready
     expect(html).toContain(`<a class="btn send" data-first-step href="${STEP_LINK.name}">${t('en', 'guide.do')}</a>`);

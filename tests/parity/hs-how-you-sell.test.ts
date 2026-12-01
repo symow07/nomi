@@ -175,8 +175,8 @@ describe('HS · the pages, in every language', () => {
   it('phase 7 · My business › How you sell shows the owner the door and where she is; staff do not see it; Setup does not hold it', () => {
     const owner = renderBusinessScreen('how', SET_UP, 'en');
     expect(owner).toContain('href="/app/settings/business/selling"');
-    expect(owner).toContain('3 of 8 answered');
-    expect(renderFactory(SET_UP, 'en')).toContain('3 of 8 answered');      // the menu's row says it too
+    expect(owner).not.toContain('3 of 8 answered');   // D1: a state in words, no count
+    expect(owner).toContain(t('en', 'setup.state.toDo'));
     expect(renderBusinessScreen('how', { ...SET_UP, menu: { ...SET_UP.menu!, howYouSell: null } }, 'en', null, { isOwner: false }))
       .not.toContain('href="/app/settings/business/selling"');
     expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/settings/business/selling"');
@@ -211,7 +211,7 @@ describe('Phase 9 · B5 · How you sell', () => {
   it('V1-405 · V1-410 · w4-business-assistant-22 · menu rows: each says where it stands, in plain words; answered in the done colour; a count says how far', () => {
     for (const l of LOCALES) {
       const html = hub(l);
-      expect(html, l).toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));
+      expect(html, l).not.toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));   // D1
       // every question is a row with its door and its state — never the waiting colour for a setting
       expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(9);
       expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(9);

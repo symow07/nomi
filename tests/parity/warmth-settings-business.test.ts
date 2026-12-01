@@ -141,7 +141,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       // going live: the answer (Instagram answers already), the Stop on every
       // channel, WhatsApp's switch, what answers elsewhere, the checks
       const ready = screen('ready', l);
-      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow', 'pilot.title'] as const)
+      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow', 'goLive.seeList'] as const)
         expect(ready, `${l} ${k}`).toContain(say(k));
       expect(ready).toContain('action="/app/business/stop-assistant"');
       expect(ready).toContain('action="/app/business/activate"');
@@ -343,11 +343,11 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   it('How you sell says what each of its rows is set to now', () => {
     const rows = rowsOf(screen('how', 'en'));
     expect(rows.map((r) => r.value)).toEqual([
-      '3 of 8 answered', 'FOB · 30% deposit, balance before shipping', 'Free',
+      'Not finished', 'FOB · 30% deposit, balance before shipping', 'Free',
       `Spring Festival · ${inScope(() => t('en', 'closures.range', { from: 'Mon, Feb 1', to: 'Wed, Feb 10' }))}`, '1 USD = 7.1 CNY',
     ]);
     const empty = rowsOf(screen('how', 'en', FIRST_DAY, { isOwner: true }));
-    expect(empty.map((r) => r.value)).toEqual(['0 of 9 answered', 'Not set up', 'Not set up', 'None planned']);
+    expect(empty.map((r) => r.value)).toEqual(['Not finished', 'Not set up', 'Not set up', 'None planned']);
     const waiting = rowsOf(screen('how', 'en', { ...SET_UP, menu: { ...SET_UP.menu!, samples: { price: usd('5'), waiting: 2 } } }));
     expect(waiting.find((r) => r.href === '/app/settings/business/selling#samples')!.value).toBe('2 requests waiting');
   });

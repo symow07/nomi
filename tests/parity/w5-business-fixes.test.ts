@@ -47,7 +47,7 @@ describe('w4-whole-14 · w4-business-assistant-04 · a row says the name of the 
       expect(how).toContain(`<span class="sr-label">${say(l, 'terms.title')}</span>`);
       expect(how).toContain(`<span class="sr-label">${say(l, 'closures.title')}</span>`);
       // Going live's last door names the checklist it opens
-      expect(screen('ready', SET_UP, l)).toContain(`href="/app/get-started">${say(l, 'pilot.title')}`);
+      expect(screen('ready', SET_UP, l)).toContain(`href="/app/get-started">${say(l, 'goLive.seeList')}`);
     });
   }
   it('the kind row is the start of the page\'s own name', () => {

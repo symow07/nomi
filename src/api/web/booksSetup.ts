@@ -58,7 +58,6 @@ export function booksSetupCard(locale: Locale, s: BooksSetupState): string {
   return `<section class="bs-setup" id="setup" aria-labelledby="bs-steps">
       <h2 id="bs-steps">${esc(t(locale, 'booksArea.setup'))}</h2>
       <p class="caption muted">${esc(t(locale, 'booksArea.setupHint'))}</p>
-      <p class="bs-progress"><progress max="${steps.length}" value="${done}" aria-labelledby="bs-done"></progress> <span id="bs-done">${esc(t(locale, 'setupList.progress', { done: String(done), total: String(steps.length) }))}</span></p>
       <ol class="bs-steps">${steps.map((x) => `<li${x.done ? ' class="done"' : ''}><a href="${esc(x.href)}"><span class="bs-step"><span>${esc(t(locale, x.title))}</span><span class="caption muted">${esc(x.reading)}</span></span>${state(x)}${icon('go', 'ni flips')}</a></li>`).join('')}</ol>
     </section>`;
 }
