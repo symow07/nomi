@@ -106,7 +106,7 @@ Each thread's daily report says which of these its work removed, merged or added
   | | Hours and holidays (was "Hours and closures") | `/app/settings/business/hours` | When you answer, day by day, and the days you are closed | **Needs you** until a week of hours is saved; else **Done** |
   | | Currency | `/app/settings/business/currency` | The value, e.g. "US dollar · fixed since your first price" | **Done** (asked at sign-up) |
   | Where customers reach you | Channels | `/app/settings/channels` (the switchboard, PR 502, kept) | "WhatsApp and Instagram connected" / "Nothing connected yet" | **Needs you** when nothing is connected or a connected channel needs a step; else **Done** |
-  | Your assistant | Your assistant (Q8: one row) | the Assistant area's settings page (D's map names it) | Name, what it may send alone, promises, prices, how you sell | From D1's one readiness list: **Needs you** while a step is open; **Off** while stopped; else **Done** |
+  | Your assistant | Your assistant (Q8: one row) | `/app/assistant` (the Overview; D's map) | Name, what it may send alone, promises, prices, how you sell | From D1's `assistantSetupState` (`src/db/readiness.ts`): **Needs you** while a step is open; **Off** while stopped; else **Done** |
   | Your team | Team | `/app/settings/team` | "Just you" / "3 people" | **Done** (nothing here can block) |
   | Your plan | Plan and billing (was "Billing") | `/app/settings/billing` | Plan, price, trial end (data from J3); "No charge yet" until a price is set | **Needs you** when a payment failed or the trial ends within 3 days; else **Done** |
   | | Your data (was "Data and privacy") | `/app/settings/business/data` | Download everything, Copilot history, close the workspace | **Done** |
