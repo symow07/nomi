@@ -52,21 +52,31 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
       from conversations c left join messages m on m.conversation_id = c.id
       where c.business_id = ${o.businessId}::uuid and not c.owner_testing group by c.id
     ), activity as (
-      select client_id,max(last_at) as last_at,max(last_wrote) as last_wrote,bool_or(waiting) as waiting,
-        (array_agg(id order by waiting desc,last_at desc nulls last,id))[1] as conversation_id,
-        array_agg(distinct channel order by channel) as channels from real_chats group by client_id
+      -- Block P (0244): one row per PERSON. A person's chats on all their records are its activity.
+      select pc.person_id,max(last_at) as last_at,max(last_wrote) as last_wrote,bool_or(waiting) as waiting,
+        (array_agg(rc.id order by waiting desc,last_at desc nulls last,rc.id))[1] as conversation_id,
+        array_agg(distinct channel order by channel) as channels
+      from real_chats rc join clients pc on pc.id = rc.client_id group by pc.person_id
     )
-    select cl.id,cl.display_name as name,cl.phone,cl.email,a.last_at as order_at,a.last_wrote,
+    select pm.id,pm.display_name as name,
+      coalesce(pm.phone,(select o2.phone from clients o2 where o2.person_id = pm.id and o2.phone is not null order by o2.created_at,o2.id limit 1)) as phone,
+      coalesce(pm.email,(select o2.email from clients o2 where o2.person_id = pm.id and o2.email is not null order by o2.created_at,o2.id limit 1)) as email,
+      a.last_at as order_at,a.last_wrote,
       coalesce(a.waiting,false) as waiting,a.conversation_id::text,coalesce(a.channels,array[]::text[]) as channels
-    from clients cl left join activity a on a.client_id = cl.id
-    where cl.business_id = ${o.businessId}::uuid and ${realCustomer} and ${matching(q)} and ${carrying}`,
+    from clients pm left join activity a on a.person_id = pm.id
+    where pm.business_id = ${o.businessId}::uuid and pm.person_id = pm.id
+      -- The person is listed when ANY of its records is a real customer that matches and carries the label.
+      and exists (select 1 from clients cl where cl.person_id = pm.id and cl.business_id = pm.business_id
+        and ${realCustomer} and ${matching(q)} and ${carrying})`,
   ['customers',o.businessId,o.viewerId ?? null,q,label],o);
   const ids = page.rows.map((r) => r.id);
   const [values,faces,labels] = await Promise.all([
     customerValues(tx,ids,new Date(),{realOnly:true}),faceVersions(tx,ids),
-    sql<{client_id:string;id:string;name:string}>`select bl.client_id::text,l.id::text,l.name from buyer_labels bl join labels l on l.id = bl.label_id
-      where bl.business_id = ${o.businessId}::uuid and bl.client_id = any(${ids}::uuid[]) and bl.removed_at is null and l.archived_at is null
-      order by lower(l.name),l.id`.execute(tx),
+    // A person's labels are those on any of its records, each once.
+    sql<{client_id:string;id:string;name:string}>`select distinct pc.person_id::text as client_id,l.id::text as id,l.name,lower(l.name) as k
+      from buyer_labels bl join labels l on l.id = bl.label_id join clients pc on pc.id = bl.client_id
+      where bl.business_id = ${o.businessId}::uuid and pc.person_id = any(${ids}::uuid[]) and bl.removed_at is null and l.archived_at is null
+      order by k,id`.execute(tx),
   ]);
   return {...page,q,label,rows:page.rows.map((r) => ({clientId:r.id,name:r.name,phone:r.phone,email:r.email,
     photo:faces.get(r.id) ?? null,channels:r.channels,lastContactAt:r.order_at,lastWrote:r.last_wrote,
@@ -87,7 +97,12 @@ export async function readCustomerSelection(tx: Tx, o: CustomerPageOptions & { r
       (select max(m.sent_at) from messages m where m.conversation_id = c.id) as order_at
     from conversations c where c.business_id = ${o.businessId}::uuid and c.client_id = ${o.clientId}::uuid and not c.owner_testing`,
   ['customer-conversations',o.businessId,authorised.id,o.viewerId ?? null],o);
-  const conversationId = o.conversationId?.toLowerCase() ?? card.conversationId;
+  // Block P (0244) — the card reads the whole person, so its conversation may be another record's: this page opens
+  // one of THIS record's own conversations (the person's other records each have their own page).
+  const cardOwn = card.conversationId && (await sql<{ id: string }>`select id::text as id from conversations
+    where id = ${card.conversationId}::uuid and client_id = ${authorised.id}::uuid and not owner_testing`.execute(tx)).rows[0]
+    ? card.conversationId : page.rows[0]?.id ?? null;
+  const conversationId = o.conversationId?.toLowerCase() ?? cardOwn;
   // F15: the same recorded stage as Inbox/Today, scoped to the already validated selection.
   const stage = conversationId ? (await stageFacts(tx, [conversationId])).get(conversationId) ?? null : null;
   return {card,conversationId,stage,conversations:{...page,

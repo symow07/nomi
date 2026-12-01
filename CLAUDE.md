@@ -351,6 +351,9 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 102. **The hand-off that carries context** — `docs/team/rules.md`
 103. **Two layers everywhere: the rail and each area's section sidebar** — `docs/team/rules.md`
 104. **One Settings area, one page template** — `docs/team/rules.md`
+105. **The same person, linked** — `docs/team/rules.md`
+106. **The conversation page redrawn; the helper is Copilot** — `docs/team/rules.md`
+107. **A confirmed order drafts its invoice by itself** — `docs/team/rules.md`
 
 ## 6 · What's next
 

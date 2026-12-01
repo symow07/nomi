@@ -9,7 +9,7 @@ const view: CopilotPanelView = {
 };
 describe('grounded panel presentation',()=>{
   it('draws the conversation return as a door and supplies both promised error recovery controls', () => {
-    const html=renderConversationTools('', 'c1', 'en');
+    const html=renderConversationTools('c1', 'en');
     expect(html).toContain('class="back" href="#latest" data-close-tool');
     expect(html).toContain('data-retry-tool');expect(html).toContain('>Try again</button>');
     expect(html).toContain('class="deeper" href="/app/inbox/c1/copilot"');expect(html).toContain('Open the full page');
@@ -29,7 +29,11 @@ describe('grounded panel presentation',()=>{
     for(const intent of ['last_order','summarise_chat','draft_reply']) expect(initial).toContain(`value="${intent}"`);
     expect(initial).toContain('value="Draft a reply offering 5% off"');
     expect(initial.match(/type="submit" disabled/g)).toHaveLength(4);
-    expect(initial).not.toContain('data-copilot-use');expect(initial).toContain('not saved to your personal history');
+    expect(initial).not.toContain('data-copilot-use');
+    // The owner, 2026-11-29: the pane's foot caption (history, processor) is removed ("I would like it to be removed").
+    expect(initial).not.toContain('not saved to your personal history');expect(initial).not.toContain('cp-foot');
+    // …and the box is at the foot of the pane, after anything said.
+    expect(initial.indexOf('class="cp-ask"')).toBeGreaterThan(initial.indexOf('class="cp-history"'));
   });
   it('offers the existing per-person history choice and never says kept questions are unrecorded', () => {
     const ask = renderCopilotPanel('en', { ...view, history: { threadHref: null, consent: true, keeping: false, processor: 'provider' } });

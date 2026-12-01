@@ -25,6 +25,8 @@ import type { MessageKey } from './i18n/messages.js';
 
 /** What she asked for did not happen. Drawn in the warning tone, announced as an alert. */
 export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
+  // Block P (0244) — a link past the 20-record limit, and a change the database refused.
+  'samePerson.flash.limit', 'samePerson.flash.refused',
   'contactImport.flash.none', 'contactImport.flash.gone',
   'paymentLinks.flash.refused',
   'followUp.flash.changed',
@@ -183,6 +185,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
 
 /** It happened. The jade banner, announced as a passing status. */
 export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
+  // Block P (0244) — the same person: linked, unlinked, a new main record, not the same person, a link code.
+  'samePerson.flash.linked', 'samePerson.flash.unlinked', 'samePerson.flash.main', 'samePerson.flash.dismissed', 'samePerson.flash.code',
   'contactImport.flash.added.one', 'contactImport.flash.added.other', 'contactImport.flash.discarded',
   'paymentLinks.flash.connected', 'paymentLinks.flash.saved', 'paymentLinks.flash.made', 'paymentLinks.flash.queued',
   'paymentLinks.flash.expired', 'paymentLinks.flash.disconnected', 'paymentLinks.flash.posted', 'paymentLinks.flash.checked',
@@ -225,6 +229,8 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // B13 — a promise marked kept.
   'calendar.flash.kept',
   'order.flash.confirmed', 'order.flash.set_aside', 'order.flash.prepare.prepared',
+  // 2026-11-30 — the second sentence of a confirmation that also drafted the order's invoice.
+  'order.flash.invoiceDrafted',
   // Block 4.3 — the month page: the minutes saved or removed, the monthly e-mail stopped or started.
   'monthMail.flash.minutesSaved', 'monthMail.flash.minutesCleared', 'monthMail.flash.mailOff', 'monthMail.flash.mailOn',
   'account.flash.changed', 'activation.flash.activated', 'activation.flash.deactivated',

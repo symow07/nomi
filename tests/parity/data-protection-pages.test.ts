@@ -324,9 +324,11 @@ describe('D19 · every business table is decided, so none escapes the erasure by
       const predecessor=extension.match(/alter function customer_erasure_contract\(\) rename to (\w+)/i)?.[1];
       expect(predecessor,`${file}: extension must preserve its predecessor`).toBeTruthy();
       expect(extension).toContain(`select * from ${predecessor}()`);
+      // An extension that names unrelated tables lists them in one `select t, 'unrelated' … unnest(array[…])`; 0244
+      // appends only tables that are erased, so it has none (its additions are still each checked against RULES below).
       const appended=extension.match(/select t,\s*'unrelated'[\s\S]*?unnest\(array\[([^\]]+)\]\)/)?.[1];
-      expect(appended,`${file}: classify every appended table`).toBeTruthy();
-      inSql.push(...[...appended!.matchAll(/'([a-z_]+)'/g)].map(m=>m[1]!));
+      if(/'unrelated'/.test(extension)) expect(appended,`${file}: classify every appended table`).toBeTruthy();
+      inSql.push(...[...(appended??'').matchAll(/'([a-z_]+)'/g)].map(m=>m[1]!));
       // Other appended actions are classified too, not silently mistaken for unrelated rows.
       const body = extension.match(/create function customer_erasure_contract\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/i)?.[1] ?? '';
       // Two shapes: many tables through `select t, '<action>' … unnest(array[…]) t`, or one row `select '<table>', '<action>'`.

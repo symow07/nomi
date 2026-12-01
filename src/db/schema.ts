@@ -48,6 +48,10 @@ export interface Database {
     assigned_to: string | null;
     assigned_at: Timestamp | null;
     closed_at: Timestamp | null;
+    /** 0245 — set aside until a time, or until the customer writes again. */
+    snoozed_at: Generated<Timestamp | null>;
+    snoozed_until: Generated<Timestamp | null>;
+    done_at: Generated<Timestamp | null>;
     /** A5 — the assistant answering it; null reads as the main one. */
     assistant_id: string | null;
     /** When this conversation was sent the AI disclosure (0066). Null until then. */

@@ -28,6 +28,7 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
   let app: import('fastify').FastifyInstance;
   let cookie = '';
   let maya = '';
+  let mayaClient = '';
   let omar = '';
 
   const tx = async <R>(fn: (x: Tx) => Promise<R>): Promise<R> => {
@@ -53,7 +54,7 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
                 values (${PID}, ${BIZ}, ${'RS-' + RUN}, 'Rose Face Serum', 'bottles', null, true)`.execute(x);
       const m = await ensureConversation(x, b.value, `44770090${RUN.slice(0, 4).replace(/\D/g, '1')}`, 'Maya Rahman', 'whatsapp');
       const o = await ensureConversation(x, b.value, `44770091${RUN.slice(0, 4).replace(/\D/g, '2')}`, 'Omar Haddad', 'whatsapp');
-      maya = m.conversationId; omar = o.conversationId;
+      maya = m.conversationId; omar = o.conversationId; mayaClient = m.clientId;
       await sql`update conversations set assigned_to = null where id in (${maya}::uuid, ${omar}::uuid)`.execute(x);
       await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at) values
                 (${maya}::uuid, ${`m1-${RUN}`}, 'inbound', 'text', 'is the rose serum vegan?', now() - interval '3 days'),
@@ -122,11 +123,12 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
   });
 
   it('the panel: what they asked about, the prices worked out, what is on record, and who acted', async () => {
-    const html = await page(`/app/inbox/${maya}`);
-    const panel = html.slice(html.indexOf('<aside class="panel"'), html.indexOf('</aside>', html.indexOf('<aside class="panel"')));
-    expect(panel).toContain('<h2><bdi>Maya Rahman</bdi></h2>');
-    expect(panel).toMatch(/WhatsApp <bdi dir="ltr">\+44770090\d+<\/bdi> · writes in English/);
-    expect(panel).toContain('1 conversation');
+    // The owner, 2026-11-29: no panel beside a conversation; what it knew is on the customer's page, under the conversation.
+    expect(await page(`/app/inbox/${maya}`)).not.toContain('<aside class="panel"');
+    const html = await page(`/app/customers/${mayaClient}?conversation=${maya}`);
+    // The whole facts block: it holds several sections, so it runs to the block's own end (the selected section's).
+    const panel = html.slice(html.indexOf('<div class="ca-facts">'), html.indexOf('</div></section>', html.indexOf('<div class="ca-facts">')));
+    expect(panel.length).toBeGreaterThan(0);
     expect(panel).toMatch(/<bdi>Rose Face Serum<\/bdi><\/span><span class="pn-r">2 times · /);
     expect(panel).toContain('<bdi>$34.90</bdi> · <bdi>Rose Face Serum</bdi>');
     expect(panel).toContain('Sample · asked ');
@@ -137,6 +139,5 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
     expect(order).toEqual([...order].sort((a, b) => a - b));   // newest first
     expect(activity).toContain('<span class="shape s-you pn-you" aria-hidden="true"></span> You sent');
     expect(activity).toContain('' + agentMark(16, 'am as') + ' Your assistant replied');
-    expect(panel).toContain(`href="/app/conversations/${maya}"`);
   });
 });

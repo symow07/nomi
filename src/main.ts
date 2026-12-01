@@ -63,6 +63,7 @@ import { smtpConfigFrom } from './channels/email/smtp.js';
 import { instagramAdapter } from './channels/instagram/adapter.js';
 import { socialAppSecret, metaProfileLookup, metaProfilePhoto, type MetaFetch } from './channels/meta/messaging.js';
 import { fetchFaces } from './worker/faces.js';
+import { autoLinkDue } from './db/persons.js';
 import { metaLoginFrom, metaAccountToken } from './channels/meta/connect.js';
 import { adsLoginFrom, type AdsFetch } from './channels/meta/adSpend.js';
 import { liveMetaAccount, markMetaAccountNeedsAttention, type MetaAccount } from './db/metaAccounts.js';
@@ -2015,6 +2016,17 @@ export async function buildProduction(
       },
     });
     if (r.looked > 0) console.warn(`[faces] looked at ${r.looked}, kept ${r.kept}`);
+  });
+
+  /**
+   * Block P (0244) — the same person, linked: rows never looked at, or with an order since, are linked to what an exact
+   * phone or e-mail proves (the owner's decision, 2026-11-29: "auto-link with Undo"); a hint becomes a suggestion.
+   * Nothing moves when rows are linked, so a run that is late or skipped costs nothing but the wait.
+   */
+  await boss.schedule(QUEUES.samePerson, '*/5 * * * *', {});
+  await boss.work(QUEUES.samePerson, async () => {
+    const r = await autoLinkDue(db, 200);
+    if (r.linked > 0 || r.failed > 0) console.warn(`[same person] looked at ${r.rows}, linked ${r.linked}, skipped ${r.failed}`);
   });
 
   await boss.schedule(QUEUES.metaErrors, '15 * * * *', { businessId: PILOT_BUSINESS_ID } satisfies MetaErrorWatchJob);

@@ -77,6 +77,8 @@ const LISTED_ID_FIELDS = ['account', 'account_id', 'assistant', 'back', 'categor
   'product', 'productId', 'proposal', 'proposalId', 'quoteId', 'realmId', 'recurring', 'request', 'requestId', 'run', 'runId',
   'scenarioId', 'saved', 'sequence', 'source', 'sourceId', 'subscription', 'supplier', 'supplierId', 'tax', 'taxCode', 'tax_code', 'thread',
   'to', 'waba_id', 'year', 'result', 'category_id', 'party_id', 'tax_code_id', 'substitute', 'substituteId', 'procedure', 'case', 'check', 'reading',
+  // Block P (0244): a pair of customers to link or dismiss (Possible same person).
+  'a', 'b',
   ...['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']];
 /** The fields that name a WORKSPACE (R3): B's own id goes there wherever the walk offers B's ids, and A's among A's own. */
 const BUSINESS_FIELDS = new Set(['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']);
@@ -116,7 +118,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/books/parties': { code: 'AUTHZ2', name: 'Authz party', country: '', ice: '', taxNumber: '', address: '' },
   '/app/settings/alerts/channel': { channel: 'email' }, '/app/settings/personal/notifications': { channel: 'email' }, '/app/help/write': { words: 'authz' },
   '/app/books/spending/bills': { ref: 'B-2', date: '2026-04-21', gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
-  '/app/books/closing/start': { day: '2026-04-01', length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: '2026-10-31' }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
+  '/app/books/closing/start': { day: '2026-04-01', length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: '2026-11-01' /* after the periods' own floor through December 2026 (the floor is the last day of the month before last, in the workspace's day: 31 October from 1 December, which the lock then met as "already locked", CI 2026-11-30 16:38 UTC); no fixture is dated 1 November, so the checklist reads as it did */ }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
   // Two balanced lines of an entry; one line of an invoice; one line given back on a credit note (the other lines
   // of a drawn form left empty, as a person leaves them).
   ...Object.fromEntries(['/app/books/entries', '/app/books/entries/:id/edit'].map((u) => [u, { journal: '@journal', date: '2026-04-20', label: 'Entry authz', documentRef: 'D-1', documentDate: '2026-04-20',
@@ -201,7 +203,7 @@ const FIELD_OWN: Record<string, string | readonly string[]> = {
   labelId: 'label', person: 'person', personId: 'person', to: 'person', assistant: 'assistant', product: 'product', productId: 'product',
   quoteId: 'quote', saved: 'saved', sequence: 'sequence', procedure: 'procedure', subscription: 'phone', importId: 'catalogImport', import: 'catalogImport',
   thread: 'advisorThread', run: 'run', runId: 'run', recurring: 'recurring', proposal: 'spendingProposal', proposalId: 'orderProposal',
-  case: 'caseCheck', check: 'caseCheck', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
+  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
 };
 /** A path parameter whose name and segment say nothing of its table: which seeded row of the workspace it is. */
 const ROUTE_OWN: Record<string, Record<string, string>> = {

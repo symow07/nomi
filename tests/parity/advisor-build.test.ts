@@ -388,17 +388,21 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
   for (const l of LOCALES) {
     it(`${l} · offers visible examples, a native question and the history door`, () => {
       const html=renderAdvisor(l);
-      expect(html).toContain(`<h1 class="page">${esc(t(l,'assistantArea.ask'))}</h1>`);
+      // The conversation redrawn (the owner, 2026-11-29): the title carries Copilot's own orb, not the seal.
+      expect(html).toContain(`<h1 class="page ask-title"><span class="cp-orb" aria-hidden="true"></span><span>${esc(t(l,'assistantArea.ask'))}</span></h1>`);
       // the text cleanup (2026-11-26): no greeting, and with nothing earlier to show, no history column either
-      expect(html).not.toContain('ask-history');
-      expect(html).toContain('class="ask-workspace is-alone"');
+      // The owner, 2026-11-30: the conversations are a side panel the reader opens and closes; it starts closed.
+      expect(html).toContain('<details class="ask-threads"><summary');
+      expect(html).not.toContain('ask-threads" open');
       expect(html).toContain(esc(t(l,'advisor.example.1')));
-      expect(html).toContain(`<label for="advisor-q">${esc(t(l,'advisor.label'))}</label>`);
+      expect(html).toContain(`<label class="sr" for="advisor-q">${esc(t(l,'advisor.label'))}</label>`);
       expect(html).toContain('action="/app/advisor"');
       expect(renderAdvisor(l, null, { earlier: [{ id: 't1', title: 'x', startedAt: new Date('2026-11-01T00:00:00Z'), lastTurnAt: new Date('2026-11-01T00:00:00Z') }] })).toContain('href="/app/assistant/ask/history"');
-      expect(html.match(/<form\b/g)).toHaveLength(1);
+      // The owner, 2026-11-30: three starter cards, each its own one-tap form, then the question box.
+      expect(html.match(/<form\b/g)).toHaveLength(4);
+      expect(html.match(/class="ask-card"/g)).toHaveLength(3);
       expect(html.match(/<textarea\b/g)).toHaveLength(1);
-      expect(html.match(/<button\b/g)).toHaveLength(1);
+      expect(html.match(/<button\b/g)).toHaveLength(4);
       expect(html).not.toMatch(/<canvas|data-orb/);
     });
 
@@ -412,7 +416,7 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
       // Rule 104 — and the way to this person's own history, which left the Settings menu for this page.
       expect(said.match(/<a\s/g)).toHaveLength(4);
       expect(said).toContain(`<a href="/app/settings/personal/advisor-history">${esc(t(l, 'advisor.history.title'))}</a>`);
-      expect(said).toContain(`<a href="/app/assistant/ask?new=1">${esc(t(l, 'advisor.thread.new'))}</a>`);
+      expect(said).toContain(`<a class="at-new" href="/app/assistant/ask?new=1">${esc(t(l, 'advisor.thread.new'))}</a>`);
       // talking, the box asks plainly; the typed questions are the empty page's alone
       // once there is an answer, the box asks for a follow-up — never "Your question"
       expect(said).toContain(`placeholder="${esc(t(l, 'advisor.followUp'))}"`);
@@ -477,7 +481,7 @@ describe('the routes · signed in only; a fixed sentence asks the database and t
   it('signed in: the page, under the advisor\'s own entry; the routes log quietly (a question is the owner\'s words)', async () => {
     const r = await ask('GET', io());
     expect(r.drawn?.active).toBe('advisor');
-    expect(r.drawn?.title).toBe('Ask Nomi');
+    expect(r.drawn?.title).toBe('Copilot');
     expect(r.logLevel).toBe('warn');
     expect((await ask('POST', io(), { q: 'x' })).logLevel).toBe('warn');
     expect(NAV.find((n) => n.id === 'assistant')?.href).toBe('/app/assistant');

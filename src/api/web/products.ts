@@ -21,6 +21,7 @@ import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, assistantName } from './say.js';
 import { UNIT_CODES, unitLabel, unitOne } from './units.js';
 import { labelled, formatList } from '../../core/owner/i18n/format.js';
+import { unitCounted } from '../../core/owner/i18n/units.js';
 import { generatedSku, ownSku } from '../../core/owner/sku.js';
 import { cleanName, parseCustomerNames, MAX_ALIAS_LENGTH } from '../../core/onboard/aliases.js';
 import { removePriceTier } from '../../db/priceTiers.js';
@@ -57,6 +58,8 @@ const ownerDecides = (locale: Locale): string =>
 const displayName = (locale: Locale, name: string, nameZh: string | null): string =>
   locale === 'zh' ? (nameZh ?? name) : name;
 export { unitLabel } from './units.js';
+/** The unit beside a count of `n`: "1 item", "2 items" — one and many where the reader's language tells them apart (i18n/units.ts). */
+export const unitFor = (locale: Locale, unit: string, n: number): string => unitCounted(locale, unit, unitLabel(locale, unit), n);
 /**
  * The warmth run, phase 9 (w4-products-knowledge-07) — the units a price can be
  * per, as a choice: "item" and "pcs" are one unit under two codes (a shop's word
@@ -657,13 +660,13 @@ export function renderProductList(
     // A quantity is named before it only where the price starts above the minimum.
     const starts = p.entryQty !== null && p.entryQty > Math.max(1, p.moq ?? 1);
     const price = p.entryPrice !== null && p.entryQty !== null
-      ? (starts ? labelled(locale, esc(t(locale, 'product.list.from', { qty: show.quantityOf(locale, p.entryQty, u) })), iso(perUnit(locale, p.entryPrice, p.unit)))
+      ? (starts ? labelled(locale, esc(t(locale, 'product.list.from', { qty: show.quantityOf(locale, p.entryQty, unitFor(locale, p.unit, p.entryQty)) })), iso(perUnit(locale, p.entryPrice, p.unit)))
         : iso(perUnit(locale, p.entryPrice, p.unit)))
       : esc(t(locale, 'product.list.priceTbd'));
     // UI Block 9 (F09): the key is its own span, so on a desk the column's header names it once (the span is kept for a
     // screen reader); on a phone the row reads as before: "Min. order: 500 pcs".
     const moq = !byQuantity && p.moq === null ? null : `<span class="prod-k">${labelled(locale, esc(t(locale, 'product.list.moq')), '')}</span>${
-      p.moq === null ? esc(t(locale, 'product.noMinimum')) : iso(show.quantityOf(locale, p.moq, u))}`;
+      p.moq === null ? esc(t(locale, 'product.noMinimum')) : iso(show.quantityOf(locale, p.moq, unitFor(locale, p.unit, p.moq)))}`;
     // Phase 9 (V1-302) — a row that opens says so, with the chevron every door has.
     const href = `/app/products/${encodeURIComponent(p.id)}${page || opts.returnHref ? `?from=${encodeURIComponent(source + '#p-' + p.id)}` : ''}`;
     const thumb = p.photoToken ? `<img class="pa-thumb" src="/media/${esc(encodeURIComponent(p.photoToken))}" alt="" loading="lazy" width="56" height="56">` : `<span class="pa-thumb pa-initial" aria-hidden="true">${esc([...displayName(locale, p.name, p.nameZh).trim()][0] ?? '')}</span>`;
@@ -721,12 +724,12 @@ export function renderProductDetail(
   // or emptied to stop offering it. Nothing else wrote them but an import.
   const entry = d.tiers[0];
   const priceLabel = entry && entry.minQty > 1
-    ? t(locale, 'product.edit.priceFrom', { qty: show.quantityOf(locale, entry.minQty, u), currency: d.currency })
+    ? t(locale, 'product.edit.priceFrom', { qty: show.quantityOf(locale, entry.minQty, unitFor(locale, d.unit, entry.minQty)), currency: d.currency })
     : t(locale, 'product.edit.price', { currency: d.currency });
   const others = d.tiers.slice(1);
   const tierBoxes = others.length
     ? `<fieldset class="tiers"><legend>${esc(t(locale, 'product.edit.tiers'))}</legend>
-        ${others.map((tr) => `<label class="pq"><span>${esc(t(locale, 'product.edit.priceFrom', { qty: show.quantityOf(locale, tr.minQty, u), currency: d.currency }))}</span>
+        ${others.map((tr) => `<label class="pq"><span>${esc(t(locale, 'product.edit.priceFrom', { qty: show.quantityOf(locale, tr.minQty, unitFor(locale, d.unit, tr.minQty)), currency: d.currency }))}</span>
           <input name="tier:${tr.minQty}" inputmode="decimal" value="${val(`tier:${tr.minQty}`, String(tr.unitPrice.amount))}" /></label>`).join('')}
         ${ferr('tiers')}<span class="caption muted">${esc(t(locale, 'product.edit.tiers.hint'))}</span></fieldset>` : '';
   // Phase 9 (V1-309) — the unit is chosen from the reader's own words ("个",
@@ -788,7 +791,7 @@ export function renderProductDetail(
   const firstQty = d.tiers[0]?.minQty ?? null;
   const takeOff = (tr: (typeof d.tiers)[number]): string => viewer.isOwner && firstQty !== null && tr.minQty > firstQty
     ? ` <form method="post" action="/app/products/${esc(pid)}/tiers/remove" class="inline tier-remove">${fromField}<input type="hidden" name="minQty" value="${tr.minQty}" />
-        <button class="btn ghost danger" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.tier.remove.confirm', { qty: show.quantityOf(locale, tr.minQty, d.unit) }))}">${esc(t(locale, 'product.tier.remove.button'))}</button></form>`
+        <button class="btn ghost danger" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.tier.remove.confirm', { qty: show.quantityOf(locale, tr.minQty, unitFor(locale, d.unit, tr.minQty)) }))}">${esc(t(locale, 'product.tier.remove.button'))}</button></form>`
     : '';
   const tierRows = d.tiers.length
     ? `<ul class="rows pd-tiers">${d.tiers.map((tr) =>
@@ -854,7 +857,7 @@ export function renderProductDetail(
         const facts = [
           ...(q.at ? [show.day(locale, q.at, now)] : []),
           ...(q.customer ? [q.customer] : []),
-          show.quantityOf(locale, q.quantity, u), perUnit(locale, q.unitPrice, d.unit),
+          show.quantityOf(locale, q.quantity, unitFor(locale, d.unit, q.quantity)), perUnit(locale, q.unitPrice, d.unit),
           `${t(locale, 'product.detail.total')} ${show.money(locale, q.total)}`,
         // w4-products-knowledge-10 — each fact whole on its line ("$1.05/个" never split at its slash); lines break between facts.
         ].map((x) => `<bdi class="q-fact">${esc(x)}</bdi>`).join(' · ');
@@ -871,7 +874,7 @@ export function renderProductDetail(
   // V1-311 — each fact is called what its field is called.
   const fact = (label: string, value: string): string => `<div><span class="muted">${esc(label)}</span> ${value}</div>`;
   const orderFacts = [
-    d.moq === null && !sellsByQuantity(d.businessKind) ? '' : fact(t(locale, 'product.list.moq'), esc(d.moq === null ? t(locale, 'product.noMinimum') : show.quantityOf(locale, d.moq, u))),
+    d.moq === null && !sellsByQuantity(d.businessKind) ? '' : fact(t(locale, 'product.list.moq'), esc(d.moq === null ? t(locale, 'product.noMinimum') : show.quantityOf(locale, d.moq, unitFor(locale, d.unit, d.moq)))),
     d.leadTimeDays !== null ? fact(t(locale, 'product.detail.leadTime'), esc(tn(locale, 'product.detail.leadTimeDays', d.leadTimeDays))) : '',
   ].filter(Boolean).join('');
   const optionLines = formatOptions(d.options ?? [], '\n').split('\n').filter(Boolean);

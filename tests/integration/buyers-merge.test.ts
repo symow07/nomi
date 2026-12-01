@@ -311,7 +311,8 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(page.body).toContain('<a class="back" href="/app/customers">');
     expect(page.body).toMatch(/href="\/app\/customers" class="navlink active" data-nav="customers" aria-current="page"/);
     const conversation = await get(`/app/inbox/${zhang}`);
-    expect(conversation.body).toContain(`href="/app/conversations/${zhang}"`);
+    // The owner, 2026-11-29: the customer's name is the door to them — their card, else this page.
+    expect(conversation.body).toMatch(new RegExp(`<a class="who-door" href="(?:/app/customers/[0-9a-f-]+" data-card|/app/conversations/${zhang}")>`));
     const missing = await get(`/app/conversations/${randomUUID()}`);
     expect(missing.statusCode).toBe(404);
     expect(missing.body).toContain('Customer not found');

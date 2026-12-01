@@ -51,6 +51,7 @@ import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal
 import { renderGuide, guideFileAt } from './guide.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
+import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
 import { allowanceOf, allowanceUsed, allowanceUsedFor, PHOTO_READS_A_DAY } from '../../db/allowance.js';
@@ -80,6 +81,8 @@ import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { productArea } from './productArea.js';
 import { productReturnHref } from './productNavigation.js';
 import { renderCustomers, renderCustomerRecord, customerArea, customerReturnHref } from './customers.js';
+import { renderPersonSection, renderSamePersonPage, samePersonBack } from './samePerson.js';
+import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, suggestedPairs, unlinkPerson } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
 import { cardOpenedFrom } from './customerCard.js';
 import { tenantRepos } from '../../db/repos.js';
@@ -90,6 +93,7 @@ import { renderSplitInbox } from './splitInbox.js';
 import { safeInboxReturn } from './inboxNavigation.js';
 import { stageOf } from '../../db/customerStage.js';
 import { face } from './faces.js';
+import { profileMenu } from './profileMenu.js';
 import { loadProof, renderProof, notFoundPage, issueProofLink, revokeProofLink, loadProofLinkState } from './proof.js';
 import { loadProformaPage, renderProformaPage } from './proforma.js';
 import { makeProformaLink, stopProformaLink, proformaUrl } from '../../db/proformaLinks.js';
@@ -238,7 +242,7 @@ import { renderMonthReport } from './monthReport.js';
 import { loadMonthReport, monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
 import { isMonth, type MonthPageOptions } from '../../core/report/month.js';
 import { renderCalendar, parseCalendarQuery, legacyCalendarAddress } from './calendar.js';
-import { renderListPane, renderCustomerPanel, renderPanes, paneRowOf } from './panes.js';
+import { renderListPane, renderPanes, paneRowOf, labelsBlock, customerFacts } from './panes.js';
 import { loadCustomerPanel } from '../../db/customerPanel.js';
 import { loadCatchUp } from '../../db/catchUp.js';
 import { recordSpendAlone } from '../../db/usage.js';
@@ -1251,8 +1255,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * that watch for something new while they are open.
    */
   /** The Split rail's foot: who is signed in. */
-  const splitRail = (person: { readonly id: string; readonly name: string }): { readonly me: string } => ({
-    me: `<a class="sp-me" href="/app/settings/personal/account" aria-label="${esc(person.name)}">${face({ clientId: person.id, name: person.name }, 'xs')}<span dir="auto">${esc(person.name)}</span></a>`,
+  // The owner, 2026-11-30: the face opens a profile bubble (who, their own pages, Log out), not Settings.
+  const splitRail = (person: { readonly id: string; readonly name: string }, locale: Locale): { readonly me: string } => ({
+    me: profileMenu(locale, person),
   });
   const page = (req: FastifyRequest, o: { title: string; active: string; bodyHtml: string; booksPath?:string; live?: string; wide?: boolean; split?: { readonly me: string } }): string => {
     const locale = localeOf(req), s = sessionOf(req), path = o.booksPath??req.url.split('?')[0]!;
@@ -1265,7 +1270,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // right-to-left page (an option cannot hold a <bdi>; `isolateOptions`).
     const books = /^\/app\/(?:settings\/)?books(?:\/|$)/.test(path);
     // The rail's foot names who is signed in on every page, not only Today and the Inbox (the owner, 2026-11-25).
-    const me = o.split?.me ?? (s ? splitRail(personOf(s)).me : undefined);
+    const me = o.split?.me ?? (s ? splitRail(personOf(s), locale).me : undefined);
     return shell({ ...o, ...(me ? { me } : {}), bodyHtml: books ? show.isolateOptions(locale, bodyHtml) : bodyHtml, locale, path: o.booksPath??req.url });
   };
 
@@ -2709,7 +2714,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   app.get('/app/settings/business/data', ownerPage('data_rights', 'settings', '/app/settings/setup',
     async (s, req, reply, locale) => {
-      // Rule 104 — the workspace's Ask Nomi history policy is a section of this page: whether the workspace allows
+      // Rule 104 — the workspace's Copilot history policy is a section of this page: whether the workspace allows
       // history, and the team (never what anyone kept). Read through the same narrow port; without it (or when it
       // does not answer) the policy reads off and nobody is listed, as its older page read.
       const mem = deps.advisorMemory, me = personOf(s).id;
@@ -5089,7 +5094,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.rows }, now);
       return {
         title: t(locale, 'split.title'), wide: true,
-        split: splitRail(person),
+        split: splitRail(person, locale),
         bodyHtml: renderSplitToday(snapshot, locale, today, renderInsights(insights, locale, { bare: true }), data, now),
         live: liveRegion(locale, todayWatch(todayMark(snapshot.attention, snapshot.providerRefusing === true, decisionRevision), data.decision !== null)),
       };
@@ -5123,7 +5128,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
@@ -5132,7 +5137,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, views: true }),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s)),
+        title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
         bodyHtml: renderSplitInbox(shown, locale, new Date(), await loadPeople(deps.db, s.businessId)),
         ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), explicit: true }))) } : {}),
       }));
@@ -5188,24 +5193,16 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
     }), returnHref };
-    const customer = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => {
-      const panel = await loadCustomerPanel(tx, conversationId);
-      // S2 (0196) — the buyer's labels, and the workspace's to pick from.
-      return panel ? { ...panel, labels: await labelsOf(tx, bid.value, panel.clientId), allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) } : null;
-    }) : null;
+    // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's
+    // facts are their card and their page (labels included), so only what the head's catch-up line reads is loaded here.
+    const customer = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, conversationId)) : null;
     // The warmth run, phase 5 — the catch-up strip over the messages: their face, what they bought, where things stand.
     const catchUp = customer && bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => loadCatchUp(tx, customer, conversationId, now)) : null;
-    const today = dayKey(now, workspaceZone());
-    const dated = customer
-      ? (await loadCalendar(deps.db, s.businessId, {
-          from: today, to: addDays(today, 15), category: null, buyer: customer.clientId, outreach: outreachShown(),
-        }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4)
-      : [];
     // 0128 — whether the model provider refuses for billing, said on the page while it lasts.
     const refusing = await providerRefusing(deps.db);
     const followUps = bid.ok ? await withTenantTx(deps.db, bid.value, tx => followUpsOf(tx, bid.value, conversationId)) : [];
@@ -5219,7 +5216,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
         renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
-        customer ? renderCustomerPanel(customer, dated, locale, now, conversationId) : '', { conversationId, locale })),
+        '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
       ...(mark && bid.ok ? { live:
         withAssistantName(detail.assistantName, () => liveRegion(locale, conversationWatch(conversationId, mark, detail.working === true && detail.ownership === 'AI'))) } : {}),
@@ -5338,6 +5335,26 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, conversationUrl(cid), on ? 'conv.testing.flash.on' : 'conv.testing.flash.off');
   });
 
+  // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
+  // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
+  for (const step of ['snooze', 'done', 'reopen', 'note'] as const) {
+    app.post(`/app/inbox/:conversationId/${step}`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      const cid = (req.params as { conversationId: string }).conversationId;
+      const bid = parseBusinessId(s.businessId);
+      if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+      const body = (req.body ?? {}) as { for?: string; note?: string };
+      if (step === 'snooze') {
+        const choice = snoozeForOf(body.for);
+        if (choice) await snoozeConversation(deps.db, bid.value, cid, snoozeUntil(choice, new Date(), workspaceZone()));
+      } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid);
+      else if (step === 'reopen') await bringConversationBack(deps.db, bid.value, cid);
+      else await addStaffNote(deps.db, bid.value, cid, String(body.note ?? ''), personOf(s));
+      return reply.redirect(conversationUrl(cid));
+    });
+  }
+
   app.post('/app/inbox/:conversationId/act', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -5448,8 +5465,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const notLive = !messagingEnabled || verdict === 'not_activated' || verdict === 'not_connected';
     const r = await confirmOrderProposal(
       { db: deps.db, now: () => new Date(), kickOutbound: deps.kickOutbound },
-      { businessId: bid.value, conversationId: cid, proposalId, decidedBy: personOf(s).id },
+      // 2026-11-30 — confirming drafts the order's invoice: the books' stand-in customer is named in this reader's language.
+      // Only on the tap of someone who may post in the books: they are closed to staff by the database's own policy.
+      { businessId: bid.value, conversationId: cid, proposalId, decidedBy: personOf(s).id,
+        ...(booksMay(personOf(s), 'post') ? { invoiceFor: t(localeOf(req), 'books.orderParty.name') } : {}) },
     );
+    if (r.invoiceError !== undefined && deps.reportError) void deps.reportError(r.invoiceError, 'web', { route: 'POST /app/inbox/:conversationId/order/confirm (invoice draft)', businessId: s.businessId });
     // The conversation already holds an open order: said in words, naming it, with a door to it; the proposal waits.
     if (r.outcome === 'order_open' && r.orderId && r.orderReference) {
       // The door's label is a door's words, not a notice: it has no tone of its own (the notice's is a refusal).
@@ -5459,6 +5480,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = r.outcome === 'confirmed' && notLive
       ? 'order.flash.confirmedNotLive'
       : `order.flash.${r.outcome}` as MessageKey;
+    // The invoice it drafted is said, with a door to it.
+    if (r.invoiceId) {
+      // The door's label is a door's words, not a notice: it has no tone of its own.
+      const draft: FlashDoor = { href: `/app/books/invoices/${r.invoiceId}`, key: 'order.invoiceDoor' };
+      return flashTo(reply, conversationUrl(cid), [{ key }, { key: 'order.flash.invoiceDrafted' }], undefined, undefined, draft);
+    }
     return flashTo(reply, conversationUrl(cid), key);
   });
 
@@ -5634,7 +5661,20 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * database refuses them these rows. Back to the conversation the panel was beside.
    */
   const labelBack = (req: FastifyRequest): string => {
-    const b = (req.body as { back?: unknown } | undefined)?.back;
+    const body = req.body as { back?: unknown; record?: unknown } | undefined;
+    const b = body?.back;
+    // The owner, 2026-11-29: labels are put on from the customer's own page now, and the form comes back to that page with
+    // the way back it had (the conversation it was opened from, the list's filters). The customer is the URL's, never the body's.
+    if (body?.record !== undefined) {
+      const id = (req.params as { clientId?: string }).clientId ?? '';
+      if (!UUID.test(id)) return '/app/inbox';
+      const f = req.body as { opened?: unknown; conversation?: unknown; from?: unknown };
+      const q = new URLSearchParams();
+      if (typeof f.opened === 'string' && UUID.test(f.opened)) q.set('opened', f.opened);
+      if (typeof f.conversation === 'string' && UUID.test(f.conversation)) q.set('conversation', f.conversation);
+      if (typeof f.from === 'string') q.set('from', customerReturnHref(f.from));
+      return `/app/customers/${encodeURIComponent(id)}${q.size ? `?${q}` : ''}#labels`;
+    }
     return typeof b === 'string' && UUID.test(b) ? `${conversationUrl(b).replace(/#.*$/, '')}#labels` : '/app/inbox';
   };
   app.post('/app/buyers/:clientId/labels', async (req, reply) => {
@@ -8441,6 +8481,49 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * this site's own conversation page) is told to the card: its door does
    * not lead back to it, and the page's back link does.
    */
+  /**
+   * Block P (0244) — THE SAME PERSON. Customers → Possible same person lists each open pair; the customer's page links,
+   * unlinks, makes a record main and makes a link code. Owner and team; the accountant's guard turns them away, and
+   * the database refuses them too. Every write is the database's function, naming who did it; nothing moves.
+   */
+  app.get('/app/customers/same-person', authed('customers', async (s, req, locale, reply) => {
+    const bid = parseBusinessId(s.businessId);
+    const pairs = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => suggestedPairs(tx, 50)) : [];
+    return { title: t(locale, 'samePerson.title'),
+      bodyHtml: customerArea(renderSamePersonPage(pairs, locale, new Date(), flashBanner(takeFlash(req, reply))), locale, 'all') };
+  }));
+  const samePersonWrite = (
+    write: (tx: Tx, req: FastifyRequest, by: string) => Promise<unknown>, done: MessageKey,
+  ) => async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app/customers');
+    const back = samePersonBack((req.body as { back?: unknown } | undefined)?.back);
+    try {
+      await withTenantTx(deps.db, bid.value, (tx) => write(tx, req, personOf(s).id));
+    } catch (e) {
+      const code = (e as { code?: unknown }).code;
+      return flashTo(reply, back, code === 'NP003' ? 'samePerson.flash.limit' : 'samePerson.flash.refused');
+    }
+    return flashTo(reply, back, done);
+  };
+  const pairOf = (req: FastifyRequest): readonly [string, string] => {
+    const b = (req.body ?? {}) as { a?: unknown; b?: unknown };
+    const a = typeof b.a === 'string' && UUID.test(b.a) ? b.a : null;
+    const c = typeof b.b === 'string' && UUID.test(b.b) ? b.b : null;
+    if (!a || !c) throw Object.assign(new Error('two customers'), { code: 'NP001' });
+    return [a, c];
+  };
+  const clientOf = (req: FastifyRequest): string => {
+    const id = (req.params as { clientId: string }).clientId;
+    if (!UUID.test(id)) throw Object.assign(new Error('a customer'), { code: 'NP001' });
+    return id;
+  };
+  app.post('/app/customers/same-person/link', samePersonWrite((tx, req, by) => { const [a, b] = pairOf(req); return linkPersons(tx, a, b, by); }, 'samePerson.flash.linked'));
+  app.post('/app/customers/same-person/dismiss', samePersonWrite((tx, req, by) => { const [a, b] = pairOf(req); return dismissPair(tx, a, b, by); }, 'samePerson.flash.dismissed'));
+  app.post('/app/customers/:clientId/person/unlink', samePersonWrite((tx, req, by) => unlinkPerson(tx, clientOf(req), by), 'samePerson.flash.unlinked'));
+  app.post('/app/customers/:clientId/person/main', samePersonWrite((tx, req, by) => setPersonMain(tx, clientOf(req), by), 'samePerson.flash.main'));
+  app.post('/app/customers/:clientId/person/code', samePersonWrite((tx, req, by) => makeLinkCode(tx, clientOf(req), by), 'samePerson.flash.code'));
+
   app.get('/app/customers/:clientId', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -8460,11 +8543,36 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const file = selection.conversationId ? await loadCustomerFile(deps.db,s.businessId,selection.conversationId,
       {realOnly:true,expectedClientId:selection.card.clientId}) : null;
     if (selection.conversationId && !file) return reply.callNotFound();
-    const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host);
+    // A label put on from this page comes back with `opened`: the conversation the page was first opened from (2026-11-29).
+    const openedParam = (req.query as Record<string, unknown>)['opened'];
+    const openedAsked = cardOpenedFrom(req.headers.referer, req.headers.host) ?? (typeof openedParam === 'string' && UUID.test(openedParam) ? openedParam.toLowerCase() : null);
+    // Only a conversation of THIS customer, in this workspace, is a way back: another workspace's id (or another customer's)
+    // is dropped, never drawn as a link or carried in a form (the authorization walk).
+    const openedFrom = openedAsked && bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ id: string }>`
+      select id::text as id from conversations where id = ${openedAsked}::uuid and business_id = ${bid.value}::uuid
+         and client_id = ${selection.card.clientId}::uuid`.execute(tx)).rows[0]?.id ?? null) : null;
+    // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page (the owner, 2026-11-29).
+    const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
+      clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
+      allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) })) : null;
+    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    const now = new Date();
+    const panel = bid.ok && selection.conversationId && file ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, selection.conversationId!)) : null;
+    const today = dayKey(now, workspaceZone());
+    const factsHtml = panel && selection.conversationId ? customerFacts(panel, (await loadCalendar(deps.db, s.businessId, {
+      from: today, to: addDays(today, 15), category: null, buyer: panel.clientId, outreach: outreachShown(),
+    }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
+    // Block P (0244) — the person this customer belongs to: their records, what may be them, the link code, the history.
+    const linkQ = (req.query as Record<string, unknown>)['link'];
+    const person = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => personView(tx, selection.card.clientId, typeof linkQ === 'string' ? linkQ : '')) : null;
+    const personHtml = person ? renderPersonSection(person, selection.card.clientId, locale, now, `/app/customers/${selection.card.clientId}`) : '';
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
-      bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,new Date(),personOf(s),
-        {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply)}),locale,'all'),
+      bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
+        {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
+          ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
+            ...(selection.conversationId ? {conversation:selection.conversationId} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
+          ...(factsHtml ? {factsHtml} : {}),personHtml}),locale,'all'),
     }));
   });
 

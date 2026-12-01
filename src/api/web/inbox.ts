@@ -1,4 +1,3 @@
-import { markSmall } from '../../core/owner/brand.js';
 import { extractNumerals, near } from '../../core/safety/numerals.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
@@ -26,9 +25,13 @@ import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
-import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT } from './layout.js';
+import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
-import { faceLink } from './faces.js';
+import { face, faceLink, cardHref } from './faces.js';
+import { brandSvg } from './brandLogos.js';
+import { markSmall } from '../../core/owner/brand.js';
+import { IS_SNOOZED, IS_DONE, NOTE_MAX, type StaffNote } from '../../db/conversationShelf.js';
+import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { PROBLEM_SIGNAL_KINDS } from '../../core/scoring/signals.js';
@@ -50,6 +53,7 @@ import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
 import * as show from './values.js';
 import { quantityIn, perOneOf } from './units.js';
+import { unitFor } from './products.js';
 import { quantitiesSaid } from '../../core/conversation/acceptance.js';
 import { workspaceZone } from './zone.js';
 import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
@@ -230,7 +234,7 @@ export type InboxList = {
   /** The stage the list is narrowed to. */
   readonly stage?: Stage | null;
   /** The Inbox's view counts, of everything. Absent: not asked for. */
-  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number };
+  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number };
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
   readonly sampled?: boolean;
   /**
@@ -304,7 +308,7 @@ export async function loadInboxList(
       pending: number; unit_price: string | null; quote_currency: string | null; handoff_reason: string | null;
       answered_by: string | null; assistants: number; deletion_waiting: boolean; order_waiting: boolean; live: boolean; unopened: boolean;
     }>`
-      select c.id::text as id, c.client_id::text as client_id, cl.display_name as buyer, cl.country, c.channel, c.is_active as live,
+      select c.id::text as id, c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as buyer, cl.country, c.channel, c.is_active as live,
              -- Phase 9 (V1-005) — the name only once chosen (rule 7, chosenName):
              -- the row's default name said "Lily drafted" before the owner had chosen it.
              coalesce(
@@ -334,12 +338,15 @@ export async function loadInboxList(
                (select max(s.created_at) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null))) as unopened
         from conversations c
         left join clients cl on cl.id = c.client_id
+        -- Block P (0244) — the person's name (their main record's, else this one's) and the person's last contact.
+        left join clients pm on pm.id = cl.person_id
         left join conversation_state cs on cs.conversation_id = c.id
         left join products p on p.id = cs.identified_product_id
         -- Phase 4 — the CUSTOMER's last contact: their newest message on any of their conversations.
         left join lateral (select m.text_content, m.direction, m.sent_at, m.external_id
                              from messages m join conversations c2 on c2.id = m.conversation_id
-                            where c2.client_id = c.client_id order by m.sent_at desc, m.id desc limit 1) lm on true
+                            where c2.client_id in (select pr.id from clients pr where pr.person_id = cl.person_id)
+                            order by m.sent_at desc, m.id desc limit 1) lm on true
         left join lateral (select unit_price_usd, currency from quotes qq
                             where qq.conversation_id = c.id order by qq.created_at desc limit 1) q on true
         left join lateral (select kind from conversation_signals cs
@@ -401,7 +408,7 @@ export async function loadInboxList(
     return {
       filter, lens, conversations, attention, stage,
       ...(ask.views === true ? {
-        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone },
+        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done },
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
       waitingCount: counts.waiting,
@@ -615,6 +622,8 @@ export type TimelineMessage = {
   playable?: boolean | undefined;
   /** Phase 2d — a product photo that left, by the address Nomi serves it at (`/media/<token>`). */
   photo?: string | undefined;
+  /** How far a message that left got, by the channel's own receipt: absent where the channel gave none. */
+  delivery?: 'sent' | 'delivered' | 'read' | undefined;
 };
 
 /** Phase 2d — a picture that left, drawn only when it is a photo Nomi serves: its path from the root, or null. */
@@ -751,6 +760,10 @@ export type ConversationDetail = {
   readonly ownership: ConversationOwnership;
   /** R2 (0106) — the owner marked this conversation "this is me testing": it counts toward nothing. */
   readonly ownerTesting?: boolean;
+  /** 0245 — set aside: snoozed until a time, or done until the customer writes again. */
+  readonly setAside?: { readonly kind: 'snoozed'; readonly until: Date } | { readonly kind: 'done' } | null;
+  /** 0245 — the team's own notes in this conversation: never sent. */
+  readonly notes?: readonly StaffNote[];
   /** Phase 5 — the assistant is at work on the customer's newest message (`assistantWorking`, live.ts). */
   readonly working?: boolean;
   /** M47/G12 — WHICH human holds it, raw. The ownership model reads it; this names it. */
@@ -882,6 +895,8 @@ export type ConversationDetail = {
    * and who holds the conversation, as the header always said.
    */
   readonly catchUp?: CatchUp | null;
+  /** The names of the Shopify orders verified in this conversation (`shopify_order_lookups`): a mention of one is drawn as a chip. */
+  readonly shopifyOrders?: readonly string[];
 };
 
 export type CardReading = {
@@ -941,8 +956,9 @@ export async function loadConversationDetail(
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
+      snoozed: boolean; snoozed_until: Date | null; done: boolean;
     }>`
-      select c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
+      select ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -993,6 +1009,7 @@ export async function loadConversationDetail(
           ...(spoken && m.media ? { playable: true } : {}),
           ...(m.direction === 'inbound' && m.sender === 'unconfirmed' ? { unconfirmed: true as const } : {}),
           ...(m.direction === 'outbound' && m.input_type === 'image' && sentPhotoPath(m.image_url) ? { photo: sentPhotoPath(m.image_url)! } : {}),
+          ...(m.direction === 'outbound' && (m.delivery === 'sent' || m.delivery === 'delivered' || m.delivery === 'read') ? { delivery: m.delivery } : {}),
         };
       });
 
@@ -1153,6 +1170,10 @@ export async function loadConversationDetail(
         : null,
       ownerUnsentReply: head.owner_unsent_reply,
       ownerTesting: head.owner_testing === true,
+      setAside: head.snoozed && head.snoozed_until ? { kind: 'snoozed' as const, until: head.snoozed_until } : head.done ? { kind: 'done' as const } : null,
+      notes: (await sql<{ id: string; at: Date; text: string; by: string | null; name: string | null }>`
+        select id::text as id, created_at as at, note as text, written_by as by, written_name as name from conversation_notes
+         where conversation_id = ${conversationId}::uuid order by created_at, id limit 200`.execute(tx)).rows,
       ownership: ownershipOf(head.assigned_to),
       heldBy: head.assigned_to,
       answeredBy: head.assistants > 1 ? head.answered_by : null,
@@ -1196,6 +1217,9 @@ export async function loadConversationDetail(
       productCards: head.channel === 'whatsapp' ? await sendableCatalogueProducts(tx, bid.value) : [],
       // The quote's figures are read with or without a turn on record.
       reading: cardReadingOf(turn?.analysis ?? null, turn?.own_understanding ?? null, q),
+      shopifyOrders: (await sql<{ order_name: string }>`
+        select distinct order_name from shopify_order_lookups
+         where conversation_id = ${conversationId}::uuid and outcome = 'verified' and order_name is not null`.execute(tx)).rows.map((r) => r.order_name),
     };
   });
 }
@@ -1313,12 +1337,38 @@ export function messageOpening(text: string): string | null {
   return opening !== '' && (held > 120 || heldLines >= 4) ? opening : null;
 }
 /** A typed line in its bubble: whole, or — a long one — its opening with the whole message one press away. */
-export function messageBubble(locale: Locale, text: string, cls: string): string {
+export function messageBubble(locale: Locale, text: string, cls: string, refs: readonly OrderRef[] = []): string {
+  const said = (x: string): string => withOrderChips(esc(x), refs);
   const opening = messageOpening(text);
-  if (opening === null) return `<div dir="auto" class="${cls}">${esc(text)}</div>`;
-  return `<div class="${cls} long"><details class="msg-long"><summary><span dir="auto" class="msg-opening">${esc(opening)}${opening.endsWith('…') ? '' : '…'}</span>`
+  if (opening === null) return `<div dir="auto" class="${cls}">${said(text)}</div>`;
+  return `<div class="${cls} long"><details class="msg-long"><summary><span dir="auto" class="msg-opening">${said(opening)}${opening.endsWith('…') ? '' : '…'}</span>`
     + `<span class="msg-toggle"><span class="mt-more">${esc(t(locale, 'conv.message.whole'))}</span><span class="mt-less">${esc(t(locale, 'conv.message.less'))}</span></span></summary>`
-    + `<div dir="auto" class="msg-whole">${esc(text)}</div><button type="button" class="msg-close" data-message-close hidden>${esc(t(locale, 'conv.message.less'))}</button></details></div>`;
+    + `<div dir="auto" class="msg-whole">${said(text)}</div><button type="button" class="msg-close" data-message-close hidden>${esc(t(locale, 'conv.message.less'))}</button></details></div>`;
+}
+
+/**
+ * AN ORDER NAMED IN A MESSAGE (the owner, 2026-11-30: "if you mention any Shopify order … highlighted", in Nomi's own
+ * colours). Only an order on record is a chip: a Shopify order this conversation's own lookup verified (its name is
+ * all Nomi keeps of it, so the chip is a mark and not a door), or the customer's order in Nomi (a door to it). A
+ * number nobody verified stays plain words: the chip says "this is a real order", and it must be true.
+ */
+export type OrderRef = { readonly name: string; readonly kind: 'shopify' | 'order'; readonly href?: string; readonly title: string };
+export function orderRefsOf(d: Pick<ConversationDetail, 'shopifyOrders' | 'order'>, locale: Locale): readonly OrderRef[] {
+  return [
+    ...(d.shopifyOrders ?? []).map((name): OrderRef => ({ name, kind: 'shopify', title: t(locale, 'conv.chip.shopify') })),
+    ...(d.order ? [{ name: d.order.reference, kind: 'order' as const, href: `/app/orders/${encodeURIComponent(d.order.id)}`, title: t(locale, 'order.open') }] : []),
+  ].filter((r) => r.name.trim().length >= 2);
+}
+/** `html` is already escaped; a name is matched whole (not inside a longer number or word), longest first. */
+export function withOrderChips(html: string, refs: readonly OrderRef[]): string {
+  if (refs.length === 0) return html;
+  const byName = new Map(refs.map((r) => [esc(r.name), r]));
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return html.replace(new RegExp(`(?<![\\p{L}\\p{N}#_-])(?:${names.join('|')})(?![\\p{L}\\p{N}_-])`, 'gu'), (hit) => {
+    const r = byName.get(hit)!;
+    const inner = `${r.kind === 'shopify' ? brandSvg('rc-logo', 'shopify', 14) : ''}<bdi>${hit}</bdi>`;
+    return r.href ? `<a class="ref-chip" href="${esc(r.href)}" title="${esc(r.title)}">${inner}</a>` : `<span class="ref-chip" title="${esc(r.title)}">${inner}</span>`;
+  });
 }
 
 /**
@@ -1589,7 +1639,7 @@ export function orderCard(d: ConversationDetail, locale: Locale, targets?: Order
   const to: OrderTargets = targets ?? { confirm: `/app/inbox/${cid}/order/confirm`, stepIn: `/app/inbox/${cid}/order/step-in` };
   const fields: readonly (readonly [MessageKey, string])[] = [
     ['order.field.product', p.productName],
-    ['order.field.quantity', show.quantityOf(locale, p.quantity, p.unit)],
+    ['order.field.quantity', show.quantityOf(locale, p.quantity, unitFor(locale, p.unit, p.quantity))],
     // 2026-10-14 (the owner) — the price itself, beside the quantity it is for, before any button.
     ['order.field.unitPrice', show.money(locale, p.unitPrice)],
     ['order.field.total', show.money(locale, p.total)],
@@ -1693,7 +1743,9 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // Phase 9 (conversation-new-06) — with nothing waiting, the card says so itself: in a dashed box
       // of its own the line read as an empty drop zone, narrower than the cards around it.
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
-      return `<div class="card takeover"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span>${last}${takeBtn}</div>`;
+      // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
+      // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
+      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -1703,6 +1755,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         ${takeFromColleague}
         ${handToForm}
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform">
+          ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
@@ -1991,7 +2044,8 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
 
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
-  const top = `<div class="top"><span class="as">${markSmall(16, null)} ${
+  // The owner, 2026-11-29 ("just the logo everywhere"): the assistant's name says who drafted it; the seal is not repeated here.
+  const top = `<div class="top"><span class="as"><span class="as-dot" aria-hidden="true"></span> ${
     esc(t(locale, 'card.drafted', { name }))}</span>${channel ? `<span class="k">${esc(t(locale, 'card.goes', { channel }))}</span>` : ''}</div>`;
 
   return `<section class="card draft" id="approve" aria-labelledby="approve-h">
@@ -2291,6 +2345,8 @@ const LIST_SEP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '�
 function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: Viewer): string {
   const c = d.catchUp ?? null;
   const who = d.buyer ?? t(locale, 'common.buyer');
+  const spoken = (d.reading?.language ?? '').trim().toLowerCase().slice(0, 2);
+  const writesIn = /^[a-z]{2}$/.test(spoken) && spoken !== locale.slice(0, 2).toLowerCase() ? spoken : null;
   const row = {
     orderWaiting: Boolean(d.orderProposal), deletionWaiting: Boolean(d.deletionAsk), ownership: d.ownership,
     handoffReason: d.handoffReasons[0] ?? null, awaitingReview: d.pendingDraft !== null && d.ownership === 'AI',
@@ -2345,38 +2401,31 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     }
   })();
 
-  // What this conversation is about: its own product and quantity, else what they asked about last.
-  const about = !c ? null
-    : productName(locale, d.product) ? { name: productName(locale, d.product)!, qty: d.quantity }
-    : c.askedAbout && productName(locale, c.askedAbout) ? { name: productName(locale, c.askedAbout)!, qty: null } : null;
-  const boughtNames = new Set((c?.bought ?? []).map((b) => productName(locale, b)));
-  const asked = !about || boughtNames.has(about.name) ? ''
-    : about.qty !== null
-      ? esc(t(locale, 'catchup.askedQty', { product: '\u0000', qty: '\u0001' }))
-          .replace('\u0000', `<bdi>${esc(about.name)}</bdi>`)
-          .replace('\u0001', `<bdi class="fig">${esc(quantityIn(locale, about.qty, d.product.unit))}</bdi>`)
-      : around('catchup.asked', 'product', `<bdi>${esc(about.name)}</bdi>`);
-  const facts = !c ? [] : c.bought.length > 0 ? [
-    around('catchup.bought', 'items', `${c.bought.map((b) => `<bdi>${esc(productName(locale, b) ?? '')}</bdi>${
-      b.orders > 1 ? `&nbsp;<bdi dir="ltr">×${esc(show.count(locale, b.orders))}</bdi>` : ''}`).join(LIST_SEP[locale])}${
-      c.boughtMore > 0 ? ` ${esc(t(locale, 'catchup.more', { n: c.boughtMore }))}` : ''}`),
-    asked,
-    // The sum and its word never wrap apart (`.fig`): "$1,240.00" at a line's end and "spent" under it read as two facts.
-    c.value.spent ? `<span class="fig">${around('catchup.spent', 'money', `<bdi>${esc(show.money(locale, c.value.spent))}</bdi>`)}</span>` : '',
-  ].filter(Boolean) : [asked].filter(Boolean);
-  const regular = c?.value.regular ? ` <span class="cu-regular">${esc(t(locale, 'catchup.regular'))}</span>` : '';
+  // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
+  // name), not typed under the name here.
 
   // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
   return `<header class="catchup${c ? '' : ' bare'}">
-      ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }) }) : ''}
-      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${buyerWho(locale, d.buyer, d.country)}</h1>
-      ${/* One line under the name, from the name's own edge: where they write (the channel's word; the address is the
-          panel's), what they bought or asked about, and where things stand. */ ''}${c || pill || story ? `<div class="cu-line">${
-        c ? `<p class="cu-where">${reachedOn(locale, c.channel, null)}</p>` : ''}${
-        facts.length || regular ? `<p class="cu-facts">${facts.join(CU_SEP)}${regular}</p>` : ''}${
+      ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }),
+        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}
+      ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
+        ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)}</a>`
+        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>${
+        /* The owner, 2026-11-30: under the name, the language they write in, where it is not the reader's own. It says what
+           is known (the analysis's own reading of their last message); nothing here is translated yet, so it does not say so. */ ''}${
+        writesIn ? `<p class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></p>` : ''}
+      ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
+          with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
     </header>`;
 }
+
+/** The customer wrote within the last five minutes: the one thing Nomi knows about whether they are there now. */
+export const ACTIVE_WINDOW_MS = 5 * 60_000;
+export const customerActive = (d: Pick<ConversationDetail, 'catchUp' | 'messages'>, now: Date): boolean => {
+  const at = d.catchUp?.lastFromThemAt ?? [...d.messages].reverse().find((m) => m.direction === 'inbound')?.at ?? null;
+  return at !== null && now.getTime() - new Date(at).getTime() >= 0 && now.getTime() - new Date(at).getTime() <= ACTIVE_WINDOW_MS;
+};
 
 export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
@@ -2444,8 +2493,40 @@ export function renderConversationDetail(
   const sameRun = (a: TimelineMessage | undefined, b: TimelineMessage | undefined): boolean =>
     !!a && !!b && speakerOf(a) === speakerOf(b) && !!a.at && !!b.at && dayOf(a) === dayOf(b)
     && Math.abs(b.at.getTime() - a.at.getTime()) <= RUN_GAP_MS;
+  /*
+   * The owner, 2026-11-30 (after Intercom's inbox): "the exact hour that the message has been sent at, it's outside and
+   * looks so disturbing … merged", "the seen", "the picture, and shows whether the person is online or not".
+   *   - The time, and how far a message that left got (the channel's own receipt: Sent, Delivered, Seen), are the
+   *     bubble's last line, inside it (the stylesheet sets `.ts` in the bubble's foot).
+   *   - Who spoke stands beside the last bubble of their run: the customer's face, the assistant's mark on its blush, a
+   *     person's on ink. A dot on it says what is true and no more: the customer wrote within the last five minutes
+   *     (no channel tells Nomi who is online), the assistant holds the conversation now.
+   */
+  const refs = orderRefsOf(d, locale);
+  const customerHere = customerActive(d, now);
+  const liveDot = (title: string): string => `<span class="ok-dot" title="${esc(title)}"></span>`;
+  const whoBeside = (m: TimelineMessage): string => {
+    const s = speakerOf(m);
+    if (s === 'buyer') {
+      return `<span class="msg-face" aria-hidden="true">${d.catchUp ? face({ clientId: d.catchUp.clientId, name: d.buyer, photo: d.catchUp.photo }, 'xs')
+        : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
+    }
+    return s === 'assistant'
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
+  };
+  // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.
+  const notes = d.notes ?? [];
+  const noteHtml = (n: StaffNote): string => `<div class="thread-note" role="note"><p class="tn-by">${esc(t(locale, 'conv.note.kind'))}${n.name ? ` · <bdi>${esc(n.name)}</bdi>` : ''} · ${esc(show.time(locale, n.at))}</p><div class="tn-text" dir="auto">${esc(n.text)}</div></div>`;
+  const notesBefore = (m: TimelineMessage | undefined, i: number): string => {
+    const from = i === 0 ? (older || earlier ? d.messages[0]?.at?.getTime() ?? 0 : -Infinity) : d.messages[i - 1]?.at?.getTime() ?? -Infinity;
+    const to = m ? m.at?.getTime() ?? -Infinity : Infinity;
+    return notes.filter((n) => n.at.getTime() >= from && n.at.getTime() < to).map(noteHtml).join('');
+  };
+  const receipt = (m: TimelineMessage): string => m.delivery
+    ? `<span class="rcpt${m.delivery === 'read' ? ' is-seen' : ''}">${esc(t(locale, `conv.receipt.${m.delivery}` as MessageKey))}</span>` : '';
   const timeline = d.messages.length
-    ? `<div class="timeline${few ? ' few' : ''}">${d.messages.map((m, i) => `${divider(m, i)}<span id="message-${i}"></span>
+    ? `<div class="timeline${few ? ' few' : ''}">${d.messages.map((m, i) => `${notesBefore(m, i)}${divider(m, i)}<span id="message-${i}"></span>
         <div${i === last ? ' id="latest"' : ''} class="msg ${m.direction}${sameRun(m, d.messages[i + 1]) ? ' mid" tabindex="0' : ''}">
           ${/* The fix wave (w4-conversation-17) — what the assistant said is marked BEFORE its words, as phase 5
                meant: under a long reply the mark came after it. The caption under keeps the time. */ ''}${
@@ -2453,15 +2534,16 @@ export function renderConversationDetail(
           ${m.heard ? voiceBubble(locale, m, d.conversationId)
             : m.received ? receivedBubble(locale, m)
             : m.photo ? `<div class="bubble sent-photo"><img src="${esc(m.photo)}" alt="${esc(t(locale, 'photo.sent.alt'))}" loading="lazy" /></div>`
-            : messageBubble(locale, m.text, bubbleClass(speakerOf(m)))}
+            : messageBubble(locale, m.text, bubbleClass(speakerOf(m)), refs)}
           ${m.unconfirmed ? `<p class="note muted" role="note">${esc(t(locale, 'conv.senderUnconfirmed'))}</p>` : ''}
           <div class="ts muted">${[m.at ? esc(show.time(locale, m.at)) : '',
             // The design pass (UI-PASS 5): each speaker by their name — the
             // customer's, "You", the assistant's — never a role word; a
             // customer with no name yet is just their message.
-            m.direction === 'outbound' && m.by === 'owner' ? esc(t(locale, 'conv.by.you')) : ''].filter(Boolean).join(' · ')}${
+            m.direction === 'outbound' && m.by === 'owner' ? esc(t(locale, 'conv.by.you')) : '', receipt(m)].filter(Boolean).join(' · ')}${
             m.direction === 'inbound' && d.buyer ? `<span class="sr"> · <bdi>${esc(d.buyer)}</bdi></span>` : ''}</div>
-        </div>`).join('')}</div>`
+          ${/* Who spoke, beside the run's last bubble: the last thing in the message, placed by the stylesheet. */ ''}${sameRun(m, d.messages[i + 1]) ? '' : whoBeside(m)}
+        </div>`).join('')}${notesBefore(undefined, d.messages.length)}</div>`
     // "No messages yet" only where it is true: not on a window further back,
     // and not on one whose every message was a reaction left out (G2c).
     : older || earlier ? ''
@@ -2574,13 +2656,13 @@ export function renderConversationDetail(
           ${offer ? `<p class="muted">${esc(t(locale, 'maybeYes.offer'))}</p>
           <ul class="rows">
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.product'))}</span> <bdi>${esc(offer.productName)}</bdi></li>
-            <li class="row"><span class="muted">${esc(t(locale, 'order.field.quantity'))}</span> <bdi>${esc(show.quantityOf(locale, offer.quantity, offer.unit))}</bdi></li>
+            <li class="row"><span class="muted">${esc(t(locale, 'order.field.quantity'))}</span> <bdi>${esc(show.quantityOf(locale, offer.quantity, unitFor(locale, offer.unit, offer.quantity)))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.unitPrice'))}</span> <bdi>${esc(show.money(locale, offer.unitPrice))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'order.field.total'))}</span> <bdi>${esc(show.money(locale, offer.total))}</bdi></li>
             <li class="row"><span class="muted">${esc(t(locale, 'maybeYes.given'))}</span> ${esc(show.date(locale, new Date(offer.givenAt)))}</li>
           </ul>` : `<div class="rf-t">${esc(t(locale, 'maybeYes.noOffer'))}</div>`}
           ${otherQuantities.length && offer ? `<div class="rf-t" role="alert"><strong>${esc(t(locale, 'maybeYes.mismatch', {
-            said: otherQuantities.join(', '), given: show.quantityOf(locale, offer.quantity, offer.unit) }))}</strong></div>` : ''}
+            said: otherQuantities.join(', '), given: show.quantityOf(locale, offer.quantity, unitFor(locale, offer.unit, offer.quantity)) }))}</strong></div>` : ''}
           <div class="rf-d muted">${esc(t(locale, 'maybeYes.do'))}</div>
           ${offer && !d.orderProposal ? `<form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/maybe-yes/order" class="pform maybe-order">
             <p class="muted">${esc(t(locale, 'maybeYes.prepare.intro'))}</p>
@@ -2737,7 +2819,17 @@ export function renderConversationDetail(
    * scroll region, then what the owner does about its newest message, held under it. Every card and control that
    * was here is still here, in CC-25's order: the transcript, then the reply for approval, then the rest.
    */
-  const more = viewer.isOwner ? `<details class="conv-more"><summary>${esc(t(locale, 'conv.more'))}</summary><div class="conv-more-menu">
+  // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
+  // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
+  // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.
+  const shelf = d.setAside
+    ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
+        ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
+    : `<div class="conv-setaside"><form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>
+        <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}"><span class="conv-clock" aria-hidden="true"></span><span class="sr">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
+        <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze"><p class="conv-menu-h">${esc(t(locale, 'conv.shelf.snooze'))}</p>${(['hours', 'tomorrow', 'week'] as const).map((k) =>
+          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details></div>`;
+  const more = viewer.isOwner ? `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
@@ -2751,9 +2843,12 @@ export function renderConversationDetail(
       ${back(esc(options.returnHref ?? '/app/inbox'), t(locale, 'inbox.detail.back'))}
       ${LIVE_SLOT}
       <nav class="conversation-actions" aria-label="${esc(t(locale, 'inbox.tools.label'))}">
-      ${/* The cleanup (2026-11-26) - Ask Nomi is the pane's own tab, beside "Customer": not a second button here. */ ''}
-      <a class="deeper file-door" href="${d.catchUp ? '#customer' : `/app/conversations/${encodeURIComponent(d.conversationId)}`}" data-open-tool="customer" aria-controls="conversation-tools" aria-expanded="false">${esc(t(locale, 'panel.open'))}${GO}</a>
+      ${/* The owner, 2026-11-29 — the pane is Copilot alone: its door is here, a real link to the same GET. The customer's facts
+           are their card, opened from their face and name below; there is no second door to them. */ ''}
+      <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false" title="${esc(t(locale, 'inbox.tools.open'))}">${/* The owner, 2026-12-01: "the same thing that we have been using for closing it, to be there for opening it, but as a button": the pane's own glyph, its side still empty, with Copilot's orb where the pane will stand. */ ''}<span class="cp-door" aria-hidden="true">${copilotOrb()}</span><span class="cp-open-name">${esc(t(locale, 'inbox.tools.ask'))}</span></a>
+      ${shelf}
       ${more}
+      ${/* The owner, 2026-11-29: the page's "?" belongs to the conversation, at the end of its head, not over Copilot. */ ''}${helpDoor(locale, conversationUrl(d.conversationId).split('#')[0]!, true)}
     </nav>
     </div>
     ${catchUpStrip(d, locale, now, viewer)}
@@ -2771,6 +2866,10 @@ export function renderConversationDetail(
     <div class="conv-acts"${bandOf(acts)}>
     ${flashHtml}
     ${acts}
+    <details class="conv-note"><summary>${esc(t(locale, 'conv.note.add'))}</summary>
+      <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/note"><label class="sr" for="conv-note-text">${esc(t(locale, 'conv.note.label'))}</label>
+        <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
+        <button class="btn" type="submit">${esc(t(locale, 'conv.note.save'))}</button></form></details>
     </div>`;
 }
 

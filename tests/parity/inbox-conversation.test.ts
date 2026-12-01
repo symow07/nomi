@@ -11,13 +11,17 @@ const detail: ConversationDetail = {
   knowledgeUsed: [], rate: null, leadTimeBlocked: null, sampleAsked: null, proof: { quoteId: null, token: null },
 };
 describe('conversation tools preserve the command boundary', () => {
-  it('opens Ask Nomi through a real GET and keeps the approval identity and actions', () => {
+  it('opens Copilot through a real GET and keeps the approval identity and actions', () => {
     const html = renderConversationDetail(detail, 'en', new Date('2026-11-05'), null);
-    // The cleanup (2026-11-26): Ask Nomi is the pane's own tab, a real link to the same GET; the head has no second button.
-    expect(html).not.toContain('data-open-tool="ask"');
-    const pane = renderConversationTools('', cid, 'en');
-    expect(pane).toContain(`<a href="/app/inbox/${cid}/copilot" data-tool-tab="ask">`);
-    expect(pane).toContain('Ask Nomi');
+    // The conversation redrawn (the owner, 2026-11-29): the pane is Copilot alone, so its one door is in the head, a real
+    // link to the same GET; the pane holds no tabs.
+    expect(html.match(/data-open-tool="ask"/g)).toHaveLength(1);
+    expect(html).toContain(`<a class="cp-open" href="/app/inbox/${cid}/copilot" data-open-tool="ask"`);
+    expect(html).not.toContain('data-open-tool="customer"');
+    const pane = renderConversationTools(cid, 'en');
+    expect(pane).not.toContain('data-tool-tab');
+    expect(pane).toContain('Copilot');
+    expect(pane).not.toContain('Ask Nomi');
     expect(html).toContain('name="draftId" value="real-draft"');
     expect(html).toContain(`action="/app/inbox/${cid}/act"`);
     expect(html).toContain('value="不回"');
@@ -79,11 +83,12 @@ describe('conversation tools preserve the command boundary', () => {
     expect(html.indexOf('id="inbox-c-8"')).toBeLessThan(html.indexOf('id="inbox-c-0"'));
   });
   it('provides one optional shared pane, without duplicating the composer', () => {
-    const html = renderPanes('<aside>list</aside>', '<textarea>kept</textarea>', '<aside id="customer">facts</aside>', { conversationId: cid, locale: 'en' });
+    const html = renderPanes('<aside>list</aside>', '<textarea>kept</textarea>', '', { conversationId: cid, locale: 'en' });
     expect(html).toContain('data-conversation-tools');
     expect(html.match(/data-copilot-slot/g)).toHaveLength(1);
     expect(html.match(/<textarea/g)).toHaveLength(1);
-    expect(html).toContain('data-tool-tab="customer"');
-    expect(html).toContain('data-tool-tab="ask"');
+    // The owner, 2026-11-29: no Customer tab — the customer's facts are their card, opened from their face and name.
+    expect(html).not.toContain('data-tool-tab');
+    expect(html).not.toContain('data-tool-content="customer"');
   });
 });

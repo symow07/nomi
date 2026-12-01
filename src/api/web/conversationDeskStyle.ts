@@ -1,0 +1,254 @@
+/**
+ * THE CONVERSATION'S DESK (the owner, 2026-11-30, with Intercom's inbox beside ours: "take ideas from it, don't copy it",
+ * in Nomi's own magenta and blush). Linked after the polish pass, so it is the last word on what it touches:
+ *
+ *   1. Copilot is its own window. Beside a conversation it was a third column INSIDE the page's window, in another white;
+ *      now the page's window ends, rounded, at the conversation's edge, and Copilot stands beside it on the ground as a
+ *      card of its own, in the page's own white. Its corner holds one control, drawn as the pane it folds away.
+ *   2. The head is a bar of its own, ruled off from the thread: the face (with a dot while the customer is writing), the
+ *      name, the language they write in under it, where things stand in the middle, the tools at its end.
+ *   3. A bubble carries its own time and receipt in its foot, and who spoke stands beside the last bubble of their run.
+ *   4. An order named in a message is a chip.
+ *   5. Copilot's answer is set out in parts, and what to ask next is one numbered box over the typing box.
+ *   6. The owner's reply box is one card: where it goes, the words, and a bar at its foot with the tools and Send.
+ *
+ * The typing box's travelling light is the polish pass's and is not touched here. Motion: the no-preference block at the end.
+ */
+const WS = '.owner-shell .conversation-workspace';
+const LIFT = '0 0 0 1px var(--color-border), 0 6px 20px -10px var(--color-rail-shadow)';
+/** The window's inset on the screen, top and bottom together (sectionsStyle.ts: the frame). */
+const FRAME = 'var(--space-16)';
+
+export const CONVERSATION_DESK_CSS = `
+/* 1 · Copilot, its own window. */
+@media (min-width:1300px) and (min-height:640px) {
+  /* The columns end where the window does, so a corner drawn on one is a corner seen. */
+  ${WS} > .listpane, ${WS} > .conv, ${WS} > .conversation-tools { block-size:calc(100dvh - ${FRAME}); min-block-size:0; max-block-size:calc(100dvh - ${FRAME}); }
+  .owner-shell .layout:has(.conversation-workspace[data-tool-open]) > .content { background:transparent; }
+  ${WS}[data-tool-open] { min-block-size:0; background:transparent; }
+  ${WS} > .conversation-tools { padding-block-end:0; }
+  ${WS}[data-tool-open] > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
+  /* The owner, 2026-11-30: "the background of the Copilot shouldn't be white … the light magenta that is in the background".
+     Then, of the card drawn for it: "don't add any card to it, don't add this white line … the exact colour of the
+     background". So Copilot has no surface and no edge of its own: it stands on the ground; what is typed in or
+     pressed (the follow ups, the box, the facts) stays white on it. */
+  ${WS}[data-tool-open] > .conversation-tools, [dir="rtl"] ${WS}[data-tool-open] > .conversation-tools { margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
+    background:transparent; box-shadow:none; }
+  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-ask { background:transparent; }
+  ${WS}[data-tool-open] .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
+  ${WS}[data-tool-open] .conversation-tools .ct-head > a.back:hover { background:var(--color-surface); }
+  ${WS}[data-tool-open] { grid-template-columns:300px minmax(0, 1fr) calc(340px + var(--space-8)); }
+}
+${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { background:var(--color-surface); }
+@media (min-width:1300px) {
+  ${WS} .conversation-tools .ct-head > a.back { inline-size:36px; block-size:36px; min-block-size:36px; inset-block-start:0; inset-inline-end:calc(-1 * var(--space-4));
+    border-radius:var(--radius-control); color:var(--color-ink-secondary); }
+  ${WS} .conversation-tools .ct-head > a.back::after { content:""; box-sizing:border-box; inline-size:16px; block-size:14px; border:1.5px solid currentColor; border-radius:calc(var(--radius-control) / 2);
+    background:linear-gradient(to left, currentColor 5px, transparent 5px); }
+  [dir="rtl"] ${WS} .conversation-tools .ct-head > a.back::after { background:linear-gradient(to right, currentColor 5px, transparent 5px); }
+  ${WS} .conversation-tools .ct-head > a.back:hover { background:var(--color-sand); color:var(--color-ink); }
+}
+
+/* 2 · The head, a bar of its own. */
+${WS} .conv-top { margin-inline:calc(-1 * var(--space-16)); padding-inline:var(--space-16); padding-block-end:var(--space-12); border-block-end:1px solid var(--color-border); }
+@media (min-width:1100px) { ${WS} .conv-top { margin-inline:calc(-1 * var(--space-24)); padding-inline:var(--space-24); } }
+${WS} .face-link, ${WS} .msg-face { position:relative; }
+.ok-dot { position:absolute; inset-inline-end:-1px; inset-block-end:-1px; inline-size:10px; block-size:10px; border-radius:var(--radius-chip);
+  background:var(--color-ok); box-shadow:0 0 0 2px var(--color-surface); }
+${WS} .cu-lang { display:inline-flex; align-items:center; gap:var(--space-4); inline-size:max-content; max-inline-size:100%; min-block-size:20px; margin:0; padding:0 var(--space-8);
+  border-radius:var(--radius-chip); background:var(--color-rail-top); color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:500; line-height:1.3; white-space:nowrap; }
+${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--color-cue); }
+@media (min-width:721px) {
+  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto auto minmax(0, 1fr); grid-template-areas:"face who state" "face lang state"; align-items:center; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup.bare { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"who state" "lang state"; }
+  ${WS} .conv-top > .catchup > .face-link { grid-area:face; }
+  ${WS} .conv-top > .catchup .face-l { inline-size:36px; block-size:36px; }
+  ${WS} .conv-top { align-items:center; }
+  ${WS} .conv-top > .catchup > h1.who { grid-area:who; min-inline-size:0; line-height:1.25; }
+  ${WS} .conv-top > .catchup:not(:has(> .cu-lang)) > h1.who { grid-row:1 / span 2; }
+  ${WS} .conv-top > .catchup > .cu-lang { grid-area:lang; }
+  ${WS} .conv-top > .catchup > .cu-line { grid-area:state; justify-self:stretch; inline-size:auto; max-inline-size:none; min-inline-size:0; margin:0; padding-inline:var(--space-8); }
+  ${WS} .conv-top > .catchup .cu-state { flex-wrap:nowrap; max-inline-size:100%; margin:0; white-space:nowrap; }
+  ${WS} .conv-top > .catchup .cu-story { min-inline-size:0; }
+}
+@media (max-width:720px) { ${WS} .catchup > .cu-lang { grid-column:2; } }
+/* A narrow head (Copilot open beside it): who holds it is said whole; who spoke last is the thread's own last bubble. */
+@container (inline-size < 760px) { ${WS} .conv-top > .catchup .cu-state:has(> .pill) > .cu-story { display:none; } }
+
+/* 3 · A bubble carries its time; who spoke stands beside their run's last bubble. */
+${WS} .timeline .msg { display:grid; column-gap:var(--space-8); align-items:end; max-inline-size:min(80%, 620px); }
+${WS} .timeline .msg.inbound { grid-template-columns:24px minmax(0, auto); justify-content:start; }
+${WS} .timeline .msg.outbound { grid-template-columns:minmax(0, auto) 24px; justify-content:end; }
+${WS} .msg > .msg-face { grid-row:1 / span 4; align-self:end; inline-size:24px; block-size:24px; }
+${WS} .msg.inbound > .msg-face { grid-column:1; }
+${WS} .msg.outbound > .msg-face { grid-column:2; }
+${WS} .msg.inbound > :not(.msg-face, .msg-by) { grid-column:2; }
+${WS} .msg.outbound > :not(.msg-face, .msg-by) { grid-column:1; }
+${WS} .msg > .bubble { justify-self:stretch; min-inline-size:0; }
+${WS} .msg-face .face { inline-size:24px; block-size:24px; }
+${WS} .msg-face.is-as .face { background:var(--color-voice-assistant); color:var(--color-cue); }
+${WS} .msg-face.is-me .face { background:var(--color-ink); color:var(--color-surface); }
+${WS} .msg-face .fi { inline-size:14px; block-size:14px; }
+/* The owner, 2026-12-01: beside what Nomi sent stands Nomi's own seal, whole and square, on no ground: "just the
+   square seal next to it". */
+${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > svg { display:block; inline-size:24px; block-size:24px; }
+${WS} .msg-face .ok-dot { inline-size:8px; block-size:8px; }
+${WS} .msg:not(.mid):not(:has(> .note)) > .bubble { padding-block-end:calc(var(--space-4) + 22px); }
+${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; inset-block-start:calc(-1 * var(--space-8)); margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:16px; line-height:16px; white-space:nowrap; pointer-events:none; text-align:end; }
+${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) > .ts { color:color-mix(in srgb, var(--color-surface) 76%, transparent); }
+${WS} .rcpt.is-seen { color:var(--color-cue); font-weight:600; }
+${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { color:var(--color-rail-bottom); }
+
+/* 4 · An order named in a message. */
+.ref-chip { display:inline-flex; align-items:center; gap:var(--space-4); vertical-align:baseline; padding:0 var(--space-8); border-radius:var(--radius-control);
+  background:var(--color-surface); color:var(--color-cue); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.5; text-decoration:none; white-space:nowrap;
+  box-shadow:inset 0 0 0 1px var(--color-rail-bottom); }
+.ref-chip .rc-logo { flex:none; }
+a.ref-chip:hover { background:var(--color-rail-top); }
+a.ref-chip:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+
+/* 5 · Copilot's answer in parts; what to ask next in one box. */
+.copilot-panel .cp-answer { margin-block:var(--space-16) var(--space-8); padding:0; background:none; box-shadow:none; }
+.copilot-panel .cp-answer > h3.cp-attribution { margin:0 0 var(--space-8); font-size:var(--font-size-base); font-weight:600; color:var(--color-ink); }
+.copilot-panel .cp-answer > p, .copilot-panel .cp-answer > p:last-child { margin:0 0 var(--space-8); font-size:var(--font-size-small); line-height:1.55; }
+.copilot-panel .cp-sources { margin-block:var(--space-8); padding:var(--space-4) var(--space-12); border-radius:var(--radius-panel); background:var(--color-paper); }
+.copilot-panel .cp-sources > h3 { margin:var(--space-8) 0 0; font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+.copilot-panel .cp-sources .cp-fact:last-child { border-block-end:0; }
+.copilot-panel .cp-fact > summary { display:grid; grid-template-columns:minmax(0, 1fr); gap:0; min-block-size:0; padding-block:var(--space-8); color:var(--color-ink-secondary); font-size:var(--font-size-caption); line-height:1.45; list-style:none; }
+.copilot-panel .cp-fact > summary > bdi { color:var(--color-ink); font-size:var(--font-size-small); }
+.copilot-panel .cp-fact > summary::-webkit-details-marker { display:none; }
+.copilot-panel .cp-fact > summary::before { content:none; }
+.copilot-panel .cp-fact > summary:hover, .copilot-panel .cp-fact[open] > summary { color:var(--color-cue); }
+.copilot-panel .cp-fact > :not(summary) { font-size:var(--font-size-caption); }
+.copilot-panel .cp-suggestion > h3 { margin:var(--space-16) 0 var(--space-8); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+.copilot-panel .cp-suggestion blockquote { margin-block:0 var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
+.copilot-panel .cp-follow { padding:var(--space-4); border-radius:var(--radius-panel); background:var(--color-surface);
+  box-shadow:0 0 0 1px var(--color-rail-bottom), 0 10px 24px -16px var(--color-rail-shadow); }
+.copilot-panel .cp-follow > h3 { margin:0; padding:var(--space-8) var(--space-12) var(--space-4); font-size:var(--font-size-small); font-weight:500; color:var(--color-ink-secondary); }
+.copilot-panel .cp-follow .cp-prompts { flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:var(--space-4); margin:0; }
+.copilot-panel .cp-follow .cp-prompts .btn.cp-prompt { inline-size:100%; min-block-size:40px; justify-content:flex-start; gap:var(--space-12); padding:var(--space-4) var(--space-8);
+  border:0; border-radius:var(--radius-card); background:transparent; box-shadow:none; font-size:var(--font-size-small); font-weight:500; text-align:start; }
+.copilot-panel .cp-follow .cp-prompts .btn.cp-prompt:not(:disabled):hover { background:var(--color-rail-top); box-shadow:none; }
+.cp-n { flex:none; display:grid; place-items:center; inline-size:24px; block-size:24px; border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink-secondary);
+  font-size:var(--font-size-caption); font-weight:600; font-variant-numeric:tabular-nums; box-shadow:${LIFT}; }
+.copilot-panel .cp-follow .cp-prompt:not(:disabled):hover .cp-n { color:var(--color-cue); }
+.copilot-panel .cp-ask .cp-question { margin:var(--space-12) 0 0; }
+/* The owner, 2026-12-01: once something is asked the starting cards go ("that's how it works in all of the others"),
+   and the box keeps one place and one height whatever is in it. */
+[data-copilot-slot][aria-busy="true"] .cp-follow { display:none; }
+/* The owner, 2026-12-01 (after Intercom's box, and Claude's): one line, with Ask at its end; it grows upward with what is
+   typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
+.owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
+  line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }
+.owner-shell .layout .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.owner-shell .cp-composer .btn.cp-send { inset-block-end:var(--space-4); inset-inline-end:var(--space-4); min-block-size:36px; }
+/* The pane's width is the pane's, never its widest word's. */
+.conversation-tools .copilot-panel { box-sizing:border-box; inline-size:100%; min-inline-size:0; margin-inline:0; }
+${WS} > .conversation-tools { overflow-x:clip; }
+@supports not (field-sizing:content) { .owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:64px; } }
+
+/* 6 · The owner's reply box: one card, its bar at the foot. */
+${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+@media (max-width:720px) { ${WS} .replyform > .reply-to { display:none; } }
+@media (min-width:721px) {
+  ${WS} .replyform { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--space-8) var(--space-12); padding:var(--space-12) var(--space-12) var(--space-8) var(--space-16);
+    border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 1px var(--color-control-line); }
+  ${WS} .replyform:focus-within { box-shadow:0 0 0 1px var(--color-cue), 0 0 0 4px var(--color-rail-bottom); }
+  ${WS} .replyform > :is(.reply-to, p) { grid-column:1 / -1; }
+  ${WS} .replyform > .answer { display:contents; }
+  .owner-shell .layout .conversation-workspace .replyform .answer > textarea { grid-column:1 / -1; grid-row:3; inline-size:100%; max-inline-size:none; min-block-size:56px; margin:0; padding:var(--space-4) 0;
+    border:0; border-radius:0; background:transparent; box-shadow:none; outline:0; resize:none; }
+  ${WS} .replyform > .reply-tools { grid-column:1; grid-row:4; min-inline-size:0; gap:var(--space-8); }
+  ${WS} .replyform > .reply-tools .btn, ${WS} .replyform > .reply-tools select { min-block-size:32px; padding-block:0; border-radius:var(--radius-chip); font-size:var(--font-size-caption); }
+  ${WS} .replyform > .reply-tools .saved-pick { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
+  ${WS} .replyform > .reply-tools .caption { font-size:var(--font-size-caption); }
+  ${WS} .replyform .answer > .btn { grid-column:2; grid-row:4; min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); }
+}
+
+/* 7 · The owner, 2026-12-01. The thread's scroll bar stands at the window's own edge, thinner, so it covers nothing
+   (it stood inside the column's padding, over the faces). Every scroller of the page wears the same bar. */
+${WS} :is(.listpane, .conv-thread, .conv-acts, .conversation-tools), ${WS} > :is(.listpane, .conversation-tools) { scrollbar-width:thin; scrollbar-color:var(--color-ink-secondary) transparent; }
+@media (min-width:1100px) and (min-height:640px) {
+  ${WS} .conv-thread, ${WS} .conv-acts { margin-inline-end:calc(-1 * var(--space-24)); padding-inline-end:var(--space-16); scrollbar-gutter:stable; }
+}
+
+/* The head's end: what is rarely pressed is three dots, then the "?", then Copilot's door at the very edge, where the
+   pane's own corner control stands once it is open. The door is the pane's glyph with its side still empty. */
+${WS} .conv-top .conv-more > summary { justify-content:center; inline-size:36px; min-block-size:36px; padding:0; }
+${WS} .conv-top .conv-more > summary::before, ${WS} .conv-top .conv-more[open] > summary::before { content:""; inline-size:18px; block-size:6px; margin:0; border:0; transform:none; mask:none; -webkit-mask:none;
+  background:radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; }
+${WS} .conv-top :is(.conv-more-name, .cp-open-name) { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+${WS} .conv-top .conversation-actions > .cp-open { order:5; position:relative; justify-content:center; inline-size:36px; block-size:36px; min-block-size:36px; padding:0; gap:0;
+  border-radius:var(--radius-control); background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
+${WS} .conv-top .conversation-actions > .cp-open:hover { background:var(--color-rail-top); color:var(--color-ink); transform:none; }
+${WS} .cp-door { position:relative; box-sizing:border-box; display:block; inline-size:18px; block-size:14px; border:1.5px solid currentColor; border-radius:calc(var(--radius-control) / 2);
+  background:linear-gradient(to left, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+[dir="rtl"] ${WS} .cp-door { background:linear-gradient(to right, transparent 5px, currentColor 5px, currentColor 6.5px, transparent 6.5px); }
+${WS} .cp-door > .cp-orb { position:absolute; inset-block-start:-5px; inset-inline-end:-5px; inline-size:9px; block-size:9px; box-shadow:0 0 0 2px var(--color-surface); }
+${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to left, var(--color-cue) 5px, transparent 5px); border-color:var(--color-cue); }
+[dir="rtl"] ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to right, var(--color-cue) 5px, transparent 5px); }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .cp-open { order:2; inline-size:44px; block-size:44px; } ${WS} .conv-top .conv-more > summary { inline-size:44px; min-block-size:44px; } }
+
+/* Copilot closes by leaving: it keeps its own width and slides off the window's edge while the conversation grows
+   into its place, so nothing in it is redrawn narrower on the way ("it's just shrinking … in a smooth way. Nothing gets
+   mixed up together"). The pane is always in the row here; shut, it is past the edge, unseen and out of reach. */
+@media (min-width:1300px) and (min-height:640px) {
+  .owner-shell .layout:has(.conversation-workspace > .conversation-tools) > .content { background:transparent; }
+  ${WS}:has(> .conversation-tools) { min-block-size:0; background:transparent; grid-template-columns:300px minmax(0, 1fr) auto; }
+  ${WS}:has(> .conversation-tools) > .conv { border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); overflow:clip; }
+  ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { display:flex; flex-direction:column; box-sizing:border-box; inline-size:340px; margin-inline-start:var(--space-8); border:0; border-radius:var(--radius-panel);
+    background:transparent; box-shadow:none; }
+  ${WS} > .conversation-tools .copilot-panel .cp-ask { background:transparent; }
+  ${WS} > .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
+  ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-340px - var(--space-8)); opacity:0; visibility:hidden; }
+}
+
+/* 8 · Set aside, and the team's notes (0245; the owner, 2026-12-01). Snooze and Done stand in the head as words; a note
+   is a slip of paper between the messages, ruled with dashes: it was never sent. */
+${WS} .conv-setaside { display:inline-flex; align-items:stretch; block-size:36px; margin:0; border:1px solid var(--color-control-line); border-radius:var(--radius-chip); background:var(--color-surface); }
+${WS} .conv-setaside > form { display:flex; margin:0; }
+${WS} .conv-setaside .btn.conv-done { min-block-size:0; padding-inline:var(--space-16) var(--space-12); border:0; background:transparent; box-shadow:none;
+  font-size:var(--font-size-small); font-weight:600; color:var(--color-ink); white-space:nowrap; }
+${WS} .conv-setaside .btn.conv-done:hover { background:transparent; box-shadow:none; color:var(--color-cue); transform:none; }
+${WS} .conv-snooze { position:relative; display:block; block-size:34px; }
+${WS} .conv-snooze > summary { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; inline-size:36px; block-size:34px; min-block-size:0; margin:0; padding:0; padding-inline-end:var(--space-4); border-inline-start:1px solid var(--color-control-line);
+  color:var(--color-ink-secondary); cursor:pointer; list-style:none; }
+${WS} .conv-snooze > summary::-webkit-details-marker, ${WS} .conv-snooze > summary::before { display:none; }
+${WS} .conv-snooze[open] > summary, ${WS} .conv-snooze > summary:hover { color:var(--color-cue); }
+/* A clock, drawn: a ring and two hands. */
+${WS} .conv-clock { box-sizing:border-box; inline-size:16px; block-size:16px; border:1.5px solid currentColor; border-radius:var(--radius-chip);
+  background:linear-gradient(currentColor, currentColor) 5.75px 2px / 1.5px 5px no-repeat, linear-gradient(currentColor, currentColor) 5.75px 5.75px / 4.5px 1.5px no-repeat; }
+${WS} .conv-snooze > .conv-more-menu { display:flex; flex-direction:column; gap:var(--space-4); margin:0; }
+${WS} .conv-menu-h { margin:0; padding:var(--space-4) var(--space-12); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .conv-setaside.is-aside { align-items:center; padding-inline-start:var(--space-12); }
+${WS} .conv-setaside.is-aside .btn.conv-done { padding-inline:var(--space-12); color:var(--color-cue); }
+/* The head's end reads as two things: what to do with the conversation, then a tight row of three small doors. */
+@media (min-width:1100px) {
+  ${WS} .conv-top .conversation-actions { gap:var(--space-4); flex-wrap:nowrap; }
+  ${WS} .conv-top .conversation-actions > .conv-setaside { margin-inline-end:var(--space-12); }
+}
+${WS} .conv-aside { font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
+/* Set aside, who holds it is the lesser fact: in a narrow head the words about the shelf stand alone. */
+@container (inline-size < 900px) { ${WS} .conv-top:has(.conv-setaside.is-aside) > .catchup .cu-line { display:none; } }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .conv-setaside { order:4; } }
+${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); margin:var(--space-8) auto; padding:var(--space-8) var(--space-12);
+  border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
+${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+${WS} .conv-note { margin-block-start:var(--space-8); padding-inline:var(--space-16); }
+${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-size:36px; font-size:var(--font-size-small); color:var(--color-ink-secondary); cursor:pointer; }
+${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
+${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
+
+/* The owner, 2026-12-01: "this orbit, I'm not comfortable with it. Just delete it from the Copilot." Copilot is its name
+   alone: no orb beside the title, an answer's heading, or on the button that opens it. */
+.owner-shell .cp-orb { display:none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
+  @media (min-width:1300px) and (min-height:640px) {
+    .owner-shell [data-tool-moves] .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }
+    .owner-shell [data-tool-moves]:not([data-tool-open]) .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease), visibility var(--motion-normal) step-end; }
+  }
+}
+`;

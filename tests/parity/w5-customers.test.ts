@@ -67,7 +67,7 @@ function recorder(answer: (sql: string, params: readonly unknown[]) => unknown[]
 
 describe('w4-customers-25 · w4-conversation-12 · the card: what they asked about, the waiting word, its door', () => {
   it('"asked about" reads the prices worked out for them and what their conversation is about, not analysed turns alone', async () => {
-    const r = recorder((q) => q.includes('display_name as name') ? [{ name: 'Aisha Bello' }]
+    const r = recorder((q) => /display_name\) as name/.test(q) ? [{ name: 'Aisha Bello' }]
       : q.includes('from quotes q') && q.includes('conversation_state cs') ? [{ name: 'LED String Lights 10m', name_zh: 'LED灯串' }]
       : q.includes('percentile_cont') ? [] : []);
     const card = await loadCustomerCard(r.tx, C(1), 'owner');
@@ -80,7 +80,7 @@ describe('w4-customers-25 · w4-conversation-12 · the card: what they asked abo
   });
 
   it('waits as THIS reader sees it: a colleague\'s conversation is not the owner\'s "Needs you"', async () => {
-    const r = recorder((q) => q.includes('display_name as name') ? [{ name: 'Omar' }] : []);
+    const r = recorder((q) => /display_name\) as name/.test(q) ? [{ name: 'Omar' }] : []);
     await loadCustomerCard(r.tx, C(2), 'p-reader');
     const convs = r.seen.find((s) => s.sql.includes('as waiting'))!;
     expect(convs.params).toContain('p-reader');

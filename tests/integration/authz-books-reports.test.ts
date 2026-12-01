@@ -42,13 +42,15 @@ d('Authorization audit · fix round: the owner reports by role (requires DATABAS
     await ensureQueueSchema();
     await admin.query(demoSeedSql(NS));
     await admin.query(`update businesses set books_area = true, country = 'MA', currency = 'MAD' where id = $1`, [A]);
+    // "Today" is the WORKSPACE's day, as the reports read it: the database's own day (UTC) is still the month before
+    // for some hours at each month's end, and the sale then fell outside the month the reports show (CI, 2026-11-30 16:38 UTC).
     // A posted sale of 4,321.77 today: on the bank, against sales — every report has something of it to show.
     const one = async (text: string, v: unknown[]) => (await admin.query(text, v)).rows[0].id as string;
     const bank = await one(`insert into accounts (business_id, code, name, kind) values ($1, '5141', 'Bank', 'asset') returning id::text as id`, [A]);
     const sales = await one(`insert into accounts (business_id, code, name, kind) values ($1, '7111', 'Sales', 'income') returning id::text as id`, [A]);
     const journal = await one(`insert into journals (business_id, code, name, kind) values ($1, 'BQ', 'Banque', 'bank') returning id::text as id`, [A]);
-    const fy = await one(`insert into fiscal_years (business_id, starts_on, ends_on) values ($1, date_trunc('year', current_date)::date, (date_trunc('year', current_date) + interval '1 year - 1 day')::date) returning id::text as id`, [A]);
-    const entry = await one(`insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($1, $2, $3, current_date, 'Sale', 'owner') returning id::text as id`, [A, journal, fy]);
+    const fy = await one(`insert into fiscal_years (business_id, starts_on, ends_on) values ($1, date_trunc('year', (now() at time zone (select timezone from businesses where id = $1))::date)::date, (date_trunc('year', (now() at time zone (select timezone from businesses where id = $1))::date) + interval '1 year - 1 day')::date) returning id::text as id`, [A]);
+    const entry = await one(`insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($1, $2, $3, (now() at time zone (select timezone from businesses where id = $1))::date, 'Sale', 'owner') returning id::text as id`, [A, journal, fy]);
     await admin.query(`insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($1, $2, 1, $3, 'MAD', 4321.77, 0), ($1, $2, 2, $4, 'MAD', 0, 4321.77)`, [A, entry, bank, sales]);
     await admin.query(`update journal_entries set state = 'posted', posted_by = 'owner', document_ref = 'F-1', document_date = entry_date where id = $1`, [entry]);
     const { hashCode } = await import('../../src/api/web/people.js');

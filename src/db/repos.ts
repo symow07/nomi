@@ -532,7 +532,9 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
              where u.order_id = o.id
              order by u.at desc, u.id desc limit 1
           ) u on true
-         where o.business_id = ${businessId} and o.client_id = ${clientId}
+         -- Block P (0244, P6) — and the person's other rows that proof links (the same phone or e-mail, the
+         -- customer's own code): never a link a person made by hand (the owner's decision 2, 2026-11-29).
+         where o.business_id = ${businessId} and o.client_id = any(person_verified_rows(${clientId}::uuid))
          order by o.created_at desc
          limit 1
       `.execute(tx);
@@ -637,7 +639,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         select q.quantity, q.unit_price_usd, q.currency, q.created_at
           from quotes q
           join conversations c on c.id = q.conversation_id
-         where c.client_id = ${clientId} and q.product_id = ${productId}
+         -- Block P (0244, P6) — the person's rows that proof links count as the same buyer.
+         where c.client_id = any(person_verified_rows(${clientId}::uuid)) and q.product_id = ${productId}
            and q.business_id = ${businessId}
            and not exists (
              select 1 from turns t join drafts d on d.turn_message_id = t.message_id

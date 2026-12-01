@@ -6,6 +6,10 @@ import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { mintFlash, readFlash, flashBanner, liveRegion, UNDO_ACTION } from '../../src/api/web/flash.js';
 import { conversationWatch, practiceWatch } from '../../src/api/web/live.js';
 import { workingLine, renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
+import { renderConversationTools, renderCopilotPanel } from '../../src/api/web/copilotPanel.js';
+import { profileMenu } from '../../src/api/web/profileMenu.js';
+import { renderAdvisor } from '../../src/api/web/advisor.js';
+import type { CopilotPanelView } from '../../src/api/web/conversationAdvisor.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY, type TodayData } from '../../src/api/web/today.js';
@@ -18,9 +22,11 @@ import { setupFrom } from '../../src/db/setup.js';
 import { dayKey } from '../../src/core/owner/i18n/format.js';
 import { moneyFromRow } from '../../src/core/types/money.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
+import { COPILOT_SCRIPT } from '../../src/api/web/copilotScript.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { linkedCss } from './linked-css.js';
+import { renderHelp } from '../../src/api/web/helpPanel.js';
 import { parse, select, type El } from './dom-lite.js';
 
 /**
@@ -144,6 +150,12 @@ const assistant: EmployeeProfile = {
   growth: [], promoted: true, conditions: [],
 };
 const SECRET = 's'.repeat(32);
+/* The conversation redrawn (the owner, 2026-11-29): Copilot's pane, open beside a conversation the assistant holds. */
+const copilotView: CopilotPanelView = {
+  conversationId: 'c-1', customerId: 'customer', customerName: 'Maya Rahman', revision: 'r', allowance: 'available', asked: 'When did Maya last order?', intent: 'last_order',
+  answer: { kind: 'fact', text: 'From current records.', facts: [], reply: null },
+  history: { threadHref: null, consent: false, processor: 'provider' },
+};
 const notice = flashBanner(readFlash(SECRET, mintFlash(SECRET, [{ key: 'forbidden.flash.removed' }], NOW.getTime()), 'en', NOW.getTime()));
 
 const PAGES: Readonly<Record<string, string>> = {
@@ -157,7 +169,14 @@ const PAGES: Readonly<Record<string, string>> = {
   assistant: inShell('/app/settings/assistant', withWorkspace(scope(), () => renderEmployee(assistant, 'en', null))),
   inbox: inShell('/app/inbox', withZone('Asia/Shanghai', () => renderInboxList(inbox, 'en', NOW))),
   month: inShell('/app/calendar', month),
+  copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
+  /* The help panel (the owner, 2026-11-30): its rows, its box and its last resort rise in one after another. */
+  help: inShell('/app/help/page', renderHelp('en', { from: '/app/products', role: 'owner', canAsk: true, canWrite: true })),
+  /* The polish pass (the owner, 2026-11-30): the profile bubble at the rail's foot, Copilot's page and pane at rest (the
+     seal), and a head whose state sits in its middle. */
+  polish: withWorkspace(scope(), () => shell({ title: 'T', active: 'ask', locale: 'en', path: '/app/assistant/ask', me: profileMenu('en', { id: 'p-1', name: 'Pat Lee' }),
+    bodyHtml: `${renderAdvisor('en')}${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null, ownership: 'WAITING_HUMAN' }, 'en', NOW, null))}${renderCopilotPanel('en', { ...copilotView, answer: null })}` })),
 };
 const TREES: readonly El[] = Object.values(PAGES).map(parse);
 
@@ -171,9 +190,11 @@ const SCRIPT_MADE: readonly [RegExp, RegExp][] = [
   [/\.out(?![\w-])/g, /c\.className = 'toast out';/],
   [/\[aria-busy="true"\]/g, /setAttribute\('aria-busy', 'true'\)/],
   [/\[data-drawn-again\]/g, /setAttribute\('data-drawn-again', '1'\)/],
+  // Copilot's pane slides only after a person's own press: the conversation's script says so (2026-12-01).
+  [/\[data-tool-moves\]/g, /setAttribute\('data-tool-moves', ''\)/],
 ];
 /** States a reader or the script brings to an element the page already holds. */
-const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus)\b|:not\(\[open\]\)|\[open\]/g;
+const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]|:not\(\[data-tool-open\]\)/g;
 
 /** Every rule that moves anything: those in the no-preference blocks. */
 const calm = mediaBlocks(css, 'prefers-reduced-motion: no-preference');
@@ -215,7 +236,7 @@ describe('the motion pass · every rule that moves names something the product r
         if (one.startsWith('::view-transition')) continue;          // the browser's own, held below
         let left = one.replace(STATE, '');
         for (const [made, by] of SCRIPT_MADE) {
-          if (made.test(left)) { expect(LIVE_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
+          if (made.test(left)) { expect(LIVE_SCRIPT + COPILOT_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
           made.lastIndex = 0;
         }
         left = left.replace(/\s+/g, ' ').replace(/[>+~]\s*$/, '').trim();
