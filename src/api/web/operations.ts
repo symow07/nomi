@@ -383,7 +383,7 @@ export function homeParts(
     ? `<div class="tw-note">
         <p class="tw-note-t">${esc(t(locale, 'today.stopped.title', { name }))}</p>
         <p class="muted">${esc(t(locale, 'today.stopped.body', { name }))}</p>
-        <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}${deeper('/app/business/ready', t(locale, 'today.stopped.start', { name }))}</div>
+        <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}${deeper('/app/assistant/go-live#stop', t(locale, 'today.stopped.start', { name }))}</div>
       </div>`
     : '';
   // 0071 — ops paused sending: the same honesty, in the words ops uses.

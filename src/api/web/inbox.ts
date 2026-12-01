@@ -775,6 +775,12 @@ export type ConversationDetail = {
   readonly notes?: readonly StaffNote[];
   /** Phase 5 — the assistant is at work on the customer's newest message (`assistantWorking`, live.ts). */
   readonly working?: boolean;
+  /**
+   * Jury fix D4 — why Send would be refused right now, if it would (`ownerSendVerdict`, the question the act route
+   * asks when Send is pressed). Present, the card's Send is switched off with this reason beside it. Display only:
+   * the route still asks the same question, and the gate still decides.
+   */
+  readonly sendOff?: 'window_closed' | 'not_allowlisted' | 'opted_out' | null;
   /** M47/G12 — WHICH human holds it, raw. The ownership model reads it; this names it. */
   readonly heldBy?: string | null;
   /**
@@ -2088,8 +2094,11 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
         ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
         ${/* CC-24 — the box opens with the owner's kept edit, else with the draft itself: an edit, not a retyping.
              CC-26 — and what is typed in it is kept by the page's script, by conversation and box, until it is sent. */ ''}<textarea id="reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
+        ${d.sendOff ? `<p class="fwarn" id="send-off" role="note">${esc(t(locale, `card.sendOff.${d.sendOff}` as MessageKey))}</p>` : ''}
         <div class="acts">
-          <button class="${NEEDS_ACT}" type="submit" name="command" value="send">${esc(t(locale, 'inbox.action.send'))}</button>
+          ${d.sendOff
+            ? `<button class="btn" type="button" disabled aria-describedby="send-off">${esc(t(locale, 'inbox.action.send'))}</button>`
+            : `<button class="${NEEDS_ACT}" type="submit" name="command" value="send">${esc(t(locale, 'inbox.action.send'))}</button>`}
           <button class="btn" type="submit" formaction="${esc(to.handTo)}">${esc(t(locale, 'card.handToMe'))}</button>
         </div>
       </form>

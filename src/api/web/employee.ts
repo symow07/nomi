@@ -592,7 +592,7 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
   const paused = e.silenced ? setNotice({ html: said('today.silenced.title', 'today.silenced.body') }) : '';
   const stop = e.stopped
     ? setNotice({ id: 'stop', html: said('today.stopped.title', 'today.stopped.body'),
-        door: viewer.isOwner ? { href: '/app/settings/assistant/ready#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
+        door: viewer.isOwner ? { href: '/app/assistant/go-live#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
     : viewer.isOwner && e.answering
       ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }), act: rowAction({
           action: '/app/business/stop-assistant', label: t(locale, 'assistant.stop.action.stop', { name }),

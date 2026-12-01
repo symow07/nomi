@@ -28,6 +28,9 @@ const HELP: Partial<Readonly<Record<GoLiveStepKey, MessageKey>>> = {
   prices: 'pilot.blocker.priceRules', knowledge: 'pilot.blocker.knowledge', claims: 'pilot.blocker.claims',
 };
 
+/** Steps whose page only the owner may open. */
+const OWNER_ONLY: ReadonlySet<GoLiveStepKey> = new Set(['prices']);
+
 export type GoLiveRender = {
   readonly list: GoLiveList;
   readonly viewer: Viewer;
@@ -51,6 +54,8 @@ function action(step: GoLiveStep, v: GoLiveRender, locale: Locale): string {
     return owner ? `<form method="post" action="/app/onboarding/attest" class="inline"><input type="hidden" name="which" value="owner_ready" /><button class="btn" type="submit">${esc(t(locale, 'pilot.attest.confirm'))}</button></form>`
       : `<span class="muted">${esc(t(locale, 'staff.ownerDecides'))}</span>`;
   }
+  // Never a door that opens only onto a refusal: the price limits are the owner's page (phase 4a).
+  if (!owner && OWNER_ONLY.has(step.key)) return `<span class="muted">${esc(t(locale, 'staff.ownerDecides'))}</span>`;
   const door = v.list.next === step.key && v.viewer.isOwner ? firstStepButton(locale, step.key) : deeper(step.href, t(locale, 'guide.do'));
   return door + forms.join('');
 }
@@ -94,4 +99,4 @@ export function renderGoLiveList(v: GoLiveRender, locale: Locale, name: string):
 }
 
 /** Every page but Go live: a door to the list, never a number (D1). */
-export const goLiveDoor = (locale: Locale): string => deeper('/app/get-started', t(locale, 'goLive.seeList'));
+export const goLiveDoor = (locale: Locale): string => deeper('/app/assistant/go-live', t(locale, 'goLive.seeList'));

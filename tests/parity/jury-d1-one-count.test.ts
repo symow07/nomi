@@ -17,8 +17,10 @@ const all: GoLiveFacts = Object.fromEntries(Object.keys(none).map((k) => [k, tru
 
 describe('D1 · the one list', () => {
   it('counts every step, says the owner\'s minutes left, and names the first open step of the owner\'s', () => {
-    const l = goLiveFrom({ ...none, profile: true, outside: false });
+    const l = goLiveFrom({ ...none, profile: true, outside: false }, false);
     expect(l.total).toBe(GO_LIVE_STEPS.length);
+    // a workspace that signed itself up is never shown the operator's checks (G6)
+    expect(goLiveFrom(none).steps.map((s) => s.key)).not.toContain('outside');
     expect(l.done).toBe(1);
     expect(l.next).toBe('products');
     // the operator's checks cost the owner no time and are never "to do"
@@ -29,7 +31,7 @@ describe('D1 · the one list', () => {
   });
   it('a step is done only on the fact the gate reads: nothing is "Done" while its fact is false', () => {
     for (const k of GO_LIVE_STEPS) {
-      const l = goLiveFrom({ ...all, [k]: false });
+      const l = goLiveFrom({ ...all, [k]: false }, false);
       expect(l.steps.find((s) => s.key === k)!.state, k).not.toBe('done');
       expect(l.complete, k).toBe(false);
     }

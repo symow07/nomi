@@ -19,12 +19,11 @@ const pages = {
 };
 describe('F3 · English fallback sweep of Arabic setup pages', () => {
   for (const [name, render] of Object.entries(pages)) it(name, () => {
-    expect(unisolatedEnglish(shell({ locale: 'ar', title: 'Nomi', active: 'home', path: '/app/get-started', bodyHtml: render() }))).toEqual([]);
+    expect(unisolatedEnglish(shell({ locale: 'ar', title: 'Nomi', active: 'home', path: '/app/assistant/go-live', bodyHtml: render() }))).toEqual([]);
   });
-  it('isolates the standalone route heading as well as the embedded guide', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
-    const route = app.slice(app.indexOf("app.get('/app/get-started'"), app.indexOf("app.get('/app/onboarding/practice'"));
-    for (const key of ['area1.setup.title', 'area1.setup.intro']) expect(route).toContain(`wordsHtml(locale, '${key}')`);
+  it('Go live (jury fix D3, which absorbed Getting started) heads itself in the reader\'s language', () => {
+    const factory = readFileSync(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
+    expect(factory).toContain(`<h1 class="page">\${esc(t(locale, 'business.row.live'))}</h1>`);
   });
   it('keeps a wrapping English help door and summary at the Arabic page edge', () => {
     const css = linkedCss(shell({ locale: 'ar', title: 'Nomi', active: 'products', path: '/app/products/add', bodyHtml: pages.shopify() }));

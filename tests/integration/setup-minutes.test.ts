@@ -196,7 +196,7 @@ d('4.4 · the --setup check on a workspace that walks all four (requires DATABAS
     expect(at(m.channelConnected)).toBeGreaterThanOrEqual(at(m.contactsIn));
     expect(at(m.firstReply)).toBeGreaterThanOrEqual(at(m.channelConnected));
 
-    const page = await prod.app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
+    const page = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain(esc(t('en', 'setupClock.title')));
     expect(page.body).toContain('All four done in');
