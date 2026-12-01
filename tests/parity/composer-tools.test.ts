@@ -160,6 +160,8 @@ describe('0247 · a tool is drawn only where it works', () => {
     // Out of the page's flow, so nothing under it moves when it goes; the X is drawn only where the script can take it away.
     expect(COMPOSER_CSS).toMatch(/\.conv-toasts \{ position:relative; z-index:6; block-size:0; \}/);
     expect(COMPOSER_CSS).toContain('.tk-on .toast-x { display:inline-flex; }');
+    // Wherever the page itself scrolls (conversationStyle.ts scrolls the thread inside only from 1100 by 640), the notice holds to the screen.
+    expect(COMPOSER_CSS).toMatch(/@media \(max-width:1099px\), \(max-height:639px\) \{ [^}]*\.conv-toasts \{ position:fixed;/);
   });
 
   it('the script reaches no other host and keeps nothing in the browser', () => {
