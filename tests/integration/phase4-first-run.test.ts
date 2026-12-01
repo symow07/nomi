@@ -28,6 +28,8 @@ const CONV = `dd4b0000-0000-4000-8000-${RUN}00d1`;
 const SECRET = 'a-test-session-secret-of-sufficient-length';
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 // Meta ids are digits; unique per run so a second run never finds them taken.
+/** One place on the Channels board (rule 110): its whole item. */
+const node = (html: string, id: string): string => new RegExp(`<li class="sb-node[^"]*" data-node="${id}">[^]*?</li>`).exec(html)?.[0] ?? '';
 const digits = () => `${Date.now()}${Math.floor(Math.random() * 1e6)}`.slice(0, 18);
 const IG_ACCOUNT = digits();
 const PAGE_ID = `${digits().slice(0, 16)}7`;
@@ -144,12 +146,14 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     expect((await get(ig, igOwner, '/app/business')).body).toContain('href="/app/settings/channels"');
     const html = (await get(ig, igOwner, '/app/business/channels')).body;
     expect(html).toContain(esc(t('en', 'reach.channel.instagram')));
-    // Phase 9 — Instagram and Messenger are one row (one Page connects both), its value the one that answers.
-    expect(html).toMatch(new RegExp(`<span class="sr-label">${esc(t('en', 'meta.panel.title'))}</span>[^]*?<span class="sr-value ok"><bdi>${esc(t('en', 'reach.channel.instagram'))}</bdi>`));
+    // Rule 110 — the board: Instagram and Messenger are two marks (one page connects both); the one that answers says so.
+    expect(node(html, 'instagram')).toContain(`<span class="sb-st ok"><bdi>${esc(t('en', 'connect.state.connected'))}</bdi></span>`);
+    expect(node(html, 'messenger')).not.toContain('sb-st ok');
+    expect(node(html, 'instagram')).toContain('href="/app/settings/channels/meta"');
     expect((await get(ig, igOwner, '/app/channels/meta')).body).toContain('answers people who write here');   // reach.inbound.connected
     // Messenger is offered here, not yet connected, and is a door to connect it
     expect(html).toContain(esc(t('en', 'reach.channel.messenger')));
-    expect(html).toContain('cannot answer customers who write here until it is connected');   // WhatsApp's line, while Instagram answers
+    expect(node(html, 'whatsapp')).toContain(`<span class="sb-st"><bdi>${esc(t('en', 'channel.state.not_connected'))}</bdi></span>`);   // WhatsApp, while Instagram answers
     // the list of who may be messaged is WhatsApp's alone
     expect(html).not.toContain('action="/app/business/allowlist/add"');
     expect(html).not.toContain('href="/app/settings/channels/whatsapp/test-numbers"');
@@ -165,8 +169,10 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     expect(await channelsStep(IG_BIZ)).toBe(true);
     expect((await progress(IG_BIZ)).done).toBe(1);
     const html = (await get(ig, igOwner, '/app/business/channels')).body;
-    // Phase 9 — one row for both: Connected, once.
-    expect(html.split(`<span class="sr-value ok"><bdi>${esc(t('en', 'connect.state.connected'))}</bdi></span>`).length - 1).toBe(1);
+    // Rule 110 — two marks on the board, each Connected.
+    const on = `<span class="sb-st ok"><bdi>${esc(t('en', 'connect.state.connected'))}</bdi></span>`;
+    expect(node(html, 'instagram')).toContain(on);
+    expect(node(html, 'messenger')).toContain(on);
   });
 
   it('a refusal on an Instagram thread does not say WhatsApp (the decision itself is unchanged)', async () => {
@@ -259,7 +265,8 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     const { loadFactory, renderBusinessScreen } = await import('../../src/api/web/factory.js');
     const page = renderBusinessScreen('channels', await loadFactory(db, MAIL_BIZ, false), 'en');
     expect(page).toContain(esc(t('en', 'reach.channel.email')));
-    expect(page).toContain(`<bdi>sales-${RUN}@mailbox.test</bdi>`);
+    // Rule 110 — the board says where the mailbox stands; its address is on its own page.
+    expect(node(page, 'email')).toContain(`<span class="sb-st ok"><bdi>${esc(t('en', 'connect.state.connected'))}</bdi></span>`);
     expect(page).not.toContain('action="/app/business/allowlist/add"');
     // No country given: a neutral sentence, not somebody else's number
     const { phonePlaceholder } = await import('../../src/api/web/channels.js');

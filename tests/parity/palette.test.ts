@@ -76,6 +76,8 @@ describe('the palette', () => {
       // The channels' own colours (the owner, 2026-11-26), for their logos alone (brandLogos.ts).
       'logoWhatsapp', 'logoTelegram', 'logoShopify', 'logoTiktokCyan', 'logoTiktokRed',
       'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5',
+      // The switchboard (the owner, 2026-12-01: "their icons, actual icons"): the other places' and tools' own colours.
+      'logoMessenger', 'logoStripe', 'logoXero', 'logoQuickbooks', 'logoOdoo', 'logoSheets',
     ].sort());
     expect(C['ink']).toBe('#171717');
     expect(C['inkSecondary']).toBe('#5E5E5A');

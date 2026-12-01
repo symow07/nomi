@@ -135,8 +135,8 @@ describe('w4-whole-11 · connected by the one definition, on My business too', (
       const row = /href="\/app\/settings\/channels">[\s\S]*?<\/a>/.exec(menu(wired, l))?.[0] ?? '';
       expect(row).toContain(`<span class="sr-value ok"><bdi>${say(l, 'reach.channel.whatsapp')}</bdi>`);
       const home = screen('channels', wired, l);
-      expect(home).toContain(`<span class="sr-value ok"><bdi>${say(l, 'connect.state.connected')}</bdi>`);
-      expect(home).toContain(say(l, 'golive.waNoProvider'));
+      // The switchboard (2026-12-01): the board says Connected; whose step it is, is said on WhatsApp's own screen (below).
+      expect(home).toContain(`<span class="sb-st ok"><bdi>${say(l, 'connect.state.connected')}</bdi>`);
       const ready = screen('ready', wired, l);
       expect(ready).toContain(say(l, 'golive.waNoProvider'));
       expect(ready).not.toContain(say(l, 'activation.blocker.no_channel', { name: 'Lily' }));

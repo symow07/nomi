@@ -76,6 +76,9 @@ d('G6 · Ready for customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
     expect([moved.statusCode, moved.headers['location']]).toEqual([302, '/app/settings/channels?open=technical#technical']);
     expect((await get(pilotCookie, '/app/settings/channels')).body).toContain('id="technical"');
     expect((await get(shopCookie, '/app/settings/channels')).body).not.toContain('id="technical"');
+    // The switchboard (2026-12-01): the tools' states are read from the workspace's own rows (`boardToolFacts`); a read
+    // that failed would leave the catalogue's mark with no door.
+    expect((await get(shopCookie, '/app/settings/channels')).body).toMatch(/data-node="catalogue"><a class="sb-link" href="\/app\/products\/whatsapp">/);
     const ready = await get(shopCookie, '/app/get-started');
     expect(ready.body).not.toContain('href="/app/settings/channels/technical"');
     // Phase 9 — the installation's own workspace keeps the page, but no owner's page links to it.

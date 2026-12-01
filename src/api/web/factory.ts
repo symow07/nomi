@@ -41,7 +41,7 @@ import { HS_BASE, loadHub } from './howYouSell.js';
 import type { OwnerRate } from '../../core/commerce/exchange.js';
 import { loadProductList } from './products.js';
 import {
-  loadChannels, phonePlaceholder, channelScreenHref, channelScreenTitle, channelsFoot, CHANNELS_HOME,
+  loadChannels, phonePlaceholder, channelScreenHref, channelScreenTitle, channelsFoot, CHANNELS_HOME, type ChannelScreen,
   type ChannelView, type InboundLink,
 } from './channels.js';
 import { anyConnected, connectedChannels, type ConnectedChannels } from '../../db/connectedChannels.js';
@@ -57,6 +57,7 @@ import { listAllowlist } from '../../channels/allowlist.js';
 import { loadPriceRules, type PriceRulesView } from './priceRules.js';
 import { certTable } from './knowledge.js';
 import { pageHead, setSection } from './settingsPage.js';
+import { renderSwitchboard, toolNodes, type BoardNode, type BoardState, type BoardTools } from './switchboard.js';
 import { OWNER_VIEW, actorName, type Person, type Viewer } from '../../core/conversation/people.js';
 import { loadPeople } from './people.js';
 import {
@@ -809,10 +810,10 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string } = {},
 ): string {
   switch (screen) {
-    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '');
+    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
     case 'ready': return readyScreen(f, locale, flash, viewer);
     case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '');
@@ -830,115 +831,46 @@ export function renderBusinessScreen(
  * and what is not available yet. The approval the first connection waits for
  * comes first, because every Connect waits on it.
  */
-function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string): string {
+function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null): string {
   const name = assistantName(locale);
   const s = standing(f);
-  const c = f.connection.channel;
   // M20.3.1 — one lifecycle, four honest states; and connected by the one
   // definition while this installation carries no WhatsApp message (wired).
   const wired = s.waWired && s.lc !== 'active' && s.lc !== 'ready';
-  const elsewhere = s.others.some((o) => o.state === 'connected');
-  const waHint = wired ? t(locale, 'golive.waNoProvider')
-    : s.lc === 'not_connected' && elsewhere ? t(locale, 'factory.reach.other.notConnected', { name })
-    : t(locale, `channel.state.${s.lc}.hint` as MessageKey, { name });
-  // UI Block 7 (F34) — each place a customer writes says three things, each named: its connection (the row's value),
-  // whether it can answer now, and who gets replies; then the one next step. All read from what is on record here:
-  // a place this installation does not offer is "not offered here yet", never a failure.
-  const page = t(locale, 'business.row.live');
-  const said = (k: MessageKey): string => t(locale, k, { name, page });
+  // The switchboard (the owner, 2026-12-01) — each place a customer writes is its own mark on the board, with where
+  // its connection stands in one or two words; the steps and the rest are on the page the mark opens. All read from
+  // what is on record here: a place this installation does not offer is "not set up here yet", never a failure.
+  const said = (k: MessageKey): string => t(locale, k, { name, page: t(locale, 'business.row.live') });
   const heldNow = s.r.opsSilenced ? said('business.live.paused') : said('business.live.stopped');
-  // A step that is the owner's own; a sales assistant reads whose it is.
-  // The text pass (2026-11-26) — a row with nothing to do says so by saying nothing: no "nothing for you to do" line.
-  const step = (k: MessageKey | null): string | null => (k === null || k === 'ch.next.none' ? null : !viewer.isOwner ? said('staff.ownerDecides') : said(k));
-  // A calm row (answering with nothing to do, or a place not offered here) is its connection alone, one pill; `note`
-  // is the one fact a calm row must still say (WhatsApp answering only the listed numbers).
-  const states = (connection: string, ready: string, replies: string, next: MessageKey | null, calm: { note?: string } | null = null) => ({
-    items: [[said('ch.k.connection'), connection], [said('ch.k.ready'), ready], [said('ch.k.replies'), replies]] as const,
-    next: step(next), ...(calm ? { calm: true as const, ...(calm.note ? { note: calm.note } : {}) } : {}) });
   const pilotOn = f.readiness.pilotMode ?? true;
-  const waNext: MessageKey | null = s.lc === 'not_connected' && !s.waWired ? 'ch.next.connect'
-    : s.lc === 'paused' && !s.waWired ? 'ch.next.reconnect'
-    : s.held ? (s.stoppedAt ? 'ch.next.resume' : 'ch.next.none')
-    : wired || s.r.live ? 'ch.next.none'
-    : s.r.canActivate ? 'ch.next.start' : 'ch.next.finish';
-  const waValue = wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name });
-  const whatsapp = menuRow({ href: channelScreenHref('whatsapp'), icon: 'whatsapp', label: channelScreenTitle(locale, 'whatsapp'),
-    descHtml: [s.waWired && c.displayId ? `<bdi>${esc(c.displayId)}</bdi>` : '', esc(waHint)].filter(Boolean).join(' · '),
-    value: waValue,
-    // Phase 9 — the waiting signal is for a connection that stopped; a number
-    // never connected waits on nothing, so it carries no state colour.
-    tone: s.waWired ? 'ok' : s.lc === 'paused' ? 'warn' : undefined,
-    states: states(waValue,
-      s.lc === 'not_connected' && !s.waWired ? said('ch.ready.connectFirst')
-        : s.lc === 'paused' && !s.waWired ? said('ch.ready.reconnect')
-        : s.held ? heldNow
-        : wired ? said('ch.ready.team')
-        : s.r.live ? said('business.live.on')
-        : said(s.r.canActivate ? 'business.live.ready' : 'business.live.notYet'),
-      s.held ? said('ch.replies.none') : s.r.live && !wired ? said(pilotOn ? 'ch.replies.listed' : 'ch.replies.everyone') : said('ch.replies.notYet'),
-      waNext, s.r.live && !wired && !s.held ? (pilotOn ? { note: said('ch.replies.listed') } : {}) : null) });
+  const waState: BoardState = s.waWired ? 'on' : s.lc === 'paused' ? 'attention' : 'off';
+  const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
+    state: s.held && waState === 'on' ? 'attention' : waState,
+    stateText: s.held && waState === 'on' ? heldNow : wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name }),
+    // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
+    ...(s.r.live && !wired && !s.held && pilotOn ? { note: said('ch.replies.listed') } : {}) };
   // Every other place: connected, waiting for the owner, not connected, or not offered on this installation.
-  const otherStates = (st: ReachChannel['state'] | 'none', connection: string) => states(connection,
-    st === 'none' ? said('ch.ready.notHere') : st === 'not_connected' ? said('ch.ready.connectFirst')
-      : st === 'attention' ? said('ch.ready.reconnect') : s.held ? heldNow : said('business.live.on'),
-    st === 'connected' ? said(s.held ? 'ch.replies.none' : 'ch.replies.asSet') : said('ch.replies.notYet'),
-    st === 'none' ? null : st === 'not_connected' ? 'ch.next.connect' : st === 'attention' ? 'ch.next.reconnect'
-      : s.held && s.stoppedAt ? 'ch.next.resume' : 'ch.next.none',
-    st === 'none' || (st === 'connected' && !s.held) ? {} : null);
-
-  // Instagram and Messenger: one Facebook Page connects both, so one row and one screen.
-  const meta = (['instagram', 'messenger'] as const).map((ch) => s.others.find((o) => o.channel === ch)).filter((o): o is ReachChannel => o !== undefined);
-  const metaOn = meta.filter((o) => o.state === 'connected');
-  const metaAttention = meta.some((o) => o.state === 'attention');
-  const metaAs = meta.find((o) => o.as)?.as ?? null;
-  const metaValue = metaAttention ? t(locale, 'connect.state.attention')
-    // both answering: Connected; one of them: its name
-    : metaOn.length && metaOn.length === meta.length ? t(locale, 'connect.state.connected')
-    : metaOn.length ? inLine(metaOn.map((o) => t(locale, `reach.channel.${o.channel}` as MessageKey)))
-    : t(locale, meta.length ? 'connect.state.notConnected' : 'connect.state.notHere');
-  const metaRow = menuRow({ href: channelScreenHref('meta'), icon: 'meta', label: channelScreenTitle(locale, 'meta'),
-    ...(metaAs ? { descHtml: `<bdi>${esc(metaAs)}</bdi>` } : {}),
-    value: metaValue,
-    tone: metaAttention ? 'warn' : metaOn.length ? 'ok' : undefined,
-    states: otherStates(metaAttention ? 'attention' : metaOn.length ? 'connected' : meta.length ? 'not_connected' : 'none', metaValue) });
-
-  const mail = s.others.find((o) => o.channel === 'email');
-  const mailValue = t(locale, !mail ? 'connect.state.notHere' : mail.state === 'connected' ? 'connect.state.connected'
-    : mail.state === 'attention' ? 'connect.state.attention' : 'connect.state.notConnected');
-  const email = menuRow({ href: channelScreenHref('email'), icon: 'email', label: channelScreenTitle(locale, 'email'),
-    ...(mail?.as ? { descHtml: `<bdi>${esc(mail.as)}</bdi>` } : {}),
-    value: mailValue,
-    tone: mail?.state === 'connected' ? 'ok' : mail?.state === 'attention' ? 'warn' : undefined,
-    states: otherStates(mail?.state ?? 'none', mailValue) });
-
-  // S7 — the chat page and Telegram: each its own row and screen, connected or not, or not offered here.
-  // UI Block 7 (F34, the F03 remainder) — each with its own shape, so every row's name starts at one edge.
-  // Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row that says so and opens
-  // nothing: no door to a page with nothing on it. The day it can be connected here (or is), the row is its door again.
-  const notHereRow = (screen: 'chat' | 'telegram' | 'tiktok', iconId: 'ch-chat' | 'ch-telegram' | 'ch-tiktok') =>
-    menuRow({ href: null, icon: iconId, label: channelScreenTitle(locale, screen), value: t(locale, 'connect.state.notHere') });
-  const own = (ch: 'web_chat' | 'telegram', screen: 'chat' | 'telegram') => {
-    const o = s.others.find((x) => x.channel === ch);
-    if (!o && !(ch === 'web_chat' ? webChatConnectable() : telegramConnectable())) return notHereRow(screen, screen === 'chat' ? 'ch-chat' : 'ch-telegram');
-    const value = t(locale, !o ? 'connect.state.notHere' : o.state === 'connected' ? 'connect.state.connected' : 'connect.state.notConnected');
-    return menuRow({ href: channelScreenHref(screen), icon: screen === 'chat' ? 'ch-chat' : 'ch-telegram', label: channelScreenTitle(locale, screen),
-      value, tone: o?.state === 'connected' ? 'ok' : undefined,
-      states: otherStates(!o ? 'none' : o.state === 'connected' ? 'connected' : 'not_connected', value) });
+  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable: boolean): BoardNode => {
+    // Rule 104 (the owner's condition 3) — a channel this installation cannot connect says so and opens nothing.
+    if (!o && !connectable) return { id, label, ...mark, href: null, state: 'none', stateText: t(locale, 'connect.state.notHere') };
+    const state: BoardState = !o ? 'none' : o.state === 'attention' || (o.state === 'connected' && s.held) ? 'attention' : o.state === 'connected' ? 'on' : 'off';
+    return { id, label, ...mark, href: channelScreenHref(screen), state,
+      stateText: !o ? t(locale, 'connect.state.notHere') : o.state === 'attention' ? t(locale, 'connect.state.attention')
+        : o.state === 'connected' ? (s.held ? heldNow : t(locale, 'connect.state.connected')) : t(locale, 'connect.state.notConnected') };
   };
-  // 0215 — TikTok: its own row and screen, named as the account it is connected as, or needing her.
-  const tk = s.others.find((x) => x.channel === 'tiktok');
-  const tkValue = t(locale, !tk ? 'connect.state.notHere' : tk.state === 'connected' ? 'connect.state.connected'
-    : tk.state === 'attention' ? 'connect.state.attention' : 'connect.state.notConnected');
-  const tiktokRow = !tk && !tiktokConnectable() ? notHereRow('tiktok', 'ch-tiktok') : menuRow({ href: channelScreenHref('tiktok'), icon: 'ch-tiktok', label: channelScreenTitle(locale, 'tiktok'),
-    ...(tk?.as ? { descHtml: `<bdi>${esc(tk.as)}</bdi>` } : {}),
-    value: tkValue,
-    tone: tk?.state === 'connected' ? 'ok' : tk?.state === 'attention' ? 'warn' : undefined,
-    states: otherStates(tk?.state ?? 'none', tkValue) });
-  const metaRank = Math.min(s.rank('instagram', 1), s.rank('messenger', 2));
-  const rows = [{ at: s.rank('whatsapp', 0), html: whatsapp }, { at: metaRank, html: metaRow }, { at: s.rank('email', 3), html: email },
-    { at: s.rank('web_chat', 4), html: own('web_chat', 'chat') }, { at: s.rank('telegram', 5), html: own('telegram', 'telegram') },
-    { at: s.rank('tiktok', 6), html: tiktokRow }]
-    .sort((a, b) => a.at - b.at).map((b) => b.html);
+  const other = (ch: ReachChannel['channel']): ReachChannel | undefined => s.others.find((o) => o.channel === ch);
+  const label = (ch: string): string => t(locale, `reach.channel.${ch}` as MessageKey);
+  // Instagram and Messenger: one Facebook Page connects both, so two marks and one page.
+  const inbound = [
+    { at: s.rank('whatsapp', 0), node: whatsapp },
+    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), true) },
+    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), true) },
+    { at: s.rank('tiktok', 3), node: place('tiktok', label('tiktok'), { logo: 'tiktok' }, 'tiktok', other('tiktok'), tiktokConnectable()) },
+    { at: s.rank('telegram', 4), node: place('telegram', label('telegram'), { logo: 'telegram' }, 'telegram', other('telegram'), telegramConnectable()) },
+    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email'), true) },
+    { at: s.rank('web_chat', 6), node: place('web_chat', label('web_chat'), { glyph: 'chat-round-dots' }, 'chat', other('web_chat'), webChatConnectable()) },
+  ].sort((a, b) => a.at - b.at).map((b) => b.node);
+  const board = renderSwitchboard({ inHead: t(locale, 'board.in'), outHead: t(locale, 'board.out'), inbound, outbound: toolNodes(tools, locale, viewer) });
 
   // WA (0120) — once WhatsApp is live, who may get a reply: the list only
   // (pilot mode, how going live always starts), or every customer who writes.
@@ -958,7 +890,7 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   return `${pageHead(t(locale, 'side.channelsAll'), t(locale, 'set.channels.lede'))}
     ${flashBanner(flash)}
     ${approvalHtml}
-    ${menuGroup('channels', null, rows)}
+    ${board}
     ${allowlist}
     ${alerts}
     ${channelsFoot(locale)}

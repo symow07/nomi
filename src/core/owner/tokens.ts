@@ -221,6 +221,13 @@ export const DESIGN_TOKENS = {
     logoWhatsapp: '#25D366',
     logoTelegram: '#26A5E4',
     logoShopify: '#95BF47',
+    // The switchboard (2026-12-01): the marks of the other places and tools a workspace connects, each in its own colour.
+    logoMessenger: '#00B2FF',
+    logoStripe: '#635BFF',
+    logoXero: '#13B5EA',
+    logoQuickbooks: '#2CA01C',
+    logoOdoo: '#714B67',
+    logoSheets: '#34A853',
     logoTiktokCyan: '#25F4EE',
     logoTiktokRed: '#FE2C55',
     logoInstagram1: '#FFD600',

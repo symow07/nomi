@@ -1,4 +1,6 @@
 import { renderResultsTabs } from './resultsNavigation.js';
+import { boardToolFacts } from '../../db/boardTools.js';
+import type { BoardState, BoardTools } from './switchboard.js';
 import {registerPaymentRoutes} from './paymentRoutes.js';
 import {renderInvoicePaymentDoor} from './stripePayments.js';
 import {invoiceLinkState} from '../../db/stripePayments.js';
@@ -6401,6 +6403,25 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // …and the screens a level down, each one former section of the page,
   // unchanged in substance: where customers reach you (the channels' one
   // home), who may be messaged, going live, what is promised, how you sell.
+  /**
+   * The switchboard (Settings › Channels) — each tool's state for the board. `none`: this installation has no client
+   * for it, or (payments) the workspace's country or kind cannot use it. Read only.
+   */
+  const boardTools = async (businessId: BusinessId): Promise<BoardTools> => {
+    const f = await withTenantTx(deps.db, businessId, (tx) => boardToolFacts(tx, businessId, deps.stripeConnect ? deps.stripeConnect.config.live : null));
+    const ledger = (system: string, offered: boolean): BoardState => {
+      const st = f.books[system];
+      return st === 'connected' ? 'on' : st === 'connect_again' || st === 'stopped' ? 'attention' : offered ? 'off' : 'none';
+    };
+    const payments = Boolean(deps.stripeConnect) && booksShown() && !f.practice && (f.country === 'GB' || f.country === 'US');
+    return {
+      shopify: f.shopify ? 'on' : deps.credentialKey ? 'off' : 'none',
+      catalogue: f.catalogue ? 'on' : 'off',
+      stripe: f.stripe ? 'on' : payments ? 'off' : 'none',
+      xero: ledger('xero', xeroReady()), quickbooks: ledger('quickbooks', qboReady()),
+      odoo: ledger('odoo', Boolean(deps.credentialKey)), sheets: ledger('sheets', sheetsReady()),
+    };
+  };
   const BUSINESS_SCREEN_TITLE: Readonly<Record<BusinessScreen, (locale: Locale) => string>> = {
     channels: (l) => t(l, 'side.channelsAll'), allowlist: (l) => t(l, 'allowlist.title'),
     ready: (l) => t(l, 'business.row.live'), promises: (l) => t(l, 'settingsArea.promises'),
@@ -6436,10 +6457,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       // Rule 104 — technical details are the Channels page's last section, for whoever their page was for.
       const technical = screen === 'channels' && technicalFor(s)
         ? renderTechnicalSection(locale, await technicalParts(s), (req.query as { open?: unknown } | undefined)?.open === 'technical') : '';
+      // The switchboard — where each selling and bookkeeping tool stands, beside the places customers write.
+      const tools = screen === 'channels' && bid.ok ? await boardTools(bid.value).catch(() => null) : null;
       return { title: BUSINESS_SCREEN_TITLE[screen](locale),
         bodyHtml: renderBusinessScreen(screen, menu ? { ...view, menu } : view, locale, flash, personOf(s),
           { ...(approval ? { approvalHtml: renderApprovalCard(approval, locale, personOf(s), deps.legalContact ?? null) } : {}),
-            ...(technical ? { technicalHtml: technical } : {}) }) };
+            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}) }) };
     }));
   }
 

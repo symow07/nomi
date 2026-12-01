@@ -40,74 +40,85 @@ const base: FactoryView = {
 const wiredHere: FactoryView = { ...base, connection: { ...base.connection, connected: { whatsapp: true } } } as FactoryView;
 
 const home = (v: FactoryView, l: Locale = 'en', viewer?: Viewer) => withoutIsolates(renderBusinessScreen('channels', v, l, null, viewer));
-const rows = (html: string) => [...html.matchAll(/<li class="ch-row">([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
-// Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row with no door.
-const noDoor = (html: string) => [...html.matchAll(/<li><div class="srow sr-menu">([\s\S]*?)<\/div><\/li>/g)].map((m) => m[1]!);
+// The switchboard (the owner, 2026-12-01) — each place is a mark on the board: `data-node` names it, an `<a>` is its door.
+const nodes = (html: string) => new Map([...html.matchAll(/<li class="sb-node [^"]*" data-node="([a-z_]+)">([\s\S]*?)<\/li>/g)].map((m) => [m[1]!, m[2]!]));
 const said = (l: Locale, k: Parameters<typeof t>[1], p?: Record<string, string>) => esc(t(l, k, p));
+const PLACES = ['whatsapp', 'instagram', 'messenger', 'tiktok', 'telegram', 'email', 'web_chat'];
+const TOOLS = ['shopify', 'catalogue', 'stripe', 'xero', 'quickbooks', 'odoo', 'sheets'];
 
-describe('UI Block 7 · F34 · Channels: three states, one next step', () => {
-  it('a row that needs a step shows Connection, Ready to answer and Replies, each labelled; a calm row is one pill; in every language', () => {
+describe('UI Block 7 · F34 · Channels: the switchboard', () => {
+  it('every place a customer writes and every tool is one mark on the board, named, with where it stands, in every language', () => {
     for (const l of LOCALES) {
-      const r = rows(home(base, l));
-      // WhatsApp, Instagram and Messenger, E-mail, web chat: four doors; and every channel is still on the table.
-      expect(r.length, l).toBeGreaterThanOrEqual(4);
-      expect(r.length + noDoor(home(base, l)).length, l).toBeGreaterThanOrEqual(6);
-      const needsStep = r.filter((row) => row.includes('ch-next'));
-      const calm = r.filter((row) => !row.includes('ch-next'));
-      expect(needsStep.length, l).toBeGreaterThanOrEqual(2); // WhatsApp, and Instagram and Messenger: not connected
-      expect(calm.length, l).toBeGreaterThanOrEqual(2); // E-mail and web chat answering (TikTok, not offered here, is a row with no door)
-      for (const row of needsStep) {
-        for (const k of ['ch.k.connection', 'ch.k.ready', 'ch.k.replies'] as const) expect(row, `${l} ${k}`).toContain(`<span class="ch-k">${said(l, k)}</span>`);
+      const html = home(base, l), n = nodes(html);
+      expect([...n.keys()], l).toEqual([...PLACES, ...TOOLS]);
+      expect(html, l).toContain(`<h2 class="sb-head" id="sb-h-in">${said(l, 'board.in')}</h2>`);
+      expect(html, l).toContain(`<h2 class="sb-head" id="sb-h-out">${said(l, 'board.out')}</h2>`);
+      for (const [id, row] of n) {
+        expect(row.match(/class="sb-name"/g)?.length, `${l} ${id}`).toBe(1);
+        expect(row.match(/class="sb-st[ "]/g)?.length, `${l} ${id}`).toBe(1); // where it stands, said once
+        expect(row.match(/<svg/g)?.length, `${l} ${id}`).toBe(1); // its own mark, one
       }
-      for (const row of calm) {
-        expect(row, l).not.toContain('ch-k');
-        expect(row.match(/class="sr-value/g)?.length, l).toBe(1);
-      }
+      // one line from each place to the seal, and the seal once
+      expect(html.match(/<path class="sb-line /g)?.length, l).toBe(PLACES.length + TOOLS.length);
+      expect(html.match(/class="sb-seal"/g)?.length, l).toBe(1);
     }
   });
 
-  it('each row names its one next step; a row with nothing to do says nothing', () => {
-    const r = rows(home(base));
-    const wRow = r.find((x) => x.includes('/channels/whatsapp'))!;
-    expect(wRow).toContain(`<span class="ch-next">${said('en', 'ch.next.connect')}</span>`);
-    expect(wRow).toContain(said('en', 'ch.ready.connectFirst'));
-    const mail = r.find((x) => x.includes('/channels/email'))!;
-    expect(mail).toContain(`<span class="sr-value ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
-    expect(mail).not.toContain('ch-next');
+  it('a mark is the door to its own page; Instagram and Messenger share the one page a Facebook Page connects', () => {
+    const n = nodes(home(base));
+    expect(n.get('whatsapp')).toContain('<a class="sb-link" href="/app/settings/channels/whatsapp">');
+    expect(n.get('instagram')).toContain('<a class="sb-link" href="/app/settings/channels/meta">');
+    expect(n.get('messenger')).toContain('<a class="sb-link" href="/app/settings/channels/meta">');
+    expect(n.get('email')).toContain('<a class="sb-link" href="/app/settings/channels/email">');
+    expect(n.get('web_chat')).toContain('<a class="sb-link" href="/app/settings/channels/chat">');
+  });
+
+  it('calm states: connected is the green word after its check; not connected is plain words; nothing says "nothing for you to do"', () => {
+    const n = nodes(home(base));
+    expect(n.get('email')).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(n.get('whatsapp')).toContain(`<span class="sb-st"><bdi>${said('en', 'channel.state.not_connected')}</bdi></span>`);
+    expect(n.get('instagram')).toContain(`<span class="sb-st"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
     for (const l of LOCALES) expect(home(base, l), l).not.toContain(said(l, 'ch.next.none'));
   });
 
-  it('a WhatsApp connected on record but not sendable here waits for Nomi’s team, never a failure', () => {
-    const wRow = rows(home(wiredHere)).find((x) => x.includes('/channels/whatsapp'))!;
-    expect(wRow).toContain(said('en', 'ch.ready.team'));
-    expect(wRow).toContain(`<span class="ch-k">${said('en', 'ch.k.ready')}</span>`); // not calm: it still says all three
-    expect(wRow).not.toContain('ch-next');
-    expect(wRow).not.toMatch(/sr-value (bad|warn)/);
+  it('a WhatsApp connected on record but not sendable here reads Connected, never a failure', () => {
+    const w = nodes(home(wiredHere)).get('whatsapp')!;
+    expect(w).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(w).not.toMatch(/sb-st (bad|warn)/);
   });
 
-  it('a place this installation does not offer says so once ("not set up here yet"), with no next step and no failure colour', () => {
-    // Rewritten for rule 104: the row said so and still opened an empty page. It says so and opens nothing now.
-    const tk = noDoor(home(base)).find((x) => x.includes(`<span class="sr-label">${said('en', 'reach.channel.tiktok')}</span>`))!;
+  it('a place this installation does not offer says so once ("not set up here yet"), opens nothing, and carries no failure colour', () => {
+    // Rule 104 (the owner's condition 3): it says so and opens nothing.
+    const html = home(base), tk = nodes(html).get('tiktok')!;
     expect(tk).toContain(said('en', 'connect.state.notHere'));
     expect(tk.split(said('en', 'connect.state.notHere')).length - 1).toBe(1);
-    expect(home(base)).not.toContain('href="/app/settings/channels/tiktok"');
-    expect(tk).not.toContain('ch-k');
-    expect(tk).not.toContain('ch-next');
-    expect(tk).not.toMatch(/sr-value (bad|warn)/);
+    expect(tk).toContain('<div class="sb-link">');
+    expect(html).not.toContain('href="/app/settings/channels/tiktok"');
+    expect(html).toMatch(/<li class="sb-node sb-in is-none" data-node="tiktok">/);
+    expect(tk).not.toMatch(/sb-st (ok|bad|warn)/);
   });
 
-  it('a sales assistant reads whose step it is: the owner’s', () => {
-    const wRow = rows(home(base, 'en', STAFF)).find((x) => x.includes('/channels/whatsapp'))!;
-    expect(wRow).toContain(`<span class="ch-next">${said('en', 'staff.ownerDecides')}</span>`);
+  it('while the assistant is stopped no connected place reads as answering: it says Stopped, as something waiting', () => {
+    const stopped = { ...base, readiness: { ...base.readiness, assistantStop: { stoppedAt: '2026-12-01T00:00:00Z' } } } as unknown as FactoryView;
+    const mail = nodes(home(stopped)).get('email')!;
+    expect(mail).toContain(`<span class="sb-st warn"><bdi>${said('en', 'business.live.stopped')}</bdi></span>`);
   });
 
-  it('F03 remainder: every channel row carries one icon in the same column', () => {
-    const html = home(base);
-    expect([...html.matchAll(/<a class="srow sr-menu[^"]*" href="\/app\/settings\/channels\/[a-z]+">(?!<svg)/g)].length).toBe(0);
-    expect(rows(html).length).toBeGreaterThanOrEqual(4);
-    for (const row of rows(html)) expect(row.match(/<svg/g)?.length, row.slice(0, 80)).toBe(2); // its shape, and the door's arrow
-    expect(noDoor(html).length).toBeGreaterThanOrEqual(1);
-    for (const row of noDoor(html)) expect(row.match(/<svg/g)?.length, row.slice(0, 80)).toBe(1); // its shape, in the same column; no arrow, for it opens nothing
+  it('the tools: without their state read they open nothing; a page that is the owner’s alone is no door for a sales assistant', () => {
+    const tools = { shopify: 'on', catalogue: 'off', stripe: 'none', xero: 'attention', quickbooks: 'off', odoo: 'off', sheets: 'none' } as const;
+    const board = (viewer?: Viewer) => nodes(withoutIsolates(renderBusinessScreen('channels', base, 'en', null, viewer, { tools })));
+    for (const id of TOOLS) expect(nodes(home(base)).get(id), id).toContain('<div class="sb-link">');
+    const o = board();
+    expect(o.get('shopify')).toContain('<a class="sb-link" href="/app/settings/business/shopify">');
+    expect(o.get('shopify')).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(o.get('catalogue')).toContain('<a class="sb-link" href="/app/products/whatsapp">');
+    expect(o.get('stripe')).toContain('<div class="sb-link">');
+    expect(o.get('stripe')).toContain(said('en', 'connect.state.notHere'));
+    expect(o.get('xero')).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.attention')}</bdi></span>`);
+    const staff = board(STAFF);
+    expect(staff.get('shopify')).toContain('<div class="sb-link">');
+    expect(staff.get('shopify')).toContain(said('en', 'connect.state.connected')); // the state is still said
+    expect(staff.get('catalogue')).toContain('<a class="sb-link" href="/app/products/whatsapp">');
   });
 });
 
