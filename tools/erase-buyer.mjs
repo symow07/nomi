@@ -375,6 +375,7 @@ export const RULES = Object.freeze({
   ad_spend_day_history: { do: 'unrelated' },
   ad_spend_reads: { do: 'unrelated' },
   ad_spend_recorded: { do: 'unrelated' },
+  desk_alert_claims: { do: 'unrelated' },   // 0249 — what the desk's batched alerts told, as an md5 of an id; no customer in it
   undelivered_alerts: { do: 'unrelated' },   // 0217 — an operator alert or account letter that reached nobody; no customer in it
   whatsapp_accounts: { do: 'unrelated' },
   whatsapp_templates: { do: 'unrelated' },
