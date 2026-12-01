@@ -92,9 +92,19 @@ export const ORDER_WAITING = sql<boolean>`exists (select 1 from order_proposals 
  * The same rule the page's groups apply; the "Needs you" tab and its count
  * select with it.
  */
+/**
+ * Jury fix C1 (2026-12-01, DESK-1) — a customer nobody answered: the conversation's newest message is theirs, it is
+ * open, the assistant holds it (nobody here does) and it is not set aside. It needs a person from the first minute,
+ * question mark or not: until this, such a customer sat under "With your assistant" and, three days on, under "Gone
+ * quiet", while "Needs you" did not count them. A reply, a draft, a hand-over or Done takes them out.
+ */
+export const UNANSWERED = sql<boolean>`(c.assigned_to is null and c.is_active and not ${IS_SET_ASIDE}
+  and coalesce((select m.direction = 'inbound' from messages m where m.conversation_id = c.id
+                 order by m.sent_at desc, m.id desc limit 1), false))`;
+
 export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
   or exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
-  or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${DELETION_WAITING} or ${ORDER_WAITING})`;
 
 /**
  * Phase 9 (V1-163) — the same, as one reader sees it: a conversation a
@@ -105,7 +115,7 @@ export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
 export const needsOwnerFor = (viewerId?: string): RawBuilder<boolean> => viewerId === undefined ? NEEDS_OWNER
   : sql<boolean>`((c.assigned_to is not null and (c.assigned_to = ${WAITING_HUMAN_AGENT} or ${heldBy(viewerId)}))
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
-  or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${DELETION_WAITING} or ${ORDER_WAITING})`;
 
 /**
  * M22 — holding a message that never reached the buyer, in the last week.
@@ -148,19 +158,33 @@ export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder
 /**
  * The group, and the place in it. Read with `lm` = the conversation's newest
  * message. 0 an order waiting for the owner's tap (0080) · 1 asked for
- * deletion · 2 waiting for a person · 3 a reply waiting for review · 4–5 a
- * person here holds it (the customer wrote last, then the rest) · 6–7 the
- * assistant's (the same split, for a live conversation). `renderInboxList`
- * groups by the same predicates.
+ * deletion · 2 needs a person: waiting for one, a reply waiting for review, or
+ * a customer nobody answered (jury fix C1/C2: one group, so the longest wait
+ * leads it whatever the reason) · 3–4 a person here holds it (the customer
+ * wrote last, then the rest) · 5 the assistant's. Ranks 0–2 are ordered by how
+ * long the customer has waited, the longest first (`WAITING_RANKS`); the rest by
+ * their newest contact. `renderInboxList` groups by the same predicates.
  */
 const LIST_RANK = sql<number>`(case
   when ${ORDER_WAITING} then 0
   when ${DELETION_WAITING} then 1
   when c.assigned_to = ${WAITING_HUMAN_AGENT} then 2
-  when exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending') then 3
-  when c.assigned_to is not null then (case when lm.direction = 'inbound' then 4 else 5 end)
-  when lm.direction = 'inbound' and c.is_active then 6
-  else 7 end)`;
+  when exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending') then 2
+  when c.assigned_to is not null then (case when lm.direction = 'inbound' then 3 else 4 end)
+  when lm.direction = 'inbound' and c.is_active and not ${IS_SET_ASIDE} then 2
+  else 5 end)`;
+
+/** Jury fix C2 — the ranks ordered by the wait, the longest first. */
+const WAITING_RANKS = 2;
+
+/**
+ * Jury fix C2 (DESK-11) — since when the customer has waited in this conversation: their first message after our
+ * last one (none of ours: their first). Null when the newest word is ours. Microseconds since 1970.
+ */
+export const WAITING_SINCE = sql<Date | null>`(select min(m.sent_at)
+   from messages m where m.conversation_id = c.id and m.direction = 'inbound'
+    and m.sent_at > coalesce((select max(o.sent_at) from messages o where o.conversation_id = c.id and o.direction = 'outbound'), '-infinity'::timestamptz))`;
+const WAITING_SINCE_US = sql<string | null>`(extract(epoch from ${WAITING_SINCE}) * 1000000)::bigint`;
 
 /**
  * WHAT A SEARCH READS, and nothing else:
@@ -247,7 +271,7 @@ export const encodeListKey = (k: ListKey): string =>
 
 const AT = '(n|0|-?[1-9][0-9]{0,17})';
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-// The ranks LIST_RANK can give: 0–7 (0080 added the waiting order as 0).
+// The ranks LIST_RANK can give: 0–5 (jury fix C2; 0–7 before, still read so an old cursor is a place, not an error).
 const WAITING_KEY = new RegExp(`^([0-7])_${AT}_${ID}$`);
 // An amount as Postgres writes a numeric: no exponent, no grouping, a point.
 const AMOUNT = '(-?(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,6})?)';
@@ -380,7 +404,8 @@ export async function readBuyersPage(tx: Tx, o: {
     with conv as (
       -- Every conversation the tab and the search hold, with its rank.
       select c.id, cl.person_id as client_id, ${LIST_RANK} as rank,
-             (extract(epoch from lm.sent_at) * 1000000)::bigint as at_us
+             (extract(epoch from lm.sent_at) * 1000000)::bigint as at_us,
+             coalesce(${WAITING_SINCE_US}, (extract(epoch from lm.sent_at) * 1000000)::bigint) as wait_us
         from conversations c
         left join clients cl on cl.id = c.client_id
         left join conversation_state cs on cs.conversation_id = c.id
@@ -392,15 +417,18 @@ export async function readBuyersPage(tx: Tx, o: {
     ), ch as (
       -- One customer, one row: the conversation that needs the owner most, else their newest. Block P (0244): one
       -- PERSON, one row — every row linked into a person is read as theirs, keyed by the person's main row.
-      select distinct on (client_id) client_id, id as conversation_id, rank
+      select distinct on (client_id) client_id, id as conversation_id, rank, wait_us
         from conv
        order by client_id, rank, at_us desc nulls last, id desc
     ), listed as (
-      -- The customer's last contact is their newest message on ANY conversation.
+      -- The customer's last contact is their newest message on ANY conversation. Jury fix C2: in "waiting now", a row
+      -- that needs a person is placed by how long they have waited instead, negated so the order's "desc" puts the
+      -- longest wait first and the cursor keeps one shape.
       select ch.client_id as id, ch.conversation_id, ch.rank, ${SPENT} as spent, ${lens === 'value' ? QUOTED : sql`0`} as given,
-             (select (extract(epoch from max(m.sent_at)) * 1000000)::bigint
+             (case when ${lens === 'waiting' ? sql`true` : sql`false`} and ch.rank <= ${WAITING_RANKS} and ch.wait_us is not null then -ch.wait_us
+              else (select (extract(epoch from max(m.sent_at)) * 1000000)::bigint
                 from messages m join conversations c2 on c2.id = m.conversation_id
-               where c2.client_id in (select pr.id from clients pr where pr.person_id = ch.client_id)) as at_us
+               where c2.client_id in (select pr.id from clients pr where pr.person_id = ch.client_id)) end) as at_us
         from ch
     ), placed as (
       select id, conversation_id, rank, spent, quoted, at_us,

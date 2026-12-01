@@ -49,7 +49,7 @@ import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals
 import { orderConfirmedReply } from '../../core/conversation/templates.js';
 import { fixedLanguage } from '../../core/conversation/gateLanguage.js';
 import { buyerDeletionOf } from './dataRights.js';
-import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, lensOf, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
+import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, UNANSWERED, WAITING_SINCE, lensOf, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
 import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
@@ -177,9 +177,15 @@ export type ConversationSummary = {
    */
   readonly unanswered?: boolean;
   /**
-   * Phase 9 (V1-173) — the conversation is open (`is_active`). The list ranks
-   * an open one the customer wrote last before the rest of the assistant's
-   * (`LIST_RANK` 6, then 7), and the page heads the two runs apart. Absent: open.
+   * Jury fix C1 — nobody answered this conversation's newest message, the assistant holds it, it is open and not set
+   * aside (`UNANSWERED`): it needs a person, from the first minute. Absent: no.
+   */
+  readonly waitingReply?: boolean;
+  /** Jury fix C2 — since when the customer has waited here: their first message after our last. Absent or null: not waiting. */
+  readonly waitingSince?: Date | null;
+  /**
+   * Phase 9 (V1-173) — the conversation is open (`is_active`). Since jury fix C1
+   * an open one the customer wrote last needs a person (`LIST_RANK` 2). Absent: open.
    */
   readonly live?: boolean;
   /** A — who wrote the newest message. Absent: no message yet, or a summary from before A. */
@@ -308,6 +314,7 @@ export async function loadInboxList(
       last_text: string | null; last_dir: string | null; last_at: Date | null; last_origin: string | null;
       pending: number; unit_price: string | null; quote_currency: string | null; handoff_reason: string | null;
       answered_by: string | null; assistants: number; deletion_waiting: boolean; order_waiting: boolean; live: boolean; unopened: boolean;
+      waiting_reply: boolean; waiting_since: Date | null;
     }>`
       select c.id::text as id, c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as buyer, cl.country, c.channel, c.is_active as live,
              -- Phase 9 (V1-005) — the name only once chosen (rule 7, chosenName):
@@ -332,6 +339,8 @@ export async function loadInboxList(
              sig.kind as handoff_reason,
              ${DELETION_WAITING} as deletion_waiting,
              ${ORDER_WAITING} as order_waiting,
+             -- Jury fix C1/C2 — nobody answered the newest message; since when they have waited here.
+             ${UNANSWERED} as waiting_reply, ${WAITING_SINCE} as waiting_since,
              -- 0223 — not opened since what it needs the owner for last arrived.
              (c.owner_opened_at is null or c.owner_opened_at < greatest(
                (select max(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound'),
@@ -390,6 +399,8 @@ export async function loadInboxList(
         unitPrice: r.unit_price !== null ? moneyFromRow(r.unit_price, r.quote_currency ?? 'USD') : null,
         channel: r.channel,
         unanswered: lastFrom === 'buyer',
+        waitingReply: r.waiting_reply,
+        waitingSince: r.waiting_since,
         live: r.live,
         ...(lastFrom ? { lastFrom } : {}),
         clientId: r.client_id,
@@ -1390,7 +1401,7 @@ export function withOrderChips(html: string, refs: readonly OrderRef[]): string 
  */
 export function needsWhy(
   locale: Locale,
-  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy'>,
+  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy' | 'waitingReply'>,
 ): string {
   if (c.orderWaiting) return t(locale, 'buyers.badge.order');
   if (c.deletionWaiting) return t(locale, 'buyers.group.deletion');
@@ -1400,6 +1411,8 @@ export function needsWhy(
   // Phase 9 (inbox-calendar-new-01) — the short form unless the name tells two
   // assistants apart: "Review your assistant's reply" ran to 412 px on a 390 px phone.
   if (c.awaitingReview) return c.answeredBy ? t(locale, 'buyers.badge.review', { name: c.answeredBy }) : t(locale, 'buyers.badge.reviewShort');
+  // Jury fix C1 — nobody answered them yet.
+  if (c.waitingReply === true) return t(locale, 'buyers.row.noReply');
   return t(locale, 'buyers.badge.yours');
 }
 
@@ -1487,7 +1500,7 @@ export const buyersHref = (o: {
 /** Shared ownership state for the Inbox and Today. */
 export type RowState = 'needs' | 'yours' | 'hers';
 export const rowState = (c: ConversationSummary): RowState =>
-  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview ? 'needs'
+  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true ? 'needs'
     : c.ownership === 'OWNER_CONTROLLED' ? 'yours' : 'hers';
 /** The owner's rule (2026-11-04): a row that needs you is bold until it is opened. Bold means that and nothing else. */
 export const isNew = (c: ConversationSummary): boolean => rowState(c) === 'needs' && c.unopened === true;
@@ -1519,7 +1532,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
   const orders = all.filter((c) => c.orderWaiting === true);
   const deletion = all.filter((c) => !orders.includes(c) && c.deletionWaiting === true);
   const rest = all.filter((c) => !orders.includes(c) && !deletion.includes(c));
-  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview);
+  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true);
   const yours = rest.filter((c) => c.ownership === 'OWNER_CONTROLLED' && !needsYou.includes(c));
   const hers = rest.filter((c) => !needsYou.includes(c) && !yours.includes(c));
   // Phase 9 (V1-173) — the assistant's open conversations a customer wrote last, headed apart.

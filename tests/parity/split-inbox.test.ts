@@ -258,3 +258,28 @@ describe('the word is "Inbox", and the address stays', () => {
     expect(layout).not.toContain("id: 'inbox', label: 'nav.customers'");
   });
 });
+
+describe('jury fix C1 and C2 — a customer nobody answered needs you, and every waiting row says how long', () => {
+  it('C1 · an unanswered row is a "needs you" row, with its reason in sight', () => {
+    const html = withoutIsolates(draw(list({ conversations: [conv('1', { waitingReply: true, unanswered: true, waitingSince: new Date('2026-11-05T09:00:00Z') })] })));
+    const [r] = rowsOf(html);
+    expect(r).toContain(' is-needs');
+    expect(r).toContain(`<span class="si-why"><bdi>${t('en', 'buyers.row.noReply')}</bdi>`);
+    expect(html).not.toContain('is-quiet');
+    expect(SPLIT_CSS).not.toContain('is-quiet');
+  });
+  it('C2 · a row that needs you says how long the customer has waited; other rows keep the day', () => {
+    const html = withoutIsolates(draw(list({ conversations: [
+      conv('1', { waitingReply: true, waitingSince: new Date('2026-11-05T09:00:00Z') }),
+      conv('2', { waitingReply: true, waitingSince: new Date('2026-11-05T11:48:00Z') }),
+      conv('3'),
+    ] })));
+    const [a, b, c] = rowsOf(html);
+    expect(a).toContain('<span class="sp-rday is-waiting">Waiting 3 hr</span>');
+    expect(b).toContain('<span class="sp-rday is-waiting">Waiting 12 min</span>');
+    expect(c).not.toContain('is-waiting');
+    // Arabic says the unit in full, isolated.
+    const ar = draw(list({ conversations: [conv('1', { waitingReply: true, waitingSince: new Date('2026-11-05T09:00:00Z') })] }), 'ar');
+    expect(withoutIsolates(ar)).toContain('الانتظار: 3 ساعات');
+  });
+});
