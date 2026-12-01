@@ -121,7 +121,7 @@ export const lineChart = (c: LineChart): string => {
       <circle class="ap-pulse" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="6"/>
       <circle class="ap-dot" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="5"/>
     </svg></div>
-    <p class="ap-axis"><span>${bdi(c.from)}</span><span>${bdi(c.to)}</span></p></div>`;
+    <p class="ap-axis" dir="ltr"><span>${bdi(c.from)}</span><span>${bdi(c.to)}</span></p></div>`;
 };
 
 /**

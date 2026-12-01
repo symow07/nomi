@@ -143,7 +143,7 @@ export function renderComponents(locale: Locale): string {
   const chart = lineChart({ now: [2, 3, 3, 5, 4, 7, 9], nowLabel: t(locale, 'askPicture.trend.now'), nowAmount: show.count(locale, 33),
     then: { values: [1, 2, 4, 3, 4, 5, 5], label: t(locale, 'askPicture.trend.then'), amount: show.count(locale, 24) }, from: day(1), to: day(7) });
   const viewing = viewingMark(face({ clientId: 'c1', name: people[1] ?? null, photo: null }, 'xs'), t(locale, 'patterns.viewing', { name: people[1] ?? '' }));
-  const panel = sidePanel({ id: 'p-side-sample', title: t(locale, 'help.title'), body: `<p class="muted">${s('sample.help')}</p>`,
+  const panel = sidePanel({ id: 'p-side-sample', title: t(locale, 'components.panel'), body: `<p class="muted">${s('sample.help')}</p>`,
     closeHref: HERE, closeLabel: t(locale, 'panel.close') });
   const full = `<div class="p-sample">${fullOnPhone(`<div class="speech">${speech}</div>`, { backHref: HERE, backLabel: t(locale, 'nav.inbox') })}</div>`;
   const find = searchWithResults({ action: HERE, name: 'q', label: t(locale, 'set.search'), value: label, none: t(locale, 'set.noMatch'),
