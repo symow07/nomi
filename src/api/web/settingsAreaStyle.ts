@@ -45,6 +45,10 @@ export const SETTINGS_AREA_CSS=`
 .sa-menu .sa-index-list li:last-child{border-bottom:1px solid var(--color-border);}
 .sa-menu-name{display:flex;align-items:center;gap:var(--space-12);min-width:0;}
 .sa-menu-name svg{inline-size:20px;block-size:20px;flex:none;}
+.sa-menu-words{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;}
+.sa-menu-desc{font-size:var(--font-size-caption);font-weight:400;color:var(--color-ink-secondary);}
+.sa-menu-end{display:flex;align-items:center;gap:var(--space-12);flex:none;}
+.sa-menu-end .sr-value{order:0;flex-basis:auto;max-width:100%;white-space:nowrap;}
 /* The settings page template (rule 104): a title and one line, sections of rows, one Save at the end of the form,
    the danger zone last. Every settings page is made of these parts. */
 .set-form{margin:0;}
