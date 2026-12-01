@@ -1,4 +1,4 @@
-import type { SendResult, OutboundDocument, OutboundMedia } from '../contract.js';
+import type { SendResult, OutboundDocument, OutboundAudio, OutboundMedia } from '../contract.js';
 import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 import type { ChannelEvent, InboundMessageEvent } from '../whatsapp/parse.js';
 
@@ -352,6 +352,16 @@ export function metaFileSender(cfg: MetaSendConfig) {
   return async (to: string, doc: OutboundDocument): Promise<SendResult> => doc.caption.trim()
     ? { ok: false, retryable: false, error: 'meta takes no caption on a file' }
     : post(to, { attachment: { type: 'file', payload: { url: doc.url, is_reusable: false } } });
+}
+
+/**
+ * 0247 — a voice message, as an `audio` attachment Meta fetches from the address given (one Nomi serves). Messenger
+ * and Instagram both carry one.
+ */
+export function metaAudioSender(cfg: MetaSendConfig) {
+  const post = metaPoster(cfg);
+  return (to: string, audio: OutboundAudio): Promise<SendResult> =>
+    post(to, { attachment: { type: 'audio', payload: { url: audio.url, is_reusable: false } } });
 }
 
 function metaPoster(cfg: MetaSendConfig) {
