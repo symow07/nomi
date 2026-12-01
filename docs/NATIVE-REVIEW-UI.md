@@ -17191,3 +17191,7 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   the Arabic counts put the number after a colon ("ردود بانتظار موافقتك…: {n}") to avoid number–noun agreement; a
   native reader may prefer a proper plural. The es and fr window warnings say "alguien" / "une personne" to stay
   ungendered (rule 6); the zh says 位客户.
+- Mine, Unassigned, who has it open (jury fix C9): `inbox.view.unassigned`, `inbox.empty.unassigned`, `conv.viewing`,
+  `conv.assignee.none`, `conv.assign.label`, `conv.assign.button`, `conv.send.held`, `conv.send.viewing`. To read
+  first: the ar confirms ask "إرسال الردّ رغم ذلك؟" without a second-person verb, to stay ungendered (rule 6); the
+  view word is plural (conversations) and the head's "Not assigned" singular in ar and fr.

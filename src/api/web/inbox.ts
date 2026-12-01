@@ -5,6 +5,7 @@ import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core
 import { decimal, numeralOfDecimal } from '../../core/types/decimal.js';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { isLabelId, listLabels } from '../../db/labels.js';
+import { openedBy, viewersOf } from '../../db/conversationReaders.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { loadProofLinkState } from './proof.js';
 import { loadCurrentRate } from './settings.js';
@@ -245,7 +246,9 @@ export type InboxList = {
   readonly channel?: InboxChannel | null;
   readonly channelsOn?: readonly InboxChannel[];
   /** The Inbox's view counts, of everything. Absent: not asked for. */
-  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number };
+  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number; readonly unassigned?: number };
+  /** Jury fix C9 — how many people work this Inbox: with more than one, "Mine" and "Unassigned" are views. */
+  readonly teamSize?: number;
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
   readonly sampled?: boolean;
   /**
@@ -348,8 +351,8 @@ export async function loadInboxList(
              ${ORDER_WAITING} as order_waiting,
              -- Jury fix C1/C2 — nobody answered the newest message; since when they have waited here.
              ${UNANSWERED} as waiting_reply, ${WAITING_SINCE} as waiting_since,
-             -- 0223 — not opened since what it needs the owner for last arrived.
-             (c.owner_opened_at is null or c.owner_opened_at < greatest(
+             -- 0223 — not opened since what it needs the owner for last arrived; 0250 (jury fix C9) — by this reader.
+             (${openedBy(viewerId)} is null or ${openedBy(viewerId)} < greatest(
                (select max(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound'),
                (select max(d.created_at) from drafts d where d.conversation_id = c.id and d.status = 'pending'),
                (select max(s.created_at) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null))) as unopened
@@ -429,7 +432,8 @@ export async function loadInboxList(
       filter, lens, conversations, attention, stage, channel,
       ...(ask.views === true ? { channelsOn: await channelsInUse(tx) } : {}),
       ...(ask.views === true ? {
-        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers },
+        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers, unassigned: counts.unassigned },
+        teamSize: (await sql<{ n: number }>`select count(*)::int as n from people where archived_at is null`.execute(tx)).rows[0]?.n ?? 1,
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
       waitingCount: counts.waiting,
@@ -856,6 +860,8 @@ export type ConversationDetail = {
    * hold person ids since G9b; a raw uuid on her screen is not a name.
    */
   readonly people?: readonly Person[];
+  /** 0250 (jury fix C9) — the other people on the team who have this conversation open now, by name. */
+  readonly viewers?: readonly string[];
   /**
    * Phase D — which taught facts supported her most recent reply, by LABEL.
    * Answers "why did she say that?" from the M13 usage audit
@@ -1644,6 +1650,29 @@ function holderLabel(d: ConversationDetail, locale: Locale, viewer: Viewer): str
 }
 
 /**
+ * Jury fix C9 (DESK-14) — whose it is, in the head, where more than one person works the Inbox: the holder's name (or
+ * "Not assigned") opens a short list to give the conversation to anyone on the team, the reader too. The same
+ * hand-over as before (`handTo`); it was only in the reply box's menu, and only sometimes.
+ */
+function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
+  const held = d.ownership === 'OWNER_CONTROLLED';
+  const label = held ? holderLabel(d, locale, viewer) : t(locale, 'conv.assignee.none');
+  const holds = (p: Person): boolean => d.heldBy === p.id || (d.heldBy === 'owner' && p.isOwner);
+  // The reader is never a row (w4-conversation-18): taking it yourself is its own button below.
+  const isViewer = (p: Person): boolean => (viewer.id ? p.id === viewer.id : p.isOwner);
+  const choices = (d.people ?? []).filter((p) => !(held && holds(p)) && !isViewer(p));
+  if (choices.length === 0) return `<span class="cu-assignee">${esc(label)}</span>`;
+  return `<div class="tk-pop cu-assign"><button type="button" class="cu-assignee" data-tk-open aria-expanded="false" aria-label="${esc(`${label} · ${t(locale, 'conv.assign.label')}`)}">${esc(label)}</button>
+      <div class="tk-panel" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.assign.label'))}">
+        <form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto">
+          <label class="muted" for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label>
+          <select id="assign-to" name="personId" required>${choices.map((p) =>
+            `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+          <button class="btn" type="submit">${esc(t(locale, 'conv.assign.button'))}</button>
+        </form></div></div>`;
+}
+
+/**
  * CC-25 — who speaks, in the header. The ownership card now sits under the
  * transcript, beside what the owner does about it; the header still says whose
  * conversation this is, so nobody scrolls to find out. While the assistant
@@ -1773,6 +1802,11 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     </form>` : '';
 
   const ownerPill = esc(holderLabel(d, locale, viewer));
+  // Jury fix C9 (DESK-3, DESK-M3) — sending into a conversation a colleague holds, or one a colleague has open now,
+  // asks first: two people must not answer one customer twice.
+  const holderName = heldByOther ? (d.people ?? []).find((p) => p.id === d.heldBy || (d.heldBy === 'owner' && p.isOwner))?.name ?? null : null;
+  const sendAsks = holderName ? ` data-confirm="${esc(t(locale, 'conv.send.held', { who: holderName }))}"`
+    : (d.viewers ?? []).length > 0 ? ` data-confirm="${esc(t(locale, 'conv.send.viewing', { who: (d.viewers ?? []).join(', ') }))}"` : '';
   // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
@@ -1785,7 +1819,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         <p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
         ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
         <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
-        <button class="${act}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
+        <button class="${act}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
         ${handBack}
         <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
       </form>`;
@@ -1820,7 +1854,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
-          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
+          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
           ${handBack}
         </form>
         ${replyToolForms(toolsFor)}
@@ -2445,7 +2479,17 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     : d.ownership === 'AI' && c && d.status !== 'paused' && (play.kind === 'ordered' || play.kind === 'quoted' || play.kind === 'talking' || play.kind === 'none') ? ''
     // The second test (2026-11-26) - "Answered" over "{name} is handling this": the card under the thread says it, once.
     : d.ownership === 'AI' && d.status === 'handled' && d.pendingDraft === null ? ''
+    // Jury fix C9 — with a team, who holds it is the head's assignee (below the name), not a second pill.
+    : d.ownership === 'OWNER_CONTROLLED' && (d.people ?? []).length > 1 ? ''
     : headerPill(d, locale, viewer);
+
+  // Jury fix C9 (DESK-14, DESK-M3) — with more than one person on the Inbox: whose it is (the name opens the hand-over),
+  // and anyone else who has it open now, so two people do not answer one customer twice.
+  const viewers = d.viewers ?? [];
+  const viewing = viewers.length > 0
+    ? `<p class="cu-viewing" role="status"><span class="ok-viewing" aria-hidden="true"></span><bdi>${esc(t(locale, 'conv.viewing', { who: viewers.join(', ') }))}</bdi></p>` : '';
+  const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
+  const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
 
   // A sentence around something already drawn (a list, a figure): the words escaped, then the piece put in.
   const around = (key: MessageKey, param: string, html: string): string =>
@@ -2485,6 +2529,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
+      ${whoLine}
     </header>`;
 }
 

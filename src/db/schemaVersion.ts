@@ -512,6 +512,8 @@ import type { Db } from './client.js';
 //       `client_mark_not_customer`; such a sender's messages are recorded and held, and never counted toward the plan (0248).
 // 249 = the desk's batched alerts (jury fix C4): `desk_alert_claims` remembers what was told (an md5 of each draft,
 //       window or message), claimed by `claim_desk_alerts()` every five minutes outside the owner's quiet hours (0249).
+// 250 = who has a conversation open and when each person last opened it (jury fix C9): `conversation_readers`, erased
+//       with the customer; "X is viewing", the bold row per person, and Mine/Unassigned (0250).
 // 251 = a follow-up or an invoice reminder held as a draft is not a customer answered: the drafts trigger skips
 //       `capability = 'follow_up'` (0251; 0248–0250 are held by another branch and may land after it).
 export const REQUIRED_SCHEMA_VERSION = 251;
