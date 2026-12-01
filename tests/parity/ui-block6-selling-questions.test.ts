@@ -77,7 +77,7 @@ describe('UI Block 6 · F33 — the selling questions', () => {
     expect(q('en', { q: 'hours', progress: { hours: { state: 'draft', answer: { q: 'hours', hours: '', closures: [{ label: 'X', from: '2026-12-01', to: '2026-12-02' }] } } } }))
       .toContain('<details class="hs-more" open>');
     expect(css).toMatch(/\.hs-more > summary \{ display:flex; align-items:center; min-height:44px;/);
-    expect(css).toContain('.hs-more > summary:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }');
+    expect(css).toContain('.hs-more > summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }');
   });
 
   it('Next is the one filled button; Leave for later is outlined, in both its forms', () => {

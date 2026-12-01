@@ -79,7 +79,7 @@ body.owner-shell { overscroll-behavior:none; }
 /* 4 · The profile bubble. */
 .owner-shell .me-menu { display:contents; }
 .owner-shell button.sp-me { inline-size:100%; margin:0; border:0; background:transparent; font:inherit; cursor:pointer; }
-.owner-shell button.sp-me:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.owner-shell button.sp-me:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 .owner-shell .layout > nav.side button.sp-me { border-radius:var(--radius-panel); }
 .me-pop { position:fixed; inset:auto; inset-block-end:var(--space-16); inset-inline-start:calc(72px + var(--space-8)); margin:0; inline-size:min(280px, calc(100vw - 96px));
   padding:var(--space-8); border:0; border-radius:var(--radius-panel); background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT_UP}; }
@@ -92,7 +92,7 @@ body.owner-shell { overscroll-behavior:none; }
 .me-pop .mp-row { display:flex; align-items:center; gap:var(--space-12); inline-size:100%; min-block-size:44px; margin:0; padding:var(--space-8) var(--space-12);
   border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); text-align:start; text-decoration:none; cursor:pointer; }
 .me-pop .mp-row:hover { background:var(--color-sand); }
-.me-pop .mp-row:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+.me-pop .mp-row:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
 .me-pop .mp-ic { flex:none; color:var(--color-ink-secondary); }
 
 /* 5 · Copilot. The seal at rest, faded, in the middle; the box at the foot. */
@@ -107,7 +107,7 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-threads > summary { list-style:none; display:grid; place-items:center; inline-size:44px; block-size:44px; border-radius:var(--radius-control); color:var(--color-ink-secondary); cursor:pointer; }
 .ask-threads > summary::-webkit-details-marker, .ask-threads > summary::before { display:none; }
 .ask-threads > summary:hover, .ask-threads[open] > summary { background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT}; }
-.ask-threads > summary:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.ask-threads > summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 .ask-threads[open] { inline-size:248px; }
 @media (min-width:721px) { .ask-threads[open] > .ask-history { min-block-size:calc(100dvh - 12rem); } }
 .ask-threads > .ask-history { display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-12); padding:var(--space-12); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT}; }
@@ -124,7 +124,7 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-cards > form { display:flex; margin:0; }
 .ask-card { flex:1 1 auto; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:var(--space-24); min-block-size:132px; padding:var(--space-16); text-align:start; font:inherit; line-height:1.4; color:var(--color-ink); background:var(--color-surface); border:0; border-radius:var(--radius-panel); box-shadow:${LIFT}; cursor:pointer; }
 .ask-card:hover { box-shadow:${LIFT_UP}; }
-.ask-card:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.ask-card:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 .ask-card .ac-ic { color:var(--color-cue); }
 @media (max-width:720px) {
   .ask-page .ask-workspace { grid-template-columns:minmax(0, 1fr); gap:var(--space-8); }

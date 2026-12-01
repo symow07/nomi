@@ -66,7 +66,7 @@ describe('Block 8 · F42 — one public and sign-in frame', () => {
       expect(html, `${l} ${what}`).toContain('<body class="pub">');
       expect(html, `${l} ${what}`).toContain(cssVariables(DESIGN_TOKENS));
       expect(html, `${l} ${what}`).not.toContain(cssVariables(PUBLIC_TOKENS));
-      expect(html, `${l} ${what}`).toContain(':focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }');
+      expect(html, `${l} ${what}`).toContain(':focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }');
       expect(html, `${l} ${what}`).toContain('body.pub { --color-brand:var(--color-ink);');
       expect(html, `${l} ${what}`).not.toContain('<link');
       expect(html, `${l} ${what}`).not.toContain('<script');

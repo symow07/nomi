@@ -173,7 +173,7 @@ export const BOOKS_INVOICE_CSS = String.raw`
 .bb-no-other{margin-top:var(--space-12);}
 @media(max-width:720px){.bb-review-line{grid-template-columns:minmax(0,1fr);gap:var(--space-16);}}
 .bank-mapping .bb-preview{overflow:auto;max-width:100%;border:1px solid var(--color-border);margin-bottom:var(--space-32);}
-.bank-mapping .bb-preview:focus-visible{outline:2px solid var(--color-accent);outline-offset:3px;}
+.bank-mapping .bb-preview:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:3px;}
 .bank-mapping .bb-preview table{font-size:var(--font-size-small);min-width:100%;}
 .bank-mapping .bb-map-form{max-width:100%;gap:var(--space-32);}
 .bb-map-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-24);padding:0;border:0;margin:0;min-width:0;}
