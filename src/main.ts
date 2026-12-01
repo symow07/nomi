@@ -36,7 +36,7 @@ import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends
 import { httpsMailConfigFrom, httpsSystemMailer, cappedMail, MAIL_PROVIDER_NAMES } from './channels/email/httpsMail.js';
 import { botCheckConfigFrom, botCheckFrom, SIGNUP_GUARD, type BotCheck, type SignupGuard } from './api/web/botCheck.js';
 import { stripeConfigFrom, stripeClient, type StripeClient } from './billing/stripe.js';
-import { subscribeSweep, billingAlerts } from './pipeline/billing.js';
+import { subscribeSweep, extraCustomersSweep, billingAlerts } from './pipeline/billing.js';
 import { readAllAdSpend } from './pipeline/adSpendRead.js';
 import { claimMailSend, mailCapsFrom } from './db/mailCaps.js';
 import { latestBackupRun } from './db/backups.js';
@@ -2089,6 +2089,8 @@ export async function buildProduction(
     const breaker = await spendBreakerAlert(db, PILOT_BUSINESS_ID);
     // BILL — a subscription for each workspace whose first channel connected with a card saved; then its e-mails, each once.
     if (stripe) await subscribeSweep(db, stripe.client, new Date()).catch((e: unknown) => console.warn(`[billing] sweep: ${loggableMessage(e instanceof Error ? e.message : String(e))}`));
+    // 0246 — and each customer past a plan's count, told to Stripe's meter once.
+    if (stripe) await extraCustomersSweep(db, stripe.client).catch((e: unknown) => console.warn(`[billing] further customers: ${loggableMessage(e instanceof Error ? e.message : String(e))}`));
     // KS6 — and each decision on a first connection, told to its owner once.
     // 0217 — a failed backup run, told within five minutes; and every mailbox whose grant died, told to its owner once.
     for (const job of [...await allowanceAlerts(db, new Date()), ...await demotionAlerts(db), ...(breaker ? [breaker] : []), ...await connectionDecisionAlerts(db), ...await billingAlerts(db),
