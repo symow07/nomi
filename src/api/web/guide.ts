@@ -37,6 +37,9 @@ export function guideFileAt(file: string): { readonly body: Buffer; readonly typ
 export const hasVideo = (step: SetupStep, locale: Locale): boolean =>
   FILES.has(`${step}.${locale}.webm`) && FILES.has(`${step}.${locale}.vtt`);
 
+/** D2 — the steps whose first caption names a menu path (the recordings say it; the page never does). */
+export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'products', 'name', 'channels']);
+
 export const captionKeys = (step: SetupStep): MessageKey[] =>
   Array.from({ length: CAPTIONS_PER_STEP }, (_, i) => `guide.${step}.cap.${i + 1}` as MessageKey);
 
@@ -111,8 +114,9 @@ export function renderGuide(
 ): string {
   const items = SETUP_STEPS.map((step) => {
     const done = v.steps.find((s) => s.step === step)?.done ?? false;
-    const words = captionKeys(step).map((k, i) => step === 'name' && i === 0
-      ? wordsHtml(locale, 'area1.setup.name.location') : wordsHtml(locale, k, { name }));
+    // D2 (jury fix, SELLER-1, DESIGN-4, AGENT-37) — the first caption of these four steps is a written menu path, kept
+    // only for the archived recordings' captions; on the page the step's own door opens its form, so it is not said.
+    const words = captionKeys(step).filter((_, i) => i > 0 || !WRITTEN_PATH_STEPS.has(step)).map((k) => wordsHtml(locale, k, { name }));
     // The canonical setup page keeps #name for the existing name confirmation control.
     const id = options.embedded && step === 'name' ? 'step-name' : step;
     return `<li class="guide-step${done ? ' done' : ''}${v.next === step ? ' next' : ''}" id="${id}">

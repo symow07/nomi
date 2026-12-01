@@ -147,7 +147,7 @@ describe('Phase 9 · the shell', () => {
     expect(css).toContain('.brand { flex-wrap:wrap; }');
   });
   it('V1-105 · on a phone every page says whose workspace it is', () => {
-    for (const path of ['/app', '/app/settings', '/app/guide', '/app/onboarding', '/app/settings/channels/technical', '/app/ready'])
+    for (const path of ['/app', '/app/settings', '/app/guide', '/app/get-started', '/app/settings/channels/technical', '/app/ready'])
       expect(page('zh', path, '<h1 class="page">x</h1>'), path).toContain('<p class="business-name"><bdi>义乌宏发日用品厂 (demo)</bdi></p>');
   });
   // THE WARMTH RUN (2026-10-03) — on a phone the five entries are five tiles,
@@ -176,7 +176,7 @@ describe('Phase 9 · the shell', () => {
       // Rule 104: a person's Ask Nomi history left the Settings menu; it is reached from Ask Nomi, and leads back to it.
       ['/app/settings/personal/advisor-history','/app/assistant/ask','assistantArea.ask'],
     ];
-    const entries = ['/app/settings/business/hours','/app/settings/assistant/words','/app/settings/assistant','/app/settings/team','/app/settings/business/profile','/app/knowledge','/app/replies','/app/labels','/app/surveys','/app/guide'];
+    const entries = ['/app/settings/business/hours','/app/settings/assistant/words','/app/settings/assistant','/app/settings/team','/app/settings/business/profile','/app/assistant/knowledge','/app/replies','/app/labels','/app/surveys','/app/guide'];
     for (const path of entries) {
       const h = page('en', path, '<h1 class="page">x</h1>');
       expect(h.slice(h.indexOf('<main'), h.indexOf('</main>')), path).not.toContain('class="back"');
@@ -340,7 +340,7 @@ describe('Phase 9 · Getting started', () => {
     }
   });
   it('V1-112 · "Do it now" for the name opens at the name\'s own field', () => {
-    expect(STEP_LINK.name).toBe('/app/onboarding#name');
+    expect(STEP_LINK.name).toBe('/app/settings/assistant/name');
     expect(guide('en')).toContain(`href="${STEP_LINK.name}"`);
     expect(renderPilotReadiness(pr(), 'en', null)).toContain('id="name"');
     expect(renderPilotReadiness(pr({ attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: NOW } }), 'en', null)).toContain('id="name"');
@@ -370,7 +370,9 @@ describe('Phase 9 · Getting started', () => {
       const h = guide(l);
       expect(h, l).not.toContain('<video');
       expect(h, l).toContain('<details class="gs-help" open>');
-      expect(h, l).toContain(`<ol class="gs-words"><li>${esc(t(l, 'guide.profile.cap.1'))}</li>`);
+      // D2 (jury fix, SELLER-1) — the written menu path is not on the page; the step's door opens the form.
+      expect(h, l).not.toContain(esc(t(l, 'guide.profile.cap.1')));
+      expect(h, l).toContain(`<ol class="gs-words"><li>${esc(t(l, 'guide.profile.cap.2'))}</li>`);
       expect(h.match(/<summary>/g), l).toHaveLength(2);   // the text audit (2026-11-26): only the two steps still to do carry their words
     }
     expect('guide.read' in messages.en).toBe(false);
@@ -445,7 +447,8 @@ describe('Phase 9 · Before going live', () => {
   });
   it('V1-132, V1-137 · the name in the box is a suggestion; the page to change it later is named as it is', () => {
     for (const l of LOCALES) {
-      expect(t(l, 'pilot.assistant.hint'), l).toContain(t(l, 'people.title'));
+      // D2 (jury fix) — no page is named in the line (a retired one was); the name's page is a door elsewhere.
+      expect(t(l, 'pilot.assistant.hint'), l).not.toContain(t(l, 'people.title'));
       expect(t(l, 'pilot.assistant.hint'), l).not.toMatch(/team page|团队页面|صفحة الفريق|página del equipo|page de l’équipe/);
     }
     expect(t('en', 'pilot.assistant.hint')).toContain('Keep the one in the box or write your own');

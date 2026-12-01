@@ -225,7 +225,7 @@ describe('M44 · the surface', () => {
   it('is reachable from My business › How you sell (D, phase 7), and registered as routes', async () => {
     const settings = await readFile(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
     // Phase 7 — a row of My business › How you sell.
-    expect(settings).toContain("href: '/app/settings/closures'");
+    expect(settings).toContain("href: '/app/settings/business/hours'");
     const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain('app.get(HOURS_PAGE, authed('); // rule 104: Hours and closures, the page's own address
     expect(app).toContain("app.post('/app/settings/closures'");

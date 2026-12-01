@@ -17153,3 +17153,11 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - `askPicture.picture` / `askPicture.words` are the two choices of one control (图示 / 文字, رسم / كلمات); they must
     read as a pair.
   - Each line says "customer", never "buyer"; none has a pronoun for the assistant or a person, and none says "AI".
+
+## Jury fixes, thread D (2026-12-01)
+
+- D2 reworded three lines in zh, ar, es and fr so they name no page that no longer exists: `guide.after.body` (the
+  retired "My business" is gone; the sentence now ends "you can let every customer get replies"),
+  `pilot.assistant.hint` (the retired "Who works here" is gone; "you can change it later") and `state.billing.next`
+  ("See what is left to set up": 看看还有哪些没设置, ما تبقّى من الإعداد, Ver lo que falta por configurar, Voir ce qui
+  reste à configurer).

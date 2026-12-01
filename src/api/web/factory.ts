@@ -582,11 +582,12 @@ export const BUSINESS_SCREEN_PATH: Readonly<Record<BusinessScreen, string>> = {
  * without offering the way to meet it.
  */
 const BLOCKER_FIX: Record<ActivationRefusal, string | null> = {
-  schema_stale: '/app/onboarding',
-  not_ready: '/app/onboarding',
+  // D2 (jury fix) — addresses that open the page itself, never one that redirects.
+  schema_stale: '/app/get-started',
+  not_ready: '/app/get-started',
   // Phase 9 — the operator's to do (tools/installation-checks.mjs): nothing for the owner to open.
   secrets_not_rotated: null,
-  assistant_not_named: '/app/onboarding',
+  assistant_not_named: '/app/settings/assistant/name',
   no_channel: channelScreenHref('whatsapp'),
   no_allowlist: BUSINESS_SCREEN_PATH.allowlist,
 };
@@ -599,9 +600,9 @@ const FINDING_FIX: Record<FindingReason, string> = {
   no_price: '/app/products',
   no_price_at_moq: '/app/products',
   floor_above_price: '/app/products',
-  nothing_taught: '/app/knowledge',
-  answer_withheld: '/app/knowledge',
-  claim_not_authorised: '/app/knowledge',
+  nothing_taught: '/app/assistant/knowledge',
+  answer_withheld: '/app/assistant/knowledge',
+  claim_not_authorised: '/app/settings/business/selling/certifications',
 };
 
 /** Phase 9 — the door's words for each kind of gap: what the owner does there. */
@@ -1019,11 +1020,11 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
             t(locale, 'activation.action.activate', { name }),
             t(locale, 'activation.action.confirm', { name }))}</div>
          <p class="fdesc">${esc(t(locale, 'factory.ready.note', { name }))}</p>
-         ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`
+         ${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}`
       : `<p class="fdesc">${esc(t(locale, 'activation.cannot', { name }))}</p>
          ${blockerList}
          <p class="fdesc">${esc(t(locale, 'factory.ready.note', { name }))}</p>
-         ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`;
+         ${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}`;
   const elsewhereBody = s.liveElsewhere.length === 0 || s.held ? '' : `
        <p class="fok">${esc(t(locale, 'golive.other.live', { channels: elsewhereNames, name }))}</p>
        <p class="fdesc fdesc-lead">${esc(t(locale, 'golive.other.stopHow'))}</p>
@@ -1069,7 +1070,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
            ${deeper(BUSINESS_SCREEN_PATH.channels, t(locale, 'factory.reach.title'))}`}
        ${r.practice && !r.practice.complete
          ? `<p class="fdesc" data-golive="practice">${esc(t(locale, 'pilot.ready.count', { done: r.practice.done, total: r.practice.total }))}</p>` : ''}
-       ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`) + allowanceBlock;
+       ${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}`) + allowanceBlock;
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
   // are things the assistant cannot answer yet; none is a reason to stay off.
@@ -1093,7 +1094,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     <section class="fblock">
       ${readyBody}
       ${rehearsed}
-      ${deeper('/app/onboarding', t(locale, 'pilot.title'))}
+      ${deeper('/app/get-started', t(locale, 'pilot.title'))}
     </section>`;
 }
 
@@ -1147,7 +1148,7 @@ function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${setSection({ id: 'prices', title: t(locale, 'factory.promise.title'), rows: `${priceRules.length ? `<ul class="frules">${priceRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <p class="set-help">${esc(t(locale, 'factory.promise.elsewhere', { name }))}</p>
       <div class="doors">${deeper(BUSINESS_SCREEN_PATH.how, t(locale, 'factory.sellhow.title'))}
-        ${deeper('/app/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
+        ${deeper('/app/assistant/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
     ${wordsHtml}`;
 }
 
@@ -1170,9 +1171,9 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const samples = m?.samples ?? null;
   // Audit B14 — terms and samples are the export trade's; a shop, a brand or an agency is not shown them.
   const exportRows = m !== null && !tradesForExport(m.kind) ? [] : [
-    menuRow({ href: '/app/settings/terms', icon: 'terms', label: t(locale, 'terms.title'),
+    menuRow({ href: '/app/settings/business/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
       value: m === null ? null : m.terms ? inLine([...(m.terms.incoterm ? [m.terms.incoterm] : []), m.terms.payment]) : t(locale, 'setup.value.notSetUp') }),
-    menuRow({ href: '/app/settings/samples', icon: 'samples', label: t(locale, 'samples.title'),
+    menuRow({ href: '/app/settings/business/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
       value: samples === null ? null : samples.waiting > 0 ? tn(locale, 'business.value.samplesWaiting', samples.waiting)
         : samples.price === null ? t(locale, 'setup.value.notSetUp')
         : isZero(samples.price) ? t(locale, 'business.value.free') : show.money(locale, samples.price),
@@ -1181,11 +1182,11 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   ];
   const rows = [
     ...exportRows,
-    menuRow({ href: '/app/settings/closures', icon: 'closures', label: t(locale, 'closures.title'),
+    menuRow({ href: '/app/settings/business/hours', icon: 'closures', label: t(locale, 'closures.title'),
       value: m === null ? null : m.closure
         ? inLine([m.closure.label, t(locale, 'closures.range', { from: show.date(locale, m.closure.from), to: show.date(locale, m.closure.to) })])
         : t(locale, 'business.value.noClosures') }),
-    ...(home !== null && home !== f.prices.currency ? [menuRow({ href: '/app/settings/rate', icon: 'rate', label: t(locale, 'business.row.rate'),
+    ...(home !== null && home !== f.prices.currency ? [menuRow({ href: '/app/settings/business/currency', icon: 'rate', label: t(locale, 'business.row.rate'),
       value: m === null ? null : m.rate ? t(locale, 'rate.current', { rate: m.rate.rate, from: m.rate.from, to: m.rate.to }) : t(locale, 'setup.value.notSetUp') })] : []),
   ];
   // Phase 9 — the first door is the questions; the rest change one of the

@@ -278,8 +278,9 @@ describe('w4-today-setup-15 · the checklist is the owner\'s chores; what follow
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain("app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'))");
     expect(app).toContain("renderPilotScreen('activity', runbook");
-    expect(BACK_TO[PILOT_SCREEN_PATH.practice]).toEqual({ href: '/app/assistant/practice', label: 'assistantArea.practice' });
-    expect(BACK_TO[PILOT_SCREEN_PATH.activity]).toEqual({ href: '/app/results', label: 'nav.reports' }); // Reports is its own area (the navigation block)
+    // D2 (jury fix) — the rows open the pages themselves, not the old addresses that moved there.
+    expect(PILOT_SCREEN_PATH.practice).toBe('/app/assistant/practice#checklist');
+    expect(PILOT_SCREEN_PATH.activity).toBe('/app/results?view=setup');
   });
 });
 

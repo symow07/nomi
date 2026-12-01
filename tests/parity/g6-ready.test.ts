@@ -32,7 +32,7 @@ describe('G6 · Getting ready, for a workspace that signed itself up', () => {
       const html = withoutIsolates(renderPilotReadiness(pr({ selfServe: true, ready: { done: 3, total: 8, complete: false } }), l, null));
       expect(html).toContain(esc(t(l, 'pilot.item.ready')));
       expect(html).toContain(esc(withoutIsolates(t(l, 'pilot.ready.count', { done: 3, total: 8 }))));
-      expect(html).toContain('href="/app/ready"');
+      expect(html).toContain('href="/app/assistant/practice#readiness"');
       for (const k of ['pilot.nomiChecks', 'pilot.item.sandbox'] as const) {
         expect(html, k).not.toContain(esc(t(l, k)));
       }
@@ -45,7 +45,7 @@ describe('G6 · Getting ready, for a workspace that signed itself up', () => {
     // Phase 9 — the installation's chores are Nomi's: one row, no button for the owner.
     expect(html).not.toMatch(/value="(backup_tested|secrets_rotated)"/);
     // The page is everyone's to read; the row that counts it is a self-serve workspace's.
-    expect(html).toContain('href="/app/ready"');
+    expect(html).toContain('href="/app/assistant/practice#readiness"');
     expect(html).not.toContain(esc(t('en', 'pilot.ready.count', { done: 0, total: 8 })));
   });
   it('readiness: the checklist instead of backup, secrets and the old check — only for a self-serve workspace', () => {
