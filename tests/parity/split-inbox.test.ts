@@ -283,3 +283,29 @@ describe('jury fix C1 and C2 — a customer nobody answered needs you, and every
     expect(withoutIsolates(ar)).toContain('الانتظار: 3 ساعات');
   });
 });
+
+describe('jury fix C3 — the channel on every row, and a channel filter', () => {
+  const two = { channelsOn: ['whatsapp', 'instagram'] as const };
+  it('each row names its channel (a mark and its word) once the workspace has more than one', () => {
+    const html = draw(list({ ...two, conversations: [conv('1', { channel: 'whatsapp' }), conv('2', { channel: 'instagram' })] }));
+    const [a, b] = rowsOf(html);
+    expect(a).toContain('<svg class="si-ch"');
+    expect(a).toContain('<span class="sr">WhatsApp</span>');
+    expect(b).toContain('<span class="sr">Instagram</span>');
+    // One channel: no mark on any row (A5's rule).
+    const one = draw(list({ channelsOn: ['instagram'], conversations: [conv('1')] }));
+    expect(rowsOf(one)[0]).not.toContain('si-ch');
+  });
+  it('the filter lists the channels in use, keeps the view, and says what it narrowed to', () => {
+    const html = draw(list({ ...two, conversations: [conv('1')] }));
+    expect(html).toContain(`aria-label="${t('en', 'inbox.channel.label')}"`);
+    expect(html).toContain('href="/app/inbox?filter=all&amp;channel=whatsapp"');
+    expect(html).toContain('href="/app/inbox?filter=all&amp;channel=instagram"');
+    const narrowed = draw(list({ ...two, channel: 'whatsapp', conversations: [conv('1', { channel: 'whatsapp' })] }));
+    expect(narrowed).toMatch(/class="si-fil on" aria-current="true" href="\/app\/inbox\?filter=all&amp;channel=whatsapp"/);
+    expect(narrowed).toContain('<input type="hidden" name="channel" value="whatsapp" />');
+    expect(draw(list({ ...two, channel: 'whatsapp', conversations: [] }))).toContain(t('en', 'inbox.empty.channel'));
+    // One channel in use: no filter.
+    expect(draw(list({ channelsOn: ['instagram'], conversations: [conv('1')] }))).not.toContain('channel=instagram');
+  });
+});

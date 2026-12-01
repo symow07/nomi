@@ -237,6 +237,23 @@ const carrying = (label: string | null | undefined): RawBuilder<boolean> => (lab
 const atStage = (stage: Stage | null | undefined): RawBuilder<boolean> => (stage
   ? sql<boolean>`${STAGE_OF_CONVERSATION} = ${stage}` : sql<boolean>`true`);
 
+/**
+ * Jury fix C3 (DESK-13) — the channels a conversation can be on, as stored, and the Inbox's channel filter. A word
+ * that is not one of them is no filter.
+ */
+export const INBOX_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok'] as const;
+export type InboxChannel = (typeof INBOX_CHANNELS)[number];
+export const channelOf = (raw: unknown): InboxChannel | null =>
+  typeof raw === 'string' && (INBOX_CHANNELS as readonly string[]).includes(raw) ? raw as InboxChannel : null;
+const onChannel = (channel: InboxChannel | null | undefined): RawBuilder<boolean> => (channel
+  ? sql<boolean>`c.channel = ${channel}` : sql<boolean>`true`);
+
+/** The channels this workspace's conversations are on, in the list's fixed order. */
+export async function channelsInUse(tx: Tx): Promise<readonly InboxChannel[]> {
+  const on = new Set((await sql<{ channel: string }>`select distinct channel from conversations`.execute(tx)).rows.map((r) => r.channel));
+  return INBOX_CHANNELS.filter((c) => on.has(c));
+}
+
 /** Only these customers: the views whose verdict is read in JS. */
 const amongClients = (ids: readonly string[] | undefined): RawBuilder<boolean> => (ids
   ? sql<boolean>`c.client_id = any(${[...ids]}::uuid[])` : sql<boolean>`true`);
@@ -393,6 +410,8 @@ export async function readBuyersPage(tx: Tx, o: {
   readonly stage?: Stage | null;
   /** Only these customers (Gone quiet: `readAttention`'s verdict). */
   readonly among?: readonly string[];
+  /** Jury fix C3 — only conversations on this channel. */
+  readonly channel?: InboxChannel | null;
 }): Promise<BuyersPage> {
   const size = o.size ?? BUYERS_PAGE;
   const lens = o.lens ?? 'waiting';
@@ -413,7 +432,7 @@ export async function readBuyersPage(tx: Tx, o: {
         left join lateral (select m.direction, m.sent_at from messages m
                             where m.conversation_id = c.id
                             order by m.sent_at desc, m.id desc limit 1) lm on true
-       where ${eligibleFor(o.filter, o.viewerId)} and ${matching(o.q)} and ${carrying(o.label)} and ${atStage(o.stage)} and ${amongClients(o.among)}
+       where ${eligibleFor(o.filter, o.viewerId)} and ${matching(o.q)} and ${carrying(o.label)} and ${atStage(o.stage)} and ${amongClients(o.among)} and ${onChannel(o.channel)}
     ), ch as (
       -- One customer, one row: the conversation that needs the owner most, else their newest. Block P (0244): one
       -- PERSON, one row — every row linked into a person is read as theirs, keyed by the person's main row.

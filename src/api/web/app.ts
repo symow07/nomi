@@ -5099,7 +5099,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown };
+    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown; channel?: unknown };
     const requested = query.filter;
     // The warmth run, phase 4 — two lenses on one list, the lens in the address.
     const lens = lensOf(query.lens);
@@ -5124,12 +5124,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
       const source = new URL(safeInboxReturn(req.url) ?? '/app/inbox', 'http://localhost');
       source.searchParams.set('filter', view);
-      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, views: true }),
+      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, channel: query.channel, views: true }),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
         bodyHtml: renderSplitInbox(shown, locale, new Date(), await loadPeople(deps.db, s.businessId)),
-        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), explicit: true }))) } : {}),
+        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), channel: shown.channel ?? null, explicit: true }))) } : {}),
       }));
     }
   });
@@ -5185,7 +5185,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
       || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
-      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
+      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
     }), returnHref };
     // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's

@@ -175,13 +175,14 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .si-group > .sp-cap { margin:0; padding-block:var(--space-12) var(--space-4); font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink-secondary); }
 .si-group > h2.sp-cap + .sp-rows li:first-child .sp-row { border-block-start:0; }
 /* N2: Today is longer in some languages; its own content width ends before the chevron. */
-.si-row { position:relative; grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px max-content 16px; }
+.si-row { position:relative; grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px minmax(8.5em, max-content) 16px; }
 .si-row .si-face { position:relative; z-index:1; display:block; line-height:0; border-radius:50%; }
 .si-row:hover .sp-rname { text-decoration:underline; }
 .si-dot { display:flex; align-items:center; justify-content:center; }
 .split .si-dot .row-dot { flex:none; inline-size:8px; block-size:8px; border-radius:50%; background:var(--color-accent); }
 .si-who { min-inline-size:0; }
-.si-door { display:block; color:inherit; text-decoration:none; }
+.si-door { display:flex; align-items:center; gap:var(--space-8); min-inline-size:0; color:inherit; text-decoration:none; }
+.si-door .sp-rname { min-inline-size:0; }
 .si-door::after { content:""; position:absolute; inset:0; border-radius:var(--radius-control); }
 .si-row.is-new .sp-rname { font-weight:700; }
 .si-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-8); min-inline-size:0; }
@@ -193,6 +194,8 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 [dir="rtl"] .si-last:dir(ltr), [dir="ltr"] .si-last:dir(rtl) { text-align:end; }
 .si-row.is-needs .si-why { color:var(--color-ink); }
 .si-row .sp-rday.is-waiting { color:var(--color-ink); }
+.si-ch { flex:none; inline-size:16px; block-size:16px; }
+.si-fil .si-ch { margin-inline-end:var(--space-4); }
 .si-empty { margin:0; padding-block:var(--space-24); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
 .si-empty strong { color:var(--color-ink); font-weight:600; }
 .si-emptydoor { padding-block-end:var(--space-24); }

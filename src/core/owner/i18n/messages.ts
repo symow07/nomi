@@ -5945,6 +5945,9 @@ const EN = {
   'order.invoice.english': 'The proforma is in English, as most customers abroad expect it.',
   // ── Thread C (jury fixes, 2026-12-01) ──
   'inbox.row.waitingFor': 'Waiting {time}',
+  'inbox.channel.label': 'Channel',
+  'inbox.channel.all': 'All channels',
+  'inbox.empty.channel': 'Nobody in this view wrote on this channel.',
 };
 
 export type MessageKey = keyof typeof EN;
@@ -11903,6 +11906,9 @@ const ZH: Record<MessageKey, string> = {
   'order.invoice.english': '形式发票用英文写，这是大多数海外客户习惯的格式。',
   // ── Thread C (jury fixes, 2026-12-01) ──
   'inbox.row.waitingFor': '已等 {time}',
+  'inbox.channel.label': '渠道',
+  'inbox.channel.all': '全部渠道',
+  'inbox.empty.channel': '这里没有人通过这个渠道发来消息。',
 };
 
 const AR: Record<MessageKey, string> = {
@@ -17855,6 +17861,9 @@ const AR: Record<MessageKey, string> = {
   'order.invoice.english': 'الفاتورة المبدئية بالإنجليزية، كما يتوقعها معظم العملاء في الخارج.',
   // ── Thread C (jury fixes, 2026-12-01) ──
   'inbox.row.waitingFor': 'الانتظار: {time}',
+  'inbox.channel.label': 'القناة',
+  'inbox.channel.all': 'كل القنوات',
+  'inbox.empty.channel': 'لا أحد هنا كتب عبر هذه القناة.',
 };
 
 /**
@@ -23748,6 +23757,9 @@ const ES: Record<MessageKey, string> = {
   'order.invoice.english': 'La factura proforma va en inglés, como la espera la mayoría de los clientes en el extranjero.',
   // ── Thread C (jury fixes, 2026-12-01) ──
   'inbox.row.waitingFor': 'Esperando {time}',
+  'inbox.channel.label': 'Canal',
+  'inbox.channel.all': 'Todos los canales',
+  'inbox.empty.channel': 'Nadie en esta vista escribió por este canal.',
 };
 
 
@@ -29647,6 +29659,9 @@ const FR: Record<MessageKey, string> = {
   'order.invoice.english': 'La facture proforma est en anglais, comme l’attendent la plupart des clients à l’étranger.',
   // ── Thread C (jury fixes, 2026-12-01) ──
   'inbox.row.waitingFor': 'En attente depuis {time}',
+  'inbox.channel.label': 'Canal',
+  'inbox.channel.all': 'Tous les canaux',
+  'inbox.empty.channel': 'Personne dans cette vue n’a écrit sur ce canal.',
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en: EN, zh: ZH, ar: AR, es: ES, fr: FR };
