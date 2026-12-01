@@ -198,7 +198,9 @@ describe('M16.2c · inbox human control surface (localized)', () => {
     expect(html).toContain('the customer asked for a person');   // stored reason, not a summary
     expect(html).toContain('a complaint');
     expect(html).toContain('action="/app/inbox/conv-1/takeover"');
-    expect(html).not.toContain('action="/app/inbox/conv-1/reply"');
+    // Jury fix C5 (DESK-2) — a person can always type: the box sends and takes the conversation over in one go.
+    expect(html).toMatch(/action="\/app\/inbox\/conv-1\/reply" class="replyform takes">\s*<input type="hidden" name="takeover" value="1">/);
+    expect(html).toContain('name="handback"');
   });
 
   it('OWNER_CONTROLLED state: reply box + return-to-employee; draft card hidden', () => {

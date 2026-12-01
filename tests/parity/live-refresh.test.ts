@@ -305,7 +305,9 @@ describe('CC-26 · the half-typed reply is marked for keeping — the two boxes,
     const voiced = renderConversationDetail({ ...base, pendingDraft: null, messages: [
       { direction: 'inbound', text: 'hello', at: NOW, heard: 'voice', id: '11111111-1111-4111-8111-111111111111' }] }, 'en', NOW, null);
     expect(voiced).toContain('name="heard"');
-    expect(voiced).not.toContain('data-keep');
+    // Jury fix C5 — the assistant holds it, and the reply box that takes it over is there: its words are kept, the
+    // voice correction's are not.
+    expect(voiced.match(/data-keep="[^"]*"/g)).toEqual([`data-keep="${CONV}:reply"`]);
   });
 });
 

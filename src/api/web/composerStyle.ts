@@ -113,6 +113,10 @@ ${WS} .pop-note > .card { padding-block:var(--space-12); border:0; background:no
 ${WS} .conv-acts > .card.takeover.calm { position:relative; padding:0; background:none; }
 ${WS} .takeover.calm > .pill { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 ${WS} .takeover.calm .replyform > .reply-tools:empty { display:none; }
+/* Jury fix C5: the box that takes the conversation over as it sends, and "Hand back after this reply" under Send. */
+.replyform > .handback { grid-column:1 / -1; display:flex; align-items:center; gap:var(--space-8); margin:var(--space-8) 0 0; color:var(--color-ink-secondary); }
+.replyform > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
+.replyform.takes > .caption.muted { grid-column:1 / -1; margin:var(--space-4) 0 0; }
 .reply-more { position:absolute; inset-block-start:var(--space-4); inset-inline-end:var(--space-8); }
 .rm-open::before { content:""; inline-size:18px; block-size:6px; background:radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; }
 .tk-panel.rm-menu { inline-size:min(320px, calc(100vw - var(--space-16))); }

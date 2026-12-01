@@ -17176,3 +17176,7 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   (يومًا / أيام) and must read as one phrase with the number.
 - `inbox.channel.label`, `inbox.channel.all` (the channel filter over the list), `inbox.empty.channel` (no one in this
   view wrote on this channel). Each says "customer" or nothing; none names the assistant.
+- `takeover.handBack` (a tick box under Send), `takeover.replyTakes` (a caption under the box: sending takes the
+  conversation over), `takeover.flash.sentBack` (the notice after a reply that handed it back). To read first: the
+  three name the assistant only as `{name}`, with no pronoun; the zh and ar say "hand back", matching
+  `takeover.action.resume`.
