@@ -52,6 +52,12 @@ describe('S7 · Telegram out', () => {
     expect(calls[0]!.url).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
     expect(JSON.parse(calls[0]!.body)).toEqual({ chat_id: '555', text: 'Yes, from 500 pieces.' });
   });
+  it('0246 · a recorded voice message goes by Telegram\'s voice method (the one that takes Ogg Opus), never its music player\'s', async () => {
+    const { calls, adapter } = scripted([{ status: 200, body: { ok: true, result: { message_id: 43 } } }]);
+    expect(await adapter.sendAudio!('555', { url: 'https://nomi.test/media/t/voice-message.ogg' })).toEqual({ ok: true, providerMessageId: 'tg:555:43' });
+    expect(calls[0]!.url).toBe(`https://api.telegram.org/bot${TOKEN}/sendVoice`);
+    expect(JSON.parse(calls[0]!.body)).toEqual({ chat_id: '555', voice: 'https://nomi.test/media/t/voice-message.ogg' });
+  });
   it('a flood limit or Telegram down is tried again; a buyer who blocked the bot, or a bad request, is not; the token never shows', async () => {
     const cases: [{ status: number; body: unknown }[] | 'down', boolean][] = [
       [[{ status: 429, body: { ok: false, description: 'Too Many Requests: retry after 3' } }], true],
