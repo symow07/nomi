@@ -1,4 +1,5 @@
-import { esc } from './layout.js';
+import { esc, back, deeper } from './layout.js';
+import { icon } from './icons.js';
 
 /**
  * THE PATTERNS (jury fixes, thread A, item A1; `docs/UI-PATTERNS.md`). The ONE place a page takes its parts from.
@@ -78,3 +79,94 @@ export const statusPill = (tone: StatusTone, word: string): string => `<span cla
  */
 export const fold = (summary: string, body: string, o: { readonly open?: boolean } = {}): string =>
   `<details class="note-fold"${o.open ? ' open' : ''}><summary>${esc(summary)}</summary>${body}</details>`;
+
+// ═════ The six approved new patterns (jury fixes A2; master prompt §2, Q13). Each is built from the parts above and
+// the shell's own styles (patternsStyle.ts adds only what places them), and is drawn on the gallery before any page
+// uses it. ════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+const bdi = (s: string): string => `<bdi>${esc(s)}</bdi>`;
+
+/** A line chart's figures: this period against the one before, the same number of points in each. */
+export type LineChart = {
+  readonly now: readonly number[]; readonly nowLabel: string; readonly nowAmount: string;
+  readonly then?: { readonly values: readonly number[]; readonly label: string; readonly amount: string } | undefined;
+  /** What the first and last points are (two dates), drawn under the line. */
+  readonly from: string; readonly to: string;
+};
+/** The plot's own box, in its own units: the page scales it whole, so a mark keeps its shape at any width. */
+const PLOT = { w: 640, h: 220, pad: 10, top: 18, base: 200 } as const;
+
+/**
+ * 1 · A simple line chart. Its legend says each line in words with its total, so the picture is never the only way
+ * to read it (the svg itself is hidden from a screen reader). Time runs left to right on every page, Arabic included
+ * (rule 85: a time chart never flips). Reference: Copilot's picture "This month against last month" (askPicture.ts),
+ * which draws through it.
+ */
+export const lineChart = (c: LineChart): string => {
+  const then = c.then?.values ?? [];
+  const n = c.then ? Math.min(c.now.length, then.length) : c.now.length;
+  const top = Math.max(1, ...c.now, ...then);
+  const x = (i: number): number => PLOT.pad + (n < 2 ? 0 : i * (PLOT.w - 2 * PLOT.pad) / (n - 1));
+  const y = (v: number): number => PLOT.base - (v / top) * (PLOT.base - PLOT.top);
+  const line = (a: readonly number[]): string => a.slice(0, n).map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const last = n - 1;
+  const legend = (cls: string, label: string, amount: string): string =>
+    `<li class="${cls}"><span class="ap-key" aria-hidden="true"></span><span dir="auto">${esc(label)}</span> <strong>${bdi(amount)}</strong></li>`;
+  return `<div class="ap-trend">
+    <ul class="ap-legend">${legend('ap-now', c.nowLabel, c.nowAmount)}${c.then ? legend('ap-then', c.then.label, c.then.amount) : ''}</ul>
+    <div class="ap-plot" dir="ltr"><svg class="ap-chart" viewBox="0 0 ${PLOT.w} ${PLOT.h}" aria-hidden="true" focusable="false">
+      ${c.then ? `<path class="ap-then-line" d="${line(then)}"/>` : ''}
+      <path class="ap-area" d="${line(c.now)}L${x(last).toFixed(1)},${PLOT.base}L${x(0).toFixed(1)},${PLOT.base}Z"/>
+      <path class="ap-now-line" pathLength="1" d="${line(c.now)}"/>
+      <circle class="ap-pulse" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="6"/>
+      <circle class="ap-dot" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="5"/>
+    </svg></div>
+    <p class="ap-axis"><span>${bdi(c.from)}</span><span>${bdi(c.to)}</span></p></div>`;
+};
+
+/**
+ * 2 · Who is looking: another person of the team on the same page, by face and name, in words. `faceHtml` is drawn by
+ * faces.ts (`face`, size `xs`); `words` is "{name} is looking at this" (`patterns.viewing`).
+ */
+export const viewingMark = (faceHtml: string, words: string): string =>
+  `<p class="p-viewing" role="status">${faceHtml}<span>${esc(words)}</span></p>`;
+
+/**
+ * 3 · A side panel: help or Copilot beside the page, never over what it explains. Its heading names it; its close is
+ * a door back to the page without it (no script needed). `body` is already drawn.
+ */
+export const sidePanel = (o: { readonly id: string; readonly title: string; readonly body: string; readonly closeHref: string; readonly closeLabel: string }): string =>
+  `<aside class="p-side" id="${esc(o.id)}" aria-labelledby="${esc(o.id)}-h"><header class="p-side-head"><h2 id="${esc(o.id)}-h">${esc(o.title)}</h2>`
+  + `<a class="p-side-close" href="${esc(o.closeHref)}" aria-label="${esc(o.closeLabel)}">${icon('close', 'xi')}</a></header>`
+  + `<div class="p-side-body">${o.body}</div></aside>`;
+
+/**
+ * 4 · A conversation on a phone: at 720 px and narrower the conversation takes the whole screen (its head, its
+ * messages, its reply box), with its own way back; wider, it is drawn where the page puts it. `inner` is the
+ * conversation as the page draws it.
+ */
+export const fullOnPhone = (inner: string, o: { readonly backHref: string; readonly backLabel: string }): string =>
+  `<div class="p-full">${back(o.backHref, o.backLabel, 'data-p-full-back')}${inner}</div>`;
+
+/**
+ * 5 · A search field with its results: a plain GET form (it works with no script), and under it each result as a
+ * door with its kind beside it, or the state block's "nothing matches".
+ */
+export const searchWithResults = (o: {
+  readonly action: string; readonly name: string; readonly label: string; readonly value: string;
+  readonly results: readonly { readonly href: string; readonly label: string; readonly kind: string }[] | null;
+  readonly none: string;
+}): string =>
+  `<form class="p-find" method="get" action="${esc(o.action)}" role="search"><label class="sr" for="p-find-q">${esc(o.label)}</label>`
+  + `<input id="p-find-q" type="search" name="${esc(o.name)}" value="${esc(o.value)}" placeholder="${esc(o.label)}" autocomplete="off" dir="auto" /></form>`
+  + (o.results === null ? '' : o.results.length === 0 ? `<p class="set-none muted" role="status">${esc(o.none)}</p>`
+    : plainRows(o.results.map((r) => `${deeper(r.href, r.label)}<span class="muted">${esc(r.kind)}</span>`), { status: true }));
+
+/**
+ * 6 · Where a row stands, in one of three words: it needs the owner, it is done, or it is off. Built on `statusPill`
+ * (the word always says it); sits at the row's end side.
+ */
+export type RowState = 'needs' | 'done' | 'off';
+const ROW_TONE: Readonly<Record<RowState, StatusTone>> = { needs: 'warn', done: 'ok', off: 'muted' };
+export const rowStatus = (state: RowState, word: string): string =>
+  `<span class="p-rowstate" data-state="${state}">${statusPill(ROW_TONE[state], word)}</span>`;
