@@ -72,6 +72,16 @@ export async function plansOnOffer(tx: Tx | Db): Promise<Plan[]> {
   })).filter((p) => coveredByRefundTerms(p.period));
 }
 
+/** 0246 — the workspace's own plan, on offer or not: one taken off offer still binds (and charges) those on it. */
+export async function ownPlan(tx: Tx): Promise<Plan | null> {
+  const p = (await sql<{ id: string; name: string; amount_minor: number; currency: string; period: 'month' | 'year';
+    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null }>`
+    select * from billing_own_plan()`.execute(tx)).rows[0];
+  return p ? { id: p.id, name: p.name, amountMinor: p.amount_minor, currency: p.currency, period: p.period,
+    customersAMonth: p.customers_a_month, seats: p.seats, assistants: p.assistants, stripePriceId: p.stripe_price_id,
+    extraAmountMinor: p.extra_amount_minor ?? null } : null;
+}
+
 /** The free trial every new self-serve workspace gets, in days, or null: none set (trials are on request). */
 export async function selfServeTrialDays(db: Db): Promise<number | null> {
   const d = (await sql<{ d: number | null }>`select self_serve_trial_days() as d`.execute(db)).rows[0]?.d;
@@ -149,6 +159,11 @@ export async function recordSubscription(db: Db, s: {
   return (await sql<{ b: string | null }>`
     select billing_subscription(${s.customerId}, ${s.subscriptionId}, ${s.status}, ${s.periodEnd}, ${s.trialEnd}, ${s.priceId}, ${s.eventAt})::text as b`
     .execute(db)).rows[0]?.b ?? null;
+}
+
+/** 0246 — the prices Stripe says the subscription holds, for the event `recordSubscription` just applied. */
+export async function recordSubscriptionItems(db: Db, customerId: string, priceIds: readonly string[], eventAt: Date): Promise<void> {
+  await sql`select billing_subscription_items(${customerId}, ${sql.val([...priceIds])}::text[], ${eventAt})`.execute(db);
 }
 
 export async function recordPaymentFailed(db: Db, customerId: string): Promise<string | null> {

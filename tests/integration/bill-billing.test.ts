@@ -288,7 +288,7 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
 
     // A subscription made before the plan had the price: the month still holds until Stripe has the item.
     expect(await held(c3), 'the subscription does not carry the price yet').toBe('plan_limit');
-    expect((await get(app, shops.a.cookie, '/app/settings/billing')).body).toContain(t('en', 'billing.extra.afterTrial', { limit: 2, price: '$0.20' }));
+    expect((await get(app, shops.a.cookie, '/app/settings/billing')).body).toContain(t('en', 'billing.extra.pending', { limit: 2, price: '$0.20' }));
     calls.length = 0; failItem = true;
     expect(await extraCustomersSweep(db, stripe)).toEqual({ added: 0, reported: 0 });
     expect(await held(c3), 'Stripe did not answer: nothing assumed').toBe('plan_limit');
@@ -362,6 +362,29 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     expect(await op.setPlan(admin, base), 'nor removed').toBe('extra_in_use');
     await admin.query(`update workspace_billing set extra_price_id = $2 where business_id = $1`, [shops.a.id, `price_${RUN}stale`]);
     expect(await held(c5), 'the subscription carries another price than the plan names').toBe('plan_limit');
+    await admin.query(`update workspace_billing set extra_price_id = $2 where business_id = $1`, [shops.a.id, XPRICE]);
+
+    // Stripe's word on the items wins: a subscription Stripe says holds no metered item is not charged (the month holds
+    // and the sweep adds the item again); one that holds it, listed FIRST, is charged and the plan is still the flat price.
+    const customer = (await row(shops.a.id)).stripe_customer_id as string;
+    const subId = (await row(shops.a.id)).stripe_subscription_id as string;
+    const event = (id: string, items: unknown[]) => ({ id, type: 'customer.subscription.updated', created: Math.floor(Date.now() / 1000) + 5,
+      data: { object: { id: subId, customer, status: 'active', current_period_end: Math.floor(Date.now() / 1000) + 86400, trial_end: null, items: { data: items } } } });
+    expect((await hook(event(`evt_${RUN}x1`, [{ price: { id: PRICE, recurring: { usage_type: 'licensed' } } }]))).statusCode).toBe(200);
+    expect((await row(shops.a.id)).extra_price_id, 'Stripe holds no metered item').toBeNull();
+    expect(await held(c5)).toBe('plan_limit');
+    expect((await extraCustomersSweep(db, stripe)).added, 'the sweep puts it back').toBe(1);
+    expect((await hook(event(`evt_${RUN}x2`, [{ price: { id: XPRICE, recurring: { usage_type: 'metered' } } }, { price: { id: PRICE, recurring: { usage_type: 'licensed' } } }]))).statusCode).toBe(200);
+    expect(await row(shops.a.id)).toMatchObject({ extra_price_id: XPRICE, plan_id: PLAN, status: 'active' });
+    expect(await held(c5)).toBeNull();
+    // The price cannot serve two plans; a plan taken off offer still shows its count and price to those on it.
+    expect(await op.setPlan(admin, { ...base, id: `${PLAN}-b`, price: { ...base.price, id: `price_${RUN}planb` }, extra: { price: xprice, meter } })).toBe('extra_taken');
+    await admin.query(`update plans set active = false where id = $1`, [PLAN]);
+    expect((await get(app, shops.a.cookie, '/app/settings/billing')).body, 'off offer, still said').toContain(t('en', 'billing.extra.charged', { limit: 2, price: '$0.20' }));
+    await admin.query(`update plans set active = true where id = $1`, [PLAN]);
+    // Paid, the plan has the price, Stripe has not confirmed the item: said as that, never as a trial.
+    await admin.query(`update workspace_billing set extra_price_id = null where business_id = $1`, [shops.a.id]);
+    expect((await get(app, shops.a.cookie, '/app/settings/billing')).body).toContain(t('en', 'billing.extra.pending', { limit: 2, price: '$0.20' }));
     await admin.query(`update workspace_billing set extra_price_id = $2 where business_id = $1`, [shops.a.id, XPRICE]);
 
     // A practice copy is never counted, never charged; an exempt workspace neither.
