@@ -631,8 +631,8 @@ export type TimelineMessage = {
 
 /** 0246 — a file or a voice message that left: a player for sound, a named door for a file. */
 function sentFileBubble(locale: Locale, f: NonNullable<TimelineMessage['file']>): string {
-  if (f.audio) return `<div class="bubble sent-file sent-voice"><audio controls preload="none" src="${esc(f.path)}" aria-label="${esc(t(locale, 'conv.sent.voice'))}"></audio></div>`;
-  return `<div class="bubble sent-file"><a href="${esc(f.path)}" download="${esc(f.name)}">${icon('file', 'mi')}<bdi>${esc(f.name)}</bdi></a></div>`;
+  if (f.audio) return `<div class="bubble sent-photo sent-file sent-voice"><audio controls preload="none" src="${esc(f.path)}" aria-label="${esc(t(locale, 'conv.sent.voice'))}"></audio></div>`;
+  return `<div class="bubble sent-photo sent-file"><a href="${esc(f.path)}" download="${esc(f.name)}">${icon('file', 'mi')}<bdi>${esc(f.name)}</bdi></a></div>`;
 }
 
 /** Phase 2d — a picture that left, drawn only when it is a photo Nomi serves: its path from the root, or null. */
@@ -1762,11 +1762,11 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
-      return `<div class="card takeover owner">
+      // The owner, 2026-12-01 ("so crowded … people can be intimidated … clear and simple"): ONE box. The pill is the
+      // head's (kept here for a screen reader), and everything that is not typing a reply — who holds it, what was
+      // done last, handing it on, a product's photo or card, handing it back — waits in the box's own menu.
+      return `<div class="card takeover owner calm">
         <span class="pill owner">${ownerPill}</span>
-        ${last}
-        ${takeFromColleague}
-        ${handToForm}
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform">
           ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
@@ -1780,9 +1780,16 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
         </form>
         ${replyToolForms(toolsFor)}
-        ${photoForm(d, locale)}
-        ${viewer.isOwner ? productCardForm(d, locale) : ''}
-        <form method="post" action="/app/inbox/${cid}/resume" class="inline"><button class="btn ghost" type="submit">${esc(t(locale, 'takeover.action.resume'))}</button></form>
+        <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
+          <div class="tk-panel rm-menu" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.more'))}">
+            ${last}
+            ${takeFromColleague}
+            ${handToForm}
+            ${photoForm(d, locale)}
+            ${viewer.isOwner ? productCardForm(d, locale) : ''}
+            ${(d.savedReplies ?? []).length === 0 ? `<a class="rm-door" href="/app/replies">${esc(t(locale, 'savedReplies.make'))}</a>` : ''}
+            <form method="post" action="/app/inbox/${cid}/resume" class="inline"><button class="btn ghost" type="submit">${esc(t(locale, 'takeover.action.resume'))}</button></form>
+          </div></div>
       </div>`;
   }
 }
@@ -1796,7 +1803,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
 function savedReplyPick(d: ConversationDetail, locale: Locale): string {
   const replies = d.savedReplies ?? [];
   const door = `<a class="caption" href="/app/replies">${esc(t(locale, replies.length === 0 ? 'savedReplies.make' : 'savedReplies.manage'))}</a>`;
-  if (replies.length === 0) return `<p class="caption muted">${door}</p>`;
+  // The owner, 2026-12-01: with none yet, the door to make one waits in the box's menu, not on its bar.
+  if (replies.length === 0) return '';
   return `<div class="saved-pick">
       <select name="saved" aria-label="${esc(t(locale, 'savedReplies.pick'))}">${replies.map((r) => `<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('')}</select>
       <button class="btn ghost" type="submit" formaction="/app/inbox/${encodeURIComponent(d.conversationId)}/saved-reply" formnovalidate>${esc(t(locale, 'savedReplies.insert'))}</button>

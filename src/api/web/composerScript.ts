@@ -16,6 +16,13 @@ export const COMPOSER_SCRIPT = String.raw`
 var d = document, root = d.documentElement;
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 root.classList.add('tk-on');
+/* The desk keeps the reply area's height while Copilot is open, and may have measured it before this script folded the menu. */
+(function () {
+  var ws = d.querySelector('.conversation-workspace'), acts = ws && ws.querySelector('.conv-acts');
+  if (!acts || !ws.style.getPropertyValue('--conversation-acts-height')) return;
+  ws.style.removeProperty('--conversation-acts-height');
+  ws.style.setProperty('--conversation-acts-height', acts.getBoundingClientRect().height + 'px');
+})();
 if (SR) root.classList.add('tk-listens');
 if (window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.DataTransfer) root.classList.add('tk-records');
 
@@ -59,7 +66,8 @@ function place(pop) {
   var panel = pop.querySelector('.tk-panel'), at = pop.querySelector('[data-tk-open]').getBoundingClientRect();
   if (!panel) return;
   var wide = panel.offsetWidth, room = root.clientWidth - wide - 8;
-  var left = Math.max(8, Math.min(room, root.dir === 'rtl' ? at.right - wide : at.left));
+  var end = pop.classList.contains('reply-more') !== (root.dir === 'rtl');
+  var left = Math.max(8, Math.min(room, end ? at.right - wide : at.left));
   panel.style.insetInlineStart = (root.dir === 'rtl' ? root.clientWidth - left - wide : left) + 'px';
   panel.style.insetBlockEnd = (window.innerHeight - at.top + 8) + 'px';
 }
