@@ -5574,7 +5574,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const cid = (req.params as { conversationId: string }).conversationId;
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return reply.redirect('/app/inbox');
-    const text = String((req.body as { text?: string } | undefined)?.text ?? '');
+    const body = (req.body ?? {}) as { text?: string; takeover?: unknown; handback?: unknown };
+    const text = String(body.text ?? '');
     // M20.4 (F-09) — the M21 rehearsal accepted a reply after the owner had
     // stopped messaging and told her "等着发出去" (waiting to send). The gate
     // then correctly canceled it and nothing said so. Ask the SAME facts the
@@ -5585,6 +5586,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
       return flashTo(reply, conversationUrl(cid), `inbox.blocked.${verdict}` as MessageKey);
     }
+    // Jury fix C5 (DESK-2) — the box under the assistant's bar, or on a conversation that waits for a person, takes it
+    // over as it sends: only once the send window said yes, and only with words to send. Already held, nothing changes.
+    if (body.takeover === '1' && text.trim() !== '') {
+      const taken = await takeOver({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (taken.outcome !== 'taken_over' && taken.outcome !== 'invalid_state') {
+        await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
+        return takeoverFlash(reply, cid, taken.outcome);
+      }
+    }
     const r = await ownerReply(
       { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}) },
       { businessId: bid.value, conversationId: cid, text, actor: personOf(s).id },
@@ -5592,6 +5602,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     await withTenantTx(deps.db, bid.value, (tx) => (r.outcome === 'sent'
       ? clearUnsentReply(tx, bid.value, cid)
       : keepUnsentReply(tx, bid.value, cid, text)));
+    // Jury fix C5 — "Hand back after this reply": once the reply is queued, the conversation goes back to the assistant.
+    // A refusal (the assistant is stopped, the allowance is used…) says why it stays, in its own words.
+    if (r.outcome === 'sent' && body.handback === '1') {
+      const back = await resumeAi({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (back.outcome !== 'resumed') return takeoverFlash(reply, cid, back.outcome);
+      if (!reopening && messagingEnabled) return flashTo(reply, conversationUrl(cid), 'takeover.flash.sentBack');
+    }
     // WA-S — it goes as the reopening template; her words come back to the box.
     if (r.outcome === 'sent' && reopening) return flashTo(reply, conversationUrl(cid), 'inbox.flash.reopening');
     return takeoverFlash(reply, cid, r.outcome);
