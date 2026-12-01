@@ -185,25 +185,29 @@ const landing = (html: string): number => {
   return m!.index;
 };
 
-describe('CC-25 · the conversation page lands on the notice, under the newest message', () => {
-  it('under the newest message, above the reply to approve, carrying the mark — in every locale, in both tones', () => {
+/** The conversation page's notice since 2026-12-01: a toast over the thread's head, with its X, carrying no mark. */
+const popped = (html: string): number => {
+  const m = /<div class="conv-toasts"><div class="pop-note" data-toast><div class="flash(?: bad)?" role="(?:status|alert)">/.exec(html);
+  expect(m, 'the notice pops over the thread').not.toBeNull();
+  return m!.index;
+};
+
+describe('CC-25 · the conversation page lands on its newest message; the notice pops over the thread and leaves', () => {
+  it('over the thread, with its X, in every locale and both tones; the newest message keeps the mark', () => {
     for (const l of LOCALES) {
       for (const flash of [SENT, REFUSED]) {
         const html = renderConversationDetail(detail(), l, NOW, flash);
-        const newest = at(html, '>m-450</div>');
-        const notice = landing(html);
-        const draft = at(html, 'class="card draft"');
-        expect(notice, l).toBeGreaterThan(newest);
-        expect(notice, l).toBeLessThan(draft);
-        // the fix wave (w4-conversation-03) — no second card under the draft repeating it
+        const notice = popped(html);
+        expect(notice, l).toBeLessThan(at(html, 'class="conv-thread"'));
+        expect(notice, l).toBeGreaterThan(at(html, 'class="conv-top"'));
         expect(html, l).not.toContain('class="card takeover');
         expect(notices(html), `${l}: one notice`).toBe(1);
-        expect(marks(html), `${l}: one landing`).toBe(1);   // the message gives the mark up to it
-        // nothing between the newest message and the notice but the end of the transcript
-        expect(html.slice(newest, notice), l).not.toMatch(/class="card|<form/);
-        // and nothing of it above the transcript, where it used to be drawn
-        expect(html.slice(0, at(html, '<div class="block">')), l).not.toContain('flash');
-        expect(html.slice(notice, draft), l).toContain(`role="${flash.bad ? 'alert' : 'status'}"`);
+        expect(marks(html), `${l}: one landing`).toBe(1);
+        expect(html, l).toMatch(/id="latest" class="msg (?:inbound|outbound)">/);
+        expect(html.slice(notice, at(html, 'class="conv-thread"')), l).toContain(`role="${flash.bad ? 'alert' : 'status'}"`);
+        expect(html.slice(notice, at(html, 'class="conv-thread"')), l).toContain('data-toast-x');
+        // nothing of it in what she does next: the reply area starts with her work
+        expect(html.slice(at(html, 'class="conv-acts"')), l).not.toContain('class="flash');
       }
     }
   });
@@ -211,33 +215,34 @@ describe('CC-25 · the conversation page lands on the notice, under the newest m
   it('with no notice, the newest message keeps the mark (#95) and nothing is drawn', () => {
     const html = renderConversationDetail(detail(), 'en', NOW, null);
     expect(notices(html)).toBe(0);
+    expect(html).not.toContain('conv-toasts');
     expect(marks(html)).toBe(1);
     expect(html).toMatch(/id="latest" class="msg (?:inbound|outbound)">\s*(?:<div class="msg-by">.*?<\/div>\s*)?<div dir="auto" class="bubble(?: by-as)?">m-450</);
   });
 
-  it('while she holds the conversation, it sits over her own reply box', () => {
+  it('while she holds the conversation, the notice is not in her reply area', () => {
     const html = renderConversationDetail(detail({ ownership: 'OWNER_CONTROLLED', pendingDraft: null }), 'en', NOW, SENT);
-    const notice = landing(html);
-    expect(notice).toBeGreaterThan(at(html, '>m-450</div>'));
-    expect(notice).toBeLessThan(at(html, `action="/app/inbox/${CONV}/reply"`));
-    expect(notice).toBeLessThan(at(html, 'class="card takeover'));
+    expect(popped(html)).toBeLessThan(at(html, '>m-450</div>'));
+    expect(html.slice(at(html, 'class="conv-acts"'))).not.toContain('class="flash');
   });
 
-  it('a window further back shows a notice after its transcript, with nothing to act on', () => {
+  it('a window further back shows the notice too, with nothing to act on', () => {
     const older = renderConversationDetail(
       detail({ messages: msgs(50, 351), transcript: { earlier: `1790000000000_${ID}`, older: true } }), 'en', NOW, SENT);
-    expect(landing(older)).toBeGreaterThan(at(older, t('en', 'inbox.log.latest')));
-    expect(marks(older)).toBe(1);
+    expect(popped(older)).toBeLessThan(at(older, t('en', 'inbox.log.latest')));
     expect(older).not.toContain('class="card');
   });
 
-  it('an empty conversation: the notice follows its empty transcript, and is where it lands', () => {
+  it('an empty conversation: the notice pops, and nothing is marked', () => {
     const html = renderConversationDetail(detail({ messages: [], transcript: { earlier: null, older: false } }), 'en', NOW, SENT);
-    expect(landing(html)).toBeGreaterThan(at(html, t('en', 'inbox.detail.noMessages')));
-    expect(marks(html)).toBe(1);
-    // with nothing to say, nothing is marked, as #95 had it
-    expect(renderConversationDetail(detail({ messages: [], transcript: { earlier: null, older: false } }), 'en', NOW, null))
-      .not.toContain('id="latest"');
+    popped(html);
+    expect(html).not.toContain('id="latest"');
+  });
+
+  it('that the assistant cannot write just now is a notice shown once a session, not a card that stays', () => {
+    const html = renderConversationDetail(detail({ providerRefusing: true }), 'en', NOW, null);
+    expect(html).toMatch(/<div class="conv-toasts"><div class="pop-note" data-toast data-toast-once="billing"><div class="card refused" id="provider-billing">/);
+    expect(html.slice(at(html, 'class="conv-acts"'))).not.toContain('provider-billing');
   });
 });
 
