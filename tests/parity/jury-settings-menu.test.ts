@@ -1,0 +1,94 @@
+/**
+ * Jury fixes, thread S, item S1 (2026-12-01; docs/JURY-FIXES.md "Settings map") — the Settings menu grouped by the
+ * seller's jobs. §3 targets 1, 2 and 9: at most 12 entries with Books off and 17 with it on; every row says in one line
+ * what it holds and how it stands (Needs you / Done / Off), the rows that need the seller first; the menu page is never
+ * drawn beside a sidebar that repeats it. Closes SELLER-6, SELLER-33, SELLER-M3 (marks and lines; search is S2), IA-12,
+ * IA-36.
+ */
+import { describe, expect, it } from 'vitest';
+import { AREAS, hasSections, sectionSidebar, settingsMenu, currentItem } from '../../src/api/web/sections.js';
+import { renderSettingsIndex, settingsRowStates, type SettingsMenuFacts } from '../../src/api/web/settingsArea.js';
+import { withWorkspace, type RequestScope } from '../../src/api/web/say.js';
+import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { OWNER_VIEW } from '../../src/core/conversation/people.js';
+
+const OWNER: RequestScope = { name: 'Lily', several: false, outreach: false, setup: null, books: false, viewerRole: 'owner', ads: false, business: 'Rose Beauty' };
+const as = <T>(facts: Partial<RequestScope>, fn: () => T): T => withWorkspace({ ...OWNER, ...facts }, fn);
+const entries = (html: string): string[] => [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]!);
+
+const ALL_GOOD: SettingsMenuFacts = {
+  sells: true, country: true, hours: true, channels: 2, stopped: false, setupDone: true, billingNeeds: false, alertsReach: true, named: true,
+};
+
+describe('S1 · the Settings menu', () => {
+  it('ten entries with Books off, sixteen with Books on (targets 12 and 17), in the jobs\' groups', () => {
+    const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
+    expect(entries(menu(false))).toHaveLength(10);
+    expect(entries(menu(true))).toHaveLength(16);
+    expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
+      .toEqual(['Your business', 'Where customers reach you', 'Your team', 'Your plan', 'You']);
+    expect(entries(menu(false))).toEqual([
+      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
+      '/app/settings/channels', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
+      '/app/settings/personal/account', '/app/settings/personal/notifications',
+    ]);
+  });
+
+  it('the assistant is ONE row, a door into its own area (Q8), never "here" in Settings', () => {
+    const items = AREAS.settings.flatMap((g) => g.items);
+    const row = items.find((i) => i.href === '/app/assistant');
+    expect(row?.shortcut).toBe(true);
+    expect(items.some((i) => i.href.startsWith('/app/settings/assistant'))).toBe(false);
+  });
+
+  it('each place on the Channels board is a sub-page of Channels, not a menu entry', () => {
+    for (const p of ['/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify'])
+      expect(currentItem('settings', p)?.href, p).toBe('/app/settings/channels');
+  });
+
+  it('the Settings home page draws no sidebar beside it (target 9); every other settings page does', () => {
+    expect(as({}, () => hasSections('settings', '/app/settings'))).toBe(false);
+    expect(as({}, () => hasSections('settings', '/app/settings/team'))).toBe(true);
+  });
+
+  it('every row has one line saying what it holds, in every language', () => {
+    for (const locale of LOCALES) {
+      const html = as({ books: true }, () => settingsMenu(locale, settingsRowStates(locale, ALL_GOOD)));
+      const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
+      expect(rows.length, locale).toBe(16);
+      for (const r of rows) expect(r, locale).toMatch(/class="sa-menu-desc">[^<]{4,}</);
+    }
+  });
+
+  it('a row that needs the seller is drawn first, once, under "Needs you"; the others say Done or Off', () => {
+    const facts: SettingsMenuFacts = { ...ALL_GOOD, hours: false, channels: 0, stopped: true };
+    const html = as({}, () => renderSettingsIndex('en', null, OWNER_VIEW, facts));
+    expect(html).toMatch(/^<h1 class="page">Settings<\/h1>/);
+    const needs = /<section class="sa-menu" id="needs-you">([\s\S]*?)<\/section>/.exec(html)?.[1] ?? '';
+    expect(entries(needs)).toEqual(['/app/settings/business/hours', '/app/settings/channels']);
+    // Drawn once: not again in its own group.
+    expect(entries(html).filter((h) => h === '/app/settings/business/hours')).toHaveLength(1);
+    expect(html.indexOf('id="needs-you"')).toBeLessThan(html.indexOf('id="business"'));
+    // The stopped assistant says Off; a settled row says Done.
+    expect(html).toMatch(/href="\/app\/assistant"[\s\S]*?<span class="sr-value sa-mark"><bdi>Off<\/bdi>/);
+    expect(html).toMatch(/href="\/app\/settings\/team"[\s\S]*?<span class="sr-value sa-mark ok"><bdi>Done<\/bdi>/);
+    // Sign out is on Account only.
+    expect(html).not.toContain('action="/logout"');
+  });
+
+  it('with nothing needing the seller there is no "Needs you" group, and without facts no mark is guessed', () => {
+    expect(as({}, () => renderSettingsIndex('en', null, OWNER_VIEW, ALL_GOOD))).not.toContain('id="needs-you"');
+    const none = as({}, () => renderSettingsIndex('en', null, OWNER_VIEW, null));
+    expect(none).not.toContain('sa-mark');
+    expect(none).toContain('sa-menu-desc');
+  });
+
+  it('a teammate sees no Team, plan or data rows; an accountant sees only You', () => {
+    const team = as({ viewerRole: 'team' }, () => entries(sectionSidebar('en', 'settings', '/app/settings/personal/account')));
+    expect(team).not.toEqual(expect.arrayContaining(['/app/settings/team']));
+    expect(team).not.toContain('/app/settings/billing');
+    expect(team).not.toContain('/app/settings/business/data');
+    const accountant = as({ viewerRole: 'accountant', books: true }, () => entries(sectionSidebar('en', 'settings', '/app/settings/personal/account')));
+    expect(accountant).toEqual(['/app/settings/personal/account']);
+  });
+});

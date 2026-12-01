@@ -16,7 +16,15 @@ import { AREAS } from '../../src/api/web/sections.js';
 const SECRET = 'x'.repeat(64);
 /** Every page of the Settings menu, whoever is looking: the 23 of rule 104 and the three channels that come and go. */
 export const SETTINGS_MENU_PAGES: readonly { readonly href: string; readonly label: MessageKey; readonly group: string }[] =
-  AREAS.settings.flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
+  AREAS.settings.flatMap((g) => g.items.filter((i) => !i.shortcut).map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
+/**
+ * The jury fixes (S1, 2026-12-01): settings pages that are not menu entries — each place on the Channels board, and
+ * the assistant's pages until thread D moves them into the Assistant area (Settings shows them as one row, Q8).
+ */
+export const SETTINGS_SUB_PAGES: readonly string[] = [
+  '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify',
+  '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling',
+];
 
 export const WORKSPACE = 'de300000-0000-4000-8000-0000000000b1';
 

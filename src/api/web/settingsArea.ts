@@ -3,7 +3,9 @@ import type {Viewer} from '../../core/conversation/people.js';
 import {esc} from './layout.js';
 import {t} from './say.js';
 import {flashBanner,type Flash} from './flash.js';
-import {settingsMenu} from './sections.js';
+import {settingsMenu,type SettingsMark,type SettingsRowState} from './sections.js';
+import type {MessageKey} from '../../core/owner/i18n/messages.js';
+import type {SettingsFacts} from '../../db/settingsStates.js';
 import type {SettingsGroup} from './settingsNavigation.js';
 /** The navigation block (2026-11-25): the section sidebar (sections.ts) is Settings' one menu; this is the page's frame. */
 export function settingsArea(body:string,_locale:Locale,_path:string,_viewer:Viewer):string {
@@ -11,13 +13,45 @@ export function settingsArea(body:string,_locale:Locale,_path:string,_viewer:Vie
 }
 /**
  * The settings overhaul (2026-11-27, rule 104; the owner's condition 1) — `/app/settings` is the MENU PAGE at every
- * width: the five groups and their pages, as this viewer may see them (sections.ts `settingsMenu`), each a link. On a
- * phone, where no sidebar is drawn, it is how every settings page is one tap from the rail. Log out is on You ›
- * Account; the button stays here as well. The older group addresses (`/app/settings/business`, `/personal`) show this
- * same page.
+ * width. The jury fixes (S1, 2026-12-01): each row says in one line what it holds and how it stands (Needs you, Done,
+ * Off); the rows that need the seller come first; no sidebar is drawn beside it (sections.ts `hasSections`). Sign out
+ * is on Account only. The older group addresses (`/app/settings/business`, `/personal`) show this same page.
  */
-export function renderSettingsIndex(locale:Locale,flash:Flash|null,_viewer:Viewer):string {
- return `<h1 class="page">${esc(t(locale,'nav.settings'))}</h1>${flashBanner(flash)}${settingsMenu(locale)}<form method="post" action="/logout" class="sa-logout"><button class="btn" type="submit">${esc(t(locale,'header.logout'))}</button></form>`;
+export function renderSettingsIndex(locale:Locale,flash:Flash|null,_viewer:Viewer,facts:SettingsMenuFacts|null=null):string {
+ return `<h1 class="page">${esc(t(locale,'nav.settings'))}</h1>${flashBanner(flash)}${settingsMenu(locale,settingsRowStates(locale,facts))}`;
+}
+
+/** What the menu's marks are read from: the workspace's facts (src/db/settingsStates.ts) and this person's own. */
+export type SettingsMenuFacts = SettingsFacts & {
+ /** This person can be reached by at least one alert route (e-mail, WhatsApp or a phone). */
+ readonly alertsReach:boolean;
+ /** This person has a name of their own. */
+ readonly named:boolean;
+};
+
+const ASSISTANT_ROW='/app/assistant';
+/** Each row's one line and its mark. Without facts (a page drawn with none), every row has its line and no mark. */
+export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record<string,SettingsRowState> {
+ const m=(needs:boolean):SettingsMark|undefined=>f===null?undefined:needs?'needs':'done';
+ const d=(k:MessageKey):string=>t(locale,k);
+ return {
+  '/app/settings/business/profile':{desc:d('settings.desc.profile'),mark:m(!!f&&(!f.sells||!f.country))},
+  '/app/settings/business/hours':{desc:d('settings.desc.hours'),mark:m(!!f&&!f.hours)},
+  '/app/settings/business/currency':{desc:d('settings.desc.currency'),mark:m(false)},
+  '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
+  [ASSISTANT_ROW]:{desc:d('settings.desc.assistant'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
+  '/app/settings/team':{desc:d('settings.desc.team'),mark:m(false)},
+  '/app/settings/billing':{desc:d('settings.desc.billing'),mark:m(!!f&&f.billingNeeds)},
+  '/app/settings/business/data':{desc:d('settings.desc.data'),mark:m(false)},
+  '/app/settings/personal/account':{desc:d('settings.desc.account'),mark:m(!!f&&!f.named)},
+  '/app/settings/personal/notifications':{desc:d('settings.desc.notifications'),mark:m(!!f&&!f.alertsReach)},
+  '/app/settings/books/country':{desc:d('settings.desc.booksCountry')},
+  '/app/settings/books/starting-balances':{desc:d('settings.desc.booksOpening')},
+  '/app/settings/books/accounts':{desc:d('settings.desc.booksAccounts')},
+  '/app/settings/books/invoices-out':{desc:d('settings.desc.booksInvoices')},
+  '/app/settings/books/connections':{desc:d('settings.desc.booksConnections')},
+  '/app/settings/books/fields':{desc:d('settings.desc.booksFields')},
+ };
 }
 /** The navigation block: a group's pages are listed in the section sidebar, so the page draws no row of tabs. */
 export function settingsPageLinks(_locale:Locale,_group:SettingsGroup,_path:string,_viewer:Viewer):string {
