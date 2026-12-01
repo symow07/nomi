@@ -9,6 +9,7 @@ import { messages } from '../../core/owner/i18n/messages.js';
 import { t, businessName } from './say.js';
 import { copilotOrb } from './copilotPanel.js';
 import { solarSvg } from './icons.js';
+import { askTools } from './composer.js';
 import { esc, deeper, back } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
@@ -203,7 +204,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
     </div>
     <form method="post" action="/app/advisor" class="ask-form"><label class="sr" for="advisor-q">${esc(t(locale,'advisor.label'))}</label>
       <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="advisor-q" name="q" rows="3" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale,atRest?'assistantAsk.placeholder':'advisor.followUp'))}">${esc(question)}</textarea>
-      ${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send cp-send" type="submit">${esc(t(locale,'advisor.ask'))}</button></div>
+      ${askTools(locale)}${thread?`<input type="hidden" name="thread" value="${esc(thread)}">`:''}<button class="btn send cp-send" type="submit">${esc(t(locale,'advisor.ask'))}</button></div>
     </form></div></div></div>`;
 }
 

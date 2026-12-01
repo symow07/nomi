@@ -24,5 +24,6 @@ export function practiceAdapter(): ChannelAdapter {
     parseWebhook: () => [],
     sendText: accepted,
     sendMedia: accepted,
+    sendAudio: accepted,
   };
 }

@@ -57,6 +57,8 @@ export const PRACTICE_SKIP = [
   'orders', 'order_updates', 'order_proposals', 'payments', 'deliveries', 'repairs',
   'sample_requests', 'promised_dates', 'outbound_messages', 'outbound_transitions', 'spot_checks',
   'capability_events', 'deletion_asks', 'deletion_requests', 'calendar_entries',
+  // 0247 — a file or a voice message the owner sent from the reply box: it hangs off a conversation.
+  'reply_files',
   // 0230 — the checks before a change goes live: the workspace's own, never Practice's.
   'case_checks',
   // 0231 — that a month's report went to the owner: the workspace's own, never Practice's.

@@ -9,7 +9,7 @@ import { renderSettingsHome } from '../../src/api/web/settings.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 // @ts-expect-error — the icon tool, plain JS on purpose (tools/ is not type-checked).
-import { SOLAR_WANTED, LINEAR_SHAPE, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
+import { SOLAR_WANTED, isLinearShape, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
 import { linkedCss } from './linked-css.js';
 
 /**
@@ -43,6 +43,7 @@ const SOLAR_OF: Readonly<Record<string, keyof typeof SOLAR>> = {
   rate: 'transfer-horizontal', guide: 'video-frame-play-horizontal', setup: 'checklist', people: 'users-group-two-rounded',
   account: 'key', billing: 'card', data: 'folder', logout: 'logout', download: 'download-minimalistic', regular: 'repeat',
   calendar: 'calendar-minimalistic', person: 'user', file: 'paperclip', voice: 'microphone', photo: 'gallery',
+  emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   go: 'alt-arrow-right', back: 'alt-arrow-left', close: 'close', external: 'arrow-right-up', 'date-sample': 'gift',
   'date-price': 'tag', 'date-reply': 'reply', 'date-followup': 'restart', 'date-closed': 'archive', 'date-own': 'pin',
   'date-promise': 'quote',
@@ -149,7 +150,7 @@ describe('Solar, the one family: copied as the package ships it, credited as CC 
       const d = SOLAR[name as keyof typeof SOLAR];
       expect(d, name).toBe(icons.icons[`${name}-linear`].body);
       expect(solarDrawingOf(icons, name)).toBe(d);
-      expect(d, name).toMatch(LINEAR_SHAPE);
+      expect(isLinearShape(d), name).toBe(true);
       expect(d.match(/fill="(?!none")[^"]*"/g), name).toBeNull();
     }
   });

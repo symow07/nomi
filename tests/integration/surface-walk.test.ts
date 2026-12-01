@@ -499,6 +499,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       .replace(/<div[^>]*class="[^"]*\b(bubble|proposed)\b[^"]*"[^>]*>[\s\S]*?<\/div>/g, ' ')
       .replace(/<(span|bdi)[^>]*class="(cr-text|ir-text)"[^>]*>[\s\S]*?<\/\1>/g, ' ')
       .replace(/<p class="voice">[\s\S]*?<\/p>/g, ' ')
+      // rule 109 — the picker's rows are the characters the owner puts INTO a message, not the page's drawing of anything
+      .replace(/<div class="tk-row"[^>]*>[\s\S]*?<\/div>/g, ' ')
       .replace(/\s(value|placeholder|content)="[^"]*"/g, ' ');
     const problems: string[] = [];
     let pages = 0;

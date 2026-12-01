@@ -1,5 +1,6 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { CopilotPanelView } from './conversationAdvisor.js';
+import { askTools } from './composer.js';
 import { esc, conversationUrl, back, deeper } from './layout.js';
 import { t } from './say.js';
 import { markDetail } from '../../core/owner/brand.js';
@@ -80,7 +81,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     <form method="post" action="${base}" class="cp-question" data-copilot-ask>
       <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
       <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>
-      <button class="btn cp-send" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, 'inbox.tools.submit'))}</button></div>
+      ${askTools(locale, disabled)}<button class="btn cp-send" type="submit"${disabled ? ' disabled' : ''}>${esc(t(locale, 'inbox.tools.submit'))}</button></div>
       ${disabled ? `<p class="cp-allowance" role="status" dir="auto">${esc(t(locale, `inbox.tools.allowance.${view.allowance}`))}</p>` : ''}
     </form>
     </div>
