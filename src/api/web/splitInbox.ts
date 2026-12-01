@@ -177,7 +177,7 @@ function emptyWords(locale: Locale, data: InboxList, view: View): string {
     : data.filter === 'deletion' ? 'inbox.empty.deletion' : data.filter === 'blocked' ? 'refused.none' : 'inbox.empty.noneBody';
   const unfiltered = !view.q && !view.stage && !view.label && data.filter === 'all';
   return `<div class="il-empty">${data.filter === 'pending' && !view.q && !view.stage ? `<h3>${esc(t(locale, 'buyers.empty.calm'))}</h3>` : unfiltered ? `<h3>${esc(t(locale, 'inbox.empty.none'))}</h3>` : ''}
-    <p>${esc(t(locale, key))}</p>${unfiltered ? deeper('/app/get-started', t(locale, 'inbox.empty.setup')) : recovery}</div>`;
+    <p>${esc(t(locale, key))}</p>${unfiltered ? deeper('/app/assistant/go-live', t(locale, 'inbox.empty.setup')) : recovery}</div>`;
 }
 
 export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, people: readonly Person[] = []): string {

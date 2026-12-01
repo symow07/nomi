@@ -141,7 +141,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       // going live: the answer (Instagram answers already), the Stop on every
       // channel, WhatsApp's switch, what answers elsewhere, the checks
       const ready = screen('ready', l);
-      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow', 'goLive.seeList'] as const)
+      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow'] as const)
         expect(ready, `${l} ${k}`).toContain(say(k));
       expect(ready).toContain('action="/app/business/stop-assistant"');
       expect(ready).toContain('action="/app/business/activate"');
@@ -223,7 +223,7 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
   // Rule 104 — "Promises and words" and Channels are pages of the Settings menu now: each opens on its heading (the
   // menu is its way back, drawn by the shell), as every settings page on the template does.
   const backs: Partial<Record<BusinessScreen, string>> = {
-    allowlist: BUSINESS_SCREEN_PATH.channels, ready: '/app/settings/business', how: '/app/settings/business',
+    allowlist: BUSINESS_SCREEN_PATH.channels, how: '/app/settings/business',
   };
   for (const l of LOCALES) {
     it(`${l} · My business's screens, and the pages its rows open`, () => {
@@ -234,6 +234,8 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
         expect(html.match(/<h1 /g), `${l} ${s}: one heading`).toHaveLength(1);
       }
       expect(screen('promises', l).trimStart().startsWith('<h1 class="page">'), `${l} promises`).toBe(true);
+      // Jury fix D3 — Go live is a page of the assistant's own sidebar: it opens on its heading too.
+      expect(screen('ready', l).trimStart().startsWith('<h1 class="page">'), `${l} ready`).toBe(true);
       expect(screen('promises', l).match(/<h1 /g), `${l} promises: one heading`).toHaveLength(1);
       const from = (html: string, href: string) => expect(withoutIsolates(html).trimStart().startsWith(`<a class="back" href="${href}">`), `${l} → ${href}`).toBe(true);
       inScope(() => {
@@ -288,8 +290,8 @@ describe('phase 7 · two doors, one data', () => {
     // Product records have their own area; every setting is in Settings, the assistant's too (the settings overhaul,
     // 2026-11-27, rule 104); Going live, a checklist, stays in the assistant's area.
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
-      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products' : path === '/app/settings/assistant/ready' ? 'assistant' : 'settings');
-    expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/settings/assistant/ready');
+      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products' : path === '/app/assistant/go-live' ? 'assistant' : 'settings');
+    expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
 

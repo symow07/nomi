@@ -113,7 +113,8 @@ describe('w4-whole-11 · w4-today-setup-21 · today-onboarding-missed-01 · Toda
       // The quiet-day run — a headline states what IS (was "No customer can reach Lily yet").
       expect(html).toContain(`<h2 id="today-done" class="td-head is-plain">${esc(t(l, 'home.wins.title', { name: 'Lily' }))}</h2><p class="td-ready">${esc(t(l, 'home.wins.connect', { name: 'Lily' }))}</p>`);
       expect(html).toContain(`href="${STEP_LINK.channels}"`);
-      expect(html).not.toContain('href="/app/settings/assistant/ready"');
+      // Jury fix D3 — Going live and the list are one page now: Today may open the list, never the switch itself.
+      expect(html).not.toContain('href="/app/assistant/go-live#start"');
       // and it is never "all caught up"
       expect(html).not.toContain(esc(t(l, 'today.calm.title')));
     });

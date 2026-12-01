@@ -109,14 +109,14 @@ d('Audit batch 4 · user-facing defects (requires DATABASE_URL + MIGRATE_DATABAS
     // Practice FIRST, before any page has written down what the copy shows.
     const practice = (await get(shopCookie, '/app/assistant/practice')).body;
     expect(practice).not.toMatch(/<span class="count">\d+ of \d+ tried<\/span>/);
-    const onboarding = (await get(shopCookie, '/app/get-started')).body;
+    const onboarding = (await get(shopCookie, '/app/assistant/go-live')).body;
     expect(occurrences(onboarding, 'data-readiness-count')).toBe(1);
     // the practice step is still to do (one item seen of several), as Practice's own list says
     expect(onboarding).toMatch(/<li class="guide-step[^"]*" id="step-practice">/);
     expect(onboarding).not.toContain('<li class="guide-step done" id="step-practice">');
-    const live = (await get(shopCookie, '/app/settings/assistant/ready')).body;
+    const live = (await get(shopCookie, '/app/assistant/go-live')).body;
     expect(live).not.toMatch(/\d+ of \d+ seen in Practice/);
-    expect(live).toContain('href="/app/get-started"');
+    expect(live).toContain('href="/app/assistant/go-live"');
   });
 
   it('B18 · books switched off: an accountant lands on a page that says so — no 404, no loop', async () => {

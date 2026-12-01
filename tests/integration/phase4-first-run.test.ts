@@ -126,7 +126,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     expect(await channelsStep(IG_BIZ)).toBe(false);
     const today = await get(ig, igOwner, '/app');
     expect(today.body).not.toContain(esc(t('en', 'nav.setup.progress', { done: 0, total: 5 })));   // D1: the count is Getting started's
-    expect(channelRow((await get(ig, igOwner, '/app/get-started')).body, false)).toBe(true);
+    expect(channelRow((await get(ig, igOwner, '/app/assistant/go-live')).body, false)).toBe(true);
   });
 
   it('INSTAGRAM ALONE completes the channels step: setup progress, Getting ready, and the Today count', async () => {
@@ -134,7 +134,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     expect(flashSaid(r, SECRET)).toBe(t('en', 'reach.inbound.flash.connected'));
     expect(await channelsStep(IG_BIZ)).toBe(true);
     // the same answer on every surface that states it
-    expect(channelRow((await get(ig, igOwner, '/app/get-started')).body, true)).toBe(true);
+    expect(channelRow((await get(ig, igOwner, '/app/assistant/go-live')).body, true)).toBe(true);
     const today = await get(ig, igOwner, '/app');
     expect(today.body).not.toContain(esc(t('en', 'nav.setup.progress', { done: 1, total: 5 })));   // D1: no count on Today
     // and Setup's one definition agrees with the Channels page's
@@ -195,7 +195,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
   });
 
   it('the machine room is its own page, owner-only; Getting ready no longer shows "App secret"', async () => {
-    const ready = (await get(ig, igOwner, '/app/get-started')).body;
+    const ready = (await get(ig, igOwner, '/app/assistant/go-live')).body;
     expect(ready).not.toContain(t('en', 'meta.cred.appSecret'));
     expect(ready).not.toContain(t('en', 'meta.cred.verifyToken'));
     expect(ready).not.toContain(esc(t('en', 'runbook.deploy.title')));
@@ -214,7 +214,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     // staff are sent back with the owner-only sentence, and see nothing of it
     const staff = await get(ig, igStaff, '/app/onboarding/technical');
     expect(staff.statusCode).toBe(302);
-    expect(staff.headers['location']).toBe('/app/onboarding');
+    expect(staff.headers['location']).toBe('/app/assistant/go-live');
     expect(flashSaid(staff, SECRET)).toBe(t('en', 'staff.notAllowed'));
     expect(staff.body).not.toContain(t('en', 'meta.cred.appSecret'));
     const staffChannels = await ig.inject({ method: 'GET', url: '/app/settings/channels', headers: { cookie: igStaff } });
@@ -234,7 +234,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     const r = await post(wa, waOwner, '/app/channels/whatsapp/connect');
     expect(flashSaid(r, SECRET)).not.toBe('');
     expect(await channelsStep(WA_BIZ)).toBe(true);
-    expect(channelRow((await get(wa, waOwner, '/app/get-started')).body, true)).toBe(true);
+    expect(channelRow((await get(wa, waOwner, '/app/assistant/go-live')).body, true)).toBe(true);
 
     // Phase 7 — the list is a level under where customers reach you.
     expect((await get(wa, waOwner, '/app/business/channels')).body).toContain('href="/app/settings/channels/whatsapp/test-numbers"');

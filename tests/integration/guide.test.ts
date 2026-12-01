@@ -47,20 +47,25 @@ d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
   afterAll(async () => { await app?.close(); await db?.destroy(); await admin?.end(); });
 
   it('A NEW WORKSPACE sees the five steps, none done, the first one next, each with its door', async () => {
-    const r = await app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
+    const r = await app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
     expect(r.statusCode).toBe(200);
-    expect(r.body).toContain(esc(t('en', 'guide.title')));
-    expect(r.body).toMatch(/class="guide-step next" id="profile"/);
+    // Jury fixes D1/D3 — the one list, on Going live: every step the gate reads, the first one next.
+    expect(r.body).toContain(`<h1 class="page">${esc(t('en', 'business.row.live'))}</h1>`);
+    expect(r.body).toMatch(/class="guide-step next" id="step-profile"/);
     // (w4-today-setup-06) a step to do is a chore: the to-do ○ in the secondary ink, never the waiting signal
     expect(r.body.match(/<span class="pill"><span class="dot todo shape s-chore" aria-hidden="true"><\/span> /g)?.length).toBeGreaterThanOrEqual(5);
     expect(r.body).not.toContain('class="pill warn"');
-    for (const href of ['/app/settings/business/profile', '/app/products/add', '/app/settings/assistant/name', '/app/settings/channels', '/app/inbox']) expect(r.body).toContain(`href="${href}"`);
+    for (const href of ['/app/settings/business/profile', '/app/products/add', '/app/products/price-limits', '/app/assistant/knowledge',
+      '/app/settings/assistant/name', '/app/settings/channels', '/app/assistant/practice']) expect(r.body).toContain(`href="${href}"`);
   });
 
-  it('old Setup opens Settings, while Today leads to Get started', async () => {
+  it('old Setup opens Settings, while Today leads to the one list on Going live', async () => {
     const old = await app.inject({method: 'GET', url: '/app/settings/setup', headers: {cookie}});
     expect([old.statusCode,old.headers['location']]).toEqual([302,'/app/settings']);
-    expect((await app.inject({ method: 'GET', url: '/app', headers: { cookie } })).body).toContain('href="/app/get-started#profile"');
+    expect((await app.inject({ method: 'GET', url: '/app', headers: { cookie } })).body).toContain('href="/app/assistant/go-live"');
+    // and the old address of Getting started opens Going live
+    const gs = await app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
+    expect([gs.statusCode, gs.headers['location']]).toEqual([302, '/app/assistant/go-live']);
   });
 
   it('ITS FILES are served as what they are; a name outside the folder\'s shape is not found', async () => {

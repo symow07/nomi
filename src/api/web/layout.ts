@@ -132,7 +132,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
   // The assistant area keeps its work pages, Going live, and one "Settings" shortcut.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity',ASSISTANT_HOME+'/ready'] },
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },
@@ -142,7 +142,9 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
   { hub: '/app/products', routes: ['/app/products/add', '/app/products/price-limits', '/app/products/whatsapp', '/app/payments/stripe'] },
-  { hub: '/app/onboarding', routes: ['/app/ready', '/app/onboarding/practice', '/app/onboarding/activity'] },
+  // Jury fix D3 — Getting started is Going live now; what it led to is reached from there (Practice is the list's step,
+  // How it is going its last door). '/app/ready' and '/app/onboarding/practice' answer with Practice itself.
+  { hub: '/app/assistant/go-live', routes: ['/app/onboarding/activity'] },
   // C4.b — follow-ups are written for the people on her list, so they are
   // reached from it.
   // Writing and suppression remain per-contact workflows requiring an identity, not bare hub doors.
@@ -3137,7 +3139,7 @@ export function hubFor(path: string, active: string): string {
   const url = (path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '') || '/app';
   // Transitional addresses stay in the destination that will own their content.
   const belongs: readonly [string, readonly string[]][] = [
-    ['home', ['/app/calendar', '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
+    ['home', ['/app/calendar']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
     ['reports', ['/app/results', '/app/analytics', '/app/settings/assistant/month']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
@@ -3147,7 +3149,7 @@ export function hubFor(path: string, active: string): string {
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
     // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
-    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant/ready', '/app/settings/assistant/checks', '/app/settings/assistant/history']],
+    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant/ready', '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready', '/app/settings/assistant/checks', '/app/settings/assistant/history']],
     ['settings', ['/app/settings']],
     ['books', ['/app/books']],
   ];

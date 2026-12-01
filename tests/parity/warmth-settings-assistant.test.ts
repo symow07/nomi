@@ -350,10 +350,10 @@ describe('phase 7 · what holds the control is said on the page, before it (rule
       const stopped = top(landing({ ...base, stopped: true }, l));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.body'))));
-      expect(stopped).toContain('href="/app/settings/assistant/ready#stop"');
+      expect(stopped).toContain('href="/app/assistant/go-live#stop"');
       const staff = top(landing({ ...base, stopped: true }, l, STAFF));
       expect(staff).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
-      expect(staff).not.toContain('href="/app/settings/assistant/ready');
+      expect(staff).not.toContain('href="/app/assistant/go-live');
       expect(top(landing({ ...base, silenced: true }, l))).toContain(esc(withAssistantName('Lily', () => t(l, 'today.silenced.title'))));
       // Both at once: the operator's pause is said first.
       const both = top(landing({ ...base, stopped: true, silenced: true }, l));

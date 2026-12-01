@@ -85,7 +85,7 @@ describe('G6 · the machine room is the installation\'s', () => {
     const at = app.indexOf("app.get('/app/settings/channels/technical', {");
     expect(at).toBeGreaterThan(-1);
     expect(app.slice(at, at + 300)).toContain('if (s && s.businessId !== deps.businessId) return reply.callNotFound();');
-    expect(app).toContain('renderGoLiveList({ list: goLive, viewer: personOf(s)');
+    expect(app).toContain('renderGoLiveList({ list, viewer: personOf(s)');
     expect(src('src/api/web/pilot.ts')).not.toContain("deeper('/app/onboarding/technical'");
   });
 });
