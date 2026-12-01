@@ -17164,3 +17164,5 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - D1 added four lines `goLive.*` (src/core/owner/i18n/juryOnboarding.ts): the one readiness count with the owner's
   minutes left, a step's minutes, and the door every other page shows ("See what is left before going live"). Arabic:
   «نحو {n} دقيقة» uses the singular after every number; a native reader should say whether دقائق reads better for 3–10.
+- D1 also translated the three English-only lines of Getting started (`area1.setup.title`, `.intro`, `.help`), which
+  showed as English on every non-English page; the title reuses `nav.getStarted` in each language.
