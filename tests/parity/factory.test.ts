@@ -930,7 +930,7 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-396 · the door names the list it opens', () => {
     // w4-business-assistant-04 — the door says the name of the page it opens.
-    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/get-started">${esc(say(l, 'pilot.title'))}`);
+    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/get-started">${esc(say(l, 'goLive.seeList'))}`);
   });
 
   it('V1-397 · one language for the names on a Chinese page', () => {

@@ -50,7 +50,9 @@ import { renderNameIdentity, channelsFromForm } from './assistants.js';
 import { settingsArea,settingsPageLinks,renderSettingsIndex } from './settingsArea.js';
 import { settingsGroup,settingsHref,SETTINGS_MOVES } from './settingsNavigation.js';
 import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
-import { renderGuide, guideFileAt } from './guide.js';
+import { guideFileAt } from './guide.js';
+import { renderGoLiveList } from './goLive.js';
+import { loadGoLiveList } from '../../db/goLive.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
@@ -270,7 +272,7 @@ import { precheckOwnerSend } from '../../core/channel/lifecycle.js';
 import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import { aloneNow } from '../../core/conversation/aloneNow.js';
 import {
-  loadPilotRunbook, renderPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
+  loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
   renderPilotScreen,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
@@ -7981,12 +7983,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     const flash = takeFlash(req, reply);
     const bid0 = parseBusinessId(s.businessId);
-    const data = await loadPilotRunbook(deps.db, s.businessId, {
-      // P3 — the rehearsal is read from this workspace's own practice copy.
-      practiceBusinessId: bid0.ok ? await practiceCopyOf(deps.db, bid0.value) : null, provider: deps.provider,
-    });
-    // M17.6: what actually happened — counts and dates from stored signals/events.
-    const feedback = await loadPilotFeedback(deps.db, s.businessId, 'month');
+    if (!bid0.ok) return reply.redirect('/login');
+    const goLive = await loadGoLiveList(deps.db, bid0.value);
     const progress = setupState() ?? (bid0.ok
       ? await withTenantTx(deps.db, bid0.value, (tx) => setupProgress(tx, bid0.value)) : null);
     // Block 4.4 — the four milestones, each when it was first reached (src/db/setupMilestones.ts).
@@ -7995,10 +7993,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       title: t(locale, 'area1.setup.title'), active: 'home',
       bodyHtml: `<h1 class="page">${wordsHtml(locale, 'area1.setup.title')}</h1>
         <p class="muted">${wordsHtml(locale, 'area1.setup.intro')}</p>`
-        + renderGuide({ steps: progress?.steps ?? [], next: progress?.next ?? null, names: progress?.names ?? [] }, locale,
-          assistantName(locale), undefined, milestones
-            ? { embedded: true, milestones, now: new Date(), canManage: personOf(s).isOwner } : { embedded: true })
-        + `<section class="readiness-section">${renderPilotRunbook(data, locale, flash, feedback, personOf(s), { embedded: true })}</section>`,
+        // Jury fix D1 — the ONE readiness list with the one count (src/db/goLive.ts): it replaced the guide's five steps
+        // and the checklist under them, two lists that counted different things on one page.
+        + flashBanner(flash)
+        + renderGoLiveList({ list: goLive, viewer: personOf(s), names: progress?.names ?? [],
+          ...(milestones ? { milestones: { milestones, now: new Date(), canManage: personOf(s).isOwner } } : {}) }, locale, assistantName(locale))
+        + deeper('/app/results?view=setup', t(locale, 'runbook.during.title')),
     }));
   });
 

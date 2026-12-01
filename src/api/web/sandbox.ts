@@ -397,7 +397,7 @@ export function renderPractice(report: PracticeReport, locale: Locale): string {
   // Phase 9 (V1-286) — folded, and placed after the practice conversation: the
   // page opened with 41 case titles and the box to write in 3,000 px down.
   return `<details class="card pchecks">
-    <summary><h2>${esc(t(locale, 'practice.scripted.title'))}&nbsp;· <span class="pcount">${esc(t(locale, 'practice.scripted.count', { passed: report.passed, total: report.total }))}</span></h2></summary>
+    <summary><h2>${esc(t(locale, 'practice.scripted.title'))}</h2></summary>
     ${scriptedBody(report, locale, rows)}
   </details>`;
 }
@@ -418,9 +418,9 @@ function scriptedBody(report: PracticeReport, locale: Locale, rows = report.case
  * turn, then the safety checks that ran (the same cases, words and count as their own fold). Closed, it is one line.
  */
 function trustEvidence(view: SandboxView, locale: Locale, report: PracticeReport | undefined): string {
-  const count = report ? esc(t(locale, 'practice.scripted.count', { passed: report.passed, total: report.total })) : '';
-  return `<details class="practice-trust"><summary>${esc(t(locale, 'sandbox.trust.title'))}${count ? ` · <span class="pcount">${count}</span>` : ''}</summary>${renderTrust(view.lastTurn, locale)}${
-    report ? `<section class="sbx-scripted"><h3>${esc(t(locale, 'practice.scripted.title'))} · ${count}</h3>${scriptedBody(report, locale)}</section>` : ''}</details>`;
+  // D1 (jury fix, AGENT-5) — the fixed cases are not counted for the owner: the one count is Getting started's.
+  return `<details class="practice-trust"><summary>${esc(t(locale, 'sandbox.trust.title'))}</summary>${renderTrust(view.lastTurn, locale)}${
+    report ? `<section class="sbx-scripted"><h3>${esc(t(locale, 'practice.scripted.title'))}</h3>${scriptedBody(report, locale)}</section>` : ''}</details>`;
 }
 
 /**
@@ -454,7 +454,7 @@ export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale
         : t(locale, x.agreed ? 'practice.total.agreed' : 'practice.total.differs',
             { expected: money(x.expected, x.currency), quoted: money(x.quoted, x.currency) }))}</span></li>`).join('');
   return `<div id="checklist" class="card sbx-checklist">
-    <h2>${esc(t(locale, 'practice.checklist.title'))} · <span class="count">${esc(t(locale, 'practice.checklist.count', { done, total }))}</span></h2>
+    <h2>${esc(t(locale, 'practice.checklist.title'))}</h2>
     <ul class="checks">${rows}</ul>
     ${totals ? `<h3>${esc(t(locale, 'practice.total.title'))}</h3><ul class="checks">${totals}</ul>` : ''}
   </div>`;

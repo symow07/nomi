@@ -93,9 +93,9 @@ describe('the source of every page draws no link as a button', () => {
     for(const href of ['/app/books/invoices/new','/app/books/spending#receipt-upload','/app/books/bank#read-statement']) {
       expect(readFileSync(`${ROOT}src/api/web/booksOverview.ts`, 'utf8')).toContain(`<a class="btn" data-books-action href="${href}">`);
     }
-    expect(found.find(x=>x.startsWith('guide.ts:'))).toMatch(/^guide\.ts: <a class="btn send" data-first-step href="\$\{esc\(STEP_LINK\[next\]\)\}">/);
+    expect(found.find(x=>x.startsWith('guide.ts:'))).toMatch(/^guide\.ts: <a class="btn send" data-first-step href="\$\{esc\(stepHref\(next\)\)\}">/);
     // It takes the step, never an address: it can only open the step it names.
-    expect(readFileSync(`${ROOT}src/api/web/guide.ts`, 'utf8')).toContain('export const firstStepButton = (locale: Locale, next: SetupStep): string =>');
+    expect(readFileSync(`${ROOT}src/api/web/guide.ts`, 'utf8')).toContain('export const firstStepButton = (locale: Locale, next: SetupStep | GoLiveStepKey): string =>');
   });
 });
 
