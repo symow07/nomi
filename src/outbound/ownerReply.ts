@@ -3,6 +3,9 @@ import { withTenantTx, lockConversation, type Db, type Tx } from '../db/client.j
 import { tenantRepos } from '../db/repos.js';
 import { enqueueOutboundRow } from '../db/channels.js';
 import { productPhotoToken, productPhotoUrl, PHOTO_CHANNELS } from '../db/productPhotos.js';
+import { isWebm, webmOpusToOgg } from '../core/media/oggOpus.js';
+import { keepReplyFile, replyFileType, replyFileUrl, REPLY_KIND_MAX_BYTES } from '../db/replyFiles.js';
+import { voiceTypeCarried, typeCarried, replyFileKind, type ReplyFileKind } from '../core/media/replyKinds.js';
 import { productCardSnapshot, productCardText, recordProductCard } from '../db/waProductCard.js';
 import { ownershipOf, ownerMayReply, type ConversationOwnership } from '../core/conversation/ownership.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
@@ -112,6 +115,63 @@ export async function ownerPhoto(
   if (result.outcome === 'sent') await deps.kickDrive(input.businessId, input.conversationId);
   return result;
 }
+
+/**
+ * 0247 — the person holding the conversation sends a FILE of their own (a picture, a PDF) or a VOICE MESSAGE they
+ * recorded, through the same ONE path as their words: the ownership gate, the conversation lock, the one writer,
+ * origin 'owner', the drive kicked after commit. The bytes say what they are; `as` says which button sent them, so a
+ * recording is never taken for a file nor a file for a recording. The bytes are kept (`reply_files`) and the row
+ * carries their address on this installation, which the worker checks again before anything leaves.
+ */
+export type OwnerFileOutcome = OwnerReplyOutcome | 'empty' | 'too_large' | 'not_a_file' | 'not_a_voice' | 'voice_format' | 'file_unsupported' | 'no_address';
+
+export async function ownerFile(
+  deps: OwnerReplyDeps,
+  input: {
+    businessId: BusinessId; conversationId: string; bytes: Uint8Array; filename: string | null; as: 'file' | 'voice';
+    actor: string; publicBaseUrl: string | null | undefined;
+  },
+): Promise<{ readonly outcome: OwnerFileOutcome; readonly ownership: ConversationOwnership | null; readonly kind?: ReplyFileKind }> {
+  type R = { outcome: OwnerFileOutcome; ownership: ConversationOwnership | null; kind?: ReplyFileKind };
+  const result = await withTenantTx(deps.db, input.businessId, async (tx): Promise<R> => {
+    const cur = await currentOwnership(tx, input.businessId, input.conversationId);
+    if (cur === null) return { outcome: 'not_found', ownership: null };
+    if (cur === 'AI') return { outcome: 'ai_owned', ownership: cur };
+    if (!ownerMayReply(cur)) return { outcome: 'must_take_over', ownership: cur };
+    if (input.bytes.length === 0) return { outcome: 'empty', ownership: cur };
+    // Chrome records Opus in WebM, which no channel takes: the same sound is moved into an Ogg file, unchanged.
+    const bytes = input.as === 'voice' && isWebm(input.bytes) ? webmOpusToOgg(input.bytes) : input.bytes;
+    if (!bytes) return { outcome: 'not_a_voice', ownership: cur };
+    const type = replyFileType(bytes);
+    const kind = type ? replyFileKind(type) : null;
+    if (!type || !kind || (kind === 'audio') !== (input.as === 'voice')) {
+      return { outcome: input.as === 'voice' ? 'not_a_voice' : 'not_a_file', ownership: cur };
+    }
+    if (bytes.length > REPLY_KIND_MAX_BYTES[kind]) return { outcome: 'too_large', ownership: cur, kind };
+    const channel = (await sql<{ channel: string }>`
+      select channel from conversations where id = ${input.conversationId}::uuid and business_id = ${input.businessId}`
+      .execute(tx)).rows[0]?.channel ?? null;
+    if (!typeCarried(channel, type)) return { outcome: 'file_unsupported', ownership: cur, kind };
+    if (kind === 'audio' && !voiceTypeCarried(channel, type)) return { outcome: 'voice_format', ownership: cur, kind };
+    if (!replyFileUrl(input.publicBaseUrl, '/')) return { outcome: 'no_address', ownership: cur, kind };
+
+    await lockConversation(tx, input.conversationId);
+    const kept = await keepReplyFile(tx, input.businessId, input.conversationId, bytes, type, input.filename, input.actor);
+    const url = replyFileUrl(input.publicBaseUrl, kept.path)!;
+    const rowId = await enqueueOutboundRow(tx, input.businessId, input.conversationId, '', 'owner', null, null, null, false, { url, kind });
+    // No channel identity: nothing was queued, and the kept bytes go with the transaction.
+    if (rowId === null) throw new NoChannel();
+    // Audit: who, and what kind of thing — no name, no bytes, no customer data.
+    await tenantRepos(tx, input.businessId).events.append(input.conversationId as ConversationId, 'owner_file', { actor: input.actor, kind });
+    return { outcome: 'sent', ownership: cur, kind };
+  }).catch((e: unknown): R => {
+    if (e instanceof NoChannel) return { outcome: 'no_channel', ownership: null };
+    throw e;
+  });
+  if (result.outcome === 'sent') await deps.kickDrive(input.businessId, input.conversationId);
+  return result;
+}
+class NoChannel extends Error {}
 
 /**
  * Part B (5.3) — the owner sends ONE product of their linked WhatsApp catalogue as a product card, through the same

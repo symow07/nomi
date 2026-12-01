@@ -1,0 +1,43 @@
+/**
+ * 0247 — the tools of the reply box and of Copilot's ask box (the owner, 2026-12-01): a file, an emoji, the
+ * voice. English, registered in the redesign's explicit fallback until the translations are commissioned. A
+ * business's customer is a customer; nobody is gendered.
+ */
+export const COMPOSER_EN = {
+  'composer.tools': 'Add to your message',
+  'composer.attach': 'Attach a picture or a PDF',
+  'composer.attach.picture': 'Attach a picture',
+  'composer.attach.chosen': 'Ready to send',
+  'composer.attach.send': 'Send file',
+  'composer.attach.remove': 'Remove',
+  'composer.emoji': 'Emoji',
+  'composer.emoji.smileys': 'Smileys',
+  'composer.emoji.gestures': 'Hands',
+  'composer.emoji.hearts': 'Hearts',
+  'composer.emoji.things': 'Things',
+  'composer.emoji.signs': 'Signs',
+  'composer.voice': 'Record a voice message',
+  'composer.voice.recording': 'Recording',
+  'composer.voice.stop': 'Stop',
+  'composer.voice.discard': 'Discard',
+  'composer.voice.send': 'Send voice message',
+  'composer.voice.ready': 'Voice message',
+  'composer.voice.blocked': 'The microphone is blocked for this site. Allow it in your browser, then try again.',
+  'composer.voice.cannot': 'This browser cannot record a voice message {channel} accepts. Try Safari or Firefox.',
+  'composer.dictate': 'Speak instead of typing',
+  'composer.dictate.stop': 'Stop listening',
+  'composer.dictate.on': 'Listening',
+  'conv.sent.file': 'File sent: {name}',
+  'conv.sent.voice': 'Voice message',
+  'attach.flash.sent': 'Sent.',
+  'attach.flash.voiceSent': 'Voice message sent.',
+  'attach.flash.empty': 'No file was chosen.',
+  'attach.flash.failed': 'The file could not be read. Try again.',
+  'attach.flash.too_large': 'That file is too large. A picture can be up to 5 MB, a PDF or a voice message up to 8 MB.',
+  'attach.flash.not_a_file': 'Only a picture (JPEG, PNG, WebP), a GIF or a PDF can be sent from here.',
+  'attach.flash.not_a_voice': 'The recording could not be read. Record it again.',
+  'attach.flash.voice_format': 'This browser\'s recording is not one this channel accepts. Try Safari.',
+  'attach.flash.file_unsupported': 'This channel does not carry that kind of file. A PDF goes on WhatsApp, Messenger and Telegram; a GIF on Instagram and Messenger.',
+  'attach.flash.no_address': 'Files cannot be sent yet: this installation has no public address set.',
+  'attach.flash.window': 'A file or a voice message can only go within 24 hours of the customer\'s last message. Write to them in words first; when they reply, it can go.',
+} as const;

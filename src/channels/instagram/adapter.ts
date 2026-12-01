@@ -2,7 +2,7 @@ import { metaCommentPrivateReplySender } from '../meta/commentReplies.js';
 import { parseInstagramComments } from '../meta/comments.js';
 import type { ChannelAdapter } from '../contract.js';
 import { verifySignature } from '../whatsapp/signature.js';
-import { parseMetaMessaging, metaMessagingSender, metaImageSender, metaProfileLookup, type MetaFetch } from '../meta/messaging.js';
+import { parseMetaMessaging, metaMessagingSender, metaImageSender, metaAudioSender, metaProfileLookup, type MetaFetch } from '../meta/messaging.js';
 
 /**
  * Instagram direct messages, as this product's contract sees them.
@@ -51,6 +51,8 @@ export function instagramAdapter(cfg: {
       sendCommentPrivateReply: metaCommentPrivateReplySender({ ...sendAs, accountId: cfg.igAccountId }) } : {}),
     // Phase 2d — a product's photo, by the address Nomi serves it at (no caption: Meta's pictures carry none).
     sendMedia: metaImageSender(sendAs),
+    // 0247 — a voice message a person recorded (Instagram carries audio, and no file).
+    sendAudio: metaAudioSender(sendAs),
     nameOf,
   };
 }
