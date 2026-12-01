@@ -533,3 +533,38 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
     ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0 };
 }
+
+/**
+ * Jury fix C8 (DESK-27, SELLER-25) — WHO WAITS, AT A GLANCE, for Today's head: how many customers need this reader
+ * (the "Needs you" tab's own count), since when the longest has waited, and the same split by channel and by the
+ * person who holds them ("Unassigned" is `holder: null`). Of persons, like every count of the list.
+ */
+export type WaitingSummary = {
+  readonly total: number;
+  readonly oldest: Date | null;
+  readonly byChannel: readonly { readonly channel: string; readonly n: number }[];
+  readonly byHolder: readonly { readonly holder: string | null; readonly n: number }[];
+};
+export async function readWaitingSummary(tx: Tx, viewerId?: string): Promise<WaitingSummary> {
+  const rows = (await sql<{ person: string; channel: string; holder: string | null; since: Date | null }>`
+    select distinct on (cp.person_id) cp.person_id::text as person, c.channel,
+           case when c.assigned_to is null or c.assigned_to = ${WAITING_HUMAN_AGENT} then null
+                when c.assigned_to = ${OWNER_AGENT} then (select p.name from people p where p.is_owner and p.archived_at is null limit 1)
+                else (select p.name from people p where p.id::text = c.assigned_to) end as holder,
+           coalesce(${WAITING_SINCE}, c.updated_at) as since
+      from conversations c join clients cp on cp.id = c.client_id
+     where ${needsOwnerFor(viewerId)}
+     order by cp.person_id, coalesce(${WAITING_SINCE}, c.updated_at) asc`.execute(tx)).rows;
+  const count = <K>(key: (r: (typeof rows)[number]) => K): { k: K; n: number }[] => {
+    const m = new Map<K, number>();
+    for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
+    return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+  };
+  const times = rows.map((r) => r.since).filter((d): d is Date => d !== null).map((d) => new Date(d).getTime());
+  return {
+    total: rows.length,
+    oldest: times.length ? new Date(Math.min(...times)) : null,
+    byChannel: count((r) => r.channel).map(({ k, n }) => ({ channel: k, n })),
+    byHolder: count((r) => r.holder).map(({ k, n }) => ({ holder: k, n })),
+  };
+}

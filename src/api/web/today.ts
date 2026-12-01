@@ -1,3 +1,4 @@
+import { readWaitingSummary, type WaitingSummary } from '../../db/buyersList.js';
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
@@ -67,6 +68,8 @@ export type TodayData = {
     /** Each named row's face, by conversation. A row absent here draws its initial, with no card to open. */
     readonly faces?: Readonly<Record<string, FaceOf>>;
   };
+  /** Jury fix C8 — who waits, at a glance: how many, the oldest, by channel and by who holds them. Absent: not read. */
+  readonly waiting?: WaitingSummary;
   /** Conversations a reply the assistant wrote went out in today: how many, and the faces drawn (at most 60). Absent: none. */
   readonly handled?: Handled;
   /** Today's three figures. Absent: all three zero. */
@@ -131,6 +134,7 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
         channels: await connectedChannels(tx, B),
         handled,
         tally: await readTally(tx, B, zone, since),
+        waiting: await readWaitingSummary(tx, viewerId),
       };
     }),
   ]);
@@ -150,6 +154,7 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
   return {
     now,
     needs: { total: needs.waitingCount, rows, faces },
+    waiting: day.waiting,
     handled: day.handled,
     tally: day.tally,
     sending: BUYER_CHANNELS.filter((c) => day.channels[c]),

@@ -13,6 +13,7 @@ import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js
 import { t, tn, assistantName, businessName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
+import { channelMark } from './splitInbox.js';
 import { approvalChecks, channelName, loadConversationDetail, replyRows, productName, type ConversationDetail } from './inbox.js';
 import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, renderWaitingPeople, shortName, type TodayData } from './today.js';
@@ -107,6 +108,7 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
     ${closing}${state}${foreign}
     <form method="post" action="${esc(to.act)}" class="sp-form">
       <input type="hidden" name="draftId" value="${esc(p.draftId)}" />
+      ${/* Jury fix C8 (DESK-6) — sent or set aside here, Today comes back with the next reply waiting. */ ''}<input type="hidden" name="next" value="today" />
       <label for="reply" class="sr">${esc(t(locale, 'card.reply'))}</label>
       ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
       <textarea id="reply" class="sp-reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
@@ -270,6 +272,32 @@ function booksPanel(b: SplitBooks, locale: Locale): string {
   </section>`;
 }
 
+// ── Who waits ────────────────────────────────────────────────────────────────
+
+/**
+ * Jury fix C8 (DESK-27) — who waits for you, at a glance: how many and the longest wait, then the same split by channel
+ * and, where more than one person works the Inbox, by who holds them. Each part opens the Inbox on that list.
+ */
+function waitingGlance(w: NonNullable<TodayData['waiting']>, locale: Locale, now: Date, team: boolean): string {
+  if (w.total === 0) return '';
+  const chip = (href: string, inner: string, n: number): string =>
+    `<li><a class="sp-wchip" href="${esc(href)}">${inner}<span class="sp-fig">${esc(show.count(locale, n))}</span></a></li>`;
+  const channels = w.byChannel.length > 1 ? `<ul class="sp-wchips" aria-label="${esc(t(locale, 'split.waiting.byChannel'))}">${w.byChannel.map((c) =>
+    chip(`/app/inbox?filter=pending&channel=${encodeURIComponent(c.channel)}`, `${channelMark(c.channel)}<span>${esc(channelName(locale, c.channel))}</span>`, c.n)).join('')}</ul>` : '';
+  const holders = team && w.byHolder.length > 0 ? `<ul class="sp-wchips" aria-label="${esc(t(locale, 'split.waiting.byPerson'))}">${w.byHolder.map((h) =>
+    chip(h.holder === null ? '/app/inbox?filter=unassigned' : '/app/inbox?filter=pending',
+      `<bdi>${esc(h.holder ?? t(locale, 'inbox.view.unassigned'))}</bdi>`, h.n)).join('')}</ul>` : '';
+  // Under the list's own head ("N waiting for you"): the longest wait, then the splits.
+  return `<div class="sp-waiting">${w.oldest ? `<p class="sp-wold">${esc(t(locale, 'split.waiting.oldest', { time: show.waited(locale, w.oldest, now) }))}</p>` : ''}${channels}${holders}</div>`;
+}
+
+/** Jury fix C0/C8 — the iPhone's one extra step for alerts, shown by the page's script only where it applies. */
+const homeScreenCard = (locale: Locale): string => `<section class="sp-card sp-a2hs" data-homescreen hidden aria-labelledby="sp-a2hs">
+    <h2 class="sp-cap" id="sp-a2hs">${esc(t(locale, 'split.a2hs.title'))}</h2>
+    <p>${esc(t(locale, 'alerts.phone.iphone'))}</p>
+    <div class="sp-acts"><a class="sp-btn" href="/app/settings/alerts">${esc(t(locale, 'split.a2hs.go'))}</a><button class="sp-btn" type="button">${esc(t(locale, 'split.a2hs.dismiss'))}</button></div>
+  </section>`;
+
 // ── The page ─────────────────────────────────────────────────────────────────
 
 export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: TodayData, lead: string, data: SplitData, now: Date): string {
@@ -286,22 +314,29 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   const alsoHead = data.decision
     ? people ? `<h3 class="sp-cap">${esc(t(locale, 'split.alsoWaiting'))}</h3>` : ''
     : parts.head;
+  const team = (today.waiting?.byHolder.some((h) => h.holder !== null) ?? false) || (today.needs.rows.some((r) => r.heldBy !== undefined && r.heldBy !== null));
+  const glance = today.waiting ? waitingGlance(today.waiting, locale, now, team) : '';
   const also = alsoHead || parts.more || people
-    ? `<div class="sp-also">${alsoHead}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
+    ? `<div class="sp-also">${alsoHead}${glance}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
   const showBooks = data.books !== null;
   // The customer on the decision card is not listed under it as well.
   const recent = data.sales.recent.filter((r) => r.conversationId !== decidedId).slice(0, RECENT_CUSTOMERS);
+  // Jury fix C8 (DESK-28) — "New message" starts one where the workspace may write first; elsewhere it is not drawn
+  // (it opened the Inbox, which starts nothing).
   const newMessage = outreachShown()
-    ? `<form class="sp-new" method="get" action="/app/contacts/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>`
-    : `<form class="sp-new" method="get" action="/app/inbox"><input type="hidden" name="filter" value="all" /><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>`;
+    ? `<form class="sp-new" method="get" action="/app/contacts/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
+  // Jury fix C8 (SELLER-25) — setting up comes first while there is any of it left.
+  const setup = parts.startCard ? `<div class="sp-start">${parts.startCard}</div>` : parts.finishSetup ? `<div class="sp-setup">${parts.finishSetup}</div>` : '';
   return `<div class="sp">
   <header class="sp-head">
     <span class="sp-headmark">${markSmall(32, null)}</span>
     <div class="sp-headt"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${LIVE_SLOT}</div>
     ${newMessage}
   </header>
+  ${setup}
   <div class="sp-priority">
     ${notices}
+    ${homeScreenCard(locale)}
     ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}
     ${also ? `<section class="sp-attention">${also}</section>` : ''}
   </div>
@@ -322,7 +357,6 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     </section>
     ${data.books ? booksPanel(data.books, locale) : ''}
   </div>
-  ${parts.startCard ? `<div class="sp-start">${parts.startCard}</div>` : parts.finishSetup ? `<div class="sp-setup">${parts.finishSetup}</div>` : ''}
   ${showBooks ? `<div class="sp-phonedoor">${deeper('/app/advisor', t(locale, 'nav.advisor'))}</div>` : ''}
 </div>`;
 }

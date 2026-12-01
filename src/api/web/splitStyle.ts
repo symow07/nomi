@@ -50,7 +50,19 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-panels { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:var(--space-24); padding-inline:${GUT}; align-items:start; }
 .sp-panels.is-one { grid-template-columns:minmax(0, 840px); }
 .sp-start { padding-inline:${GUT}; }
-.sp-setup { padding:var(--space-24) ${GUT} 0; }
+.sp-setup { padding:0 ${GUT} var(--space-24); }
+.sp-start { padding-block-end:var(--space-24); }
+/* Jury fix C8: who waits at a glance, and the iPhone's home-screen step. */
+.sp-waiting { margin:0 0 var(--space-12); }
+.sp-wold { margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
+.sp-wchips { display:flex; flex-wrap:wrap; gap:var(--space-8); margin:var(--space-8) 0 0; padding:0; list-style:none; }
+.sp-wchip { display:inline-flex; align-items:center; gap:var(--space-8); min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border);
+  border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-caption); text-decoration:none; }
+.sp-wchip:hover { background:var(--color-sand); }
+.sp-wchip svg, .sp-wchip .mi { flex:none; inline-size:16px; block-size:16px; }
+@media (max-width:760px) { .sp-wchip { min-block-size:44px; } }
+.sp-a2hs p { margin:var(--space-8) 0 var(--space-12); }
+.sp-a2hs[hidden] { display:none; }
 @media (max-width: 1100px) { .sp-panels { grid-template-columns:minmax(0, 1fr); } }
 
 /* A panel: a heading on the paper, then flat cards with a hairline */

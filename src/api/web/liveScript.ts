@@ -482,6 +482,14 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (railer) railer.shown();
   });
 
+  /* C8: the iPhone's home-screen step, until "Not now". */
+  function homeScreen() {
+    var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
+    try { if (!c || !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone || localStorage.getItem(k)) return; } catch (e) { return; }
+    c.hidden = false;
+    c.querySelector('button').onclick = function () { try { localStorage.setItem(k, 1); } catch (e) {} c.hidden = true; };
+  }
+
   /* Phase 5: the product's own dialog in place of the browser's grey box, for
      every button that asks first (its question in data-confirm). Without it,
      or in a browser that cannot, the button still asks with the browser's own. */
@@ -1170,6 +1178,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   toToday();
   keepWords();
   phone();
+  homeScreen();
   asking();
   sending();
   totals();
