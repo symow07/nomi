@@ -58,3 +58,19 @@ Notes for the owners:
 - **facts:** the country is edited on Business profile and on Books › Country and tax; the currency on Currency and in
   the two store-import forms of Products › Add (threads S, I and G decide which is the one home).
 - **english:** most are lines that have no translation yet; a non-English page must never show one (§2).
+
+## The task test (A4)
+
+`tests/integration/task-taps.test.ts` counts the taps that bring each job's control on screen, by following the links
+the real app draws over the run's seeded workspace (one channel answering, the books on). Pressing the control is the
+job itself and is not counted. Held from now on:
+
+- **From Settings**, each of the nine Settings tasks: 1 tap today (limit 2). Change opening hours, add a holiday,
+  change the assistant's name, change what the assistant may send alone, invite a teammate, change my language,
+  download my customers, connect Instagram, see my plan and what I pay.
+- **From Today**: Stop 2, Add product 2 (limit 2 each).
+- **From every owner page**: Stop at most 2 (83 of 83 pages hold it).
+
+Measured from Today (2026-12-01), for the before-and-after table: approve a reply 2, find a customer 1, add a product
+2, teach a fact 2, connect Instagram 2, see unpaid invoices 2, change what the assistant sends alone 2, invite a
+teammate 2, see the bill 2, Stop 2. A search in Settings (thread S) is not counted yet.
