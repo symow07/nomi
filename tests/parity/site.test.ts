@@ -57,7 +57,7 @@ describe('Phase 5 · the site copy', () => {
   it('4.1 · the pricing words carry no figure, currency, "free", discount or percentage of their own', () => {
     const banned = /[0-9٠-٩$€£¥￥%٪]|percent|\bfree\b|discount|\boff\b|免费|折扣|优惠|百分|مجان|تخفيض|بالمئة|gratis|gratuit|descuento|remise|réduction|por ciento|pour ?cent/i;
     for (const l of LOCALES) {
-      expect(priceCopy(l).length, l).toBe(10);
+      expect(priceCopy(l).length, l).toBe(11);
       // Arabic's discount noun stands alone (يُخصم, "is charged", shares its root and is not a discount).
       const bad = priceCopy(l).filter(([, v]) => banned.test(v.replace(/\{(price|n|days)\}/g, '')) || /(?<![\p{L}\p{M}])(?:ال)?خصم(?![\p{L}\p{M}])/u.test(v));
       expect(bad.map(([k, v]) => `${l} ${k}: ${v}`)).toEqual([]);
@@ -83,7 +83,7 @@ describe('Phase 5 · the site copy', () => {
     // figures as {qty} and {now} — those two placeholders, in those two keys, and nothing else anywhere.
     const EXAMPLE_FIGURES: Record<string, string[]> = { 'site.reel.s2.asks': ['{qty}'], 'site.reel.s2.reply': ['{qty}', '{now}'],
       // 4.1 — the plan row's figures, as parameters, in these keys only.
-      'site.price.month': ['{price}'], 'site.price.customers': ['{n}'], 'site.price.people': ['{n}'], 'site.price.assistants': ['{n}'],
+      'site.price.month': ['{price}'], 'site.price.extra': ['{price}'], 'site.price.customers': ['{n}'], 'site.price.people': ['{n}'], 'site.price.assistants': ['{n}'],
       'site.price.trialDays': ['{days}'] };
     for (const l of LOCALES) {
       const left = siteCopy(l).map(([k, v]) => [k, (EXAMPLE_FIGURES[k] ?? []).reduce((s, p) => s.split(p).join(''), v)] as const);
@@ -309,7 +309,7 @@ describe('SITE · the button follows sign-up as it stands (opening step 4)', () 
  */
 describe('4.1 · the pricing section comes from the plan row, or not at all', () => {
   const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
-    seats: null, assistants: 1, stripePriceId: 'price_launch01' };
+    seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: null };
   const priced = (l: (typeof LOCALES)[number], over: Partial<{ trialDays: number | null; cardFirst: boolean; signUp: string | null }> = {}) => renderSite({
     locale: l, path: '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login', noindex: false,
     signUp: over.signUp ?? null,

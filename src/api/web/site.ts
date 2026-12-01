@@ -250,6 +250,7 @@ function pricingSection(l: Locale, p: SitePricing, k: (key: Parameters<typeof t>
       <p class="site-lead">${say('site.price.month', { price: priceText(l, pl.amountMinor, pl.currency) })}</p>
       <ul class="site-when">
         <li>${say('site.price.customers', { n: pl.customersAMonth })}</li>
+        ${pl.extraAmountMinor ? `<li>${say('site.price.extra', { price: priceText(l, pl.extraAmountMinor, pl.currency) })}</li>` : ''}
         ${pl.seats ? `<li>${say('site.price.people', { n: pl.seats })}</li>` : ''}
         ${pl.assistants ? `<li>${say('site.price.assistants', { n: pl.assistants })}</li>` : ''}
         <li>${k('site.price.included')}</li>

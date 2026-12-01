@@ -45,6 +45,37 @@ describe('BILL · the requests', () => {
     };
     return { calls, f };
   };
+  it('0246 · a further customer: the metered price as a second item, the meter read, one event told once', async () => {
+    const { calls, f } = recorder({
+      '/subscriptions': { status: 200, body: { id: 'sub_1', status: 'active', current_period_end: 1800000000, trial_end: null } },
+      '/subscription_items': { status: 200, body: { id: 'si_1' } },
+      '/prices/price_extra': { status: 200, body: { id: 'price_extra', unit_amount: 20, currency: 'usd', active: true, recurring: { interval: 'month', usage_type: 'metered', meter: 'mtr_1' } } },
+      '/prices/price_flat': { status: 200, body: { id: 'price_flat', unit_amount: 4900, currency: 'usd', active: true, recurring: { interval: 'month', usage_type: 'licensed', meter: null } } },
+      '/prices/price_decimal': { status: 200, body: { id: 'price_decimal', unit_amount: null, unit_amount_decimal: '16.5', currency: 'usd', active: true, recurring: { interval: 'month', usage_type: 'metered', meter: 'mtr_1' } } },
+      '/billing/meters/mtr_1': { status: 200, body: { id: 'mtr_1', event_name: 'nomi_further_customer', status: 'active', default_aggregation: { formula: 'sum' }, customer_mapping: { event_payload_key: 'stripe_customer_id' }, value_settings: { event_payload_key: 'value' } } },
+      '/billing/meters/mtr_last': { status: 200, body: { id: 'mtr_last', event_name: 'x', status: 'active', default_aggregation: { formula: 'last' }, customer_mapping: { event_payload_key: 'stripe_customer_id' }, value_settings: { event_payload_key: 'value' } } },
+      '/billing/meter_events': { status: 200, body: { object: 'billing.meter_event', identifier: 'ref1', event_name: 'nomi_further_customer' } },
+    });
+    const s = stripeClient(CFG, f);
+    expect((await s.createSubscription({ customerId: 'cus_1', priceId: 'price_flat', businessId: 'b1', trialEnd: null, extraPriceId: 'price_extra' })).ok).toBe(true);
+    const made = decodeURIComponent(calls[0]!.body!);
+    expect(made).toContain('items[0][price]=price_flat');
+    expect(made).toContain('items[1][price]=price_extra');
+    expect(made, 'a metered item carries no quantity').not.toContain('quantity');
+    expect(calls[0]!.headers['Idempotency-Key']).toBe('subscription-b1-price_flat-price_extra');
+    expect(await s.price('price_extra')).toEqual({ ok: true, value: { id: 'price_extra', amountMinor: 20, currency: 'usd', interval: 'month', active: true, metered: true, meter: 'mtr_1' } });
+    expect((await s.price('price_flat') as { value: { metered: boolean; meter: string | null } }).value).toMatchObject({ metered: false, meter: null });
+    expect((await s.price('price_decimal')).ok, 'a fraction of the smallest unit is not a price the page can say').toBe(false);
+    expect(await s.meter('mtr_1')).toEqual({ ok: true, value: { id: 'mtr_1', eventName: 'nomi_further_customer', usable: true } });
+    expect((await s.meter('mtr_last') as { value: { usable: boolean } }).value.usable, 'a meter that does not sum').toBe(false);
+    expect(await s.addSubscriptionItem({ subscriptionId: 'sub_1', priceId: 'price_extra' })).toEqual({ ok: true, value: { id: 'si_1' } });
+    const item = calls.find((c) => c.url.endsWith('/subscription_items'))!;
+    expect(decodeURIComponent(item.body!)).toBe('subscription=sub_1&price=price_extra&proration_behavior=none');
+    expect(await s.meterEvent({ eventName: 'nomi_further_customer', customerId: 'cus_1', ref: 'ref1', at: new Date(1800000000_000) })).toEqual({ ok: true, value: null });
+    const told = calls.find((c) => c.url.endsWith('/billing/meter_events'))!;
+    expect(decodeURIComponent(told.body!)).toBe('event_name=nomi_further_customer&payload[stripe_customer_id]=cus_1&payload[value]=1&identifier=ref1&timestamp=1800000000');
+    expect(told.headers['Idempotency-Key']).toBe('meter-event-ref1');
+  });
   it('the key only in the Authorization header; an Idempotency-Key on what must not happen twice', async () => {
     const { calls, f } = recorder({ '/customers': { status: 200, body: { id: 'cus_1' } }, '/subscriptions': { status: 200, body: { id: 'sub_1', status: 'trialing', current_period_end: 1800000000, trial_end: 1800000000 } } });
     const s = stripeClient(CFG, f);
@@ -81,7 +112,7 @@ describe('BILL · the requests', () => {
     const { f } = recorder({ '/prices/price_m': { status: 200, body: { id: 'price_m', unit_amount: 4900, currency: 'usd', recurring: { interval: 'month' }, active: true } },
       '/prices/price_once': { status: 200, body: { id: 'price_once', unit_amount: 4900, currency: 'usd', recurring: null, active: true } } });
     const s = stripeClient(CFG, f);
-    expect(await s.price('price_m')).toEqual({ ok: true, value: { id: 'price_m', amountMinor: 4900, currency: 'usd', interval: 'month', active: true } });
+    expect(await s.price('price_m')).toEqual({ ok: true, value: { id: 'price_m', amountMinor: 4900, currency: 'usd', interval: 'month', active: true, metered: false, meter: null } });
     expect((await s.price('price_once')).ok).toBe(false);
   });
   it('a refusal says Stripe\'s words and whether a retry could help; a network failure is retryable; nothing throws', async () => {

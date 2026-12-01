@@ -48,6 +48,8 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   let t: typeof import('../../src/core/owner/i18n/messages.js')['t'];
   const calls: Call[] = [];
   let failNext = false;
+  let failItem = false;
+  let failMeter = false;
   const stripe: import('../../src/billing/stripe.js').StripeClient = {
     createCustomer: async (i) => { calls.push({ op: 'customer', args: i }); return { ok: true, value: { id: `cus_${RUN}${i.businessId.slice(-4)}` } }; },
     setupCheckout: async (i) => { calls.push({ op: 'checkout', args: i }); return { ok: true, value: { id: `cs_${RUN}`, url: `https://checkout.stripe.test/c/${RUN}` } }; },
@@ -55,6 +57,9 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     setDefaultPaymentMethod: async (c, pm) => { calls.push({ op: 'default', args: [c, pm] }); return { ok: true, value: null }; },
     createSubscription: async (i) => { calls.push({ op: 'subscription', args: i }); return { ok: true, value: { id: `sub_${RUN}${i.businessId.slice(-4)}`, status: i.trialEnd ? 'trialing' : 'active', currentPeriodEnd: i.trialEnd ?? Math.floor(Date.now() / 1000) + 30 * 86400, trialEnd: i.trialEnd } }; },
     price: async () => ({ ok: false, error: 'not used', retryable: false }),
+    meter: async () => ({ ok: false, error: 'not used', retryable: false }),
+    addSubscriptionItem: async (i) => { calls.push({ op: 'item', args: i }); return failItem ? { ok: false, error: 'stripe 503', retryable: true } : { ok: true, value: { id: `si_${RUN}` } }; },
+    meterEvent: async (i) => { calls.push({ op: 'meter', args: i }); return failMeter ? { ok: false, error: 'stripe 503', retryable: true } : { ok: true, value: null }; },
     portal: async (i) => { calls.push({ op: 'portal', args: i }); return { ok: true, value: { url: `https://billing.stripe.test/p/${RUN}` } }; },
   };
   const cookieOf = (r: { headers: Record<string, unknown> }) => ([] as string[]).concat(r.headers['set-cookie'] as string | string[] ?? [])
@@ -249,6 +254,124 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     await answered(copy, await conv(copy));
     expect((await admin.query(`select count(*)::int as n from customers_answered where business_id in ($1, $2)`, [shops.a.id, copy])).rows[0].n).toBe(2);
     expect((await get(app, shops.a.cookie, '/app/settings/billing')).body).toContain(t('en', 'billing.usage.customers', { n: 2, limit: 2 }));
+  });
+
+  it('0246 · PAST THE PLAN\'S COUNT: answered and charged on a paid plan that carries the price; held everywhere else; told once', async () => {
+    const XPRICE = `price_${RUN}extra`;
+    const month = `date_trunc('month', now() at time zone 'UTC')::date`;
+    const conv = async (business: string) => {
+      const client = (await admin.query(`insert into clients (business_id, display_name) values ($1, 'C') returning id`, [business])).rows[0].id;
+      return (await admin.query(`insert into conversations (business_id, client_id, channel) values ($1, $2, 'messenger') returning id::text as id`, [business, client])).rows[0].id as string;
+    };
+    const answered = (c: string) => admin.query(`insert into conversation_events (business_id, conversation_id, type, payload) values ($1, $2, 'auto_sent', '{}')`, [shops.a.id, c]);
+    const extras = async () => (await admin.query(`select extra_price_id, extra_amount_minor, extra_currency, extra_meter_event, extra_reported_at from customers_answered
+      where business_id = $1 and extra_price_id is not null order by first_at`, [shops.a.id])).rows;
+    const { turnHold } = await import('../../src/db/assistantStop.js');
+    const { billingState, plansOnOffer, claimBillingAlerts } = await import('../../src/db/billing.js');
+    const { extraCustomersSweep } = await import('../../src/pipeline/billing.js');
+    const held = (c: string) => inTenant(shops.a.id, (tx) => turnHold(tx, shops.a.id, c));
+    const base = { id: PLAN, name: 'Starter', price: { id: PRICE, amountMinor: 4900, currency: 'usd', interval: 'month', active: true }, customers: 2, seats: 2, assistants: 1, by: 'test' };
+    const xprice = { id: XPRICE, amountMinor: 20, currency: 'usd', interval: 'month', active: true, metered: true, meter: 'mtr_1' };
+    const meter = { id: 'mtr_1', eventName: 'nomi_further_customer', usable: true };
+    const c3 = await conv(shops.a.id);
+    expect((await row(shops.a.id)).status, 'the plan is paid').toBe('active');
+    expect(await held(c3), 'no price on the plan: the month holds').toBe('plan_limit');
+
+    // The price is read from Stripe and checked: metered, on a meter Nomi can report to, in the plan's currency and period.
+    expect(await op.setPlan(admin, { ...base, price: { ...base.price, metered: true } })).toBe('plan_metered');
+    expect(await op.setPlan(admin, { ...base, extra: { price: { ...xprice, metered: false, meter: null }, meter: null } })).toBe('extra_not_metered');
+    expect(await op.setPlan(admin, { ...base, extra: { price: xprice, meter: { ...meter, usable: false } } })).toBe('extra_not_metered');
+    expect(await op.setPlan(admin, { ...base, extra: { price: { ...xprice, currency: 'eur' }, meter } })).toBe('extra_mismatch');
+    expect(await op.setPlan(admin, { ...base, extra: { price: { ...xprice, amountMinor: 0 }, meter } })).toBe('extra_invalid');
+    expect(await op.setPlan(admin, { ...base, extra: { price: xprice, meter } })).toBe('set');
+    expect((await inTenant(shops.a.id, (tx) => plansOnOffer(tx))).find((p) => p.id === PLAN)!.extraAmountMinor).toBe(20);
+
+    // A subscription made before the plan had the price: the month still holds until Stripe has the item.
+    expect(await held(c3), 'the subscription does not carry the price yet').toBe('plan_limit');
+    expect((await get(app, shops.a.cookie, '/app/settings/billing')).body).toContain(t('en', 'billing.extra.afterTrial', { limit: 2, price: '$0.20' }));
+    calls.length = 0; failItem = true;
+    expect(await extraCustomersSweep(db, stripe)).toEqual({ added: 0, reported: 0 });
+    expect(await held(c3), 'Stripe did not answer: nothing assumed').toBe('plan_limit');
+    failItem = false;
+    expect(await extraCustomersSweep(db, stripe)).toEqual({ added: 1, reported: 0 });
+    expect(calls.filter((c) => c.op === 'item').at(-1)!.args).toEqual({ subscriptionId: (await row(shops.a.id)).stripe_subscription_id, priceId: XPRICE });
+    expect((await row(shops.a.id)).extra_price_id).toBe(XPRICE);
+    expect((await extraCustomersSweep(db, stripe)).added, 'once').toBe(0);
+
+    // Now the assistant goes on: the third customer is answered, and recorded as a further one at the price as it stands.
+    expect(await held(c3)).toBeNull();
+    await answered(c3); await answered(c3);
+    expect(await extras()).toEqual([{ extra_price_id: XPRICE, extra_amount_minor: 20, extra_currency: 'usd', extra_meter_event: 'nomi_further_customer', extra_reported_at: null }]);
+    const st = await inTenant(shops.a.id, (tx) => billingState(tx));
+    expect([st.extraCharged, st.customersThisMonth, st.extraThisMonth, st.extraOwedMinor]).toEqual([true, 3, 1, 20]);
+    const page = (await get(app, shops.a.cookie, '/app/settings/billing')).body;
+    expect(page).toContain(t('en', 'billing.usage.customersExtra', { n: 3, limit: 2, extra: 1, total: '$0.20' }));
+    expect(page).toContain(t('en', 'billing.extra.charged', { limit: 2, price: '$0.20' }));
+
+    // Stripe's meter is told once, by an opaque reference; a refusal is asked again, and a yes is never repeated.
+    calls.length = 0; failMeter = true;
+    expect((await extraCustomersSweep(db, stripe)).reported).toBe(0);
+    expect((await extras())[0].extra_reported_at).toBeNull();
+    failMeter = false;
+    expect((await extraCustomersSweep(db, stripe)).reported).toBe(1);
+    const told = calls.filter((c) => c.op === 'meter').map((c) => c.args as { eventName: string; customerId: string; ref: string; at: Date });
+    expect(told.length).toBe(2);
+    expect(told[1]).toMatchObject({ eventName: 'nomi_further_customer', customerId: (await row(shops.a.id)).stripe_customer_id });
+    expect(told[1]!.ref).toMatch(/^[0-9a-f]{32}$/);
+    expect(told[1]!.ref, 'the same reference on the retry').toBe(told[0]!.ref);
+    expect((await extras())[0].extra_reported_at).not.toBeNull();
+    expect((await extraCustomersSweep(db, stripe)).reported, 'never twice').toBe(0);
+
+    // The owner is told before the count (four fifths), once a month, with the price; then at it, once.
+    await admin.query(`update workspace_billing set told_plan_limit_month = null, told_plan_nearing_month = null where business_id = $1`, [shops.a.id]);
+    await admin.query(`update plans set customers_a_month = 5 where id = $1`, [PLAN]);
+    const c4 = await conv(shops.a.id);
+    await answered(c4);
+    expect((await extras()).length, 'within the plan again: not a further customer').toBe(1);
+    const mine = async () => (await claimBillingAlerts(db)).filter((a) => a.businessId === shops.a.id).map((a) => [a.kind, a.customers, a.extraMinor, a.currency]);
+    expect(await mine()).toEqual([['plan_nearing', 5, 20, 'usd']]);
+    expect(await mine(), 'once a month').toEqual([]);
+    await admin.query(`update plans set customers_a_month = 2 where id = $1`, [PLAN]);
+    expect(await mine()).toEqual([['plan_extra', 2, 20, 'usd']]);
+    expect(await mine()).toEqual([]);
+    const { deliverOwnerAlert } = await import('../../src/pipeline/notify.js');
+    const outbox: { subject: string; text: string }[] = [];
+    const mail = { from: 'no-reply@nomi.test', send: async (m: { to: string; subject: string; text: string }) => { outbox.push(m); return { ok: true as const }; } };
+    const deps = { db, adapter: { sendText: async () => ({ ok: false as const, retryable: false, error: 'none' }) }, mail, publicBaseUrl: 'https://nomi.test' };
+    expect(await deliverOwnerAlert(deps, { businessId: shops.a.id, kind: 'plan_extra', conversationId: null, plan: { customers: 2, extraMinor: 20, currency: 'usd' } })).toBe('sent');
+    expect(await deliverOwnerAlert(deps, { businessId: shops.a.id, kind: 'plan_nearing', conversationId: null, plan: { customers: 5, extraMinor: 20, currency: 'usd' } })).toBe('sent');
+    expect(await deliverOwnerAlert(deps, { businessId: shops.a.id, kind: 'plan_nearing', conversationId: null, plan: { customers: 5 } })).toBe('sent');
+    expect(outbox.map((m) => m.subject)).toEqual([t('en', 'notify.plan_extra.subject'), t('en', 'notify.plan_nearing.subject'), t('en', 'notify.plan_nearing.subject')]);
+    expect(outbox[0]!.text).toContain(t('en', 'notify.plan_extra', { n: 2, price: '$0.20' }));
+    expect(outbox[1]!.text).toContain(t('en', 'notify.plan_nearing', { n: 5, price: '$0.20' }));
+    expect(outbox[2]!.text).toContain(t('en', 'notify.plan_nearing.held', { n: 5 }));
+    for (const m of outbox) expect(m.text).toContain('https://nomi.test/app/settings/billing');
+
+    // Held everywhere else: a payment in doubt, a trial, a plan whose price is not the one the subscription carries.
+    const c5 = await conv(shops.a.id);
+    for (const status of ['past_due', 'trial']) {
+      await admin.query(`update workspace_billing set status = $2 where business_id = $1`, [shops.a.id, status]);
+      expect(await held(c5), status).toBe('plan_limit');
+      expect(await held(c3), 'one already answered goes on').toBeNull();
+    }
+    await admin.query(`update workspace_billing set status = 'trial', told_plan_limit_month = null where business_id = $1`, [shops.a.id]);
+    expect(await mine(), 'the month holds on a trial: the old letter').toEqual([['plan_limit', 2, null, 'usd']]);
+    await admin.query(`update workspace_billing set status = 'active' where business_id = $1`, [shops.a.id]);
+    expect(await held(c5)).toBeNull();
+    expect(await op.setPlan(admin, { ...base, extra: { price: { ...xprice, id: `price_${RUN}other` }, meter } }), 'a price subscriptions carry is not changed under them').toBe('extra_in_use');
+    expect(await op.setPlan(admin, base), 'nor removed').toBe('extra_in_use');
+    await admin.query(`update workspace_billing set extra_price_id = $2 where business_id = $1`, [shops.a.id, `price_${RUN}stale`]);
+    expect(await held(c5), 'the subscription carries another price than the plan names').toBe('plan_limit');
+    await admin.query(`update workspace_billing set extra_price_id = $2 where business_id = $1`, [shops.a.id, XPRICE]);
+
+    // A practice copy is never counted, never charged; an exempt workspace neither.
+    const copy = (await admin.query(`select id::text as id from businesses where practice_of = $1 limit 1`, [shops.a.id])).rows[0].id as string;
+    await admin.query(`insert into conversation_events (business_id, conversation_id, type, payload) values ($1, $2, 'auto_sent', '{}')`, [copy, await conv(copy)]);
+    expect((await admin.query(`select count(*)::int as n from customers_answered where business_id = $1`, [copy])).rows[0].n).toBe(0);
+    expect((await admin.query(`select count(*)::int as n from customers_answered where business_id = $1 and month = ${month}`, [shops.a.id])).rows[0].n).toBe(4);
+    // Left as the next cases expect it: the plan without the price, the subscription without the item.
+    await admin.query(`update workspace_billing set extra_price_id = null where business_id = $1`, [shops.a.id]);
+    expect(await op.setPlan(admin, base)).toBe('set');
   });
 
   it('SEATS AND ASSISTANTS the plan allows', async () => {

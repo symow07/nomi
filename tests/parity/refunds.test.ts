@@ -63,9 +63,9 @@ describe('PRE-LAUNCH 5 · the refund terms', () => {
     });
 
     it(`${l} · beside the subscribe button: the renewal line, then the refund terms`, () => {
-      const plan = { id: 'starter', name: 'Starter', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 100, seats: null, assistants: null, stripePriceId: 'price_x' };
+      const plan = { id: 'starter', name: 'Starter', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 100, seats: null, assistants: null, stripePriceId: 'price_x', extraAmountMinor: null };
       const state = { billed: true, exempt: false, planId: null, status: 'none' as const, cardSavedAt: null, trialDays: null, trialStartedAt: null,
-        trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null };
+        trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0 };
       const view: BillingView = { configured: true, state, plans: [plan], people: 1, assistants: 1, returned: null };
       const page = renderBilling(view, l, null, 'Back');
       const renews = `<p>${esc(t(l, 'billing.renews', { portal: t(l, 'billing.portal') }))}</p>`;
@@ -140,7 +140,9 @@ describe('PRE-LAUNCH 5 · monthly only: nothing else can be offered beside these
     expect(await op.setPlan(client, { id: 'annual', name: 'Annual', price: yearly, customers: 100, by: 'ops' })).toBe('not_monthly');
     expect(touched).toEqual([]);
     expect(await op.setPlan(client, { id: 'starter', name: 'Starter', price: { ...yearly, interval: 'month' }, customers: 100, by: 'ops' })).toBe('set');
-    expect(touched).toHaveLength(1);
+    // One write: the plan. (0246: before it, one read — whether subscriptions carry another further-customer price.)
+    expect(touched.filter((q) => /insert into plans/.test(q))).toHaveLength(1);
+    expect(touched.filter((q) => !/insert into plans/.test(q)).every((q) => /^\s*select /.test(q))).toBe(true);
     expect(src('tools/billing.mjs')).toContain('Nomi sells monthly plans only, and the refund terms (/refunds) describe nothing else. Nothing was changed.');
   });
 });
