@@ -17168,3 +17168,11 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
   jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
   Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).
+
+## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
+
+- `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's
+  date stands and carries a duration (5 min, 3 h, 2 days). To read first: the Arabic carries the unit in its long form
+  (يومًا / أيام) and must read as one phrase with the number.
+- `inbox.channel.label`, `inbox.channel.all` (the channel filter over the list), `inbox.empty.channel` (no one in this
+  view wrote on this channel). Each says "customer" or nothing; none names the assistant.
