@@ -543,7 +543,9 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           if (/class="mark"/.test(attrs)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
           // A channel's or a store's own logo beside its item in the sidebar (the owner, 2026-11-26; brandLogos.ts):
           // held to the logos' own drawings, so nothing else passes as one.
-          if (/class="sect-ic sect-logo"/.test(attrs)) {
+          // The switchboard's lines (rule 110): one drawing of paths, each a line to the seal, never an icon.
+          if (/class="sb-lines"/.test(attrs) && /^(<path class="sb-line is-(on|attention|off|none)" d="[^"]+"\/>)+$/.test(body)) continue;
+          if (/class="(sect-ic sect-logo|sb-logo)"/.test(attrs)) {
             const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
             continue;
