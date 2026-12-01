@@ -1782,8 +1782,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
         <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
         <button class="${act}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
-        <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
         ${handBack}
+        <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
       </form>`;
 
   switch (d.ownership) {
