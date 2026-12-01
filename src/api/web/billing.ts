@@ -21,6 +21,8 @@ export type BillingView = {
   readonly configured: boolean;
   readonly state: BillingState;
   readonly plans: readonly Plan[];
+  /** 0246 — the workspace's own plan, on offer or not (`billing_own_plan()`). Absent: found among `plans`. */
+  readonly plan?: Plan | null;
   readonly people: number;
   readonly assistants: number;
   /** Back from Stripe's page: 'saved' or 'cancelled'. */
@@ -54,7 +56,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
 
   const s = v.state;
   const date = (d: Date | null) => (d ? show.date(locale, d) : '—');
-  const plan = v.plans.find((p) => p.id === s.planId) ?? null;
+  const plan = v.plan ?? v.plans.find((p) => p.id === s.planId) ?? null;
   const price = (p: Plan) => t(locale, `billing.price.${p.period}` as MessageKey, { price: priceText(locale, p.amountMinor, p.currency) });
   // Phase 6 — back from Stripe with a card: while Stripe has not confirmed it,
   // the page says so as work in progress, and its script draws the answer in
@@ -94,7 +96,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
             p.seats ? ` · ${esc(t(locale, 'billing.plan.seats', { n: p.seats }))}` : ''}${p.assistants ? ` · ${esc(t(locale, 'billing.plan.assistants', { n: p.assistants }))}` : ''}</span></span></label>`).join('')}
         </fieldset>
         <button class="btn send" type="submit">${esc(t(locale, s.cardSavedAt ? 'billing.usePlan' : 'billing.saveCard'))}</button>
-        <p>${esc(t(locale, 'billing.renews', { portal: t(locale, 'billing.portal') }))}</p>
+        <p>${esc(t(locale, 'billing.renews', { portal: t(locale, 'billing.portal') }))}${v.plans.some((p) => p.extraAmountMinor) ? ` ${esc(t(locale, 'billing.renews.extra'))}` : ''}</p>
         <p><a href="/refunds">${esc(t(locale, 'legal.refunds.title'))}</a></p>
         ${trialOver ? '' : `<p class="muted">${esc(t(locale, 'billing.noChargeYet'))}</p>`}
       </form>`;
@@ -107,6 +109,8 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
     ? t(locale, 'billing.usage.customersExtra', { n: s.customersThisMonth, limit: plan.customersAMonth, extra: s.extraThisMonth, total: priceText(locale, s.extraOwedMinor, plan.currency) })
     : t(locale, 'billing.usage.customers', { n: s.customersThisMonth, limit: plan.customersAMonth });
   const past = !plan ? '' : s.extraCharged && each ? t(locale, 'billing.extra.charged', { limit: plan.customersAMonth, price: each })
+    // Paid, the plan has the price, and Stripe has not confirmed it on this subscription yet: said as that, never as a trial.
+    : each && s.status === 'active' ? t(locale, 'billing.extra.pending', { limit: plan.customersAMonth, price: each })
     : each ? t(locale, 'billing.extra.afterTrial', { limit: plan.customersAMonth, price: each })
     : t(locale, 'billing.extra.held', { limit: plan.customersAMonth });
   const usage = plan ? setSection({ id: 'usage', title: t(locale, 'billing.usage.title'), rows: `<ul class="rows">

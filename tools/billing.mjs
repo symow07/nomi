@@ -72,6 +72,7 @@ try {
       extra_invalid: '✗  The further-customer price must be active, with a whole amount above zero. Nothing was changed.',
       extra_not_metered: '✗  The further-customer price must be a metered price on an active meter that sums one event a customer (payload keys stripe_customer_id and value). Nothing was changed.',
       extra_mismatch: '✗  The further-customer price must be in the plan\'s currency, renew monthly like the plan, and not be the plan\'s own price. Nothing was changed.',
+      extra_taken: '✗  Another plan already uses that further-customer price. Each plan needs its own. Nothing was changed.',
       extra_in_use: '✗  Subscriptions on this plan already carry another further-customer price. Define a new plan for a new price. Nothing was changed.',
       not_monthly: `✗  ${price.value.id} renews every ${price.value.interval}. Nomi sells monthly plans only, and the refund terms (/refunds) describe nothing else. Nothing was changed.`,
       invalid: 'Usage: plan-set <id> --price price_… --name … --customers N [--seats N] [--assistants N] --by … --yes (the price must be recurring and active). Nothing was changed.' });
