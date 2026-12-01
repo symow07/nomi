@@ -76,11 +76,14 @@ describe('G20 · one writer of outbound messages', () => {
     // never picks up (only 'queued' is sendable), so Today and Results read
     // them as they read a real send. It is a fixture, named here so a second
     // writer cannot be added quietly; every row it writes is already sent.
-    expect(writers).toEqual(['db/channels.ts', 'demo/usability.ts']);
-    const fixture = await readFile(new URL('demo/usability.ts', SRC), 'utf8');
-    const rows = [...fixture.matchAll(/insert into outbound_messages \([^)]*\) values`,\n\s*`[^`]*`/g)].map((m) => m[0]);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(r, 'a fixture row is written sent, never queued').toMatch(/, 'sent', /);
+    // The beauty demo (jury fix L1, 2026-12-01) is the second such fixture, under the same rule.
+    expect(writers).toEqual(['db/channels.ts', 'demo/beauty.ts', 'demo/usability.ts']);
+    for (const name of ['demo/usability.ts', 'demo/beauty.ts']) {
+      const fixture = await readFile(new URL(name, SRC), 'utf8');
+      const rows = [...fixture.matchAll(/insert into outbound_messages \([^)]*\) values`,\n\s*`[^`]*`/g)].map((m) => m[0]);
+      expect(rows.length, name).toBeGreaterThan(0);
+      for (const r of rows) expect(r, `${name}: a fixture row is written sent, never queued`).toMatch(/, 'sent', /);
+    }
 
     const channels = await readFile(new URL('db/channels.ts', SRC), 'utf8');
     const fn = channels.slice(channels.indexOf('export async function enqueueOutboundRow'));
