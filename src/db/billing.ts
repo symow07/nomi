@@ -27,12 +27,19 @@ export type BillingState = {
   readonly hasCustomer: boolean;
   readonly customersThisMonth: number;
   readonly firstChannelAt: Date | null;
+  /** 0246 — past the plan's count the assistant goes on and each further customer is charged (paid plan, price set). */
+  readonly extraCharged: boolean;
+  /** 0246 — this month's further customers, and what they come to at the price each was recorded at. */
+  readonly extraThisMonth: number;
+  readonly extraOwedMinor: number;
 };
 
 export type Plan = {
   readonly id: string; readonly name: string; readonly amountMinor: number; readonly currency: string;
   readonly period: 'month' | 'year'; readonly customersAMonth: number;
   readonly seats: number | null; readonly assistants: number | null; readonly stripePriceId: string;
+  /** 0246 — what one customer past `customersAMonth` costs, in the plan's currency, as Stripe holds it. Null: the month holds there. */
+  readonly extraAmountMinor: number | null;
 };
 
 export async function billingState(tx: Tx): Promise<BillingState> {
@@ -40,12 +47,14 @@ export async function billingState(tx: Tx): Promise<BillingState> {
     billed: boolean; exempt: boolean; plan_id: string | null; status: BillingStatus; card_saved_at: Date | null;
     trial_days: number | null; trial_started_at: Date | null; trial_ends_at: Date | null; current_period_end: Date | null;
     has_customer: boolean; customers_this_month: number; first_channel_at: Date | null;
+    extra_charged: boolean; extra_this_month: number; extra_owed_minor: number;
   }>`select * from billing_state()`.execute(tx)).rows[0];
   return {
     billed: r?.billed === true, exempt: r?.exempt === true, planId: r?.plan_id ?? null, status: r?.status ?? 'none',
     cardSavedAt: r?.card_saved_at ?? null, trialDays: r?.trial_days ?? null, trialStartedAt: r?.trial_started_at ?? null,
     trialEndsAt: r?.trial_ends_at ?? null, currentPeriodEnd: r?.current_period_end ?? null, hasCustomer: r?.has_customer === true,
     customersThisMonth: Number(r?.customers_this_month ?? 0), firstChannelAt: r?.first_channel_at ?? null,
+    extraCharged: r?.extra_charged === true, extraThisMonth: Number(r?.extra_this_month ?? 0), extraOwedMinor: Number(r?.extra_owed_minor ?? 0),
   };
 }
 
@@ -55,10 +64,11 @@ export async function billingState(tx: Tx): Promise<BillingState> {
  */
 export async function plansOnOffer(tx: Tx | Db): Promise<Plan[]> {
   return (await sql<{ id: string; name: string; amount_minor: number; currency: string; period: 'month' | 'year';
-    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string }>`
+    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null }>`
     select * from plans_on_offer()`.execute(tx)).rows.map((p) => ({
     id: p.id, name: p.name, amountMinor: p.amount_minor, currency: p.currency, period: p.period,
     customersAMonth: p.customers_a_month, seats: p.seats, assistants: p.assistants, stripePriceId: p.stripe_price_id,
+    extraAmountMinor: p.extra_amount_minor ?? null,
   })).filter((p) => coveredByRefundTerms(p.period));
 }
 
@@ -88,7 +98,7 @@ export async function billingHoldReason(tx: Tx): Promise<BillingHold | null> {
   return r === 'lapsed' || r === 'trial_over' ? r : null;
 }
 
-/** A new customer this month, past what the plan allows. */
+/** A new customer this month, past what the plan allows — and not one the plan charges for instead (0246, `plan_extra_price`). */
 export async function planLimitReached(tx: Tx, conversationId: string): Promise<boolean> {
   return (await sql<{ r: boolean }>`select plan_limit_reached(${conversationId}::uuid) as r`.execute(tx)).rows[0]?.r === true;
 }
@@ -145,27 +155,66 @@ export async function recordPaymentFailed(db: Db, customerId: string): Promise<s
   return (await sql<{ b: string | null }>`select billing_payment_failed(${customerId})::text as b`.execute(db)).rows[0]?.b ?? null;
 }
 
-export type ToSubscribe = { readonly businessId: string; readonly customerId: string; readonly priceId: string; readonly trialDays: number | null; readonly firstChannelAt: Date };
+export type ToSubscribe = {
+  readonly businessId: string; readonly customerId: string; readonly priceId: string; readonly trialDays: number | null; readonly firstChannelAt: Date;
+  /** 0246 — the plan's price for each further customer, carried as the subscription's second item. */
+  readonly extraPriceId: string | null;
+};
 
 export async function workspacesToSubscribe(db: Db): Promise<ToSubscribe[]> {
-  return (await sql<{ business_id: string; customer: string; price: string; trial_days: number | null; first_channel_at: Date }>`
-    select business_id::text as business_id, customer, price, trial_days, first_channel_at from billing_to_subscribe()`.execute(db)).rows
-    .map((r) => ({ businessId: r.business_id, customerId: r.customer, priceId: r.price, trialDays: r.trial_days, firstChannelAt: r.first_channel_at }));
+  return (await sql<{ business_id: string; customer: string; price: string; trial_days: number | null; first_channel_at: Date; extra_price: string | null }>`
+    select business_id::text as business_id, customer, price, trial_days, first_channel_at, extra_price from billing_to_subscribe()`.execute(db)).rows
+    .map((r) => ({ businessId: r.business_id, customerId: r.customer, priceId: r.price, trialDays: r.trial_days, firstChannelAt: r.first_channel_at, extraPriceId: r.extra_price ?? null }));
 }
 
 export async function recordSubscribed(db: Db, s: {
   readonly businessId: string; readonly subscriptionId: string; readonly status: BillingStatus;
   readonly trialStartedAt: Date; readonly trialEnd: Date | null; readonly periodEnd: Date | null;
+  /** 0246 — the further-customer price the subscription was made with. */
+  readonly extraPriceId: string | null;
 }): Promise<void> {
-  await sql`select billing_subscribed(${s.businessId}::uuid, ${s.subscriptionId}, ${s.status}, ${s.trialStartedAt}, ${s.trialEnd}, ${s.periodEnd})`.execute(db);
+  await sql`select billing_subscribed(${s.businessId}::uuid, ${s.subscriptionId}, ${s.status}, ${s.trialStartedAt}, ${s.trialEnd}, ${s.periodEnd}, ${s.extraPriceId})`.execute(db);
 }
 
-export type BillingAlertKind = 'billing_trial_ending' | 'billing_payment_failed' | 'billing_lapsed' | 'plan_limit' | 'billing_trial_over';
+// ── 0246 — the further customers: the subscription's item, and Stripe's meter told ──
 
-export async function claimBillingAlerts(db: Db): Promise<{ businessId: string; kind: BillingAlertKind; at: Date | null }[]> {
-  return (await sql<{ business_id: string; kind: BillingAlertKind; at: Date | null }>`
-    select business_id::text as business_id, kind, at from claim_billing_alerts()`.execute(db)).rows
-    .map((r) => ({ businessId: r.business_id, kind: r.kind, at: r.at }));
+/** Subscriptions made before their plan had a further-customer price. */
+export async function subscriptionsToAddExtra(db: Db): Promise<{ businessId: string; subscriptionId: string; extraPriceId: string }[]> {
+  return (await sql<{ business_id: string; subscription: string; extra_price: string }>`
+    select business_id::text as business_id, subscription, extra_price from billing_to_add_extra()`.execute(db)).rows
+    .map((r) => ({ businessId: r.business_id, subscriptionId: r.subscription, extraPriceId: r.extra_price }));
+}
+
+export async function recordExtraAdded(db: Db, businessId: string, subscriptionId: string, extraPriceId: string): Promise<void> {
+  await sql`select billing_extra_added(${businessId}::uuid, ${subscriptionId}, ${extraPriceId})`.execute(db);
+}
+
+/** A further customer Stripe has not been told of: an opaque reference, never the customer. */
+export type ExtraToReport = { readonly businessId: string; readonly month: string; readonly ref: string; readonly customerId: string; readonly meterEvent: string; readonly at: Date };
+
+export async function extrasToReport(db: Db): Promise<ExtraToReport[]> {
+  return (await sql<{ business_id: string; month: string; ref: string; customer: string; meter_event: string; at: Date }>`
+    select business_id::text as business_id, month::text as month, ref, customer, meter_event, at from billing_extras_to_report()`.execute(db)).rows
+    .map((r) => ({ businessId: r.business_id, month: r.month, ref: r.ref, customerId: r.customer, meterEvent: r.meter_event, at: r.at }));
+}
+
+export async function recordExtraReported(db: Db, e: ExtraToReport): Promise<void> {
+  await sql`select billing_extra_reported(${e.businessId}::uuid, ${e.month}::date, ${e.ref})`.execute(db);
+}
+
+export type BillingAlertKind = 'billing_trial_ending' | 'billing_payment_failed' | 'billing_lapsed' | 'plan_limit' | 'billing_trial_over'
+  | 'plan_nearing' | 'plan_extra';
+
+export type BillingAlert = {
+  readonly businessId: string; readonly kind: BillingAlertKind; readonly at: Date | null;
+  /** 0246 — the plan's customers a month, and what a further one costs where it is charged (else null: the month holds). */
+  readonly customers: number | null; readonly extraMinor: number | null; readonly currency: string | null;
+};
+
+export async function claimBillingAlerts(db: Db): Promise<BillingAlert[]> {
+  return (await sql<{ business_id: string; kind: BillingAlertKind; at: Date | null; customers: number | null; extra_minor: number | null; currency: string | null }>`
+    select business_id::text as business_id, kind, at, customers, extra_minor, currency from claim_billing_alerts()`.execute(db)).rows
+    .map((r) => ({ businessId: r.business_id, kind: r.kind, at: r.at, customers: r.customers ?? null, extraMinor: r.extra_minor ?? null, currency: r.currency ?? null }));
 }
 
 /**

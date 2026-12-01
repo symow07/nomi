@@ -324,14 +324,19 @@ export async function listBilling(c) {
     select b.id::text as id, b.name, w.plan_id, coalesce(w.status, 'none') as status, w.card_saved_at, w.trial_days,
            w.trial_granted_by, w.trial_ends_at, w.current_period_end, w.exempt_by,
            (select count(*)::int from customers_answered a where a.business_id = b.id
-               and a.month = date_trunc('month', now() at time zone 'UTC')::date) as customers
+               and a.month = date_trunc('month', now() at time zone 'UTC')::date) as customers,
+           (select count(*)::int from customers_answered a where a.business_id = b.id and a.extra_price_id is not null
+               and a.month = date_trunc('month', now() at time zone 'UTC')::date) as extra,
+           (select count(*)::int from customers_answered a where a.business_id = b.id and a.extra_price_id is not null
+               and a.extra_reported_at is null) as extra_untold
       from businesses b left join workspace_billing w on w.business_id = b.id
      where b.signed_up_at is not null and b.practice_of is null
      order by b.signed_up_at desc`);
   return r.rows;
 }
 export async function listPlans(c) {
-  return (await c.query(`select id, name, stripe_price_id, amount_minor, currency, period, customers_a_month, seats, assistants, active, position
+  return (await c.query(`select id, name, stripe_price_id, amount_minor, currency, period, customers_a_month, seats, assistants, active, position,
+                                extra_price_id, extra_amount_minor, extra_meter_event
                            from plans order by position, amount_minor, id`)).rows;
 }
 const positive = (n) => n === null || n === undefined || (Number.isInteger(n) && n > 0);
@@ -342,14 +347,34 @@ export async function setPlan(c, input) {
   // The refund terms (/refunds) describe monthly subscriptions only, and the database refuses any other (0134).
   if (p.interval !== 'month') return 'not_monthly';
   if (!Number.isInteger(input.customers) || input.customers < 1 || !positive(input.seats) || !positive(input.assistants)) return 'invalid';
+  // The plan's own price is a flat one: a metered price is what a further customer costs, never the plan.
+  if (p.metered) return 'plan_metered';
+  // 0246 — what a customer past the plan's count costs: a metered price of the same currency and period, on a meter
+  // Nomi can report to (one event a customer, summed), with a whole amount in the currency's smallest unit — all as
+  // Stripe holds them. None given: the month holds at the plan's count, as before.
+  const x = input.extra ?? null;
+  if (x) {
+    const xp = x.price; const m = x.meter;
+    if (!xp || !/^price_[A-Za-z0-9]{6,}$/.test(xp.id) || !xp.active || !Number.isInteger(xp.amountMinor) || xp.amountMinor < 1) return 'extra_invalid';
+    if (!xp.metered || !xp.meter || !m || m.id !== xp.meter || !m.usable || !String(m.eventName ?? '').trim()) return 'extra_not_metered';
+    if (xp.currency !== p.currency || xp.interval !== p.interval || xp.id === p.id) return 'extra_mismatch';
+  }
+  // A subscription already carries the price it was made with: changing or removing it under paying workspaces would
+  // leave them charged at a price the plan no longer names. A new plan is the way to a new price.
+  const carried = (await c.query(`select count(*)::int as n from workspace_billing where plan_id = $1 and extra_price_id is not null
+                                     and extra_price_id is distinct from $2`, [input.id, x ? x.price.id : null])).rows[0]?.n ?? 0;
+  if (carried > 0) return 'extra_in_use';
   await c.query(`
-    insert into plans (id, name, stripe_price_id, amount_minor, currency, period, customers_a_month, seats, assistants, active, position, set_by)
-    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11)
+    insert into plans (id, name, stripe_price_id, amount_minor, currency, period, customers_a_month, seats, assistants, active, position, set_by,
+                       extra_price_id, extra_amount_minor, extra_meter_event)
+    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, $11, $12, $13, $14)
     on conflict (id) do update set name = excluded.name, stripe_price_id = excluded.stripe_price_id, amount_minor = excluded.amount_minor,
       currency = excluded.currency, period = excluded.period, customers_a_month = excluded.customers_a_month, seats = excluded.seats,
-      assistants = excluded.assistants, active = true, position = excluded.position, set_at = now(), set_by = excluded.set_by`,
+      assistants = excluded.assistants, active = true, position = excluded.position, set_at = now(), set_by = excluded.set_by,
+      extra_price_id = excluded.extra_price_id, extra_amount_minor = excluded.extra_amount_minor, extra_meter_event = excluded.extra_meter_event`,
     [input.id, String(input.name).trim().slice(0, 80), p.id, p.amountMinor, p.currency, p.interval, input.customers,
-     input.seats ?? null, input.assistants ?? null, Number.isInteger(input.position) ? input.position : 0, String(input.by).trim().slice(0, 120)]);
+     input.seats ?? null, input.assistants ?? null, Number.isInteger(input.position) ? input.position : 0, String(input.by).trim().slice(0, 120),
+     x ? x.price.id : null, x ? x.price.amountMinor : null, x ? String(x.meter.eventName).trim().slice(0, 100) : null]);
   return 'set';
 }
 export async function planOff(c, { id, by }) {

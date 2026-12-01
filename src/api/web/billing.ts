@@ -90,6 +90,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
         <fieldset class="choices"><legend>${esc(t(locale, 'billing.choose'))}</legend>
         ${v.plans.map((p) => `<label class="check"><input type="radio" name="plan" value="${esc(p.id)}"${p.id === (s.planId ?? v.plans[0]!.id) ? ' checked' : ''} />
           <span><b>${esc(p.name)}</b> · ${esc(price(p))}<br><span class="muted">${esc(t(locale, 'billing.plan.customers', { n: p.customersAMonth }))}${
+            p.extraAmountMinor ? `, ${esc(t(locale, 'billing.plan.extra', { price: priceText(locale, p.extraAmountMinor, p.currency) }))}` : ''}${
             p.seats ? ` · ${esc(t(locale, 'billing.plan.seats', { n: p.seats }))}` : ''}${p.assistants ? ` · ${esc(t(locale, 'billing.plan.assistants', { n: p.assistants }))}` : ''}</span></span></label>`).join('')}
         </fieldset>
         <button class="btn send" type="submit">${esc(t(locale, s.cardSavedAt ? 'billing.usePlan' : 'billing.saveCard'))}</button>
@@ -98,8 +99,19 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
         ${trialOver ? '' : `<p class="muted">${esc(t(locale, 'billing.noChargeYet'))}</p>`}
       </form>`;
 
+  // 0246 — the month's customers against the plan, and past its count: the further ones and what they come to, each
+  // at the price it was recorded at (`billing_state()`), then what happens past the count AS IT STANDS for this
+  // workspace — charged (a paid plan carrying the price), held until the plan is paid, or held (no price on the plan).
+  const each = plan?.extraAmountMinor ? priceText(locale, plan.extraAmountMinor, plan.currency) : null;
+  const counted = !plan ? '' : s.extraThisMonth > 0
+    ? t(locale, 'billing.usage.customersExtra', { n: s.customersThisMonth, limit: plan.customersAMonth, extra: s.extraThisMonth, total: priceText(locale, s.extraOwedMinor, plan.currency) })
+    : t(locale, 'billing.usage.customers', { n: s.customersThisMonth, limit: plan.customersAMonth });
+  const past = !plan ? '' : s.extraCharged && each ? t(locale, 'billing.extra.charged', { limit: plan.customersAMonth, price: each })
+    : each ? t(locale, 'billing.extra.afterTrial', { limit: plan.customersAMonth, price: each })
+    : t(locale, 'billing.extra.held', { limit: plan.customersAMonth });
   const usage = plan ? setSection({ id: 'usage', title: t(locale, 'billing.usage.title'), rows: `<ul class="rows">
-      <li class="row">${esc(t(locale, 'billing.usage.customers', { n: s.customersThisMonth, limit: plan.customersAMonth }))}</li>
+      <li class="row">${esc(counted)}</li>
+      <li class="row muted">${esc(past)}</li>
       <li class="row">${esc(plan.seats ? t(locale, 'billing.usage.seats', { n: v.people, limit: plan.seats }) : t(locale, 'billing.usage.seatsAny', { n: v.people }))}</li>
       <li class="row">${esc(plan.assistants ? t(locale, 'billing.usage.assistants', { n: v.assistants, limit: plan.assistants }) : t(locale, 'billing.usage.assistantsAny', { n: v.assistants }))}</li>
     </ul>` }) : '';
