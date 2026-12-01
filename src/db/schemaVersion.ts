@@ -510,6 +510,8 @@ import type { Db } from './client.js';
 //       behind an unguessable token Nomi serves, erased with the customer; a queued message may be audio (0247).
 // 248 = a sender set aside as spam, blocked or not a customer (jury fix C7): `clients.not_customer_*`, written only by
 //       `client_mark_not_customer`; such a sender's messages are recorded and held, and never counted toward the plan (0248).
+// 249 = the desk's batched alerts (jury fix C4): `desk_alert_claims` remembers what was told (an md5 of each draft,
+//       window or message), claimed by `claim_desk_alerts()` every five minutes outside the owner's quiet hours (0249).
 // 251 = a follow-up or an invoice reminder held as a draft is not a customer answered: the drafts trigger skips
 //       `capability = 'follow_up'` (0251; 0248–0250 are held by another branch and may land after it).
 export const REQUIRED_SCHEMA_VERSION = 251;

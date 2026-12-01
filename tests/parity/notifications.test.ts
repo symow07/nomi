@@ -4,7 +4,7 @@ import {
   ALERT_CHANNELS, alertChannelFor, defaultAlertChannel, ownerWhatsAppReachable, ownerWhatsAppDefault, parseAlertChannel, storedAlertChoice,
 } from '../../src/core/owner/alertChannel.js';
 import {
-  reachPeople, deliverOwnerAlert, interrupts, waitsInApp, goesByMail, isDaily, INTERRUPTION_KINDS, QUIET_KINDS, OPERATOR_ALERT_KINDS,
+  reachPeople, deliverOwnerAlert, interrupts, waitsInApp, goesByMail, isDaily, isDeskAlert, INTERRUPTION_KINDS, QUIET_KINDS, OPERATOR_ALERT_KINDS,
   type InterruptionWays, type WayResult,
 } from '../../src/pipeline/notify.js';
 import type { InterruptionPerson } from '../../src/db/alertChannel.js';
@@ -129,7 +129,7 @@ describe('only two things leave Nomi', () => {
   });
 
   it('everything else that used to reach the owner waits in the app; the operator\'s alerts are as they were', () => {
-    expect([...QUIET_KINDS].sort()).toEqual(['allowance_reached', 'allowance_warn', 'dead_letter', 'delivery_failed', 'draft_waiting', 'hot_lead', 'self_demoted']);
+    expect([...QUIET_KINDS].sort()).toEqual(['allowance_reached', 'allowance_warn', 'dead_letter', 'draft_waiting', 'hot_lead', 'self_demoted']);
     for (const k of QUIET_KINDS) {
       expect(waitsInApp(k), k).toBe(true);
       expect(interrupts(k), k).toBe(false);
@@ -139,13 +139,14 @@ describe('only two things leave Nomi', () => {
   });
 
   // Phase 2a (the owner's word, 2026-10-13) — a fourth class: the morning summary, a daily letter the owner can stop.
-  it('every kind a job can carry is one of the four, and no kind is two of them', () => {
+  // Jury fix C4 (0249) — a fifth: the desk's batched alerts.
+  it('every kind a job can carry is one of the five, and no kind is two of them', () => {
     const boss = readFileSync(new URL('../../src/queue/boss.ts', import.meta.url), 'utf8');
     const union = /kind: ('[a-z_]+'(?:\s*\|\s*'[a-z_]+')*);/.exec(boss.replace(/\n\s*\|/g, ' |'))![1]!;
     const kinds = [...union.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]! as Parameters<typeof interrupts>[0]);
     expect(kinds.length).toBeGreaterThan(20);
     for (const k of kinds) {
-      expect([goesByMail(k), interrupts(k), waitsInApp(k), isDaily(k)].filter(Boolean), k).toHaveLength(1);
+      expect([goesByMail(k), interrupts(k), waitsInApp(k), isDaily(k), isDeskAlert(k)].filter(Boolean), k).toHaveLength(1);
     }
   });
 

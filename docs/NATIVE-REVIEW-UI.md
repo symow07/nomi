@@ -17186,3 +17186,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   "Correo no deseado" and the fr one "Indésirable" (the catalogue test refuses a word identical to English), but the
   sender may be on Instagram or WhatsApp, not mail: a native word for junk that is not about e-mail is wanted. The fr
   confirm avoids "il" for the sender (rule 6).
+- The desk's alerts (jury fix C4), e-mail and phone alerts, not pages: `notify.replies_waiting(.one/.subject)`,
+  `notify.window_closing(.one/.subject)`, `notify.delivery_failed(.one/.subject)`, `notify.openInbox`. To read first:
+  the Arabic counts put the number after a colon ("ردود بانتظار موافقتك…: {n}") to avoid number–noun agreement; a
+  native reader may prefer a proper plural. The es and fr window warnings say "alguien" / "une personne" to stay
+  ungendered (rule 6); the zh says 位客户.
