@@ -27,7 +27,7 @@ export const SETTINGS_AREA_CSS=`
 .sa-now{font-size:var(--font-size-small);color:var(--color-ink-secondary);overflow-wrap:anywhere;}
 .sa-body{padding-top:var(--space-16);}
 .sa-body:focus{outline:none;}
-.sa-body:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:2px;}
+.sa-body:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .settings-area .btn.danger{background:transparent;color:var(--color-ink);border-color:var(--color-ink);}
 .settings-area :is(.certlist,.actrow) .btn{background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
 .cert-more{margin-block:var(--space-16);}
@@ -67,7 +67,7 @@ export const SETTINGS_AREA_CSS=`
 .set-track::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;inline-size:18px;block-size:18px;border-radius:var(--radius-chip);background:var(--color-surface);}
 .set-switch[aria-checked="true"] .set-track{background:var(--color-ink);}
 .set-switch[aria-checked="true"] .set-track::after{inset-inline-start:19px;}
-.set-switch:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:2px;border-radius:var(--radius-control);}
+.set-switch:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;border-radius:var(--radius-control);}
 .set-danger{margin-block-start:var(--space-12);padding-inline:var(--space-16);border:1.5px solid var(--color-warn);border-radius:var(--radius-card);}
 .set-danger-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8) var(--space-16);padding-block:var(--space-12);}
 .set-danger-row+.set-danger-row{border-block-start:1px solid var(--color-border);}
@@ -99,7 +99,7 @@ export const SETTINGS_AREA_CSS=`
 .as-check input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;}
 .as-check input:checked+.set-track{background:var(--color-ink);}
 .as-check input:checked+.set-track::after{inset-inline-start:19px;}
-.as-check input:focus-visible+.set-track{outline:2px solid var(--color-focus-edge);outline-offset:2px;}
+.as-check input:focus-visible+.set-track{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .set-add{margin:var(--space-8) 0 0;}
 .set-add>.setrow{padding-inline:0;padding-block:var(--space-12);}
 .set-add>.setrow+.setrow{border-block-start:1px solid var(--color-border);}

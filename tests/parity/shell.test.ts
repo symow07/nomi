@@ -249,7 +249,7 @@ describe('Phase F · the shell is usable with a thumb', () => {
     expect(style).toContain('a:focus-visible');
     expect(style).toContain('button:focus-visible');
     // the colour comes from the token, not from a hex typed into this test — the brand's (the identity system)
-    expect(style).toContain('outline:2px solid var(--color-focus-edge)');
+    expect(style).toContain('box-shadow:0 0 12px 1px var(--color-focus-edge) !important');
   });
 });
 

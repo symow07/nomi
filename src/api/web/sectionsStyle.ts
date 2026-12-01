@@ -134,7 +134,7 @@ export const SECTIONS_CSS = String.raw`
 .area-chooser .ac-page { font-weight:600; }
 .area-chooser:not([data-titled]) > summary .gi { rotate:90deg; }
 .area-chooser:not([data-titled])[open] > summary .gi { rotate:-90deg; }
-.sect a:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
+.sect a:focus-visible { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
 .area-chooser .sect-head { padding-inline:var(--space-8); padding-block-start:var(--space-12); }
 .area-chooser a[aria-current] { font-weight:600; }
 @media print { .sect, .owner-shell .content > .area-nav { display:none; } }

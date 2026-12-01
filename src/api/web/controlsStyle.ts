@@ -53,13 +53,19 @@ ${AT} ${FIELD}:not([type=search], .sp-form *, .approve *, .replyform *, .ask-for
 ${AT} fieldset:not(.bare) { border:0; padding:0; margin-inline:0; min-inline-size:0; }
 ${AT} fieldset:not(.bare) > legend { padding:0; margin-block-end:var(--space-8); font-weight:600; }
 ${AT} ${FIELD}:hover { border-color:var(--color-ink-secondary); }
-/* ONE focus for every box you type in (the owner, 2026-12-01): the edge turns a soft magenta and a faint magenta glow
-   sits round it. No ink ring. The edge keeps three to one on the surface and on paper, so a keyboard still finds it. */
-${AT} ${FIELD}:is(:focus, :focus-visible):not(${FRAMED}, ${COPILOT}) { outline:0; border-color:var(--color-focus-edge); box-shadow:0 0 0 3px var(--color-focus-glow); }
-.owner-shell :is(${FRAMED}):is(input, textarea):is(:focus, :focus-visible) { outline:0; }
-.owner-shell :is(.sect-search label, .adv-box):focus-within { outline:0; border-color:var(--color-focus-edge); box-shadow:0 0 0 3px var(--color-focus-glow); }
+/* ONE focus for every box you type in (the owner, 2026-12-01: "softer, not sharp, just like a soft glow"): the edge turns
+   a pale magenta and a blurred glow of it fades out round the box. No ring is drawn; the outline is kept, clear, for a
+   screen that forces its own colours. */
+${AT} ${FIELD}:is(:focus, :focus-visible):not(${FRAMED}, ${COPILOT}) { outline:2px solid transparent; border-color:var(--color-focus-edge); box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
+.owner-shell :is(${FRAMED}):is(input, textarea):is(:focus, :focus-visible) { outline:0; box-shadow:none !important; }
+/* A row whose door is the whole row draws the glow once, inside the row, and not round the name as well. */
+.owner-shell .si-door:focus-visible { box-shadow:none !important; }
+/* The Copilot ask box keeps the glow it already has (the owner, 2026-11-30): the same shadow focused as at rest. */
+.owner-shell .layout .cp-composer textarea:not(.bare):is(:focus, :focus-visible) { box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent) !important; }
+.owner-shell :is(.sect-search label, .adv-box):focus-within { outline:2px solid transparent; border-color:var(--color-focus-edge); box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 .owner-shell .replyform:focus-within { outline:0; }
-@media (min-width:721px) { .owner-shell .layout .replyform:focus-within { box-shadow:0 0 0 1px var(--color-focus-edge), 0 0 0 3px var(--color-focus-glow); } }
+@media (min-width:721px) { .owner-shell .layout .replyform:focus-within { box-shadow:0 0 0 1px var(--color-focus-edge), 0 0 12px 1px var(--color-focus-edge); } }
+@media (max-width:720px) { .owner-shell .layout .replyform:focus-within textarea { box-shadow:0 0 12px 1px var(--color-focus-edge) !important; } }
 ${AT} ${FIELD}::placeholder { color:var(--color-ink-secondary); opacity:1; }
 ${AT} ${FIELD}[aria-invalid="true"] { border-color:var(--color-warn); }
 /* A search box carries its mark inside it, where the words begin; the page's own Find button is for a keyboard and
