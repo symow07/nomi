@@ -181,7 +181,7 @@ describe('D · the Today card', () => {
 describe('D · the doors moved, the pages did not', () => {
   it('phase 7 · Setup holds getting started, going live, alerts, the language, people, sign-in, billing, data — and none of the business', () => {
     const html = withWorkspace(facts(), () => renderSetup({ people: 3 }, 'en', null));
-    for (const href of ['/app/guide', '/app/onboarding', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+    for (const href of ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
       '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'])
       expect(html).toContain(`href="${href}"`);
     // the business has ONE home, My business — channels included
@@ -195,11 +195,11 @@ describe('D · the doors moved, the pages did not', () => {
     const html = withWorkspace(facts(), () => renderSetup({ people: 1 }, 'en', null));
     const rows = Object.fromEntries([...html.matchAll(/<a class="srow sr-menu[^"]*" href="([^"]+)">[\s\S]*?<\/a>/g)].map((m) => [m[1], m[0]]));
     // The guided path (/app/guide) is Setup's first row, and carries where setup stands.
-    expect(Object.keys(rows)[0]).toBe('/app/guide');
-    expect(rows['/app/guide']).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
+    expect(Object.keys(rows)[0]).toBe('/app/get-started');
+    expect(rows['/app/get-started']).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
     // phase 7 — a menu: no line under a row that its value already says
     expect(html).not.toContain('class="sr-desc"');
-    expect(rows['/app/onboarding']).toBeDefined();
+    expect(rows['/app/settings/assistant/name']).toBeDefined();
     expect(rows['/app/settings/personal/account#language']).toContain('<bdi>English</bdi>');
     expect(rows['/app/settings/team']).toContain('1 person');
     expect(html).not.toContain('method="post" action="/app/settings"');   // the form lives on its own page

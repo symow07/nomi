@@ -416,10 +416,10 @@ export function renderSetup(v: SetupView, locale: Locale, flash: Flash | null): 
     : '';
   const start = [
     // The guided path, with where setting up stands: its five steps are one tap down.
-    menuRow({ href: '/app/guide', icon: 'guide', label: t(locale, 'guide.title'),
+    menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),
       value: setup ? (setup.next === null ? t(locale, 'setup.state.done') : t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total })) : null,
       tone: setup ? toneOf(setup.next === null) : undefined }),
-    menuRow({ href: '/app/onboarding', icon: 'setup', label: t(locale, 'nav.onboarding'),
+    menuRow({ href: '/app/settings/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
       value: named === null ? null : t(locale, named ? 'setup.value.nameConfirmed' : 'setup.value.nameNotConfirmed'), tone: toneOf(named) }),
     // The warmth run, phase 8 — Notifications: the row says how they reach this reader now;
     // phase 9 (w4-settings-a-02) — and, when nothing does, says that, not a way that cannot reach them.
