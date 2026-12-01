@@ -67,13 +67,13 @@ describe('Block 8 fix · a lone link is 44 px wide as well as high', () => {
 });
 
 describe('Block 8 fix · the language menu’s button is focused in ink', () => {
-  const RING = /\.langmenu > summary:focus-visible \{ outline:2px solid var\(--color-ink\); outline-offset:2px; \}/;
+  const RING = /\.langmenu > summary:focus-visible \{ outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var\(--color-focus-edge\) !important; \}/;
   it('on the door (its sheet is the app’s, whose ring rule leaves summary out)', () => {
     for (const l of LOCALES) {
       expect(linkedCss(loginPage({ locale: l, path: '/login' })), l).toMatch(RING);
       expect(linkedCss(signupPage({ locale: l, path: '/signup', mode: 'open', passwordMin: 10, values: {} })), l).toMatch(RING);
       expect(linkedCss(loginPage({ locale: l, path: '/login' })), l)
-        .toContain('body.door summary:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }');
+        .toContain('body.door summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }');
     }
   });
   it('on the public pages', () => {

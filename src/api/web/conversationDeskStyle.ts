@@ -105,7 +105,7 @@ ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { colo
   box-shadow:inset 0 0 0 1px var(--color-rail-bottom); }
 .ref-chip .rc-logo { flex:none; }
 a.ref-chip:hover { background:var(--color-rail-top); }
-a.ref-chip:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 
 /* 5 · Copilot's answer in parts; what to ask next in one box. */
 .copilot-panel .cp-answer { margin-block:var(--space-16) var(--space-8); padding:0; background:none; box-shadow:none; }
@@ -153,7 +153,6 @@ ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); fon
 @media (min-width:721px) {
   ${WS} .replyform { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--space-8) var(--space-12); padding:var(--space-12) var(--space-12) var(--space-8) var(--space-16);
     border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 1px var(--color-control-line); }
-  ${WS} .replyform:focus-within { box-shadow:0 0 0 1px var(--color-cue), 0 0 0 4px var(--color-rail-bottom); }
   ${WS} .replyform > :is(.reply-to, p) { grid-column:1 / -1; }
   ${WS} .replyform > .answer { display:contents; }
   .owner-shell .layout .conversation-workspace .replyform .answer > textarea { grid-column:1 / -1; grid-row:3; inline-size:100%; max-inline-size:none; min-block-size:56px; margin:0; padding:var(--space-4) 0;
