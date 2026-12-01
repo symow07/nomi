@@ -356,6 +356,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 107. **A confirmed order drafts its invoice by itself** — `docs/team/rules.md`
 108. **Customers past the plan's count are answered and charged** — `docs/team/rules.md`
 109. **The tools of a typing box: attach, emoji, voice** — `docs/team/rules.md`
+110. **Channels is a switchboard** — `docs/team/rules.md`
 
 ## 6 · What's next
 
