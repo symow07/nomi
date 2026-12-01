@@ -17195,3 +17195,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   `conv.assignee.none`, `conv.assign.label`, `conv.assign.button`, `conv.send.held`, `conv.send.viewing`. To read
   first: the ar confirms ask "إرسال الردّ رغم ذلك؟" without a second-person verb, to stay ungendered (rule 6); the
   view word is plural (conversations) and the head's "Not assigned" singular in ar and fr.
+- Today (jury fix C8): `split.waiting.oldest` ("longest {time}", under "N waiting for you"), `split.waiting.byChannel`,
+  `split.waiting.byPerson` (screen-reader names of the two chip rows), `split.a2hs.title/go/dismiss` (the iPhone
+  card; its body reuses `alerts.phone.iphone`). To read first: the ar "الأطول {time}" carries a duration in long form.

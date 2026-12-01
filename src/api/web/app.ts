@@ -5373,7 +5373,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5429,7 +5429,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = (r.outcome === 'sent' || r.outcome === 'edited_sent') && notLive
       ? 'inbox.flash.sentNotLive'
       : `inbox.flash.${r.outcome}` as MessageKey;
-    return flashTo(reply, conversationUrl(conversationId), key);
+    // Jury fix C8 (DESK-6) — sent or set aside from Today's queue: back to Today, where the next reply waits.
+    const decided = r.outcome === 'sent' || r.outcome === 'edited_sent' || r.outcome === 'skipped';
+    return flashTo(reply, body.next === 'today' && decided ? '/app' : conversationUrl(conversationId), key);
   });
 
   // ── M16.1 Human takeover: take over / owner reply / return to AI ───────────
