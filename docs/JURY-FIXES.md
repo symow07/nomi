@@ -72,6 +72,9 @@ Answer any time; work goes on with the other items meanwhile.
   Recommended: park a native app until the stranger gate shows phones are the blocker.
 - **Q-4 · SLA policies and breach alerts (DESK-M6).** C2 gives oldest-first and the wait time on every row.
   Recommended: park the rest (§4's "bigger desk features").
+- **Q-5 · Where the final stranger gate runs (§8; from thread L).** A local instance has no model, no sending and no
+  price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
+  channel, the model switched on), set up before the final gate.
 
 ## Named concepts before the first reply goes out alone
 
@@ -124,11 +127,21 @@ Measured by `tools/jury-crawl.mjs` on main at d59de05 (#502), 2026-12-01, on a l
 | Clicks for the nine Settings tasks and ten common jobs | A4 measures; the jury's counts are in IA-34 | | ≤ 2 taps or one search |
 | Findings by status | 332 open · 27 parked · 20 blocked · 6 won't fix · 0 done | | |
 
-Instant switches were not told apart from other checkboxes by this first version of the tool; A3 adds it.
+Instant switches were not counted in this first run (the shared switch is a `button role="switch"`); the tool now counts them, so the after column will include them.
 
 ## Daily reports
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
+
+### 2026-12-01 · thread L
+
+- Built, in PR #508: L1 (the demo is now a beauty brand, Verbena Beauty, with the factory kept as a second seed) and
+  L2 (the hero draft on Today is a clean draft), each with tests; L3 (`tools/seed-usability.mjs` with five local
+  invitation codes, the usability script and learning plan rewritten for the persona); L5 (the recruiting kit).
+- Findings moved to "in PR #508": STRAT-1, STRAT-10, STRAT-12, STRAT-M11.
+- New question: Q-5 (where the final stranger gate runs).
+- For thread J when it starts: Billing shows no plan or price while Stripe is not configured; consider showing the
+  plan's price before payments are on (S4, J3, Q12).
 
 ## Findings
 
@@ -137,10 +150,10 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| STRAT-1 | L5 | P1 | blocked: the owner recruits and runs the stranger sessions (§8) | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
-| STRAT-10 | L1 | P1 | open | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
-| STRAT-12 | L3 | P1 | open | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
-| STRAT-M11 | L5 | P1 | blocked: the owner runs the sessions | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
+| STRAT-1 | L5 | P1 | in PR #508 | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
+| STRAT-10 | L1 | P1 | in PR #508 | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
+| STRAT-12 | L3 | P1 | in PR #508 | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
+| STRAT-M11 | L5 | P1 | in PR #508 | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
 
 ### A · Patterns and build checks (24)
 
