@@ -19,7 +19,7 @@ export const ASK_PICTURE_CSS = String.raw`
 .ap-show input{position:absolute;inset:0;opacity:0;margin:0;}
 .ap-show span{display:flex;align-items:center;min-height:44px;padding-inline:var(--space-16);border-radius:var(--radius-chip);font-size:var(--font-size-small);font-weight:600;}
 .ap-show input:checked+span{background:var(--color-ink);color:var(--color-surface);}
-.ap-show input:focus-visible+span{outline:2px solid var(--color-ink);outline-offset:2px;}
+.ap-show input:focus-visible+span{outline:2px solid var(--color-focus-edge);outline-offset:2px;}
 .ap-n{position:relative;z-index:1;display:block;min-width:0;padding:var(--space-12) var(--space-16);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);color:var(--color-ink);text-decoration:none;overflow-wrap:break-word;}
 a.ap-n:hover,a.ap-n:focus-visible{border-color:var(--color-ink);}
 .ap-l{display:block;font-size:var(--font-size-small);color:var(--color-ink-secondary);line-height:var(--line-height-tight);}

@@ -80,7 +80,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .assistant-practice .sbx-scripted h3{font-size:var(--font-size-base);margin:0 0 var(--space-8);}
 .assistant-practice .scenariobar{padding-block-start:var(--space-12);border-top:1px solid var(--color-border);}
 .assistant-practice .scenariobar label{flex-basis:100%;}
-.assistant-practice summary:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;}
+.assistant-practice summary:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:2px;}
 @media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .assistant-practice #readiness{border-top:1px solid var(--color-border);padding-top:var(--space-24);margin-top:var(--space-32);}
 .assistant-area .scheck{padding-block:var(--space-24);border-top:1px solid var(--color-border);}

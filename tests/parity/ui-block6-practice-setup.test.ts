@@ -59,7 +59,7 @@ describe('UI Block 6 · F38 — Practice', () => {
     expect(older).toContain('<details class="card pchecks">');
     expect(older).not.toContain('id="compose"');
     expect(area).toContain('@media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}');
-    expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;}');
+    expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid var(--color-focus-edge);outline-offset:2px;}');
   });
 
   it('Start over: the same form and confirmation where it was, drawn as a quiet secondary button; the situation is outlined', () => {
@@ -89,7 +89,7 @@ describe('UI Block 6 · F38 — Getting started', () => {
       expect(at(html, 'gs-progress'), l).toBeLessThan(at(html, 'guide setup-steps'));
       expect(html.match(/data-milestone=/g), l).toHaveLength(4);
     }
-    expect(split).toContain('.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }');
+    expect(split).toContain('.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }');
   });
 
   it('the next step is the one framed card, its instructions open; the rest are compact rows, all five kept', () => {
