@@ -103,14 +103,20 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-page > .ask-workspace { flex:1 1 auto; }
 .ask-page .ask-conversation { display:flex; flex-direction:column; min-block-size:100%; }
 .ask-page .ask-workspace { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:var(--space-24); align-items:stretch; }
-.ask-threads { position:relative; min-inline-size:0; }
+/* The owner, 2026-12-01: the conversations open OVER the page. The column keeps the button's width open or shut, so
+   the seal, the cards and the box never move; the list is a card of its own height that floats under the button. */
+.ask-threads { position:relative; z-index:3; inline-size:44px; min-inline-size:0; }
 .ask-threads > summary { list-style:none; display:grid; place-items:center; inline-size:44px; block-size:44px; border-radius:var(--radius-control); color:var(--color-ink-secondary); cursor:pointer; }
 .ask-threads > summary::-webkit-details-marker, .ask-threads > summary::before { display:none; }
 .ask-threads > summary:hover, .ask-threads[open] > summary { background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT}; }
 .ask-threads > summary:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
-.ask-threads[open] { inline-size:248px; }
-@media (min-width:721px) { .ask-threads[open] > .ask-history { min-block-size:calc(100dvh - 12rem); } }
-.ask-threads > .ask-history { display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-12); padding:var(--space-12); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT}; }
+.ask-threads > .ask-history { position:absolute; inset-block-start:100%; inset-inline-start:0; inline-size:min(280px, calc(100vw - 2 * var(--space-32))); max-block-size:min(60dvh, 480px); overflow-y:auto; overscroll-behavior:contain;
+  display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-8); padding:var(--space-8); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT_UP}; }
+/* Where the browser has the fold's own box, that box is what the list hangs from, moving or still. */
+@supports selector(::details-content) {
+  .ask-threads::details-content { position:relative; transform-origin:top left; }
+  .ask-threads > .ask-history { inset-block-start:0; }
+}
 .ask-threads .ask-history h2 { margin:var(--space-12) 0 var(--space-4); padding-inline:var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .ask-threads .ask-history ul { margin:0; }
 .ask-threads .ask-history li { margin:0; }
@@ -128,12 +134,11 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-card .ac-ic { color:var(--color-cue); }
 @media (max-width:720px) {
   .ask-page .ask-workspace { grid-template-columns:minmax(0, 1fr); gap:var(--space-8); }
-  .ask-threads[open] { inline-size:auto; }
   .ask-cards { grid-template-columns:minmax(0, 1fr); gap:var(--space-8); }
   .ask-card { flex-direction:row; align-items:center; justify-content:flex-start; gap:var(--space-12); min-block-size:56px; }
 }
 .ask-page .ask-form { position:sticky; inset-block-end:var(--space-16); z-index:2; margin-block:auto 0; padding-block-start:var(--space-16); }
-.ask-page .ask-conversation:not(:has(> .cp-seal)) > .ask-form { margin-block-start:var(--space-16); }
+/* The owner, 2026-12-01: the box stays at the foot once a question is asked too; the answers fill the page above it. */
 .ask-page .cp-composer textarea { min-block-size:96px; }
 /* The owner, 2026-11-30: one soft glow round the whole box, the same width and strength all the way round, at rest
    and in use alike. Nothing in it moves (he had the drifting highlights removed the same day): the edge is one even
