@@ -23,6 +23,10 @@ const FIELD = ':is(input:where(:not([type=checkbox], [type=radio], [type=file], 
 const LINE = 'input:where(:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], '
   + '[type=submit], [type=button], [type=reset], [type=image])):not(.bare), select:not(.bare)';
 const BUTTON = ':is(.btn, .sp-btn)';
+/** A box drawn by a frame round a frameless field: the frame takes the focus look, the field inside draws none. */
+const FRAMED = '.replyform *, .adv-box *, .sect-search *';
+/** The Copilot ask box keeps its own glow (the owner, 2026-11-30). */
+const COPILOT = '.cp-composer *, .cp-question *, .ask-form *';
 /** Where the field rules reach: the page and its dialogs (a class, so the field rule outranks the older area rules). */
 const AT = '.owner-shell :is(.layout, dialog)';
 
@@ -49,7 +53,13 @@ ${AT} ${FIELD}:not([type=search], .sp-form *, .approve *, .replyform *, .ask-for
 ${AT} fieldset:not(.bare) { border:0; padding:0; margin-inline:0; min-inline-size:0; }
 ${AT} fieldset:not(.bare) > legend { padding:0; margin-block-end:var(--space-8); font-weight:600; }
 ${AT} ${FIELD}:hover { border-color:var(--color-ink-secondary); }
-${AT} ${FIELD}:focus, ${AT} ${FIELD}:focus-visible { border-color:var(--color-ink); }
+/* ONE focus for every box you type in (the owner, 2026-12-01): the edge turns a soft magenta and a faint magenta glow
+   sits round it. No ink ring. The edge keeps three to one on the surface and on paper, so a keyboard still finds it. */
+${AT} ${FIELD}:is(:focus, :focus-visible):not(${FRAMED}, ${COPILOT}) { outline:0; border-color:var(--color-focus-edge); box-shadow:0 0 0 3px var(--color-focus-glow); }
+.owner-shell :is(${FRAMED}):is(input, textarea):is(:focus, :focus-visible) { outline:0; }
+.owner-shell :is(.sect-search label, .adv-box):focus-within { outline:0; border-color:var(--color-focus-edge); box-shadow:0 0 0 3px var(--color-focus-glow); }
+.owner-shell .replyform:focus-within { outline:0; }
+@media (min-width:721px) { .owner-shell .layout .replyform:focus-within { box-shadow:0 0 0 1px var(--color-focus-edge), 0 0 0 3px var(--color-focus-glow); } }
 ${AT} ${FIELD}::placeholder { color:var(--color-ink-secondary); opacity:1; }
 ${AT} ${FIELD}[aria-invalid="true"] { border-color:var(--color-warn); }
 /* A search box carries its mark inside it, where the words begin; the page's own Find button is for a keyboard and

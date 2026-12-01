@@ -82,7 +82,7 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
   font:inherit; font-size:var(--font-size-small); font-weight:500; color:var(--color-ink); background:var(--color-surface);
   border:1px solid var(--color-control-line); border-radius:var(--radius-control); }
 .sp-btn:hover { background:var(--color-sand); }
-.sp-btn:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }
+.sp-btn:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 .sp-btn.sp-send { color:var(--color-surface); background:var(--color-ink); border-color:var(--color-ink); }
 .sp-btn.sp-send:hover { background:var(--color-ink); filter:brightness(0.92); }
 .sp-btn.sp-quiet { min-block-size:36px; padding-inline:var(--space-12); font-size:var(--font-size-caption); }
@@ -105,7 +105,7 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-form { margin:0; }
 .sp-reply { display:block; inline-size:100%; margin:0 0 var(--space-12); padding:var(--space-12); font:inherit; font-size:var(--font-size-small); line-height:1.55; color:var(--color-ink);
   background:var(--color-paper); border:1px solid var(--color-control-line); border-radius:var(--radius-control); resize:none; field-sizing:content; }
-.sp-reply:focus { outline:2px solid var(--color-ink); outline-offset:1px; background:var(--color-surface); }
+.sp-reply:focus { background:var(--color-surface); }
 .sp-acts { display:flex; flex-wrap:wrap; gap:var(--space-8); }
 .sp-window { margin:var(--space-8) 0 0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .sp-decide details.reading { margin-block-start:var(--space-12); }
@@ -156,12 +156,12 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .si-tab { display:inline-flex; flex:none; align-items:center; gap:var(--space-8); min-block-size:44px; padding-inline:var(--space-12); font-size:var(--font-size-small); color:var(--color-ink-secondary); text-decoration:none; white-space:nowrap; border-block-end:2px solid transparent; }
 .si-tab:hover { color:var(--color-ink); }
 .si-tab.on { color:var(--color-ink); font-weight:600; border-block-end-color:var(--color-ink); }
-.si-tab:focus-visible, .si-fil:focus-visible, .si-door:focus-visible::after { outline:2px solid var(--color-ink); outline-offset:-2px; }
+.si-tab:focus-visible, .si-fil:focus-visible, .si-door:focus-visible::after { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
 .si-tabn { font-size:var(--font-size-caption); font-weight:400; font-variant-numeric:lining-nums tabular-nums; }
 .si-tools { display:grid; gap:var(--space-8); padding:var(--space-16) var(--space-20) var(--space-8); border-block-end:1px solid var(--color-border); }
 .si-search { display:flex; gap:var(--space-8); margin:0; }
 .split .si-search input[type="search"] { flex:1 1 auto; inline-size:auto; min-inline-size:0; margin:0; box-shadow:none; background:var(--color-paper); }
-.split .si-search input[type="search"]:focus { outline:2px solid var(--color-ink); outline-offset:1px; background:var(--color-surface); }
+.split .si-search input[type="search"]:focus { background:var(--color-surface); }
 .si-filters { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 var(--space-16); }
 .si-fils { display:flex; align-items:center; gap:var(--space-4); min-inline-size:0; overflow-x:auto; scrollbar-width:none; }
 .si-fil { position:relative; isolation:isolate; display:inline-flex; flex:none; align-items:center; min-block-size:44px; padding-inline:var(--space-12); font-size:var(--font-size-caption); color:var(--color-ink-secondary); text-decoration:none; white-space:nowrap; border-radius:var(--radius-control); }
@@ -309,7 +309,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .owner-shell .is-needs .cr-why, .owner-shell .is-needs .cr-mark, .owner-shell .draft .held-why, .owner-shell .sig-waiting { color:var(--color-ink); }
 .owner-shell .pill.warn::before, .owner-shell .pill.reason::before, .owner-shell .chip.draft::before, .owner-shell .tw-need::before, .owner-shell .pc-wait::before,
 .owner-shell .ir-wait::before, .owner-shell .sig-waiting::before { color:var(--color-cue); }
-.owner-shell :focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }
+.owner-shell :focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 /* The seal keeps its own ink: the one place the brand magenta is drawn large. */
 .owner-shell .mark { --color-brand:var(--color-cue); }
 .owner-shell .row-dot, .owner-shell .si-dot .row-dot { color:var(--color-cue); background:currentColor; }
@@ -393,7 +393,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .gs-progress { margin-block:var(--space-16) 0; }
 .gs-progress > summary { font-weight:600; font-size:var(--font-size-base); }
 .gs-progress .setup-clock { margin-block:var(--space-12) var(--space-16); }
-.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }
+.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:2px; }
 .readiness-section { margin-block-start:var(--space-40); }
 .calendar-page .cal-context { display:grid; gap:var(--space-12) var(--space-24); padding-block:var(--space-8) var(--space-16); border-block-end:1px solid var(--color-border); }
 .cal-context .cal-period { margin:0; align-items:start; }

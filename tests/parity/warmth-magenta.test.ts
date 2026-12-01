@@ -34,6 +34,8 @@ const bodyOf = (sel: string, sheet = rules) => sheet.filter((r) => r.sel.split('
 /** The two MEANING shades, the deep (`needs`) and the light (`assistant`), and their washes. */
 const MEANING = /var\(--color-(needs|assistant)[a-z-]*\)/;
 const BRAND = /var\(--color-brand\)/;
+/** Where the keyboard is (the owner, 2026-12-01): a soft tint of the brand, and focus is the only thing it draws. */
+const FOCUS = /var\(--color-focus-(edge|glow)\)/;
 const EDGE = /^\s*(border|outline|box-shadow|text-decoration|column-rule)[a-z-]*\s*:/;
 
 /** The edge of the ONE thing you are on — the third edge the brand may draw. */
@@ -58,10 +60,11 @@ describe('the identity system: the brand draws, the meanings do not', () => {
       for (const r of parse(sheet)) {
         // Owner-shell maps brand to ink; the shared chosen tab keeps magenta through accent.
         for (const d of r.body.split(';').filter((x) => EDGE.test(x)
-          && (BRAND.test(x) || (r.sel === '.tab.on' && /var\(--color-accent\)/.test(x))))) {
+          && (BRAND.test(x) || FOCUS.test(x) || (r.sel === '.tab.on' && /var\(--color-accent\)/.test(x))))) {
           const prop = d.trim().split(':')[0]!.trim();
           for (const sel of r.sel.split(',').map((x) => x.trim())) {
-            if (prop.startsWith('outline')) { if (/focus|is-focus/.test(sel)) rings++; else wrong.push(`${name}: ${sel} { ${prop} } is a ring that is not focus`); }
+            if (FOCUS.test(d)) { if (/focus|is-focus/.test(r.sel)) rings++; else wrong.push(`${name}: ${sel} { ${prop} } wears the focus tint and is not focus`); }
+            else if (prop.startsWith('outline')) { if (/focus|is-focus/.test(sel)) rings++; else wrong.push(`${name}: ${sel} { ${prop} } is a ring that is not focus`); }
             else if (prop.startsWith('text-decoration')) underlines++;
             else if (ON_EDGES[sel]) on++;
             else wrong.push(`${name}: ${sel} { ${prop} } — a frame in the brand`);
@@ -77,9 +80,9 @@ describe('the identity system: the brand draws, the meanings do not', () => {
   });
 
   it('the focus ring is the brand on every sheet a person types or presses on', () => {
-    expect(bodyOf('a:focus-visible')).toContain('outline:2px solid var(--color-brand)');
-    expect(bodyOf('a:focus-visible', parse(doorCss))).toContain('outline:2px solid var(--color-brand)');
-    expect(bodyOf('a:focus-visible', parse(publicCss))).toContain('outline:2px solid var(--color-brand)');
+    expect(bodyOf('a:focus-visible')).toContain('outline:2px solid var(--color-focus-edge)');
+    expect(bodyOf('a:focus-visible', parse(doorCss))).toContain('outline:2px solid var(--color-focus-edge)');
+    expect(bodyOf('a:focus-visible', parse(publicCss))).toContain('outline:2px solid var(--color-focus-edge)');
   });
 
   it('a wash is only a ground under ink or its own shade — never a band of colour on its own', () => {

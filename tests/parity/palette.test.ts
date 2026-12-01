@@ -65,6 +65,8 @@ describe('the palette', () => {
       'coinGround',
       // The UI correction (2026-11-13): a field's or a quiet button's edge, 3:1 or better on white (a separator need not be).
       'controlLine',
+      // Where the keyboard is (the owner, 2026-12-01: a soft magenta glow, no ink ring anywhere): the edge and its glow.
+      'focusEdge', 'focusGlow',
       // The rail (the owner, 2026-11-26): a soft gradient of the magenta behind the icon rail, and its tile's shadow.
       'railTop', 'railBottom', 'railShadow',
       // The conversation's voices (the owner, 2026-11-29): the assistant's words on a blush of the brand.
@@ -108,13 +110,13 @@ describe('the palette', () => {
     }
   });
 
-  it('five magentas is the ceiling: brand, needs, assistant, the orb\'s glow and the mark\'s coin — a sixth fails here', () => {
+  it('five magentas and the focus edge is the ceiling: brand, needs, assistant, the orb\'s glow, the mark\'s coin, and the soft tint of the brand that marks focus (the owner, 2026-12-01) — another fails here', () => {
     // A magenta: a hue from violet-magenta to raspberry, dark enough to be a colour rather than a wash.
     const light = (h: string) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return (Math.max(...v) + Math.min(...v)) / 2; };
     const magentas = Object.keys(C).filter((k) => { const h = hue(C[k]!); return h >= 290 && h <= 355 && light(C[k]!) <= 0.6; }).sort();
     // The channels' own logo colours (the owner, 2026-11-26) are another company's, not ours: they are held below to
     // the logos alone, so Instagram's gradient is no sixth magenta of the product.
-    expect(magentas.filter((k) => !k.startsWith('logo'))).toEqual(['brand', 'coin', 'needs', 'orbGlow']);
+    expect(magentas.filter((k) => !k.startsWith('logo'))).toEqual(['brand', 'coin', 'focusEdge', 'needs', 'orbGlow']);
   });
 
   it('the channels\' logo colours are the logos\' alone: named only by the tokens and the logos, never a role', async () => {

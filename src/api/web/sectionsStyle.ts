@@ -115,7 +115,6 @@ export const SECTIONS_CSS = String.raw`
 .sect-search { padding:var(--space-16); border-block-end:1px solid var(--color-border); }
 .sect-search label { display:flex; align-items:center; gap:var(--space-8); min-block-size:44px; padding-inline:var(--space-12);
   border:1px solid var(--color-border); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink-secondary); }
-.sect-search label:focus-within { border-color:var(--color-ink); }
 .sect-search input { flex:1; min-inline-size:0; border:0; padding:0; background:transparent; font:inherit; font-size:var(--font-size-small); color:var(--color-ink); }
 .sect-search input:focus { outline:none; }
 .sect-group { padding:var(--space-16); }
@@ -135,7 +134,7 @@ export const SECTIONS_CSS = String.raw`
 .area-chooser .ac-page { font-weight:600; }
 .area-chooser:not([data-titled]) > summary .gi { rotate:90deg; }
 .area-chooser:not([data-titled])[open] > summary .gi { rotate:-90deg; }
-.sect a:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+.sect a:focus-visible { outline:2px solid var(--color-focus-edge); outline-offset:-2px; }
 .area-chooser .sect-head { padding-inline:var(--space-8); padding-block-start:var(--space-12); }
 .area-chooser a[aria-current] { font-weight:600; }
 @media print { .sect, .owner-shell .content > .area-nav { display:none; } }
