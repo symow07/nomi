@@ -51,6 +51,7 @@ import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal
 import { renderGuide, guideFileAt } from './guide.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
+import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
 import { allowanceOf, allowanceUsed, allowanceUsedFor, PHOTO_READS_A_DAY } from '../../db/allowance.js';
@@ -5092,7 +5093,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
@@ -5157,7 +5158,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
@@ -5298,6 +5299,26 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       update conversations set owner_testing = ${on} where id = ${cid}::uuid and business_id = ${bid.value}::uuid`.execute(tx));
     return flashTo(reply, conversationUrl(cid), on ? 'conv.testing.flash.on' : 'conv.testing.flash.off');
   });
+
+  // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
+  // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
+  for (const step of ['snooze', 'done', 'reopen', 'note'] as const) {
+    app.post(`/app/inbox/:conversationId/${step}`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      const cid = (req.params as { conversationId: string }).conversationId;
+      const bid = parseBusinessId(s.businessId);
+      if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+      const body = (req.body ?? {}) as { for?: string; note?: string };
+      if (step === 'snooze') {
+        const choice = snoozeForOf(body.for);
+        if (choice) await snoozeConversation(deps.db, bid.value, cid, snoozeUntil(choice, new Date(), workspaceZone()));
+      } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid);
+      else if (step === 'reopen') await bringConversationBack(deps.db, bid.value, cid);
+      else await addStaffNote(deps.db, bid.value, cid, String(body.note ?? ''), personOf(s));
+      return reply.redirect(conversationUrl(cid));
+    });
+  }
 
   app.post('/app/inbox/:conversationId/act', async (req, reply) => {
     const s = sessionOf(req);
