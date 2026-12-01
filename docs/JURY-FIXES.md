@@ -99,7 +99,41 @@ Each thread's daily report says which of these its work removed, merged or added
 ## Maps (written on day one by threads S and D)
 
 - **Settings map:** _to be written by thread S._
-- **Assistant-area map:** _to be written by thread D._
+- **Assistant-area map** (thread D, 2026-12-01). The Assistant area holds the assistant's whole life (Q8, E2). Settings
+  shows it as one row, "Your assistant", that opens `/app/assistant`; Settings search finds every page below (S supplies
+  the entries). Every old address keeps working as a permanent move, and every link inside the app points at the new
+  address (no link that redirects). Thread E builds the sidebar from this list.
+
+  | Group | Page | Address (old address → new) | What it holds | Items |
+  |---|---|---|---|---|
+  | — | Overview | `/app/assistant` | One sentence of state (answering alone / waiting for your OK / stopped / not started), what waits now with its true count, Stop. While setup is open: the next step and a link to Go live. No readiness count. | D4 |
+  | Teach | Knowledge | `/app/assistant/knowledge` | Taught facts, page readings, Procedures as its sub-page, and the "Ask it as a customer" box (answer + the facts used). | D9, D11 |
+  | Teach | How you sell | `/app/settings/business/selling` → `/app/assistant/how-you-sell` | One question per step; questions 1 and 2 only for wholesale kinds; each answer written to its fact's one home, which the step names. No count. | D8 |
+  | Teach | Promises | `/app/settings/assistant/promises` → `/app/assistant/promises` | Every promise the assistant may make: returns, refunds, warranty, delivery, free shipping, the price-floor sentence, words to avoid, the "stale order" days (B12). | D16 |
+  | Teach | Prices | `/app/products/price-limits` + `/app/products/prices-to-me` → `/app/assistant/prices` | Shops and brands: "Never discount" (default) or "Allow up to …%", then only the products that differ. Wholesale kinds: the floor table, volume discounts, "ask quantity first". "Send price questions to me". | D13 |
+  | Teach | (per product) | the merged product page (thread G) | "What the assistant knows" about this product, claims and certifications per product. Knowledge links to it; it is not a menu entry here. | D7 |
+  | Try it | Practice | `/app/assistant/practice` | Five "Try this" buttons in plain words, cases from the seller's own catalogue (B5), tries left today. The 41 fixtures are not shown to owners. | D12 |
+  | Try it | Did my change break anything? | `/app/assistant/review` ("Check replies" / "Before it goes live") | Re-run after a teaching change. | D14 |
+  | Go live | Go live | `/app/settings/assistant/ready` + `/app/get-started` → `/app/assistant/go-live` | **The one readiness list with the one count** (time per step and in total; every step opens its own form), then one large "Start answering customers", Stop just below, "Answer every customer" (moved from the WhatsApp test-numbers page), and each outside blocker with who it waits on, an expected date and a way to ask. | D1, D2, D3, D17 |
+  | Go live | Reply permissions | `/app/settings/assistant` → `/app/assistant/permissions` | One sentence of current state, one three-way choice, the ten kinds folded away, a progress line per kind for earning "send alone". | D6 |
+  | Go live | Follow-ups | the follow-up form on Reply permissions → `/app/assistant/follow-ups` | The follow-up rule on its own page; the "Gone quiet" list (thread C) links here. | D6, D18 |
+  | Results | Activity | `/app/assistant/activity` | What the assistant did, newest first. Results for the assistant stay in Reports (thread K), linked from here. | — |
+  | — | Name | `/app/settings/assistant/name` → `/app/assistant/name` | The name (Save confirms it), the sentence customers read that says they are talking to an assistant, voice and tone; "Add another assistant" behind one closed button. | D15 |
+
+  **The one readiness list** (D1), in this order, each with its own form and a time estimate: business profile ·
+  products and prices · first answers taught · the name customers see · a channel connected · a practice run ·
+  outside checks (Meta, Nomi's team: who, expected date, ask) · Start answering customers. Certifications appear only
+  for factories and exporters (D7). It never says "Done" for a step another page still treats as blocking (one reader,
+  `src/db/readiness.ts`, feeds every page).
+
+  **Counters removed** (D1): Getting started's two lists (the page becomes the move to Go live), Practice's "N of 8" and
+  "Trust check · 41 of 41", Going live's "Not yet: N", How you sell's "N of 9", Today's "N of 5" (Today's setup card
+  names the next step and links to Go live, C8), Books' "N of 5", "Before it goes live" as a counter. The Home sidebar's
+  "Getting started" points to Go live while setup is open (thread E).
+
+  **Concepts** (§3, of the 37): merged into Go live: 1 Getting started, 27 Practice's checklist and Trust check,
+  28 Checklist + "I'm ready to go live", 29 Going live, 26 Answer every customer; renamed: 34 → "Did my change break
+  anything?"; folded into Prices: 5, 6, 7, 9; folded into Promises: 11, 18; hidden for shops and brands: 10, 14, 15.
 
 ## Before and after (§9)
 
