@@ -6,7 +6,7 @@ import { productPhotoType, PRODUCT_PHOTO_MAX_BYTES } from './productPhotos.js';
 import { replyFileKind, type ReplyFileKind, type ReplyFileType } from '../core/media/replyKinds.js';
 
 /**
- * 0246 — what a person sends in a conversation besides words: a picture, a PDF, a voice message.
+ * 0247 — what a person sends in a conversation besides words: a picture, a PDF, a voice message.
  *
  * KEPT IN POSTGRES AND SERVED BY NOMI, like a product's photo (0152): the worker sends only what Nomi itself serves
  * (F1), so the provider is handed an address on this installation and learns nothing from any other host. The

@@ -1,5 +1,5 @@
 /**
- * 0246 — the emoji the reply box and Copilot's box offer (the owner, 2026-12-01). They are WORDS A PERSON PUTS IN A
+ * 0247 — the emoji the reply box and Copilot's box offer (the owner, 2026-12-01). They are WORDS A PERSON PUTS IN A
  * MESSAGE, not drawings of the interface: the interface's own marks stay Solar (icons.ts), and no page draws one of
  * these as an icon. Kept here, apart from the renderers, so the rule that no renderer draws an emoji still reads true.
  */

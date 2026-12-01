@@ -32,7 +32,7 @@ export function whatsappAdapter(cfg: {
     sendMedia: (to, media) => client.sendImage(to, media.url, media.caption),
     // 0226 — an invoice as a PDF, by the address Nomi serves it at.
     sendDocument: (to, doc) => client.sendDocument(to, doc.url, doc.filename, doc.caption),
-    // 0246 — a voice message a person recorded, by the address Nomi serves it at.
+    // 0247 — a voice message a person recorded, by the address Nomi serves it at.
     sendAudio: (to, audio) => client.sendAudio(to, audio.url),
   };
 }

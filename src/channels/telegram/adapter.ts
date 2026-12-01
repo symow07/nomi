@@ -124,7 +124,7 @@ export function telegramAdapter(cfg: {
     sendMedia: async (to, media: OutboundMedia) => call('sendPhoto', { chat_id: to, photo: media.url, ...(media.caption ? { caption: media.caption.slice(0, 1024) } : {}) }, to),
     // 0226 — an invoice as a PDF: Telegram fetches the address and names the file after its last path segment.
     sendDocument: async (to, doc: OutboundDocument) => call('sendDocument', { chat_id: to, document: doc.url, ...(doc.caption ? { caption: doc.caption.slice(0, 1024) } : {}) }, to),
-    // 0246 — a voice message a person recorded: Telegram fetches the address. `sendVoice`, not `sendAudio`: Telegram's
+    // 0247 — a voice message a person recorded: Telegram fetches the address. `sendVoice`, not `sendAudio`: Telegram's
     // audio method is its music player's (MP3, M4A), and the voice method is the one that takes Ogg Opus — what a
     // Chrome recording becomes here (oggOpus.ts) — and shows a voice message as one.
     sendAudio: async (to, audio) => call('sendVoice', { chat_id: to, voice: audio.url }, to),

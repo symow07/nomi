@@ -57,7 +57,7 @@ import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.
 import { allowanceOf, allowanceUsed, allowanceUsedFor, PHOTO_READS_A_DAY } from '../../db/allowance.js';
 import { connectionGate, approvalState, askApproval } from '../../db/connectionApproval.js';
 import { verifyStripeEvent, type StripeClient } from '../../billing/stripe.js';
-import { billingState, plansOnOffer, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
+import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
 import { renderBilling } from './billing.js';
 import { handleStripeEvent } from '../../pipeline/billing.js';
 import { ownerLoginEmail } from '../../db/backups.js';
@@ -753,7 +753,7 @@ export const PUBLIC_ROUTES: readonly {
    */
   { method: 'GET', url: '/catalogue-media/:token', why: '0235 — a photo of an owner-ticked catalogue item, fetched by Meta with no session. The unguessable token IS the credential and lapses with the publication; the bytes only, the same answer to anyone' },
   { method: 'GET', url: '/inv/:token/:name', why: '0226 — an invoice as a PDF, rendered on demand for the channel that fetches it (WhatsApp, Messenger, Telegram). The unguessable token IS the credential and expires; the bytes only — no business id, no customer beyond what the invoice names' },
-  { method: 'GET', url: '/media/:token/:name', why: '0246 — a file, a voice message or a GIF a person sent in a chat: the channel fetches it by this unguessable address. The bytes, their type and their name only — no conversation, no business' },
+  { method: 'GET', url: '/media/:token/:name', why: '0247 — a file, a voice message or a GIF a person sent in a chat: the channel fetches it by this unguessable address. The bytes, their type and their name only — no conversation, no business' },
   { method: 'GET', url: '/media/:token', why: 'Phase 2d — a product photo the owner sent in a chat: Meta and WhatsApp fetch it by this unguessable address. The bytes only — no product, no business' },
   { method: 'GET', url: '/chat/:key', why: 'S7 — a business\'s chat page. The unguessable key IS the address the owner shares; it shows only this browser\'s own conversation (its cookie), and nothing while the page is off' },
   { method: 'POST', url: '/chat/:key', why: 'S7 — a message to that page, stored once and queued like a webhook\'s; throttled per caller; refused while the page is off or the workspace frozen' },
@@ -1680,7 +1680,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // the bytes and their type, nothing else; 404 for every failure alike; never cached, so a removed photo is gone.
   app.get('/media/:token', async (req, reply) => {
     const token = String((req.params as { token: string }).token ?? '');
-    // 0246 — or a picture a person attached in a conversation (the same address shape, another table).
+    // 0247 — or a picture a person attached in a conversation (the same address shape, another table).
     const own = /^[A-Za-z0-9_-]{32,}$/.test(token) ? await servedProductPhoto(deps.db, token) : null;
     const sent = own || !/^[A-Za-z0-9_-]{32,}$/.test(token) ? null : await servedReplyFile(deps.db, token);
     const photo = own ?? (sent && sent.kind === 'image' ? sent : null);
@@ -1694,7 +1694,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .send(photo.bytes);
   });
 
-  // 0246 — a file, a voice message or a GIF a person sent in a conversation, for the provider that delivers it (and
+  // 0247 — a file, a voice message or a GIF a person sent in a conversation, for the provider that delivers it (and
   // the conversation page): the bytes, their type and their name, nothing else; 404 for every failure alike. The name
   // in the address must be the file's own, so one address is one file.
   app.get('/media/:token/:name', async (req, reply) => {
@@ -2594,7 +2594,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return '';
     const facts = await withTenantTx(deps.db, bid.value, async (tx) => ({
-      state: await billingState(tx), plans: await plansOnOffer(tx),
+      state: await billingState(tx), plans: await plansOnOffer(tx), plan: await ownPlan(tx),
       hold: await billingHoldReason(tx), cardFirst: await cardNeeded(tx), trialEndHolds: await billingRequiredOn(tx),
       counts: (await sql<{ people: number; assistants: number }>`
         select (select count(*)::int from people where business_id = ${bid.value}::uuid and archived_at is null) as people,
@@ -2604,7 +2604,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Phase 6 — back from Stripe with a card Stripe has not confirmed yet: the page watches for it.
     const confirming = card === 'saved' && !facts.state.cardSavedAt && Boolean(deps.stripe) && facts.state.billed;
     return renderBilling({
-      configured: Boolean(deps.stripe), state: facts.state, plans: facts.plans,
+      configured: Boolean(deps.stripe), state: facts.state, plans: facts.plans, plan: facts.plan,
       people: facts.counts?.people ?? 0, assistants: facts.counts?.assistants ?? 0,
       returned: card === 'saved' || card === 'cancelled' ? card : null,
       hold: facts.hold, cardFirst: facts.cardFirst, trialEndHolds: facts.trialEndHolds,
@@ -5838,7 +5838,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
 
   /**
-   * 0246 — the person holding the conversation sends a file of their own (`/attach`: a picture, a PDF) or a voice
+   * 0247 — the person holding the conversation sends a file of their own (`/attach`: a picture, a PDF) or a voice
    * message they recorded (`/voice`): the same checks as their words (`ownerSendWindow`), and inside WhatsApp's 24
    * hours only — the reopening template carries no file. One file, read whole; what it is comes from its own bytes.
    */

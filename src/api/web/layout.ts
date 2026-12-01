@@ -3099,7 +3099,7 @@ const ORB_JS = asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core,
  */
 export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
 /**
- * THE TYPING BOX'S TOOLS (0246) — the file that makes the reply box's and Copilot's tools work (composerScript.ts).
+ * THE TYPING BOX'S TOOLS (0247) — the file that makes the reply box's and Copilot's tools work (composerScript.ts).
  * Served like the picture's, at an address named by its content, and linked by NO page: the one script asks for it
  * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
  */

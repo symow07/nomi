@@ -1,5 +1,5 @@
 /**
- * THE TYPING BOX'S TOOLS (0246; composer.ts draws them, composerScript.ts makes them work). Linked after the
+ * THE TYPING BOX'S TOOLS (0247; composer.ts draws them, composerScript.ts makes them work). Linked after the
  * conversation's desk, so it is the last word on the reply card's rows.
  *
  * A row of quiet marks: no box, no edge, the secondary ink until the pointer or the keyboard is on one. What the

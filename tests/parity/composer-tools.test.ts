@@ -10,7 +10,7 @@ import { COMPOSER_CSS } from '../../src/api/web/composerStyle.js';
 import { readFileSync } from 'node:fs';
 
 /**
- * 0246 — THE TOOLS OF THE REPLY BOX AND OF COPILOT'S BOX (the owner, 2026-12-01): "they should be functional so
+ * 0247 — THE TOOLS OF THE REPLY BOX AND OF COPILOT'S BOX (the owner, 2026-12-01): "they should be functional so
  * people can add attachment and emojies … and also recording a voice message."
  *
  * What is on trial: a tool is drawn only where it works; what a file is comes from its own bytes; Chrome's recording
@@ -34,7 +34,7 @@ const webm = (codec: string) => cat(
   block(1, packet(1)), block(2, packet(9)), block(1, packet(2)),
 );
 
-describe('0246 · Chrome’s recording becomes the file WhatsApp takes', () => {
+describe('0247 · Chrome’s recording becomes the file WhatsApp takes', () => {
   it('the same Opus packets, in Ogg pages: head, tags, then one page per packet with the running sample count', () => {
     const ogg = webmOpusToOgg(webm('A_OPUS'))!;
     expect(ogg).not.toBeNull();
@@ -60,7 +60,7 @@ describe('0246 · Chrome’s recording becomes the file WhatsApp takes', () => {
   });
 });
 
-describe('0246 · a file is what its own bytes say', () => {
+describe('0247 · a file is what its own bytes say', () => {
   const PNG = cat(u(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), ascii('ihdr'));
   it('a picture, a PDF, Ogg and MP4 sound — and nothing else', () => {
     expect(replyFileType(PNG)).toBe('image/png');
@@ -108,7 +108,7 @@ describe('0246 · a file is what its own bytes say', () => {
   });
 });
 
-describe('0246 · a tool is drawn only where it works', () => {
+describe('0247 · a tool is drawn only where it works', () => {
   const at = (channel: string | null) => ({ conversationId: 'de300000-0000-4000-8000-00000000e21e', channel, channelName: channel ?? '' });
   it('WhatsApp: a picture or a PDF, the emoji, the microphone; each posts by a form of its own, outside the reply form', () => {
     const { tools, trays } = replyTools('en', at('whatsapp'));
@@ -190,7 +190,7 @@ function store(row: Partial<OutboundWorkRow>): OutboundStore & { refusals: strin
 const drive = (s: OutboundStore, a: ChannelAdapter, mediaOrigin: string | null = 'https://nomi.test') =>
   driveConversationOutbound({ store: s, adapter: a, now: () => NOW, mediaOrigin }, 'c1');
 
-describe('0246 · a voice message on the one send path', () => {
+describe('0247 · a voice message on the one send path', () => {
   it('goes as audio, at the address Nomi serves', async () => {
     const a = adapter(true);
     const effects = await drive(store({ kind: 'audio', mediaUrl: VOICE }), a);
@@ -216,7 +216,7 @@ describe('0246 · a voice message on the one send path', () => {
   });
 });
 
-describe('rule 108 · the reply area is one box, and what left is one soft colour (the owner, 2026-12-01)', () => {
+describe('rule 109 · the reply area is one box, and what left is one soft colour (the owner, 2026-12-01)', () => {
   const page = readFileSync(new URL('../../src/api/web/inbox.ts', import.meta.url), 'utf8');
   const held = page.slice(page.indexOf('class="card takeover owner calm"'));
   const menu = held.slice(held.indexOf('class="tk-pop reply-more"'), held.indexOf('</div></div>', held.indexOf('class="tk-pop reply-more"')));

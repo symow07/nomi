@@ -623,13 +623,13 @@ export type TimelineMessage = {
   playable?: boolean | undefined;
   /** Phase 2d — a product photo that left, by the address Nomi serves it at (`/media/<token>`). */
   photo?: string | undefined;
-  /** 0246 — a file or a voice message that left, by the address Nomi serves it at (`/media/<token>/<name>`). */
+  /** 0247 — a file or a voice message that left, by the address Nomi serves it at (`/media/<token>/<name>`). */
   file?: { readonly path: string; readonly name: string; readonly audio: boolean } | undefined;
   /** How far a message that left got, by the channel's own receipt: absent where the channel gave none. */
   delivery?: 'sent' | 'delivered' | 'read' | undefined;
 };
 
-/** 0246 — a file or a voice message that left: a player for sound, a named door for a file. */
+/** 0247 — a file or a voice message that left: a player for sound, a named door for a file. */
 function sentFileBubble(locale: Locale, f: NonNullable<TimelineMessage['file']>): string {
   if (f.audio) return `<div class="bubble sent-photo sent-file sent-voice"><audio controls preload="none" src="${esc(f.path)}" aria-label="${esc(t(locale, 'conv.sent.voice'))}"></audio></div>`;
   return `<div class="bubble sent-photo sent-file"><a href="${esc(f.path)}" download="${esc(f.name)}">${icon('file', 'mi')}<bdi>${esc(f.name)}</bdi></a></div>`;
@@ -1744,7 +1744,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     </form>` : '';
 
   const ownerPill = esc(holderLabel(d, locale, viewer));
-  // 0246 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
+  // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
 
@@ -1775,7 +1775,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
                Block 3 PR 4 — the words the assistant would write now, put in the box after what is typed; nothing is sent. */ ''}<div class="reply-tools"><button class="btn ghost" type="submit" formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate>${esc(t(locale, 'copilot.suggest'))}</button>
           ${savedReplyPick(d, locale)}</div>
           <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
-          ${/* 0246 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
+          ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
         </form>
@@ -2889,7 +2889,7 @@ export function renderConversationDetail(
     <div class="conv-thread" role="region" tabindex="0" aria-label="${esc(t(locale, 'inbox.detail.log'))}"><div class="conv-thread-in">
     ${log}
     </div></div>
-    ${/* 0246 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
+    ${/* 0247 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
     <div class="conv-acts"${bandOf(acts)}>
     ${flashHtml}
     ${acts}

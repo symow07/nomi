@@ -49,6 +49,9 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
     setDefaultPaymentMethod: async () => ({ ok: true, value: null }),
     createSubscription: async (i) => { calls.push({ op: 'subscription', args: i }); return { ok: true, value: { id: `sub_${RUN}${i.businessId.slice(-4)}`, status: i.trialEnd ? 'trialing' : 'active', currentPeriodEnd: i.trialEnd ?? Math.floor(Date.now() / 1000) + 30 * 86400, trialEnd: i.trialEnd } }; },
     price: async () => ({ ok: false, error: 'not used', retryable: false }),
+    meter: async () => ({ ok: false, error: 'not used', retryable: false }),
+    addSubscriptionItem: async () => ({ ok: false, error: 'not used', retryable: false }),
+    meterEvent: async () => ({ ok: false, error: 'not used', retryable: false }),
     portal: async () => ({ ok: true, value: { url: `https://billing.stripe.test/p/${RUN}` } }),
   };
   const cookieOf = (r: { headers: Record<string, unknown> }) => ([] as string[]).concat(r.headers['set-cookie'] as string | string[] ?? [])

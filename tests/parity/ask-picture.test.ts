@@ -114,7 +114,7 @@ describe('the picture of an answer · on Ask Nomi\'s page', () => {
   it('an answer with no picture is drawn as before: no picture, no radios, no file asked for', () => {
     for (const l of LOCALES) {
       const html = renderAdvisor(l, { asked: 'How many?', answer: fact });
-      // 0246: the box's own tools ask for their script by the same attribute; nothing of the picture is here.
+      // 0247: the box's own tools ask for their script by the same attribute; nothing of the picture is here.
       expect(html.replace(/data-ap-src="\/assets\/composer\.[^"]+"/g, ''), l).not.toMatch(/ask-pic|data-ap-|ap-show/);
       expect(html, l).toContain('Count: 5');
     }

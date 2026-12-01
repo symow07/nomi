@@ -51,7 +51,7 @@ export function instagramAdapter(cfg: {
       sendCommentPrivateReply: metaCommentPrivateReplySender({ ...sendAs, accountId: cfg.igAccountId }) } : {}),
     // Phase 2d — a product's photo, by the address Nomi serves it at (no caption: Meta's pictures carry none).
     sendMedia: metaImageSender(sendAs),
-    // 0246 — a voice message a person recorded (Instagram carries audio, and no file).
+    // 0247 — a voice message a person recorded (Instagram carries audio, and no file).
     sendAudio: metaAudioSender(sendAs),
     nameOf,
   };

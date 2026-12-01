@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid, flashWasRefusal } from './tenant.js';
 
 /**
- * 0246 (the owner, 2026-12-01) — A FILE AND A VOICE MESSAGE FROM THE REPLY BOX, end to end against real Postgres and
+ * 0247 (the owner, 2026-12-01) — A FILE AND A VOICE MESSAGE FROM THE REPLY BOX, end to end against real Postgres and
  * the real route table:
  *
  *   whoever holds the conversation attaches a picture or a PDF, or records their voice → what it is comes from its own
@@ -32,7 +32,7 @@ const OGG = Buffer.from(`OggS-${RUN}`);
 const M4A = Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from(`ftypM4A -${RUN}`)]);
 const GIF = Buffer.from(`GIF89a-${RUN}`);
 
-d('0246 · a file and a voice message from the reply box (requires DATABASE_URL)', () => {
+d('0247 · a file and a voice message from the reply box (requires DATABASE_URL)', () => {
   let app: import('fastify').FastifyInstance;
   let db: import('../../src/db/client.js').Db;
   let owner = '';

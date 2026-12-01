@@ -106,7 +106,7 @@ export function whatsappClient(cfg: {
       });
     },
     /**
-     * 0246 — a voice message by link, as the image: Meta fetches the address. Audio carries no caption. Same `post`,
+     * 0247 — a voice message by link, as the image: Meta fetches the address. Audio carries no caption. Same `post`,
      * same rules.
      */
     sendAudio(to: string, url: string): Promise<WhatsAppSendResult> {

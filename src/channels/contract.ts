@@ -62,7 +62,7 @@ export type OutboundProduct = {
 };
 
 /**
- * 0246 — a VOICE MESSAGE a person recorded, by the address Nomi serves it at (the worker refuses any other, F1).
+ * 0247 — a VOICE MESSAGE a person recorded, by the address Nomi serves it at (the worker refuses any other, F1).
  * It carries no words: what is said is in the recording.
  */
 export type OutboundAudio = {
@@ -138,7 +138,7 @@ export interface ChannelAdapter {
    */
   sendDocument?(to: string, document: OutboundDocument): Promise<SendResult>;
   /**
-   * 0246 — a voice message. Optional like `sendMedia`: an adapter that cannot carry one says so by omission, and the
+   * 0247 — a voice message. Optional like `sendMedia`: an adapter that cannot carry one says so by omission, and the
    * worker refuses the row (`media_unsupported`). The web chat and e-mail carry none.
    */
   sendAudio?(to: string, audio: OutboundAudio): Promise<SendResult>;

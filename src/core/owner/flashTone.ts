@@ -157,7 +157,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'staff.notAllowed', 'product.add.nothingRead', 'business.kind.invalid', 'pi.owner.flash.failed',
   'product.photo.flash.not_a_photo', 'product.photo.flash.too_large', 'product.photo.flash.empty', 'product.photo.flash.failed',
   'photo.flash.no_photo', 'photo.flash.no_address', 'photo.flash.photo_unsupported', 'photo.flash.window',
-  // 0246 — a file or a voice message that did not go.
+  // 0247 — a file or a voice message that did not go.
   'attach.flash.empty', 'attach.flash.failed', 'attach.flash.too_large', 'attach.flash.not_a_file', 'attach.flash.not_a_voice', 'attach.flash.voice_format',
   'attach.flash.file_unsupported', 'attach.flash.no_address', 'attach.flash.window',
   'prospects.flash.exists', 'prospects.flash.failed', 'prospects.flash.invalid',

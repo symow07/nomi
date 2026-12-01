@@ -43,7 +43,7 @@ export function messengerAdapter(cfg: {
     sendMedia: metaImageSender(sendAs),
     // 0226 — an invoice as a PDF, a file attachment by the address Nomi serves it at. Instagram has no such thing.
     sendDocument: metaFileSender(sendAs),
-    // 0246 — a voice message a person recorded.
+    // 0247 — a voice message a person recorded.
     sendAudio: metaAudioSender(sendAs),
     nameOf,
   };

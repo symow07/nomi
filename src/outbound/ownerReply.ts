@@ -117,7 +117,7 @@ export async function ownerPhoto(
 }
 
 /**
- * 0246 — the person holding the conversation sends a FILE of their own (a picture, a PDF) or a VOICE MESSAGE they
+ * 0247 — the person holding the conversation sends a FILE of their own (a picture, a PDF) or a VOICE MESSAGE they
  * recorded, through the same ONE path as their words: the ownership gate, the conversation lock, the one writer,
  * origin 'owner', the drive kicked after commit. The bytes say what they are; `as` says which button sent them, so a
  * recording is never taken for a file nor a file for a recording. The bytes are kept (`reply_files`) and the row
