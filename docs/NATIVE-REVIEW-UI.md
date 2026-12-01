@@ -17161,3 +17161,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   `pilot.assistant.hint` (the retired "Who works here" is gone; "you can change it later") and `state.billing.next`
   ("See what is left to set up": 看看还有哪些没设置, ما تبقّى من الإعداد, Ver lo que falta por configurar, Voir ce qui
   reste à configurer).
+- D1 added four lines `goLive.*` (src/core/owner/i18n/juryOnboarding.ts): the one readiness count with the owner's
+  minutes left, a step's minutes, and the door every other page shows ("See what is left before going live"). Arabic:
+  «نحو {n} دقيقة» uses the singular after every number; a native reader should say whether دقائق reads better for 3–10.
