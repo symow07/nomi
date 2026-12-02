@@ -141,7 +141,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       // going live: the answer (Instagram answers already), the Stop on every
       // channel, WhatsApp's switch, what answers elsewhere, the checks
       const ready = screen('ready', l);
-      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow', 'pilot.title'] as const)
+      for (const k of ['factory.ready.answer.live', 'assistant.stop.running', 'activation.stillDrafts', 'golive.other.stopHow'] as const)
         expect(ready, `${l} ${k}`).toContain(say(k));
       expect(ready).toContain('action="/app/business/stop-assistant"');
       expect(ready).toContain('action="/app/business/activate"');
@@ -223,7 +223,7 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
   // Rule 104 — "Promises and words" and Channels are pages of the Settings menu now: each opens on its heading (the
   // menu is its way back, drawn by the shell), as every settings page on the template does.
   const backs: Partial<Record<BusinessScreen, string>> = {
-    allowlist: BUSINESS_SCREEN_PATH.channels, ready: '/app/settings/business', how: '/app/settings/business',
+    allowlist: BUSINESS_SCREEN_PATH.channels, how: '/app/settings/business',
   };
   for (const l of LOCALES) {
     it(`${l} · My business's screens, and the pages its rows open`, () => {
@@ -234,6 +234,8 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
         expect(html.match(/<h1 /g), `${l} ${s}: one heading`).toHaveLength(1);
       }
       expect(screen('promises', l).trimStart().startsWith('<h1 class="page">'), `${l} promises`).toBe(true);
+      // Jury fix D3 — Go live is a page of the assistant's own sidebar: it opens on its heading too.
+      expect(screen('ready', l).trimStart().startsWith('<h1 class="page">'), `${l} ready`).toBe(true);
       expect(screen('promises', l).match(/<h1 /g), `${l} promises: one heading`).toHaveLength(1);
       const from = (html: string, href: string) => expect(withoutIsolates(html).trimStart().startsWith(`<a class="back" href="${href}">`), `${l} → ${href}`).toBe(true);
       inScope(() => {
@@ -288,10 +290,10 @@ describe('phase 7 · two doors, one data', () => {
     // Product records have their own area; every setting is in Settings, the assistant's too (the settings overhaul,
     // 2026-11-27, rule 104); Going live, a checklist, stays in the assistant's area.
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
-      // The jury fixes (Q8): the assistant's own settings, and How you sell, are in its area again.
+      // The jury fixes (Q8): the assistant's own settings, How you sell and Go live are in its area.
       expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products'
-        : path.startsWith('/app/settings/assistant') || path.startsWith('/app/settings/business/selling') ? 'assistant' : 'settings');
-    expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/settings/assistant/ready');
+        : path === '/app/assistant/go-live' || path.startsWith('/app/settings/assistant') || path.startsWith('/app/settings/business/selling') ? 'assistant' : 'settings');
+    expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
 
@@ -346,11 +348,11 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   it('How you sell says what each of its rows is set to now', () => {
     const rows = rowsOf(screen('how', 'en'));
     expect(rows.map((r) => r.value)).toEqual([
-      '3 of 8 answered', 'FOB · 30% deposit, balance before shipping', 'Free',
+      'Not finished', 'FOB · 30% deposit, balance before shipping', 'Free',
       `Spring Festival · ${inScope(() => t('en', 'closures.range', { from: 'Mon, Feb 1', to: 'Wed, Feb 10' }))}`, '1 USD = 7.1 CNY',
     ]);
     const empty = rowsOf(screen('how', 'en', FIRST_DAY, { isOwner: true }));
-    expect(empty.map((r) => r.value)).toEqual(['0 of 9 answered', 'Not set up', 'Not set up', 'None planned']);
+    expect(empty.map((r) => r.value)).toEqual(['Not finished', 'Not set up', 'Not set up', 'None planned']);
     const waiting = rowsOf(screen('how', 'en', { ...SET_UP, menu: { ...SET_UP.menu!, samples: { price: usd('5'), waiting: 2 } } }));
     expect(waiting.find((r) => r.href === '/app/settings/business/selling#samples')!.value).toBe('2 requests waiting');
   });

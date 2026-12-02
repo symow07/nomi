@@ -14,7 +14,7 @@ const renderRate = (v: RateView, l: Locale, _f: null): string => renderCurrency(
 const zonePage = (l: Locale, zone = 'Asia/Shanghai', country: string | null = null): string => renderHours({ workingHours: null, zone: { zone, country }, closures: [] }, l, null);
 import { validateTradeTerms } from '../../src/core/commerce/terms.js';
 import { parseAnswer, linesFor, type SellingState } from '../../src/core/owner/howYouSell.js';
-import { renderQuestion, renderConfirm, type QuestionView } from '../../src/api/web/howYouSell.js';
+import { renderQuestion, type QuestionView } from '../../src/api/web/howYouSell.js';
 import { CATALOGUE_QUESTIONS } from '../../src/core/owner/howYouSell.js';
 import { profileOf } from '../../src/core/owner/sellingStyle.js';
 import { guardClaims } from '../../src/core/safety/claims.js';
@@ -97,7 +97,7 @@ describe('V1-537 · how customers pay can be saved without a delivery term', () 
     facts: { kind: 'manufacturer', profile: profileOf('manufacturer'), pricesToOwner: false, zone: 'UTC' } as QuestionView['facts'],
     order: CATALOGUE_QUESTIONS, progress: {}, q: 'payment', state: STATE, ...over,
   });
-  it('How you sell: none first, an answer with none read as null, and its line says "No delivery term"', () => {
+  it('How you sell: none first, and an answer with none read as null', () => {
     for (const l of LOCALES) {
       expect(renderQuestion(view(), l, null), l).toContain(incotermOptions(l, null));
     }
@@ -105,8 +105,6 @@ describe('V1-537 · how customers pay can be saved without a delivery term', () 
     expect(r).toEqual({ ok: true, answer: { q: 'payment', told: '', terms: { payment: 'Cash when you collect', incoterm: null } } });
     if (!r.ok) return;
     expect(linesFor(r.answer, STATE)).toEqual([{ key: 'terms', kind: 'terms', payment: 'Cash when you collect', incoterm: null }]);
-    const confirm = renderConfirm(view({ progress: { payment: { state: 'draft', answer: r.answer } } }), 'en', null)!;
-    expect(confirm).toContain('<bdi>Cash when you collect</bdi> · <bdi>No delivery term</bdi>');
   });
 });
 

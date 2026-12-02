@@ -30,7 +30,6 @@ import { withoutIsolates } from './isolates.js';
 const FULL: BooksSetupState = { country: 'US', start: '2026-01-01', years: 1, accounts: true, identifier: true, money: 3 };
 const EMPTY: BooksSetupState = { country: null, start: null, years: 0, accounts: false, identifier: false, money: 0 };
 const steps = (html: string) => [...(html.split('<ol class="bs-steps">')[1] ?? '').split('</ol>')[0]!.matchAll(/<li( class="done")?><a href="([^"]+)">/g)].map((m) => [m[2], !!m[1]] as const);
-const progress = (html: string) => /<progress max="(\d+)" value="(\d+)"/.exec(html)?.slice(1).map(Number);
 const ALMOST: BooksSetupState = { ...FULL, identifier: false };
 
 describe('F46 · the checklist, read from what is saved', () => {
@@ -42,15 +41,13 @@ describe('F46 · the checklist, read from what is saved', () => {
   it('progress counts only what is on record', () => {
     expect(booksSetupSteps('en', FULL).every((x) => x.done)).toBe(true);
     const almost = withoutIsolates(booksSetupCard('en', ALMOST));
-    expect(progress(almost)).toEqual([5, 4]);
-    expect(almost).toContain('4 of 5 done');
+    expect(almost).not.toContain('4 of 5 done');   // D1 (jury fix): the one count is Getting started's
     const empty = withoutIsolates(booksSetupCard('en', EMPTY));
-    expect(progress(empty)).toEqual([5, 0]);
     expect(steps(empty).some(([, d]) => d)).toBe(false);
     for (const k of ['Not chosen yet', 'Not set yet', 'No business identifier saved yet', 'No account marked as holding money yet']) expect(empty).toContain(k);
     // A first day with no fiscal year is not a year; a country without its books' pack is not chosen for the books.
     const half = withoutIsolates(booksSetupCard('en', { ...EMPTY, country: 'FR', start: '2026-01-01', years: 0 }));
-    expect(progress(half)).toEqual([5, 0]);
+    expect(steps(half).some(([, d]) => d)).toBe(false);
     expect(steps(booksSetupCard('en', { ...FULL, money: 0 }))[4]).toEqual(['/app/settings/books/accounts#money', false]);
     expect(withoutIsolates(booksSetupCard('en', ALMOST))).toContain('Accounts that hold money: 3');
   });
@@ -58,7 +55,7 @@ describe('F46 · the checklist, read from what is saved', () => {
     const html = booksSetupCard('en', ALMOST);
     expect((html.match(/<span class="pill ok">Done<\/span>/g) ?? []).length).toBe(4);
     expect((html.match(/<span class="pill">To do<\/span>/g) ?? []).length).toBe(1);
-    expect(html).toMatch(/<progress [^>]*aria-labelledby="bs-done"/);
+    expect(html).not.toContain('<progress');
   });
   it('every language has its words, and right to left every figure is isolated', () => {
     for (const locale of LOCALES) {

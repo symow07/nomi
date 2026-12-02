@@ -458,9 +458,11 @@ export async function runValidation(db: Db, businessIdRaw: string): Promise<{ pa
 const mk = (done: boolean): string => done ? `<span class="mk">${shape('ok')}</span>` : `<span class="mk dot todo">${shape('waiting')}</span>`;
 
 const DETECTED_LINK: Record<DetectedKey, string> = {
-  profile: '/app/settings/profile', products: '/app/products', priceRules: '/app/products/price-limits',
-  knowledge: '/app/knowledge', claims: '/app/knowledge', sandbox: '/app/sandbox',
-  channel: '/app/channels',
+  // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
+  // the question that holds them, not Knowledge, which has none.
+  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/products/price-limits',
+  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
+  channel: '/app/settings/channels',
 };
 
 function detectedRow(key: DetectedKey, done: boolean, locale: Locale, viewer: Viewer = OWNER_VIEW): string {
@@ -595,7 +597,7 @@ export function renderPilotReadiness(
     const readyRow = `<div class="pr ${r.complete ? 'done' : 'todo'}">${mk(r.complete)}
       <span class="lbl">${esc(t(locale, 'pilot.item.ready'))}</span>
       <div class="pr-b"><span class="muted">${esc(t(locale, 'pilot.ready.count', { done: r.done, total: r.total }))}</span>
-        ${deeper('/app/ready', t(locale, 'pilot.item.ready'))}</div></div>`;
+        ${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}</div></div>`;
     const verdict = d.readyToLaunch
       ? `<p class="verdict ok">${shape('ok')} ${esc(t(locale, 'pilot.allReady'))}</p>`
       : `<p class="verdict">${todoMark()} ${esc(notReady)}</p>`;
@@ -635,7 +637,7 @@ export function renderPilotReadiness(
     <div class="block"><${heading}>${esc(t(locale, 'pilot.prelaunch'))}</${heading}>
       ${validate}
       ${attests}
-      ${/* G6 — every workspace can read its own evidence; only a self-serve one is held to it here. */ ''}${deeper('/app/ready', t(locale, 'pilot.item.ready'))}
+      ${/* G6 — every workspace can read its own evidence; only a self-serve one is held to it here. */ ''}${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}
     </div>
     `;
 }
@@ -660,18 +662,18 @@ function duringSection(ops: OperationsSnapshot, locale: Locale): string {
     && ops.knowledge.openGaps === 0 && ops.knowledge.recentCorrections === 0 && ops.knowledge.recentlyTaught === 0;
   const body = quiet
     ? `<div class="empty muted">${esc(t(locale, 'runbook.during.quiet'))}
-        <div>${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}</div></div>`
+        <div>${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}</div></div>`
     : `<h3 class="rbsub">${esc(t(locale, 'ops.attention.title'))}</h3>
       ${rbCount('ops.card.waiting', ops.attention.handoffs, '/app/inbox', locale)}
       ${rbCount('ops.card.approvals', ops.attention.pendingApprovals, '/app/inbox?filter=pending', locale)}
-      ${rbCount('knowledge.ops.gaps', ops.knowledge.openGaps, '/app/knowledge', locale)}
+      ${rbCount('knowledge.ops.gaps', ops.knowledge.openGaps, '/app/assistant/knowledge', locale)}
       <h3 class="rbsub">${esc(t(locale, month ? 'ops.activity.title' : 'runbook.during.activity'))}</h3>
       ${rbCount('ops.activity.handled', ops.activity.handled, '/app/analytics', locale)}
       ${rbCount('ops.activity.drafts', ops.activity.draftsCreated, '/app/inbox', locale)}
-      ${rbCount('ops.activity.corrections', ops.activity.corrections, '/app/knowledge', locale)}
+      ${rbCount('ops.activity.corrections', ops.activity.corrections, '/app/assistant/knowledge', locale)}
       <h3 class="rbsub">${esc(t(locale, 'nav.knowledge'))}</h3>
       ${rbCount('knowledge.report.corrected', ops.knowledge.recentCorrections, null, locale)}
-      ${rbCount('knowledge.report.facts', ops.knowledge.recentlyTaught, '/app/knowledge', locale)}`;
+      ${rbCount('knowledge.report.facts', ops.knowledge.recentlyTaught, '/app/assistant/knowledge', locale)}`;
   // Phase 9 — on its own screen, headed "How it is going": this block is the week.
   return `<div class="block"><h2>${esc(t(locale, month ? 'her.recent.title' : 'runbook.during.week'))}</h2>${body}</div>`;
 }
@@ -698,10 +700,10 @@ function practiceSection(rb: Pick<PilotRunbook, 'rehearsal' | 'readiness'>, loca
   // B16 — the screen opens with the same count as the row that led here, and its door to the checklist itself.
   const p = rb.readiness.practice;
   const count = p ? `<p class="note">${mk(p.complete)} ${esc(t(locale, 'pilot.ready.count', { done: p.done, total: p.total }))}
-    ${deeper('/app/ready', t(locale, 'pilot.item.ready'))}</p>` : '';
+    ${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}</p>` : '';
   return `${count}<p class="muted">${esc(t(locale, 'runbook.practice.how')).replace('✓', shape('ok'))}</p>
     <div class="block">${rows}</div>
-    ${deeper('/app/sandbox', t(locale, 'runbook.practice.open'))}`;
+    ${deeper('/app/assistant/practice', t(locale, 'runbook.practice.open'))}`;
 }
 
 function afterSection(locale: Locale): string {
@@ -711,7 +713,7 @@ function afterSection(locale: Locale): string {
     <h2>${esc(t(locale, 'runbook.after.title'))}</h2>
     ${link('runbook.after.promotion', ASSISTANT_HOME)}
     ${link('runbook.after.autonomy', ASSISTANT_HOME)}
-    ${link('runbook.after.gaps', '/app/knowledge')}
+    ${link('runbook.after.gaps', '/app/assistant/knowledge')}
   </div>`;
 }
 
@@ -724,7 +726,7 @@ function feedbackSection(f: PilotFeedback, locale: Locale): string {
   if (!f.hasActivity) {
     return `<div class="block"><h2>${esc(t(locale, 'feedback.title'))}</h2>
       <div class="empty muted">${esc(t(locale, 'feedback.none'))}
-        <div>${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}</div></div></div>`;
+        <div>${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}</div></div></div>`;
   }
   const row = (label: string, item: FeedbackItem) =>
     `<div class="rbrow"><span class="lbl">${esc(label)}</span><b class="n">${esc(show.count(locale, item.count))}</b>
@@ -877,7 +879,7 @@ out: ${esc(v.engine)}</pre>
  */
 export type PilotScreen = 'practice' | 'activity';
 export const PILOT_SCREEN_PATH: Readonly<Record<PilotScreen, string>> = {
-  practice: '/app/onboarding/practice', activity: '/app/onboarding/activity',
+  practice: '/app/assistant/practice#checklist', activity: '/app/results?view=setup',
 };
 const SCREEN_TITLE: Readonly<Record<PilotScreen, MessageKey>> = {
   practice: 'runbook.practice.title', activity: 'runbook.during.title',

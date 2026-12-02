@@ -58,7 +58,7 @@ describe('UI Block 6 · F32 — the assistant\'s settings page (Reply permission
       expect(stopped, l).not.toContain('stop-assistant');
       const said = stopped.slice(stopped.indexOf('<p class="set-note" id="stop">'), stopped.indexOf('</p>', stopped.indexOf('<p class="set-note" id="stop">')));
       expect(said, l).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
-      expect(said, l).toContain('href="/app/settings/assistant/ready#stop"');
+      expect(said, l).toContain('href="/app/assistant/go-live#stop"');
       expect(buttonsAndDoors(html), l).toEqual([]);
     }
   });
