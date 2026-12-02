@@ -82,7 +82,7 @@ export function renderReady(v: ReadyView, locale: Locale, options:{embedded?:boo
   return `${options.embedded?'<section id="readiness"><h2>':'<h1 class="page">'}${esc(t(locale, 'ready.title'))}${options.embedded?'</h2>':'</h1>'}
   <p class="muted">${esc(t(locale, 'ready.intro', { name }))}</p>
   ${options.embedded?'':`<section class="block" aria-labelledby="ready-checks">
-    <h2 id="ready-checks">${esc(t(locale, 'ready.checks'))} · <span class="count">${esc(show.isolate(locale, `${readyDone(v)}/${readyTotal(v)}`))}</span></h2>
+    <h2 id="ready-checks">${esc(t(locale, 'ready.checks'))}</h2>
     <ul class="checks rd">${checks}</ul>
     ${done ? `<p class="fok">${esc(t(locale, 'ready.done'))}</p>` : ''}
     ${deeper('/app/assistant/practice', t(locale, 'ready.practise'))}

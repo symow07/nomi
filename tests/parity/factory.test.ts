@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { usd } from '../../src/core/types/money.js';
 import { renderFactory, renderBusinessScreen, BUSINESS_SCREEN_PATH, type BusinessScreen, type FactoryView } from '../../src/api/web/factory.js';
-import type { Viewer } from '../../src/core/conversation/people.js';
+import { OWNER_VIEW, type Viewer } from '../../src/core/conversation/people.js';
 import type { ChannelView } from '../../src/api/web/channels.js';
 import type { ActivationRefusal } from '../../src/channels/activation.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
@@ -229,7 +229,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     for (const step of ['profile', 'products', 'channels'] as const) {
       expect(menu({ ...fresh, nextStep: step }), step).not.toContain('class="deeper next"');
     }
-    for (const [step, href] of [['name', '/app/onboarding#name'], ['first_success', '/app/inbox']] as const) {
+    for (const [step, href] of [['name', '/app/settings/assistant/name'], ['first_success', '/app/inbox']] as const) {
       const html = menu({ ...fresh, nextStep: step });
       expect(html.split('class="deeper next"').length - 1, step).toBe(1);
       expect(html).toContain(`class="deeper next" href="${href}"`);
@@ -245,10 +245,10 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
   });
 
   it('every section offers a way through to the surface that owns it', () => {
-    // P5 — Practice is every workspace's own: its door is always drawn.
+    // P5 — Practice is every workspace's own: its door is drawn by the one list on Go live (jury fix D3), a step of it.
     const all = everything(complete);
-    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/knowledge',
-      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/onboarding', '/app/sandbox',
+    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/assistant/knowledge',
+      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/assistant/go-live',
       ...Object.values(BUSINESS_SCREEN_PATH)])
       expect(all, href).toContain(`href="${href}"`);
   });
@@ -293,7 +293,7 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
   });
 
   it('uses the shell’s one “go deeper” link and the menu’s one row, rather than page-local variants', () => {
-    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/knowledge">');
+    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/assistant/knowledge">');
     expect(menu(complete)).toContain('<a class="srow sr-menu" href="/app/settings/business/profile">');
     expect(menu(complete)).toContain(GO);
     expect(everything(complete)).not.toContain('class="fmore"');
@@ -521,7 +521,9 @@ describe('M20.2 · the activation readiness surface', () => {
   it('not ready: states each blocker the gate reported, and nothing else', () => {
     const html = withReadiness({ canActivate: false, blockers: ['no_channel', 'secrets_not_rotated'] });
     expect(html).toContain('Connect WhatsApp.');
-    expect(html).toContain(shown('en', 'activation.blocker.secrets_not_rotated'));
+    // Jury fix D3 — Nomi's team's check is said under "Waiting on others", with who it waits on (no time: the owner's call).
+    expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong> — ${shown('en', 'goLive.wait.checks')}`);
+    expect(html).not.toContain('working day');
     expect(html).not.toContain(shown('en', 'activation.blocker.not_ready'));        // not a reported blocker
     expect(html).not.toContain('whenever you say so');
   });
@@ -530,10 +532,10 @@ describe('M20.2 · the activation readiness surface', () => {
     expect(withReadiness({ canActivate: false, blockers: ['no_channel'] }))
       .toContain('<a class="blink" href="/app/settings/channels/whatsapp">');
     expect(withReadiness({ canActivate: false, blockers: ['assistant_not_named'] }))
-      .toContain('<a class="blink" href="/app/onboarding">');
+      .toContain('<a class="blink" href="/app/settings/assistant/name">');
     // Phase 9 — the keys are the operator's: nothing for the owner to open.
     expect(withReadiness({ canActivate: false, blockers: ['secrets_not_rotated'] }))
-      .not.toContain('<a class="blink" href="/app/onboarding">');
+      .not.toContain('<a class="blink" href="/app/assistant/go-live">');
   });
 
   it('phase 7 · the list of who may be messaged is a screen of its own, so its blocker opens it', () => {
@@ -592,7 +594,8 @@ describe('M20.3 · activate and deactivate as owner actions', () => {
   it('ready: offers the decision, and says what it does before it is taken', () => {
     const html = view({ canActivate: true, blockers: [], live: false });
     expect(html).toContain('action="/app/business/activate"');
-    expect(html).toContain(shown('en', 'activation.action.activate'));
+    // Jury fix D3 — the one large act says what it does: start answering customers.
+    expect(html).toContain(shown('en', 'goLive.start'));
     expect(html).toContain(`data-confirm="${shown('en', 'activation.action.confirm')}"`);
     expect(html).toMatch(/data-confirm="[^"]*waits for your OK[^"]*"/);   // draft-first, in the question itself
     expect(html).toMatch(/data-confirm="[^"]*stop at any time[^"]*"/);   // and reversible
@@ -638,11 +641,11 @@ describe('M20.3 · activate and deactivate as owner actions', () => {
   });
 
   it('the controls and their warnings are localized', () => {
-    expect(view({ canActivate: true, blockers: [] }, 'zh')).toContain(shown('zh', 'activation.action.activate'));
+    expect(view({ canActivate: true, blockers: [] }, 'zh')).toContain(shown('zh', 'goLive.start'));
     expect(view({ live: true }, 'zh')).toContain(shown('zh', 'activation.action.deactivate'));
     expect(shown('zh', 'activation.action.deactivate')).toContain('WhatsApp');
     expect(view({ live: true }, 'zh')).toContain('什么都不会删掉');
-    expect(view({ canActivate: true, blockers: [] }, 'ar')).toContain(shown('ar', 'activation.action.activate'));
+    expect(view({ canActivate: true, blockers: [] }, 'ar')).toContain(shown('ar', 'goLive.start'));
     expect(view({ live: true }, 'ar')).toContain(shown('ar', 'activation.action.deactivate'));
   });
 
@@ -820,7 +823,8 @@ describe('Phase 9 · B5 · My business', () => {
       const ready = (v: FactoryView) => screen('ready', v, l);
       expect(ready(audit), l).toContain(esc(say(l, 'factory.ready.answer.nothing')));
       const wa = ready({ ...audit, connection: { ...audit.connection, channelsUsed: ['whatsapp'] } });
-      expect(wa, l).toContain(esc(say(l, 'factory.ready.answer.notYet.two').replace('{n}', '2')));
+      // D1/D3 — no count of its own: the one list on the page says what is left.
+      expect(wa, l).toContain(esc(say(l, 'goLive.answer.notYet')));
       const can = ready({ ...audit, readiness: { ...audit.readiness, canActivate: true, blockers: [], lifecycle: 'ready' }, connection: { ...audit.connection, channel: channel(true) } });
       expect(can, l).toContain(esc(say(l, 'factory.ready.answer.ready')));
       const live = ready({ ...audit, readiness: { ...audit.readiness, canActivate: true, blockers: [], lifecycle: 'active', live: true } });
@@ -921,16 +925,19 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-395 · a gap is a sentence and a door, not an underlined heading; no "checked all 12" under a list', () => {
     const html = screen('ready', audit);
-    expect(html).not.toContain('class="blink" href="/app/knowledge"');
+    expect(html).not.toContain('class="blink" href="/app/assistant/knowledge"');
     expect(html).toContain(`<p class="fgap-s">${esc(say('en', 'factory.rehearsal.nothing_taught'))}</p>`);
-    expect(html).toContain(`href="/app/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
+    expect(html).toContain(`href="/app/assistant/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
     expect(html).not.toContain('Checked all 12 of your products');
     expect(css).toMatch(/\.fgap-s \{[^}]*font-size:var\(--font-size-small\)/);
   });
 
-  it('V1-396 · the door names the list it opens', () => {
-    // w4-business-assistant-04 — the door says the name of the page it opens.
-    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/onboarding">${esc(say(l, 'pilot.title'))}`);
+  it('V1-396 · the list is on the page itself (jury fix D3): no door to it, and the list leads while steps are left', () => {
+    for (const l of LOCALES) {
+      const html = renderBusinessScreen('ready', audit, l, null, OWNER_VIEW, { goLive: { listHtml: '<ol class="guide">LIST</ol>', listComplete: false } });
+      expect(html, l).not.toContain(esc(say(l, 'goLive.seeList')));
+      expect(html.indexOf('LIST'), l).toBeLessThan(html.indexOf('data-golive="every"') === -1 ? Infinity : html.indexOf('data-golive="every"'));
+    }
   });
 
   it('V1-397 · one language for the names on a Chinese page', () => {
@@ -974,5 +981,52 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-428 · the door to Practice says what the page is called, here and on the assistant’s page', () => {
     for (const l of LOCALES) expect(say(l, 'factory.ready.practice'), l).toBe(say(l, 'nav.sandbox'));
+  });
+});
+
+/**
+ * Jury fix D3 (SELLER-3, SELLER-22, SELLER-M1, AGENT-9, AGENT-31) — Going live is one page: one large Start, Stop just
+ * below it, "Answer every customer" here (not on the test numbers' page), and every wait that is not the owner's with
+ * who, when and a way to ask.
+ */
+describe('D3 · Go live: one Start, Stop below it, and who everything waits on', () => {
+  const at = (r: Partial<FactoryView['readiness']>) =>
+    renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, ...r } } as FactoryView, 'en', null, OWNER_VIEW,
+      { goLive: { listHtml: '<ol class="guide">LIST</ol>', listComplete: true, contact: 'help@example.com' } });
+  it('ready: ONE filled act, "Start answering customers", and Stop under it', () => {
+    const html = at({ canActivate: true, blockers: [], live: false });
+    expect(html.match(/class="btn send"/g)).toHaveLength(1);
+    const start = html.indexOf(shown('en', 'goLive.start'));
+    expect(start).toBeGreaterThan(-1);
+    expect(start).toBeLessThan(html.indexOf('action="/app/business/stop-assistant"'));
+    // the list is done, so Start and Stop lead the page and the list follows
+    expect(html.indexOf('data-golive="start"')).toBeLessThan(html.indexOf('LIST'));
+  });
+  it('not yet: Start is shown switched off, with its reasons beside it and a door each', () => {
+    const html = at({ canActivate: false, blockers: ['no_allowlist'], live: false });
+    expect(html).toContain(`<button class="btn" type="button" disabled aria-describedby="start-why">${shown('en', 'goLive.start')}</button>`);
+    expect(html).toMatch(/<div id="start-why">[\s\S]*href="\/app\/settings\/channels\/whatsapp\/test-numbers"/);
+    expect(html).not.toContain('action="/app/business/activate"');
+  });
+  it('live with the list only: "Answer every customer" is here, it asks first, and the test numbers\' page only points to it', () => {
+    const html = at({ live: true, canActivate: true, blockers: [], pilotMode: true });
+    expect(html).toContain('action="/app/business/pilot/end"');
+    expect(html).toContain(`data-confirm="${shown('en', 'pilot.mode.endConfirm', { name: 'your assistant' })}"`);
+    const listPage = renderBusinessScreen('allowlist', { ...complete, readiness: { ...complete.readiness, live: true, lifecycle: 'active' } } as FactoryView, 'en');
+    expect(listPage).not.toContain('action="/app/business/pilot/end"');
+    expect(listPage).toContain('href="/app/assistant/go-live#start"');
+  });
+  it('every wait names who and a way to ask; Nomi\'s team gives no time', () => {
+    const html = at({ canActivate: false, blockers: ['secrets_not_rotated'], live: false });
+    expect(html).toContain('id="waits"');
+    expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong>`);
+    expect(html).not.toContain('working day');
+    expect(html).toContain('href="mailto:help@example.com?subject=');
+    expect(html).toContain(shown('en', 'goLive.start.why.waiting'));
+  });
+  it('no contact address: the wait is still said, with no ask link', () => {
+    const html = renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, canActivate: false, blockers: ['secrets_not_rotated'] } } as FactoryView, 'en');
+    expect(html).toContain(shown('en', 'goLive.wait.checks'));
+    expect(html).not.toContain('mailto:');
   });
 });

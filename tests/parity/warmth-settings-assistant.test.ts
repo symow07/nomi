@@ -245,7 +245,7 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
       // summarised: counts and a few names, not the lists themselves
       expect(withoutIsolates(html)).toContain(withoutIsolates(esc(tn(l, 'her.talk.products', 24))));
       expect(html).toContain('Canvas tote · Steel mug · Cap …');
-      expect(withoutIsolates(html)).toContain(withoutIsolates(esc(t(l, 'hs.progress', { done: 3, total: 8 }))));
+      expect(withoutIsolates(html)).not.toContain(withoutIsolates(esc(t(l, 'hs.progress', { done: 3, total: 8 }))));   // D1
     });
     // The warmth run, phase 9 (w4-products-knowledge-01, -03, -04).
     it(`${l} · everything it answers from: what was taught and what may be claimed too; each row named as its page, the profile's as My business says it`, () => {
@@ -290,7 +290,7 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
     // How you sell's own menu, which staff may open (the questions on it stay the owner's).
     expect(html).toContain('href="/app/settings/business/selling"');
     expect(html).toContain(esc(t('en', 'factory.sellhow.title')));
-    expect(html).toContain(esc(t('en', 'hs.progress', { done: 3, total: 8 })));
+    expect(html).not.toContain(esc(t('en', 'hs.progress', { done: 3, total: 8 })));   // D1
   });
 });
 
@@ -351,10 +351,10 @@ describe('phase 7 · what holds the control is said on the page, before it (rule
       const stopped = top(landing({ ...base, stopped: true }, l));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.body'))));
-      expect(stopped).toContain('href="/app/settings/assistant/ready#stop"');
+      expect(stopped).toContain('href="/app/assistant/go-live#stop"');
       const staff = top(landing({ ...base, stopped: true }, l, STAFF));
       expect(staff).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
-      expect(staff).not.toContain('href="/app/settings/assistant/ready');
+      expect(staff).not.toContain('href="/app/assistant/go-live');
       expect(top(landing({ ...base, silenced: true }, l))).toContain(esc(withAssistantName('Lily', () => t(l, 'today.silenced.title'))));
       // Both at once: the operator's pause is said first.
       const both = top(landing({ ...base, stopped: true, silenced: true }, l));

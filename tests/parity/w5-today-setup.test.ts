@@ -113,7 +113,8 @@ describe('w4-whole-11 · w4-today-setup-21 · today-onboarding-missed-01 · Toda
       // The quiet-day run — a headline states what IS (was "No customer can reach Lily yet").
       expect(html).toContain(`<h2 id="today-done" class="td-head is-plain">${esc(t(l, 'home.wins.title', { name: 'Lily' }))}</h2><p class="td-ready">${esc(t(l, 'home.wins.connect', { name: 'Lily' }))}</p>`);
       expect(html).toContain(`href="${STEP_LINK.channels}"`);
-      expect(html).not.toContain('href="/app/settings/assistant/ready"');
+      // Jury fix D3 — Going live and the list are one page now: Today may open the list, never the switch itself.
+      expect(html).not.toContain('href="/app/assistant/go-live#start"');
       // and it is never "all caught up"
       expect(html).not.toContain(esc(t(l, 'today.calm.title')));
     });
@@ -191,7 +192,8 @@ describe('w4-today-setup-06 · -07 · -09 · -27 · setting up is a chore under 
       expect(at).toBeLessThan(html.indexOf('aria-labelledby="today-now"'));
       // The figures come isolated where the page runs right to left; the words are the catalogue's.
       const card = html.slice(at, html.indexOf('</section>', at)).replace(/[\u2068\u2069]/g, '');
-      expect(card).toContain(`<p class="caption muted"><span class="dot todo shape s-chore" aria-hidden="true"></span> ${esc(t(l, 'nav.setup.progress', { done: 3, total: 5 }))}</p>`);
+      expect(card).not.toContain(esc(t(l, 'nav.setup.progress', { done: 3, total: 5 })));   // D1: no count outside Getting started
+      expect(card).not.toContain('home-steps');
       expect(card).not.toContain('s-waiting');
       expect(card).toContain(`<a class="btn send" data-first-step href="${STEP_LINK.name}">${esc(t(l, 'guide.do'))}</a>`);
       expect(html).not.toContain('today-foot setup');
@@ -201,7 +203,8 @@ describe('w4-today-setup-06 · -07 · -09 · -27 · setting up is a chore under 
       const html = today(l, busy, day(), { setup });
       expect(html).not.toContain('home-start');
       expect(html).not.toContain('data-first-step');
-      expect(html).toContain(`<div class="today-foot setup"><p><span class="dot todo shape s-chore" aria-hidden="true"></span>`);
+      expect(html).toContain(`<div class="today-foot setup">`);
+      expect(html).not.toContain(esc(t(l, 'today.setup.line', { done: 3, total: 5 })));   // D1
       expect(html).toContain(`href="${STEP_LINK.name}"`);
     });
     it(`${l} · Today's line and Setup's row phrase the count the same way`, () => {
@@ -278,8 +281,9 @@ describe('w4-today-setup-15 · the checklist is the owner\'s chores; what follow
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain("app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'))");
     expect(app).toContain("renderPilotScreen('activity', runbook");
-    expect(BACK_TO[PILOT_SCREEN_PATH.practice]).toEqual({ href: '/app/assistant/practice', label: 'assistantArea.practice' });
-    expect(BACK_TO[PILOT_SCREEN_PATH.activity]).toEqual({ href: '/app/results', label: 'nav.reports' }); // Reports is its own area (the navigation block)
+    // D2 (jury fix) — the rows open the pages themselves, not the old addresses that moved there.
+    expect(PILOT_SCREEN_PATH.practice).toBe('/app/assistant/practice#checklist');
+    expect(PILOT_SCREEN_PATH.activity).toBe('/app/results?view=setup');
   });
 });
 

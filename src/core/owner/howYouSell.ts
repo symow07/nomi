@@ -39,8 +39,27 @@ export const isQuestion = (q: string): q is Question => (ALL_QUESTIONS as readon
 export const hasNoCatalogue = (profile: SellingProfile, pricesToOwner: boolean): boolean =>
   profile === 'services' || pricesToOwner;
 
+/**
+ * Jury fix D8 — the steps each business is asked. The first two (price first, the minimum) are a wholesaler's: a
+ * shop or a brand is never asked them (`bulk` is manufacturer, trading, wholesale and a workspace with no kind, rule
+ * 48). Certifications, hours and words to avoid are no longer steps: each has one home of its own (S3) and How you
+ * sell shows it as a value with "Change" (`KEPT_ELSEWHERE`). Their stored answers stay readable.
+ */
+export const WHOLESALE_QUESTIONS = ['price', 'minimum', 'returns', 'delivery', 'payment', 'product_claims'] as const satisfies readonly Question[];
+export const SHOP_QUESTIONS = ['returns', 'delivery', 'payment', 'product_claims'] as const satisfies readonly Question[];
+export const SERVICE_STEPS = ['offered', 'area', 'duration', 'payment', 'next_step'] as const satisfies readonly Question[];
+export const KEPT_ELSEWHERE = ['certifications', 'hours', 'words'] as const satisfies readonly Question[];
+export type KeptElsewhere = (typeof KEPT_ELSEWHERE)[number];
+export const isKeptElsewhere = (q: string): q is KeptElsewhere => (KEPT_ELSEWHERE as readonly string[]).includes(q);
+
 export function questionsFor(profile: SellingProfile, pricesToOwner: boolean): readonly Question[] {
-  return hasNoCatalogue(profile, pricesToOwner) ? SERVICE_QUESTIONS : CATALOGUE_QUESTIONS;
+  if (hasNoCatalogue(profile, pricesToOwner)) return SERVICE_STEPS;
+  return profile === 'bulk' ? WHOLESALE_QUESTIONS : SHOP_QUESTIONS;
+}
+
+/** Which of the facts kept elsewhere a business is shown: certifications only where it sells goods. */
+export function keptElsewhereFor(profile: SellingProfile, pricesToOwner: boolean): readonly KeptElsewhere[] {
+  return hasNoCatalogue(profile, pricesToOwner) ? ['hours', 'words'] : KEPT_ELSEWHERE;
 }
 
 /** The questions whose answer is prose a customer receives word for word. */
@@ -280,11 +299,6 @@ export function linesFor(answer: Answer, state: SellingState): Line[] {
       break;
   }
   return lines;
-}
-
-/** The ticked lines, by key, from the confirm form; a key the lines do not hold is ignored. */
-export function tickedLines(lines: readonly Line[], body: Record<string, unknown>): Line[] {
-  return lines.filter((l) => text(body[`line:${l.key}`]) === 'on');
 }
 
 /** The next question after this one, for this business; null at the end. */
