@@ -7,7 +7,7 @@ still working (master prompt §5, A3).
 
 | Check | What fails | Where | Read over |
 |---|---|---|---|
-| places | copy names a place that is not drawn ("My business", "Who works here", "Your data", "the advisor's page", "Setup ›", "Getting ready") | `tests/parity/build-checks.test.ts` | every owner page, the catalogue every e-mail and WhatsApp alert is written from, `/privacy`, `/terms` |
+| places | copy names a place that is not drawn ("My business", "Who works here", "the advisor's page", "Setup ›", "Getting ready") | `tests/parity/build-checks.test.ts` | every owner page, the catalogue every e-mail and WhatsApp alert is written from, `/privacy`, `/terms` |
 | redirects | an in-app link whose address redirects | same | every `/app` link on every owner page |
 | titles | a sidebar label that differs from the h1 of the page it opens | same | every area, five languages |
 | english | a zh / ar / es / fr page showing a run of three or more English words that the English page shows | same | every owner page |
@@ -52,9 +52,9 @@ Failures reported to their owners (not failing the build yet):
 | save | 13 | /app/settings/business/profile 12, /app/settings/business/selling 1 |
 Notes for the owners:
 
-- **places:** the catalogue lines name "My business" (16), "Your data" (13), "Who works here" (4) and "the advisor's page"
-  (2); `/privacy` names "Who works here", "Your data" and "the advisor's page", `/terms` "Your data" (thread J); Getting
-  started names "My business" and "Who works here" (thread D, D2).
+- **places:** the catalogue lines name "My business" (16), "Who works here" (4) and "the advisor's page" (2);
+  `/privacy` names "Who works here" and "the advisor's page" (thread J); Getting started names "My business" and "Who
+  works here" (thread D, D2). "Your data" is not on the list: since #504 it is a Settings menu item, drawn.
 - **facts:** the country is edited on Business profile and on Books › Country and tax; the currency on Currency and in
   the two store-import forms of Products › Add (threads S, I and G decide which is the one home).
 - **english:** most are lines that have no translation yet; a non-English page must never show one (§2).

@@ -13,7 +13,7 @@ import type { Locale } from '../../src/core/owner/i18n/locale.js';
  * JURY FIXES, A3 — THE BUILD CHECKS (master prompt §5 A3). Every owner page the real app draws, in all five languages,
  * over a workspace with nothing in it (`settings-harness.ts`; no Postgres), read for the faults the jury found:
  *
- *   places     copy names a place that is not drawn ("My business", "Who works here", "Your data"…) — on the pages, in
+ *   places     copy names a place that is not drawn ("My business", "Who works here", "Getting ready"…) — on the pages, in
  *              the catalogue every e-mail and WhatsApp alert is written from, and on /privacy and /terms;
  *   redirects  an in-app link whose address redirects;
  *   titles     a sidebar label that differs from the h1 of the page it opens;
@@ -44,7 +44,7 @@ export const ON: Readonly<Record<Check, readonly Area[]>> = {
 };
 
 /** Places the product once had and no longer draws, in the words copy used for them (English; IA-1, DESIGN-4). */
-export const RETIRED_PLACES: readonly string[] = ['My business', 'Who works here', 'Your data', 'the advisor’s page', "the advisor's page", 'Setup ›', 'Getting ready'];
+export const RETIRED_PLACES: readonly string[] = ['My business', 'Who works here', 'the advisor’s page', "the advisor's page", 'Setup ›', 'Getting ready'];
 
 /**
  * Words a seller would not understand (§2). Matched as whole words, case-insensitive. A page may still use one behind
