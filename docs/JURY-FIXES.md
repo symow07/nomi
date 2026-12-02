@@ -430,7 +430,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-39 | D17 | P2 | open | Going live lists my whole catalogue as one grey paragraph |  | 1-seller:514 |
 | SELLER-M1 | D3 | P1 | open | One "Start answering customers" button on one page, with one honest list of what is left. |  | 1-seller:601 |
 | SELLER-M2 | D1 | P1 | open | A time estimate per setup step and for the whole setup. |  | 1-seller:602 |
-| SELLER-M7 | D7 | P1 | open | Claims and certifications per product (and a cosmetics-first list: vegan, cruelty-free, halal… as the default for |  | 1-seller:607 |
+| SELLER-M7 | D7 | P1 | built (D7c: claims ticked per product, migration 0252; waiting on the owner's look) | Claims and certifications per product (and a cosmetics-first list: vegan, cruelty-free, halal… as the default for |  | 1-seller:607 |
 | IA-3 | D1 | P1 | open | "Am I ready to go live?" is answered by five checklists with five different counts |  | 2-ia:93 |
 | IA-7 | D13 | P2 | open | What the assistant may say about price lives in five places across three areas | the Prices page (E2) | 2-ia:148 |
 | IA-23 | D18 | P2 | open | Follow-ups have four homes |  | 2-ia:386 |

@@ -17208,3 +17208,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - D7b added twenty-one lines `d7.pack.*`, `d7.q.*` (Knowledge: the questions customers of a beauty brand, a clothing
   shop or a service business usually ask). They are written as a customer would ask them; please check they sound
   like a real customer in each language (Spanish uses «ustedes» to suit Spain and Latin America).
+- D7c added eight lines `d7c.*` (a product's page: "What is true of this product", ticked per product). Please check
+  zh «这件产品确实符合的» as a heading, the Arabic «يُحدَّد هنا فقط ما يصحّ عن هذا المنتج» (worded to address nobody
+  in a gender), and the French «Cochez uniquement ce qui est vrai de ce produit».

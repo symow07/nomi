@@ -1227,7 +1227,7 @@ export async function loadConversationDetail(
          where business_id = ${bid.value}::uuid and archived_at is null`.execute(tx))
         .rows.map((p) => ({ id: p.id, name: p.name, isOwner: p.is_owner })),
       knowledgeUsed,
-      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy()).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
+      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy(head.product_id ?? null)).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
       channel: head.channel,
       // Phase 2d — the photos the owner can send here: only on a channel that carries a picture.
       photos: PHOTO_CHANNELS.includes(head.channel) ? await productsWithPhotos(tx) : [],

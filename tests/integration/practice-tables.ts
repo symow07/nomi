@@ -42,7 +42,7 @@ export const PRACTICE_COPY = [
 ] as const;
 
 /** Child tables (no business_id of their own) copied with their parent product. */
-export const PRACTICE_COPY_CHILDREN = ['price_tiers', 'product_aliases', 'product_images'] as const;
+export const PRACTICE_COPY_CHILDREN = ['price_tiers', 'product_aliases', 'product_images', 'product_claims'] as const;
 
 /**
  * Never copied. Practice writes its OWN rows into some of these (its
