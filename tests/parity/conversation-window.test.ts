@@ -188,3 +188,20 @@ describe('CC-25 · the practice page reads the same window', () => {
     expect(older).not.toContain('before=');
   });
 });
+
+describe('jury fix L1 · the quote line speaks the quoted product\'s unit', () => {
+  it('a retail quote reads "items", and a quote for another product than the conversation\'s keeps its own unit', () => {
+    const ctx = (html: string): string => (html.match(/<div class="ctx">[\s\S]*?<\/div>/)?.[0] ?? '').replace(/<[^>]+>/g, '');
+    const retail = renderConversationDetail(detail({
+      product: { name: 'Dewy Skin Tint', nameZh: null, unit: 'item' },
+      quote: { unitPrice: usd('34'), total: usd('34'), quantity: 1 },
+    }), 'en', NOW, null);
+    expect(ctx(retail)).not.toMatch(/\bpcs?\b/);
+    const other = renderConversationDetail(detail({
+      product: { name: 'Dewy Skin Tint', nameZh: null, unit: 'item' },
+      quote: { unitPrice: usd('20'), total: usd('40'), quantity: 2, unit: 'pair' },
+    }), 'en', NOW, null);
+    expect(ctx(other)).toMatch(/pair/);
+    expect(ctx(other)).not.toMatch(/\bitems?\b/);
+  });
+});

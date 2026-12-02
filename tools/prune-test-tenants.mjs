@@ -17,8 +17,8 @@
  * time, and the tenant a failing test left behind survives until you choose to
  * run again, which is exactly when you want to look at it.
  *
- * WHAT IT KEEPS. Two tenants, by id: the canonical demo factory every developer
- * shares, and the sandbox. Everything else in a LOCAL database is residue.
+ * WHAT IT KEEPS. Three tenants, by id: the canonical demo factory every developer
+ * shares, the beauty demo, and the sandbox. Everything else in a LOCAL database is residue.
  *
  * ── WHERE IT WILL RUN, AND THERE IS NO WAY ROUND IT ──────────────────────────
  *
@@ -43,6 +43,8 @@ import { toolClient } from './lib/db.mjs';
 import { pathToFileURL } from 'node:url';
 
 const DEMO_PREFIX = 'de300000';
+/** The beauty demo (src/demo/beauty.ts, jury fix L1): what a local instance shows since 2026-12-01. */
+const BEAUTY_PREFIX = 'bea70000';
 const SANDBOX = '5a4d0000-0000-4000-8000-0000000000b1';
 
 /**
@@ -59,7 +61,7 @@ export function refusalFor(url, env = {}) {
     return 'MIGRATE_DATABASE_URL is not set. The app role cannot delete; this needs the migration role.';
   }
   if (env['NODE_ENV'] === 'production') {
-    return 'NODE_ENV is production. This tool deletes every tenant but two and never runs there.';
+    return 'NODE_ENV is production. This tool deletes every tenant but the demos and the sandbox, and never runs there.';
   }
   let host;
   try {
@@ -74,7 +76,7 @@ export function refusalFor(url, env = {}) {
   const loopback = bare === '127.0.0.1' || bare === 'localhost' || bare === '::1';
   if (!loopback) {
     return `MIGRATE_DATABASE_URL points at "${host}", which is not this machine.\n`
-      + '   This deletes every tenant but the demo and the sandbox, without asking\n'
+      + '   This deletes every tenant but the demos and the sandbox, without asking\n'
       + '   twice. There is no override: if a remote database needs cleaning, that\n'
       + '   is a decision a person makes with a different tool.';
   }
@@ -172,11 +174,11 @@ async function main() {
     await client.connect();
     const doomed = (await client.query(
       `select id::text as id from businesses
-        where id::text not like $1 || '%' and id <> $2`, [DEMO_PREFIX, SANDBOX])).rows.map((r) => r.id);
+        where id::text not like $1 || '%' and id::text not like $3 || '%' and id <> $2`, [DEMO_PREFIX, SANDBOX, BEAUTY_PREFIX])).rows.map((r) => r.id);
 
     if (doomed.length === 0) { say('  nothing to prune'); return; }
     if (dry) {
-      say(`  would prune ${doomed.length} tenant(s) left by earlier runs — keeping the demo and the sandbox`);
+      say(`  would prune ${doomed.length} tenant(s) left by earlier runs — keeping the two demos and the sandbox`);
       return;
     }
 
