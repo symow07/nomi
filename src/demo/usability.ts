@@ -282,9 +282,14 @@ const sentId = (i: number, j: number): string => {
 };
 export const USABILITY_DRAFT = USABILITY_CONVERSATIONS[DRAFT]!;
 
-/** The text of the draft that waits (task two: "she has written a reply"). */
+/**
+ * The text of the draft that waits (task two: "she has written a reply"). Jury fix L2 (2026-12-01): it is the hero
+ * on Today, so it carries nothing the guards would question — no claim the owner never confirmed ("CE certified",
+ * "FOB" stood here) and no figure without a source (the lead time had none). The card's warnings are held by their
+ * own tests (tests/parity/w5-conversation.test.ts).
+ */
 export const USABILITY_DRAFT_TEXT =
-  `Hello Aisha — for 5,000 pcs of ${sku('ZX-300').name} (ZX-300): ${money(tierPrice(sku('ZX-300'), 5000))}/pc FOB Ningbo, lead time ${sku('ZX-300').leadTimeDays} days, CE certified. Would you like a proforma invoice?`;
+  `Hello Aisha — for 5,000 pcs of ${sku('ZX-300').name} (ZX-300) the price is ${money(tierPrice(sku('ZX-300'), 5000))}/pc. Would you like a proforma invoice?`;
 
 const esc = (s: string): string => s.replace(/'/g, "''");
 /** The regular has been a customer since their first order, not since this conversation. */
