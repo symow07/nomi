@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-nomi — clean machine → running, seeded, verified Nomi server.
 #
-# Brings up an EPHEMERAL Postgres, migrates + seeds the demo tenant, builds,
+# Brings up an EPHEMERAL Postgres, migrates + seeds the demo tenants, builds,
 # launches the server in `disabled` mode (no Meta credentials needed), and
 # drives /health + /login + /app. On success the server is LEFT RUNNING and the
 # script prints how to reach and stop it. Exit 0 = the Command Center rendered
@@ -20,6 +20,12 @@ APPPORT="${PORT:-8787}"
 CODE="${OWNER_ACCESS_CODE:-smoke-code}"
 SK="${SK:-/tmp/yf-run}"                 # scratch: ephemeral PG data + logs + HTML
 BASEURL="http://127.0.0.1:${APPPORT}"
+# Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=factory for the export factory.
+case "${DEMO:-beauty}" in
+  beauty)  DEMO_BUSINESS="bea70000-0000-4000-8000-0000000000b1" ;;
+  factory) DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
+  *) echo "FAIL: DEMO must be beauty or factory (got '$DEMO')" >&2; exit 1 ;;
+esac
 
 # An earlier run still up would be wiped under its own feet (its data directory
 # is $SK) and would then answer this run's requests with its own, older build:
@@ -85,6 +91,7 @@ env -u NODE_ENV \
   WEBHOOK_VERIFY_TOKEN="smoke-verify-token-0001" \
   WEBHOOK_SECRET="smoke-webhook-secret-0000000000000000" \
   OWNER_ACCESS_CODE="$CODE" \
+  PILOT_BUSINESS_ID="$DEMO_BUSINESS" \
   LEGAL_CONTACT_EMAIL="privacy@example.com" \
   COMPONENT_GALLERY=on \
   PORT="$APPPORT" \
