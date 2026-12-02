@@ -417,7 +417,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-1 | D2 | P1 | open | The Getting started guide sends me to menus that do not exist |  | 1-seller:50 |
 | SELLER-2 | D1 | P1 | open | Five readiness checklists that count different things and disagree |  | 1-seller:67 |
 | SELLER-3 | D3 | P1 | open | Going live is blocked by people who are not me, with no date |  | 1-seller:87 |
-| SELLER-8 | D6 | P1 | open | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
+| SELLER-8 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
 | SELLER-9 | D7 | P1 | open | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
 | SELLER-10 | D2 | P1 | open | The "Open" button for certifications goes to a page with no certifications on it |  | 1-seller:191 |
 | SELLER-11 | D8 | P1 | built (#507) | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
@@ -447,13 +447,13 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-7 | D1 | P1 | open | Seven "are you ready" surfaces, each with its own count, and they contradict each other |  | 6-assistant:126 |
 | AGENT-8 | D1 | P1 | open | Count of concepts before the first reply goes out alone: 37 | every thread reports concepts removed or added (§3) | 6-assistant:145 |
 | AGENT-9 | D3 | P1 | open | The actual "go live" switch is hidden in Settings › WhatsApp › Who your assistant may message; the Going live page says it has none |  | 6-assistant:172 |
-| AGENT-10 | D6 | P1 | open | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
+| AGENT-10 | D6 | P1 | built (D6, waiting on the owner's look) | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
 | AGENT-12 | D11 | P2 | open | Knowledge intake is one web page at a time, by hand, and never refreshes |  | 6-assistant:215 |
 | AGENT-14 | D8 | P1 | built (#507) | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
 | AGENT-15 | D12 | P2 | open | Practice is manual roleplay, 8 items you must trigger yourself, capped at 50 a day, paid from the allowance |  | 6-assistant:262 |
 | AGENT-16 | D14 | P3 | open | "Before it goes live" cannot be run, only waited for, and it is English-only |  | 6-assistant:279 |
 | AGENT-20 | D4 | P1 | open | The Overview is not an overview |  | 6-assistant:330 |
-| AGENT-21 | D6 | P1 | open | Reply permissions explains itself in riddles |  | 6-assistant:340 |
+| AGENT-21 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions explains itself in riddles |  | 6-assistant:340 |
 | AGENT-22 |  | P2 | open | No per-channel rollout and no audience targeting; Stop is all or nothing | per-channel rollout and per-channel stop: question Q-2 | 6-assistant:352 |
 | AGENT-24 | D15 | P1 | open | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
 | AGENT-25 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |

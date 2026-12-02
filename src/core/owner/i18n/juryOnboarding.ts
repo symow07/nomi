@@ -64,6 +64,18 @@ export const JURY_ONBOARDING_EN = {
   'card.d5.flash.empty': 'Taking it out would leave nothing to send. Edit the reply instead.',
   'card.d5.flash.notClean': 'Not sent: taking it out would also take a price or a figure. Edit the reply, then send.',
   'card.d5.flash.vouched': 'Saved. {name} may say this from now on.',
+  'perm.d6.now.label': 'Right now:',
+  'perm.d6.now.alone': '{list} go to customers without you. Every other reply waits for your OK.',
+  'perm.d6.now.waits': 'Every reply waits for your OK.',
+  'perm.d6.kinds': 'Each kind of reply ({n})',
+  'perm.d6.row.held': 'Waits for you for now (the reason is at the top)',
+  'perm.d6.row.progress': '{done} of {of} steps done towards going without you',
+  'perm.d6.earns': 'What lets a kind of reply go without you:',
+  'perm.d6.followUps': 'Follow-ups after a price',
+  'perm.d6.followUps.desc': 'One message to a customer who went quiet after a price. Nothing goes on its own.',
+  'perm.d6.on': 'On',
+  'perm.d6.off': 'Off',
+  'perm.d6.flash.unchanged': 'No change: that was already how it was set.',
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -128,6 +140,18 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.d5.flash.empty': '删掉后就没有可发的内容了。请直接修改回复。',
   'card.d5.flash.notClean': '没有发送：删掉这一处会连价格或数字一起删掉。请修改回复后再发送。',
   'card.d5.flash.vouched': '已保存。以后{name}可以这样说。',
+  'perm.d6.now.label': '现在：',
+  'perm.d6.now.alone': '{list}不等你就发给客户。其他回复都先等你确认。',
+  'perm.d6.now.waits': '每条回复都先等你确认。',
+  'perm.d6.kinds': '每一类回复（{n}）',
+  'perm.d6.row.held': '暂时先等你（原因在页面最上面）',
+  'perm.d6.row.progress': '离不等你就发出还差几步：已完成 {done}/{of}',
+  'perm.d6.earns': '一类回复要满足这些，才能不等你就发出：',
+  'perm.d6.followUps': '报价后的跟进',
+  'perm.d6.followUps.desc': '客户看了价格后没回复时，发一条跟进。不会自己发出。',
+  'perm.d6.on': '开',
+  'perm.d6.off': '关',
+  'perm.d6.flash.unchanged': '没有变化：本来就是这样设置的。',
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -192,6 +216,18 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.d5.flash.empty': 'حذفه لن يُبقي شيئًا للإرسال. عدّل الرد بدلًا من ذلك.',
   'card.d5.flash.notClean': 'لم يُرسَل: حذفه سيحذف معه سعرًا أو رقمًا. عدّل الرد ثم أرسِله.',
   'card.d5.flash.vouched': 'حُفظ. صار بإمكان {name} قول هذا من الآن.',
+  'perm.d6.now.label': 'الآن:',
+  'perm.d6.now.alone': 'تُرسَل {list} إلى العملاء دون انتظارك. كل ردّ آخر ينتظر موافقتك.',
+  'perm.d6.now.waits': 'كل ردّ ينتظر موافقتك.',
+  'perm.d6.kinds': 'كل نوع من الردود ({n})',
+  'perm.d6.row.held': 'بانتظارك حاليًا (السبب في أعلى الصفحة)',
+  'perm.d6.row.progress': 'اكتملت {done} من {of} خطوات نحو الإرسال دون انتظارك',
+  'perm.d6.earns': 'ما يسمح لنوع من الردود بأن يُرسَل دون انتظارك:',
+  'perm.d6.followUps': 'المتابعة بعد ذكر السعر',
+  'perm.d6.followUps.desc': 'رسالة واحدة لعميل توقّف عن الرد بعد معرفة السعر. لا يُرسَل شيء من تلقاء نفسه.',
+  'perm.d6.on': 'مفعّلة',
+  'perm.d6.off': 'متوقفة',
+  'perm.d6.flash.unchanged': 'لا تغيير: كان الإعداد كذلك من قبل.',
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -256,6 +292,18 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.d5.flash.empty': 'Quitarlo no dejaría nada que enviar. Edita la respuesta.',
   'card.d5.flash.notClean': 'No se envió: quitarlo se llevaría también un precio o una cifra. Edita la respuesta y envíala.',
   'card.d5.flash.vouched': 'Guardado. {name} puede decirlo a partir de ahora.',
+  'perm.d6.now.label': 'Ahora mismo:',
+  'perm.d6.now.alone': '{list} llegan a los clientes sin ti. Las demás respuestas esperan tu visto bueno.',
+  'perm.d6.now.waits': 'Cada respuesta espera tu visto bueno.',
+  'perm.d6.kinds': 'Cada tipo de respuesta ({n})',
+  'perm.d6.row.held': 'Espera por ahora (el motivo está arriba)',
+  'perm.d6.row.progress': '{done} de {of} pasos hechos para salir sin ti',
+  'perm.d6.earns': 'Lo que permite que un tipo de respuesta salga sin ti:',
+  'perm.d6.followUps': 'Seguimientos tras un precio',
+  'perm.d6.followUps.desc': 'Un mensaje a quien dejó de responder tras ver un precio. Nada sale solo.',
+  'perm.d6.on': 'Activado',
+  'perm.d6.off': 'Desactivado',
+  'perm.d6.flash.unchanged': 'Sin cambios: ya estaba así.',
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -320,4 +368,16 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.d5.flash.empty': 'Le retirer ne laisserait rien à envoyer. Modifiez plutôt la réponse.',
   'card.d5.flash.notClean': 'Non envoyé : le retirer enlèverait aussi un prix ou un chiffre. Modifiez la réponse, puis envoyez.',
   'card.d5.flash.vouched': 'Enregistré. {name} peut le dire désormais.',
+  'perm.d6.now.label': 'En ce moment :',
+  'perm.d6.now.alone': '{list} partent aux clients sans vous. Toutes les autres réponses attendent votre accord.',
+  'perm.d6.now.waits': 'Chaque réponse attend votre accord.',
+  'perm.d6.kinds': 'Chaque type de réponse ({n})',
+  'perm.d6.row.held': 'Attend pour l’instant (la raison est en haut)',
+  'perm.d6.row.progress': '{done} étapes sur {of} faites pour partir sans vous',
+  'perm.d6.earns': 'Ce qui permet à un type de réponse de partir sans vous :',
+  'perm.d6.followUps': 'Relances après un prix',
+  'perm.d6.followUps.desc': 'Un message à un client resté silencieux après un prix. Rien ne part tout seul.',
+  'perm.d6.on': 'Activées',
+  'perm.d6.off': 'Désactivées',
+  'perm.d6.flash.unchanged': 'Aucun changement : c’était déjà réglé ainsi.',
 };

@@ -117,7 +117,10 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
       // The form the levels belong to is the page's one form; its Save is the page's one Save, at its end.
       expect(html).toContain(`<form method="post" action="${PERMISSIONS_SAVE}" class="set-form" data-save id="reply-permissions">`);
       expect(html.split(`<button class="btn send" type="submit">${esc(t(l, 'autonomy.save'))}</button>`).length - 1, l).toBe(1);
-      expect(html.trimEnd().endsWith(`<button class="btn" type="reset">${esc(t(l, 'common.cancel'))}</button></div></form>`), l).toBe(true);
+      // Jury fix D6 — the Save closes the levels' form, before the kinds; follow-ups are a door at the end.
+      const saveEnd = html.indexOf(`<button class="btn" type="reset">${esc(t(l, 'common.cancel'))}</button></div></form>`);
+      expect(saveEnd, l).toBeGreaterThan(html.indexOf('id="on-her-own"'));
+      expect(saveEnd, l).toBeLessThan(html.indexOf('id="reply-types"'));
       expect(control(landing(talks, l))).toMatch(/name="level" value="talks" form="reply-permissions" checked/);
       // The level the page was drawn with travels with the form: a Save that leaves it alone does not choose it again.
       expect(control(landing(talks, l))).toContain('<input type="hidden" name="level_was" value="talks" form="reply-permissions" />');
@@ -131,7 +134,7 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
     it(`${l} · every part is in view, in order; each kind of reply is a row with where it stands and its one act`, () => {
       const html = landing({ ...base, spotChecks: [check] }, l);
       expect([...html.matchAll(/<section class="set-sec" id="([^"]+)">/g)].map((m) => m[1])).toEqual(['on-her-own', 'reply-types', 'follow-ups']);
-      expect(html, l).not.toContain('<details');
+      expect(html.match(/<details/g), l).toEqual(['<details']);   // Jury fix D6: only the kinds fold
       const cap = (c: string) => capabilityName(l, c);
       // goes out alone: says so, and can be made to wait, asking first
       const greet = kindRow(html, cap('greet'));
@@ -204,7 +207,7 @@ describe('phase 7 · every former section is still there, its words and controls
       // the month, what comes next (a line of this page, with what earns it), what changed
       expect(withoutIsolates(on('month'))).toContain('<b class="hnum">12</b>');
       const next = html.slice(html.indexOf('id="progress"'), html.indexOf('</ul>', html.indexOf('id="progress"')));
-      expect(next).toContain(esc(t(l, 'employee.promo.current')));
+      expect(next).toContain(esc(t(l, 'perm.d6.earns')));
       for (const c of ['passed_spotcheck', 'learned_correction'] as const) expect(next, c).toContain(esc(withAssistantName('Lily', () => t(l, `employee.promo.cond.${c}`))));
       expect(on('history')).toContain('<ul class="growth">');
       // and the pages it always opened: the words to avoid, a section of Promises and words

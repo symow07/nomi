@@ -281,7 +281,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'product.pricesToMe.flash.on', 'product.pricesToMe.flash.off',
   // HS — an answer's ticked lines saved, or the question left for later.
   'hs.flash.saved', 'hs.flash.skipped',
-  'card.d5.flash.removed', 'card.d5.flash.vouched',
+  'card.d5.flash.removed', 'card.d5.flash.vouched', 'perm.d6.flash.unchanged',
   // G5b — alerts turned on, stopped, or a test sent.
   'alerts.flash.on', 'alerts.flash.removed', 'alerts.flash.tested', 'alerts.flash.way',
   // Phase 2a — the morning summary's switch and quiet hours saved.

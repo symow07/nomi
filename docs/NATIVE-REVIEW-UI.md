@@ -17192,3 +17192,7 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   with Remove, "It's right — save it" and Edit, and "Remove … and send"). Please check the zh word order
   «{clause}里的{figure}，你的记录里没有», the Arabic heading «للمراجعة قبل الإرسال», and that «صار بإمكان {name} قول هذا»
   reads naturally after a Latin or an Arabic name.
+- D6 added twelve lines `perm.d6.*` (Reply permissions: one sentence saying what happens now, the kinds of reply
+  folded under their count, what earns more, and follow-ups as a door to their own page). Please check that the
+  "now" sentence reads naturally with a list of kinds in zh and ar, and the Arabic
+  «ما يسمح لنوع من الردود بأن يُرسَل دون انتظارك» for "what lets a kind of reply go without you".
