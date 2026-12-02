@@ -2391,8 +2391,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const page = (await html()).replace(/<ul class="frules">[\s\S]*?<\/ul>/, '');
       expect(page).toContain(esc(t('en', 'business.row.live')));
       expect(page).not.toMatch(/\d+\s*%/);          // no rate, no grade
-      // Jury fixes D1/D3 — the one list is on this page, with its one count
-      expect(page.match(/data-readiness-count/g)).toHaveLength(1);
+      // Jury fixes D1/D3 — the one list is drawn on this page by its route (tests/integration/guide.test.ts), so the
+      // screen never doors away to it.
+      expect(page).not.toContain(esc(t('en', 'goLive.seeList')));
     });
 
     it('M20.2: every blocker the gate reports is stated, with a way to fix it', async () => {
