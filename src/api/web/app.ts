@@ -8190,7 +8190,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         loadPhoneAlerts(deps.db, s.businessId, phonePerson(s), deps.push ?? null),
       ]);
       const reach = !!ways && (!!ways.email || ways.whatsapp === 'open' || ways.whatsapp === 'early');
-      return { ...facts, alertsReach: reach || phones.phones.length > 0, named: who.name.trim() !== '' };
+      // The Books rows' marks: the same three steps Books › Overview's setup card reads (null where it cannot be read).
+      const books = await booksSetupOf(bid.value).then((b) => ({
+        country: isBooksCountry(b.country), opening: !!b.start && b.years > 0, accounts: b.accounts,
+      })).catch(() => null);
+      return { ...facts, alertsReach: reach || phones.phones.length > 0, named: who.name.trim() !== '', books };
     } catch { return null; }
   };
   const settingsIndexBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale): Promise<string> =>

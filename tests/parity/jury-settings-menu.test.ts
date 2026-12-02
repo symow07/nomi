@@ -76,6 +76,18 @@ describe('S1 · the Settings menu', () => {
     expect(html).not.toContain('action="/logout"');
   });
 
+  it('Books rows carry marks too: the three setup steps say Needs you until done, the optional pages say Done', () => {
+    const f: SettingsMenuFacts = { ...ALL_GOOD, books: { country: true, opening: false, accounts: true } };
+    const st = settingsRowStates('en', f);
+    expect(st['/app/settings/books/country']?.mark).toBe('done');
+    expect(st['/app/settings/books/starting-balances']?.mark).toBe('needs');
+    expect(st['/app/settings/books/accounts']?.mark).toBe('done');
+    for (const h of ['/app/settings/books/invoices-out', '/app/settings/books/connections', '/app/settings/books/fields'])
+      expect(st[h]?.mark, h).toBe('done');
+    // Without the books' facts, no Books mark is guessed.
+    expect(settingsRowStates('en', ALL_GOOD)['/app/settings/books/country']?.mark).toBeUndefined();
+  });
+
   it('with nothing needing the seller there is no "Needs you" group, and without facts no mark is guessed', () => {
     expect(as({}, () => renderSettingsIndex('en', null, OWNER_VIEW, ALL_GOOD))).not.toContain('id="needs-you"');
     const none = as({}, () => renderSettingsIndex('en', null, OWNER_VIEW, null));

@@ -27,12 +27,15 @@ export type SettingsMenuFacts = SettingsFacts & {
  readonly alertsReach:boolean;
  /** This person has a name of their own. */
  readonly named:boolean;
+ /** Books' three setup steps, as Books › Overview's card reads them; absent or null where not read (no mark drawn). */
+ readonly books?:{readonly country:boolean;readonly opening:boolean;readonly accounts:boolean}|null;
 };
 
 const ASSISTANT_ROW='/app/assistant';
 /** Each row's one line and its mark. Without facts (a page drawn with none), every row has its line and no mark. */
 export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record<string,SettingsRowState> {
  const m=(needs:boolean):SettingsMark|undefined=>f===null?undefined:needs?'needs':'done';
+ const bk=(needs:boolean):SettingsMark|undefined=>f?.books?needs?'needs':'done':undefined;
  const d=(k:MessageKey):string=>t(locale,k);
  return {
   '/app/settings/business/profile':{desc:d('settings.desc.profile'),mark:m(!!f&&(!f.sells||!f.country))},
@@ -45,12 +48,14 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/business/data':{desc:d('settings.desc.data'),mark:m(false)},
   '/app/settings/personal/account':{desc:d('settings.desc.account'),mark:m(!!f&&!f.named)},
   '/app/settings/personal/notifications':{desc:d('settings.desc.notifications'),mark:m(!!f&&!f.alertsReach)},
-  '/app/settings/books/country':{desc:d('settings.desc.booksCountry')},
-  '/app/settings/books/starting-balances':{desc:d('settings.desc.booksOpening')},
-  '/app/settings/books/accounts':{desc:d('settings.desc.booksAccounts')},
-  '/app/settings/books/invoices-out':{desc:d('settings.desc.booksInvoices')},
-  '/app/settings/books/connections':{desc:d('settings.desc.booksConnections')},
-  '/app/settings/books/fields':{desc:d('settings.desc.booksFields')},
+  // Books: the three setup steps Books › Overview's card reads say Needs you until done; the three optional pages are
+  // Done as they stand (nothing on them has to be set). Without the books' facts, no mark is guessed.
+  '/app/settings/books/country':{desc:d('settings.desc.booksCountry'),mark:bk(!!f?.books&&!f.books.country)},
+  '/app/settings/books/starting-balances':{desc:d('settings.desc.booksOpening'),mark:bk(!!f?.books&&!f.books.opening)},
+  '/app/settings/books/accounts':{desc:d('settings.desc.booksAccounts'),mark:bk(!!f?.books&&!f.books.accounts)},
+  '/app/settings/books/invoices-out':{desc:d('settings.desc.booksInvoices'),mark:bk(false)},
+  '/app/settings/books/connections':{desc:d('settings.desc.booksConnections'),mark:bk(false)},
+  '/app/settings/books/fields':{desc:d('settings.desc.booksFields'),mark:bk(false)},
  };
 }
 /** The navigation block: a group's pages are listed in the section sidebar, so the page draws no row of tabs. */
