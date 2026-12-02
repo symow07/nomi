@@ -49,6 +49,8 @@ export type GoLiveFacts = Readonly<Record<Exclude<GoLiveStepKey, 'outside'>, boo
    * the page where the first number is added, and the list is never "All ready".
    */
   readonly numbersNeeded?: boolean;
+  /** Jury fix D7 (SELLER-9) — factory certifications are a step only for a factory. Absent: asked. */
+  readonly certsAsked?: boolean;
 };
 
 /** Where the first number the assistant may message is added (activation's `no_allowlist`). */
@@ -70,7 +72,7 @@ export type GoLiveList = {
 
 export function goLiveFrom(f: GoLiveFacts, selfServe = true): GoLiveList {
   // The operator's checks apply only to a workspace the operator made (G6): a self-serve one is never shown them.
-  const steps = GO_LIVE_STEPS.filter((key) => !(selfServe && key === 'outside')).map((key): GoLiveStep => ({
+  const steps = GO_LIVE_STEPS.filter((key) => !(selfServe && key === 'outside') && !(key === 'claims' && f.certsAsked === false)).map((key): GoLiveStep => ({
     key, href: key === 'start' && f.numbersNeeded ? TEST_NUMBERS_HREF : GO_LIVE_HREF[key], minutes: GO_LIVE_MINUTES[key],
     state: f[key] && !(key === 'start' && f.numbersNeeded) ? 'done' : key === 'outside' ? 'waiting' : 'todo',
   }));
@@ -106,5 +108,6 @@ export async function loadGoLiveList(db: Db, businessId: BusinessId): Promise<Go
     practice,
     outside,
     start: !!pr.attest.ownerReadyAt,
+    certsAsked: pr.certsAsked !== false,
   }, pr.selfServe === true);
 }

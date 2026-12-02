@@ -44,6 +44,7 @@ import { loadTranscriptWindow } from '../../db/transcript.js';
 import { productsWithPhotos, PHOTO_CHANNELS } from '../../db/productPhotos.js';
 import { sendableCatalogueProducts } from '../../db/waProductCard.js';
 import { detectClaims } from '../../core/safety/claims.js';
+import { clauseOf, cutClaims, openClaims } from '../../core/owner/draftCut.js';
 import { chosenName } from '../../db/assistants.js';
 import { waitingAskOf } from '../../db/deletionAsks.js';
 import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals.js';
@@ -1255,7 +1256,7 @@ export async function loadConversationDetail(
          where business_id = ${bid.value}::uuid and archived_at is null`.execute(tx))
         .rows.map((p) => ({ id: p.id, name: p.name, isOwner: p.is_owner })),
       knowledgeUsed,
-      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy()).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
+      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy(head.product_id ?? null)).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
       channel: head.channel,
       // Phase 2d — the photos the owner can send here: only on a channel that carries a picture.
       photos: PHOTO_CHANNELS.includes(head.channel) ? await productsWithPhotos(tx) : [],
@@ -2140,16 +2141,26 @@ export type ApprovalTargets = {
   readonly act: string; readonly handTo: string;
   /** G10 — where "translate it for me" posts; absent (Practice), no button. */
   readonly translate?: string;
+  /** Jury fix D5 — the act route takes Remove and "Remove … and send"; absent (Practice), the warnings stay in the fold. */
+  readonly fix?: boolean;
+  /** Jury fix D5 — "It's right — save it" on a claim: the owner's alone, as How you sell is. */
+  readonly vouch?: boolean;
+  /** Jury fix D10 — "Also save this as the answer" beside Send: the owner's alone, as Knowledge's taught answers are. */
+  readonly teach?: boolean;
 };
 
 export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, targets?: ApprovalTargets): string {
   const p = d.pendingDraft;
   if (!p) return '';
   const cid = encodeURIComponent(d.conversationId);
-  const to: ApprovalTargets = targets ?? { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate` };
+  const to: ApprovalTargets = targets ?? { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate`, fix: true };
   const name = assistantName(locale);
   const channel = d.channel ? channelName(locale, d.channel) : null;
-  const { closing, state, foreign, how, window } = approvalChecks(d, p, locale, now, to);
+  const { closing, state, foreign, how, window, fixes, cutSend } = approvalChecks(d, p, locale, now, to);
+  // Jury fix D5 — an unconfirmed claim takes the strong button from Send: "Remove 'CE certified' and send" when every
+  // claim comes out cleanly, none when one cannot; "Send as written" stays, plain.
+  const primary = cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
+    : { command: 'send', label: t(locale, 'inbox.action.send') };
 
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
@@ -2173,11 +2184,16 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
         ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
         ${/* CC-24 — the box opens with the owner's kept edit, else with the draft itself: an edit, not a retyping.
              CC-26 — and what is typed in it is kept by the page's script, by conversation and box, until it is sent. */ ''}<textarea id="reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
+        ${fixes}
+        ${/* Jury fix D10 (AGENT-26, AGENT-M14) — teaching at the moment of correction: ticked, the words that go are kept
+             as the answer to this customer's question, for every customer who asks it. Unticked by default. */ ''}${
+          to.teach && !d.sendOff ? `<label class="teach-it"><input type="checkbox" name="teach" value="1" /> ${esc(t(locale, 'card.d10.teach'))}</label>` : ''}
         ${d.sendOff ? `<p class="fwarn" id="send-off" role="note">${esc(t(locale, `card.sendOff.${d.sendOff}` as MessageKey))}</p>` : ''}
         <div class="acts">
           ${d.sendOff
             ? `<button class="btn" type="button" disabled aria-describedby="send-off">${esc(t(locale, 'inbox.action.send'))}</button>`
-            : `<button class="${NEEDS_ACT}" type="submit" name="command" value="send">${esc(t(locale, 'inbox.action.send'))}</button>`}
+            : `${primary ? `<button class="${NEEDS_ACT}" type="submit" name="command" value="${primary.command}">${esc(primary.label)}</button>` : ''}${
+              cutSend ? `<button class="btn" type="submit" name="command" value="send">${esc(t(locale, 'card.d5.sendAsIs'))}</button>` : ''}`}
           <button class="btn" type="submit" formaction="${esc(to.handTo)}">${esc(t(locale, 'card.handToMe'))}</button>
         </div>
       </form>
@@ -2371,9 +2387,45 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
   const check = (words: string) => `<span class="c check"><span aria-hidden="true">${UNSURE[locale]}</span> ${esc(words)}</span>`;
   const warnings = (unsourced.length ? check(t(locale, 'card.unsourcedWhich', { figures: formatList(locale, unsourced) })) : '')
     + (unconfirmed.length ? check(t(locale, 'card.unconfirmedWhich', { claims: formatList(locale, unconfirmed) })) : '');
+  // Jury fix D5 (DESK-29, AGENT-6, AGENT-25) — where the card can act on them, each thing it cannot vouch for is a
+  // whole sentence above Send, with Remove, "It's right — save it" and Edit beside it; the fold keeps only its list.
+  const box = p.ownerEdit ?? p.draftText;
+  const claimsOpen = to.fix ? openClaims(box, d.claimsAllowed ?? []) : [];
+  const writtenIn = (value: number): string | null =>
+    [String(value), value.toLocaleString('en-US')].find((f) => box.includes(f)) ?? null;
+  const figuresOpen = to.fix ? [...new Map(read.lines.flatMap((l) => {
+    if (l.kind !== 'figure' || l.source !== 'unsourced') return [];
+    const written = writtenIn(l.value);
+    return written ? [[written, { written, shown: figure(l) }] as const] : [];
+  })).values()] : [];
+  const productId = d.quote?.productId ?? null;
+  const editLink = `<a class="fix-edit" href="#reply">${esc(t(locale, 'card.d5.edit'))}</a>`;
+  const fixRow = (sentence: string, cut: string, save: string): string =>
+    `<li><p><span class="mk check" aria-hidden="true">${UNSURE[locale]}</span> <span>${sentence}</span></p><div class="fix-acts">${
+      `<button class="btn" type="submit" name="cut" value="${esc(cut)}">${esc(t(locale, 'card.d5.remove'))}</button>`}${save}${editLink}</div></li>`;
+  const fixRows = [
+    ...claimsOpen.map((c) => fixRow(esc(t(locale, 'card.d5.claim', { claim: '\u0001' })).replace('\u0001', `<bdi>${esc(inQuotes(locale, c.matchedText))}</bdi>`), `claim:${c.kind}:${c.claimKey}`,
+      to.vouch ? `<button class="btn" type="submit" name="vouch" value="${esc(`${c.kind}:${c.claimKey}`)}">${esc(t(locale, 'card.d5.vouch'))}</button>` : '')),
+    ...figuresOpen.map((f) => {
+      const clause = clauseOf(box, f.written) ?? f.written;
+      const teach = `/app/assistant/knowledge${productId ? `/products/${encodeURIComponent(productId)}` : ''}?teach=${encodeURIComponent(clause.slice(0, 120))}#teach`;
+      return fixRow(esc(t(locale, 'card.d5.figure', { figure: '\u0000', clause: '\u0001' }))
+        .replace('\u0000', `<bdi class="fig">${esc(f.shown)}</bdi>`).replace('\u0001', `<bdi>${esc(inQuotes(locale, clause))}</bdi>`),
+        `figure:${f.written}`, `<a class="fix-save" href="${esc(teach)}">${esc(t(locale, 'card.d5.vouch'))}</a>`);
+    }),
+  ];
+  const fixes = fixRows.length
+    ? `<div class="fixes" role="group" aria-labelledby="fixes-h"><p class="k" id="fixes-h">${esc(t(locale, 'card.d5.title'))}</p><ul>${fixRows.join('')}</ul></div>`
+    : '';
+  // An unconfirmed claim: Send is no longer the strongest button. "Remove 'CE certified' and send" is, when every
+  // claim comes out cleanly; when one cannot (its clause carries the price), there is no strong button at all.
+  const cutSend = claimsOpen.length ? {
+    label: t(locale, 'card.d5.cutSend', { claims: formatList(locale, claimsOpen.map((c) => inQuotes(locale, c.matchedText))) }),
+    clean: cutClaims(box, claimsOpen) !== null,
+  } : null;
   const how = reasons.length || und
     ? `<details class="reading"><summary><span class="t">${esc(t(locale, 'card.reasons', { name }))}</span>${
-        warnings ? `<span class="approval-warnings">${warnings}</span>` : ''}</summary>${
+        warnings && !fixes ? `<span class="approval-warnings">${warnings}</span>` : ''}</summary>${
         und}${reasons.length ? `<ul class="reasons">${reasons.join('')}</ul>` : ''}</details>`
     : '';
 
@@ -2389,7 +2441,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
     : '';
 
   const statesPrice = read.lines.some((l) => l.kind === 'figure' && (l.source === 'price' || l.source === 'total'));
-  return { closing, state, foreign, how, window, statesPrice };
+  return { closing, state, foreign, how, window, statesPrice, fixes, cutSend };
 }
 
 /**
@@ -2683,7 +2735,11 @@ export function renderConversationDetail(
       ${older ? deeper(conversationUrl(d.conversationId), t(locale, 'inbox.log.latest')) : ''}
     </div>`;
 
-  const draftCard = approvalCard(d, locale, now);
+  const cidPath = encodeURIComponent(d.conversationId);
+  const draftCard = approvalCard(d, locale, now, {
+    act: `/app/inbox/${cidPath}/act`, handTo: `/app/inbox/${cidPath}/takeover`, translate: `/app/inbox/${cidPath}/translate`,
+    fix: true, vouch: viewer.isOwner, teach: viewer.isOwner,
+  });
   // Phase 5 — while the assistant is at work on the newest message, the place
   // its reply will take says so, directly under that message; the page's
   // script draws the reply in when it lands. "No reply" is not said meanwhile.

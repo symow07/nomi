@@ -81,8 +81,10 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
   const { thumb } = extras;
   const p = d.pendingDraft!;
   const cid = encodeURIComponent(d.conversationId);
-  const to = { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate` };
-  const { closing, state, foreign, how, window, statesPrice } = approvalChecks(d, p, locale, now, to);
+  const to = { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate`, fix: true };
+  const { closing, state, foreign, how, window, statesPrice, fixes, cutSend } = approvalChecks(d, p, locale, now, to);
+  const primary = cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
+    : { command: 'send', label: t(locale, 'inbox.action.send') };
   const name = d.buyer ?? t(locale, 'common.buyer');
   const first = addressable(d.buyer);
   const question = statesPrice
@@ -112,8 +114,11 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       <label for="reply" class="sr">${esc(t(locale, 'card.reply'))}</label>
       ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
       <textarea id="reply" class="sp-reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
+      ${fixes}
       <div class="sp-acts">
-        <button class="sp-btn sp-send needs" type="submit" name="command" value="send">${esc(t(locale, 'inbox.action.send'))}</button>
+        ${/* Jury fix D5 — an unconfirmed claim takes the strong button from Send, as on the conversation page. */ ''}${primary
+          ? `<button class="sp-btn sp-send needs" type="submit" name="command" value="${primary.command}">${esc(primary.label)}</button>` : ''}
+        ${cutSend ? `<button class="sp-btn" type="submit" name="command" value="send">${esc(t(locale, 'card.d5.sendAsIs'))}</button>` : ''}
         <button class="sp-btn" type="submit" formaction="${esc(to.handTo)}">${esc(t(locale, 'card.handToMe'))}</button>
       </div>
       <div class="sp-acts-more">

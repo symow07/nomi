@@ -100,6 +100,8 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ak-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16);margin-block:var(--space-16) var(--space-8);}
 /* The controls pass (2026-11-25): the summary is the shared button (class btn); only its fold behaviour is here. */
 .ak-add>summary{cursor:pointer;list-style:none;}
+.ak-starter-qs{list-style:none;padding:0;margin:var(--space-8) 0;}
+.ak-starter-qs a{display:flex;align-items:center;min-block-size:44px;text-decoration:underline;text-underline-offset:3px;}
 .ak-add[open]{flex-basis:100%;}
 
 .ak-add .teach>.sub3,.ak-add #from-page>h2{display:none;}
