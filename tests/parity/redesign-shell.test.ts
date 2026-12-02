@@ -39,8 +39,9 @@ describe('approved owner navigation', () => {
     for (const path of ['/app/settings/assistant/checks', '/app/settings/assistant/history', '/app/assistant/go-live']) {
       expect(hubFor(path, 'settings'), path).toBe('assistant');
     }
+    // The jury fixes (Q8, 2026-12-01): the assistant's own settings live in its area again.
     for (const path of ['/app/settings/assistant/alone', '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/assistant/words']) {
-      expect(hubFor(path, 'assistant'), path).toBe('settings');
+      expect(hubFor(path, 'settings'), path).toBe('assistant');
     }
     expect(hubFor('/app/settings/business/hours', 'assistant')).toBe('settings');
   });

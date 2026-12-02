@@ -125,14 +125,16 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // menu page is the hub of them all. Web chat, Telegram and TikTok are listed only where they can be connected, so
   // they are not named here; Team, Billing, Data, Shopify and the books' pages are the owner's.
   { hub: '/app/settings', routes: [
-    ...['profile','selling','hours','currency','data','shopify'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-    '/app/settings/channels', ...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s),
-    ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises',
+    ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
+    '/app/settings/channels',
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
-  // The assistant area keeps its work pages, Going live, and one "Settings" shortcut.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live'] },
+  // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
+  { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
+  // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live',
+    ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },
@@ -3149,7 +3151,10 @@ export function hubFor(path: string, active: string): string {
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
     // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
-    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant/ready', '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready', '/app/settings/assistant/checks', '/app/settings/assistant/history']],
+    // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
+    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant', '/app/settings/business/selling',
+      '/app/settings/business/terms', '/app/settings/business/samples',
+      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
     ['settings', ['/app/settings']],
     ['books', ['/app/books']],
   ];
