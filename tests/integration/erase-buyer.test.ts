@@ -144,6 +144,7 @@ const INDIRECT: Record<string, string> = {
   email_confirmations: 'x.order_id in (select id from orders where business_id = any($1::uuid[]))',
   price_tiers: 'x.product_id in (select id from products where business_id = any($1::uuid[]))',
   product_aliases: 'x.product_id in (select id from products where business_id = any($1::uuid[]))',
+  product_claims: 'x.product_id in (select id from products where business_id = any($1::uuid[]))',
   product_images: 'x.product_id in (select id from products where business_id = any($1::uuid[]))',
   login_codes: 'x.login_id in (select id from logins where business_id = any($1::uuid[]))',
 };
