@@ -141,6 +141,16 @@ d('A4 · how many taps each job takes (requires DATABASE_URL)', () => {
   /** Held since the first run (2026-12-01): the rail's Today carries Stop wherever the assistant is answering. */
   const STOP_EVERYWHERE_HELD = true;
   it('Stop from every owner page', async () => {
+    // Every owner page the app links to, not only those the task searches passed through: walk until no new kind of
+    // page turns up. One page of each kind is enough (the same route for another customer, week or filter draws the
+    // same rail), so a link is keyed by its path with ids made generic and its query dropped.
+    const kind = (href: string) => href.split('?')[0]!.replace(/\/[0-9a-f]{8}-[0-9a-f-]{27,}|\/\d+(?=\/|$)/gi, '/:id');
+    const seen = new Set([kind('/app')]); let frontier = ['/app'];
+    while (frontier.length > 0) {
+      const next: string[] = [];
+      for (const href of frontier) for (const l of (await visit(href)).links) if (!seen.has(kind(l))) { seen.add(kind(l)); next.push(l); }
+      frontier = next;
+    }
     const owner = [...pages.values()].filter((p) => p.html.includes('<main')).map((p) => p.at.split('?')[0]!);
     const far: string[] = [];
     for (const at of [...new Set(owner)]) { const n = await taps(at, STOP, 2); if (n === null) far.push(at); }
