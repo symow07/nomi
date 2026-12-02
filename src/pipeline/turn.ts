@@ -766,7 +766,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     }
 
     case 'generate_reply': {
-      const claimsPolicy = await tenant.catalog.claimsPolicy();
+      // Jury fix D7c (0252) — with what is true of the product this turn is about, and of no other.
+      const claimsPolicy = await tenant.catalog.claimsPolicy(decision.product?.productId ?? null);
       const forbiddenTerms = await tenant.catalog.forbiddenTerms();
       // PC (2026-10-04, the owner's decision) — her own products' names and
       // her own codes, read once for the turn: their exact words are set aside

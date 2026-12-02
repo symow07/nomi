@@ -79,6 +79,8 @@ export type FactoryFixture = {
   readonly allowedClaims: readonly AllowedClaim[];
   /** How many active products she actually has, so the page can say "20 of 63". */
   readonly productsTotal: number;
+  /** Jury fix D7 (SELLER-9) — a factory is asked for its certifications; anyone else is not. Absent: asked. */
+  readonly certsAsked?: boolean;
 };
 
 export type ProbeKind = 'quote' | 'taught_answer' | 'claim_allowed' | 'claim_unauthorised';
@@ -407,7 +409,7 @@ export async function rehearseFactory(fx: FactoryFixture): Promise<RehearsalRepo
   }
 
   const hasCert = fx.allowedClaims.some((c) => c.allowed && (c.kind === 'certification' || c.kind === 'compliance'));
-  if (!hasCert) findings.push({ reason: 'claim_not_authorised', productName: null, probeId: null });
+  if (!hasCert && fx.certsAsked !== false) findings.push({ reason: 'claim_not_authorised', productName: null, probeId: null });
 
   return {
     findings,

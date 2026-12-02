@@ -132,7 +132,9 @@ describe('the card, drawn', () => {
     // what was understood and how it was read: one quiet line under the acts, opening downward
     // Phase 9 (V1-222) — the line carries only what needs the owner: no count of reasons.
     expect(c).toMatch(/<details class="reading"><summary><span class="t">How your assistant read this<\/span>/);
-    expect(c).toContain('No source for 10');
+    // Jury fix D5 — the figure nothing accounts for is a whole sentence above the answers, not a word in the fold.
+    expect(c).toContain('<bdi class="fig">10</bdi> in <bdi>“$349 for 10”</bdi> is not in your records.');
+    expect(c).not.toContain('No source for 10');
     expect(c).toContain('<bdi>a price question</bdi> · <bdi>Rose Face Serum</bdi> · <bdi>10\u00a0bottles</bdi> · <bdi>English</bdi>');
     expect(c).toContain('<span><bdi>$34.90</bdi></span><span>your price for <bdi class="pname">Rose Face Serum</bdi></span>');
     expect(c).toContain('<span><bdi>$349.00</bdi></span><span>the total, at your prices</span>');
@@ -143,7 +145,7 @@ describe('the card, drawn', () => {
     expect(html.split('The Rose Face Serum is $34.90 each')).toHaveLength(2);   // once, in the box
     // one filled button — the warmth pass: the deep fill of the act that answers a reply waiting for the owner; the rest outlined alike; no Edit (the box is always editable)
     expect(c.match(/class="btn send needs"/g)).toHaveLength(1);
-    expect(c).not.toContain(t('en', 'card.edit'));
+    expect(c.replace(/<div class="fixes"[\s\S]*?<\/ul><\/div>/, '')).not.toContain(t('en', 'card.edit'));   // D5's Edit belongs to a warning
     expect(c).not.toContain('<label class="btn"');
     expect(c).not.toContain('quiet');
     expect(buttonsAndDoors(html)).toEqual([]);
@@ -181,7 +183,10 @@ describe('the card, drawn', () => {
     // Phase 9 (V1-222) — which figure, on the line itself.
     // B2-V01 groups the original warning nodes for the phone band; the exact warning still belongs to the
     // native summary and is visible without opening its evidence. Only the new grouping span changes this pin.
-    expect(c).toMatch(/<span class="approval-warnings"><span class="c check"><span aria-hidden="true">\?<\/span> No source for 29<\/span><\/span><\/summary>/);
+    // Jury fix D5 — said in a whole sentence above the answers, with its three ways; the fold's line no longer repeats it.
+    expect(c).toContain('<bdi class="fig">29</bdi> in <bdi>“Today only: $29”</bdi> is not in your records.');
+    expect(c).toContain('name="cut" value="figure:29"');
+    expect(c).not.toContain('class="approval-warnings"');
     expect(c).toContain('a second, separate reading differed on the product');
   });
 
@@ -189,7 +194,13 @@ describe('the card, drawn', () => {
     const draft = { ...base.pendingDraft!, draftText: 'All our lamps are CE certified.' };
     const no = card(withoutIsolates(renderConversationDetail({ ...base, pendingDraft: draft, claimsAllowed: [] }, 'en', NOW, null)));
     expect(no).toContain(t('en', 'card.source.claimUnconfirmed'));
-    expect(no).toContain(t('en', 'card.unconfirmedWhich', { claims: '“CE certified”' }));
+    // Jury fix D5 — a whole sentence, and the strong button takes the claim out before it sends.
+    expect(no).toContain('You have not confirmed <bdi>“CE certified”</bdi>.');
+    // The claim is the whole reply: taking it out would leave nothing, so no button is the strong one.
+    expect(no).not.toContain('value="cutsend"');
+    const more = card(withoutIsolates(renderConversationDetail({ ...base, pendingDraft: { ...draft, draftText: 'Thanks for asking! All our lamps are CE certified.' }, claimsAllowed: [] }, 'en', NOW, null)));
+    expect(more).toContain('<button class="btn send needs" type="submit" name="command" value="cutsend">Remove “CE certified” and send</button>');
+    expect(no).toContain('value="send">Send as written</button>');
     const yes = card(withoutIsolates(renderConversationDetail({ ...base, pendingDraft: draft, claimsAllowed: ['certification:CE'] }, 'en', NOW, null)));
     expect(yes).toContain(t('en', 'card.source.claim'));
     expect(yes).not.toContain('Not confirmed by you');

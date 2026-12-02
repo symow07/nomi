@@ -37,6 +37,7 @@ import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
 import { productReturnHref } from './productNavigation.js';
+import { loadProductClaims, renderProductClaims, type ProductClaimsView } from './productClaims.js';
 
 /** Phase 4 — prices and products are the owner's (CC-07). A sales assistant
  *  reads them; in place of each form that would only refuse, this line. */
@@ -286,6 +287,8 @@ export type ProductDetail = {
   readonly options?: readonly ProductOption[];
   /** F26 (Block 4) — the lowest price it is sold at: its own, or the answer for everything (own: false); none stated. */
   readonly floor?: { readonly price: Money; readonly own: boolean } | null;
+  /** Jury fix D7c (0252) — what is true of it: the claims it is asked about, those ticked on it, those on for all. */
+  readonly claims?: ProductClaimsView;
 };
 
 export async function loadProductDetail(db: Db, businessIdRaw: string, productId: string): Promise<ProductDetail | null> {
@@ -355,6 +358,7 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       source: p.source_line === null ? null : { line: p.source_line, importId: p.source_import_id, photo: p.photo },
       options: optionsOf(p.options),
       floor: await floorOf(tx, bid.value, productId),
+      claims: await loadProductClaims(tx, bid.value, productId),
     };
   });
 }
@@ -932,6 +936,7 @@ export function renderProductDetail(
       ${detailFacts ? `<div class="info">${detailFacts}</div>` : ''}${aliases}${images}${detailsForm}${ownerNote}</section>
     <section class="block pd-section" id="prices" aria-labelledby="pd-prices"><h2 id="pd-prices">${esc(t(locale, 'product.detail.priceTitle'))}</h2>
       ${tierRows}${orderFacts ? `<div class="info">${orderFacts}</div>` : ''}${pricingForm}${limitsDoor}</section>
+    ${renderProductClaims(d.claims, d.id, locale, viewer, fromField)}
     <section class="block pd-section" id="history" aria-labelledby="pd-history"><h2 id="pd-history">${esc(t(locale, 'product.detail.recentQuotesTitle'))}</h2>
       ${quotes}${knowledgeDoor}</section></article>`;
 }

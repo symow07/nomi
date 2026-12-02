@@ -185,3 +185,25 @@ export async function applyLines(
 /** Every question this business has answered or left for later, in the order of the flow. */
 export const answeredIn = (p: Progress): ReadonlySet<Question> =>
   new Set(ALL_QUESTIONS.filter((q) => p[q]?.state === 'answered' || p[q]?.state === 'skipped'));
+
+/**
+ * Jury fix D5 (AGENT-6) — "It's right — save it" on a draft card: the claim the draft makes is allowed from now on,
+ * written where the claims guard reads it and on the trail as How you sell writes a claim, saying where it was said.
+ * PR 512 review — when the conversation is about one product, the claim is allowed for that product alone (D7c's
+ * `product_claims`): a certification true of one product never passes the guard in a reply about another.
+ */
+export async function vouchClaim(tx: Tx, bid: BusinessId, kind: string, key: string, actor: string, productId: string | null = null): Promise<void> {
+  if (productId) {
+    const before = (await sql<{ allowed: boolean }>`select allowed from product_claims
+      where product_id = ${productId}::uuid and kind = ${kind} and claim_key = ${key}`.execute(tx)).rows[0]?.allowed ?? false;
+    await sql`insert into product_claims (product_id, kind, claim_key, allowed) values (${productId}::uuid, ${kind}, ${key}, true)
+              on conflict (product_id, kind, claim_key) do update set allowed = true, updated_at = now()`.execute(tx);
+    await audit(tx, bid, 'selling_set', actor, { field: 'claim', kind, key, from: before, to: true, via: 'draft_card', product: productId });
+    return;
+  }
+  const before = (await sql<{ allowed: boolean }>`select allowed from claims_policy
+    where business_id = ${bid} and kind = ${kind} and claim_key = ${key}`.execute(tx)).rows[0]?.allowed ?? false;
+  await sql`insert into claims_policy (business_id, kind, claim_key, allowed) values (${bid}, ${kind}, ${key}, true)
+            on conflict (business_id, kind, claim_key) do update set allowed = true, updated_at = now()`.execute(tx);
+  await audit(tx, bid, 'selling_set', actor, { field: 'claim', kind, key, from: before, to: true, via: 'draft_card' });
+}

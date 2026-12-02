@@ -777,7 +777,7 @@ describe('What your assistant knows', () => {
     const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(src).toContain('renderAssistantKnowledge(locale,');
     const area = readFileSync(new URL('../../src/api/web/assistantKnowledge.ts', import.meta.url), 'utf8');
-    expect(area).toContain('${v.gaps}${v.suggestions}');
+    expect(area).toContain("${v.gaps}${v.starter??''}${v.suggestions}");   // D7b: the starter pack sits with what there is to do
     expect(area).toContain('${v.period}');
     for (const l of LOCALES) {
       const html = page(l);

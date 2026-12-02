@@ -105,6 +105,10 @@ export const SETTINGS_AREA_CSS=`
 .as-check input:checked+.set-track::after{inset-inline-start:19px;}
 .as-check input:focus-visible+.set-track{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .set-add{margin:var(--space-8) 0 0;}
+.as-disclosure{margin:0;padding:var(--space-12) var(--space-16);border-inline-start:3px solid var(--color-border);background:var(--color-surface);max-inline-size:var(--measure-prose);}
+.as-disclosure>p{margin:0;}
+.as-add{margin-block-start:var(--space-16);}
+.as-add>summary.btn{display:inline-flex;align-items:center;min-block-size:44px;background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
 .set-add>.setrow{padding-inline:0;padding-block:var(--space-12);}
 .set-add>.setrow+.setrow{border-block-start:1px solid var(--color-border);}
 .set-add>.fr-acts{padding-inline:0;}
