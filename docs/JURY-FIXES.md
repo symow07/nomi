@@ -75,17 +75,13 @@ Answer any time; work goes on with the other items meanwhile.
 - **Q-5 · Where the final stranger gate runs (§8; from thread L).** A local instance has no model, no sending and no
   price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
   channel, the model switched on), set up before the final gate.
-- **Q-D3 · How long Nomi's team takes (SELLER-3, AGENT-31; thread D).** Going live now says, for each wait that is
-  not the owner's, who it waits on, when it usually ends and "Ask by e-mail" (to `LEGAL_CONTACT_EMAIL`). The wording
-  in the build is "Nomi's team: usually within one working day" and "Meta's review usually takes one to four weeks"
-  (one key each, `goLive.wait.team.when` and `goLive.wait.meta.when`). Is one working day a promise you can keep, and
-  should the ask go to another address? Recommended: keep one working day while the cohort is small.
-
-- **Q-D8 · A workspace with no kind (AGENT-40; thread D).** Rule 48 treats a workspace with no kind as a wholesaler:
-  it asks "how many?" before a price, and How you sell still asks it price first and the minimum. Every self-made
-  workspace picks a kind at sign-up, so this is only workspaces the operator made (Westlake among them). Changing
-  the default changes what Westlake's live customers are asked, so the build leaves it. Recommended: give Westlake its
-  kind (wholesale or brand) by hand, and keep the default until then.
+- **Q-D3 · How long Nomi's team takes (SELLER-3, AGENT-31; thread D). Answered 2026-12-02: give no time.** Going
+  live says, for each wait that is not the owner's, who it waits on and "Ask by e-mail" (to `LEGAL_CONTACT_EMAIL`);
+  Nomi's team's waits carry no time (`goLive.wait.team.when` removed). Meta's review keeps "usually one to four
+  weeks". Where the ask goes is still open ("we will decide that later").
+- **Q-D8 · A workspace with no kind (AGENT-40; thread D). Answered 2026-12-02: yes.** Westlake gets its kind by
+  hand, as a wholesaler (Settings › Business profile › What kind of business); the default for a workspace with no
+  kind stays as rule 48 says.
 
 ## Named concepts before the first reply goes out alone
 
@@ -353,7 +349,7 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | AGENT-36 | D15 | P1 | open | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
 | AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
-| AGENT-40 | D8 | P1 | open | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
+| AGENT-40 | D8 | P1 | owner: kind set by hand (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
 | AGENT-M1 | D11 | P2 | open | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
 | AGENT-M5 | D9 | P1 | open | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
 | AGENT-M6 | D12 | P2 | open | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |
