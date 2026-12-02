@@ -54,7 +54,7 @@ import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
 import * as show from './values.js';
-import { unitFor } from './products.js';
+import { unitFor, perUnit } from './products.js';
 import { quantitiesSaid } from '../../core/conversation/acceptance.js';
 import { workspaceZone } from './zone.js';
 import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
@@ -686,9 +686,10 @@ export type ConversationDetail = {
   readonly country: string | null;
   readonly status: InboxStatus;
   /** The fix wave (V1-220) — `sku`: the product's own code, so the card reads "ZX-300" as the code. Optional for fixtures. */
-  readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null };
+  /** `unit`: the product's own unit ("item" for a shop, "pcs" for a factory); absent, pieces. */
+  readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
-  readonly quote: { readonly productId?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
+  readonly quote: { readonly productId?: string | null; readonly unit?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
   /**
    * M35.1 — the buyer proof link for this conversation's quote. `quoteId` is
    * null when there is nothing to prove yet; `token` is null until the owner
@@ -968,12 +969,12 @@ export async function loadConversationDetail(
   return withTenantTx(db, bid.value, async (tx) => {
     const head = (await sql<{
       id: string; buyer: string | null; country: string | null;
-      product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; qty: number | null;
+      product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
       snoozed: boolean; snoozed_until: Date | null; done: boolean;
     }>`
-      select ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku,
+      select ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1032,10 +1033,10 @@ export async function loadConversationDetail(
     const q = (await sql<{
       unit_price_usd: string; total_usd: string; quantity: number; product_id: string; currency: string;
       lead_time_withheld: { label?: unknown; from?: unknown; to?: unknown } | null;
-      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[];
+      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[]; unit: string | null;
     }>`
       select q.unit_price_usd, q.total_usd, q.quantity, q.product_id, q.currency, q.lead_time_withheld,
-             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules
+             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules, p.unit
         from quotes q left join products p on p.id = q.product_id
        where q.conversation_id = ${conversationId} order by q.created_at desc limit 1
     `.execute(tx)).rows[0];
@@ -1155,11 +1156,11 @@ export async function loadConversationDetail(
     const st = statusOf({ pending: head.pending, assigned_to: head.assigned_to, closed_at: head.closed_at });
     return {
       conversationId: head.id, buyer: head.buyer, country: head.country, status: st.status,
-      product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku }, quantity: head.qty ?? null,
+      product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku, unit: head.unit }, quantity: head.qty ?? null,
       // G18 — both halves in the quote's OWN currency, and no dollar fallback:
       // a row whose currency this build cannot price is a row it must not put a
       // "$" in front of, so the context line is left off instead.
-      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
+      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, unit: q.unit, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
       proof: await loadProofLinkState(tx, conversationId),
       order: o ? {
         id: o.id, status: o.status, reference: o.order_reference,
@@ -2464,7 +2465,9 @@ export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
   options: { readonly returnHref?: string } = {},
 ): string {
-  const pcs = t(locale, 'product.unit.pcs');
+  // The price line in the quoted product's own unit (jury fix L1): a shop's "1 item · $34.00/item", never a factory's
+  // "pcs". A quote for another product than the conversation's carries that product's unit.
+  const unit = d.quote?.unit ?? d.product.unit ?? 'pcs';
   const prod = productName(locale, d.product);
   // Each figure isolated: in Arabic one run of quantity, unit, price and total
   // reordered itself ("1.45$/قطعة"). The separators keep the page's direction.
@@ -2472,8 +2475,8 @@ export function renderConversationDetail(
   const fig = (x: string): string => `<bdi class="fig">${esc(x)}</bdi>`;
   const context = (d.quote || d.order) ? `<div class="ctx">
       ${d.quote ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.quote'))}</span> ${[
-        fig(show.quantityOf(locale, d.quote.quantity, pcs)),
-        fig(perPiece(locale, d.quote.unitPrice)),
+        fig(show.quantityOf(locale, d.quote.quantity, unitFor(locale, unit, d.quote.quantity))),
+        fig(unit === 'pcs' ? perPiece(locale, d.quote.unitPrice) : perUnit(locale, d.quote.unitPrice, unit)),
         fig(`${t(locale, 'product.detail.total')} ${show.money(locale, d.quote.total)}`),
       ].join(' · ')}${inHerMoney(d.quote.total, d.rate, locale)}</div>` : ''}
       ${d.order ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.order'))}</span> ${[
@@ -2892,7 +2895,7 @@ export function renderConversationDetail(
     ${/* The fix wave (w4-conversation-05, -15) — the strip names it, labelled; this line stays only where the strip has no customer rows. */ ''}${
       !d.catchUp && (prod || d.quantity !== null) ? `<div class="muted subline">${[
       prod ? `<bdi>${esc(prod)}</bdi>` : '',
-      d.quantity !== null ? `<bdi>${esc(show.quantityOf(locale, d.quantity, pcs))}</bdi>` : '',
+      d.quantity !== null ? `<bdi>${esc(show.quantityOf(locale, d.quantity, unitFor(locale, unit, d.quantity)))}</bdi>` : '',
     ].filter(Boolean).join(' · ')}</div>` : ''}
     </div>
     ${/* The owner, 2026-12-01: what an action said, and that the assistant cannot write just now, pop over the thread and leave. */ ''}${
