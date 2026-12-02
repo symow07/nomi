@@ -254,8 +254,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
   Today's decision card missed a draft past the first rows. All of them are fixed in the PR.
 - Still open: C6 (DESK-8, DESK-M21; it waits until the production models answer), DESK-33, IA-19, DESIGN-18,
   STRAT-13, and C0's phone rows (SELLER-20, DESK-M1, STRAT-30, STRAT-M12: no owner alert route works in production).
-- New strings in #511: 47 keys in five languages (C1–C3 4, C5 3, C7 13, C4 10, C9 8, C8 6, plus C8's three
-  removals), all queued in `docs/NATIVE-REVIEW-UI.md`.
+- New strings in #511: 44 keys in five languages (C1–C3 4, C5 3, C7 13, C4 10, C9 8, C8 6), all queued in
+  `docs/NATIVE-REVIEW-UI.md`.
 
 ### 2026-12-02 · thread S
 
