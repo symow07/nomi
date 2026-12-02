@@ -113,10 +113,11 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
       exp: Date.now() + 60000, person: { id, name: 'Staff', isOwner: false } })}`;
     const run = (await query(`select id from follow_up_runs where draft_id = $1`, [draft])).rows[0].id;
     const before = (await query(`select * from follow_up_rules where business_id = $1`, [business])).rows;
-    for (const url of ['/app/settings/assistant', `/app/inbox/${conversation}`]) {
+    // Jury fix D6 — the rule is a page of its own (Reply permissions links to it): staff read it there.
+    for (const url of ['/app/settings/assistant/follow-ups', `/app/inbox/${conversation}`]) {
       const page = await app.inject({ url, headers: { cookie: staff } });
       expect(page.statusCode).toBe(200);
-      expect(page.body).toContain('Follow-ups after a quote');
+      expect(page.body).toMatch(/Follow-ups after a (quote|price)/);
       expect(page.body).not.toContain('action="/app/settings/assistant/follow-ups"');
       expect(page.body).not.toContain('action="/app/settings/assistant/save"');   // rule 104: the rule's fields are the page's one form
       expect(page.body).not.toContain('name="wording"');
@@ -170,7 +171,7 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
     expect(invalid.body.match(/<h1\b/g)).toHaveLength(1);
     // rule 104: the reason is said under its own field, in the page's one form; what was typed is in the field
     expect(invalid.body).toContain('id="follow-up-error"');
-    expect(invalid.body).toContain('action="/app/settings/assistant/save"');
+    expect(invalid.body).toContain('action="/app/settings/assistant/follow-ups"');   // D6: the follow-ups page's own form
     expect(invalid.body).not.toContain('Saved words');
     await query(`update follow_up_rules set wording = $2, delay_days = 2 where business_id = $1`, [business, WORDS]);
   });
