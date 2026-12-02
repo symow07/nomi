@@ -14,6 +14,7 @@ import { GO } from './icons.js';
 import { readKnowledgeProductsPage,readKnowledgeFactsPage,readKnowledgeReadingsPage } from '../../db/assistantKnowledge.js';
 import { registerCatalogueRoutes, type CatalogueWebDeps } from './waCatalogueRoutes.js';
 import { renderAssistantKnowledge,knowledgeView,knowledgeOpen } from './assistantKnowledge.js';
+import { loadStarter, renderStarterPack } from './starterPack.js';
 import { assistantReturnHref } from './assistantNavigation.js';
 import { readAssistantActivity, activityShow } from '../../db/assistantActivity.js';
 import { renderAssistantActivity } from './assistantActivity.js';
@@ -10089,12 +10090,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         products:await readKnowledgeProductsPage(tx,bid.value,{page:Number(query.page),q,...(state==='all'||state==='inactive'?{state}: {})}),
         facts:await readKnowledgeFactsPage(tx,bid.value,{page:Number(query.page),q}),
         readings:await readKnowledgeReadingsPage(tx,bid.value,{page:Number(query.page),q,...(state==='pending'||state==='approved'||state==='replaced'?{state}: {})}),
+        // Jury fix D7b — the questions customers of this kind usually ask.
+        starter:await loadStarter(tx,bid.value),
       })),
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null,flash:kept?null:takeFlash(req,reply),
-      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
+      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
       readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };

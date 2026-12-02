@@ -476,7 +476,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-M14 | D10 | P2 | open | Teach-from-the-draft on the card. |  | 6-assistant:543 |
 | STRAT-11 | D12 | P2 | open | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
 | STRAT-34 | D18 | P2 | open | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
-| STRAT-M9 | D7 | P1 | open | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
+| STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge, waiting on the owner's look; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
 
 ### C · Inbox, conversation, Today, alerts (66)
 
