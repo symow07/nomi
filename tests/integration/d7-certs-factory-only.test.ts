@@ -84,4 +84,19 @@ d('Jury fix D7a · factory certifications only for factories (requires DATABASE_
     expect((await loadPilotReadiness(db, BIZ)).detected.claims).toBe(true);
     expect(await page()).not.toContain('value="claims_reviewed"');
   });
+
+  it('D7b · a beauty brand is given its customers\' usual questions; one taught leaves the list', async () => {
+    await tx((x) => sql`update businesses set kind = 'brand', product_category = 'cosmetics' where id = ${BIZ}`.execute(x));
+    const knowledge = async () => (await app.inject({ method: 'GET', url: '/app/assistant/knowledge', headers: { cookie } })).body;
+    const before = await knowledge();
+    expect(before).toContain('What customers of a beauty brand usually ask');
+    expect(before).toContain('>Which shades do you have?</a>');
+    expect(before).toContain('href="/app/settings/business/selling/product-claims"');
+    const r = await app.inject({ method: 'POST', url: '/app/knowledge/teach', headers: { cookie, ...FORM },
+      payload: new URLSearchParams({ productId: '', kind: 'faq', label: 'Which shades do you have?', content: 'Ivory, Sand and Honey.' }).toString() });
+    expect(r.statusCode).toBe(302);
+    const after = await knowledge();
+    expect(after).not.toContain('>Which shades do you have?</a>');
+    expect(after).toContain('>What are the ingredients?</a>');
+  });
 });

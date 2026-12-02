@@ -17205,3 +17205,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   shipping). Please check zh «配送和运费» for "Delivery and shipping" and the Arabic «بكلماتك» as a value.
 - D7 added one line `d7.certs.none` ("None of these", under a factory's certifications). Please check zh «这些都没有»
   and ar «لا شيء من هذه» as a button.
+- D7b added twenty-one lines `d7.pack.*`, `d7.q.*` (Knowledge: the questions customers of a beauty brand, a clothing
+  shop or a service business usually ask). They are written as a customer would ask them; please check they sound
+  like a real customer in each language (Spanish uses «ustedes» to suit Spain and Latin America).
