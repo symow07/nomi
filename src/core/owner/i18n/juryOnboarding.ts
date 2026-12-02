@@ -105,6 +105,28 @@ export const JURY_ONBOARDING_EN = {
   'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
   // Jury fix D7 — factory certifications are a factory's; "None of these" answers the step.
   'd7.certs.none': "None of these",
+  // Jury fix D7b — starter packs by kind: the questions customers of each kind usually ask.
+  'd7.pack.beauty': "What customers of a beauty brand usually ask",
+  'd7.pack.clothing': "What customers of a clothing shop usually ask",
+  'd7.pack.services': "What customers of a service business usually ask",
+  'd7.pack.help': "Answer each once; your assistant uses your words from then on.",
+  'd7.pack.claims': "Say what is true of what you sell (vegan, cruelty-free, halal…)",
+  'd7.pack.claimsClothing': "Say what is true of what you sell (100% cotton, waterproof…)",
+  'd7.q.beauty.shades': "Which shades do you have?",
+  'd7.q.beauty.shadeChoice': "How do I choose my shade?",
+  'd7.q.beauty.ingredients': "What are the ingredients?",
+  'd7.q.beauty.sensitive': "Is it suitable for sensitive skin?",
+  'd7.q.beauty.opened': "How long does it keep once opened?",
+  'd7.q.clothing.size': "Which size should I take?",
+  'd7.q.clothing.fit': "Does it run small or large?",
+  'd7.q.clothing.exchange': "Can I exchange it for another size?",
+  'd7.q.clothing.material': "What is it made of?",
+  'd7.q.clothing.care': "How should I wash it?",
+  'd7.q.services.price': "How much does it cost?",
+  'd7.q.services.duration': "How long does it take?",
+  'd7.q.services.book': "How do I book?",
+  'd7.q.services.area': "Which areas do you cover?",
+  'd7.q.services.needs': "What do you need from me?",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -210,6 +232,28 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
   // Jury fix D7
   'd7.certs.none': "这些都没有",
+  // Jury fix D7b
+  'd7.pack.beauty': "美妆品牌的客户常问这些",
+  'd7.pack.clothing': "服装店的客户常问这些",
+  'd7.pack.services': "服务类商家的客户常问这些",
+  'd7.pack.help': "每个问题回答一次，之后助手就用你的话回答。",
+  'd7.pack.claims': "说明你卖的东西哪些属实（纯素、零残忍、清真……）",
+  'd7.pack.claimsClothing': "说明你卖的东西哪些属实（100%纯棉、防水……）",
+  'd7.q.beauty.shades': "有哪些色号？",
+  'd7.q.beauty.shadeChoice': "怎么选适合我的色号？",
+  'd7.q.beauty.ingredients': "成分有哪些？",
+  'd7.q.beauty.sensitive': "敏感肌能用吗？",
+  'd7.q.beauty.opened': "开封后能用多久？",
+  'd7.q.clothing.size': "我该选哪个尺码？",
+  'd7.q.clothing.fit': "尺码偏大还是偏小？",
+  'd7.q.clothing.exchange': "可以换尺码吗？",
+  'd7.q.clothing.material': "是什么面料做的？",
+  'd7.q.clothing.care': "应该怎么洗？",
+  'd7.q.services.price': "收费多少？",
+  'd7.q.services.duration': "需要多长时间？",
+  'd7.q.services.book': "怎么预约？",
+  'd7.q.services.area': "服务哪些地区？",
+  'd7.q.services.needs': "需要我提供什么？",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -315,6 +359,28 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
   // Jury fix D7
   'd7.certs.none': "لا شيء من هذه",
+  // Jury fix D7b
+  'd7.pack.beauty': "ما يسأله عملاء علامات التجميل عادةً",
+  'd7.pack.clothing': "ما يسأله عملاء متاجر الملابس عادةً",
+  'd7.pack.services': "ما يسأله عملاء أنشطة الخدمات عادةً",
+  'd7.pack.help': "أجب عن كل سؤال مرة واحدة، وبعدها يستخدم المساعد كلماتك.",
+  'd7.pack.claims': "حدّد ما يصحّ عمّا تبيعه (نباتي، خالٍ من القسوة، حلال…)",
+  'd7.pack.claimsClothing': "حدّد ما يصحّ عمّا تبيعه (قطن 100٪، مقاوم للماء…)",
+  'd7.q.beauty.shades': "ما الدرجات المتوفرة لديكم؟",
+  'd7.q.beauty.shadeChoice': "كيف أختار الدرجة المناسبة لي؟",
+  'd7.q.beauty.ingredients': "ما المكوّنات؟",
+  'd7.q.beauty.sensitive': "هل يناسب البشرة الحساسة؟",
+  'd7.q.beauty.opened': "كم يدوم بعد الفتح؟",
+  'd7.q.clothing.size': "ما المقاس الذي يناسبني؟",
+  'd7.q.clothing.fit': "هل المقاس صغير أم كبير؟",
+  'd7.q.clothing.exchange': "هل يمكنني استبداله بمقاس آخر؟",
+  'd7.q.clothing.material': "مِمَّ صُنع؟",
+  'd7.q.clothing.care': "كيف أغسله؟",
+  'd7.q.services.price': "كم التكلفة؟",
+  'd7.q.services.duration': "كم يستغرق ذلك؟",
+  'd7.q.services.book': "كيف أحجز؟",
+  'd7.q.services.area': "ما المناطق التي تغطونها؟",
+  'd7.q.services.needs': "ما الذي تحتاجونه مني؟",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -420,6 +486,28 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
   // Jury fix D7
   'd7.certs.none': "Ninguna de estas",
+  // Jury fix D7b
+  'd7.pack.beauty': "Lo que suelen preguntar los clientes de una marca de belleza",
+  'd7.pack.clothing': "Lo que suelen preguntar los clientes de una tienda de ropa",
+  'd7.pack.services': "Lo que suelen preguntar los clientes de un negocio de servicios",
+  'd7.pack.help': "Responde cada una una vez; desde entonces tu asistente usa tus palabras.",
+  'd7.pack.claims': "Di qué es cierto de lo que vendes (vegano, cruelty-free, halal…)",
+  'd7.pack.claimsClothing': "Di qué es cierto de lo que vendes (100 % algodón, impermeable…)",
+  'd7.q.beauty.shades': "¿Qué tonos tienen?",
+  'd7.q.beauty.shadeChoice': "¿Cómo elijo mi tono?",
+  'd7.q.beauty.ingredients': "¿Cuáles son los ingredientes?",
+  'd7.q.beauty.sensitive': "¿Es apto para piel sensible?",
+  'd7.q.beauty.opened': "¿Cuánto dura una vez abierto?",
+  'd7.q.clothing.size': "¿Qué talla me pido?",
+  'd7.q.clothing.fit': "¿La talla es grande o pequeña?",
+  'd7.q.clothing.exchange': "¿Puedo cambiarlo por otra talla?",
+  'd7.q.clothing.material': "¿De qué está hecho?",
+  'd7.q.clothing.care': "¿Cómo se lava?",
+  'd7.q.services.price': "¿Cuánto cuesta?",
+  'd7.q.services.duration': "¿Cuánto tarda?",
+  'd7.q.services.book': "¿Cómo reservo?",
+  'd7.q.services.area': "¿Qué zonas cubren?",
+  'd7.q.services.needs': "¿Qué necesitan de mí?",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -525,4 +613,26 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
   // Jury fix D7
   'd7.certs.none': "Aucune de celles-ci",
+  // Jury fix D7b
+  'd7.pack.beauty': "Ce que demandent souvent les clients d’une marque de beauté",
+  'd7.pack.clothing': "Ce que demandent souvent les clients d’une boutique de vêtements",
+  'd7.pack.services': "Ce que demandent souvent les clients d’une entreprise de services",
+  'd7.pack.help': "Répondez une fois à chacune ; votre assistant reprend ensuite vos mots.",
+  'd7.pack.claims': "Dites ce qui est vrai de ce que vous vendez (vegan, cruelty-free, halal…)",
+  'd7.pack.claimsClothing': "Dites ce qui est vrai de ce que vous vendez (100 % coton, imperméable…)",
+  'd7.q.beauty.shades': "Quelles teintes avez-vous ?",
+  'd7.q.beauty.shadeChoice': "Comment choisir ma teinte ?",
+  'd7.q.beauty.ingredients': "Quels sont les ingrédients ?",
+  'd7.q.beauty.sensitive': "Est-ce adapté aux peaux sensibles ?",
+  'd7.q.beauty.opened': "Une fois ouvert, on peut l’utiliser combien de temps ?",
+  'd7.q.clothing.size': "Quelle taille dois-je prendre ?",
+  'd7.q.clothing.fit': "Est-ce que ça taille petit ou grand ?",
+  'd7.q.clothing.exchange': "Puis-je l’échanger contre une autre taille ?",
+  'd7.q.clothing.material': "En quelle matière est-ce fait ?",
+  'd7.q.clothing.care': "Comment le laver ?",
+  'd7.q.services.price': "Combien ça coûte ?",
+  'd7.q.services.duration': "Ça prend combien de temps ?",
+  'd7.q.services.book': "Comment prendre rendez-vous ?",
+  'd7.q.services.area': "Quelles zones couvrez-vous ?",
+  'd7.q.services.needs': "De quoi avez-vous besoin de ma part ?",
 };
