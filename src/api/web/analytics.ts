@@ -12,6 +12,7 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
 import { esc, wordsHtml } from './layout.js';
+import { metric, metrics } from './patterns.js';
 import * as show from './values.js';
 
 /**
@@ -175,7 +176,7 @@ export function renderAnalytics(d: AnalyticsData, locale: Locale): string {
   const name = assistantName(locale);
   const during = t(locale, `analytics.during.${d.range}` as MessageKey);
   const stat = (value: number, base: string): string =>
-    `<div class="result-row"><dt>${esc(noun(locale, base, value))}</dt><dd>${esc(show.count(locale, value))}</dd></div>`;
+    metric(noun(locale, base, value), esc(show.count(locale, value)));
   const tab = (r: Range) =>
     `<a class="tab ${d.range === r ? 'on' : ''}"${d.range === r ? ' aria-current="page"' : ''} href="/app/results?range=${r}">${esc(t(locale, `analytics.range.${r}` as MessageKey))}</a>`;
   const since = d.since ? `<p class="caption muted an-since">${esc(t(locale, 'analytics.since', { date: show.date(locale, d.since) }))}</p>` : '';
@@ -195,19 +196,19 @@ export function renderAnalytics(d: AnalyticsData, locale: Locale): string {
   const section = (id: string, title: string, body: string): string =>
     `<section class="results-section" aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2>${body}</section>`;
   const summary = section('results-summary', t(locale, 'analytics.section.summary'),
-    `<dl class="result-rows">${stat(d.summary.newClients, 'analytics.n.newClients')}${stat(d.summary.activeConvos, 'analytics.n.conversations')}</dl>`);
+    metrics([stat(d.summary.newClients, 'analytics.n.newClients'), stat(d.summary.activeConvos, 'analytics.n.conversations')]));
   const activity = section('results-activity', t(locale, 'analytics.section.activity'),
-    `<dl class="result-rows">${stat(d.activity.inbound, 'analytics.n.inbound')}${stat(d.activity.replied, 'analytics.n.replied')}</dl>`);
+    metrics([stat(d.activity.inbound, 'analytics.n.inbound'), stat(d.activity.replied, 'analytics.n.replied')]));
   const commerce = section('results-commerce', t(locale, 'analytics.section.commerce'),
-    `<dl class="result-rows">${stat(d.commerce.quotes, 'today.tally.quotes')}${stat(d.commerce.orders, 'today.tally.orders')}</dl>`);
+    metrics([stat(d.commerce.quotes, 'today.tally.quotes'), stat(d.commerce.orders, 'today.tally.orders')]));
   // Each total keeps its real currency. Pending draft reviews remain a current count, as the existing reader defines them.
   const deals = d.commerce.orders > 0
     ? `<div class="results-totals">${d.commerce.totals.map((m) => `<p class="an-total"><span class="v">${esc(show.money(locale, m))}</span> <span class="l">${esc(t(locale, 'analytics.commerce.value'))}</span></p>`).join('')}</div>
-      <dl class="result-rows">${d.commerce.deals.map((x) => `<div class="result-row"><dt>${esc(noun(locale, 'analytics.n.order', x.n))} · ${esc(orderStatusName(locale, x.status))}</dt><dd>${esc(show.count(locale, x.n))}</dd></div>`).join('')}</dl>`
+      ${metrics(d.commerce.deals.map((x) => metric(`${noun(locale, 'analytics.n.order', x.n)} · ${orderStatusName(locale, x.status)}`, esc(show.count(locale, x.n)))))}`
     : `<p class="muted">${esc(t(locale, 'analytics.commerce.noDeals'))}</p>`;
   const sales = section('results-sales', t(locale, 'analytics.commerce.deals'), deals);
   const employee = section('results-assistant', t(locale, 'analytics.section.employee', { name }),
-    `<dl class="result-rows">${stat(d.employee.handled, 'analytics.n.handled')}${stat(d.employee.waiting, 'analytics.n.waiting')}${stat(d.employee.edits, 'analytics.n.edits')}</dl>
+    `${metrics([stat(d.employee.handled, 'analytics.n.handled'), stat(d.employee.waiting, 'analytics.n.waiting'), stat(d.employee.edits, 'analytics.n.edits')])}
     ${d.employee.answered ? `<p class="note">${esc(t(locale, 'analytics.employee.own', { own: d.employee.answered.hers, replies: d.employee.answered.replies }))}</p>` : ''}
     <p class="sub">${esc(t(locale, 'analytics.employee.foot', { range: during }))}</p>`);
   return `<div class="results-page">${header}<div class="results-sections">${sales}${commerce}${summary}${activity}${employee}</div></div>`;
