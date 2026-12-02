@@ -76,6 +76,14 @@ Answer any time; work goes on with the other items meanwhile.
   price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
   channel, the model switched on), set up before the final gate.
 
+### Answered (2026-12-02, in the project chat)
+
+- **Follow-ups and invoice reminders do not count as customers past the plan's 300** (the owner: "no"). Built in
+  migration 0251: a draft with `capability = 'follow_up'` no longer counts its customer; rule 108 amended.
+- **Open, deferred by the owner ("we will decide that later"):** the price per further customer past the plan's count
+  (rule 108 stays inert until it is named), and the homepage V8 questions (blank frames, how fast a trial request is
+  answered, the price after 300).
+
 ## Named concepts before the first reply goes out alone
 
 Target: at most 15 by the end (§3). The assistant juror's 37, in the UI's own words (AGENT-8):
