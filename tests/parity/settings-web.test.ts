@@ -53,14 +53,14 @@ describe('M11.1 · settings renderer (localized)', () => {
     const html = withoutIsolates(renderProfile(full, 'en', null));
     expect(html).toContain('Business profile');
     expect(html).toContain('Business name'); expect(html).toContain('Yiwu Sunshine Trading');
-    expect(html).toContain('Working hours'); expect(html).toContain('Languages served');
+    expect(html).toContain('Languages served'); // S3: hours have one home, not on this page
     // The warmth run (V1-006): what it sells is How you sell's answer, in words, with the door to that question.
     expect(html).toContain('What you sell'); expect(html).toContain('Something else');
     expect(html).toContain('href="/app/settings/business/selling/product-claims"');
     // Rule 104 — the page's ONE Save sends the whole profile to the page's own address.
     expect(html).toContain('<form method="post" action="/app/settings/business/profile" class="set-form" data-save id="profile-form">');
-    // …and working hours and the time zone are set on Hours and closures, named here with its door.
-    expect(html).toContain('href="/app/settings/business/hours"');
+    // …and working hours and the time zone have their own menu row (jury fix S3): no box pointing there.
+    expect(html).not.toContain('href="/app/settings/business/hours"');
   });
 
   it('Phase F: this page no longer keeps its own answer to “what is missing”', () => {
