@@ -2502,6 +2502,15 @@ const STYLE_PAGES = `
     background:var(--color-sand); border-radius:var(--radius-control); }
   .reasons li { display:grid; grid-template-columns:1.2em minmax(6em, max-content) 1fr; gap:var(--space-8); align-items:baseline; }
   .reasons .mk.check { color:var(--color-ink); }
+  /* Jury fix D5 — what the card cannot vouch for, each a sentence above the answers, its three ways beside it. */
+  .fixes { margin:0; align-self:stretch; inline-size:100%; box-sizing:border-box; text-align:start; }
+  .fixes > .k { margin:0 0 var(--space-4); font-size:var(--font-size-small); font-weight:600; color:var(--color-ink); }
+  .fixes ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); }
+  .fixes li > p { margin:0; display:flex; align-items:baseline; gap:var(--space-8); }
+  .fixes .mk.check { color:var(--color-ink); font-weight:700; }
+  .fixes .fix-acts { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-4) var(--space-12); margin-block-start:var(--space-4); padding-inline-start:calc(1ch + var(--space-8)); }
+  .fixes .fix-acts .btn { min-height:44px; }
+  .fixes .fix-acts a { display:inline-flex; align-items:center; min-height:44px; }
   /* Phase 9 (V1-242) — a product's name stays whole where the line has room. */
   .reasons .pname { display:inline-block; }
   /* Phase 9 (conversation-missed-03) — on a phone the source goes under what it explains, not into a sliver of a column. */
