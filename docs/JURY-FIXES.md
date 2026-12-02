@@ -139,7 +139,8 @@ Instant switches were not counted in this first run (the shared switch is a `but
 
 ## Shared notes between threads
 
-- **Migration numbers** (2026-12-01): thread C holds 0248, 0249 and 0250. Every other jury thread starts at 0251.
+- **Migration numbers:** thread C holds 0248, 0249 and 0250 (2026-12-01). 0251 is taken by the follow-ups fix
+  (PR #509) and 0252 by thread D (D7c, product claims). The next free number is 0253 (2026-12-02).
 - **The rail's notification list (E7):** C4 adds the kinds `replies_waiting`, `window_closing` and `delivery_failed`
   to `DESK_KINDS` in `src/pipeline/notify.ts`.
 - **Thread S's hand-offs** (2026-12-02, after S3 in PR #504, "One home per fact"):
