@@ -49,7 +49,15 @@ export async function markNotCustomer(tx: Tx, businessId: BusinessId | string, c
   return changed;
 }
 
-/** Is the conversation's sender set aside? Asked at the start of a turn, before anything else. */
-export async function senderNotCustomer(tx: Tx, conversationId: string): Promise<boolean> {
-  return (await notCustomerOf(tx, conversationId)) !== null;
+/**
+ * Is the conversation's sender set aside? Asked at the start of a turn, before anything else, and again just before the
+ * turn commits. That second asking (`lock`) holds the customer row FOR SHARE until the turn's transaction ends, so a
+ * mark made meanwhile waits for the turn, then rejects the draft it wrote; and a mark made first is seen here.
+ */
+export async function senderNotCustomer(tx: Tx, conversationId: string, lock = false): Promise<boolean> {
+  if (!lock) return (await notCustomerOf(tx, conversationId)) !== null;
+  const r = (await sql<{ k: string | null }>`
+    select cl.not_customer_kind as k from conversations c join clients cl on cl.id = c.client_id
+     where c.id = ${conversationId}::uuid for share of cl`.execute(tx)).rows[0];
+  return notCustomerKindOf(r?.k ?? null) !== null;
 }

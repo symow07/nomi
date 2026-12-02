@@ -88,10 +88,12 @@ export async function assistantHold(tx: Tx, businessId: BusinessId | string): Pr
  * orders are never refused for it.
  */
 export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit' | 'not_customer';
-export async function turnHold(tx: Tx, businessId: BusinessId | string, conversationId: string): Promise<TurnHold | null> {
+export async function turnHold(tx: Tx, businessId: BusinessId | string, conversationId: string,
+  opts: { readonly beforeCommit?: boolean } = {}): Promise<TurnHold | null> {
   // Jury fix C7 (0248) — first: a sender set aside as spam, blocked or not a customer is recorded and held, whatever
-  // else holds; the worker hands nobody anything for it and alerts nobody.
-  if (await senderNotCustomer(tx, conversationId)) return 'not_customer';
+  // else holds; the worker hands nobody anything for it and alerts nobody. Just before a turn commits, the customer row
+  // is held for share, so a mark made meanwhile waits for the turn and then rejects what it drafted.
+  if (await senderNotCustomer(tx, conversationId, opts.beforeCommit === true)) return 'not_customer';
   return (await assistantHold(tx, businessId)) ?? ((await planLimitReached(tx, conversationId)) ? 'plan_limit' : null);
 }
 

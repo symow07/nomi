@@ -5256,6 +5256,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // 0250 (jury fix C9) — an open conversation's page asking for news says its reader is still there.
     if (kind === 'conversation' && s.person) await markReaderSeen(deps.db, bid.value, id, s.person.id);
     const answer = await liveAnswer(deps.db, bid.value, kind, q.since, id);
+    // …and who else has it open now, in the reader's words: the head's line and Send's question follow without a reload.
+    if (kind === 'conversation' && answer.status === 200) {
+      const me = personOf(s).id, locale = localeOf(req);
+      const names = await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, id, isPersonId(me) ? me : null));
+      const viewing = names.length > 0
+        ? { line: t(locale, 'conv.viewing', { who: names.join(', ') }), ask: t(locale, 'conv.send.viewing', { who: names.join(', ') }) }
+        : { line: '', ask: '' };
+      return reply.code(200).header('cache-control', 'no-store').send({ ...answer.said, viewing });
+    }
     return reply.code(answer.status).header('cache-control', 'no-store').send(answer.said);
   };
   // Asked three times a minute by every open tab: its request lines would bury
