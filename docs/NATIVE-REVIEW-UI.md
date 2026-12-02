@@ -17218,3 +17218,12 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - Today (jury fix C8): `split.waiting.oldest` ("longest {time}", under "N waiting for you"), `split.waiting.byChannel`,
   `split.waiting.byPerson` (screen-reader names of the two chip rows), `split.a2hs.title/go/dismiss` (the iPhone
   card; its body reuses `alerts.phone.iphone`). To read first: the ar "الأطول {time}" carries a duration in long form.
+
+## UI patterns
+
+- The six approved new patterns (jury fixes A2, 2026-12-01), seven lines in `src/core/owner/i18n/uiPatterns.ts` in
+  zh, ar, es and fr: six gallery headings `components.*` and `patterns.viewing`. To read first:
+  - `patterns.viewing` names a teammate who has the same page open. Arabic puts the name last
+    («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
+    / "cette page" where English says "this".
+  - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
