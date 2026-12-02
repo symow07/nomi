@@ -204,9 +204,9 @@ describe('Block 4.3 · the month report page', () => {
     const html = draw(running, 'en', { setupDone: false, months: ['2026-11'], startedAt: new Date('2026-11-04T14:00:00Z') });
     expect(plain(html)).toContain('November 2026 So far, up to today.');
     expect(plain(html)).toContain('Counted from');
-    expect(html).toContain('href="/app/get-started"');
-    expect(draw(running)).not.toContain('href="/app/get-started"');
-    expect(draw(empty, 'en', { setupDone: false })).not.toContain('href="/app/get-started"');
+    expect(html).toContain('href="/app/assistant/go-live"');
+    expect(draw(running)).not.toContain('href="/app/assistant/go-live"');
+    expect(draw(empty, 'en', { setupDone: false })).not.toContain('href="/app/assistant/go-live"');
     const first = draw({ ...empty, month: '2026-10' }, 'en', { startedAt: new Date('2026-09-30T23:30:00Z') });
     expect(first).not.toContain('Counted from');
   });

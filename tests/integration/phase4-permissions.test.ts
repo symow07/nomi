@@ -241,7 +241,7 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
 
   it('a refusal lands on the page the form was on', async () => {
     const where = async (url: string, payload = '') => String((await post(staffCookie, url, payload)).headers['location']);
-    expect(await where('/app/onboarding/attest', 'which=owner_ready')).toBe('/app/onboarding');
+    expect(await where('/app/onboarding/attest', 'which=owner_ready')).toBe('/app/assistant/go-live');
     // Phase 7 — the list is a screen of its own under My business.
     expect(await where('/app/business/allowlist/add', 'phone=%2B971500001111')).toBe('/app/settings/channels/whatsapp/test-numbers');
     expect(await where('/app/channels/whatsapp/disconnect')).toBe('/app/settings/channels/whatsapp');
@@ -254,7 +254,7 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
 
   it('STAFF SEE NO FORM THAT WOULD REFUSE THEM — the values, and whose decision they are', async () => {
     const pages: ReadonlyArray<readonly [string, RegExp]> = [
-      ['/app/get-started', /action="\/app\/onboarding\/(attest|assistant-name|validate)"/],
+      ['/app/assistant/go-live', /action="\/app\/onboarding\/(attest|assistant-name|validate)"/],
       ['/app/business/allowlist', /action="\/app\/business\/allowlist\/(add|remove)"/],
       // Rule 104 — the number is a field of Notifications' one Save: the owner has the field, staff the sentence.
       ['/app/channels/alerts', /<input id="ownerphone" name="phone"/],
@@ -289,7 +289,7 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
     const factory = (await get(staffCookie, '/app/settings/channels/whatsapp/test-numbers')).body;
     expect(factory).toContain(digits(LISTED));
     // Nor a door that opens only onto a refusal: the price limits are an owner page.
-    for (const url of ['/app/get-started', '/app/products', `/app/products/${PID}`, '/app/business']) {
+    for (const url of ['/app/assistant/go-live', '/app/products', `/app/products/${PID}`, '/app/business']) {
       const html = (await get(staffCookie, url)).body;
       expect(html, url).not.toMatch(/href="\/app\/(?:business\/prices|products\/price-limits)(?:[?#"])/);
     }

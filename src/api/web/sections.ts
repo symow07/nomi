@@ -53,7 +53,6 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   home: [{ items: [
     { label: 'split.title', href: '/app', exact: true },
     { label: 'nav.calendar', href: '/app/calendar' },
-    { label: 'nav.getStarted', href: '/app/get-started', also: ['/app/guide', '/app/onboarding', '/app/ready'] },
   ] }],
   inbox: [
     { label: 'side.views', items: [
@@ -102,7 +101,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     ] },
     // Rule 104: Going live is a checklist, not a setting, so it stays here; every setting is in Settings.
     { label: 'side.goLive', items: [
-      { label: 'settingsArea.ready', href: `${ASSISTANT_SETTINGS}/ready` },
+      { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },
     ] },
     { label: 'side.watch', items: [
       { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
@@ -241,7 +240,7 @@ type Shape = Parameters<typeof solarSvg>[1];
  * the same shapes the rest of the app already uses for that thing (a channel, billing, the calendar).
  */
 const ITEM_ICON: Readonly<Record<string, Shape>> = {
-  '/app': 'home-2', '/app/calendar': 'calendar', '/app/get-started': 'checklist',
+  '/app': 'home-2', '/app/calendar': 'calendar', '/app/assistant/go-live': 'checklist',
   '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots',
   '/app/inbox?filter=all': 'inbox', '/app/channels/instagram/comments': 'chat-square', '/app/inbox/replies': 'copy',
   '/app/customers': 'users-group-rounded', '/app/customers/orders': 'delivery', '/app/customers/samples': 'gift',

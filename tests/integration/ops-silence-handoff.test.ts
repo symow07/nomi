@@ -273,7 +273,7 @@ d('Silence · DOOR — nothing takes a waiting buyer off Needs you during the si
   it('DOOR · Assistant settings say sending is paused, and nothing says the assistant is answering', async () => {
     // Phase 7 — on its going-live screen; the menu's row says it in a word.
     expect((await get('/app/settings/assistant')).body).toContain(t('en', 'today.silenced.title', {name:'your assistant'}));
-    const html = (await get('/app/settings/assistant/ready')).body;
+    const html = (await get('/app/assistant/go-live')).body;
     expect(html).toContain('data-golive="silenced"');
     expect(html).toContain('this was not you');
     expect(html).not.toContain('replies go out as soon as they are sent');
