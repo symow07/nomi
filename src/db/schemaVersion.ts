@@ -510,7 +510,9 @@ import type { Db } from './client.js';
 //       behind an unguessable token Nomi serves, erased with the customer; a queued message may be audio (0247).
 // 251 = a follow-up or an invoice reminder held as a draft is not a customer answered: the drafts trigger skips
 //       `capability = 'follow_up'` (0251; 0248–0250 are held by another branch and may land after it).
-export const REQUIRED_SCHEMA_VERSION = 251;
+// 252 = what is true of each product: `product_claims`, a claim the owner ticked on one product, allowed by the claims
+//       guard for that product alone; a practice copy carries it with its product (0252; jury fix D7c).
+export const REQUIRED_SCHEMA_VERSION = 252;
 
 export type SchemaState = {
   readonly required: number;

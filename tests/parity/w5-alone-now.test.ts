@@ -82,7 +82,8 @@ describe('V1-417 · one function decides what goes out without the owner', () =>
         const html = plain(everything(held(h), l));
         for (const c of ['greet', 'qualify']) {
           // the row says it is set and still waits, never that it goes out
-          expect(kindRow(html, l, c), `${l}/${h}/${c}`).toContain(`<span class="pill long">${esc(plain(t(l, 'her.handles.held')))}</span>`);
+          // Jury fix D6 — it waits, and its reason is the page's first sentence (never "set to go, still waiting").
+          expect(kindRow(html, l, c), `${l}/${h}/${c}`).toContain(`<span class="pill long">${esc(plain(t(l, 'perm.d6.row.held')))}</span>`);
         }
         // No row, and not "What comes next", says a reply goes out now.
         expect(html, `${l}/${h}`).not.toContain(`>${esc(plain(t(l, 'her.handles.alone')))}</span>`);
@@ -105,14 +106,15 @@ describe('V1-417 · one function decides what goes out without the owner', () =>
       const html = plain(everything(set, l));
       expect(kindRow(html, l, 'greet')).toContain(`<span class="pill long ok">${esc(plain(t(l, 'her.handles.alone')))}</span>`);
       expect(html).toContain(esc(plain(t(l, 'employee.actions.eligible', { cap: capabilityName(l, 'recommend') }))));
-      expect(html).not.toContain(`>${esc(plain(t(l, 'her.handles.held')))}</span>`);
-      expect(html).toContain(esc(plain(t(l, 'employee.promo.done'))));
+      expect(html).not.toContain(`>${esc(plain(t(l, 'perm.d6.row.held')))}</span>`);
     });
 
     it(`${l} · what is in force follows the holds: chose "talks", stopped — in force, every reply waits`, () => {
       const e: EmployeeProfile = { ...held('stopped'), chosen: { level: 'talks', at: new Date('2026-09-01T00:00:00Z') } };
       const html = plain(withAssistantName('Lily', () => renderEmployee(e, l, null)));
-      expect(html).toContain(esc(plain(withAssistantName('Lily', () => t(l, 'autonomy.inForce', { level: t(l, 'autonomy.level.waits') })))));
+      // Jury fix D6 — what is in force is the page's first sentence, said once: stopped, nothing is sent.
+      expect(html).toContain(`<p class="as-now" id="now"><b>${esc(plain(t(l, 'perm.d6.now.label')))}</b> ${esc(plain(withAssistantName('Lily', () => t(l, 'today.stopped.title', { name: 'Lily' }))))}</p>`);
+      expect(html).not.toContain(esc(plain(withAssistantName('Lily', () => t(l, 'autonomy.inForce', { level: t(l, 'autonomy.level.waits') })))));
     });
   }
 });
