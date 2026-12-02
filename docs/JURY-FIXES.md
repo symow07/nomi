@@ -115,7 +115,78 @@ Each thread's daily report says which of these its work removed, merged or added
 
 ## Maps (written on day one by threads S and D)
 
-- **Settings map:** _to be written by thread S._
+- **Settings map** (thread S, written 2026-12-01; the plan for S1, S3 and S4 — E builds the rail and phone bar from it):
+
+  **The menu.** Six groups named by the seller's jobs. Addresses do not move (no new redirects); only the menu, the
+  labels and the home page change. Books off: **10 entries** (target ≤ 12). Books on: **16** (target ≤ 17).
+
+  | Group | Entry (label = page h1) | Address | One-line description (en) | Status mark |
+  |---|---|---|---|---|
+  | Your business | Business profile | `/app/settings/business/profile` | What you sell, where you are, the languages your customers write in | **Needs you** while what you sell, the country or the languages are missing; else **Done** |
+  | | Hours and holidays (was "Hours and closures") | `/app/settings/business/hours` | When you answer, day by day, and the days you are closed | **Needs you** until a week of hours is saved; else **Done** |
+  | | Currency | `/app/settings/business/currency` | The value, e.g. "US dollar · fixed since your first price" | **Done** (asked at sign-up) |
+  | Where customers reach you | Channels | `/app/settings/channels` (the switchboard, PR 502, kept) | "WhatsApp and Instagram connected" / "Nothing connected yet" | **Needs you** when nothing is connected or a connected channel needs a step; else **Done** |
+  | Your assistant | Your assistant (Q8: one row) | `/app/assistant` (the Overview; D's map) | Name, what it may send alone, promises, prices, how you sell | From D1's `assistantSetupState` (`src/db/readiness.ts`): **Needs you** while a step is open; **Off** while stopped; else **Done** |
+  | Your team | Team | `/app/settings/team` | "Just you" / "3 people" | **Done** (nothing here can block) |
+  | Your plan | Plan and billing (was "Billing") | `/app/settings/billing` | Plan, price, trial end (data from J3); "No charge yet" until a price is set | **Needs you** when a payment failed or the trial ends within 3 days; else **Done** |
+  | | Your data (was "Data and privacy") | `/app/settings/business/data` | Download everything, Copilot history, close the workspace | **Done** |
+  | You | Account | `/app/settings/personal/account` | Your name, language, password, sign out | **Needs you** while the person has no name; else **Done** |
+  | | Notifications | `/app/settings/personal/notifications` | Where alerts reach you: phone, e-mail, WhatsApp | **Needs you** when no route can deliver; **Off** when every alert is switched off; else **Done** |
+  | Books (owner, Books on) | thread I's entries | `/app/settings/books/*` | thread I writes them | thread I; at most **6** entries (today 6) |
+
+  - **Sub-pages, not menu entries** (reached from their parent and from search; they do not count): WhatsApp,
+    Instagram and Messenger, E-mail and Shopify (each a place on the Channels board; Web chat, Telegram and TikTok
+    only where connectable, rule 104 condition 3); WhatsApp test numbers; any part split off a long page (S5, e.g.
+    Team › "What each role can do").
+  - **Leaving Settings** (Q8, D's pages): Reply permissions, Name and identity, Promises and words, How you sell. Each
+    keeps its address until D moves it; Settings search (S2) still finds each by name and field. Going live is
+    already in the Assistant area.
+  - **One home for Copilot history:** Your data. `/app/settings/personal/advisor-history` and
+    `/app/settings/assistant/history-policy` become sections of it (one sentence each).
+  - **Roles:** staff see Your business (read-only values with "Change" hidden), Channels, Your assistant, Account,
+    Notifications. The accountant sees Books and Account. Team, Plan and billing, and Your data are the owner's.
+
+  **The home page** (`/app/settings`, every width): the h1 "Settings" (IA-36), the search field (S2), then a
+  **"Needs you"** group holding every row whose mark is Needs you, then the six groups without those rows, so each
+  row is drawn once. Each row: icon, label, the one-line description, the mark as a word (rule 38's status mark,
+  A2's pattern). **No sidebar on this page at desktop** (target 9); every other settings page keeps the sidebar, in
+  the fixed group order, each row with its mark. Sign out stays on Account only.
+
+  **One home per fact (S3).** Each fact below has one edit form; everywhere else it is a value with "Change".
+
+  | Fact | Its one home | Other edit forms today → what they become | Who removes them |
+  |---|---|---|---|
+  | Opening hours | Hours and holidays | How you sell q8 → value + Change; Business profile's pointer box → removed (done, S3, 2026-12-02) | D (q8), S (profile) |
+  | Holidays / closures | Hours and holidays ("Add a holiday") | How you sell q8 → value + Change | D |
+  | Time zone | Hours and holidays (named by city) | none | — |
+  | Words to avoid | Promises (D16) | How you sell q9 → value + Change | D |
+  | Certifications and claims | each product (D7) | How you sell q6, Promises → value + Change | D |
+  | The assistant's name | Name page (Assistant area) | Getting started, Reply permissions, Going live, Practice → value + Change | D |
+  | Currency | Currency | Books › Country and tax → value + Change; Business profile's pointer box → removed (done, S3, 2026-12-02) | I (Books), S (profile) |
+  | Country | Business profile ("where you are") | Books › Country and tax → value + Change | I |
+  | What you sell | Business profile | sign-up keeps asking once (first value); How you sell's product-claims question → value + Change | J (sign-up wording only), D |
+  | Languages customers write in | Business profile | none found yet; search for others in S3 | — |
+  | Your language (the page language) | Account | `/app/settings/personal/language` already redirects there | — |
+  | Notifications, monthly e-mail | Notifications | Reports › monthly e-mail switch → value + Change | K |
+
+  A build check (A3, "one fact has two edit forms") holds the table once it runs.
+
+  **The nine §3.10 tasks, from the Settings home:** hours → Hours and holidays (1 tap); holiday → Hours and
+  holidays › Add a holiday (2); the assistant's name → Your assistant › Name (2, D); send alone → Your assistant ›
+  Reply permissions (2, D); invite → Team › Invite (2); my language → Account (1, the field is first); download my
+  customers → Your data › Download (2); connect Instagram → Channels › Instagram (2); plan and price → Plan and
+  billing (1). Each also by one search.
+
+  **Claude's calls, for the owner to overrule:** the "Needs you" group at the top of the home page (rather than
+  reordering the groups); Channels as one entry whose places are sub-pages (the board already opens each); Team and
+  Your data always "Done"; "Hours and holidays", "Plan and billing", "Your data" as the new labels (five locales,
+  queued for native reading).
+
+  **Requests to other threads** (also in their PRs when they come): D — remove the duplicate forms above on its pages
+  and give Settings search the field list of each Assistant-area settings page; I — currency and country on Country
+  and tax as values with Change, and keep Books ≤ 6 entries; J — Billing's plan, price, trial end and usage (J3);
+  K — the monthly e-mail switch becomes a value with Change to Notifications; E — the Settings group of `sections.ts`
+  is built by S in S1 (E is not running yet); E keeps it when it starts.
 - **Assistant-area map** (thread D, 2026-12-01). The Assistant area holds the assistant's whole life (Q8, E2). Settings
   shows it as one row, "Your assistant", that opens `/app/assistant`; Settings search finds every page below (S supplies
   the entries). Every old address keeps working as a permanent move, and every link inside the app points at the new
@@ -236,6 +307,24 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 - **New question:** Q-D8 (AGENT-40 left open on purpose). **Blocked:** nothing.
 - **New strings:** 15 (queued in docs/NATIVE-REVIEW-UI.md).
 - **Next:** D5, then D6, D15, D16, D7; D9 after a live model check.
+
+### 2026-12-01 · thread S
+
+Merged: nothing yet. Written: the Settings map (above). Blocked: nothing; page layout
+waits for A1/A2's helpers (§7.3), logic does not. Next: S1 (the menu, the home page, descriptions and status marks),
+then S3's removals on S's own pages. New strings: 0. Concepts: none removed yet (S1 will drop "Data and privacy"
+and "Billing" as names; "Your assistant" replaces four rows).
+
+### 2026-12-02 · thread S
+
+- Merged: PR #504 (S1, the Settings menu by the seller's jobs, rule 111; and S3 on S's own pages: Business profile
+  no longer points at hours and currency). The owner said "looks good for now" on 2026-12-02.
+- Review fixes in it: Books rows carry marks (the three setup steps from Books › Overview's card); Channels counts the
+  chat page, Telegram and TikTok.
+- S3's other edit forms were handed to the coordinator for D, I, J and K.
+- Next: thread D's go-live page in Settings once #507 merges; S4/S5 page by page when A's helpers land; S2 search.
+- New strings: 0 (two pointer strings removed in five languages).
+
 ### 2026-12-02 · thread L
 
 - Merged: [#508](https://github.com/symow07/nomi/pull/508) (L1, L2, L3, L5), after Symow's "looks good for now". No
@@ -290,9 +379,9 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 |---|---|---|---|---|---|---|
 | SELLER-4 | S4 | P1 | open | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
 | SELLER-5 | S4 | P1 | open | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
-| SELLER-6 | S1 | P1 | open | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
+| SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
 | SELLER-7 | S5 | P1 | open | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
-| SELLER-12 | S3 | P1 | open | The same fact lives in two or three places |  | 1-seller:212 |
+| SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | open | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | open | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
 | SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
@@ -300,23 +389,23 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | SELLER-29 | S4 | P1 | open | Hours and closures leads with the rare case |  | 1-seller:425 |
 | SELLER-30 | S4 | P1 | open | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
 | SELLER-31 | S4 | P1 | open | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
-| SELLER-33 | S1 | P1 | open | Look-alike menu names |  | 1-seller:466 |
+| SELLER-33 | S1 | P1 | done (#504) | Look-alike menu names |  | 1-seller:466 |
 | SELLER-37 | S4 | P1 | open | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
 | SELLER-38 |  | — | parked: Telegram through the seller's own bot (§4); S4 says so on the page | Telegram goes through Nomi's account, not mine |  | 1-seller:506 |
-| SELLER-M3 | S1 | P1 | open | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
+| SELLER-M3 | S1 | P1 | in part (#504: lines and marks; search is S2) | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
 | SELLER-M5 |  | — | parked: one-click Shopify, Gmail/Outlook (§4) | One-click Shopify install; Gmail / Outlook connect where it isn't offered. |  | 1-seller:605 |
 | SELLER-M8 | S4 | P1 | open | Working hours set per day of the week. |  | 1-seller:609 |
 | SELLER-M9 | S4 | P1 | open | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
-| IA-9 | S3 | P1 | open | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
-| IA-12 | S1 | P1 | open | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
-| IA-36 | S1 | P1 | open | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
+| IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
+| IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
+| IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
 | DESIGN-6 | S5 | P1 | open | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
 | DESIGN-32 | S4 | P1 | open | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
 | DESIGN-35 | S4 | P1 | open | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
 | DESIGN-36 | S4 | P1 | open | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
 | DESIGN-38 | S4 | P1 | open | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
-| AGENT-13 | S3 | P1 | open | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
+| AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | open | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
 | STRAT-17 | S4 | P1 | open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
 | STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |

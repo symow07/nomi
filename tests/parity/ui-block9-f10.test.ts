@@ -88,12 +88,12 @@ describe('rule 104 · Business profile: every field on the page, one Save', () =
       expect(html, l).toContain('<bdi lang="ar">العربية</bdi>');
     }
   });
-  it('working hours, the time zone and the currency have ONE home each: named here, with their doors, and no field', () => {
+  it('working hours, the time zone and the currency have ONE home each: no field here, and no box pointing there (jury fix S3)', () => {
     for (const l of LOCALES) {
       const html = draw(full, l);
       expect(html, l).not.toMatch(/name="(working_hours|zone|currency)"/);
-      expect(html, l).toContain(`<a href="/app/settings/business/hours">${esc(t(l, 'settingsArea.hours'))}</a>`);
-      expect(html, l).toContain(`<a href="/app/settings/business/currency">${esc(t(l, 'settingsArea.currency'))}</a>`);
+      expect(html, l).not.toContain('href="/app/settings/business/hours"');
+      expect(html, l).not.toContain('href="/app/settings/business/currency"');
     }
   });
   it('the type, country and website are fields of the same form; the country as its list names it', () => {

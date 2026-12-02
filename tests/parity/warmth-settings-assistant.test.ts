@@ -187,7 +187,7 @@ describe('phase 7 · every former section is still there, its words and controls
       const e: EmployeeProfile = { ...base, spotChecks: [check], conditions: [{ cond: 'passed_spotcheck', met: true }, { cond: 'learned_correction', met: false }] };
       const html = landing(e, l);
       const on = (s: Parameters<typeof screen>[0]) => withAssistantName('Lily', () => screen(s, e, l, ctx, undefined, { talk }));
-      const menu = sectionSidebar(l, 'settings', '/app/settings/assistant');
+      const menu = sectionSidebar(l, 'assistant', '/app/settings/assistant');
       // who it is: the Name and identity page, a row of the Settings menu (staff read the role; the owner its fields)
       expect(menu, l).toContain('href="/app/settings/assistant/name"');
       expect(withAssistantName('Lily', () => namePage(e, l, STAFF))).toContain(esc(t(l, 'employee.role.reception')));
@@ -222,11 +222,12 @@ describe('phase 7 · every former section is still there, its words and controls
     // The settings overhaul (2026-11-27, rule 104): the assistant's settings are a group of the ONE Settings area, whose
     // menu page is their hub; the Settings sidebar lists them. Its daily tools stay in the assistant's area; the
     // month is a report.
-    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/settings')!.routes.filter((r) => r.startsWith('/app/settings/assistant'));
+    // The jury fixes (Q8): they are a group of the Assistant area again; Settings has one row for them.
+    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant')!.routes.filter((r) => r.startsWith('/app/settings/assistant') && !r.endsWith('/ready'));
     expect(routes).toEqual(['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises']);
-    const html = landing(base, 'en') + sectionSidebar('en','settings','/app/settings/assistant');
+    const html = landing(base, 'en') + sectionSidebar('en','assistant','/app/settings/assistant');
     for (const r of routes) expect(html, r).toContain(`href="${r}"`);
-    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : screenHref(s).startsWith('/app/assistant') ? 'assistant' : 'settings';
+    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : 'assistant';
     for (const s of EMPLOYEE_SCREENS) expect(hubFor(screenHref(s), 'x'), s).toBe(area(s));
     expect(EMPLOYEE_SCREENS.filter((s) => area(s) === 'assistant')).toEqual(['talk', 'learning', 'checks', 'history']);
   });

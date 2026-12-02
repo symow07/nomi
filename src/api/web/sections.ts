@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, webChatConnectable, telegramConnectable, tiktokConnectable } from './say.js';
+import { t, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown } from './say.js';
 import { settingsHref } from './settingsNavigation.js';
 
 /**
@@ -106,7 +106,14 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { label: 'side.watch', items: [
       { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
     ] },
-    { bare: true, show: notAccountant, items: [{ label: 'nav.settings', href: ASSISTANT_SETTINGS, shortcut: true }] },
+    // Q8 (jury fixes, 2026-12-01): the assistant's own settings live in its area; Settings shows them as one row.
+    // Their addresses stay where they are until thread D moves them.
+    { label: 'nav.settings', show: notAccountant, items: [
+      { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
+      { label: 'settingsArea.identity', href: `${ASSISTANT_SETTINGS}/name` },
+      { label: 'settingsArea.promises', href: `${ASSISTANT_SETTINGS}/promises`, also: [`${ASSISTANT_SETTINGS}/words`] },
+      { label: 'settingsArea.selling', href: '/app/settings/business/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
+    ] },
   ],
   books: [
     { items: [
@@ -139,34 +146,30 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   ],
   ask: [],
   settings: [
-    // A page's menu label and its title are ONE key wherever the page already had a title in every language, so the
-    // two cannot drift apart (tests/parity/settings-safety-lines.test.ts holds them equal, word for word).
-    { id: 'workspace', label: 'side.workspace', show: notAccountant, items: [
+    // Jury fixes, thread S (2026-12-01; docs/JURY-FIXES.md "Settings map") — the groups are named by the seller's jobs.
+    // Ten entries with Books off, sixteen with it on. A page's menu label and its title are ONE key wherever the page
+    // already had a title in every language (tests/parity/settings-safety-lines.test.ts holds them equal).
+    { id: 'business', label: 'settings.group.business', show: notAccountant, items: [
       { label: 'settingsArea.profile', href: '/app/settings/business/profile' },
-      // Terms and samples are sections of How you sell (rule 104); their addresses light it.
-      { label: 'settingsArea.selling', href: '/app/settings/business/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
       { label: 'settingsArea.hours', href: '/app/settings/business/hours' },
       { label: 'settingsArea.currency', href: '/app/settings/business/currency' },
-      { label: 'settingsArea.team', href: '/app/settings/team', show: owner },
-      { label: 'settingsArea.billing', href: '/app/settings/billing', show: owner },
-      { label: 'settingsArea.data', href: '/app/settings/business/data', also: [`${ASSISTANT_SETTINGS}/history-policy`], show: owner },
     ] },
-    { id: 'connections', label: 'side.connections', show: notAccountant, items: [
-      { label: 'side.channelsAll', href: '/app/settings/channels', exact: true,
-        also: ['/app/settings/channels/technical', '/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'] },
-      { label: 'reach.channel.whatsapp', href: '/app/settings/channels/whatsapp' },
-      { label: 'meta.panel.title', href: '/app/settings/channels/meta' },
-      { label: 'reach.channel.email', href: '/app/settings/channels/email' },
-      // The owner's condition 3: a page and a menu item only while the channel can be connected here.
-      { label: 'reach.channel.web_chat', href: '/app/settings/channels/chat', show: webChatConnectable },
-      { label: 'reach.channel.telegram', href: '/app/settings/channels/telegram', show: telegramConnectable },
-      { label: 'reach.channel.tiktok', href: '/app/settings/channels/tiktok', show: tiktokConnectable },
-      { label: 'side.shopify', href: '/app/settings/business/shopify', show: owner },
+    // One entry: each place on the board (switchboard.ts) opens its own page, a sub-page of Channels.
+    { id: 'reach', label: 'settings.group.reach', show: notAccountant, items: [
+      { label: 'side.channelsAll', href: '/app/settings/channels',
+        also: ['/app/settings/business/shopify'] },
     ] },
-    { id: 'assistant', label: 'settingsArea.assistant', show: notAccountant, items: [
-      { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
-      { label: 'settingsArea.identity', href: `${ASSISTANT_SETTINGS}/name` },
-      { label: 'settingsArea.promises', href: `${ASSISTANT_SETTINGS}/promises`, also: [`${ASSISTANT_SETTINGS}/words`] },
+    // Q8: the assistant's settings live in the Assistant area; Settings shows them as ONE row, a door into that area
+    // (a shortcut: it is never "here" in Settings).
+    { id: 'assistant', bare: true, show: notAccountant, items: [
+      { label: 'settings.row.assistant', href: '/app/assistant', shortcut: true },
+    ] },
+    { id: 'team', label: 'settings.group.team', show: owner, items: [
+      { label: 'settingsArea.team', href: '/app/settings/team' },
+    ] },
+    { id: 'plan', label: 'settings.group.plan', show: owner, items: [
+      { label: 'settingsArea.billing', href: '/app/settings/billing' },
+      { label: 'settingsArea.data', href: '/app/settings/business/data', also: [`${ASSISTANT_SETTINGS}/history-policy`, '/app/settings/personal/advisor-history'] },
     ] },
     { id: 'books', label: 'settingsArea.books', show: () => owner() && booksShown(), items: [
       { label: 'books.country.nav', href: `${BOOKS_SETTINGS}/country`, also: [`${BOOKS_SETTINGS}/tax`] },
@@ -298,7 +301,8 @@ const search = (locale: Locale, area: AreaId): string => SEARCH_AREAS.has(area) 
   : '';
 
 /** True when this page has a section sidebar to draw. */
-export const hasSections = (area: AreaId, path: string): boolean => !ownColumn(area, path) && visible(area).length > 0;
+export const hasSections = (area: AreaId, path: string): boolean =>
+  !ownColumn(area, path) && !(area === 'settings' && base(path) === '/app/settings') && visible(area).length > 0;
 
 /**
  * The section sidebar, desktop: the business's name, the area's name, then each group under its own small heading.
@@ -337,13 +341,30 @@ export const isSectionPage = (area: AreaId, path: string): boolean => {
   return item !== null && base(item.href) === base(settingsHref(path));
 };
 
+/** A row's state on the Settings menu (jury fixes, S1): the seller is needed, it is done, or it is switched off. */
+export type SettingsMark = 'needs' | 'done' | 'off';
+export type SettingsRowState = { readonly mark?: SettingsMark | undefined; readonly desc?: string | undefined };
+const MARK_WORD: Readonly<Record<SettingsMark, MessageKey>> = { needs: 'panel.act.waiting', done: 'setup.state.done', off: 'settings.mark.off' };
+const MARK_TONE: Readonly<Record<SettingsMark, string>> = { needs: ' warn', done: ' ok', off: '' };
+
 /**
- * Rule 104 (the owner's condition 1) — the Settings menu as a PAGE: the five groups and their pages, for this viewer,
- * each a link. It is what `/app/settings` shows at every width, so on a phone, where there is no sidebar, the whole
- * menu is one tap from the rail.
+ * Rule 104 (the owner's condition 1) and the jury fixes (S1, 2026-12-01) — the Settings menu as a PAGE: the groups and
+ * their pages, for this viewer, each a link with ONE line saying what it holds and a mark saying how it stands. It is
+ * what `/app/settings` shows at every width, with no sidebar beside it (the menu is never drawn twice). Rows marked
+ * "Needs you" are drawn first, in a group of their own, and nowhere else on the page.
  */
-export function settingsMenu(locale: Locale): string {
-  return visible('settings').map((g) =>
-    `<section class="sa-menu"${g.id ? ` id="${esc(g.id)}"` : ''}><h2 class="sa-menu-h">${wordsHtml(locale, g.label ?? AREA_TITLE.settings)}</h2>`
-    + `<ul class="sa-index-list">${g.items.map((i) => `<li><a href="${esc(i.href)}"><span class="sa-menu-name">${itemIcon('settings', i, '-menu')}<span>${wordsHtml(locale, i.label)}</span></span>${GO}</a></li>`).join('')}</ul></section>`).join('');
+export function settingsMenu(locale: Locale, states: Readonly<Record<string, SettingsRowState>> = {}): string {
+  const row = (i: Item): string => {
+    const st = states[i.href] ?? {};
+    const mark = st.mark ? `<span class="sr-value sa-mark${MARK_TONE[st.mark]}"><bdi>${esc(t(locale, MARK_WORD[st.mark]))}</bdi></span>` : '';
+    return `<li><a href="${esc(i.href)}"><span class="sa-menu-name">${itemIcon('settings', i, '-menu')}<span class="sa-menu-words"><span>${wordsHtml(locale, i.label)}</span>`
+      + `${st.desc ? `<span class="sa-menu-desc">${esc(st.desc)}</span>` : ''}</span></span><span class="sa-menu-end">${mark}${GO}</span></a></li>`;
+  };
+  const section = (id: string | undefined, label: MessageKey | null, items: readonly Item[]): string => items.length === 0 ? ''
+    : `<section class="sa-menu"${id ? ` id="${esc(id)}"` : ''}>${label ? `<h2 class="sa-menu-h">${wordsHtml(locale, label)}</h2>` : ''}`
+      + `<ul class="sa-index-list">${items.map(row).join('')}</ul></section>`;
+  const needs = (i: Item): boolean => states[i.href]?.mark === 'needs';
+  const groups = visible('settings');
+  return section('needs-you', 'panel.act.waiting', groups.flatMap((g) => g.items.filter(needs)))
+    + groups.map((g) => section(g.id, g.bare ? null : g.label ?? AREA_TITLE.settings, g.items.filter((i) => !needs(i)))).join('');
 }

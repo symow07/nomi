@@ -64,7 +64,9 @@ describe('the daily check is wired, and the alert can leave by e-mail', () => {
     // MAIL — owner alerts by the capped sender; the operator's (the backup alert among them) by the installation's own.
     // Phase 8 of the warmth run — and whether Meta approved Nomi, which only the two interruptions read.
     // 0217 — one composition for the queue's worker and the hourly retry (`notifyDeps`).
-    expect(main).toContain('db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: systemMail,');
+    expect(main).toContain('db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: operatorMail,');
+    // Jury fix C0 — the operator's mailbox first, then the dedicated sender when that mailbox cannot send.
+    expect(main).toContain('operatorAlertMail(systemMail, dedicatedConfig && dedicatedMail && alertMail');
     expect(main).toContain("publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null, push: pushOut, whatsappApproved: metaReviewFrom(process.env).state === 'approved',");
     expect(main).toContain('await deliverOwnerAlert(notifyDeps(), job.data);');
     expect(main).toMatch(/kind: 'backup_stale'/);

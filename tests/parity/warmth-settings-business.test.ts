@@ -121,7 +121,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
     ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
   ];
   // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
-  const FORMER_SETUP = ['/app/guide', '/app/onboarding', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+  const FORMER_SETUP = ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
     '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'];
 
   for (const l of LOCALES) {
@@ -290,7 +290,9 @@ describe('phase 7 · two doors, one data', () => {
     // Product records have their own area; every setting is in Settings, the assistant's too (the settings overhaul,
     // 2026-11-27, rule 104); Going live, a checklist, stays in the assistant's area.
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
-      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products' : path === '/app/assistant/go-live' ? 'assistant' : 'settings');
+      // The jury fixes (Q8): the assistant's own settings, How you sell and Go live are in its area.
+      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products'
+        : path === '/app/assistant/go-live' || path.startsWith('/app/settings/assistant') || path.startsWith('/app/settings/business/selling') ? 'assistant' : 'settings');
     expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
@@ -308,12 +310,14 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   for (const [hub, html] of Object.entries(drawn)) {
     it(`${hub} links to every route the map names under it`, () => {
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
-      expect(routes).toHaveLength(23);
+      // The jury fixes (S1): fifteen pages of its own and the door to the assistant's area.
+      expect(routes).toHaveLength(15);
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
-      // ...and nothing else: the menu page is the 23 pages, in the menu's order, under its five headings.
-      expect([...menuHrefs(html)].sort()).toEqual([...routes].sort());
-      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['workspace', 'connections', 'assistant', 'books', 'you']);
-      expect(html).toContain('<form method="post" action="/logout" class="sa-logout">');
+      // ...and nothing else, under the jobs' groups (the assistant's door has no heading of its own).
+      expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant'].sort());
+      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'team', 'plan', 'books', 'you']);
+      // Sign out is on Account only.
+      expect(html).not.toContain('action="/logout"');
     });
   }
 
@@ -322,14 +326,13 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     const team = menuHrefs(menu({ viewerRole: 'team' }));
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(team, h).not.toContain(h);
     expect(team.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
-    expect(team).toContain('/app/settings/assistant');
+    expect(team).toContain('/app/assistant');
     expect(menuHrefs(menu({ books: false })).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
   });
 
-  it('web chat, Telegram and TikTok are on the menu only where this installation can connect them (the owner\'s condition 3)', () => {
+  it('web chat, Telegram and TikTok are never on the menu (jury fixes, S1): each is a place on the Channels board', () => {
     const three = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
-    for (const h of three) expect(menuHrefs(menu()), h).not.toContain(h);
-    expect(menuHrefs(menu({ channelsHere: { chat: true, telegram: false, tiktok: true } })).filter((h) => three.includes(h))).toEqual([three[0], three[2]]);
+    for (const facts of [{}, { channelsHere: { chat: true, telegram: true, tiktok: true } }]) for (const h of three) expect(menuHrefs(menu(facts)), h).not.toContain(h);
   });
 
   it('Channels still opens the three channels every installation offers', () => {

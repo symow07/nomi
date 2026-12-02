@@ -87,7 +87,8 @@ describe('MAIL · who sends what', () => {
   it('owner alerts by the capped sender, the operator\'s by the operator\'s mailbox', () => {
     expect(src('src/pipeline/notify.ts')).toContain('const mail = isOperatorAlert(job.kind) ? (deps.operatorMail ?? deps.mail) : deps.mail;');
     const main = src('src/main.ts');
-    expect(main).toContain("mail: alertMail, operatorMail: systemMail,");
+    expect(main).toContain("mail: alertMail, operatorMail: operatorMail,");
+    expect(main).toContain("const operatorMail: SystemMail | null = overrides?.systemMail ? systemMail");
     expect(main).toContain("const strangerMail = overrides?.systemMail ? null : (dedicatedMail ?? systemMail);");
   });
   for (const l of LOCALES) {

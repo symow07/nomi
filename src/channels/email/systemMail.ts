@@ -97,3 +97,16 @@ export function firstThatSends(ways: readonly { readonly name: string; readonly 
     },
   };
 }
+
+/**
+ * Jury fix C0 (2026-12-01) — the operator's alerts (app errors, a deploy nobody saw, a model provider refusing) go
+ * by the operator's own mailbox first, as decision 36 wants. When that mailbox cannot send (production, 2026-12-01:
+ * the Gmail API answered 400 on every alert for hours while SMTP is blocked by the host), they go on by the dedicated
+ * sender that already carries the owners' alerts, so an alert about the installation is never the one that reaches
+ * nobody. Without a dedicated sender this is the operator's mailbox alone, as before.
+ */
+export function operatorAlertMail(operatorMailbox: SystemMail | null, dedicated: { readonly name: string; readonly mailer: SystemMail } | null): SystemMail | null {
+  if (!operatorMailbox) return dedicated?.mailer ?? null;
+  if (!dedicated || dedicated.mailer === operatorMailbox) return operatorMailbox;
+  return firstThatSends([{ name: 'operator mailbox', mailer: operatorMailbox }, dedicated]);
+}

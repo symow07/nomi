@@ -17173,3 +17173,18 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   Save, where each answer is kept, and the facts kept on their own pages with "Change it on …"). Please check that
   zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
   «بنصّها حرفيًا» for "word for word".
+
+## The Settings menu by the seller's jobs (jury fixes, thread S, S1, 2026-12-01)
+
+- 22 lines in `src/core/owner/i18n/settingsJury.ts`, zh, ar, es and fr: the group names (`settings.group.*`), the
+  row "Your assistant" (`settings.row.assistant`), the mark "Off" (`settings.mark.off`) and the one line under every
+  row (`settings.desc.*`). To read first:
+  - `settings.group.reach` (客户在哪里找你, أين يتواصل معك عملاؤك, Dónde te escriben tus clientes, Où vos clients vous
+    écrivent) heads the Channels row: it must read as "where your customers reach you", not as a place to find them.
+  - `settings.mark.off` (已关闭, متوقف, Apagado, Arrêté) sits beside "Your assistant" when it is stopped; it agrees with
+    the assistant (masculine in ar, es, fr) and must not read as "broken".
+  - The lines are short on purpose (one line under a menu label on a phone); none names the assistant with a pronoun
+    other than the possessive ("its name", 它的名字, اسمه, su nombre, son nom).
+- Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
+  jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
+  Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).

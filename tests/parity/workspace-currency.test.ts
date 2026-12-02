@@ -209,7 +209,7 @@ describe('CUR · the currency changes only until the first price, and only by th
     expect(html).toContain('<select id="pf-currency" name="currency">');
     const onProfile = renderProfile(profile, 'en', null);
     expect(onProfile).not.toContain('name="currency"');
-    expect(onProfile).toContain('href="/app/settings/business/currency"');
+    expect(onProfile).not.toContain('href="/app/settings/business/currency"'); // S3: its own menu row, no pointer box
     expect(html).toContain('<option value="AED" selected>');
   });
   it('after a price: it is said, and fixed', () => {

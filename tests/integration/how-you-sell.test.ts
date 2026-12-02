@@ -131,8 +131,9 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect((await get('/app/business/selling/hours')).headers['location']).toBe('/app/settings/business/hours');
     expect((await get('/app/business/selling/words')).headers['location']).toBe('/app/settings/assistant/promises#words');
     expect((await get('/app/business/selling/certifications')).headers['location']).toBe('/app/settings/assistant/promises#certs');
-    // My business opens it: its How you sell row, then the questions (phase 7).
-    expect((await get('/app/settings/business')).body).toContain('href="/app/settings/business/selling"');
+    // Jury fix S1 (rule 111): How you sell is the assistant's, reached from the Assistant area's Settings group;
+    // the Settings menu has one "Your assistant" row that opens that area.
+    expect((await get('/app/settings/business')).body).toContain('href="/app/assistant"');
     expect((await get('/app/settings/business/selling')).body).toContain('href="/app/settings/business/selling"');
   });
 
@@ -246,8 +247,11 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect(hub.body).toContain('Left for later');
     const how = await get('/app/settings/business/selling');
     expect(how.body).not.toMatch(/\d+ of \d+ answered/);   // D1, D8 (jury fixes): no count
-    // The Settings page IS the menu now (the settings overhaul, rule 104): every Settings page is listed on it, this one too.
+    expect(how.body).toContain('href="/app/settings/business/selling"');
+    const menu = await get('/app/settings/business');
+    expect(menu.body).toContain('href="/app/assistant"');
+    // The Settings menu (jury fix S1, rule 111) opens the assistant's area, where How you sell is listed.
     const index = (await get('/app/settings')).body;
-    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/settings/business/selling"');
+    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/assistant"');
   });
 });
