@@ -129,6 +129,17 @@ Measured by `tools/jury-crawl.mjs` on main at d59de05 (#502), 2026-12-01, on a l
 
 Instant switches were not counted in this first run (the shared switch is a `button role="switch"`); the tool now counts them, so the after column will include them.
 
+## Shared notes between threads
+
+- **Migration numbers** (2026-12-01): thread C holds 0248, 0249 and 0250. Every other jury thread starts at 0251.
+- **The rail's notification list (E7):** C4 adds the kinds `replies_waiting`, `window_closing` and `delivery_failed`
+  to `DESK_KINDS` in `src/pipeline/notify.ts`.
+- **Thread S's hand-offs** (2026-12-02, after S3 in PR #504, "One home per fact"):
+  - D: How you sell questions 8 and 9, and the claims question, become a value with "Change".
+  - I: Country and tax becomes a value with "Change".
+  - J: sign-up asks "what you sell" once.
+  - K: Reports' monthly e-mail switch becomes a value with "Change".
+
 ## Daily reports
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
