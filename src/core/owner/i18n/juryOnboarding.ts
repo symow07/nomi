@@ -136,6 +136,12 @@ export const JURY_ONBOARDING_EN = {
   "d7c.none": "Nothing ticked yet: none of these is said of this product.",
   "d7c.flash.saved": "Saved: these are said of this product only.",
   "d7c.flash.gone": "This product could not be found, so nothing was saved.",
+  // Jury fix D10 — teach from the draft card.
+  'card.d10.teach': 'Also save this as the answer to this question',
+  'card.d10.flash.taught': 'The reply is waiting to send, and it is now the answer whenever a customer asks this.',
+  'card.d10.flash.taughtNotLive': 'Saved, and it is now the answer whenever a customer asks this. Messaging is not switched on yet, so nothing went to the customer.',
+  'card.d10.flash.already': 'The reply is waiting to send. This question already has an answer you chose, so that one stays.',
+  'card.d10.flash.alreadyNotLive': 'Saved. Messaging is not switched on yet, so nothing went to the customer. This question already has an answer you chose, so that one stays.',
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -272,6 +278,12 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "d7c.none": "还没有勾选：不会对这件产品说这些。",
   "d7c.flash.saved": "已保存：只对这件产品这样说。",
   "d7c.flash.gone": "找不到这件产品，没有保存任何内容。",
+  // Jury fix D10 — teach from the draft card.
+  'card.d10.teach': '同时把这段存为这个问题的回答',
+  'card.d10.flash.taught': '回复等着发出去；以后客户问到这个问题，就用这段回答。',
+  'card.d10.flash.taughtNotLive': '已保存；以后客户问到这个问题，就用这段回答。消息通道还没打开，所以没有发给客户。',
+  'card.d10.flash.already': '回复等着发出去。这个问题你已经定过回答，保留原来那段。',
+  'card.d10.flash.alreadyNotLive': '已保存。消息通道还没打开，所以没有发给客户。这个问题你已经定过回答，保留原来那段。',
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -408,6 +420,12 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "d7c.none": "لم يُحدَّد شيء بعد: لا يُقال شيء من هذا عن هذا المنتج.",
   "d7c.flash.saved": "حُفظ: يُقال هذا عن هذا المنتج وحده.",
   "d7c.flash.gone": "تعذّر العثور على هذا المنتج، فلم يُحفظ شيء.",
+  // Jury fix D10 — teach from the draft card.
+  'card.d10.teach': 'احفظ هذا أيضًا كإجابة عن هذا السؤال',
+  'card.d10.flash.taught': 'الرد بانتظار الإرسال، وصارت الإجابة كلما سأل عميل هذا السؤال.',
+  'card.d10.flash.taughtNotLive': 'تم الحفظ، وصارت هذه الإجابة كلما سأل عميل هذا السؤال. المراسلة غير مُفعّلة بعد، فلم يصل شيء إلى العميل.',
+  'card.d10.flash.already': 'الرد بانتظار الإرسال. لهذا السؤال إجابة اخترتها من قبل، فتبقى على حالها.',
+  'card.d10.flash.alreadyNotLive': 'تم الحفظ. المراسلة غير مُفعّلة بعد، فلم يصل شيء إلى العميل. لهذا السؤال إجابة اخترتها من قبل، فتبقى على حالها.',
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -544,6 +562,12 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "d7c.none": "Nada marcado todavía: no se dice nada de esto sobre este producto.",
   "d7c.flash.saved": "Guardado: se dice solo de este producto.",
   "d7c.flash.gone": "No se encontró este producto; no se guardó nada.",
+  // Jury fix D10 — teach from the draft card.
+  'card.d10.teach': 'Guardar también esto como la respuesta a esta pregunta',
+  'card.d10.flash.taught': 'La respuesta está en espera de envío, y ahora es la respuesta cada vez que un cliente pregunte esto.',
+  'card.d10.flash.taughtNotLive': 'Guardado, y ahora es la respuesta cada vez que un cliente pregunte esto. Los mensajes todavía no están activados, así que no se envió nada a tu cliente.',
+  'card.d10.flash.already': 'La respuesta está en espera de envío. Esta pregunta ya tiene una respuesta que elegiste, así que se queda esa.',
+  'card.d10.flash.alreadyNotLive': 'Guardado. Los mensajes todavía no están activados, así que no se envió nada a tu cliente. Esta pregunta ya tiene una respuesta que elegiste, así que se queda esa.',
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -680,4 +704,10 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "d7c.none": "Rien de coché pour l'instant : rien de cela n'est dit de ce produit.",
   "d7c.flash.saved": "Enregistré : cela se dit de ce produit seulement.",
   "d7c.flash.gone": "Ce produit est introuvable ; rien n'a été enregistré.",
+  // Jury fix D10 — teach from the draft card.
+  'card.d10.teach': 'Garder aussi ceci comme réponse à cette question',
+  'card.d10.flash.taught': 'La réponse attend d’être envoyée, et c’est désormais la réponse chaque fois qu’un client pose cette question.',
+  'card.d10.flash.taughtNotLive': 'C’est enregistré, et c’est désormais la réponse chaque fois qu’un client pose cette question. La messagerie n’est pas encore activée : rien n’est parti chez le client.',
+  'card.d10.flash.already': 'La réponse attend d’être envoyée. Cette question a déjà une réponse choisie par vous : celle-là reste.',
+  'card.d10.flash.alreadyNotLive': 'C’est enregistré. La messagerie n’est pas encore activée : rien n’est parti chez le client. Cette question a déjà une réponse choisie par vous : celle-là reste.',
 };
