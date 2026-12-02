@@ -21,12 +21,18 @@ export const isPersonId = (id: string | null | undefined): id is string => typeo
 async function touch(db: Db, bid: BusinessId, conversationId: string, personId: string, opened: boolean): Promise<void> {
   if (!isPersonId(personId) || !PERSON.test(conversationId)) return;
   try {
-    await withTenantTx(db, bid, (tx) => sql`
+    // Never waits on a turn holding the conversation (as the owner's own mark, conversationOpened.ts): a row locked for
+    // update is skipped (the key-share lock the new row's reference takes would wait on it), and nothing else waits long.
+    await withTenantTx(db, bid, async (tx) => {
+      await sql`set local lock_timeout = '1s'`.execute(tx);
+      await sql`
       insert into conversation_readers (business_id, conversation_id, person_id)
       select ${bid}, c.id, p.id from conversations c join people p on p.id = ${personId}::uuid and p.business_id = c.business_id
        where c.id = ${conversationId}::uuid and c.business_id = ${bid} and p.archived_at is null
+       for key share of c skip locked
       on conflict (conversation_id, person_id) do update
-        set seen_at = now(), opened_at = case when ${opened} then now() else conversation_readers.opened_at end`.execute(tx));
+        set seen_at = now(), opened_at = case when ${opened} then now() else conversation_readers.opened_at end`.execute(tx);
+    });
   } catch {
     // The page goes on; see above.
   }
