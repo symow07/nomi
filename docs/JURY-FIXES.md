@@ -243,6 +243,20 @@ waits for A1/A2's helpers (§7.3), logic does not. Next: S1 (the menu, the home 
 then S3's removals on S's own pages. New strings: 0. Concepts: none removed yet (S1 will drop "Data and privacy"
 and "Billing" as names; "Your assistant" replaces four rows).
 
+### 2026-12-02 · thread C
+
+- Merged: PR #505 (C0's part: operator alerts go by the dedicated sender when the operator's mailbox cannot send).
+- In PR #511 (C1–C5, C7–C9; migrations 0248–0250; rules 112–114), merged when CI is green: DESK-1, DESK-11,
+  DESK-M6, DESK-13, DESIGN-14, DESIGN-M6, DESK-5, DESK-32, DESK-M15, DESK-2, DESK-3, DESK-4, DESK-14, DESK-M2,
+  DESK-M3, SELLER-25, DESK-6, DESK-27, DESK-28. The owner said "looks good for now" on the screens (2026-12-02).
+- Its first CI run found 21 older tests that the new rules touched: the accountant policy was missing on the two new
+  tables, the owner's test conversations counted as unanswered, a reader mark could wait on a turn's row lock, and
+  Today's decision card missed a draft past the first rows. All of them are fixed in the PR.
+- Still open: C6 (DESK-8, DESK-M21; it waits until the production models answer), DESK-33, IA-19, DESIGN-18,
+  STRAT-13, and C0's phone rows (SELLER-20, DESK-M1, STRAT-30, STRAT-M12: no owner alert route works in production).
+- New strings in #511: 47 keys in five languages (C1–C3 4, C5 3, C7 13, C4 10, C9 8, C8 6, plus C8's three
+  removals), all queued in `docs/NATIVE-REVIEW-UI.md`.
+
 ### 2026-12-02 · thread S
 
 - Merged: PR #504 (S1, the Settings menu by the seller's jobs, rule 111; and S3 on S's own pages: Business profile
@@ -411,20 +425,20 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | SELLER-20 | C0 | P1 | open | Nothing reaches my phone in the state the page shows |  | 1-seller:321 |
-| SELLER-25 | C8 | P1 | open | Today puts setup last, below an empty Books block |  | 1-seller:381 |
+| SELLER-25 | C8 | P1 | done (#511) | Today puts setup last, below an empty Books block |  | 1-seller:381 |
 | IA-19 | C9 | P1 | open | One area, four different Inbox navigations |  | 2-ia:340 |
-| DESK-1 | C1 | P1 | open | Customers nobody answered are hidden, then filed as "Gone quiet" |  | 3-desk:24 |
-| DESK-2 | C4 | P1 | open | A reply waiting for approval alerts nobody, while WhatsApp's 24-hour window runs |  | 3-desk:46 |
-| DESK-3 | C9 | P1 | open | Three teammates in one inbox will answer the same customer twice |  | 3-desk:64 |
-| DESK-4 | C9 | P1 | open | There is no "assigned to me" view; it is coded and then thrown away |  | 3-desk:82 |
-| DESK-5 | C5 | P1 | open | You cannot reply to a customer the assistant holds without taking the conversation away from it |  | 3-desk:96 |
-| DESK-6 | C8 | P1 | open | Approving from Today throws you into the conversation page, one card at a time |  | 3-desk:112 |
+| DESK-1 | C1 | P1 | done (#511) | Customers nobody answered are hidden, then filed as "Gone quiet" |  | 3-desk:24 |
+| DESK-2 | C4 | P1 | done (#511) | A reply waiting for approval alerts nobody, while WhatsApp's 24-hour window runs |  | 3-desk:46 |
+| DESK-3 | C9 | P1 | done (#511) | Three teammates in one inbox will answer the same customer twice |  | 3-desk:64 |
+| DESK-4 | C9 | P1 | done (#511) | There is no "assigned to me" view; it is coded and then thrown away |  | 3-desk:82 |
+| DESK-5 | C5 | P1 | done (#511) | You cannot reply to a customer the assistant holds without taking the conversation away from it |  | 3-desk:96 |
+| DESK-6 | C8 | P1 | done (#511) | Approving from Today throws you into the conversation page, one card at a time |  | 3-desk:112 |
 | DESK-8 | C6 | P1 | open | The hand-off summary exists in the code and is shown nowhere |  | 3-desk:147 |
 | DESK-10 | C10 | P2 | open | Search cannot find a word anyone wrote |  | 3-desk:177 |
-| DESK-11 | C2 | P1 | open | The list puts the newest first inside each group, so the longest wait sinks |  | 3-desk:188 |
+| DESK-11 | C2 | P1 | done (#511) | The list puts the newest first inside each group, so the longest wait sinks |  | 3-desk:188 |
 | DESK-12 | C11 | P2 | open | One row per person: a second open conversation from the same customer has no row |  | 3-desk:201 |
-| DESK-13 | C3 | P1 | open | No channel on a row and no channel filter |  | 3-desk:212 |
-| DESK-14 | C9 | P1 | open | Assignment is buried in the reply box's "..." menu, and only sometimes |  | 3-desk:224 |
+| DESK-13 | C3 | P1 | done (#511) | No channel on a row and no channel filter |  | 3-desk:212 |
+| DESK-14 | C9 | P1 | done (#511) | Assignment is buried in the reply box's "..." menu, and only sometimes |  | 3-desk:224 |
 | DESK-15 | C13 | P2 | open | No bulk actions anywhere |  | 3-desk:237 |
 | DESK-16 | C15 | P2 | open | Saved replies are text snippets, not macros |  | 3-desk:246 |
 | DESK-17 | C20 | P3 | open | Keyboard: Ctrl+Enter and Escape, nothing else |  | 3-desk:262 |
@@ -435,11 +449,11 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-22 | C18 | P2 | open | Labels sit on customers only; conversations have no tags or reasons |  | 3-desk:324 |
 | DESK-23 | C17 | P2 | open | Notes have no @mentions, and the owner signs as the company |  | 3-desk:336 |
 | DESK-25 |  | — | parked: assignment rules by channel, language and load (§4) | Routing is "hand-offs in turn", off by default, with no hours or capacity |  | 3-desk:363 |
-| DESK-27 | C8 | P1 | open | Today is not a home for a busy desk |  | 3-desk:391 |
-| DESK-28 | C8 | P1 | open | "New message" on Today does not start a message |  | 3-desk:403 |
+| DESK-27 | C8 | P1 | done (#511) | Today is not a home for a busy desk |  | 3-desk:391 |
+| DESK-28 | C8 | P1 | done (#511) | "New message" on Today does not start a message |  | 3-desk:403 |
 | DESK-30 | C14 | P2 | open | Translation exists only for the assistant's draft |  | 3-desk:427 |
 | DESK-31 | F1 | P1 | open | Phone conversation: the reply tools scroll away from the reply box, and Copilot replaces the conversation |  | 3-desk:440 |
-| DESK-32 | C7 | P1 | open | No spam, block or "not a customer" |  | 3-desk:455 |
+| DESK-32 | C7 | P1 | done (#511) | No spam, block or "not a customer" |  | 3-desk:455 |
 | DESK-33 | C8 | P1 | open | The Inbox's filters and Today's funnel are export-trade stages, not desk statuses |  | 3-desk:468 |
 | DESK-34 | C20 | P3 | open | "Done" and "Snooze" are thin, and the snoozed and done views appear only when they have rows |  | 3-desk:478 |
 | DESK-35 | C16 | P2 | open | The list does not refresh; a line asks you to reload, every 20 seconds at best |  | 3-desk:489 |
@@ -447,11 +461,11 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-41 | C19 | P2 | open | "Make the link" does not say what link |  | 3-desk:557 |
 | DESK-42 | C19 | P2 | open | "Hand to me" means two things |  | 3-desk:564 |
 | DESK-M1 | C0 | P1 | open | Push notifications to a native mobile app for new messages, assignments and waiting replies. There is no native app; | a native app is not in this run (question Q-3) | 3-desk:589 |
-| DESK-M2 | C9 | P1 | open | "Assigned to me", "Unassigned" and "Mentions" views; assignee filter; assignment rules (by channel, language, load); | assignment rules parked (§4) | 3-desk:591 |
-| DESK-M3 | C9 | P1 | open | Collision detection (viewing / typing), and send-time warnings when someone else holds the conversation. |  | 3-desk:593 |
+| DESK-M2 | C9 | P1 | done (#511) | "Assigned to me", "Unassigned" and "Mentions" views; assignee filter; assignment rules (by channel, language, load); | assignment rules parked (§4) | 3-desk:591 |
+| DESK-M3 | C9 | P1 | done (#511) | Collision detection (viewing / typing), and send-time warnings when someone else holds the conversation. |  | 3-desk:593 |
 | DESK-M4 | C13 | P2 | open | Bulk actions (close, snooze, assign, label, spam) on any list. |  | 3-desk:594 |
 | DESK-M5 | C10 | P2 | open | Full-text search over messages and notes. |  | 3-desk:595 |
-| DESK-M6 | C2 | P1 | open | SLA policies, first-response and resolution timers, "waiting longest" sort, breach alerts. | SLA policies beyond "oldest first" and the wait time: question Q-4 | 3-desk:596 |
+| DESK-M6 | C2 | P1 | done (#511) | SLA policies, first-response and resolution timers, "waiting longest" sort, breach alerts. | SLA policies beyond "oldest first" and the wait time: question Q-4 | 3-desk:596 |
 | DESK-M7 | C15 | P2 | open | Macros with variables and actions; a typing shortcut for saved replies; any saved-reply language beyond five. |  | 3-desk:597 |
 | DESK-M8 | C18 | P2 | open | Conversation tags or contact reasons, and reporting by tag. |  | 3-desk:598 |
 | DESK-M10 | C20 | P3 | open | Keyboard shortcuts beyond send and Escape; command palette. | beyond the minimum set parked (§4) | 3-desk:600 |
@@ -459,16 +473,16 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-M12 |  | — | parked: Shopify order actions (§4) | Shopify actions in the conversation (list orders, refund, cancel, edit, draft order). |  | 3-desk:602 |
 | DESK-M13 | C20 | P3 | open | Proactive order and shipping notifications to customers. | inside the window only while templates are parked | 3-desk:603 |
 | DESK-M14 | C14 | P2 | open | Inline translation of inbound messages and of the agent's own reply. |  | 3-desk:604 |
-| DESK-M15 | C7 | P1 | open | Spam and block controls. |  | 3-desk:605 |
+| DESK-M15 | C7 | P1 | done (#511) | Spam and block controls. |  | 3-desk:605 |
 | DESK-M18 | C20 | P3 | open | Out-of-hours auto-reply and structured business hours. | hours from S4 | 3-desk:609 |
 | DESK-M19 | C17 | P2 | open | @mentions in notes. |  | 3-desk:610 |
 | DESK-M21 | C6 | P1 | open | A hand-off summary on screen (built as JSON, never drawn). |  | 3-desk:612 |
 | DESK-M22 | C20 | P3 | open | Custom snooze date and time; "snooze until the customer replies". |  | 3-desk:613 |
 | DESIGN-2 | F1 | P1 | open | On the phone, the conversation gets a 341px window and cuts off the customer's message |  | 5-design:61 |
-| DESIGN-14 | C3 | P1 | open | The Inbox list has no channel on its rows, one stray pill, and 50 rows at 3,215px |  | 5-design:329 |
+| DESIGN-14 | C3 | P1 | done (#511) | The Inbox list has no channel on its rows, one stray pill, and 50 rows at 3,215px |  | 5-design:329 |
 | DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" |  | 5-design:382 |
 | DESIGN-49 | C15 | P2 | open | The saved-reply form offers five fixed languages, not the business's own |  | 5-design:868 |
-| DESIGN-M6 | C3 | P1 | open | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
+| DESIGN-M6 | C3 | P1 | done (#511) | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
 | DESIGN-M7 | C13 | P2 | open | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
 | DESIGN-M9 | F1 | P1 | open | A phone conversation layout. The phone uses the desktop page squeezed, not a full-screen thread (finding 2). |  | 5-design:911 |
 | AGENT-28 | C21 | P3 | open | Instagram comments tells a shop owner to open Meta's developer dashboard, and never replies on its own |  | 6-assistant:414 |
