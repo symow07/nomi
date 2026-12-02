@@ -17169,3 +17169,7 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - D3 added nineteen lines `goLive.start*`, `goLive.wa.*`, `goLive.wait*`, `goLive.ask*` and `goLive.answer.notYet`
   (Going live: the Start button and its reasons, WhatsApp's state, and "Waiting on others"). Please check Meta's name
   in Arabic (ميتا, as `meta.panel.reviewing` already writes it) and that «بانتظار آخرين» reads naturally as a heading.
+- D8 added fifteen lines `hs.d8.*` and `hs.flash.savedHeld` (How you sell: one step per question saved by its own
+  Save, where each answer is kept, and the facts kept on their own pages with "Change it on …"). Please check that
+  zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
+  «بنصّها حرفيًا» for "word for word".

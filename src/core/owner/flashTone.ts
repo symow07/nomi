@@ -48,8 +48,9 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'invoice.flash.no_address', 'invoice.flash.no_proforma', 'invoice.flash.no_channel', 'invoice.flash.off',
   // 0215 — TikTok's connect refusals
   'connect.tiktok.flash.scopes_missing', 'connect.tiktok.flash.account_taken', 'connect.tiktok.flash.unavailable', 'connect.tiktok.flash.not_configured',
-  // HS — saved with no line ticked: nothing was written.
-  'hs.flash.noneTicked',
+  // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
+  // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
+  'hs.flash.noneTicked', 'hs.flash.savedHeld',
   // Phase 2a — quiet hours that are not a window: nothing was saved.
   'alerts.flash.morningBad',
   // G5b — a phone that could not be added, or a test no phone received.

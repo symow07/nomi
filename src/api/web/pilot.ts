@@ -461,7 +461,7 @@ const DETECTED_LINK: Record<DetectedKey, string> = {
   // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
   // the question that holds them, not Knowledge, which has none.
   profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/products/price-limits',
-  knowledge: '/app/assistant/knowledge', claims: '/app/settings/business/selling/certifications', sandbox: '/app/assistant/practice',
+  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
   channel: '/app/settings/channels',
 };
 

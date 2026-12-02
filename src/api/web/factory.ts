@@ -585,7 +585,7 @@ const FINDING_FIX: Record<FindingReason, string> = {
   floor_above_price: '/app/products',
   nothing_taught: '/app/assistant/knowledge',
   answer_withheld: '/app/assistant/knowledge',
-  claim_not_authorised: '/app/settings/business/selling/certifications',
+  claim_not_authorised: '/app/settings/assistant/promises#certs',
 };
 
 /** Phase 9 — the door's words for each kind of gap: what the owner does there. */

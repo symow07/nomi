@@ -30,7 +30,7 @@ describe('M15.1 · pilot readiness hub (localized renderer)', () => {
       // claims is ○ → blocker + the surface link + "we have none" attest
       expect(html).toContain(t(l, 'pilot.blocker.claims'));
       // D2 (jury fix, SELLER-10) — the certifications row opens the question that holds them.
-      expect(html).toContain('href="/app/settings/business/selling/certifications"');
+      expect(html).toContain('href="/app/settings/assistant/promises#certs"');
       expect(html).toContain('value="claims_reviewed"');
     }
   });
