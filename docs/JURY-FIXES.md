@@ -78,6 +78,14 @@ Answer any time; work goes on with the other items meanwhile.
   machine.** Tasks 4, 5 and 10 are run and scored on finding the place only; they do not count against the pass mark
   (`docs/USABILITY-SCRIPT.md`).
 
+### Answered (2026-12-02, in the project chat)
+
+- **Follow-ups and invoice reminders do not count as customers past the plan's 300** (the owner: "no"). Built in
+  migration 0251: a draft with `capability = 'follow_up'` no longer counts its customer; rule 108 amended.
+- **Open, deferred by the owner ("we will decide that later"):** the price per further customer past the plan's count
+  (rule 108 stays inert until it is named), and the homepage V8 questions (blank frames, how fast a trial request is
+  answered, the price after 300).
+
 ## Named concepts before the first reply goes out alone
 
 Target: at most 15 by the end (§3). The assistant juror's 37, in the UI's own words (AGENT-8):
@@ -130,6 +138,18 @@ Measured by `tools/jury-crawl.mjs` on main at d59de05 (#502), 2026-12-01, on a l
 | Findings by status | 332 open · 27 parked · 20 blocked · 6 won't fix · 0 done | | |
 
 Instant switches were not counted in this first run (the shared switch is a `button role="switch"`); the tool now counts them, so the after column will include them.
+
+## Shared notes between threads
+
+- **Migration numbers:** thread C holds 0248, 0249 and 0250 (2026-12-01). 0251 is taken by the follow-ups fix
+  (PR #509) and 0252 by thread D (D7c, product claims). The next free number is 0253 (2026-12-02).
+- **The rail's notification list (E7):** C4 adds the kinds `replies_waiting`, `window_closing` and `delivery_failed`
+  to `DESK_KINDS` in `src/pipeline/notify.ts`.
+- **Thread S's hand-offs** (2026-12-02, after S3 in PR #504, "One home per fact"):
+  - D: How you sell questions 8 and 9, and the claims question, become a value with "Change".
+  - I: Country and tax becomes a value with "Change".
+  - J: sign-up asks "what you sell" once.
+  - K: Reports' monthly e-mail switch becomes a value with "Change".
 
 ## Daily reports
 
