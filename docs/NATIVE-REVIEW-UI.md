@@ -17203,3 +17203,5 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   address nobody in a gender), and the French «Simple / Chaleureux / Formel».
 - D16 added four lines `pr.d16.*` (Promises and words now holds returns, refunds and warranty, and delivery and
   shipping). Please check zh «配送和运费» for "Delivery and shipping" and the Arabic «بكلماتك» as a value.
+- D7 added one line `d7.certs.none` ("None of these", under a factory's certifications). Please check zh «这些都没有»
+  and ar «لا شيء من هذه» as a button.

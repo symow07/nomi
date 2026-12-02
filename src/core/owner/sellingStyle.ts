@@ -78,3 +78,10 @@ export function sellingAnswers(kind: string | null | undefined, own: Partial<Sel
   const d = SELLING_DEFAULTS[profileOf(kind)];
   return { quantityFirst: own.quantityFirst ?? d.quantityFirst };
 }
+
+/**
+ * Jury fix D7 (SELLER-9) — factory certifications (CE, ISO 9001, BSCI…) are a factory's: asked of a manufacturer, and
+ * of a workspace with no kind (made before 0093, which keeps the old defaults). For a shop, a brand, a wholesaler or
+ * an agency they are not a step, are not shown unless one is already on, and never hold going live.
+ */
+export const asksForCertifications = (kind: string | null | undefined): boolean => (kind ?? 'manufacturer') === 'manufacturer';

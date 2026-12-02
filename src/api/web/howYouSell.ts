@@ -3,7 +3,7 @@ import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
-import { SELLING_DEFAULTS } from '../../core/owner/sellingStyle.js';
+import { SELLING_DEFAULTS, asksForCertifications } from '../../core/owner/sellingStyle.js';
 import { incotermOptions, menuRow, menuGroup } from './settings.js';
 import { MAX_PAYMENT_TERMS } from '../../core/commerce/terms.js';
 import {
@@ -153,7 +153,9 @@ export function renderHub(v: HubView, locale: Locale, flash: Flash | null, secti
       ...(s === 'answered' ? { tone: 'ok' as const } : {}) });
   });
   // D8 (S3) — a fact with a home of its own is shown here as its value, with the page that changes it.
-  const kept = v.state ? keptElsewhereFor(v.facts.profile, v.facts.pricesToOwner).map((k) =>
+  // Jury fix D7 (SELLER-9) — factory certifications are listed for a factory, or where one is already on.
+  const certsShown = (st: SellingState): boolean => asksForCertifications(v.facts.kind) || CERT_KEYS.some((c) => st.allowed.has(`${certKind(c)}:${c}`));
+  const kept = v.state ? keptElsewhereFor(v.facts.profile, v.facts.pricesToOwner).filter((k) => k !== 'certifications' || certsShown(v.state!)).map((k) =>
     menuRow({ href: KEPT_HOME[k], label: keptLabel(locale, k), value: keptValue(locale, k, v.state!),
       desc: t(locale, 'hs.d8.kept.where', { page: keptPage(locale, k) }) })) : [];
   return `${pageHead(t(locale, 'settingsArea.selling'), t(locale, 'ws.selling.lede', { name }))}

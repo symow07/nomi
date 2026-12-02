@@ -69,6 +69,11 @@ export type PilotReadiness = {
   readonly backupVerifiedAt: Date | null;
   readonly readyToLaunch: boolean;   // everything but the channel (that's what launch turns on)
   /**
+   * Jury fix D7 (SELLER-9) — factory certifications are asked of a factory only (kind `manufacturer`, or a workspace
+   * with no kind, which keeps the old defaults): for everyone else they are not a step and never hold going live.
+   */
+  readonly certsAsked?: boolean;
+  /**
    * G6 — a workspace that signed itself up. Its Getting ready shows only what
    * applies: "Ready for customers" (the Practice checklist) in place of the
    * installation's facts (backup, secrets) and the old fixed-scenario check.
@@ -95,7 +100,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
     attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
     validation: { at: null, pass: null, total: null },
     backupVerifiedAt: null,
-    readyToLaunch: false,
+    readyToLaunch: false, certsAsked: true,
     selfServe: false, ready: null,
     assistantName: defaultAssistantName('en'),
   };
@@ -111,7 +116,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
 
   return withTenantTx(db, B, async (tx) => {
     const r = (await sql<{
-      profile: boolean; products: boolean; price_rules: boolean; knowledge: boolean; claims: boolean;
+      profile: boolean; products: boolean; price_rules: boolean; knowledge: boolean; claims: boolean; certs_asked: boolean;
       backup_tested_at: Date | null; secrets_rotated_at: Date | null; owner_ready_at: Date | null;
       assistant_named_at: Date | null; backup_verified_at: Date | null;
       assistant_name: string | null; owner_locale: string | null;
@@ -128,6 +133,8 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
         exists(select 1 from pricing_policy where business_id = ${B}) as price_rules,
         exists(select 1 from product_knowledge where business_id = ${B} and status = 'active' and source in ('owner_confirmed','owner_corrected')) as knowledge,
         (exists(select 1 from claims_policy where business_id = ${B} and allowed) or (select claims_reviewed_at from os) is not null) as claims,
+        -- Jury fix D7 (SELLER-9): only a factory is asked for its certifications.
+        coalesce((select coalesce(kind, 'manufacturer') = 'manufacturer' from businesses where id = ${B}), true) as certs_asked,
         (select backup_tested_at from os) as backup_tested_at,
         (select secrets_rotated_at from os) as secrets_rotated_at,
         (select owner_ready_at from os) as owner_ready_at,
@@ -155,7 +162,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
       && r.last_validation_total !== null && r.last_validation_pass === r.last_validation_total;
 
     const detected = { profile: r.profile, products: r.products, priceRules: r.price_rules,
-      knowledge: r.knowledge, claims: r.claims, sandbox, channel };
+      knowledge: r.knowledge, claims: r.claims || !r.certs_asked, sandbox, channel };
     const attest = { backupTestedAt: r.backup_tested_at, secretsRotatedAt: r.secrets_rotated_at,
       ownerReadyAt: r.owner_ready_at, assistantNamedAt: r.assistant_named_at };
     const backupVerifiedAt = r.backup_verified_at;
@@ -170,7 +177,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
       && !!attest.ownerReadyAt && !!attest.assistantNamedAt;
 
     return {
-      detected, attest,
+      detected, attest, certsAsked: r.certs_asked,
       validation: { at: r.last_validation_at, pass: r.last_validation_pass, total: r.last_validation_total },
       backupVerifiedAt,
       readyToLaunch,
@@ -564,7 +571,8 @@ export function renderPilotReadiness(
     ? ['profile', 'products', 'priceRules', 'knowledge', 'claims', 'channel']
     // Phase 9 (V1-123) — the practice check is listed once, under the final checks, with its button.
     : ['profile', 'products', 'priceRules', 'knowledge', 'claims', 'channel'];
-  const setup = detectedOrder.map((k) => detectedRow(k, d.detected[k], locale, viewer)).join('');
+  // Jury fix D7 — a business that is not a factory is not asked for factory certifications: no row.
+  const setup = detectedOrder.filter((k) => k !== 'claims' || d.certsAsked !== false).map((k) => detectedRow(k, d.detected[k], locale, viewer)).join('');
   // The text audit (2026-11-26) — a checklist that is not done NAMES what is left. "A few steps left" stood under a
   // guide that said "5 of 5 steps done": two lists, one word, and the page contradicted itself.
   const mine = [
