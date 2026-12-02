@@ -17188,3 +17188,7 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
   jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
   Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).
+- D5 added thirteen lines `card.d5.*` (the draft card: each claim or figure it cannot vouch for in a whole sentence,
+  with Remove, "It's right — save it" and Edit, and "Remove … and send"). Please check the zh word order
+  «{clause}里的{figure}，你的记录里没有», the Arabic heading «للمراجعة قبل الإرسال», and that «صار بإمكان {name} قول هذا»
+  reads naturally after a Latin or an Arabic name.
