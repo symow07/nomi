@@ -1812,7 +1812,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // asks first: two people must not answer one customer twice.
   const holderName = heldByOther ? (d.people ?? []).find((p) => p.id === d.heldBy || (d.heldBy === 'owner' && p.isOwner))?.name ?? null : null;
   const sendAsks = holderName ? ` data-confirm="${esc(t(locale, 'conv.send.held', { who: holderName }))}"`
-    : (d.viewers ?? []).length > 0 ? ` data-confirm="${esc(t(locale, 'conv.send.viewing', { who: (d.viewers ?? []).join(', ') }))}"` : '';
+    : (d.viewers ?? []).length > 0 ? ` data-viewing-ask data-confirm="${esc(t(locale, 'conv.send.viewing', { who: (d.viewers ?? []).join(', ') }))}"`
+    : (d.people ?? []).length > 1 ? ' data-viewing-ask' : '';
   // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
@@ -2495,8 +2496,9 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // Jury fix C9 (DESK-14, DESK-M3) — with more than one person on the Inbox: whose it is (the name opens the hand-over),
   // and anyone else who has it open now, so two people do not answer one customer twice.
   const viewers = d.viewers ?? [];
-  const viewing = viewers.length > 0
-    ? `<p class="cu-viewing" role="status"><span class="ok-viewing" aria-hidden="true"></span><bdi>${esc(t(locale, 'conv.viewing', { who: viewers.join(', ') }))}</bdi></p>` : '';
+  // The line is drawn empty and hidden with a team, so the page's twenty-second question can fill it (liveScript).
+  const viewing = viewers.length > 0 || (d.people ?? []).length > 1
+    ? `<p class="cu-viewing" role="status"${viewers.length > 0 ? '' : ' hidden'}><span class="ok-viewing" aria-hidden="true"></span><bdi>${viewers.length > 0 ? esc(t(locale, 'conv.viewing', { who: viewers.join(', ') })) : ''}</bdi></p>` : '';
   const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
   const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
 

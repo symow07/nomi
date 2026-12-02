@@ -161,4 +161,37 @@ d('C7 · spam, blocked, not a customer (requires DATABASE_URL + MIGRATE_DATABASE
     await post(`/app/inbox/${randomUUID()}/not-customer`, { kind: 'spam' });
     expect(await rows('notcustomers')).toEqual([]);
   });
+
+  it('a mark made while a turn is finishing waits for it, then rejects what it drafted (the review of #511)', async () => {
+    const { turnHold } = await import('../../src/db/assistantStop.js');
+    const { markNotCustomer } = await import('../../src/db/notCustomers.js');
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let checked!: () => void;
+    const asked = new Promise<void>((r) => { checked = r; });
+    // The turn: asked once more just before it commits (nothing holds), then it writes its draft and commits.
+    const turn = tx(async (x) => {
+      expect(await turnHold(x, BIZ, real, { beforeCommit: true })).toBeNull();
+      checked();
+      await gate;
+      const m = `c7-${randomUUID()}`;
+      await sql`insert into turns (message_id, business_id, conversation_id, state_before, input, decision, engine, engine_version)
+                values (${m}, ${BIZ}, ${real}, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'service', 'test')`.execute(x);
+      return (await sql<{ id: string }>`insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
+        values (${BIZ}, ${real}, 'quote', 'Written as they were marked', ${m}, 'pending') returning id::text as id`.execute(x)).rows[0]!.id;
+    });
+    await asked;
+    // The mark, meanwhile: it waits for the turn rather than missing its draft.
+    let done = false;
+    const marking = tx((x) => markNotCustomer(x, BIZ, real, 'blocked', 'test')).then((r) => { done = true; return r; });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(done).toBe(false);
+    release();
+    const written = await turn;
+    expect(await marking).toBe(true);
+    const status = await tx((x) => sql<{ s: string }>`select status as s from drafts where id = ${written}::uuid`.execute(x).then((q) => q.rows[0]!.s));
+    expect(status).toBe('rejected');
+    expect(await tx((x) => turnHold(x, BIZ, real))).toBe('not_customer');
+    await tx((x) => markNotCustomer(x, BIZ, real, null, 'test'));
+  });
 });

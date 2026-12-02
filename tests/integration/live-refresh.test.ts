@@ -87,8 +87,11 @@ d('CC-26 · the page learns that something new arrived (requires DATABASE_URL)',
   const ask = async (url: string, cookie = owner) => {
     const r = await get(url, cookie, JSON_ACCEPT);
     // Phase 8 — the answer is what the page's script is told, and nothing else (0080's order count is retired).
-    const said = r.json() as { news: boolean; what?: string; orders?: number };
+    const { viewing, ...said } = r.json() as { news: boolean; what?: string; orders?: number; viewing?: unknown };
     expect(said.orders, url).toBeUndefined();
+    // Jury fix C9 — a conversation's answer also says who else has it open, as two lines of words (what they say is
+    // conversation-readers.test.ts's); the rest is the news, compared here as before.
+    if (viewing !== undefined) expect(viewing, url).toEqual({ line: expect.any(String), ask: expect.any(String) });
     return { status: r.statusCode, said, headers: r.headers };
   };
   /** A buyer writes: the worker's own recorder, in the business's own transaction. */

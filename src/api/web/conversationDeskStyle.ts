@@ -82,6 +82,7 @@ ${WS} button.cu-assignee::after { content:""; inline-size:6px; block-size:6px; m
 ${WS} button.cu-assignee:hover { background:var(--color-sand); }
 ${WS} .cu-assign .tk-panel .handto { display:grid; gap:var(--space-8); margin:0; }
 ${WS} .cu-viewing { display:inline-flex; align-items:center; gap:var(--space-4); margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
+${WS} .cu-viewing[hidden] { display:none; }
 ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
 @media (min-width:721px) {
   ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto auto minmax(0, 1fr) auto; grid-template-areas:"face who state assign" "face lang state assign"; }

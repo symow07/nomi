@@ -352,7 +352,7 @@ export async function startWorker(
       };
       const result = await computeTurn(ports, req);
       spent = result.usage;
-      const during = await turnHold(tx, businessId.value, conversationId.value);
+      const during = await turnHold(tx, businessId.value, conversationId.value, { beforeCommit: true });
       if (during) { heldAfterPaying = true; return heldTurn(during, result.usage); }
       const fx = await commitTurn(ports, req, result, started);
       // P3 — a practice turn (0086) is checked by the golden set's own

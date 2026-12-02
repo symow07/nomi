@@ -105,6 +105,25 @@ d('C9 · Mine, Unassigned, who has it open (requires DATABASE_URL + MIGRATE_DATA
     expect(await get(`/app/inbox/${open}`)).not.toContain('Also open now');
   });
 
+  it('the page keeps it current: its twenty-second question says who has it open now, and the empty line waits hidden', async () => {
+    const { markReaderSeen } = await import('../../src/db/conversationReaders.js');
+    const { parseBusinessId } = await import('../../src/core/types/ids.js');
+    const b = parseBusinessId(BIZ); if (!b.ok) throw new Error('fixture');
+    await admin.query(`update conversation_readers set seen_at = now() - interval '2 minutes' where conversation_id = $1`, [open]);
+    const html = await get(`/app/inbox/${open}`);
+    // Nobody else has it open: the line is drawn empty and hidden, and Send is marked so the script can make it ask.
+    expect(html).toMatch(/<p class="cu-viewing" role="status" hidden>/);
+    expect(html).toMatch(/<button[^>]*data-viewing-ask[^>]*>Send/);
+    const ask = async () => (await app.inject({ method: 'GET', url: `/app/live/conversation/${open}?since=0.0.d41d8cd9`,
+      headers: { cookie, accept: 'application/json' } })).json() as { viewing?: { line: string; ask: string } };
+    expect((await ask()).viewing).toEqual({ line: '', ask: '' });
+    // Lina opens it after the page was drawn: the next question says so, in the reader's words.
+    await markReaderSeen(db, b.value, open, lina);
+    expect((await ask()).viewing).toEqual({ line: 'Also open now: Lina',
+      ask: 'Lina has this conversation open now. Send your reply anyway?' });
+    await admin.query(`update conversation_readers set seen_at = now() - interval '2 minutes' where conversation_id = $1`, [open]);
+  });
+
   it('a conversation a colleague holds names them, and sending into it asks first', async () => {
     // The access code's session is the owner; Lina holds this one.
     const html = await get(`/app/inbox/${held}`);
