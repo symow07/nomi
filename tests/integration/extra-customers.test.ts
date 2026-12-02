@@ -82,7 +82,10 @@ d('EXTRA · further customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
   const SENT = `insert into conversation_events (business_id, conversation_id, type, payload) values ($1, $2, 'auto_sent', '{}')`;
   const answered = (business: string, c: string, by: pg.Client = admin) => by.query(SENT, [business, c]);
   const drafted = (business: string, c: string) => admin.query(
-    `insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'follow_up', 'Hello', 'pending')`, [business, c]);
+    `insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'qualify', 'Hello', 'pending')`, [business, c]);
+  /** A draft Nomi writes unasked — the owner's follow-up or an invoice reminder (0251): never a customer answered. */
+  const followUp = (business: string, c: string) => admin.query(
+    `insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'follow_up', 'Still interested?', 'pending')`, [business, c]);
   /** `n` customers answered this month, each a new customer. */
   const seed = async (business: string, n: number) => { for (let i = 0; i < n; i++) await answered(business, (await conv(business)).id); };
   const rows = async (business: string) => (await admin.query(`select client_id::text as client, month::text as month, extra_price_id, extra_amount_minor, extra_currency, extra_meter_event, extra_reported_at
@@ -429,6 +432,18 @@ d('EXTRA · further customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
     } finally {
       await admin.query(`update plans set active = false where id = $1`, [id]);
     }
+  });
+
+  it('A FOLLOW-UP OR AN INVOICE REMINDER is not an answer (0251): past the count it is neither counted nor marked; the customer\'s own reply later is', async () => {
+    const a = await shop('follow-up', {});
+    await seed(a, 2);
+    const c = await conv(a);
+    await followUp(a, c.id);
+    expect((await rows(a)).length).toBe(2);
+    expect((await marked(a)).length).toBe(0);
+    await drafted(a, c.id);
+    expect((await rows(a)).length).toBe(3);
+    expect((await marked(a)).length).toBe(1);
   });
 
   it('THE APP ROLE asks through the functions only: no table, and not who is charged', async () => {
