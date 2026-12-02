@@ -1984,7 +1984,7 @@ const STYLE_PAGES = `
   .hs-acts { margin:var(--space-16) 0 0; }
   /* UI Block 6 · F33 — one question a page, compact: back and where she is on one row; what is in force now; the
      control; Next filled, Leave for later outlined. A field a choice needs shows only once that choice is made. */
-  .hs-step { justify-content:space-between; margin-bottom:var(--space-4); }
+  .hs-step { justify-content:flex-start; gap:0 var(--space-8); margin-bottom:var(--space-4); }
   .hs-where { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-8); font-size:var(--font-size-small); }
   .hs-where p { margin:0; }
   .hs-state::before { content:"·"; margin-inline-end:var(--space-8); }

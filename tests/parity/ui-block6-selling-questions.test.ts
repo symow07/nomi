@@ -37,7 +37,7 @@ describe('UI Block 6 · F33 — the selling questions', () => {
       expect(head, l).toContain(`<div class="hs-where"><p class="muted hs-state">${w(t(l, 'hs.state.draft'))}</p></div></div>`);
       expect(q(l), l).toContain(`<p class="muted hs-state">${w(t(l, 'hs.state.open'))}</p>`);
     }
-    for (const sel of ['.hs-step { justify-content:space-between;', '.hs-where { display:flex;']) expect(css).toContain(sel);
+    for (const sel of ['.hs-step { justify-content:flex-start;', '.hs-where { display:flex;']) expect(css).toContain(sel);
   });
 
   it('what is in force now comes before the control: the products\' minimums, closures and words already saved', () => {
