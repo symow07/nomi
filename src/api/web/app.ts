@@ -178,7 +178,7 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, KEPT_HOME, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
+  HS_BASE, KEPT_HOME, PROMISES_SAVE, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
 import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { vouchClaim } from '../../db/howYouSell.js';
@@ -6492,12 +6492,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const WORDS = `${BUSINESS_SCREEN_PATH.promises}#words`;
   const promisesBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null): Promise<string> => {
-    const [view, words] = await Promise.all([
+    const [view, words, forms] = await Promise.all([
       loadFactory(deps.db, s.businessId, whatsappConfigured, await businessOffer(s.businessId), { rehearse: false }),
       loadForbidden(deps.db, s.businessId),
+      // Jury fix D16 — returns and delivery are answered here; the answers are the owner's (rule 11), like How you sell.
+      personOf(s).isOwner ? loadPromiseForms(deps.db, s.businessId) : Promise.resolve(null),
     ]);
-    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept) });
+    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
+      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}) });
   };
+  app.post(PROMISES_SAVE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
+    if (!s) return reply;
+    const r = await submitPromises(deps.db, s.businessId, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
+    const at = `${BUSINESS_SCREEN_PATH.promises}#returns`;
+    return r === 'gone' ? reply.redirect(BUSINESS_SCREEN_PATH.promises)
+      : flashTo(reply, at, r === 'held' ? 'hs.flash.savedHeld' : r === 'too_long' ? 'pr.d16.flash.tooLong' : 'hs.flash.saved');
+  });
   app.get(BUSINESS_SCREEN_PATH.promises, authed('factory', async (s, req, locale, reply) =>
     ({ title: BUSINESS_SCREEN_TITLE.promises(locale), bodyHtml: await promisesBody(s, locale, takeFlash(req, reply)) })));
   for (const screen of Object.keys(BUSINESS_SCREEN_PATH) as BusinessScreen[]) {
@@ -7170,6 +7181,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const locale = localeOf(req);
     const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id, locale);
+    // Jury fix D16 — a promise (returns, delivery) is answered on Promises and words: an old form's post lands there.
+    if (isKeptElsewhere(q) && r.kind !== 'gone') return flashTo(reply, KEPT_HOME[q],
+      r.kind === 'invalid' ? 'pr.d16.flash.tooLong' : r.held ? 'hs.flash.savedHeld' : 'hs.flash.saved');
     // D8 — saved at once; an answer the claims guard will hold stays on its page, which says why.
     if (r.kind === 'saved') return r.held ? flashTo(reply, `${HS_BASE}/${q}`, 'hs.flash.savedHeld')
       : flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
