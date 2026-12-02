@@ -158,9 +158,30 @@ stylesheets were not touched, so no pixel can have moved.
 
 ## The six approved new patterns (A2)
 
-_Built in A2, each from the parts above, in the existing style, and drawn on the gallery
-(`/app/settings/components`) before any page uses it:_ a line or bar chart; a "who is viewing" marker; a side panel;
-a full-screen conversation on phones; a search field with a results list; a status mark on a list row.
+Approved by Q13 (master prompt §2). Each is built from the parts above and the shell's own values; the only new
+styles are the few lines that place them (`patternsStyle.ts`). Every one is drawn on the gallery,
+`/app/settings/components`, in every language, before any page uses it. A page owner who needs a seventh writes it
+under "Questions for Symow" in `docs/JURY-FIXES.md` instead of drawing it.
+
+| # | Pattern | Helper (`patterns.ts`) | Built from | First page that will use it |
+|---|---|---|---|---|
+| 13 | Line chart | `lineChart` | Copilot's picture "This month against last month" (its styles as they are; Copilot now draws through it) | Reports (thread K), Books overview (thread I) |
+| 14 | Who is looking | `viewingMark` | a face (`faces.ts`, size xs) and one line of words | the conversation page (thread C) |
+| 15 | Side panel | `sidePanel` | a card's surface and lift, a heading, a close door with the shell's close icon | help (thread E), Copilot (thread H) |
+| 16 | Conversation on a phone | `fullOnPhone` | the conversation as drawn, a way back (`back`); at 720 px and narrower it takes the whole screen | the conversation page (thread C, F1) |
+| 17 | Search with results | `searchWithResults` | a plain GET form, results as doors on `plainRows`, the template's "Nothing matches" | Settings search (thread S), global search (thread E) |
+| 18 | Where a row stands | `rowStatus` | `statusPill`, in three words: Needs you, Done, Off | Settings rows (thread S), the Inbox (thread C) |
+
+Rules each one keeps:
+
+- **Line chart:** its legend says each line in words with its total, so the picture is never the only way to read it;
+  time runs left to right on an Arabic page too (rule 85). A chart with fewer than two points is not drawn.
+- **Who is looking:** a name and a face, never a colour alone; said once, at the top of what is being looked at.
+- **Side panel:** beside the page, never over what it explains (DESIGN-39); its close is a door, so it works with no
+  script.
+- **Conversation on a phone:** the customer's own words are never cut (DESIGN-2); the way back is always on screen.
+- **Search with results:** works with no script; "nothing matches" is said, never an empty space.
+- **Where a row stands:** rows that need the owner come first (master prompt §3.2); the word says the state.
 
 ## Questions for Symow (A1)
 

@@ -7,7 +7,7 @@ import * as stateBlock from '../../src/api/web/stateBlock.js';
 import * as flash from '../../src/api/web/flash.js';
 import * as sections from '../../src/api/web/sections.js';
 import * as marks from '../../src/api/web/marks.js';
-import { button, plainRows, metric, metrics, statusPill, fold } from '../../src/api/web/patterns.js';
+import { button, plainRows, metric, metrics, statusPill, fold, lineChart, rowStatus, searchWithResults, fullOnPhone, sidePanel, viewingMark } from '../../src/api/web/patterns.js';
 import { saveActs, rowAction } from '../../src/api/web/settingsPage.js';
 import { settingsApp, drawSettingsPage, mainOf } from './settings-harness.js';
 
@@ -77,8 +77,8 @@ describe('A1 · docs/UI-PATTERNS.md and patterns.ts name the same parts', () => 
   const doc = read('docs/UI-PATTERNS.md');
   const table = doc.split('\n').filter((l) => /^\| \d+ \|/.test(l));
   const helpers = { ...patterns, ...settingsPage, ...rows, ...stateBlock, ...flash, ...sections, ...marks };
-  it('twelve patterns, each with a helper one of the named files exports', () => {
-    expect(table).toHaveLength(12);
+  it('twelve patterns and the six new ones, each with a helper one of the named files exports', () => {
+    expect(table).toHaveLength(18);
     for (const line of table) {
       const named = [...(line.split('|')[3] ?? '').matchAll(/`([A-Za-z]+)`/g)].map((m) => m[1]!);
       expect(named.length, line).toBeGreaterThan(0);
@@ -89,5 +89,42 @@ describe('A1 · docs/UI-PATTERNS.md and patterns.ts name the same parts', () => 
     for (const name of Object.keys(patterns)) {
       expect(doc, name).toContain(`\`${name}\``);
     }
+  });
+});
+
+describe('A2 · the six approved new patterns', () => {
+  it('a line chart says its lines in words, never flips, and draws the line before only when there is one', () => {
+    const one = lineChart({ now: [1, 2, 3], nowLabel: 'This month', nowAmount: '6', from: '1 Dec', to: '3 Dec' });
+    expect(one).toContain('<div class="ap-plot" dir="ltr">');
+    expect(one).toContain('This month</span> <strong><bdi>6</bdi></strong>');
+    expect(one).not.toContain('ap-then');
+    expect(lineChart({ now: [1, 2], nowLabel: 'a', nowAmount: '3', then: { values: [2, 2], label: 'b', amount: '4' }, from: 'x', to: 'y' })).toContain('ap-then-line');
+  });
+  it('where a row stands is a pill whose word says it', () => {
+    expect(rowStatus('needs', 'Needs you')).toBe('<span class="p-rowstate" data-state="needs"><span class="pill warn">Needs you</span></span>');
+    expect(rowStatus('done', 'Done')).toContain('pill ok');
+    expect(rowStatus('off', 'Off')).toContain('pill muted');
+  });
+  it('search works with no script and says when nothing matches', () => {
+    const none = searchWithResults({ action: '/app/x', name: 'q', label: 'Search', value: 'zz', results: [], none: 'Nothing matches this search.' });
+    expect(none).toContain('<form class="p-find" method="get" action="/app/x" role="search">');
+    expect(none).toContain('Nothing matches this search.');
+    expect(searchWithResults({ action: '/a', name: 'q', label: 'S', value: '', results: null, none: 'n' })).not.toContain('<ul');
+    expect(searchWithResults({ action: '/a', name: 'q', label: 'S', value: 'h', results: [{ href: '/app/settings/hours', label: 'Hours', kind: 'Settings' }], none: 'n' }))
+      .toContain('href="/app/settings/hours"');
+  });
+  it('a phone conversation keeps its way back; a side panel closes by a door; who is looking is said in words', () => {
+    expect(fullOnPhone('<p>x</p>', { backHref: '/app/inbox', backLabel: 'Inbox' })).toMatch(/^<div class="p-full"><a class="back" href="\/app\/inbox" data-p-full-back>/);
+    expect(sidePanel({ id: 'h', title: 'Help', body: 'b', closeHref: '/app', closeLabel: 'Close' })).toContain('<a class="p-side-close" href="/app" aria-label="Close">');
+    expect(viewingMark('<span class="face"></span>', 'Sam is looking at this')).toBe('<p class="p-viewing" role="status"><span class="face"></span><span>Sam is looking at this</span></p>');
+  });
+  it('the gallery draws all six, in every language', async () => {
+    const app = settingsApp({ deps: { componentGallery: true } });
+    for (const locale of ['en', 'zh', 'ar', 'es', 'fr'] as const) {
+      const { status, html } = await drawSettingsPage(app, '/app/settings/components', locale);
+      expect(status).toBe(200);
+      for (const cls of ['ap-trend', 'p-viewing', 'p-side', 'p-full', 'p-find', 'p-rowstate']) expect(html, `${locale} ${cls}`).toContain(`class="${cls}`);
+    }
+    await app.close();
   });
 });
