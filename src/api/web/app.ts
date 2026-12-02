@@ -177,9 +177,9 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, loadHub, loadQuestion, submitAnswer, confirmAnswer, skipAnswer, questionOf, renderHub, renderQuestion, renderConfirm,
+  HS_BASE, KEPT_HOME, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
-import type { Question } from '../../core/owner/howYouSell.js';
+import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
 import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
@@ -7106,6 +7106,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
+    // D8 (S3) — hours, words to avoid and certifications are no longer asked here: their old steps open their home.
+    if (q && isKeptElsewhere(q)) return reply.redirect(KEPT_HOME[q]);
     const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
     if (!v) return reply.redirect(HS_BASE);
     const locale = localeOf(req);
@@ -7118,35 +7120,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!s) return reply;
     if (!q) return reply.redirect(HS_BASE);
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id);
-    if (r.kind === 'confirm') return reply.code(303).redirect(`${HS_BASE}/${q}/confirm`);
+    const locale = localeOf(req);
+    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id, locale);
+    // D8 — saved at once; an answer the claims guard will hold stays on its page, which says why.
+    if (r.kind === 'saved') return r.held ? flashTo(reply, `${HS_BASE}/${q}`, 'hs.flash.savedHeld')
+      : flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
     if (r.kind === 'gone') return reply.redirect(HS_BASE);
     const v = await loadQuestion(deps.db, s.businessId, q);
-    const locale = localeOf(req);
     return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: v ? renderQuestion(v, locale, null, r.errors, body) : '' }));
   });
+  // D8 — the separate "check what will be saved" step is gone: an old address opens the question itself.
   app.get('/app/settings/business/selling/:q/confirm', async (req, reply) => {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
-    const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
-    if (!v) return reply.redirect(HS_BASE);
-    const locale = localeOf(req);
-    const html = renderConfirm(v, locale, takeFlash(req, reply));
-    if (html === null) return reply.redirect(`${HS_BASE}/${v.q}`);
-    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'hs.title'), active: 'factory', bodyHtml: html }));
+    return reply.redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/confirm`, async (req, reply) => {
     const q = hsQuestion(req);
-    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}/confirm` : HS_BASE);
+    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}` : HS_BASE);
     if (!s) return reply;
-    if (!q) return reply.redirect(HS_BASE);
-    const r = await confirmAnswer(deps.db, s.businessId, q, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
-    if (r.kind === 'none_ticked') return flashTo(reply, `${HS_BASE}/${q}/confirm`, 'hs.flash.noneTicked');
-    if (r.kind === 'no_draft') return reply.redirect(`${HS_BASE}/${q}`);
-    if (r.kind === 'gone') return reply.redirect(HS_BASE);
-    return flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
+    return reply.code(303).redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/skip`, async (req, reply) => {
     const q = hsQuestion(req);

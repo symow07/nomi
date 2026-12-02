@@ -36,6 +36,22 @@ export const JURY_ONBOARDING_EN = {
   'card.sendOff.window_closed': 'Send is off: this customer has not written in the last 24 hours, so WhatsApp will not take a reply. It can go as soon as they write again.',
   'card.sendOff.not_allowlisted': 'Send is off: only the numbers on your list get replies for now. Choose "Answer every customer" on Going live, or add this number to the list.',
   'card.sendOff.opted_out': 'Send is off: this customer asked for no more messages here. Nothing goes until they write again.',
+  // D8 — How you sell: one step per question, each saved where its fact lives.
+  'hs.d8.help': 'Each answer is saved when you press Save, in the place named under it.',
+  'hs.d8.begin': 'Start with the first question',
+  'hs.d8.resume': 'Continue: {question}',
+  'hs.d8.save': 'Save',
+  'hs.d8.kept.title': 'Kept on their own pages',
+  'hs.d8.kept.where': 'Change it on {page}',
+  'hs.d8.kept.none': 'Nothing yet',
+  'hs.d8.kept.words': 'On the list: {n}',
+  'hs.d8.home.price': 'Saved here. Only this page changes it.',
+  'hs.d8.home.minimum': 'Saved on each product. A product’s own page can change it after.',
+  'hs.d8.home.told': 'Your words are saved in Knowledge as an answer {name} sends word for word.',
+  'hs.d8.home.terms': 'Saved as your payment and delivery terms, lower on this page.',
+  'hs.d8.home.claims': 'Saved here. {name} checks every reply against it.',
+  'hs.d8.minimum.hint': 'This sets the minimum on every product at once. A product’s own page can change it after.',
+  'hs.flash.savedHeld': 'Saved. The answer makes a promise that is switched off, so it is not sent until you allow it.',
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -72,6 +88,22 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.sendOff.window_closed': '现在不能发送：这位客户24小时内没有发消息，WhatsApp 不接受这条回复。客户再发消息后就能发。',
   'card.sendOff.not_allowlisted': '现在不能发送：目前只有你名单上的号码会收到回复。在“上线”页选择“回复所有客户”，或把这个号码加到名单里。',
   'card.sendOff.opted_out': '现在不能发送：这位客户要求不要再在这里收到消息。客户再发消息之前，什么都不会发出。',
+  // D8 — How you sell: one step per question, each saved where its fact lives.
+  'hs.d8.help': '按“保存”就保存这个回答，保存位置写在下面。',
+  'hs.d8.begin': '从第一个问题开始',
+  'hs.d8.resume': '接着回答：{question}',
+  'hs.d8.save': '保存',
+  'hs.d8.kept.title': '在各自页面里设置的',
+  'hs.d8.kept.where': '到“{page}”里修改',
+  'hs.d8.kept.none': '还没有',
+  'hs.d8.kept.words': '清单上有 {n} 个',
+  'hs.d8.home.price': '保存在这里，只有这一页能改。',
+  'hs.d8.home.minimum': '保存到每个产品上，之后可以在产品自己的页面上改。',
+  'hs.d8.home.told': '你写的话会作为一条回答保存在“知识”里，{name}会一字不改地发出。',
+  'hs.d8.home.terms': '保存为你的付款和交货条款，在这一页下方。',
+  'hs.d8.home.claims': '保存在这里。{name}每条回复都会先对照这里检查。',
+  'hs.d8.minimum.hint': '这会一次给所有产品设同一个起订量。之后可以在产品自己的页面上改。',
+  'hs.flash.savedHeld': '已保存。这个回答里有一项没有打开的承诺，你允许之前不会发出。',
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -108,6 +140,22 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.sendOff.window_closed': 'الإرسال متوقف: لم يكتب هذا العميل خلال آخر 24 ساعة، فلا يقبل واتساب الردّ. يمكن إرساله فور أن يكتب من جديد.',
   'card.sendOff.not_allowlisted': 'الإرسال متوقف: لا تصل الردود حاليًا إلا إلى الأرقام التي في قائمتك. يمكن اختيار «الردّ على كل العملاء» في صفحة البدء مع العملاء، أو إضافة هذا الرقم إلى القائمة.',
   'card.sendOff.opted_out': 'الإرسال متوقف: طلب هذا العميل عدم تلقّي رسائل هنا. لا يُرسَل شيء حتى يكتب من جديد.',
+  // D8 — How you sell: one step per question, each saved where its fact lives.
+  'hs.d8.help': 'تُحفظ كل إجابة عند الضغط على «حفظ»، في المكان المذكور تحتها.',
+  'hs.d8.begin': 'ابدأ بالسؤال الأول',
+  'hs.d8.resume': 'تابِع: {question}',
+  'hs.d8.save': 'حفظ',
+  'hs.d8.kept.title': 'تُحفظ في صفحاتها الخاصة',
+  'hs.d8.kept.where': 'غيّره في «{page}»',
+  'hs.d8.kept.none': 'لا شيء بعد',
+  'hs.d8.kept.words': 'في القائمة: {n}',
+  'hs.d8.home.price': 'يُحفظ هنا، ولا تغيّره إلا هذه الصفحة.',
+  'hs.d8.home.minimum': 'يُحفظ على كل منتج، ويمكن تغييره بعد ذلك في صفحة المنتج نفسه.',
+  'hs.d8.home.told': 'تُحفظ كلماتك في «المعرفة» إجابةً يرسلها {name} بنصّها حرفيًا.',
+  'hs.d8.home.terms': 'تُحفظ شروطًا للدفع والتسليم، في أسفل هذه الصفحة.',
+  'hs.d8.home.claims': 'يُحفظ هنا، ويراجع {name} كل رد على ضوئه.',
+  'hs.d8.minimum.hint': 'يضع هذا الحد الأدنى نفسه على كل المنتجات دفعة واحدة، ويمكن تغييره بعد ذلك في صفحة كل منتج.',
+  'hs.flash.savedHeld': 'تم الحفظ. في الإجابة وعدٌ غير مسموح به، فلا تُرسل حتى تسمح به.',
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -144,6 +192,22 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.sendOff.window_closed': 'El envío está desactivado: este cliente no ha escrito en las últimas 24 horas, así que WhatsApp no acepta la respuesta. Podrá salir en cuanto vuelva a escribir.',
   'card.sendOff.not_allowlisted': 'El envío está desactivado: por ahora solo reciben respuesta los números de tu lista. Elige «Responder a todos los clientes» en Empezar con clientes, o añade este número a la lista.',
   'card.sendOff.opted_out': 'El envío está desactivado: este cliente pidió no recibir más mensajes aquí. No sale nada hasta que vuelva a escribir.',
+  // D8 — How you sell: one step per question, each saved where its fact lives.
+  'hs.d8.help': 'Cada respuesta se guarda al pulsar Guardar, en el lugar indicado debajo.',
+  'hs.d8.begin': 'Empieza por la primera pregunta',
+  'hs.d8.resume': 'Continúa: {question}',
+  'hs.d8.save': 'Guardar',
+  'hs.d8.kept.title': 'Se guardan en sus propias páginas',
+  'hs.d8.kept.where': 'Cámbialo en {page}',
+  'hs.d8.kept.none': 'Nada todavía',
+  'hs.d8.kept.words': 'En la lista: {n}',
+  'hs.d8.home.price': 'Se guarda aquí. Solo esta página lo cambia.',
+  'hs.d8.home.minimum': 'Se guarda en cada producto. Después puedes cambiarlo en la página del producto.',
+  'hs.d8.home.told': 'Tus palabras se guardan en Conocimiento como una respuesta que {name} envía tal cual.',
+  'hs.d8.home.terms': 'Se guarda como tus condiciones de pago y entrega, más abajo en esta página.',
+  'hs.d8.home.claims': 'Se guarda aquí. {name} revisa cada respuesta con esto.',
+  'hs.d8.minimum.hint': 'Esto pone el mismo mínimo a todos los productos a la vez. Después puedes cambiarlo en la página de cada producto.',
+  'hs.flash.savedHeld': 'Guardado. La respuesta hace una promesa que está desactivada, así que no se envía hasta que la permitas.',
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -180,4 +244,20 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'card.sendOff.window_closed': 'L’envoi est désactivé : ce client n’a pas écrit depuis 24 heures, WhatsApp n’accepte donc pas la réponse. La réponse pourra partir dès son prochain message.',
   'card.sendOff.not_allowlisted': 'L’envoi est désactivé : pour l’instant, seuls les numéros de votre liste reçoivent une réponse. Choisissez « Répondre à tous les clients » sur la page Lancement, ou ajoutez ce numéro à la liste.',
   'card.sendOff.opted_out': 'L’envoi est désactivé : ce client a demandé à ne plus recevoir de messages ici. Rien ne part avant son prochain message.',
+  // D8 — How you sell: one step per question, each saved where its fact lives.
+  'hs.d8.help': 'Chaque réponse est enregistrée quand vous appuyez sur Enregistrer, à l’endroit indiqué dessous.',
+  'hs.d8.begin': 'Commencer par la première question',
+  'hs.d8.resume': 'Continuer : {question}',
+  'hs.d8.save': 'Enregistrer',
+  'hs.d8.kept.title': 'Gardés sur leurs propres pages',
+  'hs.d8.kept.where': 'À modifier dans {page}',
+  'hs.d8.kept.none': 'Rien pour l’instant',
+  'hs.d8.kept.words': 'Sur la liste : {n}',
+  'hs.d8.home.price': 'Enregistré ici. Seule cette page le modifie.',
+  'hs.d8.home.minimum': 'Enregistré sur chaque produit. La page du produit peut le modifier ensuite.',
+  'hs.d8.home.told': 'Vos mots sont enregistrés dans Connaissances comme une réponse que {name} envoie mot pour mot.',
+  'hs.d8.home.terms': 'Enregistré comme vos conditions de paiement et de livraison, plus bas sur cette page.',
+  'hs.d8.home.claims': 'Enregistré ici. {name} vérifie chaque réponse avec.',
+  'hs.d8.minimum.hint': 'Cela fixe le même minimum sur tous les produits à la fois. La page de chaque produit peut le modifier ensuite.',
+  'hs.flash.savedHeld': 'Enregistré. La réponse contient une promesse désactivée : rien ne part tant que vous ne l’autorisez pas.',
 };
