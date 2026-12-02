@@ -117,7 +117,8 @@ describe('A5.2 · remembered for a minute, forgotten on a rename', () => {
     // Rule 104 (the settings overhaul) — three more: the profile's one Save (profile, identifiers, kind and country),
     // Hours and closures' Save (working hours, time zone), and Currency's Save. One more: an older tab's post of the
     // time zone alone to /app/settings, which saves the zone (the clock every page reads).
-    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(33);
+    // Jury fix D15 — one more: the Name page's Save, when it confirms the name (nameAssistant, as Getting ready's did).
+    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(34);
   });
 });
 

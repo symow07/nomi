@@ -17196,3 +17196,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   folded under their count, what earns more, and follow-ups as a door to their own page). Please check that the
   "now" sentence reads naturally with a list of kinds in zh and ar, and the Arabic
   «ما يسمح لنوع من الردود بأن يُرسَل دون انتظارك» for "what lets a kind of reply go without you".
+- D15 added six lines `as.d15.*` (the Name page: Save confirms the name, "What customers read first", "Add another
+  assistant") and translated the sixteen voice lines `assistants.field.*`, `assistants.tone.*`, `assistants.length.*`,
+  `assistants.emoji.*`, `assistants.flash.note_*`, `assistants.flash.voice_invalid` (they were English only). Please
+  check the zh tone names (平实 / 亲切 / 正式), the Arabic «يُرجى اختيار…» and «بعد إضافة اسم النشاط…» (worded to
+  address nobody in a gender), and the French «Simple / Chaleureux / Formel».

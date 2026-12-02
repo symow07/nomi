@@ -387,11 +387,10 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
       // confirmed (one line, with what that means for a customer), with its one act to confirm it.
       expect(html, l).not.toContain('emp-name');
       const named = namePage(mix, l);
-      expect(named, l).toContain(esc(t(l, 'assistants.unconfirmed')));
-      // V1-420 — the name that waits is shown, and confirmed here, back to this page.
-      expect(named, l).toContain('<form method="post" action="/app/onboarding/assistant-name"');
-      expect(named, l).toContain('<input type="hidden" name="from" value="employee" />');
-      expect(named.match(/action="\/app\/onboarding\/assistant-name"/g), l).toHaveLength(1);
+      // Jury fix D15 (SELLER-28) — the name that waits is shown, and the page's own Save confirms it: no second button.
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => named.includes(esc(part))), l).toBe(true);
+      expect(named, l).not.toContain('action="/app/onboarding/assistant-name"');
+      expect(named, l).toContain('<input type="hidden" name="confirm_name" value="1" />');
       expect(named, l).not.toContain('emp-name');
       expect(namePage({ ...mix, assistantNamed: true }, l), l).not.toContain('/app/onboarding/assistant-name');
     }
