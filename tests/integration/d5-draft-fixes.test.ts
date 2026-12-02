@@ -152,4 +152,28 @@ d('Jury fix D5 · the draft card’s Remove, save and Remove-and-send (requires 
     expect(flashSaid(odd, SECRET)).toContain('no longer in the reply');
     expect(await allowed('FDA')).toBeNull();
   });
+
+  it('about one product, "It’s right — save it" allows the claim for that product alone', async () => {
+    await closeOthers();
+    const pid = randomUUID();
+    await tx(async (x) => {
+      await sql`insert into products (id, business_id, sku, name, unit, is_active) values (${pid}, ${BIZ}, ${`BAG-${RUN}`}, 'Bag', 'pcs', true)`.execute(x);
+      await sql`insert into conversation_state (conversation_id, identified_product_id) values (${conv}::uuid, ${pid}::uuid)
+                on conflict (conversation_id) do update set identified_product_id = excluded.identified_product_id`.execute(x);
+    });
+    const text = 'Our bag is ready in a week, and BSCI audited. Want one?';
+    const id = await newDraft(text);
+    const html = await page();
+    const key = /name="vouch" value="([^"]+)"/.exec(html)?.[1];
+    expect(key).toBeTruthy();
+    const r = await post(`/app/inbox/${conv}/act`, { draftId: id, vouch: key!, edit: text });
+    expect(flashSaid(r, SECRET)).toContain('Saved for this product');
+    const [kind, claim] = key!.split(':');
+    expect(await allowed(claim!)).toBeNull();   // nothing allowed for every product
+    const own = await tx((x) => sql<{ allowed: boolean }>`select allowed from product_claims
+      where product_id = ${pid}::uuid and kind = ${kind!} and claim_key = ${claim!}`.execute(x).then((q) => q.rows));
+    expect(own).toEqual([{ allowed: true }]);
+    await tx((x) => sql`update conversation_state set identified_product_id = null where conversation_id = ${conv}::uuid`.execute(x));
+    await closeOthers();
+  });
 });

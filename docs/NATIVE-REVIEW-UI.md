@@ -17214,3 +17214,5 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - D10 added five lines `card.d10.*` (the draft card's "Also save this as the answer to this question" and its four
   notices). Please check zh «同时把这段存为这个问题的回答», the Arabic «احفظ هذا أيضًا كإجابة عن هذا السؤال» (an imperative
   on a checkbox label: is a verbal noun such as «حفظ هذا أيضًا…» more natural?), and the French «Garder aussi ceci…».
+- PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
+  check the Arabic «قول هذا عنه» and the French «le dire de lui».
