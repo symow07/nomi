@@ -2,6 +2,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { Picture, FlowPicture, PeoplePicture, TrendPicture, WeekPicture } from '../../advisor/picture.js';
 import { t } from './say.js';
 import { esc, ASK_PICTURE_JS } from './layout.js';
+import { lineChart } from './patterns.js';
 
 /**
  * THE PICTURE OF AN ANSWER, DRAWN (the owner, 2026-11-26; src/advisor/picture.ts says what a picture is). The page
@@ -45,27 +46,9 @@ function week(_locale: Locale, p: WeekPicture): string {
     ? `<ul>${d.items.map((i) => `<li class="ap-item${i.late ? ' ap-late' : ''}" dir="auto">${esc(i.text)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
 }
 
-/** The plot's own box, in its own units: the page scales it whole, so a mark keeps its shape at any width. */
-const PLOT = { w: 640, h: 220, pad: 10, top: 18, base: 200 } as const;
 function trend(locale: Locale, p: TrendPicture): string {
-  const n = Math.min(p.now.length, p.then.length);
-  const top = Math.max(1, ...p.now, ...p.then);
-  const x = (i: number): number => PLOT.pad + (n < 2 ? 0 : i * (PLOT.w - 2 * PLOT.pad) / (n - 1));
-  const y = (v: number): number => PLOT.base - (v / top) * (PLOT.base - PLOT.top);
-  const line = (a: readonly number[]): string => a.slice(0, n).map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const last = n - 1;
-  const legend = (cls: string, label: string, amount: string): string =>
-    `<li class="${cls}"><span class="ap-key" aria-hidden="true"></span><span dir="auto">${esc(label)}</span> <strong>${bdi(amount)}</strong></li>`;
-  return `<div class="ap-trend">
-    <ul class="ap-legend">${legend('ap-now', t(locale, 'askPicture.trend.now'), p.nowLabel)}${legend('ap-then', t(locale, 'askPicture.trend.then'), p.thenLabel)}</ul>
-    <div class="ap-plot" dir="ltr"><svg class="ap-chart" viewBox="0 0 ${PLOT.w} ${PLOT.h}" aria-hidden="true" focusable="false">
-      <path class="ap-then-line" d="${line(p.then)}"/>
-      <path class="ap-area" d="${line(p.now)}L${x(last).toFixed(1)},${PLOT.base}L${x(0).toFixed(1)},${PLOT.base}Z"/>
-      <path class="ap-now-line" pathLength="1" d="${line(p.now)}"/>
-      <circle class="ap-pulse" cx="${x(last).toFixed(1)}" cy="${y(p.now[last] ?? 0).toFixed(1)}" r="6"/>
-      <circle class="ap-dot" cx="${x(last).toFixed(1)}" cy="${y(p.now[last] ?? 0).toFixed(1)}" r="5"/>
-    </svg></div>
-    <p class="ap-axis"><span>${bdi(p.from)}</span><span>${bdi(p.to)}</span></p></div>`;
+  return lineChart({ now: p.now, nowLabel: t(locale, 'askPicture.trend.now'), nowAmount: p.nowLabel,
+    then: { values: p.then, label: t(locale, 'askPicture.trend.then'), amount: p.thenLabel }, from: p.from, to: p.to });
 }
 
 const DRAW = { flow, people, week, trend } as const;
