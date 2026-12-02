@@ -689,7 +689,7 @@ export type ConversationDetail = {
   /** `unit`: the product's own unit ("item" for a shop, "pcs" for a factory); absent, pieces. */
   readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
-  readonly quote: { readonly productId?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
+  readonly quote: { readonly productId?: string | null; readonly unit?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
   /**
    * M35.1 — the buyer proof link for this conversation's quote. `quoteId` is
    * null when there is nothing to prove yet; `token` is null until the owner
@@ -1027,10 +1027,10 @@ export async function loadConversationDetail(
     const q = (await sql<{
       unit_price_usd: string; total_usd: string; quantity: number; product_id: string; currency: string;
       lead_time_withheld: { label?: unknown; from?: unknown; to?: unknown } | null;
-      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[];
+      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[]; unit: string | null;
     }>`
       select q.unit_price_usd, q.total_usd, q.quantity, q.product_id, q.currency, q.lead_time_withheld,
-             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules
+             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules, p.unit
         from quotes q left join products p on p.id = q.product_id
        where q.conversation_id = ${conversationId} order by q.created_at desc limit 1
     `.execute(tx)).rows[0];
@@ -1154,7 +1154,7 @@ export async function loadConversationDetail(
       // G18 — both halves in the quote's OWN currency, and no dollar fallback:
       // a row whose currency this build cannot price is a row it must not put a
       // "$" in front of, so the context line is left off instead.
-      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
+      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, unit: q.unit, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
       proof: await loadProofLinkState(tx, conversationId),
       order: o ? {
         id: o.id, status: o.status, reference: o.order_reference,
@@ -2456,8 +2456,9 @@ export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
   options: { readonly returnHref?: string } = {},
 ): string {
-  // The price line in the product's own unit (jury fix L1): a shop's "1 item · $34.00/item", never a factory's "pcs".
-  const unit = d.product.unit ?? 'pcs';
+  // The price line in the quoted product's own unit (jury fix L1): a shop's "1 item · $34.00/item", never a factory's
+  // "pcs". A quote for another product than the conversation's carries that product's unit.
+  const unit = d.quote?.unit ?? d.product.unit ?? 'pcs';
   const prod = productName(locale, d.product);
   // Each figure isolated: in Arabic one run of quantity, unit, price and total
   // reordered itself ("1.45$/قطعة"). The separators keep the page's direction.
