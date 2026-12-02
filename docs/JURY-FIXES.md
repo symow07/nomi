@@ -425,7 +425,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-23 | D12 | P2 | open | Practice is a test console, not a rehearsal |  | 1-seller:357 |
 | SELLER-24 | D14 | P3 | open | "Before it goes live" explains the machinery |  | 1-seller:371 |
 | SELLER-28 | D15 | P1 | built (D15, waiting on the owner's look) | Name and identity: two full forms and a confirm separate from save |  | 1-seller:414 |
-| SELLER-32 | D16 | P1 | open | "Promises and words" does not hold the promises |  | 1-seller:458 |
+| SELLER-32 | D16 | P1 | built (D16, waiting on the owner's look) | "Promises and words" does not hold the promises |  | 1-seller:458 |
 | SELLER-35 | D13 | P2 | open | Price limits: three numbers per product for a fixed-price shop |  | 1-seller:481 |
 | SELLER-39 | D17 | P2 | open | Going live lists my whole catalogue as one grey paragraph |  | 1-seller:514 |
 | SELLER-M1 | D3 | P1 | open | One "Start answering customers" button on one page, with one honest list of what is left. |  | 1-seller:601 |

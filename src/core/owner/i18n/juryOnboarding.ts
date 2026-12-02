@@ -98,6 +98,11 @@ export const JURY_ONBOARDING_EN = {
   'assistants.flash.note_long': "That line is too long: up to 200 characters.",
   'assistants.flash.note_injection': "That line reads like an instruction to the assistant rather than a way of talking, so it was not saved. Describe the sound, not the rules.",
   'assistants.flash.voice_invalid': "Pick the tone, the length and the emoji choice from their lists.",
+  // Jury fix D16 — returns and delivery, answered on Promises and words.
+  'pr.d16.returns': "Returns, refunds and warranty",
+  'pr.d16.delivery': "Delivery and shipping",
+  'pr.d16.inWords': "In your words",
+  'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -196,6 +201,11 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'assistants.flash.note_long': "这句话太长了：最多200个字符。",
   'assistants.flash.note_injection': "这句话读起来像是给助手的指令，而不是说话方式，所以没有保存。请描述语气，而不是规则。",
   'assistants.flash.voice_invalid': "请从列表里选择语气、长度和表情符号。",
+  // Jury fix D16
+  'pr.d16.returns': "退货、退款和保修",
+  'pr.d16.delivery': "配送和运费",
+  'pr.d16.inWords': "用你的话说明",
+  'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -294,6 +304,11 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'assistants.flash.note_long': "هذا السطر طويل جدًا: 200 حرف كحد أقصى.",
   'assistants.flash.note_injection': "يبدو هذا السطر تعليمات للمساعد لا طريقة في الكلام، لذا لم يُحفَظ. صف الأسلوب، لا القواعد.",
   'assistants.flash.voice_invalid': "يُرجى اختيار النبرة والطول والرموز التعبيرية من قوائمها.",
+  // Jury fix D16
+  'pr.d16.returns': "الإرجاع والاسترداد والضمان",
+  'pr.d16.delivery': "التوصيل والشحن",
+  'pr.d16.inWords': "بكلماتك",
+  'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -392,6 +407,11 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'assistants.flash.note_long': "Esa línea es demasiado larga: hasta 200 caracteres.",
   'assistants.flash.note_injection': "Esa línea parece una instrucción para el asistente más que una forma de hablar, así que no se guardó. Describe el sonido, no las reglas.",
   'assistants.flash.voice_invalid': "Elige el tono, la extensión y los emojis de sus listas.",
+  // Jury fix D16
+  'pr.d16.returns': "Devoluciones, reembolsos y garantía",
+  'pr.d16.delivery': "Entrega y envío",
+  'pr.d16.inWords': "Con tus palabras",
+  'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -490,4 +510,9 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'assistants.flash.note_long': "Cette ligne est trop longue : 200 caractères au plus.",
   'assistants.flash.note_injection': "Cette ligne ressemble à une consigne pour l’assistant plutôt qu’à une façon de parler, et n’a donc pas été enregistrée. Décrivez le ton, pas les règles.",
   'assistants.flash.voice_invalid': "Choisissez le ton, la longueur et les émojis dans leurs listes.",
+  // Jury fix D16
+  'pr.d16.returns': "Retours, remboursements et garantie",
+  'pr.d16.delivery': "Livraison et expédition",
+  'pr.d16.inWords': "Avec vos mots",
+  'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
 };

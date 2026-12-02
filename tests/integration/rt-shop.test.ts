@@ -186,7 +186,8 @@ d('RT · a shop, end to end (requires DATABASE_URL)', () => {
     expect((await post('/app/business/selling/returns', 'offer:returns=on')).statusCode).toBe(302);
     expect(await promises()).toEqual([{ claim_key: 'returns', allowed: true }]);
     expect((await audit('selling_set')).at(-1)).toEqual({ field: 'promise', key: 'returns', from: false, to: true, via: 'how_you_sell' });
-    expect((await get('/app/business/selling/returns')).body).toMatch(/name="offer:returns" checked/);
+    // Jury fix D16 — the switch is shown where the promises live: Promises and words.
+    expect((await get('/app/settings/assistant/promises')).body).toMatch(/name="offer:returns" checked/);
     const allowed = await writes(`9715${runDigits(RUN, 6)}2`, 'Do you take returns?');
     expect(allowed.sent).toContain('Yes, returns are free.');
 

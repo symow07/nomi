@@ -60,9 +60,10 @@ describe('HS · who is asked what', () => {
   // D8 (S3) — hours, words to avoid and certifications have homes of their own; no business is asked them here.
   it('hours, words to avoid and certifications are never a step; they are shown, certifications only where goods are sold', () => {
     for (const order of [WHOLESALE_QUESTIONS, SHOP_QUESTIONS, SERVICE_STEPS] as readonly (readonly Question[])[]) {
-      for (const k of ['hours', 'words', 'certifications'] as const) expect(order).not.toContain(k);
+      for (const k of ['hours', 'words', 'certifications', 'returns', 'delivery'] as const) expect(order).not.toContain(k);
     }
-    expect(keptElsewhereFor(SHOP.profile, false)).toEqual(['certifications', 'hours', 'words']);
+    // Jury fix D16 — returns and delivery are promises: answered on Promises and words, shown here as values.
+    expect(keptElsewhereFor(SHOP.profile, false)).toEqual(['returns', 'delivery', 'certifications', 'hours', 'words']);
     expect(keptElsewhereFor(AGENCY.profile, false)).toEqual(['hours', 'words']);
     // the stored list keeps every question an earlier answer may name
     expect(SERVICE_QUESTIONS).toContain('hours');
@@ -232,8 +233,9 @@ describe('Phase 9 · B5 · How you sell', () => {
       const html = hub(l);
       expect(html, l).not.toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));   // D1
       // every question is a row with its door and its state — never the waiting colour for a setting
-      expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(6);
-      expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(6);
+      // Jury fix D16 — four steps for a wholesaler now: returns and delivery are answered on Promises and words.
+      expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(4);
+      expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(4);
       expect(html, l).not.toContain('sr-value warn');
       const some = hub(l, { price: { state: 'answered', answer: { q: 'price', quantityFirst: true } } });
       expect(some, l).toContain(`<span class="sr-value ok"><bdi>${t(l, 'hs.state.answered')}</bdi></span>`);

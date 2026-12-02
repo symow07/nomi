@@ -45,10 +45,17 @@ export const hasNoCatalogue = (profile: SellingProfile, pricesToOwner: boolean):
  * 48). Certifications, hours and words to avoid are no longer steps: each has one home of its own (S3) and How you
  * sell shows it as a value with "Change" (`KEPT_ELSEWHERE`). Their stored answers stay readable.
  */
-export const WHOLESALE_QUESTIONS = ['price', 'minimum', 'returns', 'delivery', 'payment', 'product_claims'] as const satisfies readonly Question[];
-export const SHOP_QUESTIONS = ['returns', 'delivery', 'payment', 'product_claims'] as const satisfies readonly Question[];
+export const WHOLESALE_QUESTIONS = ['price', 'minimum', 'payment', 'product_claims'] as const satisfies readonly Question[];
+export const SHOP_QUESTIONS = ['payment', 'product_claims'] as const satisfies readonly Question[];
 export const SERVICE_STEPS = ['offered', 'area', 'duration', 'payment', 'next_step'] as const satisfies readonly Question[];
-export const KEPT_ELSEWHERE = ['certifications', 'hours', 'words'] as const satisfies readonly Question[];
+/**
+ * Jury fix D16 (SELLER-32) — every promise the assistant may make lives on Promises and words: returns, refunds and
+ * warranty, and delivery and free shipping, are answered there, in one form with its one Save. How you sell shows
+ * them as values with "Change", like hours and words to avoid. The answers are the same rows as before.
+ */
+export const PROMISE_QUESTIONS = ['returns', 'delivery'] as const satisfies readonly Question[];
+export type PromiseQuestion = (typeof PROMISE_QUESTIONS)[number];
+export const KEPT_ELSEWHERE = ['returns', 'delivery', 'certifications', 'hours', 'words'] as const satisfies readonly Question[];
 export type KeptElsewhere = (typeof KEPT_ELSEWHERE)[number];
 export const isKeptElsewhere = (q: string): q is KeptElsewhere => (KEPT_ELSEWHERE as readonly string[]).includes(q);
 
@@ -58,6 +65,10 @@ export function questionsFor(profile: SellingProfile, pricesToOwner: boolean): r
 }
 
 /** Which of the facts kept elsewhere a business is shown: certifications only where it sells goods. */
+/** D16 — the promise questions a business answers on Promises and words: only where it sells goods. */
+export const promiseQuestionsFor = (profile: SellingProfile, pricesToOwner: boolean): readonly PromiseQuestion[] =>
+  hasNoCatalogue(profile, pricesToOwner) ? [] : PROMISE_QUESTIONS;
+
 export function keptElsewhereFor(profile: SellingProfile, pricesToOwner: boolean): readonly KeptElsewhere[] {
   return hasNoCatalogue(profile, pricesToOwner) ? ['hours', 'words'] : KEPT_ELSEWHERE;
 }
