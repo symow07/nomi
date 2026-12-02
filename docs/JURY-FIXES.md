@@ -19,7 +19,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 
 | Thread | Findings | open | parked | blocked | won't fix | done |
 |---|---|---|---|---|---|---|
-| L · Demo and seed | 4 | 2 | 0 | 2 | 0 | 0 |
+| L · Demo and seed | 4 | 0 | 0 | 0 | 0 | 4 |
 | A · Patterns and build checks | 24 | 22 | 0 | 0 | 2 | 0 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
 | Symow · Outside code (the owner) | 20 | 0 | 0 | 18 | 2 | 0 |
-| **All** | **385** | 332 | 27 | 20 | 6 | 0 |
+| **All** | **385** | 330 | 27 | 18 | 6 | 4 |
 
 ## §0 preconditions (2026-12-01, checked before any thread started)
 
@@ -74,7 +74,9 @@ Answer any time; work goes on with the other items meanwhile.
   Recommended: park the rest (§4's "bigger desk features").
 - **Q-5 · Where the final stranger gate runs (§8; from thread L).** A local instance has no model, no sending and no
   price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
-  channel, the model switched on), set up before the final gate.
+  channel, the model switched on), set up before the final gate. **Answered 2026-12-01: every session runs on this
+  machine.** Tasks 4, 5 and 10 are run and scored on finding the place only; they do not count against the pass mark
+  (`docs/USABILITY-SCRIPT.md`).
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -163,6 +165,13 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 - For thread J when it starts: Billing shows no plan or price while Stripe is not configured; consider showing the
   plan's price before payments are on (S4, J3, Q12).
 
+### 2026-12-02 · thread L
+
+- Merged: [#508](https://github.com/symow07/nomi/pull/508) (L1, L2, L3, L5), after Symow's "looks good for now". No
+  migration. STRAT-1, STRAT-10, STRAT-12, STRAT-M11 are done.
+- Q-5 answered: the sessions run on this machine.
+- Next: L4, the full critique crawl, after every thread has merged.
+
 ## Findings
 
 
@@ -170,10 +179,10 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| STRAT-1 | L5 | P1 | in PR #508 | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
-| STRAT-10 | L1 | P1 | in PR #508 | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
-| STRAT-12 | L3 | P1 | in PR #508 | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
-| STRAT-M11 | L5 | P1 | in PR #508 | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
+| STRAT-1 | L5 | P1 | done (#508) | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
+| STRAT-10 | L1 | P1 | done (#508) | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
+| STRAT-12 | L3 | P1 | done (#508) | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
+| STRAT-M11 | L5 | P1 | done (#508) | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
 
 ### A · Patterns and build checks (24)
 
