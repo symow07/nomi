@@ -81,7 +81,8 @@ d('A9 · nothing that needs a person falls out of the window (requires DATABASE_
                 values (${handed}::uuid, 'outbound', 'we replied to him', now() - interval '40 days')`.execute(t);
 
       // …and enough newer, noisier conversations to fill the window twice over.
-      // Each is AI-owned with a recent inbound message, so each outranks it.
+      // Each is AI-owned and newer, so each outranks it by contact. Jury fix C1: the assistant has answered each (a
+      // customer nobody answered needs a person now, and would be in Needs you itself).
       for (let i = 0; i < NOISE; i++) {
         const cl = (await sql<{ id: string }>`
           insert into clients (business_id, phone, display_name)
@@ -91,7 +92,9 @@ d('A9 · nothing that needs a person falls out of the window (requires DATABASE_
           insert into conversations (business_id, client_id, channel, phase, is_active)
           values (${BIZ}, ${cl}::uuid, 'whatsapp', 'warm_intake', true) returning id::text as id`.execute(t)).rows[0]!.id;
         await sql`insert into messages (conversation_id, direction, text_content, sent_at)
-                  values (${cv}::uuid, 'inbound', 'hello', now() - make_interval(mins => ${i}))`.execute(t);
+                  values (${cv}::uuid, 'inbound', 'hello', now() - make_interval(mins => ${i + 1}))`.execute(t);
+        await sql`insert into messages (conversation_id, direction, text_content, sent_at)
+                  values (${cv}::uuid, 'outbound', 'hello, how can I help?', now() - make_interval(mins => ${i}))`.execute(t);
       }
     });
   }, 120_000);
@@ -126,7 +129,7 @@ d('A9 · nothing that needs a person falls out of the window (requires DATABASE_
 
   it('the counts are of everything, not of the fifty that were fetched', async () => {
     const list = await load('all');
-    // One handed conversation needs a person; the other fifty-nine are hers.
+    // One handed conversation needs a person; the other fifty-nine are hers, answered.
     expect(list.waitingCount).toBe(1);
     // And the window itself is unchanged — this is about what is COUNTED and
     // what is SELECTED, not about returning every row to the page.

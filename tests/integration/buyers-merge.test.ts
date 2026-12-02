@@ -121,13 +121,14 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
       await sql`insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
                 values (${BIZ}, ${needs.review}::uuid, 'quote', 'A reply waiting for review.', null, 'pending')`.execute(x);
       needs.held = await buyer(x, BIZ, 'Held Buyer', { wrote: 60 * 24 * 38, last: 'outbound', assigned: 'owner' });
-      // Everyone else: the assistant's, newer, half of them still waiting for an answer.
+      // Everyone else: the assistant's, newer, each answered but Zhang. Jury fix C1: nobody answered Zhang, so he
+      // needs the owner too, and C2 puts him after the three who have waited longer.
       zhang = await buyer(x, BIZ, 'Zhang Wei', { wrote: 3, last: 'inbound', channel: 'instagram' });
       dubai = await buyer(x, BIZ, 'Omar Haddad', { wrote: 4, last: 'outbound', phone: '+971501234567' });
       bag = await buyer(x, BIZ, 'Lena Brandt', { wrote: 5, last: 'outbound', product: PROD });
       const noise: string[] = [];
       for (let i = 0; i < NOISE - 3; i++) {
-        noise.push(await buyer(x, BIZ, `Noise ${String(i).padStart(2, '0')}`, { wrote: 10 + i, last: i % 2 ? 'inbound' : 'outbound' }));
+        noise.push(await buyer(x, BIZ, `Noise ${String(i).padStart(2, '0')}`, { wrote: 10 + i, last: 'outbound' }));
       }
       everyone.push(needs.waiting, needs.review, needs.held, zhang, dubai, bag, ...noise);
     });
@@ -164,10 +165,12 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(r.statusCode).toBe(200);
     const ids = listed(r.body);
     expect(ids).toHaveLength(50);
-    expect(ids.slice(0, 3).sort()).toEqual([needs.waiting, needs.review, needs.held].sort());
-    // the order is the groups': waiting for a person, a reply to review, a person here holds it
+    expect(ids.slice(0, 4).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
+    // Jury fix C2: whoever needs a person, the longest wait first (40 days, 39 days, Zhang's minutes); then a person
+    // here holds it
     expect(ids.indexOf(needs.waiting)).toBeLessThan(ids.indexOf(needs.review));
-    expect(ids.indexOf(needs.review)).toBeLessThan(ids.indexOf(needs.held));
+    expect(ids.indexOf(needs.review)).toBeLessThan(ids.indexOf(zhang));
+    expect(ids.indexOf(zhang)).toBeLessThan(ids.indexOf(needs.held));
     // …and the counts are of everything, not of the page
     expect(r.body).toContain('1–50 of 61');
   });
@@ -178,10 +181,10 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     const home = await get('/app/inbox');
     expect(home.body).toContain('<a class="si-tab on" aria-current="true" href="/app/inbox?filter=pending">');
     expect(home.body).toContain('href="/app/inbox?filter=all"');
-    expect(listed(home.body).slice(0, 3).sort()).toEqual([needs.waiting, needs.review, needs.held].sort());
+    expect(listed(home.body).slice(0, 4).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
     const r = await get('/app/inbox?filter=pending');
-    expect(withoutIsolates(r.body)).toContain('<a class="si-tab on" aria-current="true" href="/app/inbox?filter=pending">Needs you<span class="si-tabn">3</span></a>');
-    expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, needs.held].sort());
+    expect(withoutIsolates(r.body)).toContain('<a class="si-tab on" aria-current="true" href="/app/inbox?filter=pending">Needs you<span class="si-tabn">4</span></a>');
+    expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
     expect(r.body).not.toContain('class="pager si-pager"');
   });
 
@@ -334,7 +337,8 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(row).not.toContain('class="si-by"'); // the customer's own words need no invented speaker
     expect(row).toContain('<span class="sp-chip">Asked</span>');
     expect(row).toContain('<span class="sp-rval"></span>'); // this fixture has no price or order value
-    expect(row).toContain(`<span class="sp-rday">${await lastContact(zhang)}</span>`);
+    // Jury fix C2 — nobody answered him: the row says how long he has waited, where the day stood.
+    expect(withoutIsolates(row)).toMatch(/<span class="sp-rday is-waiting">Waiting \d+ min<\/span>/);
     const omar = rowOf((await get('/app/inbox?q=Omar')).body, dubai);
     expect(omar).toContain('<bdi class="si-last">answered Omar Haddad</bdi>');
     expect(omar).toContain(`<span class="si-by"><bdi>${assistantName('en')}</bdi>:`);
@@ -347,6 +351,6 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     // Each figure isolated (the design pass §9); the words, read without the marks.
     expect(withoutIsolates(r.body)).toContain('1 إلى 50 من 61');
     expect(unisolatedFigures(r.body.slice(r.body.indexOf('<main')))).toEqual([]);
-    expect(listed(r.body).slice(0, 3).sort()).toEqual([needs.waiting, needs.review, needs.held].sort());
+    expect(listed(r.body).slice(0, 4).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
   });
 });

@@ -17217,6 +17217,36 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
   check the Arabic «قول هذا عنه» and the French «le dire de lui».
 
+## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
+
+- `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's
+  date stands and carries a duration (5 min, 3 h, 2 days). To read first: the Arabic carries the unit in its long form
+  (يومًا / أيام) and must read as one phrase with the number.
+- `inbox.channel.label`, `inbox.channel.all` (the channel filter over the list), `inbox.empty.channel` (no one in this
+  view wrote on this channel). Each says "customer" or nothing; none names the assistant.
+- `takeover.handBack` (a tick box under Send), `takeover.replyTakes` (a caption under the box: sending takes the
+  conversation over), `takeover.flash.sentBack` (the notice after a reply that handed it back). To read first: the
+  three name the assistant only as `{name}`, with no pronoun; the zh and ar say "hand back", matching
+  `takeover.action.resume`.
+- Spam, blocked, not a customer (jury fix C7): `inbox.view.notCustomers`, `inbox.empty.notCustomers`,
+  `conv.notCustomer.h`, `conv.notCustomer.mark.*`, `conv.notCustomer.is.*`, `conv.notCustomer.confirm`,
+  `conv.notCustomer.undo`, `conv.notCustomer.flash.marked / .back`. To read first: the es "spam" button reads
+  "Correo no deseado" and the fr one "Indésirable" (the catalogue test refuses a word identical to English), but the
+  sender may be on Instagram or WhatsApp, not mail: a native word for junk that is not about e-mail is wanted. The fr
+  confirm avoids "il" for the sender (rule 6).
+- The desk's alerts (jury fix C4), e-mail and phone alerts, not pages: `notify.replies_waiting(.one/.subject)`,
+  `notify.window_closing(.one/.subject)`, `notify.delivery_failed(.one/.subject)`, `notify.openInbox`. To read first:
+  the Arabic counts put the number after a colon ("ردود بانتظار موافقتك…: {n}") to avoid number–noun agreement; a
+  native reader may prefer a proper plural. The es and fr window warnings say "alguien" / "une personne" to stay
+  ungendered (rule 6); the zh says 位客户.
+- Mine, Unassigned, who has it open (jury fix C9): `inbox.view.unassigned`, `inbox.empty.unassigned`, `conv.viewing`,
+  `conv.assignee.none`, `conv.assign.label`, `conv.assign.button`, `conv.send.held`, `conv.send.viewing`. To read
+  first: the ar confirms ask "إرسال الردّ رغم ذلك؟" without a second-person verb, to stay ungendered (rule 6); the
+  view word is plural (conversations) and the head's "Not assigned" singular in ar and fr.
+- Today (jury fix C8): `split.waiting.oldest` ("longest {time}", under "N waiting for you"), `split.waiting.byChannel`,
+  `split.waiting.byPerson` (screen-reader names of the two chip rows), `split.a2hs.title/go/dismiss` (the iPhone
+  card; its body reuses `alerts.phone.iphone`). To read first: the ar "الأطول {time}" carries a duration in long form.
+
 ## UI patterns
 
 - The six approved new patterns (jury fixes A2, 2026-12-01), seven lines in `src/core/owner/i18n/uiPatterns.ts` in

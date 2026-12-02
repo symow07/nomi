@@ -59,7 +59,9 @@ d('the shell: the rail, the list pane, the customer panel (requires DATABASE_URL
       await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at) values
                 (${maya}::uuid, ${`m1-${RUN}`}, 'inbound', 'text', 'is the rose serum vegan?', now() - interval '3 days'),
                 (${maya}::uuid, ${`m2-${RUN}`}, 'inbound', 'text', 'how much is the rose serum?', now() - interval '1 minute'),
-                (${omar}::uuid, ${`o1-${RUN}`}, 'inbound', 'text', 'thanks!', now() - interval '1 hour')`.execute(x);
+                (${omar}::uuid, ${`o1-${RUN}`}, 'inbound', 'text', 'thanks!', now() - interval '1 hour'),
+                -- Jury fix C1 (DESK-1): a customer nobody answered needs a person; Omar was answered, so he does not.
+                (${omar}::uuid, ${`o2-${RUN}`}, 'outbound', 'text', 'You are welcome!', now() - interval '50 minutes')`.execute(x);
       // Two turns found the product in what Maya wrote.
       for (const id of [`m1-${RUN}`, `m2-${RUN}`]) {
         await sql`insert into turns (message_id, business_id, conversation_id, state_before, input, analysis, decision, engine, engine_version)

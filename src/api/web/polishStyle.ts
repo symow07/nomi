@@ -72,7 +72,7 @@ body.owner-shell { overscroll-behavior:none; }
   .owner-shell .content:has(.il-page) > .help-door { inset-block-start:var(--space-16); }
 }
 @media (min-width:1101px) {
-  .owner-shell .il-page .si-row { grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px 72px 16px; }
+  .owner-shell .il-page .si-row { grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px minmax(8.5em, max-content) 16px; }
   .owner-shell .il-page .si-row .sp-rday { justify-self:end; text-align:end; }
 }
 

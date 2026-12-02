@@ -144,7 +144,12 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // lost by leaving, so the script marks a changed form and asks before the page is left (unsaved()), and a long
     // list gets its search box and 25 rows at a time (lists()) — 3,169 characters, 64,636 measured; 61,500 became
     // 65,200, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(65_200);
+    // Jury fix C8 (C0's iPhone step on Today): homeScreen() shows the home-screen card on an iPhone's browser until
+    // "Not now" — 446 characters, 65,646 measured; 65,200 became 65,700, deliberately.
+    // Jury fix C9 (the review of #511): seeing() keeps "Also open now" and Send's question current from each answer,
+    // so a colleague who opens the conversation after the page was drawn is said — 66,255 measured; 65,700 became
+    // 66,300, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(66_300);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
@@ -305,7 +310,9 @@ describe('CC-26 · the half-typed reply is marked for keeping — the two boxes,
     const voiced = renderConversationDetail({ ...base, pendingDraft: null, messages: [
       { direction: 'inbound', text: 'hello', at: NOW, heard: 'voice', id: '11111111-1111-4111-8111-111111111111' }] }, 'en', NOW, null);
     expect(voiced).toContain('name="heard"');
-    expect(voiced).not.toContain('data-keep');
+    // Jury fix C5 — the assistant holds it, and the reply box that takes it over is there: its words are kept, the
+    // voice correction's are not.
+    expect(voiced.match(/data-keep="[^"]*"/g)).toEqual([`data-keep="${CONV}:reply"`]);
   });
 });
 

@@ -5,6 +5,7 @@ import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core
 import { decimal, numeralOfDecimal } from '../../core/types/decimal.js';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { isLabelId, listLabels } from '../../db/labels.js';
+import { openedBy, viewersOf } from '../../db/conversationReaders.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { loadProofLinkState } from './proof.js';
 import { loadCurrentRate } from './settings.js';
@@ -50,7 +51,8 @@ import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals
 import { orderConfirmedReply } from '../../core/conversation/templates.js';
 import { fixedLanguage } from '../../core/conversation/gateLanguage.js';
 import { buyerDeletionOf } from './dataRights.js';
-import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, lensOf, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
+import { notCustomerKindOf, type NotCustomerKind } from '../../db/notCustomers.js';
+import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, UNANSWERED, WAITING_SINCE, lensOf, channelOf, channelsInUse, type InboxChannel, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
 import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
@@ -178,9 +180,15 @@ export type ConversationSummary = {
    */
   readonly unanswered?: boolean;
   /**
-   * Phase 9 (V1-173) — the conversation is open (`is_active`). The list ranks
-   * an open one the customer wrote last before the rest of the assistant's
-   * (`LIST_RANK` 6, then 7), and the page heads the two runs apart. Absent: open.
+   * Jury fix C1 — nobody answered this conversation's newest message, the assistant holds it, it is open and not set
+   * aside (`UNANSWERED`): it needs a person, from the first minute. Absent: no.
+   */
+  readonly waitingReply?: boolean;
+  /** Jury fix C2 — since when the customer has waited here: their first message after our last. Absent or null: not waiting. */
+  readonly waitingSince?: Date | null;
+  /**
+   * Phase 9 (V1-173) — the conversation is open (`is_active`). Since jury fix C1
+   * an open one the customer wrote last needs a person (`LIST_RANK` 2). Absent: open.
    */
   readonly live?: boolean;
   /** A — who wrote the newest message. Absent: no message yet, or a summary from before A. */
@@ -235,8 +243,13 @@ export type InboxList = {
   readonly lens?: BuyersLens;
   /** The stage the list is narrowed to. */
   readonly stage?: Stage | null;
+  /** Jury fix C3 — the channel the list is narrowed to, and the channels this workspace's conversations are on. */
+  readonly channel?: InboxChannel | null;
+  readonly channelsOn?: readonly InboxChannel[];
   /** The Inbox's view counts, of everything. Absent: not asked for. */
-  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number };
+  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number; readonly unassigned?: number };
+  /** Jury fix C9 — how many people work this Inbox: with more than one, "Mine" and "Unassigned" are views. */
+  readonly teamSize?: number;
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
   readonly sampled?: boolean;
   /**
@@ -272,6 +285,8 @@ export type InboxAsk = {
   readonly label?: unknown;
   /** The Inbox's stage filter. */
   readonly stage?: unknown;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: unknown;
   /** The restyled Inbox: read each row's stage, figure and photo, and the views' counts. */
   readonly views?: boolean;
 };
@@ -298,9 +313,10 @@ export async function loadInboxList(
     const labels = (await listLabels(tx, bid.value)).map((l) => ({ id: l.id, name: l.name, buyers: l.buyers }));
     const label = isLabelId(ask.label) ? (labels.find((l) => l.id === ask.label) ?? null) : null;
     const stage = stageOf(ask.stage);
+    const channel = channelOf(ask.channel);
     // Who has gone quiet is the band's own verdict; the view lists those customers and nobody else.
     const attention = ask.attention === true || ask.views === true || filter === 'quiet' ? await readAttention(tx, new Date(), viewerId) : [];
-    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage,
+    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage, channel,
       ...(filter === 'quiet' ? { among: attention.map((a) => a.clientId) } : {}) });
     const rows = page.ids.length === 0 ? [] : (await sql<{
       id: string; client_id: string; buyer: string | null; country: string | null; channel: string;
@@ -309,6 +325,7 @@ export async function loadInboxList(
       last_text: string | null; last_dir: string | null; last_at: Date | null; last_origin: string | null;
       pending: number; unit_price: string | null; quote_currency: string | null; handoff_reason: string | null;
       answered_by: string | null; assistants: number; deletion_waiting: boolean; order_waiting: boolean; live: boolean; unopened: boolean;
+      waiting_reply: boolean; waiting_since: Date | null;
     }>`
       select c.id::text as id, c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as buyer, cl.country, c.channel, c.is_active as live,
              -- Phase 9 (V1-005) — the name only once chosen (rule 7, chosenName):
@@ -333,8 +350,10 @@ export async function loadInboxList(
              sig.kind as handoff_reason,
              ${DELETION_WAITING} as deletion_waiting,
              ${ORDER_WAITING} as order_waiting,
-             -- 0223 — not opened since what it needs the owner for last arrived.
-             (c.owner_opened_at is null or c.owner_opened_at < greatest(
+             -- Jury fix C1/C2 — nobody answered the newest message; since when they have waited here.
+             ${UNANSWERED} as waiting_reply, ${WAITING_SINCE} as waiting_since,
+             -- 0223 — not opened since what it needs the owner for last arrived; 0250 (jury fix C9) — by this reader.
+             (${openedBy(viewerId)} is null or ${openedBy(viewerId)} < greatest(
                (select max(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound'),
                (select max(d.created_at) from drafts d where d.conversation_id = c.id and d.status = 'pending'),
                (select max(s.created_at) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null))) as unopened
@@ -375,7 +394,8 @@ export async function loadInboxList(
         : r.last_dir === 'outbound' ? (r.last_origin === 'owner' ? 'person' : 'assistant') : undefined;
       return [{
         conversationId: r.id, buyer: r.buyer, country: r.country,
-        status: st.status, needsAction: st.needs,
+        // Jury fix C1 — nobody answered them: it needs a person as a waiting draft does.
+        status: st.status, needsAction: st.needs || r.waiting_reply,
         ownership: ownershipOf(r.assigned_to),
         heldBy: r.assigned_to,
         answeredBy: r.assistants > 1 ? r.answered_by : null,
@@ -391,6 +411,8 @@ export async function loadInboxList(
         unitPrice: r.unit_price !== null ? moneyFromRow(r.unit_price, r.quote_currency ?? 'USD') : null,
         channel: r.channel,
         unanswered: lastFrom === 'buyer',
+        waitingReply: r.waiting_reply,
+        waitingSince: r.waiting_since,
         live: r.live,
         ...(lastFrom ? { lastFrom } : {}),
         clientId: r.client_id,
@@ -408,9 +430,11 @@ export async function loadInboxList(
     const sampled = ask.views === true ? (await sql<{ kind: string | null; any: boolean }>`
       select b.kind, exists (select 1 from sample_requests s where s.business_id = b.id) as any from businesses b where b.id = ${bid.value}::uuid`.execute(tx)).rows[0] : null;
     return {
-      filter, lens, conversations, attention, stage,
+      filter, lens, conversations, attention, stage, channel,
+      ...(ask.views === true ? { channelsOn: await channelsInUse(tx) } : {}),
       ...(ask.views === true ? {
-        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done },
+        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers, unassigned: counts.unassigned },
+        teamSize: (await sql<{ n: number }>`select count(*)::int as n from people where archived_at is null`.execute(tx)).rows[0]?.n ?? 1,
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
       waitingCount: counts.waiting,
@@ -773,6 +797,8 @@ export type ConversationDetail = {
   readonly ownerTesting?: boolean;
   /** 0245 — set aside: snoozed until a time, or done until the customer writes again. */
   readonly setAside?: { readonly kind: 'snoozed'; readonly until: Date } | { readonly kind: 'done' } | null;
+  /** Jury fix C7 (0248) — the sender is set aside as spam, blocked or not a customer. */
+  readonly notCustomer?: NotCustomerKind | null;
   /** 0245 — the team's own notes in this conversation: never sent. */
   readonly notes?: readonly StaffNote[];
   /** Phase 5 — the assistant is at work on the customer's newest message (`assistantWorking`, live.ts). */
@@ -841,6 +867,8 @@ export type ConversationDetail = {
    * hold person ids since G9b; a raw uuid on her screen is not a name.
    */
   readonly people?: readonly Person[];
+  /** 0250 (jury fix C9) — the other people on the team who have this conversation open now, by name. */
+  readonly viewers?: readonly string[];
   /**
    * Phase D — which taught facts supported her most recent reply, by LABEL.
    * Answers "why did she say that?" from the M13 usage audit
@@ -973,9 +1001,9 @@ export async function loadConversationDetail(
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
-      snoozed: boolean; snoozed_until: Date | null; done: boolean;
+      snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null;
     }>`
-      select ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
+      select cl.not_customer_kind, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1189,6 +1217,7 @@ export async function loadConversationDetail(
       ownerUnsentReply: head.owner_unsent_reply,
       ownerTesting: head.owner_testing === true,
       setAside: head.snoozed && head.snoozed_until ? { kind: 'snoozed' as const, until: head.snoozed_until } : head.done ? { kind: 'done' as const } : null,
+      notCustomer: notCustomerKindOf(head.not_customer_kind),
       notes: (await sql<{ id: string; at: Date; text: string; by: string | null; name: string | null }>`
         select id::text as id, created_at as at, note as text, written_by as by, written_name as name from conversation_notes
          where conversation_id = ${conversationId}::uuid order by created_at, id limit 200`.execute(tx)).rows,
@@ -1397,7 +1426,7 @@ export function withOrderChips(html: string, refs: readonly OrderRef[]): string 
  */
 export function needsWhy(
   locale: Locale,
-  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy'>,
+  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy' | 'waitingReply'>,
 ): string {
   if (c.orderWaiting) return t(locale, 'buyers.badge.order');
   if (c.deletionWaiting) return t(locale, 'buyers.group.deletion');
@@ -1407,6 +1436,8 @@ export function needsWhy(
   // Phase 9 (inbox-calendar-new-01) — the short form unless the name tells two
   // assistants apart: "Review your assistant's reply" ran to 412 px on a 390 px phone.
   if (c.awaitingReview) return c.answeredBy ? t(locale, 'buyers.badge.review', { name: c.answeredBy }) : t(locale, 'buyers.badge.reviewShort');
+  // Jury fix C1 — nobody answered them yet.
+  if (c.waitingReply === true) return t(locale, 'buyers.row.noReply');
   return t(locale, 'buyers.badge.yours');
 }
 
@@ -1473,6 +1504,8 @@ export const buyersHref = (o: {
   readonly label?: string | null | undefined;
   /** The Inbox's stage filter. */
   readonly stage?: Stage | null | undefined;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: InboxChannel | null | undefined;
   /** The restyled Inbox opens on "Needs you" while someone waits, so "Everyone" has to say so. */
   readonly explicit?: boolean;
 }): string => {
@@ -1482,6 +1515,7 @@ export const buyersHref = (o: {
   const parts = [
     o.filter && (o.filter !== 'all' || o.explicit) ? `filter=${o.filter}` : '',
     o.stage ? `stage=${o.stage}` : '',
+    o.channel ? `channel=${o.channel}` : '',
     o.lens === 'value' ? 'lens=value' : '',
     o.q ? `q=${typed(o.q)}` : '',
     o.label ? `label=${o.label}` : '',
@@ -1494,7 +1528,7 @@ export const buyersHref = (o: {
 /** Shared ownership state for the Inbox and Today. */
 export type RowState = 'needs' | 'yours' | 'hers';
 export const rowState = (c: ConversationSummary): RowState =>
-  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview ? 'needs'
+  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true ? 'needs'
     : c.ownership === 'OWNER_CONTROLLED' ? 'yours' : 'hers';
 /** The owner's rule (2026-11-04): a row that needs you is bold until it is opened. Bold means that and nothing else. */
 export const isNew = (c: ConversationSummary): boolean => rowState(c) === 'needs' && c.unopened === true;
@@ -1526,7 +1560,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
   const orders = all.filter((c) => c.orderWaiting === true);
   const deletion = all.filter((c) => !orders.includes(c) && c.deletionWaiting === true);
   const rest = all.filter((c) => !orders.includes(c) && !deletion.includes(c));
-  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview);
+  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true);
   const yours = rest.filter((c) => c.ownership === 'OWNER_CONTROLLED' && !needsYou.includes(c));
   const hers = rest.filter((c) => !needsYou.includes(c) && !yours.includes(c));
   // Phase 9 (V1-173) — the assistant's open conversations a customer wrote last, headed apart.
@@ -1620,6 +1654,29 @@ function holderLabel(d: ConversationDetail, locale: Locale, viewer: Viewer): str
           you: t(locale, 'takeover.actor.you'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone'),
         }),
       });
+}
+
+/**
+ * Jury fix C9 (DESK-14) — whose it is, in the head, where more than one person works the Inbox: the holder's name (or
+ * "Not assigned") opens a short list to give the conversation to anyone on the team, the reader too. The same
+ * hand-over as before (`handTo`); it was only in the reply box's menu, and only sometimes.
+ */
+function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
+  const held = d.ownership === 'OWNER_CONTROLLED';
+  const label = held ? holderLabel(d, locale, viewer) : t(locale, 'conv.assignee.none');
+  const holds = (p: Person): boolean => d.heldBy === p.id || (d.heldBy === 'owner' && p.isOwner);
+  // The reader is never a row (w4-conversation-18): taking it yourself is its own button below.
+  const isViewer = (p: Person): boolean => (viewer.id ? p.id === viewer.id : p.isOwner);
+  const choices = (d.people ?? []).filter((p) => !(held && holds(p)) && !isViewer(p));
+  if (choices.length === 0) return `<span class="cu-assignee">${esc(label)}</span>`;
+  return `<div class="tk-pop cu-assign"><button type="button" class="cu-assignee" data-tk-open aria-expanded="false" aria-label="${esc(`${label} · ${t(locale, 'conv.assign.label')}`)}">${esc(label)}</button>
+      <div class="tk-panel" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.assign.label'))}">
+        <form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto">
+          <label class="muted" for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label>
+          <select id="assign-to" name="personId" required>${choices.map((p) =>
+            `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+          <button class="btn" type="submit">${esc(t(locale, 'conv.assign.button'))}</button>
+        </form></div></div>`;
 }
 
 /**
@@ -1752,9 +1809,28 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     </form>` : '';
 
   const ownerPill = esc(holderLabel(d, locale, viewer));
+  // Jury fix C9 (DESK-3, DESK-M3) — sending into a conversation a colleague holds, or one a colleague has open now,
+  // asks first: two people must not answer one customer twice.
+  const holderName = heldByOther ? (d.people ?? []).find((p) => p.id === d.heldBy || (d.heldBy === 'owner' && p.isOwner))?.name ?? null : null;
+  const sendAsks = holderName ? ` data-confirm="${esc(t(locale, 'conv.send.held', { who: holderName }))}"`
+    : (d.viewers ?? []).length > 0 ? ` data-viewing-ask data-confirm="${esc(t(locale, 'conv.send.viewing', { who: (d.viewers ?? []).join(', ') }))}"`
+    : (d.people ?? []).length > 1 ? ' data-viewing-ask' : '';
   // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
+  // Jury fix C5 (DESK-2) — a person can always type. Where the assistant holds the conversation, or it waits for a
+  // person, the box is here too: sending takes the conversation over first (the route asks the send window before it
+  // takes anything), and "Hand back after this reply" gives it back once the reply is queued.
+  const handBack = `<label class="handback caption"><input type="checkbox" name="handback" value="1"> ${esc(t(locale, 'takeover.handBack'))}</label>`;
+  const takingBox = (act: string): string => `<form method="post" action="/app/inbox/${cid}/reply" class="replyform takes">
+        <input type="hidden" name="takeover" value="1">
+        <p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
+        ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
+        <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
+        <button class="${act}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
+        ${handBack}
+        <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
+      </form>`;
 
   switch (d.ownership) {
     case 'AI':
@@ -1766,9 +1842,10 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
       // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
-      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
+      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>
+      <div class="card takeover calm">${takingBox('btn send')}</div>`;
     case 'WAITING_HUMAN':
-      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
+      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}${takingBox('btn send')}</div>`;
     case 'OWNER_CONTROLLED':
       // The owner, 2026-12-01 ("so crowded … people can be intimidated … clear and simple"): ONE box. The pill is the
       // head's (kept here for a screen reader), and everything that is not typing a reply — who holds it, what was
@@ -1785,7 +1862,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
-          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
+          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
+          ${handBack}
         </form>
         ${replyToolForms(toolsFor)}
         <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
@@ -2463,7 +2541,18 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     : d.ownership === 'AI' && c && d.status !== 'paused' && (play.kind === 'ordered' || play.kind === 'quoted' || play.kind === 'talking' || play.kind === 'none') ? ''
     // The second test (2026-11-26) - "Answered" over "{name} is handling this": the card under the thread says it, once.
     : d.ownership === 'AI' && d.status === 'handled' && d.pendingDraft === null ? ''
+    // Jury fix C9 — with a team, who holds it is the head's assignee (below the name), not a second pill.
+    : d.ownership === 'OWNER_CONTROLLED' && (d.people ?? []).length > 1 ? ''
     : headerPill(d, locale, viewer);
+
+  // Jury fix C9 (DESK-14, DESK-M3) — with more than one person on the Inbox: whose it is (the name opens the hand-over),
+  // and anyone else who has it open now, so two people do not answer one customer twice.
+  const viewers = d.viewers ?? [];
+  // The line is drawn empty and hidden with a team, so the page's twenty-second question can fill it (liveScript).
+  const viewing = viewers.length > 0 || (d.people ?? []).length > 1
+    ? `<p class="cu-viewing" role="status"${viewers.length > 0 ? '' : ' hidden'}><span class="ok-viewing" aria-hidden="true"></span><bdi>${viewers.length > 0 ? esc(t(locale, 'conv.viewing', { who: viewers.join(', ') })) : ''}</bdi></p>` : '';
+  const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
+  const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
 
   // A sentence around something already drawn (a list, a figure): the words escaped, then the piece put in.
   const around = (key: MessageKey, param: string, html: string): string =>
@@ -2503,6 +2592,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
+      ${whoLine}
     </header>`;
 }
 
@@ -2916,21 +3006,30 @@ export function renderConversationDetail(
   // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
   // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
   // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.
-  const shelf = d.setAside
+  // Jury fix C7 (0248) — a sender set aside: the same place says what they were marked as, and offers the way back.
+  const cid = encodeURIComponent(d.conversationId);
+  const shelf = d.notCustomer
+    ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${cid}/not-customer"><span class="conv-aside">${esc(t(locale, `conv.notCustomer.is.${d.notCustomer}` as MessageKey))}</span><input type="hidden" name="kind" value="" /><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.notCustomer.undo'))}</button></form>`
+    : d.setAside
     ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
         ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
     : `<div class="conv-setaside"><form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>
         <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}"><span class="conv-clock" aria-hidden="true"></span><span class="sr">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
         <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze"><p class="conv-menu-h">${esc(t(locale, 'conv.shelf.snooze'))}</p>${(['hours', 'tomorrow', 'week'] as const).map((k) =>
           `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details></div>`;
-  const more = viewer.isOwner ? `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+  // Jury fix C7 (DESK-32) — spam, block, not a customer: anyone who works the Inbox, asked first (the row leaves the
+  // Inbox, drafts stop, and it never counts toward the plan; "Not customers" holds them, with the way back).
+  const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
+    (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
+  const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+    ${setAsideForm}
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
       <input type="hidden" name="testing" value="${d.ownerTesting ? 'off' : 'on'}" />
       ${/* Phase 9 (V1-219, V1-255) — an act, said as one, and asked first when it takes a conversation out of the count. */ ''}<button class="btn ghost quiet" type="submit"${d.ownerTesting ? ''
         : ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.testing.confirm'))}"`}>${esc(t(locale, d.ownerTesting ? 'conv.testing.unmark' : 'conv.testing.mark'))}</button></form>` : ''}
-    </div></details>` : '';
+    </div></details>`;
   return `
     <div class="conv-top">
     <div class="dhead">

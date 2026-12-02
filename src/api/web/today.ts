@@ -1,3 +1,4 @@
+import { readWaitingSummary, type WaitingSummary } from '../../db/buyersList.js';
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
@@ -66,7 +67,12 @@ export type TodayData = {
     readonly rows: readonly ConversationSummary[];
     /** Each named row's face, by conversation. A row absent here draws its initial, with no card to open. */
     readonly faces?: Readonly<Record<string, FaceOf>>;
+    /** The first reply waiting for review on the whole "Needs you" page, though it falls past the first few rows (a
+     *  customer nobody answered waits beside it since jury fix C1, the longest first): the decision card's. */
+    readonly review?: ConversationSummary;
   };
+  /** Jury fix C8 — who waits, at a glance: how many, the oldest, by channel and by who holds them. Absent: not read. */
+  readonly waiting?: WaitingSummary;
   /** Conversations a reply the assistant wrote went out in today: how many, and the faces drawn (at most 60). Absent: none. */
   readonly handled?: Handled;
   /** Today's three figures. Absent: all three zero. */
@@ -131,10 +137,12 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
         channels: await connectedChannels(tx, B),
         handled,
         tally: await readTally(tx, B, zone, since),
+        waiting: await readWaitingSummary(tx, viewerId),
       };
     }),
   ]);
   const rows = needs.conversations.slice(0, TODAY_PEOPLE);
+  const review = needs.conversations.find((c) => c.awaitingReview && !c.orderWaiting);
   const faces = rows.length === 0 ? {} : await withTenantTx(db, B, (tx) => facesOf(tx, rows.map((r) => r.conversationId)));
   // The home run — the next dates, from the calendar's own loader: what is still to come or still owed, in time order.
   const todayKey = dayKey(now, day.zone);
@@ -149,7 +157,8 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
   const next = soon.length > 0 ? soon : await ahead(HOME_FAR);
   return {
     now,
-    needs: { total: needs.waitingCount, rows, faces },
+    needs: { total: needs.waitingCount, rows, faces, ...(review ? { review } : {}) },
+    waiting: day.waiting,
     handled: day.handled,
     tally: day.tally,
     sending: BUYER_CHANNELS.filter((c) => day.channels[c]),

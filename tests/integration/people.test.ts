@@ -345,11 +345,11 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     expect(aiMaySpeak(ownershipOf(held))).toBe(false);
 
     // It is on HIS list — the only way a staff member learns of it: no phone.
-    // The warmth run, phase 4 — "Mine" was team machinery the owner ruled out: its address
-    // leads to the whole list now. A conversation he holds is on HIS "Needs you" (V1-163).
-    const old = await app.inject({ method: 'GET', url: '/app/inbox?filter=mine', headers: { cookie: staffCookie } });
-    expect(old.statusCode).toBe(302);
-    expect(old.headers['location']).toBe('/app/inbox');
+    // Jury fix C9 (DESK-4): with two people here, "Mine" is a view again, and it holds this one.
+    // A conversation he holds is on HIS "Needs you" too (V1-163).
+    const onMine = await app.inject({ method: 'GET', url: '/app/inbox?filter=mine', headers: { cookie: staffCookie } });
+    expect(onMine.statusCode).toBe(200);
+    expect(onMine.body).toContain('Farid');
     const mine = await app.inject({ method: 'GET', url: '/app/inbox?filter=pending', headers: { cookie: staffCookie } });
     expect(mine.statusCode).toBe(200);
     expect(mine.body).toContain('Farid');
