@@ -241,6 +241,7 @@ import {
   updateStepFrom,
 } from './sequences.js';
 import { type Person, type OwnerOnlyAction, mayDo, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
+import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
 import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
 import { loadAnalytics, renderAnalytics, parseRange } from './analytics.js';
@@ -7360,14 +7361,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     wording: typeof input.wording === 'string' ? input.wording : '',
   });
   // The follow-up rule alone: the address the older form posted to, which still answers (rule 104: POST paths stay).
-  app.post('/app/settings/assistant/follow-ups', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME); if (!s) return reply;
+  // Jury fix D6 — the follow-up rule is a page of its own, with its own Save; Reply permissions links to it.
+  app.get(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const rule = await withTenantTx(deps.db, s.businessId as BusinessId, tx => followUpRule(tx, s.businessId));
+    return reply.type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'perm.d6.followUps'), active: 'settings', bodyHtml: renderFollowUpsPage(locale, takeFlash(req, reply), rule, personOf(s)),
+    }));
+  });
+  app.post(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'capability_grant', FOLLOW_UPS_PAGE); if (!s) return reply;
     const input = (req.body ?? {}) as { enabled?: unknown; delayDays?: unknown; wording?: unknown };
     const parsed = readFollowUpRule(input);
     if (!parsed.ok) return sentBack(req, reply, 'settings',
-      await permissionsBody(s, localeOf(req), null, { followUps: typedFollowUp(input), followUpError: parsed.reason }));
+      renderFollowUpsPage(localeOf(req), null, typedFollowUp(input), personOf(s), parsed.reason));
     await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
-    return flashTo(reply, `${ASSISTANT_HOME}#follow-ups`, 'followUp.flash.saved');
+    return flashTo(reply, FOLLOW_UPS_PAGE, 'followUp.flash.saved');
   });
   app.post('/app/inbox/:conversationId/follow-ups/:runId/skip', async (req, reply) => {
     const { conversationId, runId } = req.params as { conversationId: string; runId: string };
@@ -7498,7 +7508,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post(PERMISSIONS_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME);
     if (!s) return reply;
-    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown };
+    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown; part?: unknown };
+    // Jury fix D6 — the page's Save now carries the levels alone (the follow-ups have their own page): the rule is
+    // left exactly as it is. A form drawn before the split still sends both, and both are saved as before.
+    const levelsOnly = input.part === 'levels';
     const sent = typeof input.level === 'string' ? input.level : '';
     if (sent !== '' && !isAutonomyLevel(sent)) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
     const level = sent !== '' && isAutonomyLevel(sent) ? sent : null;
@@ -7506,9 +7519,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .then((e) => levelOf(Object.fromEntries(e.capabilities.map((c) => [c.capability, c.mode]))));
     const chosen = level !== null && !(level === input.level_was && level === set);
     const refused = chosen ? await levelRefusal(s.businessId, level) : null;
-    const parsed = readFollowUpRule(input);
+    const parsed = levelsOnly ? { ok: true as const, rule: null } : readFollowUpRule(input);
     if (refused || !parsed.ok) return sentBack(req, reply, 'settings', await permissionsBody(s, localeOf(req), null, {
-      followUps: parsed.ok ? parsed.rule : typedFollowUp(input), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
+      ...(parsed.ok ? (parsed.rule ? { followUps: parsed.rule } : {}) : { followUps: typedFollowUp(input) }), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
     }));
     let said: MessageKey = 'followUp.flash.saved';
     if (chosen) {
@@ -7516,7 +7529,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (!saved) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
       said = saved;
     }
-    await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
+    if (parsed.rule) { const rule = parsed.rule; await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, rule, new Date())); }
+    else if (!chosen) said = 'perm.d6.flash.unchanged';
     return flashTo(reply, ASSISTANT_HOME, said);
   });
   capAction('promote', (b, c, actor) => promoteCapability(deps.db, b, c, actor));

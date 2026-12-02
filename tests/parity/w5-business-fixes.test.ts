@@ -244,12 +244,12 @@ describe('w4-business-assistant-29 · each row says its own thing', () => {
       // Rule 104 — the two rows are two parts of one page: the kinds, each with its own state; and what comes next,
       // one line. Neither repeats the other.
       const html = lily(() => renderEmployee({ ...ASSISTANT, canDo: [], capabilities: [{ capability: 'greet', mode: 'draft', promotable: false }] }, l, null));
-      const progress = /<p class="set-help" id="progress">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '';
+      // Jury fix D6 — the state is the page's first sentence, said once; the row says its own.
+      const state = esc(t(l, 'perm.d6.now.waits'));
       const kinds = html.slice(html.indexOf('id="reply-types"'), html.indexOf('id="progress"'));
-      expect(progress).not.toBe('');
       expect(kinds).toContain(`<span class="pill long">${esc(t(l, 'her.handles.waits'))}</span>`);
-      expect(kinds).not.toContain(progress);
-      expect(html.split(progress).length - 1).toBe(1);
+      expect(kinds).not.toContain(state);
+      expect(html.split(state).length - 1).toBe(1);
     });
   }
 });
