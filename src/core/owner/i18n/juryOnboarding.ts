@@ -127,6 +127,15 @@ export const JURY_ONBOARDING_EN = {
   'd7.q.services.book': "How do I book?",
   'd7.q.services.area': "Which areas do you cover?",
   'd7.q.services.needs': "What do you need from me?",
+  // Jury fix D7c — claims per product.
+  "d7c.title": "What is true of this product",
+  "d7c.help": "Tick only what is true of this product. {name} may then say it of this product, and of no other.",
+  "d7c.everywhere": "On for every product:",
+  "d7c.everywhereDoor": "Change what is on for every product",
+  "d7c.save": "Save",
+  "d7c.none": "Nothing ticked yet: none of these is said of this product.",
+  "d7c.flash.saved": "Saved: these are said of this product only.",
+  "d7c.flash.gone": "This product could not be found, so nothing was saved.",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -254,6 +263,15 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd7.q.services.book': "怎么预约？",
   'd7.q.services.area': "服务哪些地区？",
   'd7.q.services.needs': "需要我提供什么？",
+  // Jury fix D7c — claims per product.
+  "d7c.title": "这件产品确实符合的",
+  "d7c.help": "只勾选这件产品确实符合的。之后{name}只会对这件产品这样说，不会用在别的产品上。",
+  "d7c.everywhere": "对所有产品都已开启：",
+  "d7c.everywhereDoor": "更改对所有产品开启的项目",
+  "d7c.save": "保存",
+  "d7c.none": "还没有勾选：不会对这件产品说这些。",
+  "d7c.flash.saved": "已保存：只对这件产品这样说。",
+  "d7c.flash.gone": "找不到这件产品，没有保存任何内容。",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -381,6 +399,15 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd7.q.services.book': "كيف أحجز؟",
   'd7.q.services.area': "ما المناطق التي تغطونها؟",
   'd7.q.services.needs': "ما الذي تحتاجونه مني؟",
+  // Jury fix D7c — claims per product.
+  "d7c.title": "ما يصحّ عن هذا المنتج",
+  "d7c.help": "يُحدَّد هنا فقط ما يصحّ عن هذا المنتج، وعندها يمكن لـ {name} قوله عن هذا المنتج وحده دون غيره.",
+  "d7c.everywhere": "مفعّل لكل المنتجات:",
+  "d7c.everywhereDoor": "تغيير ما يُفعَّل لكل المنتجات",
+  "d7c.save": "حفظ",
+  "d7c.none": "لم يُحدَّد شيء بعد: لا يُقال شيء من هذا عن هذا المنتج.",
+  "d7c.flash.saved": "حُفظ: يُقال هذا عن هذا المنتج وحده.",
+  "d7c.flash.gone": "تعذّر العثور على هذا المنتج، فلم يُحفظ شيء.",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -508,6 +535,15 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd7.q.services.book': "¿Cómo reservo?",
   'd7.q.services.area': "¿Qué zonas cubren?",
   'd7.q.services.needs': "¿Qué necesitan de mí?",
+  // Jury fix D7c — claims per product.
+  "d7c.title": "Lo que es cierto de este producto",
+  "d7c.help": "Marca solo lo que es cierto de este producto. {name} podrá decirlo de este producto y de ningún otro.",
+  "d7c.everywhere": "Activado para todos los productos:",
+  "d7c.everywhereDoor": "Cambiar lo que está activado para todos los productos",
+  "d7c.save": "Guardar",
+  "d7c.none": "Nada marcado todavía: no se dice nada de esto sobre este producto.",
+  "d7c.flash.saved": "Guardado: se dice solo de este producto.",
+  "d7c.flash.gone": "No se encontró este producto; no se guardó nada.",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -635,4 +671,13 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd7.q.services.book': "Comment prendre rendez-vous ?",
   'd7.q.services.area': "Quelles zones couvrez-vous ?",
   'd7.q.services.needs': "De quoi avez-vous besoin de ma part ?",
+  // Jury fix D7c — claims per product.
+  "d7c.title": "Ce qui est vrai de ce produit",
+  "d7c.help": "Cochez uniquement ce qui est vrai de ce produit. {name} pourra alors le dire de ce produit, et d'aucun autre.",
+  "d7c.everywhere": "Activé pour tous les produits :",
+  "d7c.everywhereDoor": "Changer ce qui est activé pour tous les produits",
+  "d7c.save": "Enregistrer",
+  "d7c.none": "Rien de coché pour l'instant : rien de cela n'est dit de ce produit.",
+  "d7c.flash.saved": "Enregistré : cela se dit de ce produit seulement.",
+  "d7c.flash.gone": "Ce produit est introuvable ; rien n'a été enregistré.",
 };
