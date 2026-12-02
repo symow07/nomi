@@ -1077,13 +1077,14 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const ask = (topic: string) => x.contact
     ? `<a class="blink" href="mailto:${esc(x.contact)}?subject=${encodeURIComponent(t(locale, 'goLive.ask.subject', { topic }))}">${esc(t(locale, 'goLive.ask'))}</a>`
     : '';
-  const wait = (whoKey: MessageKey, what: string, whenKey: MessageKey) =>
+  // The owner (2026-12-02, Q-D3): Nomi's team gives no time; only Meta's own review keeps its usual length.
+  const wait = (whoKey: MessageKey, what: string, whenKey: MessageKey | null = null) =>
     `<li>${shape('waiting')} <strong>${esc(t(locale, whoKey))}</strong> — ${esc(what)}<br>
-       <span class="muted">${esc(t(locale, whenKey))}</span> ${ask(what)}</li>`;
+       ${whenKey ? `<span class="muted">${esc(t(locale, whenKey))}</span> ` : ''}${ask(what)}</li>`;
   const waits = [
-    ...(x.approvalWaiting ? [wait('goLive.wait.team', t(locale, 'goLive.wait.approval'), 'goLive.wait.team.when')] : []),
-    ...(wiredOnly ? [wait('goLive.wait.team', t(locale, 'goLive.wait.whatsapp'), 'goLive.wait.team.when')] : []),
-    ...teamWaits.map((b) => wait('goLive.wait.team', t(locale, b === 'schema_stale' ? 'goLive.wait.update' : 'goLive.wait.checks'), 'goLive.wait.team.when')),
+    ...(x.approvalWaiting ? [wait('goLive.wait.team', t(locale, 'goLive.wait.approval'))] : []),
+    ...(wiredOnly ? [wait('goLive.wait.team', t(locale, 'goLive.wait.whatsapp'))] : []),
+    ...teamWaits.map((b) => wait('goLive.wait.team', t(locale, b === 'schema_stale' ? 'goLive.wait.update' : 'goLive.wait.checks'))),
     ...(x.metaReviewing && [...s.used, ...s.liveElsewhere.map((o) => o.channel)].some((c) => c === 'instagram' || c === 'messenger')
       ? [wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
   ];

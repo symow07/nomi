@@ -521,9 +521,9 @@ describe('M20.2 · the activation readiness surface', () => {
   it('not ready: states each blocker the gate reported, and nothing else', () => {
     const html = withReadiness({ canActivate: false, blockers: ['no_channel', 'secrets_not_rotated'] });
     expect(html).toContain('Connect WhatsApp.');
-    // Jury fix D3 — Nomi's team's check is said under "Waiting on others", with who it waits on and when it usually ends.
+    // Jury fix D3 — Nomi's team's check is said under "Waiting on others", with who it waits on (no time: the owner's call).
     expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong> — ${shown('en', 'goLive.wait.checks')}`);
-    expect(html).toContain(shown('en', 'goLive.wait.team.when'));
+    expect(html).not.toContain('working day');
     expect(html).not.toContain(shown('en', 'activation.blocker.not_ready'));        // not a reported blocker
     expect(html).not.toContain('whenever you say so');
   });
@@ -1016,17 +1016,17 @@ describe('D3 · Go live: one Start, Stop below it, and who everything waits on',
     expect(listPage).not.toContain('action="/app/business/pilot/end"');
     expect(listPage).toContain('href="/app/assistant/go-live#start"');
   });
-  it('every wait names who, when it usually ends, and a way to ask', () => {
+  it('every wait names who and a way to ask; Nomi\'s team gives no time', () => {
     const html = at({ canActivate: false, blockers: ['secrets_not_rotated'], live: false });
     expect(html).toContain('id="waits"');
     expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong>`);
-    expect(html).toContain(shown('en', 'goLive.wait.team.when'));
+    expect(html).not.toContain('working day');
     expect(html).toContain('href="mailto:help@example.com?subject=');
     expect(html).toContain(shown('en', 'goLive.start.why.waiting'));
   });
   it('no contact address: the wait is still said, with no ask link', () => {
     const html = renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, canActivate: false, blockers: ['secrets_not_rotated'] } } as FactoryView, 'en');
-    expect(html).toContain(shown('en', 'goLive.wait.team.when'));
+    expect(html).toContain(shown('en', 'goLive.wait.checks'));
     expect(html).not.toContain('mailto:');
   });
 });
