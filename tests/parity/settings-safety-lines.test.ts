@@ -66,7 +66,7 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // Jury fix D6 — follow-ups after a price have their own page: nothing goes on its own.
   '/app/settings/assistant/follow-ups': { lines: ['followUp.intro'] },
   // Name and identity: customers are given no name until the owner confirms one.
-  '/app/settings/assistant/name': { lines: ['assistants.unconfirmed'] },
+  '/app/settings/assistant/name': { lines: ['as.d15.unconfirmed'] },   // Jury fix D15: Save confirms it
   // Promises and words: what is not turned on is not said; a reply with a word to avoid is never sent; the built-in
   // list cannot be switched off.
   '/app/settings/assistant/promises': { lines: ['factory.promise.never', 'forbidden.intro', 'forbidden.floor.body'] },

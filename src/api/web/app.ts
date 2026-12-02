@@ -8909,6 +8909,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
     const body = (req.body ?? {}) as Record<string, unknown>;
+    // Jury fix D15 (SELLER-28) — Save on the main assistant while its name waits IS the confirmation (rule 2): the
+    // same write the old "Confirm the name" made (nameAssistant), before the rest of the form is saved.
+    let confirmed = false;
+    if (body['confirm_name'] === '1') {
+      const main = (await loadAssistants(deps.db, s.businessId)).find((a) => a.isDefault);
+      if (main && main.id === (req.params as { id: string }).id) {
+        const r = await nameAssistant(deps.db, s.businessId, String(body['name'] ?? ''), personOf(s).id);
+        if (!r.ok) return teamFlash(reply, `pilot.assistant.problem.${r.problem}` as MessageKey);
+        facts.evict(s.businessId);
+        confirmed = true;
+      }
+    }
     // 0230 — before it goes live: every saved case runs against the new voice first, when there are any.
     if (/^[0-9a-f-]{36}$/i.test((req.params as { id: string }).id)) {
       const staged = await checkFirst(s, { kind: 'voice', assistantId: (req.params as { id: string }).id, input: { name: String(body['name'] ?? ''), role: String(body['role'] ?? ''), note: String(body['note'] ?? ''),
@@ -8918,7 +8930,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const outcome = await updateAssistantFromForm(deps.db, s.businessId, (req.params as { id: string }).id,
       body, personOf(s).id);
     facts.evict(s.businessId);
-    return teamFlash(reply, assistantFlash(outcome, 'saved'));
+    return teamFlash(reply, confirmed && outcome === 'saved' ? 'as.d15.flash.confirmed' : assistantFlash(outcome, 'saved'));
   });
 
   app.post('/app/settings/people/assistants/:id/archive', async (req, reply) => {
