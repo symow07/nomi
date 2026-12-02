@@ -17216,3 +17216,12 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   on a checkbox label: is a verbal noun such as «حفظ هذا أيضًا…» more natural?), and the French «Garder aussi ceci…».
 - PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
   check the Arabic «قول هذا عنه» and the French «le dire de lui».
+
+## UI patterns
+
+- The six approved new patterns (jury fixes A2, 2026-12-01), seven lines in `src/core/owner/i18n/uiPatterns.ts` in
+  zh, ar, es and fr: six gallery headings `components.*` and `patterns.viewing`. To read first:
+  - `patterns.viewing` names a teammate who has the same page open. Arabic puts the name last
+    («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
+    / "cette page" where English says "this".
+  - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.

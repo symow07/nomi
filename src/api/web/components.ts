@@ -9,6 +9,7 @@ import { bubbleClass } from './inbox.js';
 import { flashBanner } from './flash.js';
 import * as show from './values.js';
 import { usd } from '../../core/types/money.js';
+import { lineChart, viewingMark, sidePanel, fullOnPhone, searchWithResults, rowStatus, plainRows } from './patterns.js';
 import { pageHead, setRow, setSection, setNotice, saveForm, saveActs, rowAction, rowSwitch, dangerZone, searchList, listRow, pickList, pickField } from './settingsPage.js';
 
 /**
@@ -137,6 +138,22 @@ export function renderComponents(locale: Locale): string {
     ${dangerZone(locale, [{ title: t(locale, 'components.sample.label'), what: t(locale, 'components.sample.help'), action: HERE, verb: t(locale, 'components.sample.act'), confirm: t(locale, 'components.sample.ask') }])}
   </div>`;
 
+  // Jury fixes, A2 — the six approved new patterns (docs/UI-PATTERNS.md), each in its place before any page uses it.
+  const day = (d: number) => show.date(locale, new Date(Date.UTC(2026, 11, d, 12)));
+  const chart = lineChart({ now: [2, 3, 3, 5, 4, 7, 9], nowLabel: t(locale, 'askPicture.trend.now'), nowAmount: show.count(locale, 33),
+    then: { values: [1, 2, 4, 3, 4, 5, 5], label: t(locale, 'askPicture.trend.then'), amount: show.count(locale, 24) }, from: day(1), to: day(7) });
+  const viewing = viewingMark(face({ clientId: 'c1', name: people[1] ?? null, photo: null }, 'xs'), t(locale, 'patterns.viewing', { name: people[1] ?? '' }));
+  const panel = sidePanel({ id: 'p-side-sample', title: t(locale, 'components.panel'), body: `<p class="muted">${s('sample.help')}</p>`,
+    closeHref: HERE, closeLabel: t(locale, 'panel.close') });
+  const full = `<div class="p-sample">${fullOnPhone(`<div class="speech">${speech}</div>`, { backHref: HERE, backLabel: t(locale, 'nav.inbox') })}</div>`;
+  const find = searchWithResults({ action: HERE, name: 'q', label: t(locale, 'set.search'), value: label, none: t(locale, 'set.noMatch'),
+    results: [{ href: HERE, label: t(locale, 'alerts.title'), kind: t(locale, 'nav.settings') }, { href: HERE, label: t(locale, 'data.title'), kind: t(locale, 'nav.settings') }] });
+  const rowStates = plainRows([
+    `<span>${label}</span>${rowStatus('needs', t(locale, 'buyers.group.needsYou'))}`,
+    `<span>${label}</span>${rowStatus('done', t(locale, 'setup.state.done'))}`,
+    `<span>${label}</span>${rowStatus('off', t(locale, 'turn.isOff'))}`,
+  ]);
+
   // Phase 9 (V1-491) — the way back, at the top like every Setup page.
   return `${back('/app/settings/setup', t(locale, 'nav.setup'))}
     <h1 class="page">${s('title')}</h1>
@@ -155,5 +172,11 @@ export function renderComponents(locale: Locale): string {
     ${section('counts', counts)}
     ${section('sections', sections)}
     ${section('text', text)}
-    ${section('settings', settingsParts)}`;
+    ${section('settings', settingsParts)}
+    ${section('chart', chart)}
+    ${section('viewing', viewing)}
+    ${section('panel', panel)}
+    ${section('full', full)}
+    ${section('find', find)}
+    ${section('rowStatus', rowStates)}`;
 }

@@ -554,6 +554,12 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // checked in split-today.test.ts; every actual icon still belongs to the one family.
           if (target === '/app' && /role="img"/.test(attrs) && /aria-label="[^"]+"/.test(attrs)
               && /class="sp-tline"/.test(body) && res.body.includes(`<figure class="sp-trend" dir="ltr">${whole}`)) continue;
+          // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
+          // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
+          // lines and the last point's dot.
+          if (/^ class="ap-chart" viewBox="0 0 \d+ \d+" aria-hidden="true" focusable="false"$/.test(attrs)
+              && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+")\/>)+\s*$/.test(body)
+              && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
           const solar = /\bsl\b/.test(/class="([^"]*)"/.exec(attrs)?.[1] ?? '') && /viewBox="0 0 24 24"/.test(attrs) && / fill="none"/.test(attrs) && solarDrawings.has(body);
           if (!solar) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
           if (/data-mark="agent"/.test(attrs) && body !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot drawn by something else`);
