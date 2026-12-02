@@ -17211,3 +17211,6 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - D7c added eight lines `d7c.*` (a product's page: "What is true of this product", ticked per product). Please check
   zh «这件产品确实符合的» as a heading, the Arabic «يُحدَّد هنا فقط ما يصحّ عن هذا المنتج» (worded to address nobody
   in a gender), and the French «Cochez uniquement ce qui est vrai de ce produit».
+- D10 added five lines `card.d10.*` (the draft card's "Also save this as the answer to this question" and its four
+  notices). Please check zh «同时把这段存为这个问题的回答», the Arabic «احفظ هذا أيضًا كإجابة عن هذا السؤال» (an imperative
+  on a checkbox label: is a verbal noun such as «حفظ هذا أيضًا…» more natural?), and the French «Garder aussi ceci…».

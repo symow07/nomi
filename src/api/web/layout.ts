@@ -1825,6 +1825,7 @@ const STYLE_PAGES = `
   /* Phase 9 — a name and its separator are one unit: a line breaks between names, never inside one or before a "·". */
   .fitem { display:inline-block; }
   .fwarn { color:var(--color-ink); font-weight:600; font-size:var(--font-size-small); margin:var(--space-12) 0 0; }
+  .card.draft .teach-it { display:flex; align-items:center; justify-content:flex-start; align-self:flex-start; text-align:start; gap:var(--space-8); min-height:44px; font-size:var(--font-size-small); margin:var(--space-8) 0 0; }
   .fok { color:var(--color-ink); font-size:var(--font-size-small); margin:var(--space-12) 0 0; }
   .fchips { display:flex; flex-wrap:wrap; gap:var(--space-8); }
   .fchip { font-size:var(--font-size-caption); padding:6px 13px; border-radius:var(--radius-chip); background:var(--color-sand); color:var(--color-ink); border:1px solid var(--color-border); }

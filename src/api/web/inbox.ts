@@ -2067,6 +2067,8 @@ export type ApprovalTargets = {
   readonly fix?: boolean;
   /** Jury fix D5 — "It's right — save it" on a claim: the owner's alone, as How you sell is. */
   readonly vouch?: boolean;
+  /** Jury fix D10 — "Also save this as the answer" beside Send: the owner's alone, as Knowledge's taught answers are. */
+  readonly teach?: boolean;
 };
 
 export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, targets?: ApprovalTargets): string {
@@ -2105,6 +2107,9 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
         ${/* CC-24 — the box opens with the owner's kept edit, else with the draft itself: an edit, not a retyping.
              CC-26 — and what is typed in it is kept by the page's script, by conversation and box, until it is sent. */ ''}<textarea id="reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
         ${fixes}
+        ${/* Jury fix D10 (AGENT-26, AGENT-M14) — teaching at the moment of correction: ticked, the words that go are kept
+             as the answer to this customer's question, for every customer who asks it. Unticked by default. */ ''}${
+          to.teach && !d.sendOff ? `<label class="teach-it"><input type="checkbox" name="teach" value="1" /> ${esc(t(locale, 'card.d10.teach'))}</label>` : ''}
         ${d.sendOff ? `<p class="fwarn" id="send-off" role="note">${esc(t(locale, `card.sendOff.${d.sendOff}` as MessageKey))}</p>` : ''}
         <div class="acts">
           ${d.sendOff
@@ -2643,7 +2648,7 @@ export function renderConversationDetail(
   const cidPath = encodeURIComponent(d.conversationId);
   const draftCard = approvalCard(d, locale, now, {
     act: `/app/inbox/${cidPath}/act`, handTo: `/app/inbox/${cidPath}/takeover`, translate: `/app/inbox/${cidPath}/translate`,
-    fix: true, vouch: viewer.isOwner,
+    fix: true, vouch: viewer.isOwner, teach: viewer.isOwner,
   });
   // Phase 5 — while the assistant is at work on the newest message, the place
   // its reply will take says so, directly under that message; the page's
