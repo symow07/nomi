@@ -132,8 +132,8 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   ] },
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
-  // The assistant area keeps its work pages, Going live, and (the jury fixes, Q8) its own settings again.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity',ASSISTANT_HOME+'/ready',
+  // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live',
     ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
@@ -144,7 +144,9 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
   { hub: '/app/products', routes: ['/app/products/add', '/app/products/price-limits', '/app/products/whatsapp', '/app/payments/stripe'] },
-  { hub: '/app/onboarding', routes: ['/app/ready', '/app/onboarding/practice', '/app/onboarding/activity'] },
+  // Jury fix D3 — Getting started is Going live now; what it led to is reached from there (Practice is the list's step,
+  // How it is going its last door). '/app/ready' and '/app/onboarding/practice' answer with Practice itself.
+  { hub: '/app/assistant/go-live', routes: ['/app/onboarding/activity'] },
   // C4.b — follow-ups are written for the people on her list, so they are
   // reached from it.
   // Writing and suppression remain per-contact workflows requiring an identity, not bare hub doors.
@@ -1984,7 +1986,7 @@ const STYLE_PAGES = `
   .hs-acts { margin:var(--space-16) 0 0; }
   /* UI Block 6 · F33 — one question a page, compact: back and where she is on one row; what is in force now; the
      control; Next filled, Leave for later outlined. A field a choice needs shows only once that choice is made. */
-  .hs-step { justify-content:space-between; margin-bottom:var(--space-4); }
+  .hs-step { justify-content:flex-start; gap:0 var(--space-8); margin-bottom:var(--space-4); }
   .hs-where { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-8); font-size:var(--font-size-small); }
   .hs-where p { margin:0; }
   .hs-state::before { content:"·"; margin-inline-end:var(--space-8); }
@@ -3139,7 +3141,7 @@ export function hubFor(path: string, active: string): string {
   const url = (path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '') || '/app';
   // Transitional addresses stay in the destination that will own their content.
   const belongs: readonly [string, readonly string[]][] = [
-    ['home', ['/app/calendar', '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
+    ['home', ['/app/calendar']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
     ['reports', ['/app/results', '/app/analytics', '/app/settings/assistant/month']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
@@ -3151,7 +3153,8 @@ export function hubFor(path: string, active: string): string {
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
     ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant', '/app/settings/business/selling',
-      '/app/settings/business/terms', '/app/settings/business/samples']],
+      '/app/settings/business/terms', '/app/settings/business/samples',
+      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
     ['settings', ['/app/settings']],
     ['books', ['/app/books']],
   ];

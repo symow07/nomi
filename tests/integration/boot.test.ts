@@ -1134,13 +1134,13 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
   it('M15.1 pilot readiness: hub renders detected checklist + attestations; unauth → /login', async () => {
     const cookie = await login();
-    const res = await prod.app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
+    const res = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain(esc(t('en', 'pilot.title')));             // English default
-    expect(res.body).toContain('Checked for you');          // detected badge (demo has products/channel)
+    expect(res.body).toContain('data-readiness-count');     // D1: the one list with the one count
+    expect(res.body).toContain('<li class="guide-step done" id="step-channel">');   // detected (demo has a channel)
     expect(res.body).toContain('action="/app/onboarding/validate"');   // sandbox check
     expect(res.body).toContain('action="/app/onboarding/attest"');     // owner attestation form
-    const noauth = await prod.app.inject({ method: 'GET', url: '/app/get-started' });
+    const noauth = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live' });
     expect(noauth.statusCode).toBe(302);
     expect(noauth.headers['location']).toBe('/login');
   });
@@ -1314,7 +1314,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const res = await prod.app.inject({ method: 'POST', url: '/app/onboarding/attest',
         headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: 'which=owner_ready' });
       expect(res.statusCode).toBe(302);
-      expect(res.headers['location']).toBe('/app/onboarding');
+      expect(res.headers['location']).toBe('/app/assistant/go-live');
       expect(flashSaid(res, WEB_SECRET)).not.toBe('');
     });
   });
@@ -2391,20 +2391,24 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const page = (await html()).replace(/<ul class="frules">[\s\S]*?<\/ul>/, '');
       expect(page).toContain(esc(t('en', 'business.row.live')));
       expect(page).not.toMatch(/\d+\s*%/);          // no rate, no grade
-      expect(page).toContain('href="/app/onboarding"');
+      // Jury fixes D1/D3 — the one list is drawn on this page by its route (tests/integration/guide.test.ts), so the
+      // screen never doors away to it.
+      expect(page).not.toContain(esc(t('en', 'goLive.seeList')));
     });
 
     it('M20.2: every blocker the gate reports is stated, with a way to fix it', async () => {
       const f = await view();
       const page = await html();
+      // Jury fix D3 — the owner's blockers each open where they are done; getting ready is the list on this page; what
+      // waits on Nomi's team is said under "Waiting on others", with when and how to ask.
       const FIX: Record<string, string | null> = {
-        schema_stale: '/app/onboarding', not_ready: '/app/onboarding',
-        secrets_not_rotated: '/app/onboarding', no_channel: '/app/settings/channels/whatsapp',
-        no_allowlist: null,
+        schema_stale: 'id="waits"', not_ready: 'href="#list"', assistant_not_named: 'href="/app/settings/assistant/name"',
+        secrets_not_rotated: 'id="waits"', no_channel: 'href="/app/settings/channels/whatsapp"',
+        no_allowlist: 'href="/app/settings/channels/whatsapp/test-numbers"',
       };
       for (const b of f.readiness.blockers) {
-        const href = FIX[b];
-        if (href) expect(page, `${b} needs a way to fix it`).toContain(`href="${href}"`);
+        const at = FIX[b];
+        if (at) expect(page, `${b} needs a way to fix it`).toContain(at);
       }
       // and the page never invents a blocker the gate did not report
       if (f.readiness.blockers.length === 0) expect(page).toContain('whenever you say so');
@@ -2496,7 +2500,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       // added tomorrow is walked because it had to name its hub to exist.
       const moved: Readonly<Record<string, string>> = {
         '/app/conversations': '/app/customers',
-        '/app/guide': '/app/get-started', '/app/onboarding': '/app/get-started',
+        '/app/guide': '/app/assistant/go-live', '/app/onboarding': '/app/assistant/go-live',
         '/app/analytics': '/app/results', '/app/settings/assistant/month': '/app/results?view=assistant',
         '/app/ready':'/app/assistant/practice#readiness','/app/onboarding/practice':'/app/assistant/practice#checklist',
       '/app/onboarding/activity': '/app/results?view=setup', '/app/replies': '/app/inbox/replies',
@@ -2685,7 +2689,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(flashSaid(r, WEB_SECRET)).toContain('start with your own');
 
       // the page and the refusal must say the SAME thing (phase 7: going live's screen)
-      const page = await prod.app.inject({ method: 'GET', url: '/app/settings/assistant/ready', headers: { cookie } });
+      const page = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
       expect(page.body).toContain('start with your own');
       expect(page.body).not.toContain('action="/app/business/activate"');
 
@@ -2767,7 +2771,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(await q((tx) => sql<{ n: number }>`select count(*)::int n from conversations`
         .execute(tx as never).then((x) => x.rows[0]!.n))).toBe(buyersBefore);
 
-      const page = await prod.app.inject({ method: 'GET', url: '/app/settings/assistant/ready', headers: { cookie } });
+      const page = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
       expect(page.body).not.toContain('is talking to real buyers');
     });
 

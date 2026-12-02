@@ -592,7 +592,7 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
   const paused = e.silenced ? setNotice({ html: said('today.silenced.title', 'today.silenced.body') }) : '';
   const stop = e.stopped
     ? setNotice({ id: 'stop', html: said('today.stopped.title', 'today.stopped.body'),
-        door: viewer.isOwner ? { href: '/app/settings/assistant/ready#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
+        door: viewer.isOwner ? { href: '/app/assistant/go-live#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
     : viewer.isOwner && e.answering
       ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }), act: rowAction({
           action: '/app/business/stop-assistant', label: t(locale, 'assistant.stop.action.stop', { name }),
@@ -816,7 +816,7 @@ export function renderEmployeeScreen(
         ...(k.selling ? [{
           // How you sell's own menu, which staff may open too (its questions stay the owner's, rule 11).
           href: '/app/business/how-you-sell', icon: 'sell' as const, label: t(locale, 'factory.sellhow.title'),
-          desc: t(locale, 'setup.desc.selling'), value: t(locale, 'hs.progress', { done: k.selling.answered, total: k.selling.total }),
+          desc: t(locale, 'setup.desc.selling'), value: t(locale, k.selling.answered >= k.selling.total ? 'setup.state.done' : 'setup.state.toDo'),   // D1: no count of its own
           ...(k.selling.answered >= k.selling.total ? { tone: 'ok' as const } : {}) }] : []),
         { href: '/app/products', icon: 'products', label: t(locale, 'nav.products'),
           // A product's name carries its figures ("38x40cm", "500ml"): isolated, so Arabic does not reorder them.

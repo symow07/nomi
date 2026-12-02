@@ -46,10 +46,10 @@ describe('UI Block 6 · F38 — Practice', () => {
       const count = withoutIsolates(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));
       expect(html, l).toContain(`<div class="sbx-pair">`);
       expect(html.match(/<details class="practice-trust">/g), l).toHaveLength(1);
-      expect(html, l).toContain(`<details class="practice-trust"><summary>${esc(t(l, 'sandbox.trust.title'))} · <span class="pcount">${count}</span></summary>`);
+      expect(html, l).toContain(`<details class="practice-trust"><summary>${esc(t(l, 'sandbox.trust.title'))}</summary>`);
       const fold = html.slice(at(html, 'class="practice-trust"'), html.indexOf('</details>', at(html, 'class="sbx-scripted"')));
       expect(fold, l).toContain('class="card sbx-trust');
-      expect(fold, l).toContain(`<h3>${esc(t(l, 'practice.scripted.title'))} · ${count}</h3>`);
+      expect(fold, l).toContain(`<h3>${esc(t(l, 'practice.scripted.title'))}</h3>`);   // D1: no count
       expect(fold, l).toContain('<ul class="pcases">');
       // the safety checks are not said twice
       expect(html, l).not.toContain('class="card pchecks"');
