@@ -126,4 +126,24 @@ d('Jury fix D10 · teach from the draft card (requires DATABASE_URL)', () => {
     expect(flashSaid(r, SECRET)).toContain('already has an answer you chose');
     expect((await taught()).map((k) => k.content)).toEqual(['Five to seven working days, tracked.']);
   });
+
+  it('a conversation about one product teaches that product’s answer, not every product’s', async () => {
+    const pid = randomUUID();
+    await tx(async (x) => {
+      await sql`insert into products (id, business_id, sku, name, unit, is_active) values (${pid}, ${BIZ}, ${`TOTE-${RUN}`}, 'Tote', 'pcs', true)`.execute(x);
+      await sql`insert into conversation_state (conversation_id, identified_product_id) values (${conv}::uuid, ${pid}::uuid)
+                on conflict (conversation_id) do update set identified_product_id = excluded.identified_product_id`.execute(x);
+    });
+    const id = await asked('Is it machine washable?', 'Yes.');
+    const r = await post(`/app/inbox/${conv}/act`, { draftId: id, command: 'send', edit: 'Yes, at 30 degrees.', teach: '1' });
+    expect(flashSaid(r, SECRET)).toContain('it is now the answer whenever a customer asks this');
+    const rows = await tx((x) => sql<{ product_id: string | null; content: string }>`select product_id::text as product_id, content
+      from product_knowledge where business_id = ${BIZ} and label = 'Is it machine washable?'`.execute(x).then((q) => q.rows));
+    expect(rows).toEqual([{ product_id: pid, content: 'Yes, at 30 degrees.' }]);
+    // Asked again about the same product: that product's answer stays.
+    const again = await asked('Is it machine washable?', 'Yes.');
+    expect(flashSaid(await post(`/app/inbox/${conv}/act`, { draftId: again, command: 'send', edit: 'No.', teach: '1' }), SECRET))
+      .toContain('already has an answer you chose');
+    await tx((x) => sql`update conversation_state set identified_product_id = null where conversation_id = ${conv}::uuid`.execute(x));
+  });
 });

@@ -5382,11 +5382,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // box as it was. Each reads the words from the box as posted, never from the button: a claim or a figure the box
     // no longer holds is said to be gone, and nothing is written.
     // Jury fix D7c (0252) — with what is true of the product the conversation is about, as the guard reads it.
-    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) => {
-      const about = (await sql<{ p: string | null }>`select identified_product_id::text as p from conversation_state
-        where conversation_id = ${conversationId}::uuid`.execute(tx)).rows[0]?.p ?? null;
-      return (await tenantRepos(tx, bid.value).catalog.claimsPolicy(about)).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`);
-    });
+    // The product this conversation is about, if one: the claims guard, a vouch and a taught answer all read it.
+    const aboutProduct = (tx: Tx): Promise<string | null> => sql<{ p: string | null }>`select identified_product_id::text as p
+      from conversation_state where conversation_id = ${conversationId}::uuid`.execute(tx).then((r) => r.rows[0]?.p ?? null);
+    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) =>
+      (await tenantRepos(tx, bid.value).catalog.claimsPolicy(await aboutProduct(tx))).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`));
     const box = body.edit ?? '';
     const keepBox = async (text: string): Promise<void> => {
       const drafted = await withTenantTx(deps.db, bid.value, (tx) => draftTextOf(tx, bid.value, body.draftId!));
@@ -5409,9 +5409,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (!mayDo(personOf(s), 'price_rules')) return flashTo(reply, conversationUrl(conversationId), 'staff.notAllowed');
       const claim = openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === body.vouch);
       if (!claim) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
-      await withTenantTx(deps.db, bid.value, (tx) => vouchClaim(tx, bid.value, claim.kind, claim.claimKey, personOf(s).id));
+      const forProduct = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const p = await aboutProduct(tx);
+        await vouchClaim(tx, bid.value, claim.kind, claim.claimKey, personOf(s).id, p);
+        return p !== null;
+      });
       if (box.trim()) await keepBox(box);
-      return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.vouched');
+      return flashTo(reply, conversationUrl(conversationId), forProduct ? 'card.d5.flash.vouchedProduct' : 'card.d5.flash.vouched');
     }
     // "Remove 'CE certified' and send": every claim the box makes that is not allowed comes out, then it goes as the
     // owner's edit through the one path below. One that cannot come out cleanly sends nothing; the box is kept.
@@ -5478,7 +5482,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
             from drafts d join turns t on t.message_id = d.turn_message_id
            where d.id = ${body.draftId!}::uuid and d.business_id = ${bid.value}::uuid`.execute(tx)).rows[0];
         if (!q?.question || !q.words) return 'invalid' as const;
-        return teachSuggestion(tx, bid.value, { question: q.question, label: q.question.trim().slice(0, 200), content: q.words, actor: personOf(s).id });
+        // PR 512 review — a conversation about one product teaches that product's answer, never every product's.
+        return teachSuggestion(tx, bid.value, { question: q.question, label: q.question.trim().slice(0, 200), content: q.words, actor: personOf(s).id,
+          productId: await aboutProduct(tx) });
       }).catch(() => 'invalid' as const);
       if (taught === 'taught' || taught === 'already') {
         return flashTo(reply, conversationUrl(conversationId), `card.d10.flash.${taught}${notLive ? 'NotLive' : ''}` as MessageKey);
