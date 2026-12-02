@@ -24,6 +24,7 @@ import { t, assistantName, outreachShown } from './say.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { META_SHAPE } from '../../core/channel/metaReadiness.js';
 import { back, deeper, esc, signalMark } from './layout.js';
+import { fold as optionalFold } from './patterns.js';
 import { GO } from './icons.js';
 import { sayOnPage } from './shopifyOrders.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -622,7 +623,7 @@ export function renderReach(
       return `<li><span class="pill ${done ? 'ok' : 'stop'}">${esc(t(locale,
         done ? 'reach.req.ready' : unseen ? 'reach.req.unseen' : 'reach.req.waiting'))}</span><span class="req-t">${unseen
         // The text pass — what this page cannot see is said by its pill; why, and where it shows, opens under its name.
-        ? `<details class="note-fold"><summary>${esc(t(locale, `reach.req.${r}` as MessageKey))}</summary><span class="req-how">${esc(t(locale, how))}</span></details>`
+        ? optionalFold(t(locale, `reach.req.${r}` as MessageKey), `<span class="req-how">${esc(t(locale, how))}</span>`)
         : `${esc(t(locale, `reach.req.${r}` as MessageKey))}${done ? '' : `<span class="req-how">${esc(t(locale, how))}</span>`}`}</span></li>`;
     }).join('')}</ul>`;
 
