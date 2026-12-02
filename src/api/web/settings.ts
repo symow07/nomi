@@ -608,8 +608,8 @@ export const PROFILE_PAGE = '/app/settings/business/profile';
  * (`POST PROFILE_PAGE`: it validates everything, then calls the save functions that were always there). A refused
  * save comes back with everything typed kept and each refusal under its field (M20.4).
  *
- * What left for its ONE home: working hours and the time zone are on Hours and closures, the currency on Currency;
- * the page says where each is. "What you sell" is answered in How you sell and stays a value with its door.
+ * What left for its ONE home: working hours and the time zone are on Hours and holidays, the currency on Currency;
+ * each is its own row on the Settings menu (jury fix S3: no pointer box here). "What you sell" is answered in How you sell and stays a value with its door.
  * `_zone` and `_currency` are no longer drawn here (kept in the signature for the callers that pass them).
  */
 export function renderProfile(
@@ -675,16 +675,13 @@ export function renderProfile(
   ] });
   const identifiers = p.identifiers ? identifiersSection(p.identifiers, locale, viewer, ids.draft ?? null, ids.errors ?? {}) : '';
   const type = kind ? setSection({ id: 'business-kind', title: t(locale, 'ws.profile.typeWebsite'), rows: businessKindRows(kind.view, locale, kind.kept ?? null) }) : '';
-  // A setting has ONE home: the page says where the three that left are set, by the page's own name.
-  const elsewhere = setNotice({ text: t(locale, 'ws.profile.hoursAt', { page: t(locale, 'settingsArea.hours') }), door: { href: '/app/settings/business/hours', label: t(locale, 'settingsArea.hours') } })
-    + setNotice({ text: t(locale, 'ws.profile.currencyAt', { page: t(locale, 'settingsArea.currency') }), door: { href: '/app/settings/business/currency', label: t(locale, 'settingsArea.currency') } });
+  // Jury fix S3 (2026-12-02; docs/JURY-FIXES.md "One home per fact"): hours and currency have their own rows on the
+  // Settings menu, one tap away, so this page no longer carries a box pointing at each.
 
   const missing = needs.description || needs.location || needs.contact;
-  // Where the two that left are set is said BEFORE the form: the page's one Save is its last control.
   return `${pageHead(t(locale, 'settingsArea.profile'), t(locale, 'ws.profile.lede', { name }))}
     ${flashBanner(flash)}
     ${missing ? setNotice({ id: 'profile-needs', text: t(locale, 'settings.profile.needs') }) : ''}
-    ${elsewhere}
     ${saveForm(PROFILE_PAGE, `${about}${contact}${identifiers}${type}${saveActs(locale)}`, { id: 'profile-form' })}`;
 }
 
