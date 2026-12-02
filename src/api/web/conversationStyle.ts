@@ -12,6 +12,9 @@ const ORDER = `${ACTS}[data-band="order"] #order .answer`;
 const TAKE = `${ACTS}[data-band="take"] .takeover > form.answer`;
 const WARNINGS = `${ACTS}[data-band="approve"] .approval-warnings`;
 const KEPT_WARNINGS = `${ACTS}[data-band="approve"]:has(form.approve > p) .approval-warnings`;
+/** Jury fix D5 — what the card cannot vouch for, with its answers: the band's upper part, as the warnings were. */
+const FIXES = `${ACTS}[data-band="approve"] .fixes`;
+const KEPT_FIXES = `${ACTS}[data-band="approve"]:has(form.approve > p) .fixes`;
 /** Why a reply waits (its first state line): on a phone it stands on the band, above the warnings, so it is read on arrival. */
 const STATE = `${ACTS}[data-band="approve"] .draft-dock > .stateline:first-of-type`;
 const STATE_ROOM = '56px';
@@ -28,7 +31,7 @@ const contextSized = (name: string, sel: string, context: string, actions: strin
   `${shown(name, more)}${requires ? `:has(${requires})` : ''} > .content { margin-block-end:calc(${actions} + ${context}); }\n  ${sel} { block-size:${context}; inset-block-end:calc(${BAR} + ${actions}); }`;
 
 /** The state row's four places: with or without the owner's kept words, with or without warnings under it. */
-const stateSized = (plain: string, kept: string, warnings: string): string => {
+const stateSized = (plain: string, kept: string, warnings: string, fixes: string): string => {
   const has = ' .draft-dock > .stateline:first-of-type';
   const one = (more: string, requires: string, under: string, sel: string): string =>
     `${shown('approve', has + more)}${requires} > .content { margin-block-end:calc(${under} + ${STATE_ROOM}); }\n  ${sel} { inset-block-end:calc(${BAR} + ${under}); }`;
@@ -39,6 +42,8 @@ const stateSized = (plain: string, kept: string, warnings: string): string => {
     one('', ':has(form.approve > p)', kept, `${acts}:has(form.approve > p)${row}`),
     one('', ':has(.approval-warnings)', `${plain} + ${warnings}`, `${acts}:has(.approval-warnings)${row}`),
     one('', ':has(form.approve > p):has(.approval-warnings)', `${kept} + ${warnings}`, `${acts}:has(form.approve > p):has(.approval-warnings)${row}`),
+    one('', ':has(.fixes)', `${plain} + ${fixes}`, `${acts}:has(.fixes)${row}`),
+    one('', ':has(form.approve > p):has(.fixes)', `${kept} + ${fixes}`, `${acts}:has(form.approve > p):has(.fixes)${row}`),
   ].join('\n  ');
 };
 
@@ -138,6 +143,11 @@ export const CONVERSATION_CSS = `
   ${contextSized('approve', WARNINGS, '96px', APPROVAL_HEIGHT.phone, ' .approval-warnings')}
   ${contextSized('approve', KEPT_WARNINGS, '96px', APPROVAL_HEIGHT.kept, ' form.approve > p', '.approval-warnings')}
   ${contextSized('order', ORDER_FACTS, '184px', '104px')}
+  ${contextSized('approve', FIXES, '136px', APPROVAL_HEIGHT.phone, ' .fixes')}
+  ${contextSized('approve', KEPT_FIXES, '136px', APPROVAL_HEIGHT.kept, ' form.approve > p', '.fixes')}
+  ${FIXES} { position:fixed; z-index:3; inset-inline:0; box-sizing:border-box; margin:0; overflow-y:auto;
+    padding:var(--space-8) var(--space-16); background:var(--color-surface); border-block-start:1px solid var(--color-border); }
+  ${FIXES} li > p { font-size:var(--font-size-caption); line-height:1.4; }
   ${WARNINGS}, ${ORDER_FACTS} { position:fixed; z-index:3; inset-inline:0; box-sizing:border-box; max-inline-size:none; margin:0;
     padding:var(--space-8) var(--space-16); background:var(--color-surface); border-block-start:1px solid var(--color-border); }
   ${WARNINGS} { display:flex; flex-direction:column; justify-content:center; gap:var(--space-4); }
@@ -151,16 +161,18 @@ export const CONVERSATION_CSS = `
   ${contextSized('approve', WARNINGS, '64px', APPROVAL_HEIGHT.wide, ' .approval-warnings')}
   ${contextSized('approve', KEPT_WARNINGS, '64px', APPROVAL_HEIGHT.wideKept, ' form.approve > p', '.approval-warnings')}
   ${contextSized('order', ORDER_FACTS, '128px', '104px')}
+  ${contextSized('approve', FIXES, '112px', APPROVAL_HEIGHT.wide, ' .fixes')}
+  ${contextSized('approve', KEPT_FIXES, '112px', APPROVAL_HEIGHT.wideKept, ' form.approve > p', '.fixes')}
   ${ORDER_FACTS} { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center; gap:var(--space-4) var(--space-24); }
 }
 /* The cleanup (2026-11-26) - why a reply waits is on the band too: one more row of a set height above the warnings (or
    above the answers when there are none), and the region gives up that room as well. A longer sentence scrolls in its
    row. A short screen keeps it in the region, in the page's order. */
 @media (max-width:480px) and (min-height:520px) {
-  ${stateSized(APPROVAL_HEIGHT.phone, APPROVAL_HEIGHT.kept, '96px')}
+  ${stateSized(APPROVAL_HEIGHT.phone, APPROVAL_HEIGHT.kept, '96px', '136px')}
 }
 @media (min-width:481px) and (max-width:720px) and (min-height:520px) {
-  ${stateSized(APPROVAL_HEIGHT.wide, APPROVAL_HEIGHT.wideKept, '64px')}
+  ${stateSized(APPROVAL_HEIGHT.wide, APPROVAL_HEIGHT.wideKept, '64px', '112px')}
 }
 @media (max-width:720px) and (min-height:520px) {
   ${STATE} { position:fixed; z-index:3; inset-inline:0; box-sizing:border-box; block-size:${STATE_ROOM}; max-inline-size:none; margin:0; overflow-y:auto;
@@ -175,6 +187,12 @@ export const CONVERSATION_CSS = `
   ${ACTS}[data-band="approve"]:has(.approval-warnings) #approve .acts-more .btn { position:static; block-size:auto; inline-size:auto; }
   ${ACTS}[data-band="approve"]:has(.approval-warnings) form.approve { padding:0; }
   ${WARNINGS} { padding:0; border:0; }
+  ${shown('approve', ' .fixes')} > .content { margin-block-end:0; }
+  ${ACTS}[data-band="approve"]:has(.fixes) form.approve, ${FIXES},
+  ${ACTS}[data-band="approve"]:has(.fixes) #approve .acts-more .btn { position:static; block-size:auto; inline-size:auto; }
+  ${ACTS}[data-band="approve"]:has(.fixes) form.approve { padding:0; }
+  ${FIXES} { padding:0; border:0; }
+  ${ACTS}[data-band="approve"]:has(.fixes) form.approve textarea { flex:none; min-block-size:96px; resize:none; }
   ${ACTS}[data-band="approve"]:has(.approval-warnings) form.approve textarea { flex:none; min-block-size:96px; resize:none; }
 }
 .order-action-note { margin:var(--space-4) 0 0; font-size:var(--font-size-caption); line-height:1.3; color:var(--color-ink-secondary); }
@@ -218,13 +236,13 @@ export const CONVERSATION_CSS = `
 .conversation-workspace .draft .top .as { display:inline-flex; align-items:center; gap:var(--space-8); }
 .conversation-workspace .draft textarea { background:var(--color-surface); color:var(--color-ink); }
 .conversation-workspace .draft .btn, .conversation-workspace .replyform .btn { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
-.conversation-workspace .draft .acts-more .btn, .conversation-workspace .draft .acts .btn:not(:first-child) { background:transparent; color:var(--color-ink); border-color:var(--color-control-line); }
+.conversation-workspace .draft .acts-more .btn, .conversation-workspace .draft .acts .btn:not(:first-child), .conversation-workspace .draft .fixes .btn, .conversation-workspace .draft .acts .btn[value="send"]:not(.send) { background:transparent; color:var(--color-ink); border-color:var(--color-control-line); }
 /* One fill a card: confirming the order is the order card's act (it was drawn as a quiet button beside "Hand to me");
    "Suggest a reply" fills the box and sends nothing, so it is a quiet button beside the reply's own Send. */
 .conversation-workspace #order .answer > form:first-child .btn { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
 .conversation-workspace .replyform .reply-tools .btn { background:transparent; color:var(--color-ink); border:1px solid var(--color-control-line); }
 .conversation-workspace .replyform .reply-tools .btn:not(:disabled):hover { background:var(--color-sand); border-color:var(--color-ink); }
-.conversation-workspace .draft .acts-more .btn:not(:disabled):hover, .conversation-workspace .draft .acts .btn:not(:first-child):not(:disabled):hover { background:var(--color-sand); border-color:var(--color-ink); }
+.conversation-workspace .draft .acts-more .btn:not(:disabled):hover, .conversation-workspace .draft .acts .btn:not(:first-child):not(:disabled):hover, .conversation-workspace .draft .fixes .btn:hover, .conversation-workspace .draft .acts .btn[value="send"]:not(.send):hover { background:var(--color-sand); border-color:var(--color-ink); }
 .conversation-tools { display:none; min-width:0; padding:var(--space-16); background:var(--color-paper); border-inline-start:1px solid var(--color-border); }
 .conversation-workspace[data-tool-open] > .conversation-tools, .conversation-workspace:has(#customer:target) > .conversation-tools { display:block; }
 .conversation-tools .panel { display:block; position:static; width:auto; height:auto; border:0; padding:0; background:none; box-shadow:none; }

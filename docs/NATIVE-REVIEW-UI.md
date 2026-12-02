@@ -17188,6 +17188,34 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
   jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
   Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).
+- D5 added thirteen lines `card.d5.*` (the draft card: each claim or figure it cannot vouch for in a whole sentence,
+  with Remove, "It's right — save it" and Edit, and "Remove … and send"). Please check the zh word order
+  «{clause}里的{figure}，你的记录里没有», the Arabic heading «للمراجعة قبل الإرسال», and that «صار بإمكان {name} قول هذا»
+  reads naturally after a Latin or an Arabic name.
+- D6 added twelve lines `perm.d6.*` (Reply permissions: one sentence saying what happens now, the kinds of reply
+  folded under their count, what earns more, and follow-ups as a door to their own page). Please check that the
+  "now" sentence reads naturally with a list of kinds in zh and ar, and the Arabic
+  «ما يسمح لنوع من الردود بأن يُرسَل دون انتظارك» for "what lets a kind of reply go without you".
+- D15 added six lines `as.d15.*` (the Name page: Save confirms the name, "What customers read first", "Add another
+  assistant") and translated the sixteen voice lines `assistants.field.*`, `assistants.tone.*`, `assistants.length.*`,
+  `assistants.emoji.*`, `assistants.flash.note_*`, `assistants.flash.voice_invalid` (they were English only). Please
+  check the zh tone names (平实 / 亲切 / 正式), the Arabic «يُرجى اختيار…» and «بعد إضافة اسم النشاط…» (worded to
+  address nobody in a gender), and the French «Simple / Chaleureux / Formel».
+- D16 added four lines `pr.d16.*` (Promises and words now holds returns, refunds and warranty, and delivery and
+  shipping). Please check zh «配送和运费» for "Delivery and shipping" and the Arabic «بكلماتك» as a value.
+- D7 added one line `d7.certs.none` ("None of these", under a factory's certifications). Please check zh «这些都没有»
+  and ar «لا شيء من هذه» as a button.
+- D7b added twenty-one lines `d7.pack.*`, `d7.q.*` (Knowledge: the questions customers of a beauty brand, a clothing
+  shop or a service business usually ask). They are written as a customer would ask them; please check they sound
+  like a real customer in each language (Spanish uses «ustedes» to suit Spain and Latin America).
+- D7c added eight lines `d7c.*` (a product's page: "What is true of this product", ticked per product). Please check
+  zh «这件产品确实符合的» as a heading, the Arabic «يُحدَّد هنا فقط ما يصحّ عن هذا المنتج» (worded to address nobody
+  in a gender), and the French «Cochez uniquement ce qui est vrai de ce produit».
+- D10 added five lines `card.d10.*` (the draft card's "Also save this as the answer to this question" and its four
+  notices). Please check zh «同时把这段存为这个问题的回答», the Arabic «احفظ هذا أيضًا كإجابة عن هذا السؤال» (an imperative
+  on a checkbox label: is a verbal noun such as «حفظ هذا أيضًا…» more natural?), and the French «Garder aussi ceci…».
+- PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
+  check the Arabic «قول هذا عنه» and the French «le dire de lui».
 
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 

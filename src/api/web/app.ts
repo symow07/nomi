@@ -15,6 +15,8 @@ import { GO } from './icons.js';
 import { readKnowledgeProductsPage,readKnowledgeFactsPage,readKnowledgeReadingsPage } from '../../db/assistantKnowledge.js';
 import { registerCatalogueRoutes, type CatalogueWebDeps } from './waCatalogueRoutes.js';
 import { renderAssistantKnowledge,knowledgeView,knowledgeOpen } from './assistantKnowledge.js';
+import { loadStarter, renderStarterPack } from './starterPack.js';
+import { saveProductClaims } from './productClaims.js';
 import { assistantReturnHref } from './assistantNavigation.js';
 import { readAssistantActivity, activityShow } from '../../db/assistantActivity.js';
 import { renderAssistantActivity } from './assistantActivity.js';
@@ -180,9 +182,11 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, KEPT_HOME, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
+  HS_BASE, KEPT_HOME, PROMISES_SAVE, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
 import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
+import { vouchClaim } from '../../db/howYouSell.js';
+import { cutClaims, cutPhrase, openClaims } from '../../core/owner/draftCut.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
 import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
@@ -241,6 +245,7 @@ import {
   updateStepFrom,
 } from './sequences.js';
 import { type Person, type OwnerOnlyAction, mayDo, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
+import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
 import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
 import { loadAnalytics, renderAnalytics, parseRange } from './analytics.js';
@@ -5393,7 +5398,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; next?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5405,6 +5410,58 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return flashTo(reply, conversationUrl(conversationId), 'inbox.flash.not_found');
     }
     facts.evict(s.businessId);   // D — the first approved reply is the last setup step
+
+    // Jury fix D5 (DESK-29, AGENT-6) — the draft card's own fixes. Nothing here sends: Remove takes the clause out and
+    // keeps what is left as the owner's edit; "It's right — save it" allows the claim (the owner's alone) and keeps the
+    // box as it was. Each reads the words from the box as posted, never from the button: a claim or a figure the box
+    // no longer holds is said to be gone, and nothing is written.
+    // Jury fix D7c (0252) — with what is true of the product the conversation is about, as the guard reads it.
+    // The product this conversation is about, if one: the claims guard, a vouch and a taught answer all read it.
+    const aboutProduct = (tx: Tx): Promise<string | null> => sql<{ p: string | null }>`select identified_product_id::text as p
+      from conversation_state where conversation_id = ${conversationId}::uuid`.execute(tx).then((r) => r.rows[0]?.p ?? null);
+    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) =>
+      (await tenantRepos(tx, bid.value).catalog.claimsPolicy(await aboutProduct(tx))).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`));
+    const box = body.edit ?? '';
+    const keepBox = async (text: string): Promise<void> => {
+      const drafted = await withTenantTx(deps.db, bid.value, (tx) => draftTextOf(tx, bid.value, body.draftId!));
+      if (drafted === null || !sameWords(drafted, text)) {
+        await withTenantTx(deps.db, bid.value, (tx) => keepDraftEdit(tx, bid.value, body.draftId!, text.trim()));
+      }
+    };
+    if (!body.command && typeof body.cut === 'string') {
+      const [what, ...rest] = body.cut.split(':');
+      const phrase = what === 'claim'
+        ? openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === rest.join(':'))?.matchedText ?? null
+        : what === 'figure' && rest.join(':').length <= 40 ? rest.join(':') : null;
+      const cut = phrase ? cutPhrase(box, phrase) : null;
+      if (!cut) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      if (!cut.text.trim()) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.empty');
+      await keepBox(cut.text);
+      return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.removed');
+    }
+    if (!body.command && typeof body.vouch === 'string') {
+      if (!mayDo(personOf(s), 'price_rules')) return flashTo(reply, conversationUrl(conversationId), 'staff.notAllowed');
+      const claim = openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === body.vouch);
+      if (!claim) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      const forProduct = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const p = await aboutProduct(tx);
+        await vouchClaim(tx, bid.value, claim.kind, claim.claimKey, personOf(s).id, p);
+        return p !== null;
+      });
+      if (box.trim()) await keepBox(box);
+      return flashTo(reply, conversationUrl(conversationId), forProduct ? 'card.d5.flash.vouchedProduct' : 'card.d5.flash.vouched');
+    }
+    // "Remove 'CE certified' and send": every claim the box makes that is not allowed comes out, then it goes as the
+    // owner's edit through the one path below. One that cannot come out cleanly sends nothing; the box is kept.
+    if (body.command === 'cutsend') {
+      const cut = cutClaims(box, openClaims(box, await allowedClaims()));
+      if (cut === null) {
+        if (box.trim()) await keepBox(box);
+        return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.notClean');
+      }
+      body.command = 'send';
+      body.edit = cut;
+    }
 
     // The design pass — the approval card's one Send posts what is in the box:
     // the draft's own words go as the draft (发送), anything else as the
@@ -5449,6 +5506,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = (r.outcome === 'sent' || r.outcome === 'edited_sent') && notLive
       ? 'inbox.flash.sentNotLive'
       : `inbox.flash.${r.outcome}` as MessageKey;
+    // Jury fix D10 (AGENT-26, AGENT-M14) — "Also save this as the answer": once the reply has gone (or been approved
+    // before going live), the words that went become the taught answer to this customer's question, as Knowledge's
+    // "Answers you gave" would keep them. The owner's alone; a question already decided is left as it is, and said so.
+    if (body.teach === '1' && (r.outcome === 'sent' || r.outcome === 'edited_sent') && mayDo(personOf(s), 'answers_given')) {
+      const taught = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const q = (await sql<{ question: string | null; words: string | null }>`
+          select t.input->>'text' as question, coalesce(d.sent_text, d.draft_text) as words
+            from drafts d join turns t on t.message_id = d.turn_message_id
+           where d.id = ${body.draftId!}::uuid and d.business_id = ${bid.value}::uuid`.execute(tx)).rows[0];
+        if (!q?.question || !q.words) return 'invalid' as const;
+        // PR 512 review — a conversation about one product teaches that product's answer, never every product's.
+        return teachSuggestion(tx, bid.value, { question: q.question, label: q.question.trim().slice(0, 200), content: q.words, actor: personOf(s).id,
+          productId: await aboutProduct(tx) });
+      }).catch(() => 'invalid' as const);
+      if (taught === 'taught' || taught === 'already') {
+        return flashTo(reply, conversationUrl(conversationId), `card.d10.flash.${taught}${notLive ? 'NotLive' : ''}` as MessageKey);
+      }
+    }
     // Jury fix C8 (DESK-6) — sent or set aside from Today's queue: back to Today, where the next reply waits.
     const decided = r.outcome === 'sent' || r.outcome === 'edited_sent' || r.outcome === 'skipped';
     return flashTo(reply, body.next === 'today' && decided ? '/app' : conversationUrl(conversationId), key);
@@ -6498,12 +6573,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const WORDS = `${BUSINESS_SCREEN_PATH.promises}#words`;
   const promisesBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null): Promise<string> => {
-    const [view, words] = await Promise.all([
+    const [view, words, forms] = await Promise.all([
       loadFactory(deps.db, s.businessId, whatsappConfigured, await businessOffer(s.businessId), { rehearse: false }),
       loadForbidden(deps.db, s.businessId),
+      // Jury fix D16 — returns and delivery are answered here; the answers are the owner's (rule 11), like How you sell.
+      personOf(s).isOwner ? loadPromiseForms(deps.db, s.businessId) : Promise.resolve(null),
     ]);
-    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept) });
+    // Jury fix D7 — factory certifications are a factory's; "None of these" stands until one is on or it was said.
+    const bidP = parseBusinessId(s.businessId);
+    const reviewed = bidP.ok ? await withTenantTx(deps.db, bidP.value, (tx) => sql<{ r: boolean }>`
+      select claims_reviewed_at is not null as r from onboarding_state where business_id = ${bidP.value}`.execute(tx)).then((x) => x.rows[0]?.r ?? false) : false;
+    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
+      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}),
+      certs: { kind: (await loadBusinessKind(deps.db, s.businessId)).kind, reviewed } });
   };
+  app.post(PROMISES_SAVE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
+    if (!s) return reply;
+    const r = await submitPromises(deps.db, s.businessId, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
+    const at = `${BUSINESS_SCREEN_PATH.promises}#returns`;
+    return r === 'gone' ? reply.redirect(BUSINESS_SCREEN_PATH.promises)
+      : flashTo(reply, at, r === 'held' ? 'hs.flash.savedHeld' : r === 'too_long' ? 'pr.d16.flash.tooLong' : 'hs.flash.saved');
+  });
   app.get(BUSINESS_SCREEN_PATH.promises, authed('factory', async (s, req, locale, reply) =>
     ({ title: BUSINESS_SCREEN_TITLE.promises(locale), bodyHtml: await promisesBody(s, locale, takeFlash(req, reply)) })));
   for (const screen of Object.keys(BUSINESS_SCREEN_PATH) as BusinessScreen[]) {
@@ -7022,6 +7113,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // M29 — the owner edits her own product. Archive-never-erase: "stop offering
   // this" is is_active=false, and every changed field is audited old → new.
   // Phase 9 (V1-313) — one name customers use, taken off; the owner's, as the product's other facts are.
+  // Jury fix D7c (SELLER-M7, 0252) — what is true of this product: the owner's ticks, for this product alone.
+  app.post('/app/products/:id/claims', async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    const back = productBack(id, productFrom(req));
+    const s = await ownerOnly(req, reply, 'price_rules', back);
+    if (!s) return reply;
+    // One box per claim, named by it (`claim:<kind>:<key>`): a form posts each ticked one.
+    const ticked = Object.keys((req.body ?? {}) as Record<string, unknown>).filter((k) => k.startsWith('claim:')).map((k) => k.slice(6));
+    const out = await saveProductClaims(deps.db, s.businessId, id, ticked);
+    return flashTo(reply, out === 'saved' ? `${back}#claims` : '/app/products', out === 'saved' ? 'd7c.flash.saved' : 'd7c.flash.gone');
+  });
+
   app.post('/app/products/:id/names/remove', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const back = productBack(id, productFrom(req));
@@ -7176,6 +7279,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const locale = localeOf(req);
     const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id, locale);
+    // Jury fix D16 — a promise (returns, delivery) is answered on Promises and words: an old form's post lands there.
+    if (isKeptElsewhere(q) && r.kind !== 'gone') return flashTo(reply, KEPT_HOME[q],
+      r.kind === 'invalid' ? 'pr.d16.flash.tooLong' : r.held ? 'hs.flash.savedHeld' : 'hs.flash.saved');
     // D8 — saved at once; an answer the claims guard will hold stays on its page, which says why.
     if (r.kind === 'saved') return r.held ? flashTo(reply, `${HS_BASE}/${q}`, 'hs.flash.savedHeld')
       : flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
@@ -7367,14 +7473,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     wording: typeof input.wording === 'string' ? input.wording : '',
   });
   // The follow-up rule alone: the address the older form posted to, which still answers (rule 104: POST paths stay).
-  app.post('/app/settings/assistant/follow-ups', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME); if (!s) return reply;
+  // Jury fix D6 — the follow-up rule is a page of its own, with its own Save; Reply permissions links to it.
+  app.get(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const rule = await withTenantTx(deps.db, s.businessId as BusinessId, tx => followUpRule(tx, s.businessId));
+    return reply.type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'perm.d6.followUps'), active: 'settings', bodyHtml: renderFollowUpsPage(locale, takeFlash(req, reply), rule, personOf(s)),
+    }));
+  });
+  app.post(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'capability_grant', FOLLOW_UPS_PAGE); if (!s) return reply;
     const input = (req.body ?? {}) as { enabled?: unknown; delayDays?: unknown; wording?: unknown };
     const parsed = readFollowUpRule(input);
     if (!parsed.ok) return sentBack(req, reply, 'settings',
-      await permissionsBody(s, localeOf(req), null, { followUps: typedFollowUp(input), followUpError: parsed.reason }));
+      renderFollowUpsPage(localeOf(req), null, typedFollowUp(input), personOf(s), parsed.reason));
     await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
-    return flashTo(reply, `${ASSISTANT_HOME}#follow-ups`, 'followUp.flash.saved');
+    return flashTo(reply, FOLLOW_UPS_PAGE, 'followUp.flash.saved');
   });
   app.post('/app/inbox/:conversationId/follow-ups/:runId/skip', async (req, reply) => {
     const { conversationId, runId } = req.params as { conversationId: string; runId: string };
@@ -7505,7 +7620,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post(PERMISSIONS_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME);
     if (!s) return reply;
-    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown };
+    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown; part?: unknown };
+    // Jury fix D6 — the page's Save now carries the levels alone (the follow-ups have their own page): the rule is
+    // left exactly as it is. A form drawn before the split still sends both, and both are saved as before.
+    const levelsOnly = input.part === 'levels';
     const sent = typeof input.level === 'string' ? input.level : '';
     if (sent !== '' && !isAutonomyLevel(sent)) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
     const level = sent !== '' && isAutonomyLevel(sent) ? sent : null;
@@ -7513,9 +7631,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .then((e) => levelOf(Object.fromEntries(e.capabilities.map((c) => [c.capability, c.mode]))));
     const chosen = level !== null && !(level === input.level_was && level === set);
     const refused = chosen ? await levelRefusal(s.businessId, level) : null;
-    const parsed = readFollowUpRule(input);
+    const parsed = levelsOnly ? { ok: true as const, rule: null } : readFollowUpRule(input);
     if (refused || !parsed.ok) return sentBack(req, reply, 'settings', await permissionsBody(s, localeOf(req), null, {
-      followUps: parsed.ok ? parsed.rule : typedFollowUp(input), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
+      ...(parsed.ok ? (parsed.rule ? { followUps: parsed.rule } : {}) : { followUps: typedFollowUp(input) }), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
     }));
     let said: MessageKey = 'followUp.flash.saved';
     if (chosen) {
@@ -7523,7 +7641,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (!saved) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
       said = saved;
     }
-    await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
+    if (parsed.rule) { const rule = parsed.rule; await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, rule, new Date())); }
+    else if (!chosen) said = 'perm.d6.flash.unchanged';
     return flashTo(reply, ASSISTANT_HOME, said);
   });
   capAction('promote', (b, c, actor) => promoteCapability(deps.db, b, c, actor));
@@ -8133,7 +8252,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return reply.redirect(GO_LIVE_PATH, 302);   // nothing was confirmed, so nothing says so
     }
     await attest(deps.db, s.businessId, which);
-    return flashTo(reply, GO_LIVE_PATH, 'pilot.flash.attested');
+    // Jury fix D7 — "None of these" on Promises and words comes back there.
+    const back = which === 'claims_reviewed' && (req.body as { from?: unknown } | undefined)?.from === 'promises' ? `${BUSINESS_SCREEN_PATH.promises}#certs` : GO_LIVE_PATH;
+    return flashTo(reply, back, 'pilot.flash.attested');
   });
 
   // The assistant's name, confirmed before she can be switched on. Its own
@@ -8902,6 +9023,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
     const body = (req.body ?? {}) as Record<string, unknown>;
+    // Jury fix D15 (SELLER-28) — Save on the main assistant while its name waits IS the confirmation (rule 2): the
+    // same write the old "Confirm the name" made (nameAssistant), before the rest of the form is saved.
+    let confirmed = false;
+    if (body['confirm_name'] === '1') {
+      const main = (await loadAssistants(deps.db, s.businessId)).find((a) => a.isDefault);
+      if (main && main.id === (req.params as { id: string }).id) {
+        const r = await nameAssistant(deps.db, s.businessId, String(body['name'] ?? ''), personOf(s).id);
+        if (!r.ok) return teamFlash(reply, `pilot.assistant.problem.${r.problem}` as MessageKey);
+        facts.evict(s.businessId);
+        confirmed = true;
+      }
+    }
     // 0230 — before it goes live: every saved case runs against the new voice first, when there are any.
     if (/^[0-9a-f-]{36}$/i.test((req.params as { id: string }).id)) {
       const staged = await checkFirst(s, { kind: 'voice', assistantId: (req.params as { id: string }).id, input: { name: String(body['name'] ?? ''), role: String(body['role'] ?? ''), note: String(body['note'] ?? ''),
@@ -8911,7 +9044,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const outcome = await updateAssistantFromForm(deps.db, s.businessId, (req.params as { id: string }).id,
       body, personOf(s).id);
     facts.evict(s.businessId);
-    return teamFlash(reply, assistantFlash(outcome, 'saved'));
+    return teamFlash(reply, confirmed && outcome === 'saved' ? 'as.d15.flash.confirmed' : assistantFlash(outcome, 'saved'));
   });
 
   app.post('/app/settings/people/assistants/:id/archive', async (req, reply) => {
@@ -10049,12 +10182,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         products:await readKnowledgeProductsPage(tx,bid.value,{page:Number(query.page),q,...(state==='all'||state==='inactive'?{state}: {})}),
         facts:await readKnowledgeFactsPage(tx,bid.value,{page:Number(query.page),q}),
         readings:await readKnowledgeReadingsPage(tx,bid.value,{page:Number(query.page),q,...(state==='pending'||state==='approved'||state==='replaced'?{state}: {})}),
+        // Jury fix D7b — the questions customers of this kind usually ask.
+        starter:await loadStarter(tx,bid.value),
       })),
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null,flash:kept?null:takeFlash(req,reply),
-      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
+      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
       readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };

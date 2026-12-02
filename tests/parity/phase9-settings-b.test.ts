@@ -116,12 +116,14 @@ describe('settings-b-outreach-missed-02 · one word, one act', () => {
 });
 
 describe('V1-510 · the assistant\'s controls say what they change (rule 104: fields in view, no fold)', () => {
-  it('nothing is folded: the fields stand under their own heading with the one Save, and adding has its own heading and button', () => {
+  it('the fields stand under their own heading with the one Save; adding another is behind one closed button', () => {
     for (const l of LOCALES) {
       const html = namePage(l);
-      expect(html, l).not.toContain('<summary');
+      // Jury fix D15 (SELLER-28, DESIGN-34) — one form open, not two: "Add another assistant" opens the second.
+      expect(html.match(/<summary/g), l).toHaveLength(1);
+      expect(html, l).toContain(`<details class="ak-add as-add" id="add-assistant"><summary class="btn">${esc(t(l, 'as.d15.add'))}</summary>`);
+      expect(html, l).not.toMatch(/<details[^>]* open/);
       expect(html, l).toContain(`<section class="set-sec" id="identity"><h2 class="set-h">${esc(t(l, 'as.name.section'))}</h2>`);
-      expect(html, l).toContain(`<section class="set-sec" id="add-assistant"><h2 class="set-h">${esc(t(l, 'assistants.add.summary'))}</h2>`);
       expect(html.match(/<button[^>]*>([^<]*)<\/button>/g)?.filter((b) => b.includes(`>${esc(t(l, 'autonomy.save'))}<`)), l).toHaveLength(1);
       expect(html, l).toContain(`>${esc(t(l, 'assistants.add.button'))}</button>`);
       // The other assistant's row says what its door changes, for a screen reader too.
@@ -136,7 +138,7 @@ describe('V1-511 · one name for the assistant on the page', () => {
   it('while the name is unconfirmed, the page says "your assistant" and the row says the name is not confirmed', () => {
     for (const l of LOCALES) {
       const html = withWorkspace(SCOPE, () => namePage(l, false));
-      expect(html, l).toContain(esc(t(l, 'assistants.unconfirmed')));
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => html.includes(esc(part))), l).toBe(true);
       expect(html, l).toContain('href="/app/onboarding"');
       const intro = html.slice(html.indexOf('id="assistants"'), html.indexOf('<table', html.indexOf('id="assistants"')));
       expect(intro, l).toContain(esc(t(l, 'assistants.intro')));

@@ -62,9 +62,11 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // name is confirmed every reply waits (a new workspace has none confirmed); the kinds that ALWAYS wait; any kind
   // can be made to wait again; a follow-up is prepared, never sent on its own.
   '/app/settings/assistant': { lines: ['as.perm.disclosure', 'her.handles.held.why.name', 'her.handles.always', 'neverAllowed.promise_stock',
-    'neverAllowed.change_payment', 'neverAllowed.promise_leadtime', 'employee.actions.note', 'followUp.intro'] },
+    'neverAllowed.change_payment', 'neverAllowed.promise_leadtime', 'employee.actions.note'] },
+  // Jury fix D6 — follow-ups after a price have their own page: nothing goes on its own.
+  '/app/settings/assistant/follow-ups': { lines: ['followUp.intro'] },
   // Name and identity: customers are given no name until the owner confirms one.
-  '/app/settings/assistant/name': { lines: ['assistants.unconfirmed'] },
+  '/app/settings/assistant/name': { lines: ['as.d15.unconfirmed'] },   // Jury fix D15: Save confirms it
   // Promises and words: what is not turned on is not said; a reply with a word to avoid is never sent; the built-in
   // list cannot be switched off.
   '/app/settings/assistant/promises': { lines: ['factory.promise.never', 'forbidden.intro', 'forbidden.floor.body'] },
@@ -160,7 +162,9 @@ describe('safety and honesty lines stay on their page, in every language', () =>
 
   it('every guarded page is a page of Settings: a menu entry or one of its sub-pages', () => {
     const menu = [...SETTINGS_MENU_PAGES.map((p) => p.href), ...SETTINGS_SUB_PAGES];
-    for (const path of [...Object.keys(SAFETY_LINES), ...CONVERTED]) expect(menu, path).toContain(path);
+    // Jury fix D6 — a page one level under a menu page (follow-ups, under Reply permissions) is reached from it.
+    const DEEPER: Record<string, string> = { '/app/settings/assistant/follow-ups': '/app/settings/assistant' };
+    for (const path of [...Object.keys(SAFETY_LINES), ...CONVERTED]) expect(menu, path).toContain(DEEPER[path] ?? path);
   });
 });
 
