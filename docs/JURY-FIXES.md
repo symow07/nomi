@@ -81,6 +81,12 @@ Answer any time; work goes on with the other items meanwhile.
   (one key each, `goLive.wait.team.when` and `goLive.wait.meta.when`). Is one working day a promise you can keep, and
   should the ask go to another address? Recommended: keep one working day while the cohort is small.
 
+- **Q-D8 · A workspace with no kind (AGENT-40; thread D).** Rule 48 treats a workspace with no kind as a wholesaler:
+  it asks "how many?" before a price, and How you sell still asks it price first and the minimum. Every self-made
+  workspace picks a kind at sign-up, so this is only workspaces the operator made (Westlake among them). Changing
+  the default changes what Westlake's live customers are asked, so the build leaves it. Recommended: give Westlake its
+  kind (wholesale or brand) by hand, and keep the default until then.
+
 ## Named concepts before the first reply goes out alone
 
 Target: at most 15 by the end (§3). The assistant juror's 37, in the UI's own words (AGENT-8):
@@ -196,6 +202,23 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 - **New strings:** 26 new, 3 reworded (queued in docs/NATIVE-REVIEW-UI.md).
 - **Next:** D4 (honest states), D5, D8, then D6, D15, D16, D7; D9 after a live model check.
 
+### 2026-12-02 · thread D
+
+- **Open, not merged:** PR #507 now also holds D4 and D8. CI was green on D3 + D4; D8 is pushed for its run. It waits
+  for Symow's "looks good" (visual).
+- **D4:** the Assistant overview counts what really waits (replies to approve, customers waiting for a person) with a
+  door to each; Send on a draft is switched off, with the reason in a sentence, when it would be refused (24-hour
+  window closed, not a test number, the customer opted out).
+- **D8 (SELLER-11, DESIGN-33, AGENT-14, AGENT-39; S3's part for How you sell):** price first and the minimum are asked
+  only of wholesalers; hours, words to avoid and certifications are no longer questions: How you sell shows each as
+  its value with "Change it on …" (Hours and closures, Promises); each question is one step saved by its own Save (no
+  "check what will be saved" page) and says where its answer is kept; an answer that promises something switched off
+  is saved, stays on its page and names the promise (the claims guard still keeps it from being sent). No count.
+- **Concepts removed:** the confirm page and its ticks; "Question i of n"; three questions with homes elsewhere.
+- **New question:** Q-D8 (AGENT-40 left open on purpose). **Blocked:** nothing.
+- **New strings:** 15 (queued in docs/NATIVE-REVIEW-UI.md).
+- **Next:** D5, then D6, D15, D16, D7; D9 after a live model check.
+
 ## Findings
 
 
@@ -284,7 +307,7 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | SELLER-8 | D6 | P1 | open | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
 | SELLER-9 | D7 | P1 | open | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
 | SELLER-10 | D2 | P1 | open | The "Open" button for certifications goes to a page with no certifications on it |  | 1-seller:191 |
-| SELLER-11 | D8 | P1 | open | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
+| SELLER-11 | D8 | P1 | built (#507) | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
 | SELLER-22 | D3 | P1 | open | "Going live" opens with Stop, and the real start switch is hidden four levels down |  | 1-seller:345 |
 | SELLER-23 | D12 | P2 | open | Practice is a test console, not a rehearsal |  | 1-seller:357 |
 | SELLER-24 | D14 | P3 | open | "Before it goes live" explains the machinery |  | 1-seller:371 |
@@ -304,7 +327,7 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | DESIGN-13 | D13 | P2 | open | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
 | DESIGN-29 | D9 | P1 | open | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
 | DESIGN-31 | D1 | P1 | open | Getting started: two checklists on one page and four ways to say "done" |  | 5-design:595 |
-| DESIGN-33 | D8 | P1 | open | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
+| DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
 | DESIGN-34 | D15 | P1 | open | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
 | AGENT-5 | D12 | P2 | open | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
 | AGENT-6 | D5 | P1 | open | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
@@ -313,7 +336,7 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | AGENT-9 | D3 | P1 | open | The actual "go live" switch is hidden in Settings › WhatsApp › Who your assistant may message; the Going live page says it has none |  | 6-assistant:172 |
 | AGENT-10 | D6 | P1 | open | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
 | AGENT-12 | D11 | P2 | open | Knowledge intake is one web page at a time, by hand, and never refreshes |  | 6-assistant:215 |
-| AGENT-14 | D8 | P1 | open | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
+| AGENT-14 | D8 | P1 | built (#507) | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
 | AGENT-15 | D12 | P2 | open | Practice is manual roleplay, 8 items you must trigger yourself, capped at 50 a day, paid from the allowance |  | 6-assistant:262 |
 | AGENT-16 | D14 | P3 | open | "Before it goes live" cannot be run, only waited for, and it is English-only |  | 6-assistant:279 |
 | AGENT-20 | D4 | P1 | open | The Overview is not an overview |  | 6-assistant:330 |
@@ -329,7 +352,7 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 | AGENT-35 | D18 | P2 | open | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
 | AGENT-36 | D15 | P1 | open | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
-| AGENT-39 | D8 | P1 | open | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
+| AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
 | AGENT-40 | D8 | P1 | open | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
 | AGENT-M1 | D11 | P2 | open | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
 | AGENT-M5 | D9 | P1 | open | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
