@@ -138,8 +138,10 @@ describe('G12 · Mine', () => {
     expect(renderInboxList(list({ filter: 'all' }), 'en', NOW, people)).toContain(t('en', 'people.holding', { who: 'Xiao Chen' }));
   });
 
-  it('its old address answers with the whole list, keeping the lens and the search', () => {
+  // Jury fix C9 (DESK-4) — "Mine" is a view again, beside "Unassigned": its address opens it.
+  it('its address opens the view, as "Unassigned" does', () => {
     const app = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
-    expect(app).toContain("if (requested === 'mine') return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));");
+    expect(app).not.toContain("if (requested === 'mine') return reply.redirect(");
+    expect(app).toContain("|| requested === 'mine' || requested === 'unassigned'");
   });
 });

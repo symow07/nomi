@@ -153,4 +153,58 @@ d('CC-24 · the owner’s words survive a refusal (requires DATABASE_URL)', () =
     expect(after).toBeNull();
     expect(replyBox(await page(shut))).toBe('');
   });
+
+  /**
+   * Jury fix C5 (DESK-2) — a person can always type. The box under the assistant's bar sends AND takes the conversation
+   * over; "Hand back after this reply" gives it back once the reply is queued. A refused send takes nothing.
+   */
+  describe('C5 · replying takes it over; "Hand back after this reply"', () => {
+    const holder = (conv: string) => tx((x) => sql<{ a: string | null }>`
+      select assigned_to as a from conversations where id = ${conv}::uuid`.execute(x).then((q) => q.rows[0]!.a));
+    const fresh = async (tag: string, ago: string) => tx(async (x) => {
+      const { ensureConversation } = await import('../../src/db/channels.js');
+      const { parseBusinessId } = await import('../../src/core/types/ids.js');
+      const b = parseBusinessId(BIZ); if (!b.ok) throw new Error('fixture');
+      const c = await ensureConversation(x, b.value, `ig-c5-${tag}-${RUN}`, `C5 ${tag}`, 'instagram');
+      await sql`update client_channels set last_inbound_at = now() - ${ago}::interval where client_id = ${c.clientId}`.execute(x);
+      await sql`update conversations set assigned_to = null where id = ${c.conversationId}::uuid`.execute(x);
+      return c.conversationId;
+    });
+
+    it('the assistant holds it, and the reply box is on the page with "Hand back after this reply"', async () => {
+      const conv = await fresh('box', '1 minute');
+      const html = await page(conv);
+      expect(html).toContain(`action="/app/inbox/${conv}/reply" class="replyform takes"`);
+      expect(html).toMatch(/Hand back to [^<]+ after this reply/);
+    });
+
+    it('sending takes it over: the reply is queued and the conversation is the sender’s', async () => {
+      const conv = await fresh('take', '1 minute');
+      const r = await post(`/app/inbox/${conv}/reply`, { text: 'I can help with that myself.', takeover: '1' });
+      expect(flashSaid(r, SECRET)).toContain('Your reply is waiting to send.');
+      expect(drove).toContain(conv);
+      expect(await holder(conv)).not.toBeNull();
+    });
+
+    it('with "Hand back after this reply" ticked, it goes back to the assistant once the reply is queued', async () => {
+      const conv = await fresh('back', '1 minute');
+      const r = await post(`/app/inbox/${conv}/reply`, { text: 'Sent you the size chart.', takeover: '1', handback: '1' });
+      expect(flashSaid(r, SECRET)).toContain('has the conversation again');
+      expect(drove).toContain(conv);
+      expect(await holder(conv)).toBeNull();
+      const kinds = await tx((x) => sql<{ k: string }>`select type as k from conversation_events where conversation_id = ${conv}::uuid order by created_at, id`
+        .execute(x).then((q) => q.rows.map((row) => row.k)));
+      expect(kinds.filter((k) => k === 'takeover' || k === 'resume_ai')).toEqual(['takeover', 'resume_ai']);
+    });
+
+    it('a send refused (the window is shut) takes nothing: the words wait in the box, the assistant still holds it', async () => {
+      const conv = await fresh('shut', '2 days');
+      const before = drove.length;
+      await post(`/app/inbox/${conv}/reply`, { text: 'Kept, not taken.', takeover: '1', handback: '1' });
+      expect(drove.length).toBe(before);
+      expect(await holder(conv)).toBeNull();
+      const html = await page(conv);
+      expect(replyBox(html)).toBe('Kept, not taken.');
+    });
+  });
 });

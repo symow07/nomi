@@ -129,7 +129,8 @@ d('phase 6 · states (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   });
 
   // The warmth run, phase 4 — "Mine" was team machinery the owner ruled out: its address leads
-  // to the whole list (the closest lens), so its empty panel is never drawn.
+  // to the whole list (the closest lens), so its empty panel is never drawn. Jury fix C9 brought it back where two
+  // or more people answer customers; alone, as here, it still leads to the list.
   it('"MINE" is not a view any more: its address leads to the whole list', async () => {
     const r = await get('/app/inbox?filter=mine');
     expect(r.statusCode).toBe(302);

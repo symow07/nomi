@@ -89,6 +89,9 @@ d('the warmth run · faces, value and the profile card (requires DATABASE_URL + 
       const maya = await customer(x, BIZ, 'Maya Rahman', 'instagram', `ig-${RUN}`);
       const omar = await customer(x, BIZ, 'Omar Haddad', 'messenger', `ms-${RUN}`);
       const lena = await customer(x, BIZ, 'Lena Brandt', 'email', `lena-${RUN}@example.test`);
+      // Jury fix C1 (DESK-1): a customer nobody answered needs a person; Maya was answered, so only Omar waits here.
+      await sql`insert into messages (conversation_id, direction, text_content, sent_at)
+                values (${maya.conv}::uuid, 'outbound', 'an answer', now() - interval '1 hour')`.execute(x);
       ids.maya = maya.client; ids.mayaConv = maya.conv; ids.omar = omar.client; ids.omarConv = omar.conv; ids.lena = lena.client;
       // Maya: four orders that stand (a regular), one cancelled, the last 100 days ago — "quiet".
       for (const [days, total] of [[220, 300], [190, 250], [160, 400], [100, 500]] as const) await order(x, maya.client, 'instagram', 'shipped', total, days);

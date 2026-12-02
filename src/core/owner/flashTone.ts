@@ -301,7 +301,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'assistant.stop.flash.stopped', 'assistant.stop.flash.started',
   'assistant.stop.flash.already', 'assistant.stop.flash.alreadyStarted',
   'spotcheck.flash.ok', 'spotcheck.flash.problem', 'takeover.flash.handed', 'takeover.flash.resumed',
-  'takeover.flash.sent', 'takeover.flash.taken_over', 'terms.flash.saved', 'unsure.flash.again',
+  'takeover.flash.sent', 'takeover.flash.sentBack', 'conv.notCustomer.flash.marked', 'conv.notCustomer.flash.back', 'takeover.flash.taken_over', 'terms.flash.saved', 'unsure.flash.again',
   'unsure.flash.left', 'voice.flash.answering', 'voice.flash.corrected',
   // Practice cleared, the old one archived: it happened. Outside the `.flash.`
   // family, so it went unclassified and was painted as a refusal — unseen at

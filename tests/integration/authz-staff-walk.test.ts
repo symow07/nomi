@@ -66,6 +66,9 @@ const STAFF_JOB = new Set([
   // customers keeps their own list (the owner, 2026-11-30: "build all of them").
   'POST /app/inbox/:conversationId/snooze', 'POST /app/inbox/:conversationId/done', 'POST /app/inbox/:conversationId/reopen',
   'POST /app/inbox/:conversationId/note',
+  // Jury fix C9 (0250) — the open conversation asking for news records that this person has it open, so a colleague
+  // sees "Also open now" before sending: whoever answers customers is seen answering them.
+  'GET /app/live/conversation/:conversationId',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [

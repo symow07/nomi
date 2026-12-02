@@ -92,6 +92,11 @@ export const QUEUES = {
   deletionChase: 'ops.deletion_chase',
   morningSummary: 'ops.morning_summary',
   /**
+   * 0249 (jury fix C4) — every five minutes: the desk's batched alerts (replies waiting for the OK, a channel's window
+   * about to close, messages that did not go), claimed once each outside the owner's quiet hours (`claim_desk_alerts`).
+   */
+  deskAlerts: 'ops.desk_alerts',
+  /**
    * Block 4.3 (0231) — every fifteen minutes, while MONTH_REPORT_MAIL=on: each workspace whose 1st has reached 08:00 is
    * claimed once for the month just ended and its owner e-mailed "what Nomi did for you" (src/pipeline/monthMail.ts).
    */
@@ -312,8 +317,12 @@ export type NotifyJob = {
     | 'provider_refusing' | 'provider_answering' | 'provider_balance'
     | 'deploy_behind' | 'deploy_caught_up' | 'deploy_unseen' | 'deploy_seen_again'
     | 'backup_failed' | 'mailbox_disconnected' | 'comment_asking'
-    | 'payment_paid_over';   // payment links — a link paid more than the invoice still owed; the owner refunds, if anyone does   // 0167 — production an hour behind main, and caught up again; 0217 — a scheduled backup failed, a mailbox's grant died
+    | 'payment_paid_over'
+    | 'replies_waiting' | 'window_closing';   // 0249 — jury fix C4: the desk's batched alerts (with `delivery_failed`)
+   // payment links — a link paid more than the invoice still owed; the owner refunds, if anyone does   // 0167 — production an hour behind main, and caught up again; 0217 — a scheduled backup failed, a mailbox's grant died
   conversationId: string | null;
+  /** 0249 — the desk's batched alerts (`DESK_KINDS`): how many things this one alert tells of. */
+  count?: number;
   commentId?: string;
   /** `backup_stale` only: when the last completed backup was uploaded, ISO; null = never. */
   lastBackupAt?: string | null;

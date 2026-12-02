@@ -36,10 +36,18 @@ describe('P3 · owner alerts (pure)', () => {
     expect(renderOwnerAlert('ar', 'dead_letter')).toContain('يرجى المراجعة');
   });
 
-  it('delivery_failed reuses the dead_letter copy (no dormant string)', () => {
+  // Jury fix C4 (0249) — delivery_failed is a desk alert now, with its own words: one, or how many.
+  it('the desk alerts say one in its own sentence, and how many otherwise, in every locale', () => {
     for (const l of LOCALES) {
-      expect(renderOwnerAlert(l, 'delivery_failed')).toBe(renderOwnerAlert(l, 'dead_letter'));
+      for (const k of ['replies_waiting', 'window_closing', 'delivery_failed'] as const) {
+        const one = renderOwnerAlert(l, k, null, { count: 1 });
+        const three = renderOwnerAlert(l, k, null, { count: 3 });
+        expect(one, `${l} ${k}`).not.toMatch(/\{|\}/);
+        expect(three, `${l} ${k}`).toContain('3');
+        expect(one).not.toBe(three);
+      }
     }
+    expect(renderOwnerAlert('en', 'delivery_failed', null, { count: 2 })).toBe('2 messages did not reach their customers.');
   });
 
   it('validateOwnerPhone: accepts E.164, normalizes spacing, clears on empty, rejects junk', () => {

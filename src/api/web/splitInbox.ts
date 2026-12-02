@@ -4,9 +4,11 @@ import { heldByName, type Person } from '../../core/conversation/people.js';
 import { STAGES, type Stage } from '../../db/customerStage.js';
 import { esc, deeper, back, conversationUrl, LIVE_SLOT } from './layout.js';
 import { t, assistantName, businessName, outreachShown } from './say.js';
-import { GO } from './icons.js';
+import { GO, icon } from './icons.js';
+import { brandSvg } from './brandLogos.js';
+import type { InboxChannel } from '../../db/buyersList.js';
 import { face, faceLink } from './faces.js';
-import { asksSomething, buyersHref, isNew, markHit, needsWhy, preview, productName, rowState, sinceDate, waitingGroups, type ConversationSummary, type InboxFilter, type InboxList } from './inbox.js';
+import { asksSomething, buyersHref, channelName, isNew, markHit, needsWhy, preview, productName, rowState, sinceDate, waitingGroups, type ConversationSummary, type InboxFilter, type InboxList } from './inbox.js';
 import { quietWords, whole } from './splitToday.js';
 import { workspaceZone } from './zone.js';
 import * as show from './values.js';
@@ -30,10 +32,24 @@ import { afterDisclosure } from '../../core/conversation/disclosure.js';
 /** The five views, in the owner's order. */
 const VIEWS: readonly InboxFilter[] = ['pending', 'quiet', 'assistant', 'team', 'all'];
 const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
-  mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done',
+  mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
 };
 
-type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null };
+type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
+
+/**
+ * Jury fix C3 (DESK-13, DESIGN-14) — the channel a conversation is on, as its own mark: the channel's logo where it
+ * has one (the switchboard's drawings), the app's own letter and chat icons for e-mail and the web chat. Hidden from a
+ * screen reader: the word beside it says the channel.
+ */
+export function channelMark(channel: string, className = 'si-ch'): string {
+  if (channel === 'whatsapp' || channel === 'instagram' || channel === 'messenger' || channel === 'telegram' || channel === 'tiktok') {
+    return brandSvg(className, channel, 16, `-${channel}`);
+  }
+  if (channel === 'email') return icon('email', className);
+  if (channel === 'web_chat') return icon('ch-chat', className);
+  return '';
+}
 
 const hrefOf = (v: View, change: Partial<View> & { readonly after?: string | null; readonly before?: string | null } = {}): string =>
   buyersHref({ ...v, ...change, explicit: true });
@@ -76,7 +92,7 @@ function lastSaid(locale: Locale, c: ConversationSummary): string {
   return `<span class="si-said">${speaker}<bdi class="si-last">${esc(preview(c.lastFrom === 'assistant' ? afterDisclosure(c.latestMessage) : c.latestMessage))}</bdi></span>`;
 }
 
-function row(locale: Locale, c: ConversationSummary, o: { readonly people: readonly Person[]; readonly attention: readonly AttentionItem[]; readonly now: Date; readonly q: string; readonly lens: BuyersLens; readonly zone: string; readonly returnHref: string; readonly selectedId?: string }): string {
+function row(locale: Locale, c: ConversationSummary, o: { readonly people: readonly Person[]; readonly attention: readonly AttentionItem[]; readonly now: Date; readonly q: string; readonly lens: BuyersLens; readonly zone: string; readonly returnHref: string; readonly selectedId?: string; readonly channels: boolean }): string {
   const who = c.buyer ?? t(locale, 'common.buyer');
   const needs = rowState(c) === 'needs';
   const why = whyOf(locale, c, { people: o.people, quiet: o.attention.find((a) => a.clientId === c.clientId), now: o.now, q: o.q });
@@ -85,9 +101,11 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
   const stage: Stage = c.stage ?? 'asked';
   const prod = productName(locale, c.product);
   const said = lastSaid(locale, c);
-  // The cleanup (2026-11-26) - name, preview and time. Why a row NEEDS the owner stays in sight, and so does what a
-  // search found; any other reason (gone quiet since, who holds it) is kept for a reader, out of sight beside the preview.
-  const quietWhy = !!why && !!said && !needs && !o.q;
+  // Jury fix C1 (DESK-1, 2026-12-01) — every reason stays in sight. The cleanup (2026-11-26) had clipped any reason but
+  // "needs you" out of sight, and "Gone quiet" then said nothing of why a customer was listed there.
+  // Jury fix C2 (DESK-11) — a row that needs a person says how long the customer has waited, where the time stands.
+  const when = needs && c.waitingSince ? t(locale, 'inbox.row.waitingFor', { time: show.waited(locale, c.waitingSince, o.now) })
+    : quietWords(locale, c.latestAt, o.now, o.zone);
   const returnToRow = `${o.returnHref.split('#')[0]}#inbox-${c.conversationId}`;
   const door = `${conversationUrl(c.conversationId).split('#')[0]}?from=${encodeURIComponent(returnToRow)}#latest`;
   const theFace = c.clientId
@@ -100,20 +118,21 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
   return `<li id="inbox-${esc(c.conversationId)}"><div class="sp-row si-row${needs ? ' is-needs' : ''}${isNew(c) ? ' is-new' : ''}${o.selectedId === c.conversationId ? ' is-selected' : ''}">
     <span class="si-dot" aria-hidden="true">${needs ? '<span class="row-dot"></span>' : ''}</span>
     ${theFace}
-    <div class="si-who"><a class="si-door" href="${esc(door)}"${o.selectedId === c.conversationId ? ' aria-current="page"' : ''}><bdi class="sp-rname">${markHit(who, o.q)}</bdi></a>${
+    <div class="si-who"><a class="si-door" href="${esc(door)}"${o.selectedId === c.conversationId ? ' aria-current="page"' : ''}>${
+      o.channels && c.channel ? `${channelMark(c.channel)}<span class="sr">${esc(channelName(locale, c.channel))}</span>` : ''}<bdi class="sp-rname">${markHit(who, o.q)}</bdi></a>${
       needs ? `<span class="sr">${esc(t(locale, 'buyers.group.needsYou'))}</span>` : ''}${isNew(c) ? `<span class="sr">${esc(t(locale, 'buyers.row.unopened'))}</span>` : ''}${
       why || said ? `<div class="si-line">${
-        why ? `<span class="si-why${quietWhy ? ' is-quiet' : ''}">${why}</span>` : ''}${said}</div>` : ''}</div>
+        why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}</div>
     ${thumb}
     <span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>
     <span class="sp-rval">${value ? esc(whole(show.money(locale, value))) : ''}</span>
-    <span class="sp-rday">${esc(quietWords(locale, c.latestAt, o.now, o.zone))}</span>
+    <span class="sp-rday${needs && c.waitingSince ? ' is-waiting' : ''}">${esc(when)}</span>
     ${GO}
   </div></li>`;
 }
 
 const viewOf = (data: InboxList): View => ({
-  filter: data.filter, stage: data.stage ?? null, lens: data.lens ?? 'waiting', q: data.query ?? '', label: data.label?.id ?? null,
+  filter: data.filter, stage: data.stage ?? null, lens: data.lens ?? 'waiting', q: data.query ?? '', label: data.label?.id ?? null, channel: data.channel ?? null,
 });
 /** Prefer validated presentation context so the original cursor survives; otherwise rebuild the current view scope. */
 export const inboxReturnHref = (data: InboxList): string => safeInboxReturn(data.returnHref) ?? hrefOf(viewOf(data));
@@ -123,7 +142,9 @@ const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pen
   : f === 'blocked' ? data.blockedCount : f === 'deletion' ? data.deletionCount ?? null
   : f === 'mine' ? data.mineCount ?? null : f === 'quiet' ? data.views?.quiet ?? null
   : f === 'assistant' ? data.views?.assistant ?? null : f === 'team' ? data.views?.team ?? null
-  : f === 'snoozed' ? data.views?.snoozed ?? null : f === 'done' ? data.views?.done ?? null : data.views?.everyone ?? null;
+  : f === 'snoozed' ? data.views?.snoozed ?? null : f === 'done' ? data.views?.done ?? null
+  : f === 'notcustomers' ? data.views?.notCustomers ?? null : f === 'unassigned' ? data.views?.unassigned ?? null
+  : data.views?.everyone ?? null;
 const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW_WORD[filter] ?? 'inbox.view.all');
 
 /** The same scoped views on the full Inbox and above the conversation's combined views/list pane. */
@@ -131,13 +152,14 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   const view = viewOf(data);
   const choices = [
     ...VIEWS.filter((f) => f !== 'team' || (viewCount(data, 'team') ?? 0) > 0 || data.filter === 'team'),
-    ...(data.filter === 'mine' ? ['mine' as const] : []),
-    ...(['snoozed', 'done', 'blocked', 'deletion'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
+    // Jury fix C9 (DESK-4, DESK-M2) — where more than one person works the Inbox: what is theirs, and who has nobody.
+    ...((data.teamSize ?? 1) > 1 || data.filter === 'mine' || data.filter === 'unassigned' ? ['mine' as const, 'unassigned' as const] : []),
+    ...(['snoozed', 'done', 'blocked', 'deletion', 'notcustomers'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
   ];
   const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}">${choices.map((f) =>
     `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
   const chooser = `<form class="il-view-form" method="get" action="/app/inbox">
-      ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}
+      ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter" onchange="(this.form.requestSubmit || this.form.submit).call(this.form)">${choices.map((f) =>
         `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
       <noscript><button class="sp-btn" type="submit">${esc(t(locale, 'area2.inbox.show'))}</button></noscript>
@@ -157,7 +179,10 @@ export function renderInboxTools(locale: Locale): string {
 /** Existing order/deletion priority, values and opened-state semantics, with optional visual selection only. */
 export function renderInboxRows(data: InboxList, locale: Locale, now: Date, people: readonly Person[], options: { readonly selectedId?: string } = {}): string {
   const view = viewOf(data);
-  const context = { people, attention: data.attention ?? [], now, q: view.q, lens: view.lens, zone: workspaceZone(), returnHref: inboxReturnHref(data), ...options };
+  // Jury fix C3 — every row says its channel once the workspace's conversations are on more than one (A5's rule: one
+  // channel named on every row tells the owner nothing).
+  const channels = (data.channelsOn?.length ?? data.channels ?? 0) > 1;
+  const context = { people, attention: data.attention ?? [], now, q: view.q, lens: view.lens, zone: workspaceZone(), returnHref: inboxReturnHref(data), channels, ...options };
   const list = (items: readonly ConversationSummary[], head?: string): string => items.length ? `<section class="si-group">${head ? `<h2 class="sp-cap">${esc(head)}</h2>` : ''}
       <ul class="sp-rows">${items.map((c) => row(locale, c, context)).join('')}</ul></section>` : '';
   const g = waitingGroups(data.conversations);
@@ -168,14 +193,16 @@ export function renderInboxRows(data: InboxList, locale: Locale, now: Date, peop
 function emptyWords(locale: Locale, data: InboxList, view: View): string {
   const all = deeper(esc(hrefOf(view, { filter: 'all', stage: null, label: null, q: '' })), t(locale, 'area2.inbox.everyone'));
   const recovery = view.q ? deeper(esc(hrefOf({ ...view, q: '' }, { filter: 'all' })), t(locale, 'buyers.search.clear'))
-    : view.stage || view.label ? deeper(esc(hrefOf(view, { stage: null, label: null })), t(locale, 'area2.inbox.clearFilters')) : all;
-  const key: MessageKey = view.q ? 'buyers.search.noneBody' : view.stage ? 'inbox.empty.stage'
+    : view.stage || view.label || view.channel ? deeper(esc(hrefOf(view, { stage: null, label: null, channel: null })), t(locale, 'area2.inbox.clearFilters')) : all;
+  const key: MessageKey = view.q ? 'buyers.search.noneBody' : view.stage ? 'inbox.empty.stage' : view.channel ? 'inbox.empty.channel'
     : data.filter === 'pending' ? 'inbox.empty.allGoodBody'
     : data.filter === 'quiet' ? 'inbox.empty.quiet' : data.filter === 'assistant' ? 'inbox.empty.assistant'
     : data.filter === 'team' ? 'inbox.empty.team' : data.filter === 'mine' ? 'inbox.empty.mine'
     : data.filter === 'snoozed' ? 'inbox.empty.snoozed' : data.filter === 'done' ? 'inbox.empty.done'
+    : data.filter === 'notcustomers' ? 'inbox.empty.notCustomers'
+    : data.filter === 'unassigned' ? 'inbox.empty.unassigned'
     : data.filter === 'deletion' ? 'inbox.empty.deletion' : data.filter === 'blocked' ? 'refused.none' : 'inbox.empty.noneBody';
-  const unfiltered = !view.q && !view.stage && !view.label && data.filter === 'all';
+  const unfiltered = !view.q && !view.stage && !view.label && !view.channel && data.filter === 'all';
   return `<div class="il-empty">${data.filter === 'pending' && !view.q && !view.stage ? `<h3>${esc(t(locale, 'buyers.empty.calm'))}</h3>` : unfiltered ? `<h3>${esc(t(locale, 'inbox.empty.none'))}</h3>` : ''}
     <p>${esc(t(locale, key))}</p>${unfiltered ? deeper('/app/assistant/go-live', t(locale, 'inbox.empty.setup')) : recovery}</div>`;
 }
@@ -185,7 +212,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   const { q, lens } = view;
   // Search deliberately expands to everyone, preserving the selected stage, ranking and label.
   const search = `<form class="si-search" method="get" action="/app/inbox" role="search">
-      <input type="hidden" name="filter" value="all" />${hidden('stage', view.stage)}${hidden('lens', lens === 'value' ? 'value' : null)}${hidden('label', view.label)}
+      <input type="hidden" name="filter" value="all" />${hidden('stage', view.stage)}${hidden('lens', lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <span class="field-search"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" aria-label="${esc(t(locale, 'buyers.search.label'))}" /></span>
       <button class="sp-btn find-quiet" type="submit">${esc(t(locale, 'buyers.search.go'))}</button>
     </form>`;
@@ -193,6 +220,10 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
     `<a class="si-fil${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''} href="${esc(href)}">${words}</a>`;
   const stages = STAGES.filter((s) => s !== 'sample' || data.sampled === true || view.stage === 'sample');
   const stageFilter = `<nav class="si-fils" aria-label="${esc(t(locale, 'inbox.stage.label'))}">${fil(view.stage === null, hrefOf(view, { stage: null }), esc(t(locale, 'inbox.stage.all')))}${stages.map((s) => fil(view.stage === s, hrefOf(view, { stage: s }), esc(t(locale, `split.stage.${s}`)))).join('')}</nav>`;
+  // Jury fix C3 — the channel filter: every channel this workspace's conversations are on, once there is more than one.
+  const on = data.channelsOn ?? [];
+  const channelFilter = on.length > 1 || view.channel ? `<nav class="si-fils" aria-label="${esc(t(locale, 'inbox.channel.label'))}">${fil(view.channel === null, hrefOf(view, { channel: null }), esc(t(locale, 'inbox.channel.all')))}${
+    on.map((ch) => fil(view.channel === ch, hrefOf(view, { channel: ch }), `${channelMark(ch)}${esc(channelName(locale, ch))}`)).join('')}</nav>` : '';
   const order = `<nav class="si-fils si-order" aria-label="${esc(t(locale, 'buyers.lens.label'))}">${(['waiting', 'value'] as const).map((l) => fil(lens === l, hrefOf(view, { lens: l }), esc(t(locale, `buyers.lens.${l}`)))).join('')}</nav>`;
   const labels = (data.labels ?? []).filter((l) => l.buyers > 0 || l.id === view.label);
   const labelFilter = labels.length ? `<nav class="si-fils" aria-label="${esc(t(locale, 'labels.filterLabel'))}">${labels.map((l) => fil(l.id === view.label, hrefOf(view, { label: l.id === view.label ? null : l.id }), `<bdi>${esc(l.name)}</bdi><span class="si-tabn">${esc(show.count(locale, l.buyers))}</span>`)).join('')}</nav>` : '';
@@ -203,7 +234,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
       ${page.prev ? back(esc(hrefOf(view, { before: page.prev.cursor })), t(locale, 'buyers.page.prev')) : ''}
       <span class="sp-rday">${esc(t(locale, 'buyers.page.position', { from: show.quantity(locale, page.from), to: show.quantity(locale, page.to), total: show.quantity(locale, page.total) }))}</span>
       ${page.next ? deeper(esc(hrefOf(view, { after: page.next })), t(locale, 'buyers.page.next')) : ''}</nav>` : '';
-  const selected = [view.stage ? t(locale, `split.stage.${view.stage}`) : '', lens === 'value' ? t(locale, 'buyers.lens.value') : '', data.label?.name ?? ''].filter(Boolean);
+  const selected = [view.channel ? channelName(locale, view.channel) : '', view.stage ? t(locale, `split.stage.${view.stage}`) : '', lens === 'value' ? t(locale, 'buyers.lens.value') : '', data.label?.name ?? ''].filter(Boolean);
   const newMessage = outreachShown() ? `<form class="sp-new" method="get" action="/app/customers/outreach/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   const business = businessName();
   return `<div class="si il-page">
@@ -213,7 +244,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
       <div class="il-main sp-sheet">
         <div class="si-tools">${search}
           <details class="il-filter"${selected.length ? ' open' : ''}><summary>${esc(t(locale, 'area2.inbox.filters'))}${selected.length ? ` · <bdi>${esc(selected.join(' · '))}</bdi>` : ''}</summary>
-            <div class="si-filters">${stageFilter}${order}</div>${labelFilter}</details>${found}${says}</div>
+            <div class="si-filters">${channelFilter}${stageFilter}${order}</div>${labelFilter}</details>${found}${says}</div>
         ${pager}<div class="si-list">${data.conversations.length ? renderInboxRows(data, locale, now, people) : emptyWords(locale, data, view)}</div>${pager}
       </div>
     </div>

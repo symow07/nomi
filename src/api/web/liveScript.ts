@@ -357,6 +357,17 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     return self;
   }
 
+  /* Jury fix C9: who else has this conversation open, kept current: the head's line, and Send's question. */
+  function seeing(v) {
+    var line = doc.querySelector('.cu-viewing');
+    var words = line && line.querySelector('bdi');
+    if (words && words.textContent !== v.line) { words.textContent = v.line; line.hidden = !v.line; }
+    var asks = doc.querySelectorAll('button[data-viewing-ask]');
+    for (var i = 0; i < asks.length; i++) {
+      if (v.ask) asks[i].setAttribute('data-confirm', v.ask); else asks[i].removeAttribute('data-confirm');
+    }
+  }
+
   function watch(region) {
     var ask = region.getAttribute('data-live');
     /* Phase 5: drawn with the assistant at work: ask often, and draw its answer in. */
@@ -366,6 +377,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     var rounds = 0;
     return asker(function () { return ask; }, working ? WORKING : EVERY, function (said, self) {
       if (!said) return;
+      if (said.viewing) seeing(said.viewing);
       /* The work is done, or something else changed: the page is drawn again, in place. */
       if ((working && (said.working !== true || said.news === true)) || (redraws && said.news === true)) {
         self.stop();
@@ -481,6 +493,14 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (watcher) watcher.shown();
     if (railer) railer.shown();
   });
+
+  /* C8: the iPhone's home-screen step, until "Not now". */
+  function homeScreen() {
+    var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
+    try { if (!c || !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone || localStorage.getItem(k)) return; } catch (e) { return; }
+    c.hidden = false;
+    c.querySelector('button').onclick = function () { try { localStorage.setItem(k, 1); } catch (e) {} c.hidden = true; };
+  }
 
   /* Phase 5: the product's own dialog in place of the browser's grey box, for
      every button that asks first (its question in data-confirm). Without it,
@@ -1170,6 +1190,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   toToday();
   keepWords();
   phone();
+  homeScreen();
   asking();
   sending();
   totals();

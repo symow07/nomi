@@ -112,16 +112,16 @@ d('phase 4 · the Inbox: one customer one row, two lenses, the band (requires DA
       await line(x, conv['Tan']!, 'inbound', 'then, on Instagram', 61);
       await line(x, conv['Tan']!, 'outbound', 'answered on Instagram', 60);
 
-      // What they spent.
-      await plain('Ade', 10 * DAY, 'inbound');                       // one big order
+      // What they spent. Each answered (jury fix C1: a customer nobody answered needs the owner, and is not what these prove).
+      await plain('Ade', 10 * DAY);                                  // one big order
       await order(x, 'Ade', 1, 12000, 'confirmed', 9);
-      await plain('Bo', 2 * DAY, 'inbound');                         // small and often: a regular still ordering
+      await plain('Bo', 2 * DAY);                                    // small and often: a regular still ordering
       for (const [i, days] of [40, 30, 20, 10].entries()) await order(x, 'Bo', i, 300, 'shipped', days);
-      await plain('Cy', 70 * DAY, 'inbound');                        // a regular who stopped
+      await plain('Cy', 70 * DAY);                                   // a regular who stopped
       for (const [i, days] of [80, 70, 60].entries()) await order(x, 'Cy', i, 500, 'confirmed', days);
-      await plain('Dee', 3 * DAY, 'inbound');                        // a cancelled order counts for nothing
+      await plain('Dee', 3 * DAY);                                   // a cancelled order counts for nothing
       await order(x, 'Dee', 1, 99999, 'cancelled', 4);
-      await plain('Ed', 30, 'inbound');                              // nothing at all
+      await plain('Ed', 30);                                         // nothing at all
 
       // The band.
       await plain('Fay', 5 * DAY + 10, 'inbound');                   // a price went out five days ago; silence since

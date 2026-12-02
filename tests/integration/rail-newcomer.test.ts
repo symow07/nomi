@@ -126,6 +126,28 @@ d('the rail: a customer newly waiting, by when they began to wait (requires DATA
     expect((await ask(railSaid('en', a).mark)).newest).toBeNull();
   });
 
+  it('JURY FIX C1: a customer nobody answered is a newcomer too, waiting for a person, from their first unanswered line', async () => {
+    const since = await mark();
+    await tick();
+    const quiet = await customer('Nobody Answered');
+    // The assistant holds it, no draft: the customer's message is the newest. "Needs you" counts it; the rail names it.
+    await as((x) => sql`insert into messages (conversation_id, direction, text_content, sent_at) values (${quiet}::uuid, 'inbound', 'is anyone there?', now())`.execute(x));
+    const a = await ask(since);
+    expect(a.n).toBeGreaterThan(Number(since.split('.')[0]));
+    expect(a.newest?.conversationId).toBe(quiet);
+    expect(a.newest?.why).toBe('person');
+    // A second line from them is not a second newcomer: they began to wait at the first.
+    const { railSaid } = await import('../../src/api/web/live.js');
+    const next = railSaid('en', a).mark;
+    await tick();
+    await as((x) => sql`insert into messages (conversation_id, direction, text_content, sent_at) values (${quiet}::uuid, 'inbound', 'hello??', now())`.execute(x));
+    expect((await ask(next)).newest).toBeNull();
+    // Answered, they wait no more.
+    await as((x) => sql`insert into messages (conversation_id, direction, text_content, sent_at) values (${quiet}::uuid, 'outbound', 'Yes, here!', now())`.execute(x));
+    const { UNANSWERED } = await import('../../src/db/buyersList.js');
+    expect((await as((x) => sql<{ n: number }>`select count(*)::int as n from conversations c where c.id = ${quiet}::uuid and ${UNANSWERED}`.execute(x))).rows[0]!.n).toBe(0);
+  });
+
   it('a conversation the owner takes (answering from the phone) counts, and is no news', async () => {
     const since = await mark();
     await tick();

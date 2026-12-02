@@ -508,6 +508,12 @@ import type { Db } from './client.js';
 //       and the owner told at four fifths of the count and at it (0246).
 // 247 = what a person sends in a conversation besides words: `reply_files` keeps a picture, a PDF or a voice message
 //       behind an unguessable token Nomi serves, erased with the customer; a queued message may be audio (0247).
+// 248 = a sender set aside as spam, blocked or not a customer (jury fix C7): `clients.not_customer_*`, written only by
+//       `client_mark_not_customer`; such a sender's messages are recorded and held, and never counted toward the plan (0248).
+// 249 = the desk's batched alerts (jury fix C4): `desk_alert_claims` remembers what was told (an md5 of each draft,
+//       window or message), claimed by `claim_desk_alerts()` every five minutes outside the owner's quiet hours (0249).
+// 250 = who has a conversation open and when each person last opened it (jury fix C9): `conversation_readers`, erased
+//       with the customer; "X is viewing", the bold row per person, and Mine/Unassigned (0250).
 // 251 = a follow-up or an invoice reminder held as a draft is not a customer answered: the drafts trigger skips
 //       `capability = 'follow_up'` (0251; 0248–0250 are held by another branch and may land after it).
 // 252 = what is true of each product: `product_claims`, a claim the owner ticked on one product, allowed by the claims

@@ -50,7 +50,19 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-panels { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:var(--space-24); padding-inline:${GUT}; align-items:start; }
 .sp-panels.is-one { grid-template-columns:minmax(0, 840px); }
 .sp-start { padding-inline:${GUT}; }
-.sp-setup { padding:var(--space-24) ${GUT} 0; }
+.sp-setup { padding:0 ${GUT} var(--space-24); }
+.sp-start { padding-block-end:var(--space-24); }
+/* Jury fix C8: who waits at a glance, and the iPhone's home-screen step. */
+.sp-waiting { margin:0 0 var(--space-12); }
+.sp-wold { margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
+.sp-wchips { display:flex; flex-wrap:wrap; gap:var(--space-8); margin:var(--space-8) 0 0; padding:0; list-style:none; }
+.sp-wchip { display:inline-flex; align-items:center; gap:var(--space-8); min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border);
+  border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-caption); text-decoration:none; }
+.sp-wchip:hover { background:var(--color-sand); }
+.sp-wchip svg, .sp-wchip .mi { flex:none; inline-size:16px; block-size:16px; }
+@media (max-width:760px) { .sp-wchip { min-block-size:44px; } }
+.sp-a2hs p { margin:var(--space-8) 0 var(--space-12); }
+.sp-a2hs[hidden] { display:none; }
 @media (max-width: 1100px) { .sp-panels { grid-template-columns:minmax(0, 1fr); } }
 
 /* A panel: a heading on the paper, then flat cards with a hairline */
@@ -175,24 +187,27 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .si-group > .sp-cap { margin:0; padding-block:var(--space-12) var(--space-4); font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink-secondary); }
 .si-group > h2.sp-cap + .sp-rows li:first-child .sp-row { border-block-start:0; }
 /* N2: Today is longer in some languages; its own content width ends before the chevron. */
-.si-row { position:relative; grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px max-content 16px; }
+.si-row { position:relative; grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px minmax(8.5em, max-content) 16px; }
 .si-row .si-face { position:relative; z-index:1; display:block; line-height:0; border-radius:50%; }
 .si-row:hover .sp-rname { text-decoration:underline; }
 .si-dot { display:flex; align-items:center; justify-content:center; }
 .split .si-dot .row-dot { flex:none; inline-size:8px; block-size:8px; border-radius:50%; background:var(--color-accent); }
 .si-who { min-inline-size:0; }
-.si-door { display:block; color:inherit; text-decoration:none; }
+.si-door { display:flex; align-items:center; gap:var(--space-8); min-inline-size:0; color:inherit; text-decoration:none; }
+.si-door .sp-rname { min-inline-size:0; }
 .si-door::after { content:""; position:absolute; inset:0; border-radius:var(--radius-control); }
 .si-row.is-new .sp-rname { font-weight:700; }
 .si-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-8); min-inline-size:0; }
 .si-why { font-size:var(--font-size-caption); line-height:1.4; color:var(--color-ink-secondary); }
-.owner-shell .si-row .si-why.is-quiet { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 /* The last message: one faded line, cut by the isolate that holds it. */
 .si-said { flex:1 1 40%; display:flex; align-items:baseline; gap:var(--space-4); min-inline-size:0; font-size:var(--font-size-caption); line-height:1.4; color:var(--color-ink-secondary); }
 .si-by { flex:none; }
 .si-last { flex:1 1 auto; min-inline-size:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:match-parent; }
 [dir="rtl"] .si-last:dir(ltr), [dir="ltr"] .si-last:dir(rtl) { text-align:end; }
 .si-row.is-needs .si-why { color:var(--color-ink); }
+.si-row .sp-rday.is-waiting { color:var(--color-ink); }
+.si-ch { flex:none; inline-size:16px; block-size:16px; }
+.si-fil .si-ch { margin-inline-end:var(--space-4); }
 .si-empty { margin:0; padding-block:var(--space-24); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
 .si-empty strong { color:var(--color-ink); font-weight:600; }
 .si-emptydoor { padding-block-end:var(--space-24); }

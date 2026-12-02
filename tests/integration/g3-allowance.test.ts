@@ -185,6 +185,30 @@ d('G3 · the day\'s allowance (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
     await until(async () => mails(t('en', 'notify.handoff.subject')).find((m) => m.text.includes(conv)), 'the hand-over e-mail');
   }, 120_000);
 
+  it('C7 (0248) — a sender set aside is held first and in silence: recorded, no model, nobody handed anything more', async () => {
+    const { markNotCustomer } = await import('../../src/db/notCustomers.js');
+    const from = `9715${runDigits(RUN, 6)}7`;
+    expect((await writes(from, 'Weekly deals inside')).statusCode).toBe(200);
+    const conv = await until(async () => {
+      const id = await convOf(from);
+      if (!id) return undefined;
+      const n = await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from turns where conversation_id = ${id}::uuid`.execute(tx)).rows[0]!.n);
+      return n > 0 ? id : undefined;
+    }, 'the first turn');
+    expect(await q(async (tx) => markNotCustomer(tx, await bid(), conv, 'spam', 'owner'))).toBe(true);
+    const signals = async () => q(async (tx) => (await sql<{ n: number }>`
+      select count(*)::int as n from conversation_signals where conversation_id = ${conv}::uuid`.execute(tx)).rows[0]!.n);
+    const before = await signals();
+    expect((await writes(from, 'Last chance: 50% off')).statusCode).toBe(200);
+    const held = await until(async () => q(async (tx) => (await sql<{ r: string | null }>`
+      select decision->'action'->>'reason' as r from turns where conversation_id = ${conv}::uuid
+       order by created_at desc limit 1`.execute(tx)).rows[0]?.r === 'not_customer' ? true : undefined), 'the silent hold');
+    expect(held).toBe(true);
+    expect(analyzer.texts, 'no model was asked').not.toContain('Last chance: 50% off');
+    expect(await signals(), 'nobody handed anything more').toBe(before);
+    expect(await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from outbound_messages where conversation_id = ${conv}::uuid`.execute(tx)).rows[0]!.n)).toBe(0);
+  }, 120_000);
+
   it('HANDING BACK and APPROVING are refused while it lasts; the draft waits', async () => {
     const { resumeAi } = await import('../../src/conversations/takeover.js');
     const { applyOwnerCommand } = await import('../../src/pipeline/approve.js');

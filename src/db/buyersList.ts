@@ -6,6 +6,7 @@ import { PRICE_GIVEN } from './quotesGiven.js';
 import { STAGE_OF_CONVERSATION, type Stage } from './customerStage.js';
 import { isPositive, moneyFromRow, type Money } from '../core/types/money.js';
 import { IS_SNOOZED, IS_DONE, IS_SET_ASIDE } from './conversationShelf.js';
+import { IS_NOT_CUSTOMER } from './notCustomers.js';
 
 /**
  * A — Buyers and Customers are ONE list (the owner's decision 5, 2026-09-28;
@@ -62,7 +63,7 @@ import { IS_SNOOZED, IS_DONE, IS_SET_ASIDE } from './conversationShelf.js';
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */
 export const BUYERS_PAGE = 50;
 
-export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done';
+export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned';
 
 /** The two orders of the one list (phase 4): who is waiting now, and who matters most by what they spent. */
 export type BuyersLens = 'waiting' | 'value';
@@ -92,9 +93,22 @@ export const ORDER_WAITING = sql<boolean>`exists (select 1 from order_proposals 
  * The same rule the page's groups apply; the "Needs you" tab and its count
  * select with it.
  */
-export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
+/**
+ * Jury fix C1 (2026-12-01, DESK-1) — a customer nobody answered: the conversation's newest message is theirs, it is
+ * open, the assistant holds it (nobody here does) and it is not set aside. It needs a person from the first minute,
+ * question mark or not: until this, such a customer sat under "With your assistant" and, three days on, under "Gone
+ * quiet", while "Needs you" did not count them. A reply, a draft, a hand-over or Done takes them out. The owner's
+ * own test conversations never count (as everywhere else).
+ */
+export const UNANSWERED = sql<boolean>`(c.assigned_to is null and c.is_active and not c.owner_testing and not ${IS_SET_ASIDE}
+  and coalesce((select m.direction = 'inbound' from messages m where m.conversation_id = c.id
+                 order by m.sent_at desc, m.id desc limit 1), false))`;
+
+// Jury fix C7 (0248) — a sender set aside as spam, blocked or not a customer needs nobody; only a deletion request
+// still waiting reaches the owner whoever wrote it (rule 18).
+export const NEEDS_OWNER = sql<boolean>`((not ${IS_NOT_CUSTOMER} and (c.assigned_to is not null
   or exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
-  or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 
 /**
  * Phase 9 (V1-163) — the same, as one reader sees it: a conversation a
@@ -103,9 +117,9 @@ export const NEEDS_OWNER = sql<boolean>`(c.assigned_to is not null
  * still counts; with no reader known, everyone's — as before.
  */
 export const needsOwnerFor = (viewerId?: string): RawBuilder<boolean> => viewerId === undefined ? NEEDS_OWNER
-  : sql<boolean>`((c.assigned_to is not null and (c.assigned_to = ${WAITING_HUMAN_AGENT} or ${heldBy(viewerId)}))
+  : sql<boolean>`((not ${IS_NOT_CUSTOMER} and ((c.assigned_to is not null and (c.assigned_to = ${WAITING_HUMAN_AGENT} or ${heldBy(viewerId)}))
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
-  or ${DELETION_WAITING} or ${ORDER_WAITING})`;
+  or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 
 /**
  * M22 — holding a message that never reached the buyer, in the last week.
@@ -131,9 +145,17 @@ const HELD_BY_A_PERSON = sql<boolean>`(c.assigned_to is not null and c.assigned_
 
 /** Which rows a tab holds, decided BEFORE any page is cut. 'mine' with no viewer is nobody's. */
 export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
+  // Jury fix C7 (0248) — a sender set aside is in their own view ("Not customers") and in no other, except where a
+  // deletion request of theirs still waits ("Needs you", rule 18).
+  filter === 'notcustomers' ? IS_NOT_CUSTOMER
+    : filter === 'pending' ? needsOwnerFor(viewerId)
+    : sql<boolean>`(not ${IS_NOT_CUSTOMER} and ${eligibleBeside(filter, viewerId)})`;
+const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
   filter === 'pending' ? needsOwnerFor(viewerId)
     : filter === 'blocked' ? IS_BLOCKED
     : filter === 'mine' ? (viewerId ? sql<boolean>`(${heldBy(viewerId)} and not ${IS_SET_ASIDE})` : sql<boolean>`false`)
+    // Jury fix C9 (DESK-4, DESK-M2) — needs a person, and no person here holds it: waiting for anyone.
+    : filter === 'unassigned' ? sql<boolean>`(${NEEDS_OWNER} and (c.assigned_to is null or c.assigned_to = ${WAITING_HUMAN_AGENT}))`
     : filter === 'deletion' ? DELETION_WAITING
     // 0245 — set aside: out of every view but its own and the ones that say the owner is needed.
     : filter === 'snoozed' ? IS_SNOOZED
@@ -148,19 +170,33 @@ export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder
 /**
  * The group, and the place in it. Read with `lm` = the conversation's newest
  * message. 0 an order waiting for the owner's tap (0080) · 1 asked for
- * deletion · 2 waiting for a person · 3 a reply waiting for review · 4–5 a
- * person here holds it (the customer wrote last, then the rest) · 6–7 the
- * assistant's (the same split, for a live conversation). `renderInboxList`
- * groups by the same predicates.
+ * deletion · 2 needs a person: waiting for one, a reply waiting for review, or
+ * a customer nobody answered (jury fix C1/C2: one group, so the longest wait
+ * leads it whatever the reason) · 3–4 a person here holds it (the customer
+ * wrote last, then the rest) · 5 the assistant's. Ranks 0–2 are ordered by how
+ * long the customer has waited, the longest first (`WAITING_RANKS`); the rest by
+ * their newest contact. `renderInboxList` groups by the same predicates.
  */
 const LIST_RANK = sql<number>`(case
   when ${ORDER_WAITING} then 0
   when ${DELETION_WAITING} then 1
   when c.assigned_to = ${WAITING_HUMAN_AGENT} then 2
-  when exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending') then 3
-  when c.assigned_to is not null then (case when lm.direction = 'inbound' then 4 else 5 end)
-  when lm.direction = 'inbound' and c.is_active then 6
-  else 7 end)`;
+  when exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending') then 2
+  when c.assigned_to is not null then (case when lm.direction = 'inbound' then 3 else 4 end)
+  when lm.direction = 'inbound' and c.is_active and not ${IS_SET_ASIDE} then 2
+  else 5 end)`;
+
+/** Jury fix C2 — the ranks ordered by the wait, the longest first. */
+const WAITING_RANKS = 2;
+
+/**
+ * Jury fix C2 (DESK-11) — since when the customer has waited in this conversation: their first message after our
+ * last one (none of ours: their first). Null when the newest word is ours. Microseconds since 1970.
+ */
+export const WAITING_SINCE = sql<Date | null>`(select min(m.sent_at)
+   from messages m where m.conversation_id = c.id and m.direction = 'inbound'
+    and m.sent_at > coalesce((select max(o.sent_at) from messages o where o.conversation_id = c.id and o.direction = 'outbound'), '-infinity'::timestamptz))`;
+const WAITING_SINCE_US = sql<string | null>`(extract(epoch from ${WAITING_SINCE}) * 1000000)::bigint`;
 
 /**
  * WHAT A SEARCH READS, and nothing else:
@@ -213,6 +249,23 @@ const carrying = (label: string | null | undefined): RawBuilder<boolean> => (lab
 const atStage = (stage: Stage | null | undefined): RawBuilder<boolean> => (stage
   ? sql<boolean>`${STAGE_OF_CONVERSATION} = ${stage}` : sql<boolean>`true`);
 
+/**
+ * Jury fix C3 (DESK-13) — the channels a conversation can be on, as stored, and the Inbox's channel filter. A word
+ * that is not one of them is no filter.
+ */
+export const INBOX_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok'] as const;
+export type InboxChannel = (typeof INBOX_CHANNELS)[number];
+export const channelOf = (raw: unknown): InboxChannel | null =>
+  typeof raw === 'string' && (INBOX_CHANNELS as readonly string[]).includes(raw) ? raw as InboxChannel : null;
+const onChannel = (channel: InboxChannel | null | undefined): RawBuilder<boolean> => (channel
+  ? sql<boolean>`c.channel = ${channel}` : sql<boolean>`true`);
+
+/** The channels this workspace's conversations are on, in the list's fixed order. */
+export async function channelsInUse(tx: Tx): Promise<readonly InboxChannel[]> {
+  const on = new Set((await sql<{ channel: string }>`select distinct channel from conversations`.execute(tx)).rows.map((r) => r.channel));
+  return INBOX_CHANNELS.filter((c) => on.has(c));
+}
+
 /** Only these customers: the views whose verdict is read in JS. */
 const amongClients = (ids: readonly string[] | undefined): RawBuilder<boolean> => (ids
   ? sql<boolean>`c.client_id = any(${[...ids]}::uuid[])` : sql<boolean>`true`);
@@ -247,7 +300,7 @@ export const encodeListKey = (k: ListKey): string =>
 
 const AT = '(n|0|-?[1-9][0-9]{0,17})';
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-// The ranks LIST_RANK can give: 0–7 (0080 added the waiting order as 0).
+// The ranks LIST_RANK can give: 0–5 (jury fix C2; 0–7 before, still read so an old cursor is a place, not an error).
 const WAITING_KEY = new RegExp(`^([0-7])_${AT}_${ID}$`);
 // An amount as Postgres writes a numeric: no exponent, no grouping, a point.
 const AMOUNT = '(-?(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,6})?)';
@@ -369,6 +422,8 @@ export async function readBuyersPage(tx: Tx, o: {
   readonly stage?: Stage | null;
   /** Only these customers (Gone quiet: `readAttention`'s verdict). */
   readonly among?: readonly string[];
+  /** Jury fix C3 — only conversations on this channel. */
+  readonly channel?: InboxChannel | null;
 }): Promise<BuyersPage> {
   const size = o.size ?? BUYERS_PAGE;
   const lens = o.lens ?? 'waiting';
@@ -380,7 +435,8 @@ export async function readBuyersPage(tx: Tx, o: {
     with conv as (
       -- Every conversation the tab and the search hold, with its rank.
       select c.id, cl.person_id as client_id, ${LIST_RANK} as rank,
-             (extract(epoch from lm.sent_at) * 1000000)::bigint as at_us
+             (extract(epoch from lm.sent_at) * 1000000)::bigint as at_us,
+             coalesce(${WAITING_SINCE_US}, (extract(epoch from lm.sent_at) * 1000000)::bigint) as wait_us
         from conversations c
         left join clients cl on cl.id = c.client_id
         left join conversation_state cs on cs.conversation_id = c.id
@@ -388,19 +444,22 @@ export async function readBuyersPage(tx: Tx, o: {
         left join lateral (select m.direction, m.sent_at from messages m
                             where m.conversation_id = c.id
                             order by m.sent_at desc, m.id desc limit 1) lm on true
-       where ${eligibleFor(o.filter, o.viewerId)} and ${matching(o.q)} and ${carrying(o.label)} and ${atStage(o.stage)} and ${amongClients(o.among)}
+       where ${eligibleFor(o.filter, o.viewerId)} and ${matching(o.q)} and ${carrying(o.label)} and ${atStage(o.stage)} and ${amongClients(o.among)} and ${onChannel(o.channel)}
     ), ch as (
       -- One customer, one row: the conversation that needs the owner most, else their newest. Block P (0244): one
       -- PERSON, one row — every row linked into a person is read as theirs, keyed by the person's main row.
-      select distinct on (client_id) client_id, id as conversation_id, rank
+      select distinct on (client_id) client_id, id as conversation_id, rank, wait_us
         from conv
        order by client_id, rank, at_us desc nulls last, id desc
     ), listed as (
-      -- The customer's last contact is their newest message on ANY conversation.
+      -- The customer's last contact is their newest message on ANY conversation. Jury fix C2: in "waiting now", a row
+      -- that needs a person is placed by how long they have waited instead, negated so the order's "desc" puts the
+      -- longest wait first and the cursor keeps one shape.
       select ch.client_id as id, ch.conversation_id, ch.rank, ${SPENT} as spent, ${lens === 'value' ? QUOTED : sql`0`} as given,
-             (select (extract(epoch from max(m.sent_at)) * 1000000)::bigint
+             (case when ${lens === 'waiting' ? sql`true` : sql`false`} and ch.rank <= ${WAITING_RANKS} and ch.wait_us is not null then -ch.wait_us
+              else (select (extract(epoch from max(m.sent_at)) * 1000000)::bigint
                 from messages m join conversations c2 on c2.id = m.conversation_id
-               where c2.client_id in (select pr.id from clients pr where pr.person_id = ch.client_id)) as at_us
+               where c2.client_id in (select pr.id from clients pr where pr.person_id = ch.client_id)) end) as at_us
         from ch
     ), placed as (
       select id, conversation_id, rank, spent, quoted, at_us,
@@ -455,20 +514,58 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
   readonly waiting: number; readonly blocked: number; readonly mine: number;
   readonly deletion: number; readonly channels: number;
   readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed: number; readonly done: number;
+  readonly notCustomers: number; readonly unassigned: number;
 }> {
-  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number }>`
+  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number }>`
     select count(distinct cp.person_id) filter (where ${needsOwnerFor(viewerId)})::int as waiting,
-           count(distinct cp.person_id) filter (where ${IS_BLOCKED})::int as blocked,
+           count(distinct cp.person_id) filter (where ${eligibleFor('blocked')})::int as blocked,
            count(distinct cp.person_id) filter (where ${eligibleFor('mine', viewerId)})::int as mine,
            count(distinct cp.person_id) filter (where ${DELETION_WAITING})::int as deletion,
-           count(distinct c.channel)::int as channels,
+           count(distinct c.channel) filter (where not ${IS_NOT_CUSTOMER})::int as channels,
            count(distinct cp.person_id) filter (where ${eligibleFor('assistant', viewerId)})::int as assistant,
            count(distinct cp.person_id) filter (where ${eligibleFor('team', viewerId)})::int as team,
-           count(distinct cp.person_id) filter (where not ${IS_SET_ASIDE})::int as everyone,
-           count(distinct cp.person_id) filter (where ${IS_SNOOZED})::int as snoozed,
-           count(distinct cp.person_id) filter (where ${IS_DONE})::int as done
+           count(distinct cp.person_id) filter (where ${eligibleFor('all')})::int as everyone,
+           count(distinct cp.person_id) filter (where ${eligibleFor('snoozed')})::int as snoozed,
+           count(distinct cp.person_id) filter (where ${eligibleFor('done')})::int as done,
+           count(distinct cp.person_id) filter (where ${IS_NOT_CUSTOMER})::int as "notCustomers",
+           count(distinct cp.person_id) filter (where ${eligibleFor('unassigned', viewerId)})::int as unassigned
       from conversations c
       -- Block P (0244) — of PERSONS, as the rows are: one person on two linked records is one in the count.
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
-    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0 };
+    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0 };
+}
+
+/**
+ * Jury fix C8 (DESK-27, SELLER-25) — WHO WAITS, AT A GLANCE, for Today's head: how many customers need this reader
+ * (the "Needs you" tab's own count), since when the longest has waited, and the same split by channel and by the
+ * person who holds them ("Unassigned" is `holder: null`). Of persons, like every count of the list.
+ */
+export type WaitingSummary = {
+  readonly total: number;
+  readonly oldest: Date | null;
+  readonly byChannel: readonly { readonly channel: string; readonly n: number }[];
+  readonly byHolder: readonly { readonly holder: string | null; readonly n: number }[];
+};
+export async function readWaitingSummary(tx: Tx, viewerId?: string): Promise<WaitingSummary> {
+  const rows = (await sql<{ person: string; channel: string; holder: string | null; since: Date | null }>`
+    select distinct on (cp.person_id) cp.person_id::text as person, c.channel,
+           case when c.assigned_to is null or c.assigned_to = ${WAITING_HUMAN_AGENT} then null
+                when c.assigned_to = ${OWNER_AGENT} then (select p.name from people p where p.is_owner and p.archived_at is null limit 1)
+                else (select p.name from people p where p.id::text = c.assigned_to) end as holder,
+           coalesce(${WAITING_SINCE}, c.updated_at) as since
+      from conversations c join clients cp on cp.id = c.client_id
+     where ${needsOwnerFor(viewerId)}
+     order by cp.person_id, coalesce(${WAITING_SINCE}, c.updated_at) asc`.execute(tx)).rows;
+  const count = <K>(key: (r: (typeof rows)[number]) => K): { k: K; n: number }[] => {
+    const m = new Map<K, number>();
+    for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
+    return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+  };
+  const times = rows.map((r) => r.since).filter((d): d is Date => d !== null).map((d) => new Date(d).getTime());
+  return {
+    total: rows.length,
+    oldest: times.length ? new Date(Math.min(...times)) : null,
+    byChannel: count((r) => r.channel).map(({ k, n }) => ({ channel: k, n })),
+    byHolder: count((r) => r.holder).map(({ k, n }) => ({ holder: k, n })),
+  };
 }

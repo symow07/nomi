@@ -143,6 +143,8 @@ export const RULES = Object.freeze({
   conversation_notes: { do: 'erase' },
   // 0247 — a file or a voice message a person sent this customer: theirs.
   reply_files: { do: 'erase' },
+  // 0250 — who on the team opened this customer's conversation, and when: theirs.
+  conversation_readers: { do: 'erase' },
   escalation_events: { do: 'erase' },
   handoffs: { do: 'erase' },
   sample_requests: { do: 'erase' },
@@ -375,6 +377,7 @@ export const RULES = Object.freeze({
   ad_spend_day_history: { do: 'unrelated' },
   ad_spend_reads: { do: 'unrelated' },
   ad_spend_recorded: { do: 'unrelated' },
+  desk_alert_claims: { do: 'unrelated' },   // 0249 — what the desk's batched alerts told, as an md5 of an id; no customer in it
   undelivered_alerts: { do: 'unrelated' },   // 0217 — an operator alert or account letter that reached nobody; no customer in it
   whatsapp_accounts: { do: 'unrelated' },
   whatsapp_templates: { do: 'unrelated' },
