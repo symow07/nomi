@@ -61,4 +61,12 @@ describe('D1 · no other page counts readiness', () => {
     });
     expect(users).toEqual([]);
   });
+  it('PR 507 review · with no number to message, Start is not done, opens where the first one is added, and the list is never complete', () => {
+    const l = goLiveFrom({ ...all, numbersNeeded: true });
+    expect(l.complete).toBe(false);
+    expect(l.next).toBe('start');
+    expect(l.steps.find((s) => s.key === 'start')).toMatchObject({ state: 'todo', href: '/app/settings/channels/whatsapp/test-numbers' });
+    expect(l.steps.find((s) => s.key === 'channel')!.state).toBe('done');
+    expect(goLiveFrom({ ...all }).complete).toBe(true);
+  });
 });

@@ -2,6 +2,7 @@ import { withTenantTx, type Db } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { setupProgress } from './setup.js';
 import { loadPilotReadiness } from '../api/web/pilot.js';
+import { activeAllowlistCount } from '../channels/allowlist.js';
 
 /**
  * Jury fix D1 (SELLER-2, IA-3, IA-M3, AGENT-7, DESIGN-31, SELLER-M2) — THE ONE READINESS LIST.
@@ -43,7 +44,15 @@ export type GoLiveStep = { readonly key: GoLiveStepKey; readonly state: GoLiveSt
 export type GoLiveFacts = Readonly<Record<Exclude<GoLiveStepKey, 'outside'>, boolean>> & {
   /** The operator's own checks (a backup that restored, the keys changed): never the owner's to do. */
   readonly outside: boolean;
+  /**
+   * PR 507 review — no number may be messaged yet: Start refuses (`no_allowlist`), so the Start step is not done, opens
+   * the page where the first number is added, and the list is never "All ready".
+   */
+  readonly numbersNeeded?: boolean;
 };
+
+/** Where the first number the assistant may message is added (activation's `no_allowlist`). */
+export const TEST_NUMBERS_HREF = '/app/settings/channels/whatsapp/test-numbers';
 
 export type GoLiveList = {
   readonly steps: readonly GoLiveStep[];
@@ -62,8 +71,8 @@ export type GoLiveList = {
 export function goLiveFrom(f: GoLiveFacts, selfServe = true): GoLiveList {
   // The operator's checks apply only to a workspace the operator made (G6): a self-serve one is never shown them.
   const steps = GO_LIVE_STEPS.filter((key) => !(selfServe && key === 'outside')).map((key): GoLiveStep => ({
-    key, href: GO_LIVE_HREF[key], minutes: GO_LIVE_MINUTES[key],
-    state: f[key] ? 'done' : key === 'outside' ? 'waiting' : 'todo',
+    key, href: key === 'start' && f.numbersNeeded ? TEST_NUMBERS_HREF : GO_LIVE_HREF[key], minutes: GO_LIVE_MINUTES[key],
+    state: f[key] && !(key === 'start' && f.numbersNeeded) ? 'done' : key === 'outside' ? 'waiting' : 'todo',
   }));
   const done = steps.filter((s) => s.state === 'done').length;
   return {
@@ -79,6 +88,8 @@ export async function loadGoLiveList(db: Db, businessId: BusinessId): Promise<Go
   const pr = await loadPilotReadiness(db, businessId);
   const setup = await withTenantTx(db, businessId, (tx) => setupProgress(tx, businessId));
   const step = (s: string) => setup.steps.find((x) => x.step === s)?.done ?? false;
+  // The same allowlist Start reads (activationPreconditions): with none, the list never says "All ready".
+  const numbers = await activeAllowlistCount(db, businessId);
   // The same practice answer the gate holds a workspace to: its checklist if it signed itself up, else the fixed run.
   const practice = pr.ready ? pr.ready.complete : pr.detected.sandbox;
   const outside = pr.selfServe === true
@@ -91,6 +102,7 @@ export async function loadGoLiveList(db: Db, businessId: BusinessId): Promise<Go
     claims: pr.detected.claims,
     name: !!pr.attest.assistantNamedAt,
     channel: pr.detected.channel,
+    numbersNeeded: numbers < 1,
     practice,
     outside,
     start: !!pr.attest.ownerReadyAt,
