@@ -547,7 +547,7 @@ describe('Phase 9 · Setup', () => {
     for (const l of LOCALES) {
       const h = setupHtml(l).replace(/[\u2066-\u2069]/g, '');
       expect(h, l).not.toContain('sr-step');
-      expect(h, l).toMatch(new RegExp(`href="/app/guide">[^]*?<span class="sr-value warn"><bdi>${esc(t(l, 'nav.setup.progress', { done: '\\d', total: '5' }))}</bdi>`));
+      expect(h, l).toMatch(new RegExp(`href="/app/get-started">[^]*?<span class="sr-value warn"><bdi>${esc(t(l, 'nav.setup.progress', { done: '\\d', total: '5' }))}</bdi>`));
       const guide = renderGuide({ steps: SETUP_STEPS.map((step) => ({ step, done: false })), next: 'profile' }, l, 'Lily', () => false);
       for (const step of SETUP_STEPS) expect(guide, `${l} ${step}`).toContain(`href="${STEP_LINK[step]}"`);
     }

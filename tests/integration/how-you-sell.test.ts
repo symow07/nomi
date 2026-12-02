@@ -119,8 +119,9 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     const notOurs = await get('/app/business/selling/offered');
     expect(notOurs.statusCode).toBe(302);
     expect(notOurs.headers['location']).toBe('/app/business/selling');
-    // My business opens it: its How you sell row, then the questions (phase 7).
-    expect((await get('/app/settings/business')).body).toContain('href="/app/settings/business/selling"');
+    // Jury fix S1 (rule 111): How you sell is the assistant's, reached from the Assistant area's Settings group;
+    // the Settings menu has one "Your assistant" row that opens that area.
+    expect((await get('/app/settings/business')).body).toContain('href="/app/assistant"');
     expect((await get('/app/settings/business/selling')).body).toContain('href="/app/settings/business/selling"');
   });
 
@@ -251,11 +252,11 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     const how = await get('/app/settings/business/selling');
     expect(how.body).toContain('href="/app/settings/business/selling"');
     // CK (0110) added "What you sell" to a shop's questions: nine now.
-    expect(menu.body).toContain('href="/app/settings/business/selling"');
+    expect(menu.body).toContain('href="/app/assistant"');
     expect(how.body).toContain('6 of 9 answered');
-    // The Settings page IS the menu now (the settings overhaul, rule 104): every Settings page is listed on it, this one too.
+    // The Settings menu (jury fix S1, rule 111) opens the assistant's area, where How you sell is listed.
     const index = (await get('/app/settings')).body;
-    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/settings/business/selling"');
+    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/assistant"');
   });
 
   it('A REFUSED ANSWER is shown back with its problem, and nothing is kept', async () => {
