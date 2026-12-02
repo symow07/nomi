@@ -208,12 +208,15 @@ describe('V1-420 · the Name page shows the name that waits, and confirms it the
   for (const l of LOCALES) {
     it(`${l}`, () => {
       const html = inScope(() => renderNameIdentity({ named: false, pending: 'Mona' }, [mona], l, null, OWNER_VIEW));
-      const note = html.slice(html.indexOf('<div class="set-note" id="name">'), html.indexOf('</div>', html.indexOf('<div class="set-note" id="name">')));
-      expect(note).toContain('<b class="as-said"><bdi>Mona</bdi></b>');
-      expect(note).toContain(esc(t(l, 'assistants.unconfirmed')));
-      expect(note).toContain('<form method="post" action="/app/onboarding/assistant-name" class="set-act">');
-      expect(note).toContain('<input type="hidden" name="name" value="Mona" />');
-      expect(note).toContain('<input type="hidden" name="from" value="employee" />');
+      // Jury fix D15 — with no act of its own, the notice is a line (<p>), not a box with a button.
+      const note = html.slice(html.indexOf('<p class="set-note" id="name">'), html.indexOf('</p>', html.indexOf('<p class="set-note" id="name">')));
+      // Jury fix D15 (SELLER-28) — the notice names the name that waits and says Save confirms it; no button of its own.
+      expect(note).toContain('<b><bdi>Mona</bdi></b>');
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => note.includes(esc(part))), l).toBe(true);
+      expect(note).not.toContain('<form');
+      expect(html).toContain('<input type="hidden" name="confirm_name" value="1" />');
+      // …and once confirmed, Save confirms nothing.
+      expect(inScope(() => renderNameIdentity({ named: true, pending: 'Mona' }, [mona], l, null, OWNER_VIEW))).not.toContain('confirm_name');
       // the name is changed in the page's form, which the one Save sends
       expect(html).toMatch(/<form method="post" action="\/app\/settings\/people\/assistants\/[^"]+" class="set-form" data-save[^>]*>[\s\S]*?<input id="as-name" name="name" required maxlength="\d+" value="Mona" \/>/);
       // what it does — not a line saying every reply waits beside "answers your customers"

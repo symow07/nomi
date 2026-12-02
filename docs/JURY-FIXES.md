@@ -424,7 +424,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-22 | D3 | P1 | open | "Going live" opens with Stop, and the real start switch is hidden four levels down |  | 1-seller:345 |
 | SELLER-23 | D12 | P2 | open | Practice is a test console, not a rehearsal |  | 1-seller:357 |
 | SELLER-24 | D14 | P3 | open | "Before it goes live" explains the machinery |  | 1-seller:371 |
-| SELLER-28 | D15 | P1 | open | Name and identity: two full forms and a confirm separate from save |  | 1-seller:414 |
+| SELLER-28 | D15 | P1 | built (D15, waiting on the owner's look) | Name and identity: two full forms and a confirm separate from save |  | 1-seller:414 |
 | SELLER-32 | D16 | P1 | open | "Promises and words" does not hold the promises |  | 1-seller:458 |
 | SELLER-35 | D13 | P2 | open | Price limits: three numbers per product for a fixed-price shop |  | 1-seller:481 |
 | SELLER-39 | D17 | P2 | open | Going live lists my whole catalogue as one grey paragraph |  | 1-seller:514 |
@@ -441,7 +441,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-29 | D9 | P1 | open | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
 | DESIGN-31 | D1 | P1 | open | Getting started: two checklists on one page and four ways to say "done" |  | 5-design:595 |
 | DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
-| DESIGN-34 | D15 | P1 | open | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
+| DESIGN-34 | D15 | P1 | built (D15, waiting on the owner's look) | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
 | AGENT-5 | D12 | P2 | open | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
 | AGENT-6 | D5 | P1 | built (D5 PR, waiting on the owner's look) | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
 | AGENT-7 | D1 | P1 | open | Seven "are you ready" surfaces, each with its own count, and they contradict each other |  | 6-assistant:126 |
@@ -455,7 +455,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-20 | D4 | P1 | open | The Overview is not an overview |  | 6-assistant:330 |
 | AGENT-21 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions explains itself in riddles |  | 6-assistant:340 |
 | AGENT-22 |  | P2 | open | No per-channel rollout and no audience targeting; Stop is all or nothing | per-channel rollout and per-channel stop: question Q-2 | 6-assistant:352 |
-| AGENT-24 | D15 | P1 | open | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
+| AGENT-24 | D15 | P1 | built (D15, waiting on the owner's look) | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
 | AGENT-25 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
 | AGENT-26 | D10 | P2 | open | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
 | AGENT-27 | D13 | P2 | open | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
@@ -463,7 +463,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-31 | D3 | P1 | open | Going live covers WhatsApp only and depends on "Nomi's team" |  | 6-assistant:445 |
 | AGENT-34 |  | P3 | open | The teach form gives no help on what to write or which Type to pick |  | 6-assistant:471 |
 | AGENT-35 | D18 | P2 | open | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
-| AGENT-36 | D15 | P1 | open | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
+| AGENT-36 | D15 | P1 | built (D15, waiting on the owner's look) | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
 | AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
 | AGENT-40 | D8 | P1 | done: the owner set Westlake to Wholesale, 2026-12-02 (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
