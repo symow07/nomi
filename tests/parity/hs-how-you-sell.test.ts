@@ -155,7 +155,11 @@ describe('HS · the pages, in every language', () => {
       // D8 (S3) — the facts kept elsewhere: each its value and the page that changes it.
       expect(hub, l).toContain('href="/app/settings/business/hours"');
       expect(hub, l).toContain('href="/app/settings/assistant/promises#words"');
-      expect(hub, l).toContain('href="/app/settings/assistant/promises#certs"');
+      // Jury fix D7 (SELLER-9) — a brand is not asked for factory certifications; a factory is.
+      expect(hub, l).not.toContain('href="/app/settings/assistant/promises#certs"');
+      const factory = renderHub({ facts: { ...view('returns').facts, kind: 'manufacturer' }, order: SHOP_QUESTIONS, progress: {}, state: STATE }, l, null);
+      expect(factory, l).toContain('href="/app/settings/assistant/promises#certs"');
+      expect(hub, l).toContain('href="/app/settings/assistant/promises#returns"');
       expect(hub, l).toContain(esc(t(l, 'hs.d8.kept.where', { page: t(l, 'settingsArea.hours') })));
       for (const q of [...WHOLESALE_QUESTIONS, ...SERVICE_STEPS]) {
         const html = renderQuestion(view(q, q === 'offered' || q === 'area' || q === 'duration' || q === 'next_step'

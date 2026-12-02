@@ -6498,8 +6498,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       // Jury fix D16 — returns and delivery are answered here; the answers are the owner's (rule 11), like How you sell.
       personOf(s).isOwner ? loadPromiseForms(deps.db, s.businessId) : Promise.resolve(null),
     ]);
+    // Jury fix D7 — factory certifications are a factory's; "None of these" stands until one is on or it was said.
+    const bidP = parseBusinessId(s.businessId);
+    const reviewed = bidP.ok ? await withTenantTx(deps.db, bidP.value, (tx) => sql<{ r: boolean }>`
+      select claims_reviewed_at is not null as r from onboarding_state where business_id = ${bidP.value}`.execute(tx)).then((x) => x.rows[0]?.r ?? false) : false;
     return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
-      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}) });
+      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}),
+      certs: { kind: (await loadBusinessKind(deps.db, s.businessId)).kind, reviewed } });
   };
   app.post(PROMISES_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
@@ -8154,7 +8159,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return reply.redirect(GO_LIVE_PATH, 302);   // nothing was confirmed, so nothing says so
     }
     await attest(deps.db, s.businessId, which);
-    return flashTo(reply, GO_LIVE_PATH, 'pilot.flash.attested');
+    // Jury fix D7 — "None of these" on Promises and words comes back there.
+    const back = which === 'claims_reviewed' && (req.body as { from?: unknown } | undefined)?.from === 'promises' ? `${BUSINESS_SCREEN_PATH.promises}#certs` : GO_LIVE_PATH;
+    return flashTo(reply, back, 'pilot.flash.attested');
   });
 
   // The assistant's name, confirmed before she can be switched on. Its own

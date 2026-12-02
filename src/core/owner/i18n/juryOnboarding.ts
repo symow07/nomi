@@ -103,6 +103,8 @@ export const JURY_ONBOARDING_EN = {
   'pr.d16.delivery': "Delivery and shipping",
   'pr.d16.inWords': "In your words",
   'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
+  // Jury fix D7 — factory certifications are a factory's; "None of these" answers the step.
+  'd7.certs.none': "None of these",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -206,6 +208,8 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "配送和运费",
   'pr.d16.inWords': "用你的话说明",
   'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
+  // Jury fix D7
+  'd7.certs.none': "这些都没有",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -309,6 +313,8 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "التوصيل والشحن",
   'pr.d16.inWords': "بكلماتك",
   'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
+  // Jury fix D7
+  'd7.certs.none': "لا شيء من هذه",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -412,6 +418,8 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Entrega y envío",
   'pr.d16.inWords': "Con tus palabras",
   'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
+  // Jury fix D7
+  'd7.certs.none': "Ninguna de estas",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -515,4 +523,6 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Livraison et expédition",
   'pr.d16.inWords': "Avec vos mots",
   'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
+  // Jury fix D7
+  'd7.certs.none': "Aucune de celles-ci",
 };
