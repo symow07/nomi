@@ -54,7 +54,8 @@ describe('B · every page knows which hub it belongs to', () => {
     // unless the map sends them elsewhere (terms, samples… → My business).
     expect(hubFor('/app/settings/data', 'nonsense')).toBe('settings');
     // The warmth run: My business is a row of Settings, so what sits under it lights Settings.
-    expect(hubFor('/app/settings/terms', 'nonsense')).toBe('settings');
+    // The jury fixes (Q8): the payment terms are a part of How you sell, one of the assistant's settings.
+    expect(hubFor('/app/settings/terms', 'nonsense')).toBe('assistant');
     expect(hubFor('/app/products/abc-123', 'nonsense')).toBe('products');
     expect(hubFor('/app/sequences/abc-123', 'nonsense')).toBe('customers');
     expect(hubFor('/app/inbox/abc-123', 'nonsense')).toBe('inbox');
@@ -83,9 +84,9 @@ describe('B · every page knows which hub it belongs to', () => {
     // …and it is on Setup, the entry Your data sits under (D).
     const setup = NAV.find((n) => n.href === '/app/settings')!;
     expect(html).toMatch(new RegExp(`href="${setup.href}"[^>]*aria-current="page"`));
-    // a page that MOVED lights its new entry: the payment terms are My business's, in Settings
+    // a page that MOVED lights its new entry: the payment terms are How you sell's, in the Assistant area (Q8)
     const terms = page('/app/settings/terms');
-    expect(terms).toMatch(/href="\/app\/settings"[^>]*aria-current="page"/);
+    expect(terms).toMatch(/data-nav="assistant" aria-current="page"/);
   });
 });
 
