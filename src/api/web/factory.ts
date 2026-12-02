@@ -795,13 +795,13 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
 ): string {
   switch (screen) {
     case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
     case 'ready': return readyScreen(f, locale, flash, viewer, extras.goLive);
-    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '');
+    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '');
     case 'how': return howScreen(f, locale, flash, viewer);
   }
 }
@@ -1135,7 +1135,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
  * that says it. What may be promised about returns, delivery and what is sold
  * is answered in How you sell, and the page says so with its door.
  */
-function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = ''): string {
+function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = ''): string {
   const name = assistantName(locale);
   // Only what the guard actually enforces, and only in the shape the owner's
   // own data takes: one floor, or a range across her products.
@@ -1172,9 +1172,8 @@ function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${setSection({ id: 'certs', title: t(locale, 'knowledge.cert.title'), help: t(locale, 'knowledge.cert.scopeAll', { n: f.products.total }),
       rows: `${certTable(locale, f.promises.certs, f.products.total)}<p class="fnever">${esc(t(locale, 'factory.promise.never', { name }))}</p>` })}
     ${setSection({ id: 'prices', title: t(locale, 'factory.promise.title'), rows: `${priceRules.length ? `<ul class="frules">${priceRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <p class="set-help">${esc(t(locale, 'factory.promise.elsewhere', { name }))}</p>
-      <div class="doors">${deeper(BUSINESS_SCREEN_PATH.how, t(locale, 'factory.sellhow.title'))}
-        ${deeper('/app/assistant/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
+      <div class="doors">${deeper('/app/assistant/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
+    ${promisesHtml}
     ${wordsHtml}`;
 }
 

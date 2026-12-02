@@ -50,7 +50,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'connect.tiktok.flash.scopes_missing', 'connect.tiktok.flash.account_taken', 'connect.tiktok.flash.unavailable', 'connect.tiktok.flash.not_configured',
   // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
   // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
-  'hs.flash.noneTicked', 'hs.flash.savedHeld',
+  'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong',
   // Jury fix D5 — a cut that would leave nothing, take a price with it, or find its words gone.
   'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean',
   // Phase 2a — quiet hours that are not a window: nothing was saved.

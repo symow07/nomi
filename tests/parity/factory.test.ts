@@ -137,9 +137,10 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     expect(html).toContain(shown('en', 'factory.promise.never'));      // default-deny, in owner language — true of this page now
     // meaning arrives before the tokens it explains
     expect(html.indexOf(shown('en', 'knowledge.cert.scopeAll', { n: complete.products.total }))).toBeLessThan(html.indexOf('Food-safe materials'));
-    // what may be promised about returns and delivery is said to be answered in How you sell, with its door
-    expect(html).toContain(shown('en', 'factory.promise.elsewhere'));
-    expect(html).toContain(`href="${BUSINESS_SCREEN_PATH.how}"`);
+    // Jury fix D16 (SELLER-32) — returns and delivery are answered on this page (app.ts draws their form), not sent
+    // to How you sell: no line saying they live elsewhere, and no door there.
+    expect(html).not.toContain(shown('en', 'factory.promise.elsewhere'));
+    expect(html).not.toContain(`href="${BUSINESS_SCREEN_PATH.how}"`);
     // and the menu's row names them too, never by key
     expect(menu(complete)).toContain('<bdi>Food-safe materials · BPA free</bdi>');
   });
