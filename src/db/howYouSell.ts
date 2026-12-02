@@ -185,3 +185,15 @@ export async function applyLines(
 /** Every question this business has answered or left for later, in the order of the flow. */
 export const answeredIn = (p: Progress): ReadonlySet<Question> =>
   new Set(ALL_QUESTIONS.filter((q) => p[q]?.state === 'answered' || p[q]?.state === 'skipped'));
+
+/**
+ * Jury fix D5 (AGENT-6) — "It's right — save it" on a draft card: the claim the draft makes is allowed from now on,
+ * written where the claims guard reads it and on the trail as How you sell writes a claim, saying where it was said.
+ */
+export async function vouchClaim(tx: Tx, bid: BusinessId, kind: string, key: string, actor: string): Promise<void> {
+  const before = (await sql<{ allowed: boolean }>`select allowed from claims_policy
+    where business_id = ${bid} and kind = ${kind} and claim_key = ${key}`.execute(tx)).rows[0]?.allowed ?? false;
+  await sql`insert into claims_policy (business_id, kind, claim_key, allowed) values (${bid}, ${kind}, ${key}, true)
+            on conflict (business_id, kind, claim_key) do update set allowed = true, updated_at = now()`.execute(tx);
+  await audit(tx, bid, 'selling_set', actor, { field: 'claim', kind, key, from: before, to: true, via: 'draft_card' });
+}

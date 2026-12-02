@@ -435,7 +435,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-7 | D13 | P2 | open | What the assistant may say about price lives in five places across three areas | the Prices page (E2) | 2-ia:148 |
 | IA-23 | D18 | P2 | open | Follow-ups have four homes |  | 2-ia:386 |
 | IA-M3 | D1 | P1 | open | A single readiness checklist with one count. |  | 2-ia:722 |
-| DESK-29 | D5 | P1 | open | The draft card's warnings are cryptic, and Send stays the strongest button |  | 3-desk:413 |
+| DESK-29 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's warnings are cryptic, and Send stays the strongest button |  | 3-desk:413 |
 | DESIGN-4 | D2 | P1 | open | Getting started sends the owner to menus that do not exist |  | 5-design:108 |
 | DESIGN-13 | D13 | P2 | open | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
 | DESIGN-29 | D9 | P1 | open | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
@@ -443,7 +443,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
 | DESIGN-34 | D15 | P1 | open | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
 | AGENT-5 | D12 | P2 | open | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
-| AGENT-6 | D5 | P1 | open | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
+| AGENT-6 | D5 | P1 | built (D5 PR, waiting on the owner's look) | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
 | AGENT-7 | D1 | P1 | open | Seven "are you ready" surfaces, each with its own count, and they contradict each other |  | 6-assistant:126 |
 | AGENT-8 | D1 | P1 | open | Count of concepts before the first reply goes out alone: 37 | every thread reports concepts removed or added (§3) | 6-assistant:145 |
 | AGENT-9 | D3 | P1 | open | The actual "go live" switch is hidden in Settings › WhatsApp › Who your assistant may message; the Going live page says it has none |  | 6-assistant:172 |
@@ -456,7 +456,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-21 | D6 | P1 | open | Reply permissions explains itself in riddles |  | 6-assistant:340 |
 | AGENT-22 |  | P2 | open | No per-channel rollout and no audience targeting; Stop is all or nothing | per-channel rollout and per-channel stop: question Q-2 | 6-assistant:352 |
 | AGENT-24 | D15 | P1 | open | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
-| AGENT-25 | D5 | P1 | open | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
+| AGENT-25 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
 | AGENT-26 | D10 | P2 | open | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
 | AGENT-27 | D13 | P2 | open | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
 | AGENT-29 | D9 | P1 | open | No preview of "what will it answer, from where" before a customer asks |  | 6-assistant:425 |
@@ -466,7 +466,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-36 | D15 | P1 | open | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
 | AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
-| AGENT-40 | D8 | P1 | owner: kind set by hand (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
+| AGENT-40 | D8 | P1 | done: the owner set Westlake to Wholesale, 2026-12-02 (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
 | AGENT-M1 | D11 | P2 | open | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
 | AGENT-M5 | D9 | P1 | open | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
 | AGENT-M6 | D12 | P2 | open | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |

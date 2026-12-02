@@ -181,6 +181,8 @@ import {
   HS_BASE, KEPT_HOME, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
 import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
+import { vouchClaim } from '../../db/howYouSell.js';
+import { cutClaims, cutPhrase, openClaims } from '../../core/owner/draftCut.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
 import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
@@ -5359,7 +5361,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5371,6 +5373,50 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return flashTo(reply, conversationUrl(conversationId), 'inbox.flash.not_found');
     }
     facts.evict(s.businessId);   // D — the first approved reply is the last setup step
+
+    // Jury fix D5 (DESK-29, AGENT-6) — the draft card's own fixes. Nothing here sends: Remove takes the clause out and
+    // keeps what is left as the owner's edit; "It's right — save it" allows the claim (the owner's alone) and keeps the
+    // box as it was. Each reads the words from the box as posted, never from the button: a claim or a figure the box
+    // no longer holds is said to be gone, and nothing is written.
+    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) =>
+      (await tenantRepos(tx, bid.value).catalog.claimsPolicy()).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`));
+    const box = body.edit ?? '';
+    const keepBox = async (text: string): Promise<void> => {
+      const drafted = await withTenantTx(deps.db, bid.value, (tx) => draftTextOf(tx, bid.value, body.draftId!));
+      if (drafted === null || !sameWords(drafted, text)) {
+        await withTenantTx(deps.db, bid.value, (tx) => keepDraftEdit(tx, bid.value, body.draftId!, text.trim()));
+      }
+    };
+    if (!body.command && typeof body.cut === 'string') {
+      const [what, ...rest] = body.cut.split(':');
+      const phrase = what === 'claim'
+        ? openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === rest.join(':'))?.matchedText ?? null
+        : what === 'figure' && rest.join(':').length <= 40 ? rest.join(':') : null;
+      const cut = phrase ? cutPhrase(box, phrase) : null;
+      if (!cut) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      if (!cut.text.trim()) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.empty');
+      await keepBox(cut.text);
+      return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.removed');
+    }
+    if (!body.command && typeof body.vouch === 'string') {
+      if (!mayDo(personOf(s), 'price_rules')) return flashTo(reply, conversationUrl(conversationId), 'staff.notAllowed');
+      const claim = openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === body.vouch);
+      if (!claim) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      await withTenantTx(deps.db, bid.value, (tx) => vouchClaim(tx, bid.value, claim.kind, claim.claimKey, personOf(s).id));
+      if (box.trim()) await keepBox(box);
+      return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.vouched');
+    }
+    // "Remove 'CE certified' and send": every claim the box makes that is not allowed comes out, then it goes as the
+    // owner's edit through the one path below. One that cannot come out cleanly sends nothing; the box is kept.
+    if (body.command === 'cutsend') {
+      const cut = cutClaims(box, openClaims(box, await allowedClaims()));
+      if (cut === null) {
+        if (box.trim()) await keepBox(box);
+        return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.notClean');
+      }
+      body.command = 'send';
+      body.edit = cut;
+    }
 
     // The design pass — the approval card's one Send posts what is in the box:
     // the draft's own words go as the draft (发送), anything else as the

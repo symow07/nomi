@@ -218,6 +218,8 @@ ${AT} .find-quiet.find-quiet { min-block-size:0; min-inline-size:0; }
   .owner-shell .conv-acts #approve .acts-more > * { pointer-events:auto; }
   .owner-shell .conv-acts #approve .acts-more .src { flex:1 1 100%; text-align:start; }
   .owner-shell .conv-acts form.approve > .acts { min-block-size:44px; }
+  /* Jury fix D5 - three answers fill the row: "No reply needed" takes its own line under them instead. */
+  .owner-shell .conv-acts #approve:has(form.approve > .acts > :nth-child(3)) .acts-more { margin-block:0; }
   /* What to check before sending: each on its own line, starting where the fold's words start (not under its arrow). */
   .owner-shell :is(.conv-acts, .sp-decide) details.reading > summary { flex-wrap:wrap; }
   .owner-shell :is(.conv-acts, .sp-decide) details.reading > summary .c.check { flex:1 1 100%; padding-inline-start:calc(16px + var(--space-8)); }

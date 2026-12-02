@@ -152,8 +152,16 @@ describe('the draft card\'s fold (V1-220, w4-conversation-01, -02, -07, -08, -09
       const c = card(page(drafted('ZX-300'), l));
       const s = summary(c);
       expect(s, l).not.toMatch(/300/);
-      expect(s, l).toContain(`<span class="c check"><span aria-hidden="true">${marks[l]}</span> ${esc(t(l, 'card.unsourcedWhich', { figures: '25' }))}</span>`);
-      expect(s, l).toContain(`<span class="c check"><span aria-hidden="true">${marks[l]}</span> ${esc(t(l, 'card.unconfirmedWhich', { claims: formatList(l, [quote[l]('CE certified'), quote[l]('FOB')]) }))}</span>`);
+      // Jury fix D5 — said above the answers, one whole sentence each, with the check mark in ink; not on the fold's line.
+      expect(s, l).not.toContain('class="c check"');
+      expect(c, l).toContain(`<span class="mk check" aria-hidden="true">${marks[l]}</span> <span>${esc(t(l, 'card.d5.figure', { figure: '\u0000', clause: '\u0001' }))
+        .replace('\u0000', '<bdi class="fig">25</bdi>').replace('\u0001', `<bdi>${esc(quote[l]('lead time 25 days'))}</bdi>`)}</span>`);
+      for (const claim of ['CE certified', 'FOB']) {
+        expect(c, l).toContain(esc(t(l, 'card.d5.claim', { claim: '\u0001' })).replace('\u0001', `<bdi>${esc(quote[l](claim))}</bdi>`));
+      }
+      // FOB's clause carries the price: it cannot come out cleanly, so no button is the strong one.
+      expect(c, l).not.toContain('value="cutsend"');
+      expect(c, l).toContain(`value="send">${esc(t(l, 'card.d5.sendAsIs'))}</button>`);
       expect(c, l).toContain(`<span><bdi>ZX-300</bdi></span><span>${esc(t(l, 'card.source.code'))}</span>`);
       // never the waiting signal's ○ for "check this"
       expect(c, l).not.toMatch(/class="(?:mk|c) (?:warn|check)"[^>]*>(?:<span[^>]*>)?○/);

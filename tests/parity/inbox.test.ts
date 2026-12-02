@@ -100,7 +100,8 @@ describe('M9.3 · conversation detail (localized)', () => {
   });
 
   it('pending draft: one form, one Send, the reply once in its box, and the acts in a row (the design pass)', () => {
-    const html = renderConversationDetail(detailWithDraft, 'en', NOW, null);
+    // Its FOB allowed: an unconfirmed claim changes the answers (jury fix D5, tested in approval-card.test.ts).
+    const html = renderConversationDetail({ ...detailWithDraft, claimsAllowed: ['incoterm:FOB'] }, 'en', NOW, null);
     expect(html).toContain(shown('en', 'buyers.review.title'));       // the card's heading, for a screen reader
     // the reply ONCE — in the box, which is the reply
     expect(html.split('For 5,000 pcs: $0.92/pc FOB Ningbo.')).toHaveLength(2);
