@@ -3,13 +3,13 @@ import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
-import { SELLING_DEFAULTS } from '../../core/owner/sellingStyle.js';
+import { SELLING_DEFAULTS, asksForCertifications } from '../../core/owner/sellingStyle.js';
 import { incotermOptions, menuRow, menuGroup } from './settings.js';
 import { MAX_PAYMENT_TERMS } from '../../core/commerce/terms.js';
 import {
   questionsFor, keptElsewhereFor, linesFor, parseAnswer, nextQuestion, paysByTerms, isQuestion,
-  PROMISES_OF, CERT_KEYS, MAX_TOLD, TOLD_QUESTIONS, certKind, promiseKind,
-  type Answer, type AnswerError, type KeptElsewhere, type Question, type SellingState,
+  PROMISES_OF, CERT_KEYS, MAX_TOLD, TOLD_QUESTIONS, certKind, promiseKind, promiseQuestionsFor,
+  type PromiseQuestion, type Answer, type AnswerError, type KeptElsewhere, type Question, type SellingState,
 } from '../../core/owner/howYouSell.js';
 import {
   sellingFacts, loadProgress, loadSellingState, saveDraft, skipQuestion, applyLines, answeredIn,
@@ -18,7 +18,7 @@ import {
 import { t, assistantName } from './say.js';
 import { esc, back, deeper } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
-import { pageHead, setSection } from './settingsPage.js';
+import { pageHead, setSection, saveForm, saveActs } from './settingsPage.js';
 import * as show from './values.js';
 
 /**
@@ -42,6 +42,8 @@ export type QuestionView = HubView & { readonly q: Question; readonly state: Sel
 
 /** D8 (S3) — each fact How you sell no longer asks, and its one home. */
 export const KEPT_HOME: Readonly<Record<KeptElsewhere, string>> = {
+  returns: '/app/settings/assistant/promises#returns',
+  delivery: '/app/settings/assistant/promises#delivery',
   hours: '/app/settings/business/hours',
   words: '/app/settings/assistant/promises#words',
   certifications: '/app/settings/assistant/promises#certs',
@@ -88,7 +90,8 @@ export async function submitAnswer(
   return withTenantTx(db, bid, async (tx) => {
     const facts = await sellingFacts(tx, bid);
     const order = questionsFor(facts.profile, facts.pricesToOwner);
-    if (!order.includes(q)) return { kind: 'gone' as const };
+    // D16 — the promise questions are answered on Promises and words, by the same write.
+    if (!order.includes(q) && !(promiseQuestionsFor(facts.profile, facts.pricesToOwner) as readonly Question[]).includes(q)) return { kind: 'gone' as const };
     const r = parseAnswer(q, body, facts);
     if (!r.ok) return { kind: 'invalid' as const, errors: r.errors };
     const progress = await loadProgress(tx, bid);
@@ -150,7 +153,9 @@ export function renderHub(v: HubView, locale: Locale, flash: Flash | null, secti
       ...(s === 'answered' ? { tone: 'ok' as const } : {}) });
   });
   // D8 (S3) — a fact with a home of its own is shown here as its value, with the page that changes it.
-  const kept = v.state ? keptElsewhereFor(v.facts.profile, v.facts.pricesToOwner).map((k) =>
+  // Jury fix D7 (SELLER-9) — factory certifications are listed for a factory, or where one is already on.
+  const certsShown = (st: SellingState): boolean => asksForCertifications(v.facts.kind) || CERT_KEYS.some((c) => st.allowed.has(`${certKind(c)}:${c}`));
+  const kept = v.state ? keptElsewhereFor(v.facts.profile, v.facts.pricesToOwner).filter((k) => k !== 'certifications' || certsShown(v.state!)).map((k) =>
     menuRow({ href: KEPT_HOME[k], label: keptLabel(locale, k), value: keptValue(locale, k, v.state!),
       desc: t(locale, 'hs.d8.kept.where', { page: keptPage(locale, k) }) })) : [];
   return `${pageHead(t(locale, 'settingsArea.selling'), t(locale, 'ws.selling.lede', { name }))}
@@ -168,10 +173,15 @@ export function renderHub(v: HubView, locale: Locale, flash: Flash | null, secti
 }
 
 const keptLabel = (l: Locale, k: KeptElsewhere): string =>
-  k === 'hours' ? t(l, 'settingsArea.hours') : k === 'words' ? t(l, 'settingsArea.words') : t(l, 'knowledge.cert.title');
+  k === 'returns' || k === 'delivery' ? t(l, `pr.d16.${k}` as MessageKey)
+  : k === 'hours' ? t(l, 'settingsArea.hours') : k === 'words' ? t(l, 'settingsArea.words') : t(l, 'knowledge.cert.title');
 const keptPage = (l: Locale, k: KeptElsewhere): string =>
   k === 'hours' ? t(l, 'settingsArea.hours') : t(l, 'settingsArea.promises');
 function keptValue(l: Locale, k: KeptElsewhere, st: SellingState): string {
+  if (k === 'returns' || k === 'delivery') {
+    const on = (PROMISES_OF[k] ?? []).filter((c) => st.allowed.has(`${promiseKind(c)}:${c}`)).map((c) => t(l, `claim.${c}` as MessageKey));
+    return on.length ? on.join(' · ') : st.told[k]?.trim() ? t(l, 'pr.d16.inWords') : t(l, 'hs.d8.kept.none');
+  }
   if (k === 'hours') return st.workingHours?.trim() || t(l, 'hs.d8.kept.none');
   if (k === 'words') return st.words.size ? t(l, 'hs.d8.kept.words', { n: show.count(l, st.words.size) }) : t(l, 'hs.d8.kept.none');
   const held = CERT_KEYS.filter((c) => st.allowed.has(`${certKind(c)}:${c}`)).map((c) => t(l, `claim.${c}` as MessageKey));
@@ -327,4 +337,67 @@ export function renderQuestion(
       <div class="acts hs-acts"><button class="btn send" type="submit">${esc(t(locale, 'hs.d8.save'))}</button>
         <button class="btn" type="submit" formaction="${HS_BASE}/${q}/skip" formnovalidate>${esc(t(locale, 'hs.skip'))}</button></div></form>`
       : `${fields}<form method="post" action="${HS_BASE}/${q}/skip" class="hs-later"><button class="btn" type="submit">${esc(t(locale, 'hs.skip'))}</button></form>`}`;
+}
+
+/* ── D16 — the promises, answered on Promises and words ──────────────────── */
+
+export const PROMISES_SAVE = '/app/settings/assistant/promises/answers';
+
+export type PromiseFormsView = {
+  readonly asked: readonly PromiseQuestion[]; readonly state: SellingState; readonly progress: Progress;
+};
+
+/** What the promise forms need; null for a business that sells no goods (no promise is asked of it). */
+export async function loadPromiseForms(db: Db, businessIdRaw: string): Promise<PromiseFormsView | null> {
+  const bid = bidOf(businessIdRaw);
+  if (!bid) return null;
+  return withTenantTx(db, bid, async (tx) => {
+    const facts = await sellingFacts(tx, bid);
+    const asked = promiseQuestionsFor(facts.profile, facts.pricesToOwner);
+    if (asked.length === 0) return null;
+    return { asked, state: await loadSellingState(tx, bid), progress: await loadProgress(tx, bid) };
+  });
+}
+
+/**
+ * Jury fix D16 (SELLER-32) — returns, refunds and warranty; delivery and free shipping: each a section of Promises
+ * and words, its switches ("your assistant may say…") and the words customers receive, in ONE form with the page's one
+ * Save. The answer goes through How you sell's own write (`submitAnswer`), question by question.
+ */
+export function renderPromiseForms(v: PromiseFormsView, locale: Locale): string {
+  const name = assistantName(locale);
+  const sections = v.asked.map((q) => {
+    const kept = v.progress[q]?.answer;
+    const draft = kept && kept.q === q && 'offers' in kept ? kept : null;
+    const offered = (k: string): boolean => draft ? draft.offers.includes(k) : v.state.allowed.has(`${promiseKind(k)}:${k}`);
+    const told = (draft ? draft.told : null) ?? v.state.told[q] ?? '';
+    const said = v.state.told[q];
+    const off = said ? [...new Map(detectClaims(said).map((c) => [`${c.kind}:${c.claimKey}`, c])).values()]
+      .filter((c) => !v.state.allowed.has(`${c.kind}:${c.claimKey}`)) : [];
+    const boxes = (PROMISES_OF[q] ?? []).map((k) => `<label class="pcheck"><input type="checkbox" name="offer:${k}"${offered(k) ? ' checked' : ''} /> <span>${esc(t(locale, `claim.${k}` as MessageKey))}</span></label>`).join('');
+    return setSection({ id: q, title: t(locale, `pr.d16.${q}` as MessageKey), rows: `<fieldset class="choices pr-offers"><legend class="set-help">${esc(t(locale, 'hs.offers', { name }))}</legend>${boxes}</fieldset>
+      <label class="fld pr-told"><span class="muted">${esc(t(locale, 'hs.told.optional'))}</span>
+        <textarea name="told_${q}" rows="3" dir="auto" maxlength="${MAX_TOLD}">${esc(told)}</textarea>
+        <span class="caption muted">${esc(t(locale, 'hs.told.hint', { name }))}</span></label>
+      ${off.map((c) => `<p class="fwarn" role="note">${esc(t(locale, 'hs.line.promiseNotAllowed', { name, claim: t(locale, `claim.${c.claimKey}` as MessageKey) }))}</p>`).join('')}` });
+  }).join('');
+  return saveForm(PROMISES_SAVE, `${sections}${saveActs(locale)}`);
+}
+
+/** D16 — the one Save: each promise question's part of the form, through How you sell's write. */
+export async function submitPromises(
+  db: Db, businessIdRaw: string, body: Record<string, unknown>, actor: string, locale: Locale,
+): Promise<'saved' | 'held' | 'too_long' | 'gone'> {
+  const v = await loadPromiseForms(db, businessIdRaw);
+  if (!v) return 'gone';
+  let held = false;
+  for (const q of v.asked) {
+    const part: Record<string, unknown> = { told: body[`told_${q}`] ?? '' };
+    for (const k of PROMISES_OF[q] ?? []) if (body[`offer:${k}`] !== undefined) part[`offer:${k}`] = body[`offer:${k}`];
+    const r = await submitAnswer(db, businessIdRaw, q, part, actor, locale);
+    if (r.kind === 'invalid') return 'too_long';
+    if (r.kind === 'gone') return 'gone';
+    held ||= r.held;
+  }
+  return held ? 'held' : 'saved';
 }

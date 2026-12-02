@@ -695,7 +695,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     expect(replies.statusCode).toBe(200);
     // Phase C: permission wording. Rule 104 — each kind is a row that says where it stands, in a pill: set to go
     // without you, and whether it does now (the name confirmed, the wording released) or still waits.
-    expect(replies.body).toMatch(new RegExp(`<span class="pill long[^"]*">(?:${esc(t('en', 'her.handles.alone'))}|${esc(t('en', 'her.handles.held'))})</span>`));
+    expect(replies.body).toMatch(new RegExp(`<span class="pill long[^"]*">(?:${esc(t('en', 'her.handles.alone'))}|${esc(t('en', 'her.handles.held'))}|${esc(t('en', 'perm.d6.row.held')).replace(/[()]/g, '\\$&')})</span>`));   // D6: a held row says so
     // demo: greet is promoted (auto) → appears under Can do now as Greeting
     expect(replies.body).toContain('Greeting');
     expect(replies.body).toContain('id="reply-types"');

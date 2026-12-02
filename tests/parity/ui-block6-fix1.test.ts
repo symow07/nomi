@@ -58,9 +58,10 @@ describe('UI Block 6 fix 1 · F32 — the Follow-ups summary in the page\'s lang
         // Rule 104 — the rule is a section of Reply permissions, nothing folded: what the summary said is the section's
         // heading, and (to staff, who are given no fields) its state and its days in words.
         const html = withoutIsolates(renderFollowUpRule(l, rule, false));
-        const heading = html.slice(html.indexOf('<h2 class="set-h">'), html.indexOf('</h2>'));
+        // Jury fix D6 — the rule is a page of its own: what the summary said is that page's title.
+        const heading = html.slice(html.indexOf('<h1 class="page">'), html.indexOf('</h1>'));
         expect(heading, l).not.toContain('lang="en"');
-        expect(heading, l).toContain(t(l, 'followUp.title'));
+        expect(heading, l).toContain(t(l, 'perm.d6.followUps'));
         const values = [...html.matchAll(/<span class="fr-value">([\s\S]*?)<\/span>/g)].map((m) => m[1]!);
         expect(values, l).toHaveLength(2);
         for (const v of values) {

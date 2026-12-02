@@ -60,7 +60,7 @@ describe('conversation tools preserve the command boundary', () => {
     expect(html).toContain('Inspect 4');expect(html).toContain('<blockquote dir="auto">I need 4 pieces</blockquote>');
     expect(html).toContain('Inspect 12');expect(html).toContain('Lead-time rule saved with this price offer: 12 days.');
     expect(html).toContain('<bdi>2</bdi></span><span>no source found');
-    expect(html).toContain('No source for 2');
+    expect(html).toContain('<bdi class="fig">2</bdi> in <bdi>“plus 2 extras”</bdi> is not in your records.');
   });
   it('does not display an unsupported five-day promise as a sourced five-dollar price', () => {
     const html=renderConversationDetail({...detail,
@@ -68,7 +68,7 @@ describe('conversation tools preserve the command boundary', () => {
       reading:{intent:null,quantity:null,language:null,differsOn:null,quote:{unitPrice:5,total:500,quantity:100,discountPct:0,leadTimeDays:30,moq:null}},
       pendingDraft:{...detail.pendingDraft!,draftText:'Ships in 5 days.'}},'en',new Date('2026-11-05'),null);
     const reading=html.slice(html.indexOf('<details class="reading">'),html.indexOf('</section>',html.indexOf('<details class="reading">')));
-    expect(reading).toContain('No source for 5 days');expect(reading).toContain('<bdi>5 days</bdi></span><span>no source found');
+    expect(html).toContain('<bdi class="fig">5 days</bdi> in <bdi>“Ships in 5 days”</bdi> is not in your records.');expect(reading).toContain('<bdi>5 days</bdi></span><span>no source found');
     expect(reading).not.toContain('$5.00');expect(reading).not.toContain('href="/app/products/quoted-product"');
   });
   it('returns to the validated list address supplied by the route', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderFollowUps } from '../../src/api/web/followUps.js';
-import { renderEmployee, PERMISSIONS_SAVE } from '../../src/api/web/employee.js';
+import { renderEmployee, PERMISSIONS_SAVE, FOLLOW_UPS_PAGE } from '../../src/api/web/employee.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { NEW_PROFILE as profile, followUpSection as renderFollowUpRule } from './employee-screens.js';
 import type { FollowUpRun } from '../../src/db/followUps.js';
@@ -26,9 +26,14 @@ describe('Follow-up owner states', () => {
   for (const locale of ['en', 'ar'] as const) {
     it(`${locale}: the off rule has labelled controls, exact preview, and no grant promise`, () => {
       const html = renderFollowUpRule(locale, { enabled: false, delayDays: 2, wording: 'My <exact> words' }, true);
+      // Jury fix D6 — the rule is a page of its own, inside that page's one form, which its own Save sends; Reply
+      // permissions only links to it.
+      const form = html.slice(html.indexOf(`<form method="post" action="${FOLLOW_UPS_PAGE}"`));
+      expect(html.indexOf(`<form method="post" action="${FOLLOW_UPS_PAGE}"`)).toBeGreaterThan(0);
       const whole = renderEmployee(profile, locale, null, OWNER_VIEW, { followUps: { enabled: false, delayDays: 2, wording: 'My <exact> words' } });
-      // The section is inside the page's one form, which the one Save sends.
-      const form = whole.slice(whole.indexOf(`<form method="post" action="${PERMISSIONS_SAVE}"`));
+      expect(whole).not.toContain('follow-up-wording');
+      expect(whole).toContain(`href="${FOLLOW_UPS_PAGE}"`);
+      expect(PERMISSIONS_SAVE).not.toBe(FOLLOW_UPS_PAGE);
       expect(form).toContain('data-save');
       expect(form.indexOf('id="follow-ups"')).toBeGreaterThan(0);
       expect(form.indexOf('id="follow-ups"')).toBeLessThan(form.indexOf('</form>'));

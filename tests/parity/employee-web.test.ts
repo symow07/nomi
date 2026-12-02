@@ -54,7 +54,7 @@ describe('M9.6 · employee profile (localized)', () => {
   it('card: the page names the assistant by the name in force (else "your assistant"); stage/role localized', () => {
     const zh = everyScreen(base, 'zh', null);
     expect(zh).toContain(`<h1 class="page">${t('zh', 'settingsArea.permissions')}</h1><p class="lede set-lede">你的助手可以不经你同意发出哪些回复。</p>`);   // no name chosen: the fallback, never an invented name
-    expect(zh).toContain(t('zh', 'employee.promo.done')); expect(zh).not.toContain('入职');   // the hire date is no longer drawn (2026-11-26)
+    expect(zh).toContain(t('zh', 'perm.d6.now.label')); expect(zh).not.toContain('入职');   // jury fix D6: the page's first sentence   // the hire date is no longer drawn (2026-11-26)
     expect(namePage(base, 'zh', { isOwner: false })).toContain(t('zh', 'employee.role.reception'));
     const en = withAssistantName('Lily', () => everyScreen(base, 'en', null));
     expect(en).toContain('<h1 class="page">Reply permissions</h1><p class="lede set-lede">What Lily may send without you.</p>');      // the chosen name, as it is
@@ -90,13 +90,14 @@ describe('M9.6 · employee profile (localized)', () => {
 
   it('promotion: stage, next step, real conditions — no invented score', () => {
     const zh = everyScreen(probation, 'zh', null);
-    expect(zh).toContain('当前：每条回复都先等你');
-    expect(zh).toContain('下一步：部分回复不等你就发出');
+    // Jury fix D6 — the state is one sentence at the top; no "Now: … · Next: …" line.
+    expect(zh).toContain(`<b>${t('zh', 'perm.d6.now.label')}</b> ${t('zh', 'perm.d6.now.waits')}`);
+    expect(zh).not.toContain('下一步：部分回复不等你就发出');
     expect(zh).toContain('<span class="dot ok shape s-ok" aria-hidden="true"></span> 你检查你的助手的一条回复，没问题');
     expect(zh).toContain('<span class="dot warn shape s-waiting" aria-hidden="true"></span> 你改过你的助手的一条回复');
     const en = everyScreen(probation, 'en', null);
-    expect(en).toContain('Now: Every reply waits for you');
-    expect(en).toContain(`Next: ${t('en', 'employee.stage.partial')}`);
+    expect(en).toContain('<b>Right now:</b> Every reply waits for your OK.');
+    expect(en).not.toContain(`Next: ${t('en', 'employee.stage.partial')}`);
     expect(en).toContain('s-ok" aria-hidden="true"></span> You check one of your assistant’s replies and it is right');
     expect(en).toContain('s-waiting" aria-hidden="true"></span> You correct one of your assistant’s replies');
   });
@@ -321,22 +322,20 @@ describe('Phase 9 · "Handled without you" lists only what goes out alone today'
       // Rule 104 — each kind is a row with its state in a pill: none says it goes out; greet says set, still waiting.
       expect(html, l).not.toContain(`>${t(l, 'her.handles.alone')}</span>`);
       const greet = between(html, `<bdi>${t(l, 'capability.greet')}</bdi></th>`, '</tr>');
-      expect(greet, l).toContain(`<span class="pill long">${t(l, 'her.handles.held')}</span>`);
+      expect(greet, l).toContain(`<span class="pill long">${t(l, 'perm.d6.row.held')}</span>`);   // jury fix D6
       expect(html, l).toContain(t(l, 'her.handles.held.why.name', { ready: t(l, 'pilot.title') }));
-      expect(html, l).not.toContain(t(l, 'employee.promo.done'));
-      expect(html, l).toContain(t(l, 'employee.stage.probation'));
+      expect(html, l).toContain(t(l, 'perm.d6.now.waits'));
     }
   });
   it('a rung not earned holds it the same way', () => {
     const html = everyScreen({ ...base, earned: false }, 'en', null);
-    expect(html).toContain(t('en', 'her.handles.held'));
+    expect(html).toContain(t('en', 'perm.d6.row.held'));
     expect(html).toContain(t('en', 'her.handles.held.why.ramp'));
-    expect(html).not.toContain(t('en', 'employee.promo.done'));
   });
   it('named and earned: greet is handled, and nothing is listed as held', () => {
     const html = everyScreen(base, 'en', null);
-    expect(html).not.toContain(t('en', 'her.handles.held'));
-    expect(html).toContain(t('en', 'employee.promo.done'));
+    expect(html).not.toContain(t('en', 'perm.d6.row.held'));
+    expect(html).toContain(t('en', 'perm.d6.now.alone', { list: t('en', 'capability.greet') }));
   });
 });
 
@@ -362,11 +361,11 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
   it('V1-418 · no level matches: the page says which kinds are set to go alone, beside the choices (under them since w4-business-assistant-26)', () => {
     for (const l of LOCALES) {
       const html = renderEmployee(mix, l, null);
+      // Jury fix D6 — said once, in the page's first sentence, above the choice; never again under it.
       const said = t(l, 'autonomy.mixed', { list: new Intl.ListFormat(l, { type: 'conjunction' }).format([t(l, 'capability.greet'), t(l, 'capability.qualify')]) });
-      expect(html, l).toContain(said.replace(/&/g, '&amp;'));
-      expect(html.indexOf(said), l).toBeGreaterThan(html.indexOf('name="level"'));
-      expect(html.indexOf(said), l).toBeLessThan(html.indexOf(t(l, 'autonomy.save')));
-      expect(html, l).not.toContain('class="muted lnote">' + t(l, 'autonomy.mixed'));
+      expect(html, l).not.toContain(said.replace(/&/g, '&amp;'));
+      expect(html.indexOf('id="now"'), l).toBeGreaterThan(0);
+      expect(html.indexOf('id="now"'), l).toBeLessThan(html.indexOf('name="level"'));
     }
   });
 
@@ -388,11 +387,10 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
       // confirmed (one line, with what that means for a customer), with its one act to confirm it.
       expect(html, l).not.toContain('emp-name');
       const named = namePage(mix, l);
-      expect(named, l).toContain(esc(t(l, 'assistants.unconfirmed')));
-      // V1-420 — the name that waits is shown, and confirmed here, back to this page.
-      expect(named, l).toContain('<form method="post" action="/app/onboarding/assistant-name"');
-      expect(named, l).toContain('<input type="hidden" name="from" value="employee" />');
-      expect(named.match(/action="\/app\/onboarding\/assistant-name"/g), l).toHaveLength(1);
+      // Jury fix D15 (SELLER-28) — the name that waits is shown, and the page's own Save confirms it: no second button.
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => named.includes(esc(part))), l).toBe(true);
+      expect(named, l).not.toContain('action="/app/onboarding/assistant-name"');
+      expect(named, l).toContain('<input type="hidden" name="confirm_name" value="1" />');
       expect(named, l).not.toContain('emp-name');
       expect(namePage({ ...mix, assistantNamed: true }, l), l).not.toContain('/app/onboarding/assistant-name');
     }
@@ -443,8 +441,10 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
 
   it('V1-424 · new-09 · a task is a list line; "always" carries no mark; the history carries none', () => {
     const html = everyScreen(mix, 'en', null, quiet);
-    const always = html.slice(html.indexOf(t('en', 'her.handles.always')), html.indexOf('</div>', html.indexOf(t('en', 'her.handles.always')) + 40));
-    expect(always).toContain('Confirming orders');
+    // Jury fix D6 — "always" is a row of the kinds' table (the line that listed them is gone): the row, whole.
+    const at = html.lastIndexOf('<tr', html.indexOf('Confirming orders'));
+    const always = html.slice(at, html.indexOf('</tr>', at));
+    expect(always).toContain(t('en', 'her.handles.always'));
     expect(always).not.toMatch(/[○✓✕]/);
     const growth = html.slice(html.indexOf('<ul class="growth">'), html.indexOf('</ul>', html.indexOf('<ul class="growth">')));
     expect(growth).toContain('Quoting waits for you again');
@@ -518,7 +518,7 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
       // (The Name and identity page quotes an example of the owner's own line, as it always has: not read here.)
       expect(visible(html.replace(namePage(mix, l), "")), l).not.toMatch(/"|&quot;/);
     }
-    expect(everyScreen(probation, 'en', null)).toContain('Now: Every reply waits for you');
-    expect(everyScreen(probation, 'es', null)).toContain('Ahora: Cada respuesta te espera');
+    expect(everyScreen(probation, 'en', null)).toContain('<b>Right now:</b> Every reply waits for your OK.');
+    expect(everyScreen(probation, 'es', null)).toContain('<b>Ahora mismo:</b> Cada respuesta espera tu visto bueno.');
   });
 });

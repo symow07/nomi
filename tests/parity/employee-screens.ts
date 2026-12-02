@@ -1,5 +1,5 @@
 import {
-  renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS,
+  renderEmployee, renderEmployeeScreen, renderFollowUpsPage, EMPLOYEE_SCREENS,
   type EmployeeProfile, type EmployeeScreen, type HerContext, type ScreenExtras, type PermissionsExtra,
 } from '../../src/api/web/employee.js';
 import { renderNameIdentity } from '../../src/api/web/assistants.js';
@@ -39,13 +39,9 @@ export const NEW_PROFILE: EmployeeProfile = {
   hireDate: null, knows: 0, stage: 'probation', canDo: [], needConfirm: [], capabilities: [],
   growth: [], promoted: false, conditions: [], spotChecks: [], assistantNamed: false,
 };
-/** Reply permissions' follow-up section (it was a fold of its own, `renderFollowUpRule`), to the page's end. */
-export const followUpSection = (l: Locale, rule: FollowUpRule, owner: boolean): string => {
-  const page = permissions(NEW_PROFILE, l, owner ? OWNER_VIEW : { isOwner: false }, { followUps: rule });
-  const at = page.indexOf('<section class="set-sec" id="follow-ups">');
-  if (at < 0) throw new Error('no follow-ups section');
-  return page.slice(at);
-};
+/** The follow-up rule's page (jury fix D6: its own page, with its own Save; it was a section of Reply permissions). */
+export const followUpSection = (l: Locale, rule: FollowUpRule, owner: boolean): string =>
+  renderFollowUpsPage(l, null, rule, owner ? OWNER_VIEW : { isOwner: false });
 
 export const everyScreen = (
   e: EmployeeProfile, l: Locale, flash: Parameters<typeof renderEmployee>[2] = null, ctx?: HerContext,

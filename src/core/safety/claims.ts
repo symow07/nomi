@@ -182,6 +182,9 @@ export const CATEGORY_CLAIMS: Readonly<Record<ProductCategory, readonly string[]
   apparel: ['cotton_100', 'waterproof', 'organic', 'vegan'],
   other: [],
 };
+/** Jury fix D7c — the factory certifications the guard knows, once, in the order it reads them. */
+export const CERTIFICATION_KEYS: readonly string[] =
+  [...new Set(PATTERNS.filter((p) => p.kind === 'certification').map((p) => p.key))];
 /** Every product claim the guard knows, once. */
 export const PRODUCT_CLAIMS: readonly string[] = [...new Set(Object.values(CATEGORY_CLAIMS).flat())];
 
