@@ -80,8 +80,9 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
       // the three levels, fields of the page's one form
       expect(html.match(/<input type="radio" name="level" value="(waits|talks|sells)" form="reply-permissions"/g), l).toHaveLength(3);
       expect(html, l).toContain(`<form method="post" action="${ASSISTANT_HOME}/save" class="set-form" data-save id="reply-permissions">`);
-      const group = AREAS.settings.find((g) => g.id === 'assistant')!.items.map((i) => i.href);
-      expect(group, l).toEqual([ASSISTANT_HOME, `${ASSISTANT_HOME}/name`, `${ASSISTANT_HOME}/promises`]);
+      // The jury fixes (Q8): the assistant's settings are a group of the Assistant area; Settings has one row for them.
+      const group = AREAS.assistant.find((g) => g.label === 'nav.settings')!.items.map((i) => i.href);
+      expect(group, l).toEqual([ASSISTANT_HOME, `${ASSISTANT_HOME}/name`, `${ASSISTANT_HOME}/promises`, '/app/settings/business/selling']);
       // Going live keeps its place in the Assistant area's own sidebar
       expect(AREAS.assistant.flatMap((g) => g.items.map((i) => i.href)), l).toContain(`${ASSISTANT_HOME}/ready`);
       // the rows that were setup screens: a part of this page, or a page of the group

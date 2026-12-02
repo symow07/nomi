@@ -47,7 +47,8 @@ import { renderBooksAccountsPage, renderBooksChartPage, renderStartingBalances, 
 import { picked } from './settingsPage.js';
 import { booksArea } from './booksArea.js';
 import { renderNameIdentity, channelsFromForm } from './assistants.js';
-import { settingsArea,settingsPageLinks,renderSettingsIndex } from './settingsArea.js';
+import { settingsArea,settingsPageLinks,renderSettingsIndex,type SettingsMenuFacts } from './settingsArea.js';
+import { settingsFacts } from '../../db/settingsStates.js';
 import { settingsGroup,settingsHref,SETTINGS_MOVES } from './settingsNavigation.js';
 import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
 import { renderGuide, guideFileAt } from './guide.js';
@@ -8174,14 +8175,38 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     takeFlash: (req, reply) => takeFlash(req, reply),
     dialect: (locale) => show.csvDialectFor(locale),
   });
+  /**
+   * Jury fixes, S1 — the facts behind the Settings menu's marks, read fresh for this person. A failed read draws the
+   * menu without marks rather than with wrong ones.
+   */
+  const settingsMenuFacts = async (s: OwnerSession): Promise<SettingsMenuFacts | null> => {
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return null;
+    try {
+      const who = personOf(s);
+      const [facts, ways, phones] = await Promise.all([
+        withTenantTx(deps.db, bid.value, (tx) => settingsFacts(tx, bid.value)),
+        loadAlertWays(deps.db, s.businessId, who.id, whatsappApproved()),
+        loadPhoneAlerts(deps.db, s.businessId, phonePerson(s), deps.push ?? null),
+      ]);
+      const reach = !!ways && (!!ways.email || ways.whatsapp === 'open' || ways.whatsapp === 'early');
+      // The Books rows' marks: the same three steps Books › Overview's setup card reads (null where it cannot be read).
+      const books = await booksSetupOf(bid.value).then((b) => ({
+        country: isBooksCountry(b.country), opening: !!b.start && b.years > 0, accounts: b.accounts,
+      })).catch(() => null);
+      return { ...facts, alertsReach: reach || phones.phones.length > 0, named: who.name.trim() !== '', books };
+    } catch { return null; }
+  };
+  const settingsIndexBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale): Promise<string> =>
+    renderSettingsIndex(locale, takeFlash(req, reply), personOf(s), await settingsMenuFacts(s));
   app.get('/app/settings', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))}));
+    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:await settingsIndexBody(s,req,reply,locale)}));
   });
   // Rule 104: the older group addresses show the one Settings menu page.
-  app.get('/app/settings/personal', authed('settings',(s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))})));
+  app.get('/app/settings/personal', authed('settings',async (s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   // Rule 104 — the language is ONE select on You › Account (`#language`), saved with that page's Save. The older
   // address answers with it; `/locale?set=` still switches for anything that learned it as a link.
   app.get('/app/settings/personal/language', movedPage('/app/settings/personal/account#language'));
@@ -8366,7 +8391,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // ── A2 · what kind of business this is ────────────────────────────────────
   // Sign-up asks once; this is where she changes it, and where a workspace made
   // before sign-up asked gives the answer for the first time.
-  app.get('/app/settings/business', authed('settings', (s,req,locale,reply) => ({title:t(locale,'nav.settings'),bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))})));
+  app.get('/app/settings/business', authed('settings', async (s,req,locale,reply) => ({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   app.post('/app/settings/business', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');

@@ -13,7 +13,7 @@
  *      A builder adds a page's address here when it is converted; the check then holds it.
  */
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_MENU_PAGES, settingsApp, drawSettingsPage, mainOf, h1Of, type Answers } from './settings-harness.js';
+import { SETTINGS_MENU_PAGES, SETTINGS_SUB_PAGES, settingsApp, drawSettingsPage, mainOf, h1Of, type Answers } from './settings-harness.js';
 import { AREAS } from '../../src/api/web/sections.js';
 import { SAVE_KEY, saveForm, saveActs, rowAction, rowSwitch } from '../../src/api/web/settingsPage.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
@@ -131,17 +131,17 @@ export const oneSaveProblems = (main: string, locale: Locale): string[] => {
 describe('the harness draws every page of the Settings menu', () => {
   it('each of the menu\'s pages answers 200 for the owner, with one h1', async () => {
     const app = settingsApp();
-    for (const p of SETTINGS_MENU_PAGES) {
+    for (const p of [...SETTINGS_MENU_PAGES, ...SETTINGS_SUB_PAGES.map((href) => ({ href }))]) {
       const r = await drawSettingsPage(app, p.href, 'en');
       expect(r.status, p.href).toBe(200);
       expect(mainOf(r.html).match(/<h1\b/g), p.href).toHaveLength(1);
     }
   });
 
-  it('the menu is the 23 pages of rule 104, and the three channels that are listed only where they can be connected', () => {
-    const comesAndGoes = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
-    expect(SETTINGS_MENU_PAGES.map((p) => p.href).filter((h) => !comesAndGoes.includes(h))).toHaveLength(23);
-    expect(AREAS.settings.map((g) => g.id)).toEqual(['workspace', 'connections', 'assistant', 'books', 'you']);
+  it('the menu is grouped by the seller\'s jobs (jury fixes, S1): nine pages of its own, the assistant\'s door, six of Books', () => {
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group !== 'books')).toHaveLength(9);
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books')).toHaveLength(6);
+    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'team', 'plan', 'books', 'you']);
   });
 });
 
@@ -158,8 +158,8 @@ describe('safety and honesty lines stay on their page, in every language', () =>
     });
   }
 
-  it('every guarded page is a page of the Settings menu', () => {
-    const menu = SETTINGS_MENU_PAGES.map((p) => p.href);
+  it('every guarded page is a page of Settings: a menu entry or one of its sub-pages', () => {
+    const menu = [...SETTINGS_MENU_PAGES.map((p) => p.href), ...SETTINGS_SUB_PAGES];
     for (const path of [...Object.keys(SAFETY_LINES), ...CONVERTED]) expect(menu, path).toContain(path);
   });
 });
@@ -167,12 +167,11 @@ describe('safety and honesty lines stay on their page, in every language', () =>
 describe('a settings page\'s title is its menu label, word for word', () => {
   it('in all five languages, so the phone\'s chooser folds into the title', async () => {
     const app = settingsApp();
-    const comesAndGoes = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
     for (const l of LOCALES) for (const p of SETTINGS_MENU_PAGES) {
       const r = await drawSettingsPage(app, p.href, l);
       expect(h1Of(r.html), `${l} ${p.href}`).toBe(esc(t(l, p.label)));
-      // The chooser IS the title where they say the same (a channel that cannot be connected here is not listed).
-      if (!comesAndGoes.includes(p.href)) expect(r.html, `${l} ${p.href}`).toContain('<details class="area-chooser" data-titled>');
+      // The chooser IS the title where they say the same.
+      expect(r.html, `${l} ${p.href}`).toContain('<details class="area-chooser" data-titled>');
     }
   });
 });
