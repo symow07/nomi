@@ -136,13 +136,13 @@ Each thread's daily report says which of these its work removed, merged or added
 
   | Fact | Its one home | Other edit forms today → what they become | Who removes them |
   |---|---|---|---|
-  | Opening hours | Hours and holidays | How you sell q8 → value + Change; Business profile's pointer box → removed | D (q8), S (profile) |
+  | Opening hours | Hours and holidays | How you sell q8 → value + Change; Business profile's pointer box → removed (done, S3, 2026-12-02) | D (q8), S (profile) |
   | Holidays / closures | Hours and holidays ("Add a holiday") | How you sell q8 → value + Change | D |
   | Time zone | Hours and holidays (named by city) | none | — |
   | Words to avoid | Promises (D16) | How you sell q9 → value + Change | D |
   | Certifications and claims | each product (D7) | How you sell q6, Promises → value + Change | D |
   | The assistant's name | Name page (Assistant area) | Getting started, Reply permissions, Going live, Practice → value + Change | D |
-  | Currency | Currency | Books › Country and tax → value + Change; Business profile's pointer box → removed | I (Books), S (profile) |
+  | Currency | Currency | Books › Country and tax → value + Change; Business profile's pointer box → removed (done, S3, 2026-12-02) | I (Books), S (profile) |
   | Country | Business profile ("where you are") | Books › Country and tax → value + Change | I |
   | What you sell | Business profile | sign-up keeps asking once (first value); How you sell's product-claims question → value + Change | J (sign-up wording only), D |
   | Languages customers write in | Business profile | none found yet; search for others in S3 | — |
