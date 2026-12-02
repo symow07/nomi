@@ -17188,3 +17188,12 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
   jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
   Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).
+
+## UI patterns
+
+- The six approved new patterns (jury fixes A2, 2026-12-01), seven lines in `src/core/owner/i18n/uiPatterns.ts` in
+  zh, ar, es and fr: six gallery headings `components.*` and `patterns.viewing`. To read first:
+  - `patterns.viewing` names a teammate who has the same page open. Arabic puts the name last
+    («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
+    / "cette page" where English says "this".
+  - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
