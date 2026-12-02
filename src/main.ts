@@ -32,7 +32,7 @@ import { dayKey } from './core/owner/i18n/format.js';
 import { SANDBOX_BUSINESS_ID } from './demo/sandbox.js';
 import { signupModeFrom, signupCapFrom } from './core/owner/signup.js';
 import { euUkSignupOpenFrom } from './core/legal/transfer.js';
-import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, type SystemMail } from './channels/email/systemMail.js'
+import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, operatorAlertMail, type SystemMail } from './channels/email/systemMail.js'
 import { httpsMailConfigFrom, httpsSystemMailer, cappedMail, MAIL_PROVIDER_NAMES } from './channels/email/httpsMail.js';
 import { botCheckConfigFrom, botCheckFrom, SIGNUP_GUARD, type BotCheck, type SignupGuard } from './api/web/botCheck.js';
 import { stripeConfigFrom, stripeClient, type StripeClient } from './billing/stripe.js';
@@ -787,6 +787,9 @@ export async function buildProduction(
     ?? (strangerMail ? cappedMail(strangerMail, (to) => claimMailSend(db, 'code', to, mailCaps.code)) : null);
   const alertMail: SystemMail | null = overrides?.systemMail
     ?? (strangerMail ? cappedMail(strangerMail, (to) => claimMailSend(db, 'alert', to, mailCaps.alert)) : null);
+  // Jury fix C0 — the operator's alerts: the operator's mailbox first, then the dedicated sender (capped as alerts).
+  const operatorMail: SystemMail | null = overrides?.systemMail ? systemMail
+    : operatorAlertMail(systemMail, dedicatedConfig && dedicatedMail && alertMail ? { name: MAIL_PROVIDER_NAMES[dedicatedConfig.provider], mailer: alertMail } : null);
   /**
    * BOT (decision 36) — a bot check before any sign-up code is sent, from three
    * variables or none. Without one, open sign-up reads as invite (in the app,
@@ -1861,7 +1864,7 @@ export async function buildProduction(
   };
   // One composition for every way an alert leaves (the queue's worker and the hourly retry).
   const notifyDeps = (): NotifyDeps => ({
-    db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: systemMail,
+    db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: operatorMail,
     publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null, push: pushOut, whatsappApproved: metaReviewFrom(process.env).state === 'approved',
   });
   await boss.work(QUEUES.notify, { includeMetadata: true }, async ([job]: JobWithMetadata<NotifyJob>[]) => {
