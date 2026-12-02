@@ -63,18 +63,19 @@ describe('D · five entries', () => {
     // the workspace's, the connections (Shopify among them), the assistant's, the books' and your own. Payment links
     // stay under Products; Going live stays under Assistant. Web chat, Telegram and TikTok are listed only where they
     // can be connected, so the map does not name them.
+    // The jury fixes (S1, Q8): the channel pages are sub-pages of Channels; the assistant's own settings are its area's.
     expect(under('/app/settings')).toEqual([
-      ...['profile','selling','hours','currency','data','shopify'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-      '/app/settings/channels', ...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s),
-      '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises',
+      ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
+      '/app/settings/channels',
       ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
-    for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/settings/channels', '/app/settings/assistant', '/app/books']) expect(under(gone), gone).toEqual([]);
+    expect(under('/app/settings/channels')).toEqual([...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify']);
+    for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/settings/assistant', '/app/books']) expect(under(gone), gone).toEqual([]);
     expect(under('/app/products')).toContain('/app/payments/stripe');
     expect(under('/app/products')).not.toContain('/app/settings/business/shopify');
     expect(under('/app/assistant')).toContain('/app/settings/assistant/ready');
-    expect(under('/app/assistant')).not.toContain('/app/settings/assistant');
+    expect(under('/app/assistant')).toContain('/app/settings/assistant');
     expect(under('/app/assistant')).toContain('/app/assistant/knowledge');
     expect(under('/app/products')).toContain('/app/products/add');
     // and Settings itself is a nav entry now, not somebody's contextual route
@@ -84,7 +85,7 @@ describe('D · five entries', () => {
   it('every page lights the entry it now sits under — URLs did not move, doors did', () => {
     // The warmth run: what you sell sits under My business, which sits under Settings.
     expect(hubFor('/app/settings/business', 'x')).toBe('settings');
-    expect(hubFor('/app/settings/business/terms', 'x')).toBe('settings');
+    expect(hubFor('/app/settings/business/terms', 'x')).toBe('assistant');
     expect(hubFor('/app/settings/business/currency', 'x')).toBe('settings');
     expect(hubFor('/app/products/abc', 'x')).toBe('products');
     expect(hubFor('/app/settings', 'x')).toBe('settings');
@@ -92,10 +93,11 @@ describe('D · five entries', () => {
     // The settings overhaul (2026-11-27, rule 104) — every setting lights Settings, the assistant's and the books' too
     // (the navigation block had put them under Assistant and Books). What is not a setting stays where it was: Going
     // live under Assistant, the monthly report under Reports.
-    expect(hubFor('/app/settings/assistant', 'x')).toBe('settings');
-    expect(hubFor('/app/settings/assistant#reply-types', 'x')).toBe('settings');
+    // The jury fixes (Q8, 2026-12-01) reverse it for the assistant's own settings: they live in its area again.
+    expect(hubFor('/app/settings/assistant', 'x')).toBe('assistant');
+    expect(hubFor('/app/settings/assistant#reply-types', 'x')).toBe('assistant');
     expect(hubFor('/app/assistant/knowledge', 'x')).toBe('assistant');
-    expect(hubFor('/app/settings/assistant/words', 'x')).toBe('settings');
+    expect(hubFor('/app/settings/assistant/words', 'x')).toBe('assistant');
     expect(hubFor('/app/settings/assistant/ready', 'x')).toBe('assistant');
     expect(hubFor('/app/settings/assistant/month', 'x')).toBe('reports');
     expect(hubFor('/app/settings/books/tax', 'x')).toBe('settings');
@@ -179,7 +181,7 @@ describe('D · the Today card', () => {
 describe('D · the doors moved, the pages did not', () => {
   it('phase 7 · Setup holds getting started, going live, alerts, the language, people, sign-in, billing, data — and none of the business', () => {
     const html = withWorkspace(facts(), () => renderSetup({ people: 3 }, 'en', null));
-    for (const href of ['/app/guide', '/app/onboarding', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+    for (const href of ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
       '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'])
       expect(html).toContain(`href="${href}"`);
     // the business has ONE home, My business — channels included
@@ -193,11 +195,11 @@ describe('D · the doors moved, the pages did not', () => {
     const html = withWorkspace(facts(), () => renderSetup({ people: 1 }, 'en', null));
     const rows = Object.fromEntries([...html.matchAll(/<a class="srow sr-menu[^"]*" href="([^"]+)">[\s\S]*?<\/a>/g)].map((m) => [m[1], m[0]]));
     // The guided path (/app/guide) is Setup's first row, and carries where setup stands.
-    expect(Object.keys(rows)[0]).toBe('/app/guide');
-    expect(rows['/app/guide']).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
+    expect(Object.keys(rows)[0]).toBe('/app/get-started');
+    expect(rows['/app/get-started']).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
     // phase 7 — a menu: no line under a row that its value already says
     expect(html).not.toContain('class="sr-desc"');
-    expect(rows['/app/onboarding']).toBeDefined();
+    expect(rows['/app/settings/assistant/name']).toBeDefined();
     expect(rows['/app/settings/personal/account#language']).toContain('<bdi>English</bdi>');
     expect(rows['/app/settings/team']).toContain('1 person');
     expect(html).not.toContain('method="post" action="/app/settings"');   // the form lives on its own page
