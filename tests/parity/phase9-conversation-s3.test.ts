@@ -496,11 +496,11 @@ describe('V1-290, conversation-missed-13 · each count says what it counts; the 
   it('"41 of 41 pass", "1 of 8 tried", and a title that names going live', () => {
     for (const l of LOCALES) {
       const checks = plain(renderPractice(report, l));
-      expect(checks, l).toContain(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));
+      expect(checks, l).not.toContain(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));   // D1, AGENT-5
       expect(checks, l).not.toContain('41 / 41');
       const html = plain(renderSandbox(practiceView(), l, { flash: null, settings,
         checklist: { items: ['quoted', 'found_by_name'], seen: new Set(['quoted']), totals: [], currency: 'USD' } }));
-      expect(html, l).toContain(esc(t(l, 'practice.checklist.count', { done: 1, total: 2 })));
+      expect(html, l).not.toContain(esc(t(l, 'practice.checklist.count', { done: 1, total: 2 })));   // D1
       expect(html, l).toContain(esc(t(l, 'practice.checklist.title')));
     }
     expect(t('en', 'practice.checklist.title')).toMatch(/^Before going live/);

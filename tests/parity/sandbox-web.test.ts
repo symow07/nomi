@@ -375,7 +375,7 @@ describe('M20.4 · F-04 · scripted practice needs no tenant, and says what it p
     const r = await runScriptedPractice();
     const html = renderPractice(r, 'en').replace(/<style>[\s\S]*?<\/style>/g, '');
     // Phase 9 (V1-290) — and says what it counts.
-    expect(html).toContain(t('en', 'practice.scripted.count', { passed: r.passed, total: r.total }));
+    expect(html).not.toContain(t('en', 'practice.scripted.count', { passed: r.passed, total: r.total }));   // D1, AGENT-5
     expect(html).not.toMatch(/\d+\s*%/);
     for (const banned of ['score', 'grade', 'rating']) expect(html.toLowerCase()).not.toContain(banned);
   });

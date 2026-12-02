@@ -90,11 +90,11 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
 
   it('the Assistant area holds its own settings (Q8); Books keeps ONE "Settings" shortcut; Products one to Shopify', () => {
     const assistant = as({}, () => hrefs(sectionSidebar('en', 'assistant', '/app/assistant')));
-    // Going live, and the assistant's four settings pages, at their addresses under /app/settings until thread D moves them.
-    expect(assistant.filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/assistant/ready', '/app/settings/assistant',
+    // Jury fix D3: Go live is the assistant's own page (/app/assistant/go-live); Q8: its settings are a group here.
+    expect(assistant.filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/assistant',
       '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling']);
-    const side = as({}, () => sectionSidebar('en', 'assistant', '/app/settings/assistant/ready'));
-    expect(side).toContain('<p class="sect-head">Go live</p><a href="/app/settings/assistant/ready" aria-current="page">');
+    const side = as({}, () => sectionSidebar('en', 'assistant', '/app/assistant/go-live'));
+    expect(side).toContain('<p class="sect-head">Go live</p><a href="/app/assistant/go-live" aria-current="page">');
     expect(side).toContain('<p class="sect-head">Settings</p><a href="/app/settings/assistant">');
     const books = as({}, () => sectionSidebar('en', 'books', '/app/books'));
     expect(hrefs(books).filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/books/country']);
@@ -194,7 +194,7 @@ describe('you are here', () => {
   });
 
   it('one aria-current in the sidebar and one in the chooser', () => {
-    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/channels/meta'], ['assistant', '/app/settings/assistant/ready'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
+    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/channels/meta'], ['assistant', '/app/assistant/go-live'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
       const side = as({}, () => sectionSidebar('en', area, path));
       const chooser = as({}, () => sectionChooser('en', area, path, ''));
       for (const part of [side, chooser]) expect(part.match(/aria-current="page"/g), `${area} ${path}`).toHaveLength(1);

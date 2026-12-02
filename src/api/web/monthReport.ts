@@ -97,7 +97,7 @@ export function renderMonthReport(report: MonthReport, locale: Locale, options: 
   if (!hasActivity) {
     figures = `<section class="empty results-empty" aria-labelledby="month-empty"><h2 id="month-empty">${words(say('monthReport.empty.title', { month: selectedMonth }))}</h2>
       <p class="muted">${words(say(report.running ? 'monthReport.empty.running' : 'monthReport.empty.past'))}</p>${
-      report.running && !options.setupDone ? `<p>${deeper('/app/get-started', say('monthReport.empty.setup'))}</p>` : ''}</section>`
+      report.running && !options.setupDone ? `<p>${deeper('/app/assistant/go-live', say('monthReport.empty.setup'))}</p>` : ''}</section>`
       + paragraph('followUp.month', { n: show.count(locale, report.followUpsSent) });
   } else {
     figures = section('customers', say('monthReport.section.customers'), list(

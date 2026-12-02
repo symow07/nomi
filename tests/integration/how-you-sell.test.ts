@@ -10,11 +10,12 @@ import type { Analysis } from '../../src/core/conversation/decide.js';
  * HS (0096) — "HOW YOU SELL", through the owner's real routes and into the
  * rows that already hold each fact, in production's own composition.
  *
- *   · Nothing is written that she did not tick: an answer is a draft until its
- *     lines are ticked, and a save with no line ticked writes nothing.
+ *   · Jury fix D8: one step per question, saved by its own Save; price first
+ *     and the minimum are a wholesaler's; hours, words and certifications are
+ *     kept on their own pages, which How you sell shows with "Change".
  *   · Each line goes to its own table, audited there; one `how_you_sell_saved`
  *     row names the lines.
- *   · Her returns answer, once ticked, is what a customer who asks gets, word
+ *   · Her returns answer, once saved, is what a customer who asks gets, word
  *     for word, alone on "sells" — and a new answer replaces it (archived,
  *     never erased).
  *   · A question that is not this business's is no page.
@@ -109,82 +110,86 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
   }, 60_000);
   afterAll(async () => { await prod?.close(); });
 
-  it('THE HUB: a brand is asked the catalogue questions; a question that is not its own is no page', async () => {
+  it('THE HUB: a brand is asked a shop\'s questions; a question that is not its own is no page; hours, words and certifications are values with their home', async () => {
     const hub = await get('/app/settings/business/selling');
     expect(hub.statusCode).toBe(200);
-    for (const question of ['price', 'minimum', 'returns', 'delivery', 'payment', 'certifications', 'hours', 'words']) {
+    for (const question of ['returns', 'delivery', 'payment', 'product-claims']) {
       expect(hub.body, question).toContain(`href="/app/settings/business/selling/${question}"`);
     }
-    expect(hub.body).not.toContain('href="/app/settings/business/selling/offered"');
+    // Jury fix D8 (SELLER-11) — price first and the minimum are a wholesaler's questions.
+    for (const question of ['price', 'minimum', 'offered', 'hours', 'words', 'certifications']) {
+      expect(hub.body, question).not.toContain(`href="/app/settings/business/selling/${question}"`);
+    }
+    for (const home of ['/app/settings/business/hours', '/app/settings/assistant/promises#words', '/app/settings/assistant/promises#certs']) {
+      expect(hub.body, home).toContain(`href="${home}"`);
+    }
     const notOurs = await get('/app/business/selling/offered');
     expect(notOurs.statusCode).toBe(302);
     expect(notOurs.headers['location']).toBe('/app/business/selling');
+    expect((await get('/app/business/selling/price')).headers['location']).toBe('/app/business/selling');
+    // D8 (S3) — an old step of a fact kept elsewhere opens its home.
+    expect((await get('/app/business/selling/hours')).headers['location']).toBe('/app/settings/business/hours');
+    expect((await get('/app/business/selling/words')).headers['location']).toBe('/app/settings/assistant/promises#words');
+    expect((await get('/app/business/selling/certifications')).headers['location']).toBe('/app/settings/assistant/promises#certs');
     // Jury fix S1 (rule 111): How you sell is the assistant's, reached from the Assistant area's Settings group;
     // the Settings menu has one "Your assistant" row that opens that area.
     expect((await get('/app/settings/business')).body).toContain('href="/app/assistant"');
     expect((await get('/app/settings/business/selling')).body).toContain('href="/app/settings/business/selling"');
   });
 
-  it('AN ANSWER IS A DRAFT UNTIL ITS LINES ARE TICKED; then each goes to its own row, and the next question opens', async () => {
-    const typed = await post('/app/business/selling/price', 'quantityFirst=yes');
-    expect(typed.statusCode).toBe(303);
-    expect(typed.headers['location']).toBe('/app/business/selling/price/confirm');
-    expect((await answer('price'))?.state).toBe('draft');
+  it('A STEP IS SAVED BY ITS OWN SAVE (a wholesaler\'s price question): to its own row, audited, and the next question opens', async () => {
+    await q((tx) => sql`update businesses set kind = 'wholesale' where id = ${BIZ}::uuid`.execute(tx));
     const quantityFirst = () => q((tx) => sql<{ v: boolean | null }>`select quantity_first as v from businesses where id = ${BIZ}::uuid`
       .execute(tx).then((x) => x.rows[0]!.v));
     expect(await quantityFirst()).toBeNull();
-    const page = await get('/app/business/selling/price/confirm');
-    expect(page.body).toContain('name="line:quantity_first"');
-    const saved = await post('/app/business/selling/price/confirm', 'line:quantity_first=on');
+    const page = await get('/app/business/selling/price');
+    expect(page.statusCode).toBe(200);
+    expect(page.body).not.toContain('Question 1 of');
+    // A wholesaler asks how many first by default (rule 48): she chooses the price of one first.
+    const saved = await post('/app/business/selling/price', 'quantityFirst=no');
     expect(saved.statusCode).toBe(302);
     expect(saved.headers['location']).toBe('/app/business/selling/minimum');
-    expect(await quantityFirst()).toBe(true);
+    expect(flashSaid(saved, webSecret)).toContain('Saved.');
+    expect(await quantityFirst()).toBe(false);
     expect((await answer('price'))?.state).toBe('answered');
-    expect((await audit('selling_set')).at(-1)).toEqual({ field: 'quantityFirst', from: null, to: true, via: 'how_you_sell' });
+    expect((await audit('selling_set')).at(-1)).toEqual({ field: 'quantityFirst', from: null, to: false, via: 'how_you_sell' });
     expect((await audit('how_you_sell_saved')).at(-1)).toEqual({ question: 'price', lines: ['quantity_first'] });
+    // The old confirm address opens the question.
+    expect((await get('/app/business/selling/price/confirm')).headers['location']).toBe('/app/business/selling/price');
   });
 
-  it('A SAVE WITH NO LINE TICKED WRITES NOTHING, and says so', async () => {
-    expect((await post('/app/business/selling/words', `terms=${encodeURIComponent('cheap\nknock-off')}`)).statusCode).toBe(303);
-    const none = await post('/app/business/selling/words/confirm', '');
-    expect(none.statusCode).toBe(302);
-    expect(none.headers['location']).toBe('/app/business/selling/words/confirm');
-    expect(flashSaid(none, webSecret)).toContain('Nothing was saved');
-    expect(await q((tx) => sql<{ n: number }>`select count(*)::int as n from forbidden_terms where business_id = ${BIZ}::uuid`
-      .execute(tx).then((x) => x.rows[0]!.n))).toBe(0);
-    expect((await answer('words'))?.state).toBe('draft');
-    // One of the two ticked: only that one is kept.
-    expect((await post('/app/business/selling/words/confirm', 'line:word:knock-off=on')).statusCode).toBe(302);
-    expect(await q((tx) => sql<{ term: string }>`select term from forbidden_terms where business_id = ${BIZ}::uuid and archived_at is null`
-      .execute(tx).then((x) => x.rows.map((r) => r.term)))).toEqual(['knock-off']);
-  });
-
-  it('THE MINIMUM: one line per product it would change, and only the ticked product changes', async () => {
-    expect((await post('/app/business/selling/minimum', 'mode=same&qty=2')).statusCode).toBe(303);
-    const page = await get('/app/business/selling/minimum/confirm');
-    expect(page.body).toContain(`name="line:minimum:${P1}"`);
-    expect(page.body).toContain(`name="line:minimum:${P2}"`);
-    expect((await post('/app/business/selling/minimum/confirm', `line:minimum:${P2}=on`)).statusCode).toBe(302);
+  it('THE MINIMUM: the same minimum on every product, each audited; a refused answer is shown back and nothing is kept', async () => {
+    expect((await post('/app/business/selling/minimum', 'mode=same&qty=2')).statusCode).toBe(302);
     const moq = await q((tx) => sql<{ id: string; moq: number | null }>`select id::text as id, moq from products where business_id = ${BIZ}::uuid order by sku`
       .execute(tx).then((x) => x.rows));
-    expect(moq).toEqual([{ id: P1, moq: null }, { id: P2, moq: 2 }]);
-    expect((await audit('product_edited')).at(-1)).toEqual({ productId: P2, changes: { moq: { from: null, to: 2 } }, source: { via: 'how_you_sell' } });
+    expect(moq).toEqual([{ id: P1, moq: 2 }, { id: P2, moq: 2 }]);
+    expect((await audit('product_edited')).slice(-2)).toEqual([
+      { productId: P1, changes: { moq: { from: null, to: 2 } }, source: { via: 'how_you_sell' } },
+      { productId: P2, changes: { moq: { from: null, to: 2 } }, source: { via: 'how_you_sell' } },
+    ]);
+    const bad = await post('/app/business/selling/minimum', 'mode=same&qty=0');
+    expect(bad.statusCode).toBe(400);
+    expect(bad.body).toContain('A whole number, 1 or more.');
+    expect((await answer('minimum'))?.state).toBe('answered');   // the earlier answer stands
+    // Back to a brand: price and minimum leave its list again.
+    await q((tx) => sql`update businesses set kind = 'brand' where id = ${BIZ}::uuid`.execute(tx));
+    expect((await post('/app/business/selling/minimum', 'mode=none')).headers['location']).toBe('/app/business/selling');
+    expect(await q((tx) => sql<{ n: number }>`select count(*)::int as n from products where business_id = ${BIZ}::uuid and moq = 2`
+      .execute(tx).then((x) => x.rows[0]!.n))).toBe(2);
   });
 
-  it('RETURNS: the switch and the words, each ticked — and a customer who asks gets her words, word for word, alone', async () => {
+  it('RETURNS: the switch and the words, saved at once — and a customer who asks gets her words, word for word, alone', async () => {
     const said = 'Free returns within 14 days, unworn and with the tags on.';
-    expect((await post('/app/business/selling/returns', `offer:returns=on&told=${encodeURIComponent(said)}`)).statusCode).toBe(303);
-    const page = await get('/app/business/selling/returns/confirm');
-    expect(page.body).toContain('name="line:promise:returns"');
-    expect(page.body).toContain('name="line:told:returns"');
-    expect(page.body).toContain(said);
-    expect(page.body).toMatch(/Figures in it, sent exactly as written:[\s\S]{0,80}14/);
-    expect((await post('/app/business/selling/returns/confirm', 'line:promise:returns=on&line:told:returns=on')).statusCode).toBe(302);
+    const saved = await post('/app/business/selling/returns', `offer:returns=on&told=${encodeURIComponent(said)}`);
+    expect(saved.statusCode).toBe(302);
+    expect(saved.headers['location']).toBe('/app/business/selling/delivery');
     const told = await q((tx) => sql<{ id: string; label: string; content: string; kind: string; product_id: string | null; source_language: string }>`
       select id::text as id, label, content, kind, product_id, source_language from product_knowledge
        where business_id = ${BIZ}::uuid and status = 'active'`.execute(tx).then((x) => x.rows));
     expect(told).toEqual([{ id: expect.any(String), label: 'Returns and refunds', content: said, kind: 'faq', product_id: null, source_language: 'en' }]);
     expect((await answer('returns'))?.told_id).toBe(told[0]!.id);
+    // The step says where the words are kept.
+    expect((await get('/app/business/selling/returns')).body).toContain('Your words are saved in Knowledge');
 
     analyzer.next = {
       language: { detected: 'en', replyIn: 'en' },
@@ -207,11 +212,7 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
   it('A NEW ANSWER REPLACES THE OLD ONE: archived, never erased, the new row naming it', async () => {
     const before = (await answer('returns'))!.told_id!;
     const said = 'Free returns within 30 days.';
-    expect((await post('/app/business/selling/returns', `offer:returns=on&told=${encodeURIComponent(said)}`)).statusCode).toBe(303);
-    // The switch is already on: only the words are a line.
-    const page = await get('/app/business/selling/returns/confirm');
-    expect(page.body).not.toContain('name="line:promise:returns"');
-    expect((await post('/app/business/selling/returns/confirm', 'line:told:returns=on')).statusCode).toBe(302);
+    expect((await post('/app/business/selling/returns', `offer:returns=on&told=${encodeURIComponent(said)}`)).statusCode).toBe(302);
     const rows = await q((tx) => sql<{ id: string; status: string; content: string; supersedes_id: string | null }>`
       select id::text as id, status, content, supersedes_id::text as supersedes_id from product_knowledge
        where business_id = ${BIZ}::uuid order by created_at`.execute(tx).then((x) => x.rows));
@@ -221,48 +222,36 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     ]);
   });
 
-  it('HOURS AND A CLOSURE, in her zone; a question left for later; payment in words for a shop', async () => {
-    expect((await post('/app/business/selling/hours',
-      'hours=' + encodeURIComponent('Sat–Thu 10:00–22:00') + '&closure0.label=Eid&closure0.from=2027-03-20&closure0.to=2027-03-23')).statusCode).toBe(303);
-    const page = await get('/app/business/selling/hours/confirm');
-    expect(page.body).toContain('name="line:hours"');
-    expect(page.body).toContain('name="line:closure:0"');
-    expect((await post('/app/business/selling/hours/confirm', 'line:hours=on&line:closure:0=on')).statusCode).toBe(302);
-    expect(await q((tx) => sql<{ h: string | null }>`select working_hours as h from businesses where id = ${BIZ}::uuid`
-      .execute(tx).then((x) => x.rows[0]!.h))).toBe('Sat–Thu 10:00–22:00');
-    expect(await q((tx) => sql<{ label: string; s: string; e: string }>`
-      select label, starts_on::text as s, ends_on::text as e from factory_closures where business_id = ${BIZ}::uuid`
-      .execute(tx).then((x) => x.rows))).toEqual([{ label: 'Eid', s: '2027-03-20', e: '2027-03-23' }]);
+  it('AN ANSWER THAT PROMISES WHAT IS OFF is saved, stays on its page, and says it is not sent until allowed', async () => {
+    const held = await post('/app/business/selling/delivery', `told=${encodeURIComponent('Free shipping on every order.')}`);
+    expect(held.statusCode).toBe(302);
+    expect(held.headers['location']).toBe('/app/business/selling/delivery');
+    expect(flashSaid(held, webSecret)).toContain('not sent until you allow it');
+    expect((await answer('delivery'))?.state).toBe('answered');
+    const page = await get('/app/business/selling/delivery');
+    expect(page.body).toMatch(/<p class="fwarn" role="note">It promises Free shipping or delivery, which /);
+  });
 
-    const skipped = await post('/app/business/selling/certifications/skip', '');
+  it('A QUESTION LEFT FOR LATER; payment in words for a shop', async () => {
+    const skipped = await post('/app/business/selling/product_claims/skip', '');
     expect(skipped.statusCode).toBe(302);
-    expect((await answer('certifications'))?.state).toBe('skipped');
+    expect((await answer('product_claims'))?.state).toBe('skipped');
 
     // A shop says how customers pay in words; no trade terms are written.
-    expect((await post('/app/business/selling/payment', `told=${encodeURIComponent('Card, Apple Pay or cash on delivery.')}`)).statusCode).toBe(303);
-    expect((await post('/app/business/selling/payment/confirm', 'line:told:payment=on')).statusCode).toBe(302);
+    expect((await post('/app/business/selling/payment', `told=${encodeURIComponent('Card, Apple Pay or cash on delivery.')}`)).statusCode).toBe(302);
     expect(await q((tx) => sql<{ n: number }>`select count(*)::int as n from trade_terms where business_id = ${BIZ}::uuid`
       .execute(tx).then((x) => x.rows[0]!.n))).toBe(0);
+    expect((await answer('payment'))?.state).toBe('answered');
     const hub = await get('/app/settings/business/selling');
     expect(hub.body).toContain('Answered');
     expect(hub.body).toContain('Left for later');
-    // My business carries the door and where she is (phase 7 — it was Setup's):
-    // price, words, minimum, returns, hours, payment.
-    const menu = await get('/app/settings/business');
     const how = await get('/app/settings/business/selling');
+    expect(how.body).not.toMatch(/\d+ of \d+ answered/);   // D1, D8 (jury fixes): no count
     expect(how.body).toContain('href="/app/settings/business/selling"');
-    // CK (0110) added "What you sell" to a shop's questions: nine now.
+    const menu = await get('/app/settings/business');
     expect(menu.body).toContain('href="/app/assistant"');
-    expect(how.body).toContain('6 of 9 answered');
     // The Settings menu (jury fix S1, rule 111) opens the assistant's area, where How you sell is listed.
     const index = (await get('/app/settings')).body;
     expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/assistant"');
-  });
-
-  it('A REFUSED ANSWER is shown back with its problem, and nothing is kept', async () => {
-    const bad = await post('/app/business/selling/minimum', 'mode=same&qty=0');
-    expect(bad.statusCode).toBe(400);
-    expect(bad.body).toContain('A whole number, 1 or more.');
-    expect((await answer('minimum'))?.state).toBe('answered');   // the earlier answer stands
   });
 });

@@ -1,3 +1,4 @@
+import { goLiveDoor } from './goLive.js';
 import { zoneOf } from '../../db/zone.js';
 import { handledCount, notOwnerTesting } from '../../db/handled.js';
 import { loadAssistantStop } from '../../db/assistantStop.js';
@@ -382,7 +383,7 @@ export function homeParts(
     ? `<div class="tw-note">
         <p class="tw-note-t">${esc(t(locale, 'today.stopped.title', { name }))}</p>
         <p class="muted">${esc(t(locale, 'today.stopped.body', { name }))}</p>
-        <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}${deeper('/app/business/ready', t(locale, 'today.stopped.start', { name }))}</div>
+        <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}${deeper('/app/assistant/go-live#stop', t(locale, 'today.stopped.start', { name }))}</div>
       </div>`
     : '';
   // 0071 — ops paused sending: the same honesty, in the words ops uses.
@@ -469,20 +470,17 @@ export function homeParts(
   const starting = setup !== null && setup.next !== null && quietNow;
   const startCard = starting && setup && setup.next ? `<section class="block home-start" aria-labelledby="home-start">
       <h2 id="home-start">${esc(t(locale, `factory.next.${setup.next}` as MessageKey, { name }))}</h2>
-      <p class="caption muted">${todoMark()} ${esc(t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total }))}</p>
       ${setup.next === 'products' && (setup.names ?? []).length > 0 ? namesWantedLines(locale, setup.names ?? [])
         : `<p>${esc(t(locale, `start.why.${setup.next}` as MessageKey, { name }))}</p>`}
       <div class="home-start-go">${firstStepButton(locale, setup.next)}${
-        deeper(`/app/get-started#${setup.next === 'name' ? 'step-name' : setup.next}`, t(locale, 'area1.setup.help'))}</div>
-      <ol class="home-steps" aria-label="${esc(t(locale, 'guide.title'))}">${setup.steps.map((x) =>
-        `<li class="${x.done ? 'ok' : x.step === setup.next ? 'next' : ''}"${x.step === setup.next ? ' aria-current="step"' : ''}><span>${
-          esc(t(locale, `factory.next.${x.step}` as MessageKey, { name }))}</span></li>`).join('')}</ol>
+        // D1 (jury fix) — no count and no second list here: the one list is Getting started's, one door away.
+        goLiveDoor(locale)}</div>
     </section>` : '';
   const finishSetup = setup && setup.next !== null && !starting
-    ? `<div class="today-foot setup"><p>${todoMark()} <span class="muted">${esc(t(locale, 'today.setup.line', { done: setup.done, total: setup.total }))}</span></p>
+    ? `<div class="today-foot setup">
         <div class="today-next">${deeper(STEP_LINK[setup.next], setup.next === 'products' && (setup.names ?? []).length > 0
           ? t(locale, 'setup.names.door') : t(locale, `factory.next.${setup.next}` as MessageKey, { name }))}${
-        deeper(`/app/get-started#${setup.next === 'name' ? 'step-name' : setup.next}`, t(locale, 'area1.setup.help'))}</div></div>`
+        goLiveDoor(locale)}</div></div>`
     : '';
 
   // Phase 4 — nothing reaches anyone until a channel is connected: that waits for the owner, so it carries ○.

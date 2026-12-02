@@ -17154,6 +17154,26 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     read as a pair.
   - Each line says "customer", never "buyer"; none has a pronoun for the assistant or a person, and none says "AI".
 
+## Jury fixes, thread D (2026-12-01)
+
+- D2 reworded three lines in zh, ar, es and fr so they name no page that no longer exists: `guide.after.body` (the
+  retired "My business" is gone; the sentence now ends "you can let every customer get replies"),
+  `pilot.assistant.hint` (the retired "Who works here" is gone; "you can change it later") and `state.billing.next`
+  ("See what is left to set up": 看看还有哪些没设置, ما تبقّى من الإعداد, Ver lo que falta por configurar, Voir ce qui
+  reste à configurer).
+- D1 added four lines `goLive.*` (src/core/owner/i18n/juryOnboarding.ts): the one readiness count with the owner's
+  minutes left, a step's minutes, and the door every other page shows ("See what is left before going live"). Arabic:
+  «نحو {n} دقيقة» uses the singular after every number; a native reader should say whether دقائق reads better for 3–10.
+- D1 also translated the three English-only lines of Getting started (`area1.setup.title`, `.intro`, `.help`), which
+  showed as English on every non-English page; the title reuses `nav.getStarted` in each language.
+- D3 added nineteen lines `goLive.start*`, `goLive.wa.*`, `goLive.wait*`, `goLive.ask*` and `goLive.answer.notYet`
+  (Going live: the Start button and its reasons, WhatsApp's state, and "Waiting on others"). Please check Meta's name
+  in Arabic (ميتا, as `meta.panel.reviewing` already writes it) and that «بانتظار آخرين» reads naturally as a heading.
+- D8 added fifteen lines `hs.d8.*` and `hs.flash.savedHeld` (How you sell: one step per question saved by its own
+  Save, where each answer is kept, and the facts kept on their own pages with "Change it on …"). Please check that
+  zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
+  «بنصّها حرفيًا» for "word for word".
+
 ## The Settings menu by the seller's jobs (jury fixes, thread S, S1, 2026-12-01)
 
 - 22 lines in `src/core/owner/i18n/settingsJury.ts`, zh, ar, es and fr: the group names (`settings.group.*`), the

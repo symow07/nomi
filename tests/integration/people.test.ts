@@ -204,7 +204,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     const both = async (cookie: string) => (await get(cookie, '/app/settings/channels/whatsapp')) + (await get(cookie, '/app/settings/channels/email'));
     const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/products')), channels: await both(ownerCookie) };
     const staff = {
-      factory: (await get(staffCookie, '/app/settings/business')) + (await get(staffCookie, '/app/settings/assistant/ready')),
+      factory: (await get(staffCookie, '/app/settings/business')) + (await get(staffCookie, '/app/assistant/go-live')),
       employee: await get(staffCookie, '/app/settings/assistant'),
       channels: await both(staffCookie),
     };

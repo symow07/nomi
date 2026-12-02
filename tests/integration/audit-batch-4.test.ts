@@ -105,20 +105,18 @@ d('Audit batch 4 · user-facing defects (requires DATABASE_URL + MIGRATE_DATABAS
   }, 60_000);
   afterAll(async () => { await app?.close(); await db?.destroy(); await admin?.end(); });
 
-  it('B16 · Ready, Getting ready (its row and its Practice row), Practice and Going live say the same count', async () => {
-    // Ready FIRST, before any page has written down what the copy shows: it read the written list alone, and said 0.
-    const ready = (await get(shopCookie, '/app/ready')).body;
-    const total = Number(/<span class="count">\d+ of (\d+) tried<\/span>/.exec(ready)?.[1]);
-    expect(total).toBeGreaterThan(1);
-    expect(ready).toContain(`<span class="count">1 of ${total} tried</span>`);
-    const said = t('en', 'pilot.ready.count', { done: 1, total });
-    const onboarding = (await get(shopCookie, '/app/get-started')).body;
-    // "Ready for customers" and the Practice row: the same words, the same count ("2 of 4 done" before).
-    expect(occurrences(onboarding, said), 'Getting ready').toBe(2);
-    expect((await get(shopCookie, '/app/onboarding/practice')).body).toContain(t('en', 'practice.checklist.count', { done: 1, total }));
-    expect((await get(shopCookie, '/app/sandbox')).body).toContain(t('en', 'practice.checklist.count', { done: 1, total }));
-    // Going live: "Finish getting ready" says how far the checklist is.
-    expect((await get(shopCookie, '/app/settings/assistant/ready')).body).toContain(said);
+  it('B16, D1 (jury fix) · one count, on Getting started; Practice and Going live say none and agree with it', async () => {
+    // Practice FIRST, before any page has written down what the copy shows.
+    const practice = (await get(shopCookie, '/app/assistant/practice')).body;
+    expect(practice).not.toMatch(/<span class="count">\d+ of \d+ tried<\/span>/);
+    const onboarding = (await get(shopCookie, '/app/assistant/go-live')).body;
+    expect(occurrences(onboarding, 'data-readiness-count')).toBe(1);
+    // the practice step is still to do (one item seen of several), as Practice's own list says
+    expect(onboarding).toMatch(/<li class="guide-step[^"]*" id="step-practice">/);
+    expect(onboarding).not.toContain('<li class="guide-step done" id="step-practice">');
+    const live = (await get(shopCookie, '/app/assistant/go-live')).body;
+    expect(live).not.toMatch(/\d+ of \d+ seen in Practice/);
+    expect(live).toContain('href="/app/assistant/go-live"');
   });
 
   it('B18 · books switched off: an accountant lands on a page that says so — no 404, no loop', async () => {

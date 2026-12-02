@@ -51,7 +51,9 @@ import { settingsArea,settingsPageLinks,renderSettingsIndex,type SettingsMenuFac
 import { settingsFacts } from '../../db/settingsStates.js';
 import { settingsGroup,settingsHref,SETTINGS_MOVES } from './settingsNavigation.js';
 import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
-import { renderGuide, guideFileAt } from './guide.js';
+import { guideFileAt } from './guide.js';
+import { renderGoLiveList } from './goLive.js';
+import { loadGoLiveList, GO_LIVE_PATH } from '../../db/goLive.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
@@ -89,7 +91,7 @@ import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, sugg
 import { renderCustomerOrders } from './customerOrders.js';
 import { cardOpenedFrom } from './customerCard.js';
 import { tenantRepos } from '../../db/repos.js';
-import { loadOperationsSnapshot } from './operations.js';
+import { loadOperationsSnapshot, readAttention } from './operations.js';
 import { loadSplitData, renderSplitToday } from './splitToday.js';
 import { savedTotalOf, renderInvoiceTotal, renderCreditTotal, creditInvoiceOf } from './booksInvoices.js';
 import { renderSplitInbox } from './splitInbox.js';
@@ -176,9 +178,9 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, loadHub, loadQuestion, submitAnswer, confirmAnswer, skipAnswer, questionOf, renderHub, renderQuestion, renderConfirm,
+  HS_BASE, KEPT_HOME, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
-import type { Question } from '../../core/owner/howYouSell.js';
+import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
 import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
@@ -259,7 +261,7 @@ import { validateIdentifiers } from '../../core/books/identifiers.js';
 import { isZone } from '../../core/owner/zones.js';
 import { validateTradeTerms } from '../../core/commerce/terms.js';
 import { validateSamplePolicy } from '../../core/commerce/samples.js';
-import { loadFactory, loadFactoryRehearsal, renderFactory, renderBusinessScreen, loadBusinessMenu, profileFinished, BUSINESS_SCREEN_PATH, type BusinessScreen } from './factory.js';
+import { loadFactory, loadFactoryRehearsal, renderFactory, renderBusinessScreen, loadBusinessMenu, profileFinished, BUSINESS_SCREEN_PATH, type BusinessScreen, type GoLiveExtras } from './factory.js';
 import { channelSendPlan, sendPlan, windowState, type TemplateState } from '../../core/channel/window.js';
 import { activate, deactivate, setPilotMode } from '../../channels/activation.js';
 import { stopAssistant, startAssistant } from '../../db/assistantStop.js';
@@ -271,7 +273,7 @@ import { precheckOwnerSend } from '../../core/channel/lifecycle.js';
 import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import { aloneNow } from '../../core/conversation/aloneNow.js';
 import {
-  loadPilotRunbook, renderPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
+  loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
   renderPilotScreen,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
@@ -5196,6 +5198,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // 0128 — whether the model provider refuses for billing, said on the page while it lasts.
     const refusing = await providerRefusing(deps.db);
     const followUps = bid.ok ? await withTenantTx(deps.db, bid.value, tx => followUpsOf(tx, bid.value, conversationId)) : [];
+    // Jury fix D4 — Send is switched off, with its reason, when pressing it would be refused: the same question the act
+    // route asks (`ownerSendVerdict`), asked before the press. The line that answers a stop is let past it, as there.
+    const pendingId = detail.pendingDraft?.draftId;
+    const sendOff = pendingId && bid.ok ? await (async () => {
+      const notice = UUID.test(pendingId) ? (await withTenantTx(deps.db, bid.value, (tx) => draftNotice(tx, bid.value, pendingId))) === 'opt_out' : false;
+      const v = await ownerSendVerdict(bid.value, conversationId, { notice });
+      return v === 'window_closed' || v === 'not_allowlisted' || v === 'opted_out' ? v : null;
+    })().catch(() => null) : null;
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: detail.buyer ?? t(locale, 'common.buyer'), active: 'inbox', wide: true,
       // A5.2 — this page is about ONE conversation, so it says its assistant's name.
@@ -5204,7 +5214,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         renderListPane(list, locale, now, conversationId, people,
           list.conversations.find((c) => c.conversationId === conversationId)
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
-        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing }, locale, now, flash, personOf(s), { returnHref })
+        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
         '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
@@ -6460,10 +6470,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         ? renderTechnicalSection(locale, await technicalParts(s), (req.query as { open?: unknown } | undefined)?.open === 'technical') : '';
       // The switchboard — where each selling and bookkeeping tool stands, beside the places customers write.
       const tools = screen === 'channels' && bid.ok ? await boardTools(bid.value).catch(() => null) : null;
+      // Jury fix D3 — Go live is one page: the one list (D1), then Start and Stop, and what waits on others.
+      const goLive = screen === 'ready' && bid.ok ? await goLiveExtras(s, bid.value, locale) : null;
       return { title: BUSINESS_SCREEN_TITLE[screen](locale),
         bodyHtml: renderBusinessScreen(screen, menu ? { ...view, menu } : view, locale, flash, personOf(s),
           { ...(approval ? { approvalHtml: renderApprovalCard(approval, locale, personOf(s), deps.legalContact ?? null) } : {}),
-            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}) }) };
+            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}), ...(goLive ? { goLive } : {}) }) };
     }));
   }
 
@@ -6545,7 +6557,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const bid = parseBusinessId(s.businessId);
       if (!bid.ok) return reply.redirect(LISTED);
       const r = await setPilotMode(deps.db, bid.value, personOf(s).id, on);
-      return factoryFlash(reply, r === 'not_active' ? 'pilot.flash.not_active' : on ? 'pilot.flash.resumed' : 'pilot.flash.ended', undefined, LISTED);
+      // Jury fix D3 — the switch is on Go live: the notice lands there.
+      return factoryFlash(reply, r === 'not_active' ? 'pilot.flash.not_active' : on ? 'pilot.flash.resumed' : 'pilot.flash.ended');
     });
   }
 
@@ -7094,6 +7107,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
+    // D8 (S3) — hours, words to avoid and certifications are no longer asked here: their old steps open their home.
+    if (q && isKeptElsewhere(q)) return reply.redirect(KEPT_HOME[q]);
     const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
     if (!v) return reply.redirect(HS_BASE);
     const locale = localeOf(req);
@@ -7106,35 +7121,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!s) return reply;
     if (!q) return reply.redirect(HS_BASE);
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id);
-    if (r.kind === 'confirm') return reply.code(303).redirect(`${HS_BASE}/${q}/confirm`);
+    const locale = localeOf(req);
+    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id, locale);
+    // D8 — saved at once; an answer the claims guard will hold stays on its page, which says why.
+    if (r.kind === 'saved') return r.held ? flashTo(reply, `${HS_BASE}/${q}`, 'hs.flash.savedHeld')
+      : flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
     if (r.kind === 'gone') return reply.redirect(HS_BASE);
     const v = await loadQuestion(deps.db, s.businessId, q);
-    const locale = localeOf(req);
     return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: v ? renderQuestion(v, locale, null, r.errors, body) : '' }));
   });
+  // D8 — the separate "check what will be saved" step is gone: an old address opens the question itself.
   app.get('/app/settings/business/selling/:q/confirm', async (req, reply) => {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
-    const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
-    if (!v) return reply.redirect(HS_BASE);
-    const locale = localeOf(req);
-    const html = renderConfirm(v, locale, takeFlash(req, reply));
-    if (html === null) return reply.redirect(`${HS_BASE}/${v.q}`);
-    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'hs.title'), active: 'factory', bodyHtml: html }));
+    return reply.redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/confirm`, async (req, reply) => {
     const q = hsQuestion(req);
-    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}/confirm` : HS_BASE);
+    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}` : HS_BASE);
     if (!s) return reply;
-    if (!q) return reply.redirect(HS_BASE);
-    const r = await confirmAnswer(deps.db, s.businessId, q, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
-    if (r.kind === 'none_ticked') return flashTo(reply, `${HS_BASE}/${q}/confirm`, 'hs.flash.noneTicked');
-    if (r.kind === 'no_draft') return reply.redirect(`${HS_BASE}/${q}`);
-    if (r.kind === 'gone') return reply.redirect(HS_BASE);
-    return flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
+    return reply.code(303).redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/skip`, async (req, reply) => {
     const q = hsQuestion(req);
@@ -7735,8 +7743,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/replies', movedPage('/app/inbox/replies'));
   app.get('/app/replies/:id', (req, reply) => movedPage(`/app/inbox/replies/${encodeURIComponent((req.params as { id: string }).id)}`)(req, reply));
   app.get('/app/analytics', movedPage('/app/results'));
-  app.get('/app/guide', movedPage('/app/get-started'));
-  app.get('/app/onboarding', movedPage('/app/get-started'));
+  app.get('/app/guide', movedPage(GO_LIVE_PATH));
+  app.get('/app/onboarding', movedPage(GO_LIVE_PATH));
   app.get('/app/onboarding/activity', movedPage('/app/results?view=setup'));
   app.get(screenHref('month'), movedPage('/app/results?view=assistant'));
 
@@ -7771,8 +7779,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   }));
 
   app.get('/app/assistant', authed('assistant', async (s, req, locale, reply) => {
-    const [employee,context]=await Promise.all([loadEmployee(deps.db,s.businessId),herContext(s.businessId)]);
-    return {title:t(locale,'nav.assistant'),bodyHtml:renderAssistantOverview(employee,locale,personOf(s),takeFlash(req,reply),context)};
+    const bid=parseBusinessId(s.businessId);
+    const [employee,context,attention]=await Promise.all([loadEmployee(deps.db,s.businessId),herContext(s.businessId),
+      bid.ok?readAttention(deps.db,bid.value).catch(()=>null):Promise.resolve(null)]);
+    // Jury fix D4 — what waits is counted where Today counts it, so the two pages cannot disagree.
+    const waiting=attention?{approvals:attention.pendingApprovals,handoffs:attention.handoffs}:undefined;
+    return {title:t(locale,'nav.assistant'),bodyHtml:renderAssistantOverview(employee,locale,personOf(s),takeFlash(req,reply),context,waiting)};
   }));
   for(const screen of ['checks','history','learning','talk'] as const)app.get(`${ASSISTANT_HOME}/${screen}`,movedPage(dailyAssistantScreen(screen)!));
   app.get('/app/assistant/review',authed('assistant',async(s,req,locale,reply)=>({title:t(locale,'assistantArea.review'),bodyHtml:renderEmployeeScreen('checks',await loadEmployee(deps.db,s.businessId),locale,takeFlash(req,reply),undefined,personOf(s))})));
@@ -7975,33 +7987,29 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     evict: (businessId) => facts.evict(businessId),
   });
 
-  // ── M11.2/M15.1 Pilot Readiness Hub: detected readiness + owner attestations ─
-  app.get('/app/get-started', async (req, reply) => {
-    const s = sessionOf(req);
-    if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
-    const flash = takeFlash(req, reply);
-    const bid0 = parseBusinessId(s.businessId);
-    const data = await loadPilotRunbook(deps.db, s.businessId, {
-      // P3 — the rehearsal is read from this workspace's own practice copy.
-      practiceBusinessId: bid0.ok ? await practiceCopyOf(deps.db, bid0.value) : null, provider: deps.provider,
-    });
-    // M17.6: what actually happened — counts and dates from stored signals/events.
-    const feedback = await loadPilotFeedback(deps.db, s.businessId, 'month');
-    const progress = setupState() ?? (bid0.ok
-      ? await withTenantTx(deps.db, bid0.value, (tx) => setupProgress(tx, bid0.value)) : null);
+  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/JURY-FIXES.md, the
+  // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
+  app.get('/app/get-started', movedPage(GO_LIVE_PATH));
+  app.get('/app/settings/assistant/ready', movedPage(GO_LIVE_PATH));
+  /** What Go live draws besides the factory's facts: the one list (D1) and the waits that are not the owner's (D3). */
+  async function goLiveExtras(s: OwnerSession, bid: BusinessId, locale: Locale): Promise<GoLiveExtras> {
+    const list = await loadGoLiveList(deps.db, bid);
+    const progress = setupState() ?? await withTenantTx(deps.db, bid, (tx) => setupProgress(tx, bid));
     // Block 4.4 — the four milestones, each when it was first reached (src/db/setupMilestones.ts).
-    const milestones = bid0.ok ? await withTenantTx(deps.db, bid0.value, (tx) => loadSetupMilestones(tx, bid0.value)) : null;
-    return reply.type('text/html; charset=utf-8').send(page(req, {
-      title: t(locale, 'area1.setup.title'), active: 'home',
-      bodyHtml: `<h1 class="page">${wordsHtml(locale, 'area1.setup.title')}</h1>
-        <p class="muted">${wordsHtml(locale, 'area1.setup.intro')}</p>`
-        + renderGuide({ steps: progress?.steps ?? [], next: progress?.next ?? null, names: progress?.names ?? [] }, locale,
-          assistantName(locale), undefined, milestones
-            ? { embedded: true, milestones, now: new Date(), canManage: personOf(s).isOwner } : { embedded: true })
-        + `<section class="readiness-section">${renderPilotRunbook(data, locale, flash, feedback, personOf(s), { embedded: true })}</section>`,
-    }));
-  });
+    const milestones = await withTenantTx(deps.db, bid, (tx) => loadSetupMilestones(tx, bid));
+    const approval = await withTenantTx(deps.db, bid, (tx) => approvalState(tx, bid)).catch(() => null);
+    return {
+      listHtml: renderGoLiveList({ list, viewer: personOf(s), names: progress?.names ?? [],
+        milestones: { milestones, now: new Date(), canManage: personOf(s).isOwner } }, locale, assistantName(locale))
+        + deeper('/app/results?view=setup', t(locale, 'runbook.during.title')),
+      listComplete: list.next === null,
+      // Rule 73 — the operator approves each workspace's first connection: waiting while it is needed and not decided.
+      approvalWaiting: approval !== null && approval.needed && approval.ask?.decision !== 'approved',
+      // Meta's review is the installation's; the page says it only to a workspace that sells on Instagram or Messenger.
+      metaReviewing: deps.metaReview != null && deps.metaReview.state !== 'approved',
+      contact: deps.legalContact ?? null,
+    };
+  }
 
   app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'));
   app.get('/app/ready',movedPage('/app/assistant/practice#readiness'));
@@ -8019,7 +8027,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (s && s.businessId !== deps.businessId) return reply.callNotFound();
     },
   }, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     return reply.redirect(`${CHANNELS_HOME}?open=technical#technical`, 302);
   });
@@ -8063,16 +8071,16 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // Phase 4 — Getting ready's answers are the owner's: each one is a
   // condition for going live, and going live is the owner's call.
   app.post('/app/onboarding/attest', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     const which = String((req.body as { which?: string } | undefined)?.which ?? '') as AttestKey;
     // Phase 9 — backup_tested and secrets_rotated are the operator's
     // (tools/installation-checks.mjs), never an owner's tick.
     if (!(which in ({ owner_ready: 1, claims_reviewed: 1 } as Record<string, number>))) {
-      return reply.redirect('/app/onboarding', 302);   // nothing was confirmed, so nothing says so
+      return reply.redirect(GO_LIVE_PATH, 302);   // nothing was confirmed, so nothing says so
     }
     await attest(deps.db, s.businessId, which);
-    return flashTo(reply, '/app/onboarding', 'pilot.flash.attested');
+    return flashTo(reply, GO_LIVE_PATH, 'pilot.flash.attested');
   });
 
   // The assistant's name, confirmed before she can be switched on. Its own
@@ -8080,7 +8088,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // attest route exists precisely because those items have no answer to carry.
   app.post('/app/onboarding/assistant-name', async (req, reply) => {
     // Phase 9 (V1-420) — confirmed on the assistant's Name screen, it comes back there.
-    const to = (req.body as { from?: unknown } | undefined)?.from === 'employee' ? NAME_HOME : '/app/onboarding';
+    const to = (req.body as { from?: unknown } | undefined)?.from === 'employee' ? NAME_HOME : GO_LIVE_PATH;
     const s = await ownerOnly(req, reply, 'messaging_activation', to);
     if (!s) return reply;
     const raw = String((req.body as { name?: string } | undefined)?.name ?? '');
@@ -8093,10 +8101,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
 
   app.post('/app/onboarding/validate', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     const r = await runValidation(deps.db, s.businessId);
-    return flashTo(reply, '/app/onboarding', 'pilot.flash.validated', { pass: r.pass, total: r.total });
+    return flashTo(reply, GO_LIVE_PATH, 'pilot.flash.validated', { pass: r.pass, total: r.total });
   });
 
   // ── M11.1 Business Profile & Owner Settings (owner-authenticated only) ─────

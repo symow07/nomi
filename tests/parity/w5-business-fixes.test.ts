@@ -46,8 +46,8 @@ describe('w4-whole-14 · w4-business-assistant-04 · a row says the name of the 
       const how = screen('how', SET_UP, l);
       expect(how).toContain(`<span class="sr-label">${say(l, 'terms.title')}</span>`);
       expect(how).toContain(`<span class="sr-label">${say(l, 'closures.title')}</span>`);
-      // Going live's last door names the checklist it opens
-      expect(screen('ready', SET_UP, l)).toContain(`href="/app/onboarding">${say(l, 'pilot.title')}`);
+      // Jury fix D3 — the checklist is on Going live itself: no door to it from there
+      expect(screen('ready', SET_UP, l)).not.toContain(say(l, 'goLive.seeList'));
     });
   }
   it('the kind row is the start of the page\'s own name', () => {
@@ -138,7 +138,9 @@ describe('w4-whole-11 · connected by the one definition, on My business too', (
       // The switchboard (2026-12-01): the board says Connected; whose step it is, is said on WhatsApp's own screen (below).
       expect(home).toContain(`<span class="sb-st ok"><bdi>${say(l, 'connect.state.connected')}</bdi>`);
       const ready = screen('ready', wired, l);
-      expect(ready).toContain(say(l, 'golive.waNoProvider'));
+      // Jury fix D3 — said as a wait on Nomi's team, with when it usually ends
+      expect(ready).toContain(say(l, 'goLive.wa.waiting'));
+      expect(ready).toContain(say(l, 'goLive.wait.whatsapp'));
       expect(ready).not.toContain(say(l, 'activation.blocker.no_channel', { name: 'Lily' }));
       expect(ready).not.toContain(say(l, 'factory.ready.answer.nothing', { name: 'Lily' }));
       // and WhatsApp's own screen says the same
@@ -229,7 +231,7 @@ describe('V1-423 · what customers asked, and what the assistant cannot answer y
     it(`${l}`, () => {
       const html = lily(() => renderEmployeeScreen('learning', ASSISTANT, l, null, QUIET));
       expect(html).toContain(esc(t(l, 'her.teach.none')));
-      expect(html).toContain(`href="/app/settings/assistant/ready#rehearsal">${esc(lily(() => t(l, 'factory.rehearsal.title', { name: 'Lily' })))}`);
+      expect(html).toContain(`href="/app/assistant/go-live#rehearsal">${esc(lily(() => t(l, 'factory.rehearsal.title', { name: 'Lily' })))}`);
       expect(screen('ready', { ...SET_UP, rehearsal: { ...SET_UP.rehearsal!, findings: [{ reason: 'nothing_taught', productName: 'Cup', probeId: null }] } }, l))
         .toContain('id="rehearsal"');
     });

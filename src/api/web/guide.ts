@@ -6,6 +6,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { SETUP_STEPS, type NamesWanted, type SetupStep } from '../../db/setup.js';
 import { namesWantedLines } from './namesWanted.js';
 import { STEP_LINK } from './onboarding.js';
+import { GO_LIVE_HREF, type GoLiveStepKey } from '../../db/goLive.js';
 import { SETUP_MILESTONE_KEYS, type SetupMilestones, type SetupMilestoneKey } from '../../core/onboard/setupMinutes.js';
 import * as show from './values.js';
 import { shape } from './marks.js';
@@ -36,6 +37,9 @@ export function guideFileAt(file: string): { readonly body: Buffer; readonly typ
 /** Is this step's video (and its captions) here in this language? */
 export const hasVideo = (step: SetupStep, locale: Locale): boolean =>
   FILES.has(`${step}.${locale}.webm`) && FILES.has(`${step}.${locale}.vtt`);
+
+/** D2 — the steps whose first caption names a menu path (the recordings say it; the page never does). */
+export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'products', 'name', 'channels']);
 
 export const captionKeys = (step: SetupStep): MessageKey[] =>
   Array.from({ length: CAPTIONS_PER_STEP }, (_, i) => `guide.${step}.cap.${i + 1}` as MessageKey);
@@ -100,8 +104,10 @@ export function renderSetupMilestones(milestones: SetupMilestones, locale: Local
  * It takes the step, not an address, so it can only ever open a setup step; and this is the one place in the
  * source that writes `<a class="btn`. Every other link is a door.
  */
-export const firstStepButton = (locale: Locale, next: SetupStep): string =>
-  `<a class="btn send" data-first-step href="${esc(STEP_LINK[next])}">${esc(t(locale, 'guide.do'))}</a>`;
+const stepHref = (next: SetupStep | GoLiveStepKey): string =>
+  next in STEP_LINK ? STEP_LINK[next as SetupStep] : GO_LIVE_HREF[next as GoLiveStepKey];
+export const firstStepButton = (locale: Locale, next: SetupStep | GoLiveStepKey): string =>
+  `<a class="btn send" data-first-step href="${esc(stepHref(next))}">${esc(t(locale, 'guide.do'))}</a>`;
 
 /** Textual setup instructions; recordings remain available at their stable asset addresses. */
 export function renderGuide(
@@ -111,8 +117,9 @@ export function renderGuide(
 ): string {
   const items = SETUP_STEPS.map((step) => {
     const done = v.steps.find((s) => s.step === step)?.done ?? false;
-    const words = captionKeys(step).map((k, i) => step === 'name' && i === 0
-      ? wordsHtml(locale, 'area1.setup.name.location') : wordsHtml(locale, k, { name }));
+    // D2 (jury fix, SELLER-1, DESIGN-4, AGENT-37) — the first caption of these four steps is a written menu path, kept
+    // only for the archived recordings' captions; on the page the step's own door opens its form, so it is not said.
+    const words = captionKeys(step).filter((_, i) => i > 0 || !WRITTEN_PATH_STEPS.has(step)).map((k) => wordsHtml(locale, k, { name }));
     // The canonical setup page keeps #name for the existing name confirmation control.
     const id = options.embedded && step === 'name' ? 'step-name' : step;
     return `<li class="guide-step${done ? ' done' : ''}${v.next === step ? ' next' : ''}" id="${id}">

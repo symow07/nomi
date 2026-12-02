@@ -74,7 +74,7 @@ describe('D · five entries', () => {
     for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/settings/assistant', '/app/books']) expect(under(gone), gone).toEqual([]);
     expect(under('/app/products')).toContain('/app/payments/stripe');
     expect(under('/app/products')).not.toContain('/app/settings/business/shopify');
-    expect(under('/app/assistant')).toContain('/app/settings/assistant/ready');
+    expect(under('/app/assistant')).toContain('/app/assistant/go-live');
     expect(under('/app/assistant')).toContain('/app/settings/assistant');
     expect(under('/app/assistant')).toContain('/app/assistant/knowledge');
     expect(under('/app/products')).toContain('/app/products/add');
@@ -98,7 +98,7 @@ describe('D · five entries', () => {
     expect(hubFor('/app/settings/assistant#reply-types', 'x')).toBe('assistant');
     expect(hubFor('/app/assistant/knowledge', 'x')).toBe('assistant');
     expect(hubFor('/app/settings/assistant/words', 'x')).toBe('assistant');
-    expect(hubFor('/app/settings/assistant/ready', 'x')).toBe('assistant');
+    expect(hubFor('/app/assistant/go-live', 'x')).toBe('assistant');
     expect(hubFor('/app/settings/assistant/month', 'x')).toBe('reports');
     expect(hubFor('/app/settings/books/tax', 'x')).toBe('settings');
     expect(hubFor('/app/settings/books', 'x')).toBe('settings');
@@ -112,7 +112,8 @@ describe('D · five entries', () => {
     expect(hubFor('/app/settings/business/data', 'x')).toBe('settings');
     expect(hubFor('/app/settings/channels/whatsapp', 'x')).toBe('settings');
     expect(hubFor('/app/settings/channels/whatsapp/connect', 'x')).toBe('settings');
-    expect(hubFor('/app/onboarding', 'x')).toBe('home');
+    // Jury fix D3 — Getting started is Go live now, in the assistant's area; its old addresses light it there.
+    expect(hubFor('/app/onboarding', 'x')).toBe('assistant');
     // the outreach chain still resolves, for a workspace that has it — under
     // Buyers since A (contacts hung off Customers, which merged into Buyers)
     expect(hubFor('/app/sequences/abc', 'x')).toBe('customers');
@@ -155,7 +156,8 @@ describe('D · the Today card', () => {
     // CHANGED at the Phase 3 stop-gate (the owner, 2026-10-13): on a quiet day a workspace still setting up is led by
     // the next step itself — where setup stands, its name, and "Do it now" as the page's one filled button — in place of
     // the line at the foot. The line stays for a day with someone waiting (w5-today-setup).
-    expect(html).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
+    expect(html).not.toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));   // D1: the count is Getting started's
+    expect(html).toContain(`href="/app/assistant/go-live">${t('en', 'goLive.seeList')}`);
     expect(html).not.toContain('today-foot setup');
     // the next step here is the name — confirmed on Getting ready
     expect(html).toContain(`<a class="btn send" data-first-step href="${STEP_LINK.name}">${t('en', 'guide.do')}</a>`);

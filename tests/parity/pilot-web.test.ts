@@ -29,7 +29,8 @@ describe('M15.1 · pilot readiness hub (localized renderer)', () => {
       expect(html).toContain(t(l, 'pilot.item.profile'));
       // claims is ○ → blocker + the surface link + "we have none" attest
       expect(html).toContain(t(l, 'pilot.blocker.claims'));
-      expect(html).toContain('href="/app/knowledge"');
+      // D2 (jury fix, SELLER-10) — the certifications row opens the question that holds them.
+      expect(html).toContain('href="/app/settings/assistant/promises#certs"');
       expect(html).toContain('value="claims_reviewed"');
     }
   });
@@ -131,7 +132,7 @@ describe('M16.2d · pilot operations runbook (localized renderer)', () => {
 
   it('during pilot: real counts + deep links into the owning surfaces', () => {
     const html = all(rb(), 'en');
-    for (const href of ['/app/inbox', '/app/inbox?filter=pending', '/app/knowledge', '/app/analytics']) {
+    for (const href of ['/app/inbox', '/app/inbox?filter=pending', '/app/assistant/knowledge', '/app/analytics']) {
       expect(html).toContain(`href="${href}"`);
     }
     for (const n of ['>2<', '>1<', '>3<', '>4<']) expect(html).toContain(n);
@@ -157,7 +158,7 @@ describe('M16.2d · pilot operations runbook (localized renderer)', () => {
     // Phase 9 (V1-124) — no "2/5" that means something else than the nav's count.
     expect(html).not.toContain('2/5');
     // P5 — every workspace practises on its own copy: the door is always there
-    expect(html).toContain('href="/app/sandbox"');
+    expect(html).toContain('href="/app/assistant/practice"');
   });
 
   it('after pilot: read-only review links, no new POST actions', () => {

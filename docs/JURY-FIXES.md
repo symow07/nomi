@@ -77,6 +77,13 @@ Answer any time; work goes on with the other items meanwhile.
   channel, the model switched on), set up before the final gate. **Answered 2026-12-01: every session runs on this
   machine.** Tasks 4, 5 and 10 are run and scored on finding the place only; they do not count against the pass mark
   (`docs/USABILITY-SCRIPT.md`).
+- **Q-D3 · How long Nomi's team takes (SELLER-3, AGENT-31; thread D). Answered 2026-12-02: give no time.** Going
+  live says, for each wait that is not the owner's, who it waits on and "Ask by e-mail" (to `LEGAL_CONTACT_EMAIL`);
+  Nomi's team's waits carry no time (`goLive.wait.team.when` removed). Meta's review keeps "usually one to four
+  weeks". Where the ask goes is still open ("we will decide that later").
+- **Q-D8 · A workspace with no kind (AGENT-40; thread D). Answered 2026-12-02: yes.** Westlake gets its kind by
+  hand, as a wholesaler (Settings › Business profile › What kind of business); the default for a workspace with no
+  kind stays as rule 48 says.
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -180,7 +187,41 @@ Each thread's daily report says which of these its work removed, merged or added
   and tax as values with Change, and keep Books ≤ 6 entries; J — Billing's plan, price, trial end and usage (J3);
   K — the monthly e-mail switch becomes a value with Change to Notifications; E — the Settings group of `sections.ts`
   is built by S in S1 (E is not running yet); E keeps it when it starts.
-- **Assistant-area map:** _to be written by thread D._
+- **Assistant-area map** (thread D, 2026-12-01). The Assistant area holds the assistant's whole life (Q8, E2). Settings
+  shows it as one row, "Your assistant", that opens `/app/assistant`; Settings search finds every page below (S supplies
+  the entries). Every old address keeps working as a permanent move, and every link inside the app points at the new
+  address (no link that redirects). Thread E builds the sidebar from this list.
+
+  | Group | Page | Address (old address → new) | What it holds | Items |
+  |---|---|---|---|---|
+  | — | Overview | `/app/assistant` | One sentence of state (answering alone / waiting for your OK / stopped / not started), what waits now with its true count, Stop. While setup is open: the next step and a link to Go live. No readiness count. | D4 |
+  | Teach | Knowledge | `/app/assistant/knowledge` | Taught facts, page readings, Procedures as its sub-page, and the "Ask it as a customer" box (answer + the facts used). | D9, D11 |
+  | Teach | How you sell | `/app/settings/business/selling` → `/app/assistant/how-you-sell` | One question per step; questions 1 and 2 only for wholesale kinds; each answer written to its fact's one home, which the step names. No count. | D8 |
+  | Teach | Promises | `/app/settings/assistant/promises` → `/app/assistant/promises` | Every promise the assistant may make: returns, refunds, warranty, delivery, free shipping, the price-floor sentence, words to avoid, the "stale order" days (B12). | D16 |
+  | Teach | Prices | `/app/products/price-limits` + `/app/products/prices-to-me` → `/app/assistant/prices` | Shops and brands: "Never discount" (default) or "Allow up to …%", then only the products that differ. Wholesale kinds: the floor table, volume discounts, "ask quantity first". "Send price questions to me". | D13 |
+  | Teach | (per product) | the merged product page (thread G) | "What the assistant knows" about this product, claims and certifications per product. Knowledge links to it; it is not a menu entry here. | D7 |
+  | Try it | Practice | `/app/assistant/practice` | Five "Try this" buttons in plain words, cases from the seller's own catalogue (B5), tries left today. The 41 fixtures are not shown to owners. | D12 |
+  | Try it | Did my change break anything? | `/app/assistant/review` ("Check replies" / "Before it goes live") | Re-run after a teaching change. | D14 |
+  | Go live | Go live | `/app/settings/assistant/ready` + `/app/get-started` → `/app/assistant/go-live` | **The one readiness list with the one count** (time per step and in total; every step opens its own form), then one large "Start answering customers", Stop just below, "Answer every customer" (moved from the WhatsApp test-numbers page), and each outside blocker with who it waits on, an expected date and a way to ask. | D1, D2, D3, D17 |
+  | Go live | Reply permissions | `/app/settings/assistant` → `/app/assistant/permissions` | One sentence of current state, one three-way choice, the ten kinds folded away, a progress line per kind for earning "send alone". | D6 |
+  | Go live | Follow-ups | the follow-up form on Reply permissions → `/app/assistant/follow-ups` | The follow-up rule on its own page; the "Gone quiet" list (thread C) links here. | D6, D18 |
+  | Results | Activity | `/app/assistant/activity` | What the assistant did, newest first. Results for the assistant stay in Reports (thread K), linked from here. | — |
+  | — | Name | `/app/settings/assistant/name` → `/app/assistant/name` | The name (Save confirms it), the sentence customers read that says they are talking to an assistant, voice and tone; "Add another assistant" behind one closed button. | D15 |
+
+  **The one readiness list** (D1), in this order, each with its own form and a time estimate: business profile ·
+  products and prices · first answers taught · the name customers see · a channel connected · a practice run ·
+  outside checks (Meta, Nomi's team: who, expected date, ask) · Start answering customers. Certifications appear only
+  for factories and exporters (D7). It never says "Done" for a step another page still treats as blocking (one reader,
+  `src/db/readiness.ts`, feeds every page).
+
+  **Counters removed** (D1): Getting started's two lists (the page becomes the move to Go live), Practice's "N of 8" and
+  "Trust check · 41 of 41", Going live's "Not yet: N", How you sell's "N of 9", Today's "N of 5" (Today's setup card
+  names the next step and links to Go live, C8), Books' "N of 5", "Before it goes live" as a counter. The Home sidebar's
+  "Getting started" points to Go live while setup is open (thread E).
+
+  **Concepts** (§3, of the 37): merged into Go live: 1 Getting started, 27 Practice's checklist and Trust check,
+  28 Checklist + "I'm ready to go live", 29 Going live, 26 Answer every customer; renamed: 34 → "Did my change break
+  anything?"; folded into Prices: 5, 6, 7, 9; folded into Promises: 11, 18; hidden for shops and brands: 10, 14, 15.
 
 ## Before and after (§9)
 
@@ -235,6 +276,37 @@ _Each thread adds a dated entry: merged (with PR links), blocked and on what, ne
 - New question: Q-5 (where the final stranger gate runs).
 - For thread J when it starts: Billing shows no plan or price while Stripe is not configured; consider showing the
   plan's price before payments are on (S4, J3, Q12).
+
+### 2026-12-01 · thread D
+
+- **Open, not merged:** PR #507 (the Assistant-area map, D2, D1, D3), draft, waiting for Symow's "looks good" (visual)
+  and CI. Pictures: `/mnt/project-files/jury-fixes/thread-d/` (1-getting-started, 2-today, 3-go-live).
+- **D3:** Getting started and Going live are one page, `/app/assistant/go-live` (the old addresses redirect): the one
+  list, one "Start answering customers" (switched off with its reasons while something is left), Stop just below,
+  "Answer every customer" moved here from the test numbers' page, and "Waiting on others" with who, when and a way to
+  ask. Home's sidebar lost "Getting started"; the Assistant sidebar's "Going live" opens the new address.
+- **Concepts removed:** Getting started's two lists (one now); Going live's own blocker count; the separate Getting
+  started page.
+- **New question:** Q-D3. **Blocked:** nothing.
+- **New strings:** 26 new, 3 reworded (queued in docs/NATIVE-REVIEW-UI.md).
+- **Next:** D4 (honest states), D5, D8, then D6, D15, D16, D7; D9 after a live model check.
+
+### 2026-12-02 · thread D
+
+- **Open, not merged:** PR #507 now also holds D4 and D8. CI was green on D3 + D4; D8 is pushed for its run. It waits
+  for Symow's "looks good" (visual).
+- **D4:** the Assistant overview counts what really waits (replies to approve, customers waiting for a person) with a
+  door to each; Send on a draft is switched off, with the reason in a sentence, when it would be refused (24-hour
+  window closed, not a test number, the customer opted out).
+- **D8 (SELLER-11, DESIGN-33, AGENT-14, AGENT-39; S3's part for How you sell):** price first and the minimum are asked
+  only of wholesalers; hours, words to avoid and certifications are no longer questions: How you sell shows each as
+  its value with "Change it on …" (Hours and closures, Promises); each question is one step saved by its own Save (no
+  "check what will be saved" page) and says where its answer is kept; an answer that promises something switched off
+  is saved, stays on its page and names the promise (the claims guard still keeps it from being sent). No count.
+- **Concepts removed:** the confirm page and its ticks; "Question i of n"; three questions with homes elsewhere.
+- **New question:** Q-D8 (AGENT-40 left open on purpose). **Blocked:** nothing.
+- **New strings:** 15 (queued in docs/NATIVE-REVIEW-UI.md).
+- **Next:** D5, then D6, D15, D16, D7; D9 after a live model check.
 
 ### 2026-12-01 · thread S
 
@@ -348,7 +420,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-8 | D6 | P1 | open | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
 | SELLER-9 | D7 | P1 | open | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
 | SELLER-10 | D2 | P1 | open | The "Open" button for certifications goes to a page with no certifications on it |  | 1-seller:191 |
-| SELLER-11 | D8 | P1 | open | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
+| SELLER-11 | D8 | P1 | built (#507) | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
 | SELLER-22 | D3 | P1 | open | "Going live" opens with Stop, and the real start switch is hidden four levels down |  | 1-seller:345 |
 | SELLER-23 | D12 | P2 | open | Practice is a test console, not a rehearsal |  | 1-seller:357 |
 | SELLER-24 | D14 | P3 | open | "Before it goes live" explains the machinery |  | 1-seller:371 |
@@ -368,7 +440,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-13 | D13 | P2 | open | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
 | DESIGN-29 | D9 | P1 | open | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
 | DESIGN-31 | D1 | P1 | open | Getting started: two checklists on one page and four ways to say "done" |  | 5-design:595 |
-| DESIGN-33 | D8 | P1 | open | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
+| DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
 | DESIGN-34 | D15 | P1 | open | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
 | AGENT-5 | D12 | P2 | open | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
 | AGENT-6 | D5 | P1 | open | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
@@ -377,7 +449,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-9 | D3 | P1 | open | The actual "go live" switch is hidden in Settings › WhatsApp › Who your assistant may message; the Going live page says it has none |  | 6-assistant:172 |
 | AGENT-10 | D6 | P1 | open | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
 | AGENT-12 | D11 | P2 | open | Knowledge intake is one web page at a time, by hand, and never refreshes |  | 6-assistant:215 |
-| AGENT-14 | D8 | P1 | open | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
+| AGENT-14 | D8 | P1 | built (#507) | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
 | AGENT-15 | D12 | P2 | open | Practice is manual roleplay, 8 items you must trigger yourself, capped at 50 a day, paid from the allowance |  | 6-assistant:262 |
 | AGENT-16 | D14 | P3 | open | "Before it goes live" cannot be run, only waited for, and it is English-only |  | 6-assistant:279 |
 | AGENT-20 | D4 | P1 | open | The Overview is not an overview |  | 6-assistant:330 |
@@ -393,8 +465,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-35 | D18 | P2 | open | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
 | AGENT-36 | D15 | P1 | open | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
-| AGENT-39 | D8 | P1 | open | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
-| AGENT-40 | D8 | P1 | open | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
+| AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
+| AGENT-40 | D8 | P1 | owner: kind set by hand (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
 | AGENT-M1 | D11 | P2 | open | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
 | AGENT-M5 | D9 | P1 | open | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
 | AGENT-M6 | D12 | P2 | open | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |
