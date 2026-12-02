@@ -3,6 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc } from './layout.js';
 import { t } from './say.js';
 import { fieldRow, type FieldRow } from './rows.js';
+import { button } from './patterns.js';
 
 /**
  * THE SETTINGS OVERHAUL (2026-11-27, the owner's decision; rule 104) — ONE PAGE TEMPLATE. Every settings page is made
@@ -70,7 +71,7 @@ export const saveForm = (action: string, inner: string, o: { readonly id?: strin
 
 /** 4 · Save and Cancel, at the END of the form. Cancel puts the form back as the page drew it (a reset). Not sticky. */
 export const saveActs = (locale: Locale): string =>
-  `<div class="set-save"><button class="btn send" type="submit">${esc(t(locale, SAVE_KEY))}</button><button class="btn" type="reset">${esc(t(locale, 'common.cancel'))}</button></div>`;
+  `<div class="set-save">${button({ kind: 'primary', label: t(locale, SAVE_KEY) })}${button({ kind: 'secondary', label: t(locale, 'common.cancel'), type: 'reset' })}</div>`;
 
 const hiddenFields = (h: Readonly<Record<string, string>> | undefined): string =>
   Object.entries(h ?? {}).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}" />`).join('');
@@ -90,8 +91,8 @@ export const rowAction = (o: {
   /** Said to a screen reader where the visible word alone ("Remove") does not say of what. */
   readonly ariaLabel?: string | undefined;
 }): string =>
-  `<form method="post" action="${esc(o.action)}" class="set-act">${hiddenFields(o.hidden)}<button class="btn${o.danger ? ' danger' : ''}" type="submit"${o.name
-    ? ` name="${esc(o.name)}" value="${esc(o.value ?? '')}"` : ''}${o.ariaLabel ? ` aria-label="${esc(o.ariaLabel)}"` : ''}${asks(o.confirm)}>${esc(o.label)}</button></form>`;
+  `<form method="post" action="${esc(o.action)}" class="set-act">${hiddenFields(o.hidden)}${button({ kind: o.danger ? 'danger' : 'secondary', label: o.label,
+    attrs: `${o.name ? ` name="${esc(o.name)}" value="${esc(o.value ?? '')}"` : ''}${o.ariaLabel ? ` aria-label="${esc(o.ariaLabel)}"` : ''}${asks(o.confirm)}` })}</form>`;
 
 /**
  * An on/off switch inside a row: a real button (`role="switch"`) in its own POST form, sent at once. The form sends
