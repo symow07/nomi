@@ -36,7 +36,7 @@ import {
   loadBusinessProfile, loadTerms, loadSamples, loadClosures, loadRates, menuRow, menuGroup, type BusinessProfile,
 } from './settings.js';
 import { loadBusinessKind } from './businessKind.js';
-import { tradesForExport } from '../../core/owner/sellingStyle.js';
+import { tradesForExport, asksForCertifications } from '../../core/owner/sellingStyle.js';
 import { HS_BASE, loadHub } from './howYouSell.js';
 import type { OwnerRate } from '../../core/commerce/exchange.js';
 import { loadProductList } from './products.js';
@@ -56,7 +56,7 @@ import type { ChannelLifecycle } from '../../core/channel/lifecycle.js';
 import { listAllowlist } from '../../channels/allowlist.js';
 import { loadPriceRules, type PriceRulesView } from './priceRules.js';
 import { certTable } from './knowledge.js';
-import { pageHead, setSection } from './settingsPage.js';
+import { pageHead, setSection, rowAction } from './settingsPage.js';
 import { renderSwitchboard, toolNodes, type BoardNode, type BoardState, type BoardTools } from './switchboard.js';
 import { OWNER_VIEW, actorName, type Person, type Viewer } from '../../core/conversation/people.js';
 import { loadPeople } from './people.js';
@@ -401,6 +401,8 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
         select count(*)::int as n from products where business_id = ${bid.value} and is_active
       `.execute(tx).then((r) => Number(r.rows[0]?.n ?? 0)),
     ]);
+    // Jury fix D7 — the same reading as Go live's (pilot.ts, `asksForCertifications`): a factory, or a workspace with no kind.
+    const kind = (await sql<{ kind: string | null }>`select kind from businesses where id = ${bid.value}`.execute(tx)).rows[0]?.kind ?? null;
 
     const products: FactoryProduct[] = picked.map((r) => ({
       id: r.id,
@@ -437,7 +439,7 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
       })),
     }));
 
-    return { products, allowedClaims: claims, productsTotal: total };
+    return { products, allowedClaims: claims, productsTotal: total, certsAsked: asksForCertifications(kind) };
   });
 }
 
@@ -795,13 +797,13 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
 ): string {
   switch (screen) {
     case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
     case 'ready': return readyScreen(f, locale, flash, viewer, extras.goLive);
-    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '');
+    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '', extras.certs);
     case 'how': return howScreen(f, locale, flash, viewer);
   }
 }
@@ -1135,7 +1137,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
  * that says it. What may be promised about returns, delivery and what is sold
  * is answered in How you sell, and the page says so with its door.
  */
-function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = ''): string {
+function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = '',
+  certs: { readonly kind: string | null; readonly reviewed: boolean } = { kind: null, reviewed: false }): string {
   const name = assistantName(locale);
   // Only what the guard actually enforces, and only in the shape the owner's
   // own data takes: one floor, or a range across her products.
@@ -1165,12 +1168,20 @@ function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
       : null,
   ].filter((x): x is string => x !== null);
 
+  // Jury fix D7 (SELLER-9) — factory certifications are a factory's: shown to a factory, with "None of these" until one
+  // is on or it said so; to anyone else only when one is already on (so it can be turned off), never as a step.
+  const factory = asksForCertifications(certs.kind);
+  const noneYet = factory && viewer.isOwner && f.promises.certs.length === 0 && !certs.reviewed
+    ? rowAction({ action: '/app/onboarding/attest', label: t(locale, 'd7.certs.none'), hidden: { which: 'claims_reviewed', from: 'promises' } }) : '';
+  const certsSection = factory || f.promises.certs.length > 0
+    ? setSection({ id: 'certs', title: t(locale, 'knowledge.cert.title'), help: t(locale, 'knowledge.cert.scopeAll', { n: f.products.total }),
+      rows: `${certTable(locale, f.promises.certs, f.products.total)}${noneYet}<p class="fnever">${esc(t(locale, 'factory.promise.never', { name }))}</p>` })
+    : '';
   // The settings overhaul (rule 104) — the template: the title is the menu's label, one line under it; the
   // certifications are a table whose switches act at once, each asking first; the rule that anything not turned on
   // is never said stays ON the page, beside them; the price promises are read-only lines; Words to avoid follows.
   return `${pageHead(t(locale, 'settingsArea.promises'), t(locale, 'as.promises.lede', { name }))}${flashBanner(flash)}
-    ${setSection({ id: 'certs', title: t(locale, 'knowledge.cert.title'), help: t(locale, 'knowledge.cert.scopeAll', { n: f.products.total }),
-      rows: `${certTable(locale, f.promises.certs, f.products.total)}<p class="fnever">${esc(t(locale, 'factory.promise.never', { name }))}</p>` })}
+    ${certsSection}
     ${setSection({ id: 'prices', title: t(locale, 'factory.promise.title'), rows: `${priceRules.length ? `<ul class="frules">${priceRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="doors">${deeper('/app/assistant/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
     ${promisesHtml}

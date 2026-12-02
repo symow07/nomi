@@ -418,7 +418,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-2 | D1 | P1 | open | Five readiness checklists that count different things and disagree |  | 1-seller:67 |
 | SELLER-3 | D3 | P1 | open | Going live is blocked by people who are not me, with no date |  | 1-seller:87 |
 | SELLER-8 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
-| SELLER-9 | D7 | P1 | open | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
+| SELLER-9 | D7 | P1 | built (D7a: factory certifications only for factories, waiting on the owner's look) | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
 | SELLER-10 | D2 | P1 | open | The "Open" button for certifications goes to a page with no certifications on it |  | 1-seller:191 |
 | SELLER-11 | D8 | P1 | built (#507) | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
 | SELLER-22 | D3 | P1 | open | "Going live" opens with Stop, and the real start switch is hidden four levels down |  | 1-seller:345 |

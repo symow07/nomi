@@ -123,7 +123,9 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     for (const question of ['price', 'minimum', 'offered', 'hours', 'words', 'certifications']) {
       expect(hub.body, question).not.toContain(`href="/app/settings/business/selling/${question}"`);
     }
-    for (const home of ['/app/settings/business/hours', '/app/settings/assistant/promises#words', '/app/settings/assistant/promises#certs',
+    // Jury fix D7 — a brand is not shown factory certifications (no row for them here).
+    expect(hub.body).not.toContain('href="/app/settings/assistant/promises#certs"');
+    for (const home of ['/app/settings/business/hours', '/app/settings/assistant/promises#words',
       '/app/settings/assistant/promises#returns', '/app/settings/assistant/promises#delivery']) {
       expect(hub.body, home).toContain(`href="${home}"`);
     }
