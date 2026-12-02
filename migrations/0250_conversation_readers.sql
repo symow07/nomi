@@ -32,6 +32,10 @@ alter table conversation_readers enable row level security;
 drop policy if exists conversation_readers_tenant on conversation_readers;
 create policy conversation_readers_tenant on conversation_readers for all to nomi_app
   using (business_id = current_business_id()) with check (business_id = current_business_id());
+-- Who has a conversation open is the sales side's; the accountant never sees it.
+drop policy if exists not_for_accountants on conversation_readers;
+create policy not_for_accountants on conversation_readers as restrictive for all
+  using (not (select viewer_is_accountant())) with check (not (select viewer_is_accountant()));
 grant select, insert on conversation_readers to nomi_app;
 grant update (opened_at, seen_at) on conversation_readers to nomi_app;
 revoke delete, truncate on conversation_readers from nomi_app;

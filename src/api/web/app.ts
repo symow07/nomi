@@ -5083,7 +5083,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     {
       const person = personOf(s);
       const now = new Date();
-      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.rows }, now);
+      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
@@ -5107,10 +5107,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const lens = lensOf(query.lens);
     const ask = { q: query.q, after: query.after, before: query.before, lens, label: query.label };
     const searching = typeof ask.q === 'string' && ask.q.trim() !== '';
-    // "Mine" was team machinery (the owner ruled it out): its old address leads
-    // to the closest lens — the whole list, where a customer a person here
-    // holds sits in its own group, near the top — keeping the lens and the search.
-    // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it (they were coded, then thrown away).
+    // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it, where two or more people answer
+    // customers. Alone, both mean the whole list: their addresses lead to it, keeping the lens and the search.
+    if ((requested === 'mine' || requested === 'unassigned') && (await loadPeople(deps.db, s.businessId)).length < 2) {
+      return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    }
     const me = personOf(s).id;
     // "All" is the list itself; a narrowing is "Needs you" (Today's doors),
     // "Did not send" or "Deletion requests" (rule 18).

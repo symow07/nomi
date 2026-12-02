@@ -40,7 +40,11 @@ d('Area 3 customer reads: actual customers, authorised selection, recorded order
           values (${id}::uuid,${B}::uuid,${client}::uuid,'whatsapp',${isTest},${active},${isTest ? 'unclaimed' : null})`.execute(t);
         await sql`insert into conversation_state (conversation_id,identified_product_id) values (${id}::uuid,${isTest ? testProduct : product}::uuid)`.execute(t);
         await sql`insert into messages (conversation_id,direction,text_content,sent_at)
-          values (${id}::uuid,'inbound','recorded words',${isTest ? '2026-11-01T00:00:00Z' : day}::timestamptz)`.execute(t);
+          values (${id}::uuid,'inbound','recorded words',${isTest ? '2026-11-01T00:00:00Z' : day}::timestamptz - ${isTest ? '0' : '1 minute'}::interval)`.execute(t);
+        // Jury fix C1 (DESK-1): a customer nobody answered needs a person; the real conversations here were answered,
+        // so only the owner's test makes "waiting" (as this file means), and the last contact is still `day`.
+        if (!isTest) await sql`insert into messages (conversation_id,direction,text_content,sent_at)
+          values (${id}::uuid,'outbound','an answer',${day}::timestamptz)`.execute(t);
       }
       await sql`insert into client_channels (business_id,client_id,channel,channel_user_id)
         values (${B}::uuid,${empty}::uuid,'email','directory@example.test')`.execute(t);

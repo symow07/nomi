@@ -97,9 +97,10 @@ export const ORDER_WAITING = sql<boolean>`exists (select 1 from order_proposals 
  * Jury fix C1 (2026-12-01, DESK-1) — a customer nobody answered: the conversation's newest message is theirs, it is
  * open, the assistant holds it (nobody here does) and it is not set aside. It needs a person from the first minute,
  * question mark or not: until this, such a customer sat under "With your assistant" and, three days on, under "Gone
- * quiet", while "Needs you" did not count them. A reply, a draft, a hand-over or Done takes them out.
+ * quiet", while "Needs you" did not count them. A reply, a draft, a hand-over or Done takes them out. The owner's
+ * own test conversations never count (as everywhere else).
  */
-export const UNANSWERED = sql<boolean>`(c.assigned_to is null and c.is_active and not ${IS_SET_ASIDE}
+export const UNANSWERED = sql<boolean>`(c.assigned_to is null and c.is_active and not c.owner_testing and not ${IS_SET_ASIDE}
   and coalesce((select m.direction = 'inbound' from messages m where m.conversation_id = c.id
                  order by m.sent_at desc, m.id desc limit 1), false))`;
 

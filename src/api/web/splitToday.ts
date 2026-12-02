@@ -295,7 +295,7 @@ function waitingGlance(w: NonNullable<TodayData['waiting']>, locale: Locale, now
 const homeScreenCard = (locale: Locale): string => `<section class="sp-card sp-a2hs" data-homescreen hidden aria-labelledby="sp-a2hs">
     <h2 class="sp-cap" id="sp-a2hs">${esc(t(locale, 'split.a2hs.title'))}</h2>
     <p>${esc(t(locale, 'alerts.phone.iphone'))}</p>
-    <div class="sp-acts"><a class="sp-btn" href="/app/settings/alerts">${esc(t(locale, 'split.a2hs.go'))}</a><button class="sp-btn" type="button">${esc(t(locale, 'split.a2hs.dismiss'))}</button></div>
+    <div class="sp-acts"><a class="sp-btn" href="/app/settings/alerts">${esc(t(locale, 'split.a2hs.go'))}</a><button class="sp-btn" type="button" data-homescreen-dismiss>${esc(t(locale, 'split.a2hs.dismiss'))}</button></div>
   </section>`;
 
 // ── The page ─────────────────────────────────────────────────────────────────

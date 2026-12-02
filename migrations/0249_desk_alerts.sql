@@ -31,6 +31,10 @@ alter table desk_alert_claims enable row level security;
 -- Only the sweep's function writes or reads it; the app role sees nothing.
 revoke all on desk_alert_claims from public;
 revoke all on desk_alert_claims from nomi_app;
+-- A sales record, like every table under row security that is not the books': never the accountant's.
+drop policy if exists not_for_accountants on desk_alert_claims;
+create policy not_for_accountants on desk_alert_claims as restrictive for all
+  using (not (select viewer_is_accountant())) with check (not (select viewer_is_accountant()));
 
 -- The claims due now, one row per workspace and kind: how many, and the conversation when there is just one.
 create or replace function claim_desk_alerts()
