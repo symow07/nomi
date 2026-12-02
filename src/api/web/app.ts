@@ -5364,7 +5364,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5468,6 +5468,22 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = (r.outcome === 'sent' || r.outcome === 'edited_sent') && notLive
       ? 'inbox.flash.sentNotLive'
       : `inbox.flash.${r.outcome}` as MessageKey;
+    // Jury fix D10 (AGENT-26, AGENT-M14) — "Also save this as the answer": once the reply has gone (or been approved
+    // before going live), the words that went become the taught answer to this customer's question, as Knowledge's
+    // "Answers you gave" would keep them. The owner's alone; a question already decided is left as it is, and said so.
+    if (body.teach === '1' && (r.outcome === 'sent' || r.outcome === 'edited_sent') && mayDo(personOf(s), 'answers_given')) {
+      const taught = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const q = (await sql<{ question: string | null; words: string | null }>`
+          select t.input->>'text' as question, coalesce(d.sent_text, d.draft_text) as words
+            from drafts d join turns t on t.message_id = d.turn_message_id
+           where d.id = ${body.draftId!}::uuid and d.business_id = ${bid.value}::uuid`.execute(tx)).rows[0];
+        if (!q?.question || !q.words) return 'invalid' as const;
+        return teachSuggestion(tx, bid.value, { question: q.question, label: q.question.trim().slice(0, 200), content: q.words, actor: personOf(s).id });
+      }).catch(() => 'invalid' as const);
+      if (taught === 'taught' || taught === 'already') {
+        return flashTo(reply, conversationUrl(conversationId), `card.d10.flash.${taught}${notLive ? 'NotLive' : ''}` as MessageKey);
+      }
+    }
     return flashTo(reply, conversationUrl(conversationId), key);
   });
 

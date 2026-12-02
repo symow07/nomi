@@ -457,7 +457,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-22 |  | P2 | open | No per-channel rollout and no audience targeting; Stop is all or nothing | per-channel rollout and per-channel stop: question Q-2 | 6-assistant:352 |
 | AGENT-24 | D15 | P1 | built (D15, waiting on the owner's look) | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
 | AGENT-25 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
-| AGENT-26 | D10 | P2 | open | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
+| AGENT-26 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card, waiting on the owner's look) | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
 | AGENT-27 | D13 | P2 | open | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
 | AGENT-29 | D9 | P1 | open | No preview of "what will it answer, from where" before a customer asks |  | 6-assistant:425 |
 | AGENT-31 | D3 | P1 | open | Going live covers WhatsApp only and depends on "Nomi's team" |  | 6-assistant:445 |
@@ -473,7 +473,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-M7 |  | P2 | open | Per-channel rollout, audience targeting (new vs returning customers, hours), per-channel stop. | per-channel rollout: question Q-2 | 6-assistant:534 |
 | AGENT-M8 | D9 | P1 | open | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
 | AGENT-M11 |  | P2 | open | Suggestions that detect contradictory and duplicate facts. |  | 6-assistant:540 |
-| AGENT-M14 | D10 | P2 | open | Teach-from-the-draft on the card. |  | 6-assistant:543 |
+| AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card, waiting on the owner's look) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
 | STRAT-11 | D12 | P2 | open | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
 | STRAT-34 | D18 | P2 | open | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
 | STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge, waiting on the owner's look; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
