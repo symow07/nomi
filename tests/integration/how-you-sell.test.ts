@@ -144,13 +144,14 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     const page = await get('/app/business/selling/price');
     expect(page.statusCode).toBe(200);
     expect(page.body).not.toContain('Question 1 of');
-    const saved = await post('/app/business/selling/price', 'quantityFirst=yes');
+    // A wholesaler asks how many first by default (rule 48): she chooses the price of one first.
+    const saved = await post('/app/business/selling/price', 'quantityFirst=no');
     expect(saved.statusCode).toBe(302);
     expect(saved.headers['location']).toBe('/app/business/selling/minimum');
     expect(flashSaid(saved, webSecret)).toContain('Saved.');
-    expect(await quantityFirst()).toBe(true);
+    expect(await quantityFirst()).toBe(false);
     expect((await answer('price'))?.state).toBe('answered');
-    expect((await audit('selling_set')).at(-1)).toEqual({ field: 'quantityFirst', from: null, to: true, via: 'how_you_sell' });
+    expect((await audit('selling_set')).at(-1)).toEqual({ field: 'quantityFirst', from: null, to: false, via: 'how_you_sell' });
     expect((await audit('how_you_sell_saved')).at(-1)).toEqual({ question: 'price', lines: ['quantity_first'] });
     // The old confirm address opens the question.
     expect((await get('/app/business/selling/price/confirm')).headers['location']).toBe('/app/business/selling/price');
