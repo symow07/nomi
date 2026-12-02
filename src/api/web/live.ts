@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 import { RECEIVED_KINDS } from '../../core/conversation/inbound.js';
-import { DELETION_WAITING, IS_BLOCKED, ORDER_WAITING, needsOwnerFor, readBuyerCounts } from '../../db/buyersList.js';
+import { IS_NOT_CUSTOMER } from '../../db/notCustomers.js';
+import { DELETION_WAITING, IS_BLOCKED, ORDER_WAITING, UNANSWERED, needsOwnerFor, readBuyerCounts } from '../../db/buyersList.js';
 import { WAITING_HUMAN_AGENT } from '../../core/conversation/ownership.js';
 import { readAttention, type AttentionCounts } from './operations.js';
 import { isRefusal, UNCERTAIN } from './refusals.js';
@@ -422,17 +423,23 @@ export const railRose = (since: string, newestAt: number | null): boolean => {
  * reader's tap, an order waiting, a deletion asked. A conversation the reader
  * (or a colleague) already holds is in their "Needs you", but nobody is newly
  * waiting in it: answering from the phone or pressing "Hand to me" makes the
- * conversation the reader's, and that is no news (w4-whole-04).
+ * conversation the reader's, and that is no news (w4-whole-04). And (jury fix C1) a customer nobody answered: the
+ * same "Needs you" counts them, so the rail's newcomer is found among them too.
  */
-const GENUINELY_WAITING = sql<boolean>`(c.assigned_to = ${WAITING_HUMAN_AGENT}
+// Jury fix C7 — a sender set aside (spam, blocked, not a customer) is nobody's news, but a deletion they asked for is.
+const GENUINELY_WAITING = sql<boolean>`((not ${IS_NOT_CUSTOMER} and (c.assigned_to = ${WAITING_HUMAN_AGENT}
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
-  or ${ORDER_WAITING} or ${DELETION_WAITING})`;
+  or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 /** The moment a conversation began to wait: its hand-over, its waiting reply, its order, its deletion asked — never a later message. */
 const BEGAN_TO_WAIT = sql<Date | null>`greatest(
   case when c.assigned_to = ${WAITING_HUMAN_AGENT} then c.assigned_at end,
   (select min(d.created_at) from drafts d where d.conversation_id = c.id and d.status = 'pending'),
   (select min(op.created_at) from order_proposals op where op.conversation_id = c.id and op.state = 'pending'),
-  (select min(a.asked_at) from deletion_asks a where a.conversation_id = c.id and a.state = 'waiting'))`;
+  (select min(a.asked_at) from deletion_asks a where a.conversation_id = c.id and a.state = 'waiting'),
+  -- Jury fix C1 — nobody answered: the first of the customer's messages since the last one that left.
+  case when ${UNANSWERED} then (select min(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound'
+    and m.sent_at > coalesce((select max(o.sent_at) from messages o where o.conversation_id = c.id and o.direction <> 'inbound'), '-infinity'))
+  end)`;
 
 /** The customer who most recently began to wait for this reader, and when (seconds). */
 export async function newestWaiting(db: Db, bid: BusinessId): Promise<(RailNewest & { readonly at: number }) | null> {
@@ -440,7 +447,8 @@ export async function newestWaiting(db: Db, bid: BusinessId): Promise<(RailNewes
     const r = (await sql<{ id: string; who: string | null; why: RailWhy; at: number | null }>`
       select c.id::text as id, cl.display_name as who,
              case when ${ORDER_WAITING} then 'order' when ${DELETION_WAITING} then 'deletion'
-                  when c.assigned_to is null then 'reply' else 'person' end as why,
+                  when c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id
+                       and d.status = 'pending') then 'reply' else 'person' end as why,
              floor(extract(epoch from ${BEGAN_TO_WAIT}))::bigint as at
         from conversations c
         left join clients cl on cl.id = c.client_id

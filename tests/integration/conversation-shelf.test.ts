@@ -105,7 +105,8 @@ d('a conversation set aside, and a staff note (requires DATABASE_URL)', () => {
     await post(`/app/inbox/${sara}/reopen`);
     expect(await names('all')).toEqual(['Omar Haddad', 'Sara Idrissi']);
     await post(`/app/inbox/${omar}/done`);
-    expect(await names('pending')).toEqual(['Omar Haddad']);
+    // Jury fix C1: Sara's last word is unanswered, so she needs you too; Omar, done, is still listed because he waits for a person.
+    expect((await names('pending')).sort()).toEqual(['Omar Haddad', 'Sara Idrissi']);
     await post(`/app/inbox/${omar}/reopen`);
   });
 

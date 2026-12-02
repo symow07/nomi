@@ -134,6 +134,7 @@ import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
 import { billingHeld } from './db/billing.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
+import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
 import { readEveryConnectedSystem } from './books/readIn.js';
 import { retryStaleGrants } from './books/staleGrants.js';
@@ -1972,6 +1973,20 @@ export async function buildProduction(
       await sendAlert(boss, {
         businessId: due.businessId, kind: 'morning_summary', conversationId: null, personId: due.personId, summaryDay: due.day,
       } satisfies NotifyJob, { singletonKey: `morning:${due.personId}:${due.day}`, singletonSeconds: 20 * 3600 });
+    }
+  });
+
+  /**
+   * 0249 (jury fix C4) — THE DESK'S ALERTS. Every five minutes: replies that waited ten minutes for the owner's OK, the
+   * customers whose channel's window closes within three hours, and messages that did not go — each claimed once,
+   * outside the owner's quiet hours, and told as ONE alert per workspace and kind, saying how many.
+   */
+  await boss.schedule(QUEUES.deskAlerts, '*/5 * * * *', {});
+  await boss.work(QUEUES.deskAlerts, async () => {
+    for (const due of await claimDeskAlerts(db)) {
+      await sendAlert(boss, {
+        businessId: due.businessId, kind: due.kind, conversationId: due.conversationId, count: due.count,
+      } satisfies NotifyJob);
     }
   });
 

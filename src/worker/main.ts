@@ -327,6 +327,8 @@ export async function startWorker(
             inputTokens: usage?.inputTokens ?? 0, outputTokens: usage?.outputTokens ?? 0 },
         });
         await markFragmentsProcessed(tx, input.fragmentIds, input.messageId);
+        // Jury fix C7 — a sender set aside is held in silence: nobody is handed anything, nobody alerted.
+        if (hold === 'not_customer') return null;
         return handToPerson(tenant, conversationId.value, { kind: HOLD_REASON[hold] },
           [{ messageId: input.messageId, text: input.text || input.caption }]);
       };
@@ -350,7 +352,7 @@ export async function startWorker(
       };
       const result = await computeTurn(ports, req);
       spent = result.usage;
-      const during = await turnHold(tx, businessId.value, conversationId.value);
+      const during = await turnHold(tx, businessId.value, conversationId.value, { beforeCommit: true });
       if (during) { heldAfterPaying = true; return heldTurn(during, result.usage); }
       const fx = await commitTurn(ports, req, result, started);
       // P3 — a practice turn (0086) is checked by the golden set's own
@@ -603,6 +605,8 @@ export async function startWorker(
           measure: { path: 'silent', analyserAvoidable: false, llmCalls: 0, inputTokens: 0, outputTokens: 0 },
         });
         await markFragmentsProcessed(tx, waiting.map((f) => f.id), job.data.messageId);
+        // Jury fix C7 — a sender set aside is held in silence: nobody is handed anything, nobody alerted.
+        if (hold === 'not_customer') return null;
         // 0076 — his words, and the lines still waiting in his batch: a
         // deletion request among them is written down now, not filed under
         // "stopped" for the owner to notice.

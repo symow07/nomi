@@ -1,4 +1,5 @@
 import { renderResultsTabs } from './resultsNavigation.js';
+import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
 import { boardToolFacts } from '../../db/boardTools.js';
 import type { BoardState, BoardTools } from './switchboard.js';
 import {registerPaymentRoutes} from './paymentRoutes.js';
@@ -58,6 +59,7 @@ import { renderGoLiveList } from './goLive.js';
 import { loadGoLiveList, GO_LIVE_PATH } from '../../db/goLive.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
+import { markReaderOpened, markReaderSeen, viewersOf, isPersonId } from '../../db/conversationReaders.js';
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
@@ -5088,7 +5090,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     {
       const person = personOf(s);
       const now = new Date();
-      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.rows }, now);
+      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
@@ -5106,16 +5108,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown };
+    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown; channel?: unknown };
     const requested = query.filter;
     // The warmth run, phase 4 — two lenses on one list, the lens in the address.
     const lens = lensOf(query.lens);
     const ask = { q: query.q, after: query.after, before: query.before, lens, label: query.label };
     const searching = typeof ask.q === 'string' && ask.q.trim() !== '';
-    // "Mine" was team machinery (the owner ruled it out): its old address leads
-    // to the closest lens — the whole list, where a customer a person here
-    // holds sits in its own group, near the top — keeping the lens and the search.
-    if (requested === 'mine') return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it, where two or more people answer
+    // customers. Alone, both mean the whole list: their addresses lead to it, keeping the lens and the search.
+    if ((requested === 'mine' || requested === 'unassigned') && (await loadPeople(deps.db, s.businessId)).length < 2) {
+      return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    }
     const me = personOf(s).id;
     // "All" is the list itself; a narrowing is "Needs you" (Today's doors),
     // "Did not send" or "Deletion requests" (rule 18).
@@ -5125,18 +5128,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
       const source = new URL(safeInboxReturn(req.url) ?? '/app/inbox', 'http://localhost');
       source.searchParams.set('filter', view);
-      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, views: true }),
+      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, channel: query.channel, views: true }),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
         bodyHtml: renderSplitInbox(shown, locale, new Date(), await loadPeople(deps.db, s.businessId)),
-        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), explicit: true }))) } : {}),
+        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), channel: shown.channel ?? null, explicit: true }))) } : {}),
       }));
     }
   });
@@ -5185,14 +5188,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const people = await loadPeople(deps.db, s.businessId);
     // 0223 — opened: before the list beside it is read, so this row is not bold there.
     if (bid.ok) await markConversationOpened(deps.db, bid.value, conversationId);
+    // 0250 (jury fix C9) — and opened by this person; who else on the team has it open now.
+    if (bid.ok) await markReaderOpened(deps.db, bid.value, conversationId, me);
+    const viewers = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, conversationId, isPersonId(me) ? me : null)) : [];
     // A record returns to the exact Inbox scope, page and row it came from.
     const returnHref = safeInboxReturn((req.query as { from?: unknown } | undefined)?.from) ?? '/app/inbox';
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
-      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
+      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
     }), returnHref };
     // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's
@@ -5219,7 +5225,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         renderListPane(list, locale, now, conversationId, people,
           list.conversations.find((c) => c.conversationId === conversationId)
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
-        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff }, locale, now, flash, personOf(s), { returnHref })
+        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff, viewers }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
         '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
@@ -5252,7 +5258,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     const q = (req.query ?? {}) as { since?: unknown };
     const id = String((req.params as { conversationId?: string } | undefined)?.conversationId ?? '');
+    // 0250 (jury fix C9) — an open conversation's page asking for news says its reader is still there.
+    if (kind === 'conversation' && s.person) await markReaderSeen(deps.db, bid.value, id, s.person.id);
     const answer = await liveAnswer(deps.db, bid.value, kind, q.since, id);
+    // …and who else has it open now, in the reader's words: the head's line and Send's question follow without a reload.
+    if (kind === 'conversation' && answer.status === 200) {
+      const me = personOf(s).id, locale = localeOf(req);
+      const names = await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, id, isPersonId(me) ? me : null));
+      const viewing = names.length > 0
+        ? { line: t(locale, 'conv.viewing', { who: names.join(', ') }), ask: t(locale, 'conv.send.viewing', { who: names.join(', ') }) }
+        : { line: '', ask: '' };
+      return reply.code(200).header('cache-control', 'no-store').send({ ...answer.said, viewing });
+    }
     return reply.code(answer.status).header('cache-control', 'no-store').send(answer.said);
   };
   // Asked three times a minute by every open tab: its request lines would bury
@@ -5340,6 +5357,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, conversationUrl(cid), on ? 'conv.testing.flash.on' : 'conv.testing.flash.off');
   });
 
+  // Jury fix C7 (0248, DESK-32) — spam, blocked, not a customer; or brought back (an empty kind). Anyone who works the
+  // Inbox (owner and staff); the accountant never reaches a conversation. Marking rejects the sender's waiting drafts.
+  app.post('/app/inbox/:conversationId/not-customer', async (req, reply) => {
+    const s = sessionOf(req);
+    if (!s) return reply.redirect('/login');
+    if (personOf(s).kind === 'accountant') return reply.redirect('/app/inbox');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const raw = (req.body as { kind?: unknown } | undefined)?.kind;
+    const kind = notCustomerKindOf(raw);
+    if (raw !== '' && kind === null) return reply.redirect(conversationUrl(cid));
+    const changed = await withTenantTx(deps.db, bid.value, (tx) => markNotCustomer(tx, bid.value, cid, kind, personOf(s).id));
+    if (!changed) return reply.redirect(conversationUrl(cid));
+    return flashTo(reply, conversationUrl(cid), kind ? 'conv.notCustomer.flash.marked' : 'conv.notCustomer.flash.back');
+  });
+
   // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
   // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
   for (const step of ['snooze', 'done', 'reopen', 'note'] as const) {
@@ -5364,7 +5398,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5490,7 +5524,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         return flashTo(reply, conversationUrl(conversationId), `card.d10.flash.${taught}${notLive ? 'NotLive' : ''}` as MessageKey);
       }
     }
-    return flashTo(reply, conversationUrl(conversationId), key);
+    // Jury fix C8 (DESK-6) — sent or set aside from Today's queue: back to Today, where the next reply waits.
+    const decided = r.outcome === 'sent' || r.outcome === 'edited_sent' || r.outcome === 'skipped';
+    return flashTo(reply, body.next === 'today' && decided ? '/app' : conversationUrl(conversationId), key);
   });
 
   // ── M16.1 Human takeover: take over / owner reply / return to AI ───────────
@@ -5659,7 +5695,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const cid = (req.params as { conversationId: string }).conversationId;
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return reply.redirect('/app/inbox');
-    const text = String((req.body as { text?: string } | undefined)?.text ?? '');
+    const body = (req.body ?? {}) as { text?: string; takeover?: unknown; handback?: unknown };
+    const text = String(body.text ?? '');
     // M20.4 (F-09) — the M21 rehearsal accepted a reply after the owner had
     // stopped messaging and told her "等着发出去" (waiting to send). The gate
     // then correctly canceled it and nothing said so. Ask the SAME facts the
@@ -5670,6 +5707,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
       return flashTo(reply, conversationUrl(cid), `inbox.blocked.${verdict}` as MessageKey);
     }
+    // Jury fix C5 (DESK-2) — the box under the assistant's bar, or on a conversation that waits for a person, takes it
+    // over as it sends: only once the send window said yes, and only with words to send. Already held, nothing changes.
+    if (body.takeover === '1' && text.trim() !== '') {
+      const taken = await takeOver({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (taken.outcome !== 'taken_over' && taken.outcome !== 'invalid_state') {
+        await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
+        return takeoverFlash(reply, cid, taken.outcome);
+      }
+    }
     const r = await ownerReply(
       { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}) },
       { businessId: bid.value, conversationId: cid, text, actor: personOf(s).id },
@@ -5677,6 +5723,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     await withTenantTx(deps.db, bid.value, (tx) => (r.outcome === 'sent'
       ? clearUnsentReply(tx, bid.value, cid)
       : keepUnsentReply(tx, bid.value, cid, text)));
+    // Jury fix C5 — "Hand back after this reply": once the reply is queued, the conversation goes back to the assistant.
+    // A refusal (the assistant is stopped, the allowance is used…) says why it stays, in its own words.
+    if (r.outcome === 'sent' && body.handback === '1') {
+      const back = await resumeAi({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (back.outcome !== 'resumed') return takeoverFlash(reply, cid, back.outcome);
+      if (!reopening && messagingEnabled) return flashTo(reply, conversationUrl(cid), 'takeover.flash.sentBack');
+    }
     // WA-S — it goes as the reopening template; her words come back to the box.
     if (r.outcome === 'sent' && reopening) return flashTo(reply, conversationUrl(cid), 'inbox.flash.reopening');
     return takeoverFlash(reply, cid, r.outcome);

@@ -54,7 +54,10 @@ d('a row that needs the owner: bold until opened (requires DATABASE_URL)', () =>
       await sql`update conversations set assigned_to = 'unclaimed' where id = ${omar}::uuid`.execute(x);
       await sql`update conversations set assigned_to = null where id = ${sara}::uuid`.execute(x);
       await say(x, omar, `o1-${RUN}`, '2 hours');
-      await say(x, sara, `s1-${RUN}`, '1 minute');
+      await say(x, sara, `s1-${RUN}`, '2 minutes');
+      // Jury fix C1 (DESK-1): a customer nobody answered needs a person; the assistant answered Sara, so she does not.
+      await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at)
+                values (${sara}::uuid, ${`s2-${RUN}`}, 'outbound', 'text', 'Hello Sara!', now() - interval '1 minute')`.execute(x);
     });
     app = Fastify({ logger: false });
     const code = `opened-${RUN}`;

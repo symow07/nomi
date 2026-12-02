@@ -2123,13 +2123,16 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(renderInboxList(pending, 'en', new Date())).toContain('the customer asked for a person');
     });
 
+    // Jury fix C2 (DESK-11): what needs a person comes first, longest wait first — a handoff shares that band with a
+    // customer nobody answered and a reply waiting for an OK, so it sorts above everything that does NOT need a person.
     it('every waiting handoff sorts above every conversation that is not waiting', async () => {
       const all = await list('all');
-      const idx = all.conversations.map((c) => c.ownership === 'WAITING_HUMAN');
+      const needsPerson = (c: (typeof all.conversations)[number]) => c.needsAction || c.ownership === 'WAITING_HUMAN';
+      const idx = all.conversations.map(needsPerson);
       expect(idx.lastIndexOf(true)).toBeLessThan(idx.indexOf(false) === -1 ? Infinity : idx.indexOf(false));
       expect(all.conversations.some((c) => c.conversationId === waitingId && c.ownership === 'WAITING_HUMAN')).toBe(true);
       const html = (await import('../../src/api/web/splitInbox.js')).renderSplitInbox(all, 'en', new Date());
-      const firstNotWaiting = all.conversations.find((c) => c.ownership !== 'WAITING_HUMAN');
+      const firstNotWaiting = all.conversations.find((c) => !needsPerson(c));
       expect(html).toContain(`id="inbox-${waitingId}"`);
       expect(html).toContain(esc(t('en', 'takeover.reason.human_requested')));
       if (firstNotWaiting) expect(html.indexOf(`id="inbox-${waitingId}"`)).toBeLessThan(html.indexOf(`id="inbox-${firstNotWaiting.conversationId}"`));
