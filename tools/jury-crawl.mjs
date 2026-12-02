@@ -60,7 +60,7 @@ const measure = () => {
     h1: (document.querySelector('h1')?.innerText || '').trim(),
     words: text ? text.split(/\s+/).length : 0,
     inputs: inputs.length,
-    switches: inputs.filter((e) => e.type === 'checkbox' && (e.getAttribute('role') === 'switch' || e.closest('[data-instant],[data-autosubmit],.switch,.toggle'))).length,
+    switches: main.querySelectorAll('[role=switch]').length,
     forms: main.querySelectorAll('form').length,
     saves: buttons.filter((b) => /^(save|save changes|save and continue)\b/i.test(label(b))).length,
     links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),

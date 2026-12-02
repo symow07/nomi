@@ -72,6 +72,9 @@ Answer any time; work goes on with the other items meanwhile.
   Recommended: park a native app until the stranger gate shows phones are the blocker.
 - **Q-4 · SLA policies and breach alerts (DESK-M6).** C2 gives oldest-first and the wait time on every row.
   Recommended: park the rest (§4's "bigger desk features").
+- **Q-5 · Where the final stranger gate runs (§8; from thread L).** A local instance has no model, no sending and no
+  price, so the ten gate tasks cannot all pass there. Recommended: a hosted test copy (its own database and test
+  channel, the model switched on), set up before the final gate.
 
 ## Named concepts before the first reply goes out alone
 
@@ -195,16 +198,38 @@ Measured by `tools/jury-crawl.mjs` on main at d59de05 (#502), 2026-12-01, on a l
 | Clicks for the nine Settings tasks and ten common jobs | A4 measures; the jury's counts are in IA-34 | | ≤ 2 taps or one search |
 | Findings by status | 332 open · 27 parked · 20 blocked · 6 won't fix · 0 done | | |
 
-Instant switches were not told apart from other checkboxes by this first version of the tool; A3 adds it.
+Instant switches were not counted in this first run (the shared switch is a `button role="switch"`); the tool now counts them, so the after column will include them.
 
 ## Daily reports
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
-**2026-12-01 · S (Settings).** Merged: nothing yet. Written: the Settings map (above). Blocked: nothing; page layout
+### 2026-12-01 · thread L
+
+- Built, in PR #508: L1 (the demo is now a beauty brand, Verbena Beauty, with the factory kept as a second seed) and
+  L2 (the hero draft on Today is a clean draft), each with tests; L3 (`tools/seed-usability.mjs` with five local
+  invitation codes, the usability script and learning plan rewritten for the persona); L5 (the recruiting kit).
+- Findings moved to "in PR #508": STRAT-1, STRAT-10, STRAT-12, STRAT-M11.
+- New question: Q-5 (where the final stranger gate runs).
+- For thread J when it starts: Billing shows no plan or price while Stripe is not configured; consider showing the
+  plan's price before payments are on (S4, J3, Q12).
+
+### 2026-12-01 · thread S
+
+Merged: nothing yet. Written: the Settings map (above). Blocked: nothing; page layout
 waits for A1/A2's helpers (§7.3), logic does not. Next: S1 (the menu, the home page, descriptions and status marks),
 then S3's removals on S's own pages. New strings: 0. Concepts: none removed yet (S1 will drop "Data and privacy"
 and "Billing" as names; "Your assistant" replaces four rows).
+
+### 2026-12-02 · thread S
+
+- Merged: PR #504 (S1, the Settings menu by the seller's jobs, rule 111; and S3 on S's own pages: Business profile
+  no longer points at hours and currency). The owner said "looks good for now" on 2026-12-02.
+- Review fixes in it: Books rows carry marks (the three setup steps from Books › Overview's card); Channels counts the
+  chat page, Telegram and TikTok.
+- S3's other edit forms were handed to the coordinator for D, I, J and K.
+- Next: thread D's go-live page in Settings once #507 merges; S4/S5 page by page when A's helpers land; S2 search.
+- New strings: 0 (two pointer strings removed in five languages).
 
 ## Findings
 
@@ -213,10 +238,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| STRAT-1 | L5 | P1 | blocked: the owner recruits and runs the stranger sessions (§8) | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
-| STRAT-10 | L1 | P1 | open | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
-| STRAT-12 | L3 | P1 | open | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
-| STRAT-M11 | L5 | P1 | blocked: the owner runs the sessions | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
+| STRAT-1 | L5 | P1 | in PR #508 | Nothing has been validated with a stranger, and the only live workspace is answering newsletters |  | 7-strategy:50 |
+| STRAT-10 | L1 | P1 | in PR #508 | What the world sees is still a Chinese export factory, measured |  | 7-strategy:195 |
+| STRAT-12 | L3 | P1 | in PR #508 | Every validation plan in the repo targets the persona the founder has abandoned |  | 7-strategy:227 |
+| STRAT-M11 | L5 | P1 | in PR #508 | A record of any customer conversation: interviews, a pilot log, a churn reason, a quote from a seller. |  | 7-strategy:677 |
 
 ### A · Patterns and build checks (24)
 
@@ -253,9 +278,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 |---|---|---|---|---|---|---|
 | SELLER-4 | S4 | P1 | open | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
 | SELLER-5 | S4 | P1 | open | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
-| SELLER-6 | S1 | P1 | open | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
+| SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
 | SELLER-7 | S5 | P1 | open | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
-| SELLER-12 | S3 | P1 | open | The same fact lives in two or three places |  | 1-seller:212 |
+| SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | open | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | open | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
 | SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
@@ -263,23 +288,23 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-29 | S4 | P1 | open | Hours and closures leads with the rare case |  | 1-seller:425 |
 | SELLER-30 | S4 | P1 | open | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
 | SELLER-31 | S4 | P1 | open | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
-| SELLER-33 | S1 | P1 | open | Look-alike menu names |  | 1-seller:466 |
+| SELLER-33 | S1 | P1 | done (#504) | Look-alike menu names |  | 1-seller:466 |
 | SELLER-37 | S4 | P1 | open | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
 | SELLER-38 |  | — | parked: Telegram through the seller's own bot (§4); S4 says so on the page | Telegram goes through Nomi's account, not mine |  | 1-seller:506 |
-| SELLER-M3 | S1 | P1 | open | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
+| SELLER-M3 | S1 | P1 | in part (#504: lines and marks; search is S2) | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
 | SELLER-M5 |  | — | parked: one-click Shopify, Gmail/Outlook (§4) | One-click Shopify install; Gmail / Outlook connect where it isn't offered. |  | 1-seller:605 |
 | SELLER-M8 | S4 | P1 | open | Working hours set per day of the week. |  | 1-seller:609 |
 | SELLER-M9 | S4 | P1 | open | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
-| IA-9 | S3 | P1 | open | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
-| IA-12 | S1 | P1 | open | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
-| IA-36 | S1 | P1 | open | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
+| IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
+| IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
+| IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
 | DESIGN-6 | S5 | P1 | open | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
 | DESIGN-32 | S4 | P1 | open | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
 | DESIGN-35 | S4 | P1 | open | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
 | DESIGN-36 | S4 | P1 | open | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
 | DESIGN-38 | S4 | P1 | open | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
-| AGENT-13 | S3 | P1 | open | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
+| AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | open | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
 | STRAT-17 | S4 | P1 | open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
 | STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
