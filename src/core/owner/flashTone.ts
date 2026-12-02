@@ -52,7 +52,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
   'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong',
   // Jury fix D5 — a cut that would leave nothing, take a price with it, or find its words gone.
-  'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean',
+  'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean', 'd7c.flash.gone',
   // Phase 2a — quiet hours that are not a window: nothing was saved.
   'alerts.flash.morningBad',
   // G5b — a phone that could not be added, or a test no phone received.
@@ -281,7 +281,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'product.pricesToMe.flash.on', 'product.pricesToMe.flash.off',
   // HS — an answer's ticked lines saved, or the question left for later.
   'hs.flash.saved', 'hs.flash.skipped',
-  'card.d5.flash.removed', 'card.d5.flash.vouched', 'perm.d6.flash.unchanged', 'as.d15.flash.confirmed',
+  'card.d5.flash.removed', 'card.d5.flash.vouched', 'perm.d6.flash.unchanged', 'as.d15.flash.confirmed', 'd7c.flash.saved',
   // G5b — alerts turned on, stopped, or a test sent.
   'alerts.flash.on', 'alerts.flash.removed', 'alerts.flash.tested', 'alerts.flash.way',
   // Phase 2a — the morning summary's switch and quiet hours saved.

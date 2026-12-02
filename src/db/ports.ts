@@ -304,8 +304,11 @@ export interface CatalogRepo {
   productOptions(productId: string): Promise<readonly ProductOption[]>;
   pricingPolicy(productId: string | null): Promise<PricingPolicy | null>;
   negotiationRules(): Promise<NegotiationRule[]>;
-  /** claims_policy rows — the claims guard's allowlist (default-deny). */
-  claimsPolicy(): Promise<AllowedClaim[]>;
+  /**
+   * claims_policy rows — the claims guard's allowlist (default-deny). Jury fix D7c (0252): with a product, also the
+   * claims the owner said are true of that product (`product_claims`), allowed for it alone.
+   */
+  claimsPolicy(productId?: string | null): Promise<AllowedClaim[]>;
   /**
    * M37.5 — terms this owner has forbidden her employee from saying to a buyer.
    * Her list only; the immutable floor lives in core and is added there, so no

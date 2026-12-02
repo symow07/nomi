@@ -15,6 +15,7 @@ import { readKnowledgeProductsPage,readKnowledgeFactsPage,readKnowledgeReadingsP
 import { registerCatalogueRoutes, type CatalogueWebDeps } from './waCatalogueRoutes.js';
 import { renderAssistantKnowledge,knowledgeView,knowledgeOpen } from './assistantKnowledge.js';
 import { loadStarter, renderStarterPack } from './starterPack.js';
+import { saveProductClaims } from './productClaims.js';
 import { assistantReturnHref } from './assistantNavigation.js';
 import { readAssistantActivity, activityShow } from '../../db/assistantActivity.js';
 import { renderAssistantActivity } from './assistantActivity.js';
@@ -5380,8 +5381,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // keeps what is left as the owner's edit; "It's right — save it" allows the claim (the owner's alone) and keeps the
     // box as it was. Each reads the words from the box as posted, never from the button: a claim or a figure the box
     // no longer holds is said to be gone, and nothing is written.
-    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) =>
-      (await tenantRepos(tx, bid.value).catalog.claimsPolicy()).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`));
+    // Jury fix D7c (0252) — with what is true of the product the conversation is about, as the guard reads it.
+    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) => {
+      const about = (await sql<{ p: string | null }>`select identified_product_id::text as p from conversation_state
+        where conversation_id = ${conversationId}::uuid`.execute(tx)).rows[0]?.p ?? null;
+      return (await tenantRepos(tx, bid.value).catalog.claimsPolicy(about)).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`);
+    });
     const box = body.edit ?? '';
     const keepBox = async (text: string): Promise<void> => {
       const drafted = await withTenantTx(deps.db, bid.value, (tx) => draftTextOf(tx, bid.value, body.draftId!));
@@ -7033,6 +7038,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // M29 — the owner edits her own product. Archive-never-erase: "stop offering
   // this" is is_active=false, and every changed field is audited old → new.
   // Phase 9 (V1-313) — one name customers use, taken off; the owner's, as the product's other facts are.
+  // Jury fix D7c (SELLER-M7, 0252) — what is true of this product: the owner's ticks, for this product alone.
+  app.post('/app/products/:id/claims', async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    const back = productBack(id, productFrom(req));
+    const s = await ownerOnly(req, reply, 'price_rules', back);
+    if (!s) return reply;
+    // One box per claim, named by it (`claim:<kind>:<key>`): a form posts each ticked one.
+    const ticked = Object.keys((req.body ?? {}) as Record<string, unknown>).filter((k) => k.startsWith('claim:')).map((k) => k.slice(6));
+    const out = await saveProductClaims(deps.db, s.businessId, id, ticked);
+    return flashTo(reply, out === 'saved' ? `${back}#claims` : '/app/products', out === 'saved' ? 'd7c.flash.saved' : 'd7c.flash.gone');
+  });
+
   app.post('/app/products/:id/names/remove', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const back = productBack(id, productFrom(req));
