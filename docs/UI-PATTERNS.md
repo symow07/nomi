@@ -156,6 +156,41 @@ stylesheets were not touched, so no pixel can have moved.
 
 ---
 
+## 13 · Verbs on buttons (A6; approved by Symow 2026-12-03, Q-A4)
+
+One word per job, so the owner learns a button once (DESIGN-8: fourteen ways to say Save, eleven to say Add, six to say
+Filter). Built from what the rules already prefer: rule 104 says exactly "Save"; lists use "Add". A button's label is
+the verb alone where the page head already names the thing, and the verb with its noun on a door that opens a form
+from somewhere else ("Add a customer").
+
+| Verb | Its one job | Said today (examples) | Becomes |
+|---|---|---|---|
+| **Save** | Keeps the fields of this page or form. | Save the details · Save these details · Save the prices · Save the procedure · Save the schedule · Save the photo · Save draft changes · Save note · Save correction · Keep these columns | **Save** |
+| **Add** | Puts one more thing into a list. The door or the form's heading says "Add" and its noun; the form's own button says "Add". | Add to the team · Add this assistant · Add to the list · Add to my list · Add these days · Add this · Add it · Add the state · Add the category · Keep it (a receipt) | **Add** (button) · **Add a customer** (door, heading) |
+| **Create** | The button of a form that makes a new document standing on its own: an invoice, a credit note, an entry. The door says "New …". | Save the draft (on a new invoice, credit note or entry) | **New invoice** (door) · **Create** (button) |
+| **Apply** | The button of a filter or view form. With scripts a filter will apply on change and the button goes (A5); without them it says "Apply". | Show · Show results · Show view · Show agenda · Show these figures | **Apply** |
+| **Search** | The button of a form that is only a search box. | Find · Show results (a search alone) | **Search** |
+| **Remove** | Takes a thing out of a list; it can be added back. | Remove the photo · Remove the key | **Remove** |
+
+**Kept, each for one job of its own** (not merged into the five):
+
+- **Delete**: erases for good, and always asks first (a customer's data, a conversation).
+- **Discard**: throws away a draft that never left.
+- **Record**: only in the books, where an entry or a bill is written into them for good. "Record and post" and "Save to the books" become **Record**.
+- **Confirm**: the owner's go-ahead that lets something happen (an order, the name customers see).
+- **Change**: a link to where a setting lives ("Change the time zone"). **Edit** is kept only for a draft's own words.
+- The product's own acts keep their words: **Send, Approve, Stop, Turn on / Turn off, Teach, Connect**.
+
+Translations: each verb is ONE key per language — `autonomy.save` (`SAVE_KEY`) and `verb.add`, `verb.create`,
+`verb.apply`, `verb.search`, `verb.remove`, `verb.record` — so a button points at the shared key and is never written
+again per page. `tests/parity/verb-table.test.ts` holds it: on every page the quiet-database harness draws, in all five
+languages, a submit button never says a retired wording.
+
+Left as they are, on purpose: a button that names a place outside Nomi ("Add to WhatsApp", "Remove from WhatsApp"),
+a bulk act that names what it takes ("Add the ticked customers", "Add these products"), the books' one-off acts
+("Add a closing journal (CL)", "Add the CGNC chart"), the door pages (sign-up, password), and "Keep the change" (a
+decision between two outcomes, not a save).
+
 ## The six approved new patterns (A2)
 
 Approved by Q13 (master prompt §2). Each is built from the parts above and the shell's own values; the only new

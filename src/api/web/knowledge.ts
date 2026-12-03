@@ -341,7 +341,7 @@ function changeFact(i: KItem, locale: Locale, productId: string | null, from: st
       <input type="hidden" name="productId" value="${pid}" />
       <textarea name="content" rows="2" aria-label="${esc(t(locale, 'knowledge.correct'))}" placeholder="${esc(t(locale, 'knowledge.correct'))}">${esc(i.content)}</textarea>
       <div class="kbtns">
-        <button class="btn" type="submit">${esc(t(locale, 'knowledge.correct.save'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
       </div>
     </form>
     <form method="post" action="/app/knowledge/archive" class="inline">
@@ -408,6 +408,6 @@ export function renderProductKnowledge(
 
 /** A refused command redraws only the attempt, never an unverified fact. */
 export function renderKnowledgeRefusal(locale:Locale, action:'teach'|'correct', b:{productId:string;id:string;kind:string;label:string;content:string}, from:string):string {
- const form=action==='teach'?teachForm(locale,b.productId,b.label,b.productId?KINDS:BUSINESS_KINDS,from,b):`<form method="post" action="/app/knowledge/correct" class="pform"><input type="hidden" name="from" value="${esc(from)}"><input type="hidden" name="id" value="${esc(b.id)}"><input type="hidden" name="productId" value="${esc(b.productId)}"><label class="pq"><span>${esc(t(locale,'knowledge.correct'))}</span><textarea name="content" rows="3" required>${esc(b.content)}</textarea></label><button class="btn" type="submit">${esc(t(locale,'knowledge.correct.save'))}</button></form>`;
+ const form=action==='teach'?teachForm(locale,b.productId,b.label,b.productId?KINDS:BUSINESS_KINDS,from,b):`<form method="post" action="/app/knowledge/correct" class="pform"><input type="hidden" name="from" value="${esc(from)}"><input type="hidden" name="id" value="${esc(b.id)}"><input type="hidden" name="productId" value="${esc(b.productId)}"><label class="pq"><span>${esc(t(locale,'knowledge.correct'))}</span><textarea name="content" rows="3" required>${esc(b.content)}</textarea></label><button class="btn" type="submit">${esc(t(locale,'autonomy.save'))}</button></form>`;
  return `<div class="assistant-knowledge">${back(esc(from),t(locale,'knowledge.back'))}<h1 class="page">${esc(t(locale,action==='teach'?'knowledge.teach':'knowledge.correct'))}</h1><p role="alert" tabindex="-1" class="form-error">${esc(t(locale,'knowledge.flash.invalid'))}</p>${form}</div>`;
 }

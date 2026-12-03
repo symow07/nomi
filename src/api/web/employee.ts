@@ -895,7 +895,7 @@ export function renderEmployeeScreen(
                   <form method="post" action="${act}">
                     <textarea id="check-${esc(s.id)}" name="answer" rows="2" required aria-label="${esc(t(locale, 'spotcheck.fix'))}"
                       placeholder="${esc(t(locale, 'spotcheck.fixPlaceholder'))}"></textarea>
-                    <button class="btn" type="submit">${esc(t(locale, 'spotcheck.fixSave'))}</button>
+                    <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
                   </form>
                 </details>
               </div>`;

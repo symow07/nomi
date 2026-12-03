@@ -30,7 +30,7 @@ describe('F20 · credit notes', () => {
     expect(html).toContain('href="/app/books/invoices/inv"><bdi>F-2026-0005</bdi>'); expect(html).toContain('Casa Olivo'); expect(html).toContain('Still owed');
     expect(html.indexOf('name="reason"')).toBeLessThan(html.indexOf('name="qty1"'));
     expect(html).toContain('data-total="/app/books/invoices/inv/credit-notes/preview" data-total-now');
-    expect(html.indexOf('data-total-out')).toBeLessThan(html.indexOf('Save the draft'));
+    expect(html.indexOf('data-total-out')).toBeLessThan(html.indexOf('>Create</button>'));
     expect(html).toContain('$1.2345'); expect(html).not.toContain('posts its entry');
     // what the preview route answers into that place
     const answer = renderCreditTotal('en', creditPreview([{ invoiceLineNo: 1, quantity: d('10') }], lines), inv);
@@ -41,7 +41,7 @@ describe('F20 · credit notes', () => {
     // the verify's case: a quantity typed over the default, and a form sent back with a problem
     for (const [values, problems] of [[{}, []], [{ qty1: '1', reason: 'Straps' }, ['Check this line.']]] as const) {
       const html = renderNewCreditNote('en', inv, lines, values, problems, '2026-11-19', null);
-      const region = html.slice(html.indexOf('data-total-out'), html.indexOf('Save the draft'));
+      const region = html.slice(html.indexOf('data-total-out'), html.indexOf('>Create</button>'));
       expect(region).toContain('The total, with tax, is worked out when you save the draft.');
       expect(region).not.toContain('Credit total');
       expect(region).not.toMatch(/\$\d/);

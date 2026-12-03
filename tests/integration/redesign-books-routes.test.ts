@@ -101,7 +101,7 @@ d('Approved Books destinations and bounded read-only overview',()=>{
   expect((await get('/app/books/spending/'+paper+'/draft?entry='+randomUUID())).statusCode).toBe(404);
   const duplicate=await post('/app/books/papers/'+paper+'/draft',{reading,journal:ids['purchases']!,party:ids['supplier']!,payable:ids['payable']!,account0:ids['cost']!,tax0:'',presentation:'spending',from});
   expect(duplicate.statusCode).toBe(422);expect(duplicate.body).toContain('role="alert"');expect(duplicate.body).toContain('/draft?entry='+entryId);expect(duplicate.body).not.toContain('name="presentation"');
-  const page=await get(String(drafted.headers.location));expect(page.statusCode).toBe(200);expect(page.body).toContain('Save to the books');expect(page.body).toContain('name="paper"');
+  const page=await get(String(drafted.headers.location));expect(page.statusCode).toBe(200);expect(page.body).toContain('>Record</button>');expect(page.body).toContain('name="paper"');
   const values=await tx(t=>draftEntryForm(t,B,entryId));if(!values)throw Error('draft form');
   const bad=await post('/app/books/entries/'+entryId+'/edit',{...values,label:'Keep this typed receipt',debit0:'not a figure',paper,from});expect(bad.statusCode).toBe(422);expect(bad.body).toContain('Keep this typed receipt');expect(bad.body).toContain('not a figure');expect(bad.body).toContain('name="paper"');expect(bad.body).toContain('name="from"');expect(bad.body).toContain('href="/app/books/spending" aria-current="page"');
   const wrong=await post('/app/books/entries/'+entryId+'/edit',{...values,paper:foreignPaper,label:'Foreign context'});expect(wrong.statusCode).toBe(404);

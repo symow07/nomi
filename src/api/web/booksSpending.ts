@@ -67,7 +67,7 @@ export function renderSpendingBook(locale: Locale, viewer: Who, d: SpendingBook,
       <label class="pq"><span><input type="checkbox" name="noref" value="1" /> ${esc(t(locale, 'booksSpending.bill.noRef'))}</span><small class="muted">${esc(t(locale, 'booksSpending.bill.noRefHint'))}</small></label>
       ${input('gross', t(locale, 'booksSpending.bill.gross', { currency: cur }), 'text', ` inputmode="decimal" required${pf?.gross ? ` value="${esc(pf.gross)}"` : ''}`)}
       ${pf?.ads ? input('newSupplier', t(locale, 'booksSpending.bill.newSupplier'), 'text', ' maxlength="200" autocomplete="off" value="Meta"') : supplierFields(locale, c)}${costFields(locale, c, pf?.bank?.account)}
-      <button class="btn send" type="submit">${esc(t(locale, 'booksSpending.bill.record'))}</button></form>` : `<p>${esc(t(locale, 'booksSpending.bill.noChart'))}</p><p><a class="deeper" href="/app/settings/books/country">${esc(t(locale, 'books.country.nav'))}</a></p>`}</section>`;
+      <button class="btn send" type="submit">${esc(t(locale, 'verb.record'))}</button></form>` : `<p>${esc(t(locale, 'booksSpending.bill.noChart'))}</p><p><a class="deeper" href="/app/settings/books/country">${esc(t(locale, 'books.country.nav'))}</a></p>`}</section>`;
   const unpaid = `<section class="block" id="unpaid"><h2>${esc(t(locale, 'booksSpending.unpaid.title'))}</h2>${d.unpaid.length === 0 ? `<p class="muted">${esc(t(locale, 'booksSpending.unpaid.none'))}</p>` : `<ul class="rows">${d.unpaid.map((b) =>
     `<li class="row"><span><a class="bs-bill-key" href="/app/books/advanced/entries/${esc(b.entryId)}"><bdi>${esc(b.key)}</bdi></a> · <bdi>${esc(booksDay(locale, b.date))}</bdi> · <bdi>${esc(b.label)}</bdi>${b.supplier ? ` · <bdi>${esc(b.supplier)}</bdi>` : ''}${b.noNumber ? ` · ${esc(t(locale, 'booksSpending.bill.noRefShown', { ref: b.documentRef ?? '' }))}` : ''}</span><b>${money(locale, b.gross, b.currency)}</b>${may && c.payAccounts.length ? `
       <form method="post" action="/app/books/spending/bills/${esc(b.id)}/pay" class="pform inline">${input('date', t(locale, 'books.invoice.paidOn'), 'date', ` value="${esc(d.today)}" required`)}
@@ -83,12 +83,12 @@ export function renderSpendingBook(locale: Locale, viewer: Who, d: SpendingBook,
       ${select('every', t(locale, 'booksSpending.recurring.every'), EVERY.map((e) => option(e, t(locale, `booksSpending.every.${e}` as MessageKey), e === 'month')).join(''))}
       ${input('firstOn', t(locale, 'booksSpending.recurring.firstOn'), 'date', ` value="${esc(d.today)}" required`)}
       ${supplierFields(locale, c)}${costFields(locale, c)}
-      <button class="btn" type="submit">${esc(t(locale, 'booksSpending.recurring.save'))}</button></form>` : ''}</section>`;
+      <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>` : ''}</section>`;
   const categories = `<section class="block" id="categories"><h2>${esc(t(locale, 'booksSpending.categories.title'))}</h2><p class="muted">${esc(t(locale, 'booksSpending.categories.lede'))}</p>
     ${c.categories.length === 0 ? '' : `<ul class="rows">${c.categories.map((x: Category) => `<li class="row"><span><bdi>${esc(x.name)}</bdi> · <bdi>${esc(x.accountCode)}</bdi> · <bdi>${esc(x.accountName)}</bdi></span>${may ? `
       <form method="post" action="/app/books/spending/categories/${esc(x.id)}/archive" class="inline"><button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'booksSpending.categories.removeAsk'))}">${esc(t(locale, 'booksSpending.categories.remove'))}</button></form>` : ''}</li>`).join('')}</ul>`}
     ${may && c.expenseAccounts.length ? `<form method="post" action="/app/books/spending/categories" class="pform">${input('name', t(locale, 'booksSpending.categories.name'), 'text', ' maxlength="60" required')}
       ${select('account', t(locale, 'booksSpending.bill.account'), c.expenseAccounts.map((a) => option(a.id, `${a.code} · ${a.name}`)).join(''), ' required')}
-      <button class="btn" type="submit">${esc(t(locale, 'booksSpending.categories.add'))}</button></form>` : ''}</section>`;
+      <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></form>` : ''}</section>`;
   return `<section class="books-spending-book">${month}${waiting}${bill}${unpaid}${recurring}${categories}</section>`;
 }

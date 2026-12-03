@@ -908,7 +908,7 @@ function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, vi
         <input name="phone" inputmode="tel" placeholder="${esc(phonePlaceholder(locale, f.connection.country))}" required /></label>
       <label class="fld"><span class="muted">${esc(t(locale, 'allowlist.label'))}</span>
         <input name="label" placeholder="${esc(t(locale, 'allowlist.label.ph'))}" /></label>
-      <button class="btn send" type="submit">${esc(t(locale, 'allowlist.add'))}</button>
+      <button class="btn send" type="submit">${esc(t(locale, 'verb.add'))}</button>
     </form>`;
   // D6 — the line under the list knows which of the three the number is in;
   // phase 7: the switch it speaks of is a screen away, so its door follows it.

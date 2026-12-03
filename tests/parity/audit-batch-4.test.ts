@@ -164,11 +164,11 @@ describe('B21 · a price limit refused opens its own section', () => {
 describe('B22 · the main action is a real primary button', () => {
   const owner = { id: 'o', isOwner: true };
   it('the books\' forms: one filled button, the form\'s own act', () => {
-    expect(filled(renderFec('en', [], [], { pattern: '{ICE}FEC{YYYYMMDD}.txt', ice: null, canChange: true }))).toEqual([t('en', 'books.fec.filename.save')]);
-    expect(filled(renderFields('en', owner, []))).toEqual([t('en', 'books.fields.add')]);
-    expect(filled(renderSpending('en', owner, {rows:[],total:0,from:0,to:0,page:1,pageSize:50,next:null,prev:null}, true))).toEqual([t('en', 'books.papers.keep')]);
+    expect(filled(renderFec('en', [], [], { pattern: '{ICE}FEC{YYYYMMDD}.txt', ice: null, canChange: true }))).toEqual([t('en', 'autonomy.save')]);
+    expect(filled(renderFields('en', owner, []))).toEqual([t('en', 'verb.add')]);
+    expect(filled(renderSpending('en', owner, {rows:[],total:0,from:0,to:0,page:1,pageSize:50,next:null,prev:null}, true))).toEqual([t('en', 'verb.add')]);
     const c = { journals: [], accounts: [], parties: [], taxCodes: [], bookCurrency: 'MAD', fields: [] };
-    expect(filled(renderNewEntry('en', c as never, {}, [], '2026-04-10'))).toEqual([t('en', 'books.entry.saveDraft')]);
+    expect(filled(renderNewEntry('en', c as never, {}, [], '2026-04-10'))).toEqual([t('en', 'verb.create')]);
     // The chart's action on the Accounts page (rule 104: in sight, no "Advanced" fold): a real button, not a second filled one.
     const none = { salesJournalId: null, receivableAccountId: null, salesAccountId: null, fxLossAccountId: null, fxGainAccountId: null };
     expect(renderBooksAccountsPage('en', { accounts: [], journals: [], chosen: none, money: [], cgnc: true })).toContain(`<button class="btn" type="submit">${t('en', 'books.chart.apply')}`);
@@ -182,7 +182,7 @@ describe('B22 · the main action is a real primary button', () => {
     // Rule 104 — the page's ONE filled button is its Save; adding someone is a real button of its own form, and
     // "in turn" is a switch (a real button), never a link drawn as text.
     expect(filled(html)).toEqual([t('en', 'autonomy.save')]);
-    expect(html).toMatch(new RegExp(`<button class="btn" type="submit">${t('en', 'people.add.button')}`));
+    expect(html).toMatch(new RegExp(`<button class="btn" type="submit">${t('en', 'verb.add')}`));
     const turn = html.slice(html.indexOf('action="/app/settings/people/o/in-turn"'));
     expect(turn).toMatch(/^action="\/app\/settings\/people\/o\/in-turn" class="set-act"><input[^>]*><button class="set-switch" type="submit" role="switch"/);
   });

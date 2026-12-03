@@ -637,7 +637,7 @@ export function renderProductList(
   if (page?.q) query.set('q', page.q);
   if (page && page.page > 1) query.set('page', String(page.page));
   const source = productReturnHref(opts.returnHref ?? ('/app/products' + (query.size ? `?${query}` : ''))).split('#')[0]!;
-  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" placeholder="${esc(t(locale, 'products.searchHint'))}">` }, submit: t(locale, 'products.show'), clear: page.q ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
+  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" placeholder="${esc(t(locale, 'products.searchHint'))}">` }, submit: t(locale, 'verb.search'), clear: page.q ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
   const byQuantity = sellsByQuantity(kind);
   const name = assistantName(locale);
   const waiting = items.filter((p) => p.status === 'needs_limits').length;
@@ -773,7 +773,7 @@ export function renderProductDetail(
       <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
         <textarea name="options" rows="3" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${val('options', formatOptions(d.options ?? [], '\n'))}</textarea>${ferr('options')}
         <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'product.save.details'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
     </form></details>`;
   const pricingForm = !viewer.isOwner ? '' : `<details class="pd-change" data-edit${opens('pricing') ? ' open' : ''}>
       <summary>${esc(t(locale, 'product.change.prices'))}</summary>
@@ -796,7 +796,7 @@ export function renderProductDetail(
       <label class="pcheck"><input type="checkbox" name="isActive" ${activeNow ? 'checked' : ''} />
         <span>${esc(t(locale, 'product.edit.active'))}</span></label>
       <span class="caption muted">${esc(t(locale, 'product.edit.active.hint'))}</span>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'product.save.prices'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
     </form></details>`;
 
   // Phase 9 (V1-314) — the prices are read, not pressed: hairline rows, not boxes.
@@ -853,11 +853,11 @@ export function renderProductDetail(
       <form method="post" action="/app/products/${pid}/photo" enctype="multipart/form-data" class="pform">${fromField}
         <label class="fld"><span class="muted">${esc(t(locale, d.photo ? 'product.photo.replace' : 'product.photo.add'))}</span>
           <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /></label>
-        <button class="btn" type="submit">${esc(t(locale, 'product.photo.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
       </form>
       ${d.photo ? `<form method="post" action="/app/products/${pid}/photo/remove" class="inline pd-apart">${fromField}
         <button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
-          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'product.photo.remove'))}</button></form>` : ''}</details>` : '';
+          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'verb.remove'))}</button></form>` : ''}</details>` : '';
   const more = shown.slice(1);
   const images = more.length || viewer.isOwner
     ? `<div class="pd-group" id="photo"><h3>${esc(t(locale, 'product.detail.imagesTitle'))}</h3>${more.length

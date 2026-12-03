@@ -196,7 +196,8 @@ describe('M38 · her page', () => {
       const html = renderContacts(view([]), locale, null);
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
       expect(visible, locale).toContain(t(locale, 'contacts.empty'));
-      expect(visible, locale).toContain(t(locale, 'contacts.add.button'));
+      expect(visible, locale).toContain(t(locale, 'contacts.add.title')); // A6: the form's heading names the act; its button says Add
+      expect(visible, locale).toContain(t(locale, 'verb.add'));
     }
   });
 

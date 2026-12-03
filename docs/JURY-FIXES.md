@@ -20,7 +20,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | Thread | Findings | open | parked | blocked | won't fix | done |
 |---|---|---|---|---|---|---|
 | L · Demo and seed | 4 | 0 | 0 | 0 | 0 | 4 |
-| A · Patterns and build checks | 24 | 14 | 0 | 0 | 2 | 8 |
+| A · Patterns and build checks | 24 | 13 | 0 | 0 | 2 | 9 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
 | C · Inbox, conversation, Today, alerts | 66 | 61 | 4 | 0 | 1 | 0 |
@@ -33,7 +33,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
 | Symow · Outside code (the owner) | 20 | 0 | 0 | 18 | 2 | 0 |
-| **All** | **385** | 322 | 27 | 18 | 6 | 12 |
+| **All** | **385** | 321 | 27 | 18 | 6 | 13 |
 
 ## §0 preconditions (2026-12-01, checked before any thread started)
 
@@ -92,6 +92,11 @@ Answer any time; work goes on with the other items meanwhile.
   waiting). Both say the word.
 - **Q-A3 · Number with a label: the Reports layout everywhere? (thread A).** Recommended: yes; where there is a door,
   the label itself is the door.
+- **Q-A4 · The verb table (DESIGN-8; thread A, A6).** Five verbs, each with one job: **Save** (this page's fields),
+  **Add** (one more in a list), **Create** (a new invoice, credit note, entry; its door says "New …"), **Apply** (a
+  filter), **Remove** (out of a list). Delete, Discard, Record (books only), Confirm, Change, Search and the product's
+  own acts (Send, Approve, Stop, Teach, Connect) keep one job each. The table is `docs/UI-PATTERNS.md` §13.
+  Recommended: yes, as written. **Answered 2026-12-03: yes, as written.**
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -360,7 +365,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
   overlaps (BOOKS-23, DESIGN-1), Practice's box has no bare frame (part of DESIGN-30), Today's blocks end where Books
   ends (part of DESIGN-18). Calendar, Team and the customer record do not spill: that was a full-page capture of the
   screen-high shell. The French lone chevron is gone since #511. No migration.
-- A6: Q-A4 answered "yes, as written"; the verb table's PR follows #514.
+- [#516](https://github.com/symow07/nomi/pull/516) (A6, the verb table; Q-A4 answered "yes, as written"): Save, Add,
+  Create, Apply, Search, Remove, Record, one job each, in every language (DESIGN-8). No migration.
 - A8: two pages fold their main content, reported to thread C: a customer's "Conversations" and the first follow-up
   e-mail when none exists. Every other fold holds optional material.
 
@@ -400,7 +406,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-1 | A7 | P2 | done (#514) | The New entry form overlaps its own fields at 1440 and 1920 wide | as BOOKS-23 | 5-design:40 |
 | DESIGN-5 | A5 | P2 | open | The section sidebar is drawn four different ways |  | 5-design:132 |
 | DESIGN-7 | A5 | P2 | open | The hierarchy is flattened on purpose: colour removed, every state reduced to a dot | colour and hierarchy: question Q-1 | 5-design:182 |
-| DESIGN-8 | A6 | P2 | open | Fourteen ways to say Save, eleven to say Add, six to say Filter |  | 5-design:205 |
+| DESIGN-8 | A6 | P2 | done (#516) | Fourteen ways to say Save, eleven to say Add, six to say Filter | seven shared verbs `verb.*` + `common.save`; `verb-table.test.ts`; UI-PATTERNS §13 | 5-design:205 |
 | DESIGN-17 | A3 | P1 | open | Page titles do not match the menu item that opened them | A3 titles check guards it (#513); the 60 mismatches go to D, G, I, K (`docs/BUILD-CHECKS.md`) | 5-design:364 |
 | DESIGN-22 | A5 | P2 | open | On/off settings are drawn four different ways |  | 5-design:439 |
 | DESIGN-23 | A5 | P2 | open | Every empty state is the same small grey card with no button, and some copy points nowhere |  | 5-design:452 |

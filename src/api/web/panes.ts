@@ -66,7 +66,7 @@ export function renderListPane(
       <form class="search" method="get" action="/app/inbox" role="search">
         <input type="hidden" name="filter" value="all" />
         <span class="field-search"><input type="search" name="q" value="${esc(data.query ?? '')}" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" aria-label="${esc(t(locale, 'buyers.search.label'))}" /></span>
-        <button class="btn find-quiet" type="submit">${esc(t(locale, 'buyers.search.go'))}</button>
+        <button class="btn find-quiet" type="submit">${esc(t(locale, 'verb.search'))}</button>
       </form>
       ${here}${empty}${renderInboxRows(shown, locale, now, people, { selectedId: data.conversations.find(isCurrent)?.conversationId ?? currentId })}${more}
     </aside>`;

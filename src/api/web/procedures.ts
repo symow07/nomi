@@ -21,7 +21,7 @@ export function renderProceduresPage(locale: Locale, owner: boolean, rows: reado
       control: `<input id="proc-title" name="title" required maxlength="${TITLE_MAX}" />` })}
     ${fieldRow({ label: t(locale, 'procedures.field.steps'), forId: 'proc-steps', desc: t(locale, 'procedures.field.steps.hint'),
       control: `<textarea id="proc-steps" name="steps" rows="${STEPS_MAX}" required maxlength="${(STEP_MAX + 4) * STEPS_MAX}"></textarea>` })}
-    <button class="btn send" type="submit">${text('procedures.save')}</button></form></section>`;
+    <button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></section>`;
   return `<div class="assistant-knowledge"><h1 class="page">${text('procedures.title')}</h1>${flashBanner(flash)}<p class="muted">${text('procedures.lede')}</p>
     <p>${deeper('/app/assistant/knowledge', t(locale, 'nav.knowledge'))}</p>${list}${form}</div>`;
 }

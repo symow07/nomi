@@ -104,5 +104,5 @@ function renderStateTaxes(locale: Locale, states: readonly { readonly state: str
     + (options ? `<form method="post" action="/app/books/country/state-tax" class="bk-form">${
       fieldRow({ label: t(locale, 'books.country.state'), forId: 'bc-state', control: `<select id="bc-state" name="state" required>${options}</select>` })}${
       fieldRow({ label: t(locale, 'books.country.rate'), forId: 'bc-rate', control: '<input id="bc-rate" name="rate" inputmode="decimal" required placeholder="8.25" dir="ltr" />' })}
-      <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'books.country.addState'))}</button></div></form>` : '') });
+      <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></div></form>` : '') });
 }

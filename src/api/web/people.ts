@@ -337,7 +337,7 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
         control: `<input id="pp-add-name" name="name" required maxlength="60"
           placeholder="${esc(t(locale, 'people.add.placeholder'))}" />` })}${
       roleChoice ? `<div class="setrow tm-rolerow">${roleChoice}</div>` : ''}${
-      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'people.add.button'))}</button>`)}</form>`,
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form>`,
   ] });
 
   // S3 — the workspace's switch: on or off, at once.

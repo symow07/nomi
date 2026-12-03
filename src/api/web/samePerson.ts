@@ -73,7 +73,7 @@ export function renderPersonSection(v: PersonView, clientId: string, locale: Loc
       : `<p class="muted">${esc(t(locale, 'samePerson.noMatches'))}</p>`
     : '';
   const search = `<form class="sm-search" method="get" action="${esc(customerHref(clientId))}#person"><label><span>${esc(t(locale, 'samePerson.linkAnother'))}</span><input type="search" name="link" value="${
-    esc(v.q)}" placeholder="${esc(t(locale, 'samePerson.searchHint'))}" maxlength="80"></label><button class="btn ghost" type="submit">${esc(t(locale, 'samePerson.find'))}</button></form>`;
+    esc(v.q)}" placeholder="${esc(t(locale, 'samePerson.searchHint'))}" maxlength="80"></label><button class="btn ghost" type="submit">${esc(t(locale, 'verb.search'))}</button></form>`;
   const code = `<div class="sm-code"><h3 class="sm-cap">${esc(t(locale, 'samePerson.code.h'))}</h3><p>${esc(t(locale, 'samePerson.code.p'))}</p>${
     v.code ? `<p class="sm-the-code"><bdi>${esc(v.code.code)}</bdi></p><p class="muted">${esc(t(locale, 'samePerson.code.until', { when: show.when(locale, v.code.expiresAt, now) }))}</p>` : ''}${
     action(`${customerHref(clientId)}/person/code`, t(locale, v.code ? 'samePerson.code.again' : 'samePerson.code.make'), back)}</div>`;

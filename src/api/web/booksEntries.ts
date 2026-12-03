@@ -73,7 +73,7 @@ export function renderEntry(locale: Locale, viewer: Who, e: EntryView, today: st
   const actions = !mayPost(viewer) ? '' : e.state === 'draft' ? `
       <p><a class="deeper" href="/app/books/advanced/entries/${esc(e.id)}/edit${returnQuery}">${esc(t(locale, 'books.draft.edit'))}</a></p>
       ${!e.documentRef || !e.documentDate ? `<p class="caption muted">${esc(t(locale, 'books.entry.needsDocument'))}</p>` : ''}
-      <form method="post" action="/app/books/entries/${esc(e.id)}/post" class="pform">${returnField}<button class="btn send" type="submit">${esc(t(locale, 'booksArea.save'))}</button></form>
+      <form method="post" action="/app/books/entries/${esc(e.id)}/post" class="pform">${returnField}<button class="btn send" type="submit">${esc(t(locale, 'verb.record'))}</button></form>
       <form method="post" action="/app/books/entries/${esc(e.id)}/discard" class="pform">${returnField}
         <button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.entry.discardAsk'))}">${esc(t(locale, 'books.entry.discard'))}</button></form>`
     : posted && !e.reversedBy ? `
@@ -174,7 +174,7 @@ export function renderNewEntry(locale: Locale, c: EntryChoices, values: Readonly
       <label class="pq"><span>${esc(t(locale, 'books.entry.documentDate'))}</span><input type="date" name="documentDate" value="${v('documentDate')}" /></label>
       ${customInputs(locale, c.fields ?? [], 'entry', ENTRY_CUSTOM, values)}</div>
       ${/* Audit F21, and its fix round — each line is a labelled group at every width: the account on its own line, then who and what, then the figures. A select marked data-echo has its choice written out under it when the box is too narrow to show it whole (the page's script; without it the open list still shows every name in full). */ ''}${linesTable(0, open)}${open < count ? `<details class="el-more"><summary>${esc(t(locale, 'booksEntry.moreLines', { n: show.count(locale, count - open) }))}</summary>${linesTable(open, count)}</details>` : ''}
-      <button class="btn send" type="submit">${esc(t(locale, 'books.entry.saveDraft'))}</button>
+      <button class="btn send" type="submit">${esc(t(locale, 'verb.create'))}</button>
     </form>
     <p class="caption muted">${esc(t(locale, 'books.entry.draftNote'))}</p>`;
 }

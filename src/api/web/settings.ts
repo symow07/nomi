@@ -1120,7 +1120,7 @@ export function renderHours(
         control: dateParts(locale, 'from', t(locale, 'closures.add.from'), kept, 'cl-from-err') }),
       fieldRow({ label: t(locale, 'closures.add.to'), error: keptError(kept, 'to', 'cl-to-err'),
         control: dateParts(locale, 'to', t(locale, 'closures.add.to'), kept, 'cl-to-err') }),
-      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'closures.add.button'))}</button>`),
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`),
     ] })}</form>`;
   const hoursErr = hours?.error ? `<span class="fielderr" role="alert" id="pf-working_hours-err">${esc(hours.error)}</span>` : undefined;
   const when = setSection({ id: 'hours', title: t(locale, 'biz.now.hours'), rows: [
@@ -1400,7 +1400,7 @@ export function renderSampleRequests(v: SamplesView, locale: Locale, flash: Flas
         <form method="post" action="/app/settings/samples/${esc(r.id)}/address" class="sreq-a">
           <label class="fld"><span class="muted">${esc(t(locale, 'samples.requests.address.label'))}</span>
             <textarea name="address" rows="2" placeholder="${esc(t(locale, 'samples.requests.address.placeholder'))}">${esc(r.address ?? '')}</textarea></label>
-          <button class="btn" type="submit">${esc(t(locale, 'samples.requests.address.save'))}</button>
+          <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
         </form>
         <div class="sreq-do">
           ${deeper(conversationUrl(r.conversationId), t(locale, 'samples.requests.open'))}

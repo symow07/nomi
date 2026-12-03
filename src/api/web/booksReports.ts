@@ -36,7 +36,7 @@ export function renderTrialBalance(locale: Locale, p: Period, tb: TrialBalance, 
     <form method="get" action="/app/books/advanced/trial-balance" class="pform">
       <label class="pq"><span>${esc(t(locale, 'books.trial.from'))}</span><input type="date" name="from" value="${esc(p.from)}" required /></label>
       <label class="pq"><span>${esc(t(locale, 'books.trial.to'))}</span><input type="date" name="to" value="${esc(p.to)}" required /></label>
-      <button class="btn" type="submit">${esc(t(locale, 'books.bank.show'))}</button>
+      <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
     </form>
     <p class="caption muted">${esc(t(locale, 'books.trial.made', { from: show.dateYear(locale, new Date(`${p.from}T12:00:00Z`)), to: show.dateYear(locale, new Date(`${p.to}T12:00:00Z`)),
       when: show.dateYear(locale, madeAt) }))}</p>
@@ -81,7 +81,7 @@ function fecFileNaming(locale: Locale, f: FecFileNaming): string {
       ${f.canChange ? `<form method="post" action="/app/books/fec/filename" class="pform">
         <label class="pq"><span>${esc(t(locale, 'books.fec.filename.label'))}</span><input name="pattern" value="${esc(f.pattern)}" maxlength="80" dir="ltr" required /></label>
         <p class="caption muted">${esc(t(locale, 'books.fec.filename.help', tokens))}</p>
-        <button class="btn send" type="submit">${esc(t(locale, 'books.fec.filename.save'))}</button></form>`
+        <button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>`
         : `<p><bdi dir="ltr">${esc(f.pattern)}</bdi></p><p class="caption muted">${esc(t(locale, 'books.fec.filename.help', tokens))}</p>`}
     </div>`;
 }

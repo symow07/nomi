@@ -595,7 +595,7 @@ function voiceBubble(locale: Locale, m: TimelineMessage, conversationId: string)
         + `<form method="post" action="/app/inbox/${encodeURIComponent(conversationId)}/heard">`
         + `<input type="hidden" name="messageId" value="${esc(m.id)}" />`
         + `<textarea name="heard" rows="2" placeholder="${esc(t(locale, 'voice.correctPlaceholder'))}">${esc(heardNothing ? '' : m.text)}</textarea>`
-        + `<button class="btn" type="submit">${esc(t(locale, 'voice.correctSave'))}</button>`
+        + `<button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>`
         + `</form>`
         // G13 — her words are words she wants answered. This runs the ordinary
         // turn on them; nothing about it skips a guard or a price rule.
@@ -3064,7 +3064,7 @@ export function renderConversationDetail(
     <details class="conv-note"><summary>${esc(t(locale, 'conv.note.add'))}</summary>
       <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/note"><label class="sr" for="conv-note-text">${esc(t(locale, 'conv.note.label'))}</label>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
-        <button class="btn" type="submit">${esc(t(locale, 'conv.note.save'))}</button></form></details>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>
     </div>`;
 }
 

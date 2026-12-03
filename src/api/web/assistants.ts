@@ -204,7 +204,7 @@ export function renderNameIdentity(
   // Jury fix D15 (SELLER-28, DESIGN-34, AGENT-36) — adding one is behind one button, closed: one form open, not two.
   const add = `<details class="ak-add as-add" id="add-assistant"><summary class="btn">${esc(t(locale, 'as.d15.add'))}</summary>
     <form method="post" action="/app/settings/people/assistants" class="set-add">${fields(locale, null, 'as-new').join('')}${
-    cardActs(`<button class="btn" type="submit">${esc(t(locale, 'assistants.add.button'))}</button>`)}</form></details>`;
+    cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form></details>`;
   const editingNote = !other || editing === null ? '' : setNotice({
     html: esc(t(locale, 'as.name.editing', { who: '\u0001' })).replace('\u0001', `<bdi>${esc(editing.name)}</bdi>`),
     door: { href: `${NAME_PAGE}#identity`, label: t(locale, 'as.name.toMain') } });
