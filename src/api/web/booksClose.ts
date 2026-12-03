@@ -109,9 +109,9 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
     <ol class="ye-stages">
     <li class="block" id="lock">
       <h2>${esc(t(locale, 'books.close.checklist'))}</h2>
-      <form method="get" action="/app/books/year-end" class="pform">
+      <form method="get" action="/app/books/year-end" class="pform" data-apply>
         <label class="pq"><span>${esc(t(locale, 'books.close.month'))}</span><input type="month" name="month" value="${esc(v.month)}" required /></label>
-        <button class="btn ghost" type="submit">${esc(t(locale, 'verb.apply'))}</button></form>
+        <button class="btn ghost" type="submit" data-apply-btn>${esc(t(locale, 'verb.apply'))}</button></form>
       <p class="caption muted">${esc(t(locale, 'books.close.upTo', { day: show.dateYear(locale, new Date(`${v.monthEnd}T12:00:00Z`)) }))}</p>
       ${checklist}
     </li>
