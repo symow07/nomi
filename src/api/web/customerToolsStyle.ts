@@ -89,7 +89,6 @@ export const CUSTOMER_TOOLS_CSS = `
 .tool-sequence .seq-approval p { margin-block:0 var(--space-8); }
 .tool-sequence .en-a a { display:inline-flex; min-block-size:44px; align-items:center; }
 .prospect-connection .setrow { grid-template-columns:minmax(0,1fr); gap:var(--space-8); }
-.prospect-connection .fr-acts { justify-content:flex-start; }
 .tool-contacts .contacts-toolbar .act-fold > summary { border:0; padding-inline:0; background:transparent; }
 .tool-contacts .ctgroup-h > .muted { font-size:var(--font-size-small); }
 .prospect-connection > p { max-inline-size:var(--measure-prose); }

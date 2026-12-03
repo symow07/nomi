@@ -23,7 +23,8 @@ describe('Customers area presents the stored records without changing commands',
     const draw=(viewerRole:'owner'|'team'|'accountant')=>withWorkspace({name:null,several:false,outreach:false,setup:null,viewerRole},()=>renderCustomers(data,locale,now));
     const owner=draw('owner');
     const search=owner.match(/<form\b[^>]*action="\/app\/customers"[^>]*>[\s\S]*?<\/form>/)?.[0]??'';
-    expect(search).not.toBe('');
+    // Jury fixes A5 (DESIGN-23): with no customer at all the page is its empty state alone — no search over none.
+    if (data === empty) expect(search).toBe(''); else expect(search).not.toBe('');
     expect(owner).not.toContain('/app/customers/import');
     expect(readFileSync(new URL('../../src/api/web/sections.ts', import.meta.url), 'utf8')).toContain("{ label: 'side.import', href: '/app/customers/import', show: owner }");
     expect(buttonsAndDoors(owner)).toEqual([]);
