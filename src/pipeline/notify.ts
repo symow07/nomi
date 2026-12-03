@@ -1162,6 +1162,32 @@ export async function notifyOperatorOfSignup(
 }
 
 /**
+ * Homepage V9 (0253) — a request for an invitation from the site reaches the operator at once, by e-mail to the operator's own
+ * sign-in address, as a new sign-up does. The site has promised an answer within one working day: this is what lets
+ * the operator keep it. English, like the site it came from.
+ */
+export async function notifyOperatorOfSiteRequest(
+  deps: { readonly db: Db; readonly mail: OwnerMailer }, operatorBusinessIdRaw: string,
+  r: { readonly email: string; readonly business: string; readonly sells: string | null; readonly channels: string | null },
+): Promise<'sent' | 'skipped' | 'failed'> {
+  const op = parseBusinessId(operatorBusinessIdRaw);
+  if (!op.ok) return 'skipped';
+  const to = await withTenantTx(deps.db, op.value, (tx) => ownerLoginEmail(tx, op.value));
+  if (!to) return 'skipped';
+  const sent = await deps.mail.send({
+    to, subject: 'Nomi: an invitation request from the site',
+    text: [
+      `${r.business} asked for an invitation on the site. The site told them you answer within one working day.`,
+      '',
+      `Answer to: ${r.email}`,
+      `What they sell: ${r.sells ?? '—'}`,
+      `Where their customers write: ${r.channels ?? '—'}`,
+    ].join('\n'),
+  });
+  return sent.ok ? 'sent' : 'failed';
+}
+
+/**
  * CC-10 — an error in the app, for whoever looks after the installation.
  *
  * The owner's words frame it (one sentence, then the count, then where the full

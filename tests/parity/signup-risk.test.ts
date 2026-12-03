@@ -105,7 +105,9 @@ describe('Phase 1 · the route: scored before a code is sent, refused in plain w
   it('the score comes after the form, the bot check and the invitation, and before any code is mailed', () => {
     const order = ['const v = validateSignup(', 'botCheck.verify(', 'inviteIsOpen(deps.db, v.value.invite!)',
       'await checkSignup(deps.db, signupDigests(', "risk?.score.tier === 'high'", 'const sent = await sendCode(reply, locale, wanted.email'];
-    const at = order.map((s) => app.indexOf(s));
+    // From the sign-up route on: the site's request route (V9) runs its own bot check earlier in the file.
+    const from = app.indexOf('const v = validateSignup(');
+    const at = order.map((s) => app.indexOf(s, from));
     for (const [i, n] of at.entries()) expect(n, order[i]).toBeGreaterThan(0);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
   });

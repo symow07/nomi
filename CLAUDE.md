@@ -358,6 +358,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 109. **The tools of a typing box: attach, emoji, voice** — `docs/team/rules.md`
 110. **Channels is a switchboard** — `docs/team/rules.md`
 111. **The Settings menu by the seller's jobs** — `docs/team/rules.md`
+115. **The homepage, V9** — `docs/team/rules.md`
 
 ## 6 · What's next
 

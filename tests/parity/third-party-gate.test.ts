@@ -138,8 +138,8 @@ describe('D7 · the allow-list: one entry per host, each with what, where and wh
       expect(e.loads.length, e.host).toBeGreaterThan(10);
       expect(e.reason.length, e.host).toBeGreaterThan(30);
       expect(e.where.length, e.host).toBeGreaterThan(0);
-      // Today only the sign-up page loads anything from another host.
-      expect(e.where, e.host).toEqual(['/signup']);
+      // Only the sign-up page and the site's request page (V9, invitation mode) load anything from another host.
+      expect(e.where, e.host).toEqual(['/signup', '/request']);
     }
     expect(new Set(THIRD_PARTY_HOSTS.map((e) => e.host)).size, 'a host listed twice').toBe(THIRD_PARTY_HOSTS.length);
   });

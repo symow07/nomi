@@ -1978,6 +1978,33 @@
    "set": "split",
    "file": "noto-naskh-arabic-arabic-wght-normal.2a10d33e1f7129ab.woff2",
    "unicodeRange": "U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010,U+204F,U+2E41,U+FB50-FBC2,U+FBD3-FD8F,U+FD92-FDC7,U+FDCF,U+FDF0-FDFF,U+FE70-FE74,U+FE76-FEFC,U+10EFD-10EFF"
+  },
+  {
+   "family": "Newsreader Site",
+   "weight": [
+    300,
+    600
+   ],
+   "set": "site",
+   "file": "newsreader-site-latin-opsz-normal.8fabadd1df9aed5c.woff2",
+   "unicodeRange": "U+0020-007E,U+00A0,U+00B7,U+00D7,U+00E0,U+00E7-00EA,U+00F4,U+2013-2014,U+2018-2019,U+201C-201D,U+2026,U+2212"
+  },
+  {
+   "family": "Newsreader Site Italic",
+   "weight": 400,
+   "set": "site",
+   "file": "newsreader-site-latin-italic-400.ba8934f53e7709ad.woff2",
+   "unicodeRange": "U+0020-007E,U+2019"
+  },
+  {
+   "family": "Hanken Grotesk Site",
+   "weight": [
+    100,
+    900
+   ],
+   "set": "site",
+   "file": "hanken-grotesk-site-latin-wght-normal.1de11dc77deae64c.woff2",
+   "unicodeRange": "U+0020-007E,U+00A0,U+00B7,U+00D7,U+00E0,U+00E7-00EA,U+00F4,U+2013-2014,U+2018-2019,U+201C-201D,U+2026,U+2212"
   }
  ]
 }

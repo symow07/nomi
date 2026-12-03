@@ -15,7 +15,7 @@ import { mediaPortsFor, type MediaPorts, type PostCaptionReader, type OwnMediaRe
 import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
-import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/web/site.js';
+import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/site/site.js';
 import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter } from './llm/anthropic.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';
@@ -1431,6 +1431,9 @@ export async function buildProduction(
       // Phase 1 (0148) — and the sign-up's marks: an attempt's after two days, a workspace's after 180.
       const m = Number((await sql<{ n: string }>`select signup_marks_forget()::text as n`.execute(db)).rows[0]?.n ?? 0);
       if (m > 0) console.log(`[signup] ${m} sign-up mark(s) forgotten`);
+      // Homepage V9 (0253) — and the site's trial requests, past 180 days, as the request form promises.
+      const r = Number((await sql<{ n: string }>`select site_requests_forget()::text as n`.execute(db)).rows[0]?.n ?? 0);
+      if (r > 0) console.log(`[site] ${r} trial request(s) older than 180 days deleted`);
     });
     // D12 (0141) — every erasure's ledger line reaches the operator's mailbox, the copy that outlives a total
     // loss: what the app did not mail at once (the advisor's deletions, the twelve-month expiry, a team member

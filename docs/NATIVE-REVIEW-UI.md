@@ -15926,6 +15926,9 @@ Reviewer: ______  Date: ______
 
 ## 2026-10-13 — Phase 3a — the reel (a GATE: the site's first screen waits on it)
 
+**Retired 2026-12-03 (homepage V9).** The reel, `siteReel.ts` and its gate are gone: the site is English only, so no
+language waits on this list for it any more. Kept below as history.
+
 **Unlike the sections above, this one is a gate** (the owner, 2026-10-13). The motion-led first screen is served at
 `/site/next` only. It replaces today's first screen at `/` once every language's words below have had a native
 read: `REEL_NATIVE_REVIEW` in `src/api/web/siteReel.ts` (`en` is the owner's; `zh`, `ar`, `es` and `fr` wait). Flip a
@@ -16135,7 +16138,7 @@ Reviewer (per language): ______  Date: ______
 reader in one place, so one reader can sign all four in one sitting. **It merges no gate and changes nothing that is
 sent.** Each set keeps its own gate, exactly as before (the owner, 2026-10-23):
 
-1. **The front page** (`site.reel.*`, `src/api/web/siteReel.ts`): `REEL_NATIVE_REVIEW` is a per-language yes/no for
+1. **The front page** (retired 2026-12-03 with homepage V9, which is English only; history below) (`site.reel.*`, `src/api/web/siteReel.ts`): `REEL_NATIVE_REVIEW` is a per-language yes/no for
    the site's first screen at `/` and NOTHING ELSE reads it. Flip the language's flag in the same commit that records
    its reviewer here.
 2. **Strict mode's starters** (`src/core/conversation/strict.ts`, `PROPOSED` → `SIGNED`).

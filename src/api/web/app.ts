@@ -131,8 +131,9 @@ import {
 } from '../../channels/meta/connect.js';
 import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
-import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from './site.js';
-import { renderSiteReel, reelReady } from './siteReel.js';
+import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from '../site/site.js';
+import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
+import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';
 import { canonicalCountry } from '../../core/owner/business.js';
@@ -188,7 +189,7 @@ import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { vouchClaim } from '../../db/howYouSell.js';
 import { cutClaims, cutPhrase, openClaims } from '../../core/owner/draftCut.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
-import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
+import { notifyOperatorOfSignup, notifyOperatorOfSiteRequest } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
 import type { MetaReview } from '../../core/channel/metaReview.js';
 import { APP_ICONS, FAVICON_ICO } from './appIcons.js';
@@ -738,7 +739,9 @@ export const PUBLIC_ROUTES: readonly {
 }[] = [
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
-  { method: 'GET', url: '/site/next', why: 'Phase 3a — the motion-led draft of the site, for the owner to read before it replaces the first screen; noindex, reads nothing, names no tenant' },
+  { method: 'GET', url: '/request', why: 'V9 (0253) — the site\'s invitation request form while sign-up is by invitation (sign-up itself when open); noindex, reads nothing, names no tenant' },
+  { method: 'GET', url: '/request/sent', why: 'V9 (0253) — "Sent": a fixed page, nothing typed in its address' },
+  { method: 'POST', url: '/request', why: 'V9 (0253) — keeps a request through keep_site_request: a trap field, the sign-up\'s per-caller limits and the bot check first; never signs anyone in' },
   { method: 'GET', url: '/login', why: 'the login form itself' },
   { method: 'POST', url: '/login', why: 'submitting an e-mail and password, or an access code' },
   { method: 'GET', url: '/login/set-password', why: '0078 — the one-time link tools/add-login.mjs prints: shows which e-mail it sets a password for, spends nothing' },
@@ -1848,29 +1851,25 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // Phase 5 — on a site host, `/` is the site; everywhere else it is the door.
   // SITE (opening step 4) — the button is sign-up only while sign-up is open
   // in force, asked as the door asks it, on every request.
-  const siteInput = async (req: FastifyRequest, path: '/' | '/site' | '/site/next', noindex: boolean): Promise<SiteInput> => ({
+  const siteInput = async (req: FastifyRequest, path: '/' | '/site', noindex: boolean): Promise<SiteInput> => ({
     locale: localeOf(req), path, noindex, contact: deps.legalContact ?? null,
     signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
     signUp: (await signupModeNow()) === 'open'
       ? (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/signup') : null) ?? '/signup' : null,
+    // V9 — otherwise the button opens the request form, on the same host as the page.
+    request: '/request',
     // 4.1 — the price, only from the plan the operator defined from Stripe, and only where payments are switched on
     // (a card can be saved); asked on every request, like the button. No plan, no section.
     pricing: deps.stripe ? await sitePricing(deps.db) : null,
   });
   const site = async (req: FastifyRequest, path: '/' | '/site', noindex: boolean): Promise<string> => renderSite(await siteInput(req, path, noindex));
-  // Phase 3a — the reel becomes the first screen only once every language's words have had a native read
-  // (`reelReady`, the owner's word 2026-10-13): until then `/` is the site as it is, and the reel is at /site/next.
   app.get('/', async (req, reply) =>
     onSiteHost(req)
-      ? reply.type('text/html; charset=utf-8').send(reelReady()
-        ? renderSiteReel(await siteInput(req, '/', false)) : await site(req, '/', false))
+      ? reply.type('text/html; charset=utf-8').send(await site(req, '/', false))
       : reply.redirect(sessionOf(req) ? '/app' : '/login'));
   // The same page on any host, for the owner to read before the DNS exists.
   app.get('/site', async (req, reply) =>
     reply.type('text/html; charset=utf-8').send(await site(req, '/site', true)));
-  // Phase 3a — the motion-led draft, for the owner's stop-gate: the same page, its first screen the reel. Noindex.
-  app.get('/site/next', async (req, reply) =>
-    reply.type('text/html; charset=utf-8').send(renderSiteReel(await siteInput(req, '/site/next', true))));
 
   // G1 — open sign-up asks every new address for a code, so it needs the
   // installation's own sender: without one, open reads as closed. BOT — and a
@@ -1919,6 +1918,58 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const callerOf = (req: FastifyRequest): string => callerKey(req.headers['x-forwarded-for'], req.ip);
   const html = (reply: FastifyReply, code: number, body: string) =>
     reply.code(code).type('text/html; charset=utf-8').send(body);
+  /**
+   * V9 (0253) — THE TRIAL REQUEST, while sign-up is by invitation. Open sign-up sends the visitor to sign-up instead.
+   * POST only: nothing typed is ever in an address. Robot-checked three ways — the bot check where one is configured,
+   * a field a person never fills (a filled one is thanked and dropped), and the sign-up's per-caller limits — then kept
+   * and told to the operator by e-mail. "Sent" is its own address, so a reload sends nothing twice.
+   */
+  const siteHome = (req: FastifyRequest): string => (onSiteHost(req) ? '/' : '/site');
+  const siteSignIn = (req: FastifyRequest): string => (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login';
+  const signUpAddress = (req: FastifyRequest): string => (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/signup') : null) ?? '/signup';
+  app.get('/request', async (req, reply) => {
+    if ((await signupModeNow()) === 'open') return reply.redirect(signUpAddress(req), 303);
+    return html(reply, 200, renderRequestPage({ home: siteHome(req), signIn: siteSignIn(req), botCheck: botWidget }));
+  });
+  app.get('/request/sent', async (req, reply) =>
+    html(reply, 200, renderRequestSent({ home: siteHome(req), signIn: siteSignIn(req) })));
+  app.post('/request', async (req, reply) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const str = (k: string, max: number) => String(b[k] ?? '').trim().slice(0, max);
+    const values: RequestValues = { email: str('email', 254), business: str('business', 120), sells: str('sells', 300), channels: str('channels', 200) };
+    const again = (code: number, error: RequestError) =>
+      html(reply, code, renderRequestPage({ home: siteHome(req), signIn: siteSignIn(req), botCheck: botWidget, values, error }));
+    if (str('hp_leave_empty', 200)) return reply.redirect('/request/sent', 303);
+    if (!signupThrottle.allow(callerOf(req), Date.now())) return again(429, 'slow');
+    if (deps.signupGuard && !(await claimSignupThrottle(deps.db, 'caller', callerOf(req), deps.signupGuard.attemptsPerCaller).catch(() => false))) {
+      return again(429, 'slow');
+    }
+    const wrong = checkRequest(values);
+    if (wrong) return again(400, wrong);
+    if (botCheck && !(await botCheck.verify(String(b[BOT_CHECK_WIDGET[botCheck.provider].field] ?? ''), callerOf(req)))) return again(400, 'robot');
+    const kept = { email: values.email.toLowerCase(), business: values.business, sells: values.sells || null, channels: values.channels || null };
+    let id: string;
+    try {
+      id = await keepSiteRequest(deps.db, kept);
+    } catch {
+      return again(503, 'failed');
+    }
+    // Told to the operator by e-mail; marked when it left. Where no mail goes (none configured, no owner sign-in, a
+    // refusal), the request stays untold for `tools/site-requests.mjs`, and the operator hears of it as an error.
+    const untold = (why: string): void => {
+      if (!deps.reportError) return;
+      const e = new Error(`a trial request from the site was kept but not e-mailed (${why}); run tools/site-requests.mjs`);
+      e.name = 'SiteRequestUntold';
+      void deps.reportError(e, 'web', { route: 'POST /request' }).catch(() => undefined);
+    };
+    if (!deps.systemMail) untold('no system mail');
+    else {
+      void notifyOperatorOfSiteRequest({ db: deps.db, mail: deps.systemMail }, deps.businessId, kept)
+        .then(async (r) => { if (r === 'sent') await markSiteRequestTold(deps.db, id); else untold(r); })
+        .catch(() => untold('failed'));
+    }
+    return reply.redirect('/request/sent', 303);
+  });
   /** The language chosen before signing in, for a year (the switcher's `/locale` and the reset link's `l`). */
   const setLocaleCookie = (reply: FastifyReply, l: Locale): void => {
     const flags = ['Path=/', 'SameSite=Lax', 'Max-Age=31536000'];
