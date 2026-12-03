@@ -156,7 +156,7 @@ stylesheets were not touched, so no pixel can have moved.
 
 ---
 
-## 13 · Verbs on buttons (A6; proposed, waits for Q-A4)
+## 13 · Verbs on buttons (A6; approved by Symow 2026-12-03, Q-A4)
 
 One word per job, so the owner learns a button once (DESIGN-8: fourteen ways to say Save, eleven to say Add, six to say
 Filter). Built from what the rules already prefer: rule 104 says exactly "Save"; lists use "Add". A button's label is

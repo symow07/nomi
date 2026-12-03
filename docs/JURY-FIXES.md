@@ -96,7 +96,7 @@ Answer any time; work goes on with the other items meanwhile.
   **Add** (one more in a list), **Create** (a new invoice, credit note, entry; its door says "New …"), **Apply** (a
   filter), **Remove** (out of a list). Delete, Discard, Record (books only), Confirm, Change, Search and the product's
   own acts (Send, Approve, Stop, Teach, Connect) keep one job each. The table is `docs/UI-PATTERNS.md` §13.
-  Recommended: yes, as written.
+  Recommended: yes, as written. **Answered 2026-12-03: yes, as written.**
 
 ### Answered (2026-12-02, in the project chat)
 
