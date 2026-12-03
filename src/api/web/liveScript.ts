@@ -565,15 +565,12 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (mq.addEventListener) mq.addEventListener('change', set);
   }
 
-  /* A5 (DESIGN-27): a filter applies the moment a choice changes. Its Apply button stays in the form, out of sight, for
-     Enter and a screen reader; with no script it is drawn and pressed as before. A typed search waits for Enter. */
+  /* A5: a filter applies on change; its button hides (no script: drawn). */
   function applyOnChange() {
-    doc.querySelectorAll('form[data-apply] [data-apply-btn]').forEach(function (b) { b.classList.add('find-quiet'); });
+    doc.querySelectorAll('[data-apply-btn]').forEach(function (b) { b.className += ' find-quiet'; });
     doc.addEventListener('change', function (e) {
       var el = e.target, f = el && el.form;
-      if (!f || !f.hasAttribute('data-apply') || /^(search|text)$/.test(String(el.type))) return;
-      if (typeof f.checkValidity === 'function' && !f.checkValidity()) return;
-      if (typeof f.requestSubmit === 'function') f.requestSubmit(); else f.submit();
+      if (f && f.hasAttribute('data-apply') && !/^(search|text)$/.test(el.type) && f.checkValidity()) f.requestSubmit ? f.requestSubmit() : f.submit();
     });
   }
 

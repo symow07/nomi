@@ -40,7 +40,8 @@ describe('A5 · filters apply on change', () => {
     expect(script).toContain('function applyOnChange()');
     expect(script).toContain('applyOnChange();');
     expect(script).toMatch(/\^\(search\|text\)\$/);
-    expect(script).toContain("querySelectorAll('form[data-apply] [data-apply-btn]')");
+    expect(script).toContain("querySelectorAll('[data-apply-btn]')");
+    expect(script).toContain("hasAttribute('data-apply')");
     // No page keeps an inline handler of its own for this.
     expect(sources.filter(({ s }) => s.includes('onchange="(this.form')).map(({ f }) => f)).toEqual([]);
   });

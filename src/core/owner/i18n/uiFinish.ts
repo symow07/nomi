@@ -244,7 +244,7 @@ export const UI_FINISH_FR: Pack = {
   'customers.stateAt': 'État enregistré',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': 'Pas encore d’étiquettes',
-  'state.labels.p': 'Une étiquette est un mot à vous pour regrouper des clients. Ouvrez un client et ajoutez-la sous Étiquettes ; elle apparaît ici.',
+  'state.labels.p': 'Une étiquette est un mot à vous pour regrouper des clients. Ouvrez un client et ajoutez-la sous Étiquettes : la voici ensuite.',
   'state.advisor.h': 'Pas encore de conversations précédentes',
   'state.advisor.p': 'Chaque question posée est gardée ici, la plus récente en premier, pour la rouvrir.',
   'state.advisor.next': 'Poser une question',
