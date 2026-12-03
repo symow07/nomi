@@ -20,7 +20,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | Thread | Findings | open | parked | blocked | won't fix | done |
 |---|---|---|---|---|---|---|
 | L · Demo and seed | 4 | 0 | 0 | 0 | 0 | 4 |
-| A · Patterns and build checks | 24 | 22 | 0 | 0 | 2 | 0 |
+| A · Patterns and build checks | 24 | 16 | 0 | 0 | 2 | 6 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
 | C · Inbox, conversation, Today, alerts | 66 | 61 | 4 | 0 | 1 | 0 |
@@ -33,7 +33,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
 | Symow · Outside code (the owner) | 20 | 0 | 0 | 18 | 2 | 0 |
-| **All** | **385** | 330 | 27 | 18 | 6 | 4 |
+| **All** | **385** | 324 | 27 | 18 | 6 | 10 |
 
 ## §0 preconditions (2026-12-01, checked before any thread started)
 
@@ -84,6 +84,14 @@ Answer any time; work goes on with the other items meanwhile.
 - **Q-D8 · A workspace with no kind (AGENT-40; thread D). Answered 2026-12-02: yes.** Westlake gets its kind by
   hand, as a wholesaler (Settings › Business profile › What kind of business); the default for a workspace with no
   kind stays as rule 48 says.
+
+- **Q-A1 · An empty state's next step: a door or a button? (DESIGN-23; thread A).** Recommended: a button when the
+  step acts on this page (Add a label here), a door when it goes to another page, drawn larger than today's small door.
+- **Q-A2 · Status: a word on a tone (`statusPill`) or a mark before a word (`shape`)? (thread A).** Recommended: the
+  pill for a state that belongs to a thing (an order is Confirmed), the mark for a count that waits on the owner (3
+  waiting). Both say the word.
+- **Q-A3 · Number with a label: the Reports layout everywhere? (thread A).** Recommended: yes; where there is a door,
+  the label itself is the door.
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -346,6 +354,16 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Q-5 answered: the sessions run on this machine.
 - Next: L4, the full critique crawl, after every thread has merged.
 
+### 2026-12-02 · thread A
+
+- Merged: [#506](https://github.com/symow07/nomi/pull/506) (A1, the patterns and their helpers),
+  [#510](https://github.com/symow07/nomi/pull/510) (A2, the six new patterns; Symow's "looks good"),
+  [#513](https://github.com/symow07/nomi/pull/513) (A3, the build checks; A4, the tap counts). No migration.
+- Done: SELLER-M12, DESIGN-M1, DESIGN-M3, DESIGN-M11, IA-M9, IA-34. The checks guard IA-1, IA-13, IA-25, DESIGN-17 and
+  AGENT-38 where an area is clean; the rest are listed by owner thread in `docs/BUILD-CHECKS.md`.
+- Questions: Q-A1 to Q-A3 (above). Work goes on with the recommended answers.
+- Next: A5 to A8 (P2).
+
 ## Findings
 
 
@@ -362,30 +380,30 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-M12 | A1 | P1 | open | A "Saved" confirmation pattern that is the same on every page. |  | 1-seller:613 |
-| IA-1 | A3 | P1 | open | Live error messages and the setup guide send the owner to places that no longer exist | D2 fixes the guide | 2-ia:63 |
-| IA-13 | A3 | P1 | open | Seventeen sidebar labels do not match the title of the page they open |  | 2-ia:234 |
-| IA-25 | A3 | P1 | open | Internal links still use retired addresses, and some of them change area on the way |  | 2-ia:411 |
-| IA-34 | A4 | P1 | open | Tap counts for the ten most common jobs (from Today, the landing page) |  | 2-ia:513 |
-| IA-M9 | A3 | P1 | open | A test that labels equal titles outside Settings, and a test that copy names only places that exist. |  | 2-ia:728 |
+| SELLER-M12 | A1 | P1 | done (#506) | A "Saved" confirmation pattern that is the same on every page. | one notice after an act (`flashBanner`, pattern 6); pages move to it in their threads | 1-seller:613 |
+| IA-1 | A3 | P1 | open | Live error messages and the setup guide send the owner to places that no longer exist | D2 fixes the guide; A3 check guards it (#513) in the areas where it is clean; failures listed by owner in `docs/BUILD-CHECKS.md` | 2-ia:63 |
+| IA-13 | A3 | P1 | open | Seventeen sidebar labels do not match the title of the page they open | A3 titles check guards it (#513); the 60 mismatches go to D, G, I, K (`docs/BUILD-CHECKS.md`) | 2-ia:234 |
+| IA-25 | A3 | P1 | open | Internal links still use retired addresses, and some of them change area on the way | A3 check guards it (#513) in the areas where it is clean; failures listed by owner in `docs/BUILD-CHECKS.md` | 2-ia:411 |
+| IA-34 | A4 | P1 | done (#513) | Tap counts for the ten most common jobs (from Today, the landing page) | `tests/integration/task-taps.test.ts`; Stop held within two taps on every owner page | 2-ia:513 |
+| IA-M9 | A3 | P1 | done (#513) | A test that labels equal titles outside Settings, and a test that copy names only places that exist. | the titles and places checks, `tests/parity/build-checks.test.ts` | 2-ia:728 |
 | BOOKS-23 | A7 | P2 | open | The new-entry form is broken at desktop width |  | 4-books:499 |
 | DESIGN-1 | A7 | P2 | open | The New entry form overlaps its own fields at 1440 and 1920 wide |  | 5-design:40 |
 | DESIGN-5 | A5 | P2 | open | The section sidebar is drawn four different ways |  | 5-design:132 |
 | DESIGN-7 | A5 | P2 | open | The hierarchy is flattened on purpose: colour removed, every state reduced to a dot | colour and hierarchy: question Q-1 | 5-design:182 |
 | DESIGN-8 | A6 | P2 | open | Fourteen ways to say Save, eleven to say Add, six to say Filter |  | 5-design:205 |
-| DESIGN-17 | A3 | P1 | open | Page titles do not match the menu item that opened them |  | 5-design:364 |
+| DESIGN-17 | A3 | P1 | open | Page titles do not match the menu item that opened them | A3 titles check guards it (#513); the 60 mismatches go to D, G, I, K (`docs/BUILD-CHECKS.md`) | 5-design:364 |
 | DESIGN-22 | A5 | P2 | open | On/off settings are drawn four different ways |  | 5-design:439 |
 | DESIGN-23 | A5 | P2 | open | Every empty state is the same small grey card with no button, and some copy points nowhere |  | 5-design:452 |
 | DESIGN-27 | A5 | P2 | open | Filters wait for a submit button |  | 5-design:528 |
 | DESIGN-30 | A7 | P2 | open | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12 | 5-design:574 |
 | DESIGN-46 |  | — | won't fix: §2, the UI base does not change in this run (question Q-1) | The brand lives on the site and the seal; the product inside is a different, colourless app |  | 5-design:807 |
-| DESIGN-47 | A1 | P1 | open | The stylesheet is 590 KB with about 30 breakpoints: the inconsistency is structural |  | 5-design:828 |
+| DESIGN-47 | A1 | P1 | open | The stylesheet is 590 KB with about 30 breakpoints: the inconsistency is structural | A1 (#506) gives one set of helpers; the sheet shrinks as pages move to them (A5) | 5-design:828 |
 | DESIGN-50 | A8 | P2 | open | Folds are the default container; long pages are stacks of closed boxes |  | 5-design:882 |
-| DESIGN-M1 | A1 | P1 | open | A component system. There is no shared button, list row, metric, empty state, switch, notice or sidebar |  | 5-design:900 |
+| DESIGN-M1 | A1 | P1 | done (#506) | A component system. There is no shared button, list row, metric, empty state, switch, notice or sidebar | patterns 1–12 with helpers (`docs/UI-PATTERNS.md`); A5 moves the remaining pages | 5-design:900 |
 | DESIGN-M2 |  | — | won't fix: rule 104 keeps one Save at the foot, not sticky; §3.6 splits long forms instead | A sticky or contextual save bar on any form page (finding 6). |  | 5-design:902 |
-| DESIGN-M3 | A2 | P1 | open | Charts. No trend line, sparkline or comparison anywhere in Reports or Books (finding 26). |  | 5-design:903 |
-| DESIGN-M11 | A2 | P1 | open | One status vocabulary. There is no chip component for order, conversation or catalogue status (findings 14 and |  | 5-design:913 |
-| AGENT-38 | A3 | P1 | open | Label and title disagree on every assistant page |  | 6-assistant:502 |
+| DESIGN-M3 | A2 | P1 | done (#510) | Charts. No trend line, sparkline or comparison anywhere in Reports or Books (finding 26). | `lineChart`, pattern 13; Reports (K) and Books (I) draw it | 5-design:903 |
+| DESIGN-M11 | A2 | P1 | done (#510) | One status vocabulary. There is no chip component for order, conversation or catalogue status (findings 14 and | `rowStatus` over `statusPill`, pattern 18 | 5-design:913 |
+| AGENT-38 | A3 | P1 | open | Label and title disagree on every assistant page | A3 titles check guards it (#513); the 60 mismatches go to D, G, I, K (`docs/BUILD-CHECKS.md`) | 6-assistant:502 |
 
 ### S · Settings (32)
 
