@@ -248,7 +248,7 @@ export function renderSequenceDetail(
         ? `<details class="seq-edit" name="sequence-editor"><summary>${esc(t(locale, 'seq.step.edit'))}</summary>
           <form method="post" action="/app/sequences/${id}/steps/${s.position}" class="sqform">
             ${stepFields(locale, s)}
-            <button class="btn" type="submit">${esc(t(locale, 'seq.step.save'))}</button></form></details>`
+            <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>`
         : ''}
     </li>`).join('');
 
@@ -257,7 +257,7 @@ export function renderSequenceDetail(
       <summary>${esc(t(locale, d.steps.length === 0 ? 'seq.step.addFirst' : 'seq.step.add'))}</summary>
       <form method="post" action="/app/sequences/${id}/steps" class="sqform">
         ${stepFields(locale, null)}
-        <button class="btn send" type="submit">${esc(t(locale, 'seq.step.addButton'))}</button>
+        <button class="btn send" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>
     </details>` : '';
 

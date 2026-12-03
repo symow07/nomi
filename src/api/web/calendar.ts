@@ -567,7 +567,7 @@ function filterForm(locale: Locale, v: CalendarView, hidden: Record<string, stri
             <option value="">${esc(t(locale, 'calendar.buyer.all'))}</option>
             ${buyers.map((b) => `<option value="${esc(b.id)}"${b.id === v.buyer?.id ? ' selected' : ''}>${esc(show.isolate(locale, buyerLabel(locale, b)))}</option>`).join('')}
           </select></label>` : ''}
-        <button class="btn" type="submit">${esc(t(locale, 'calendar.buyer.show'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
       </form>`;
 }
 
@@ -747,7 +747,7 @@ export function renderCalendar(v: CalendarView, locale: Locale, page: CalendarPa
       <input id="calendar-day" type="date" name="day" value="${esc(day)}" required min="2000-01-01" max="2099-12-31">
       ${v.category ? `<input type="hidden" name="category" value="${esc(v.category)}">` : ''}
       ${buyer ? `<input type="hidden" name="who" value="${esc(buyer)}">` : ''}
-      <button class="btn" type="submit">${esc(t(locale, 'area1.calendar.showDay'))}</button>
+      <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
     </form>`;
   return `<div class="calendar-page"><h1 class="page">${esc(t(locale, 'nav.calendar'))}</h1>
     <div class="cal-context">

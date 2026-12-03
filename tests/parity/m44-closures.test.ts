@@ -202,7 +202,7 @@ describe('M44 · the surface', () => {
       // The employee's name is substituted by `t` itself, so the fixture asks
       // for the same string the renderer produced rather than a trimmed guess.
       expect(visible, locale).toContain(t(locale, 'closures.empty'));
-      expect(visible, locale).toContain(t(locale, 'closures.add.button'));
+      expect(visible, locale).toContain(t(locale, 'verb.add')); // A6: the verb table's Add
     }
   });
 

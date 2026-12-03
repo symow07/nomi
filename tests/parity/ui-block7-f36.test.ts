@@ -85,7 +85,7 @@ describe('F36 · adding someone is a task of its own; the role is a choice besid
       expect(add, l).toContain(`<h2 class="set-h">${esc(t(l, 'people.add.title'))}</h2>`);
       expect(add, l).toContain(`<p class="set-note"><span>${esc(t(l, 'people.add.hint'))}</span></p>`);
       expect(add, l).toContain('<form method="post" action="/app/settings/people" class="sform">');
-      expect(add, l).toContain(`<button class="btn" type="submit">${esc(t(l, 'people.add.button'))}</button>`);
+      expect(add, l).toContain(`<button class="btn" type="submit">${esc(t(l, 'verb.add'))}</button>`);
       expect(add, l).not.toContain('data-save');
     }
   });
