@@ -48,4 +48,11 @@ describe('A6 · the verb table', () => {
     const uses = (k: string) => sources.filter(({ s }) => s.includes(`'${k}'`)).length;
     for (const k of ['verb.add', 'verb.create', 'verb.apply', 'verb.search', 'verb.remove', 'verb.record']) expect(uses(k), k).toBeGreaterThan(0);
   });
+
+  it('a read receipt drafts a NEW entry: its button says Create, not Save', () => {
+    const papers = sources.find(({ f }) => f === 'booksPapers.ts')!.s;
+    const form = /action="\/app\/books\/papers\/\$\{esc\(p\.id\)\}\/draft"[^]*?<\/form>/.exec(papers)![0];
+    expect(form).toContain("t(locale, 'verb.create')");
+    expect(form).not.toContain("'autonomy.save'");
+  });
 });
