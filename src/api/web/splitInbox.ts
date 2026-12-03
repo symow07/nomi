@@ -4,7 +4,7 @@ import { heldByName, type Person } from '../../core/conversation/people.js';
 import { STAGES, type Stage } from '../../db/customerStage.js';
 import { esc, deeper, back, conversationUrl, LIVE_SLOT } from './layout.js';
 import { t, assistantName, businessName, outreachShown } from './say.js';
-import { GO, icon } from './icons.js';
+import { GO, icon, solarSvg } from './icons.js';
 import { brandSvg } from './brandLogos.js';
 import type { InboxChannel } from '../../db/buyersList.js';
 import { face, faceLink } from './faces.js';
@@ -147,6 +147,16 @@ const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pen
   : data.views?.everyone ?? null;
 const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW_WORD[filter] ?? 'inbox.view.all');
 
+/**
+ * Jury fixes A5 (DESIGN-5): each view wears the icon the Inbox's section sidebar gives it, under the same "Views" heading,
+ * so the column keeps its shape between the list and Saved replies.
+ */
+const VIEW_ICON: Readonly<Record<InboxFilter, Parameters<typeof solarSvg>[1]>> = {
+  pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
+  mine: 'user', unassigned: 'users-group-rounded', snoozed: 'calendar-minimalistic', done: 'check-circle',
+  blocked: 'forbidden-circle', deletion: 'trash-bin-minimalistic', notcustomers: 'archive',
+};
+
 /** The same scoped views on the full Inbox and above the conversation's combined views/list pane. */
 export function renderInboxViews(data: InboxList, locale: Locale, options: { readonly compact?: boolean } = {}): string {
   const view = viewOf(data);
@@ -156,8 +166,8 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
     ...((data.teamSize ?? 1) > 1 || data.filter === 'mine' || data.filter === 'unassigned' ? ['mine' as const, 'unassigned' as const] : []),
     ...(['snoozed', 'done', 'blocked', 'deletion', 'notcustomers'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
   ];
-  const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}">${choices.map((f) =>
-    `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
+  const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}"><p class="sect-head">${esc(t(locale, 'side.views'))}</p>${choices.map((f) =>
+    `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${solarSvg('sect-ic', VIEW_ICON[f] ?? 'inbox', 20)}<span class="si-tabw">${esc(viewWord(locale, f))}</span>${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
   const chooser = `<form class="il-view-form" method="get" action="/app/inbox" data-apply>
       ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter">${choices.map((f) =>
@@ -173,7 +183,10 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
  * steps into Settings; Follow-ups, Labels and Feedback have one home, under Customers.
  */
 export function renderInboxTools(locale: Locale): string {
-  return `<nav class="si-doors" aria-label="${esc(t(locale, 'area2.inbox.tools'))}">${deeper('/app/channels/instagram/comments', t(locale, 'igComments.title'))}${deeper('/app/inbox/replies', t(locale, 'savedReplies.title'))}</nav>`;
+  // Jury fixes A5 (DESIGN-5): the tools are drawn as the sidebar draws them on Saved replies — a heading, an icon, a name.
+  const tool = (href: string, shape: Parameters<typeof solarSvg>[1], key: MessageKey): string =>
+    `<a class="si-tool" href="${href}">${solarSvg('sect-ic', shape, 20)}<span>${esc(t(locale, key))}</span></a>`;
+  return `<nav class="si-doors" aria-label="${esc(t(locale, 'area2.inbox.tools'))}"><p class="sect-head">${esc(t(locale, 'side.tools'))}</p>${tool('/app/channels/instagram/comments', 'chat-square', 'igComments.title')}${tool('/app/inbox/replies', 'copy', 'savedReplies.title')}</nav>`;
 }
 
 /** Existing order/deletion priority, values and opened-state semantics, with optional visual selection only. */
