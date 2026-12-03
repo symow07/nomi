@@ -23,7 +23,7 @@ const RETIRED: readonly MessageKey[] = [
   'contacts.add.button', 'people.add.button', 'prices.volume.add', 'prospects.add.button', 'seq.step.addButton', 'books.papers.keep',
   // Apply and Search
   'adSpend.show', 'area1.calendar.showDay', 'area2.inbox.show', 'books.bank.show', 'booksArea.show', 'booksDocs.show', 'booksSpending.show',
-  'calendar.buyer.show', 'customers.show', 'products.show', 'buyers.search.go', 'samePerson.find',
+  'calendar.buyer.show', 'customers.show', 'products.show', 'buyers.search.go', 'samePerson.find', 'monthReport.picker.show',
   // Remove and Record
   'product.photo.remove', 'prospects.key.remove', 'booksSpending.post', 'booksSpending.bill.record', 'booksArea.save',
 ];

@@ -33,10 +33,10 @@ export function renderTrialBalance(locale: Locale, p: Period, tb: TrialBalance, 
   return `<h1 class="page">${esc(t(locale, 'books.trial.title'))}</h1>
     <p class="lede">${esc(t(locale, 'books.trial.lede', { currency }))}</p>
     ${problem ? `<p class="perr" role="alert">${esc(t(locale, 'books.trial.badPeriod'))}</p>` : ''}
-    <form method="get" action="/app/books/advanced/trial-balance" class="pform">
+    <form method="get" action="/app/books/advanced/trial-balance" class="pform" data-apply>
       <label class="pq"><span>${esc(t(locale, 'books.trial.from'))}</span><input type="date" name="from" value="${esc(p.from)}" required /></label>
       <label class="pq"><span>${esc(t(locale, 'books.trial.to'))}</span><input type="date" name="to" value="${esc(p.to)}" required /></label>
-      <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
+      <button class="btn" type="submit" data-apply-btn>${esc(t(locale, 'verb.apply'))}</button>
     </form>
     <p class="caption muted">${esc(t(locale, 'books.trial.made', { from: show.dateYear(locale, new Date(`${p.from}T12:00:00Z`)), to: show.dateYear(locale, new Date(`${p.to}T12:00:00Z`)),
       when: show.dateYear(locale, madeAt) }))}</p>

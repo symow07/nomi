@@ -113,13 +113,14 @@ d('V2 · the calendar (requires DATABASE_URL)', () => {
       id['convC'] = await conv(id['chen'], ago(4));            // closed in range
       id['convOld'] = await conv(id['chen'], ago(60));         // closed out of range
 
-      // Samples: asked and handled in range; one long ago.
+      // Samples: asked and handled in range; one long ago. "Long ago" is past any month grid a day near today opens on:
+      // a month's grid starts up to six days before its 1st, so 39 days back showed on November's grid from 4 December.
       id['sample'] = await one(t, sql<{ id: string }>`
         insert into sample_requests (business_id, conversation_id, asked_text, requested_at, handled_at, handled_by)
         values (${BIZ}, ${id['convA']}::uuid, 'can you send a sample?', ${ago(2)}, ${ago(1)}, 'owner') returning id::text as id`);
       id['sampleOld'] = await one(t, sql<{ id: string }>`
         insert into sample_requests (business_id, conversation_id, asked_text, requested_at, handled_at, handled_by)
-        values (${BIZ}, ${id['convB']}::uuid, 'sample please', ${ago(40)}, ${ago(39)}, 'owner') returning id::text as id`);
+        values (${BIZ}, ${id['convB']}::uuid, 'sample please', ${ago(80)}, ${ago(79)}, 'owner') returning id::text as id`);
 
       // Orders: B has a log (confirmed, shipped with a tracking reference);
       // A has none, so its confirmed_at stands in.
