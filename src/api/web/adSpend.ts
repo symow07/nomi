@@ -75,7 +75,7 @@ export function renderAdSpendCard(locale: Locale, v: AdSpendView): string {
   const months = v.months.includes(v.month) ? v.months : [v.month, ...v.months];
   parts.push(`<form method="get" action="/app/results#ad-spend"><label>${esc(t(locale, 'adSpend.month'))}
       <select name="month">${months.map((m) => `<option value="${esc(m)}"${m === v.month ? ' selected' : ''}>${esc(show.month(locale, `${m}-01`))}</option>`).join('')}</select></label>
-      <button type="submit" class="btn ghost">${esc(t(locale, 'adSpend.show'))}</button></form>`);
+      <button type="submit" class="btn ghost">${esc(t(locale, 'verb.apply'))}</button></form>`);
   parts.push(`<p class="caption">${esc(t(locale, 'adSpend.label'))}</p><p class="caption muted">${esc(t(locale, 'adSpend.estimated'))}</p>`);
   const cmp = v.comparison;
   if (!cmp || cmp.spend.length === 0) {

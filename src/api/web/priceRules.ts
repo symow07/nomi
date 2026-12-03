@@ -647,7 +647,7 @@ function volumeSection(
         <input name="minQty" inputmode="numeric" required${field('minQty')}${kept('minQty')} />${err('minQty')}</label>
       <label class="pq"><span>${esc(t(locale, 'prices.volume.q.discount'))}</span>
         <input name="discountPct" inputmode="decimal" required${field('discountPct')}${kept('discountPct')} />${err('discountPct')}</label>
-      <button class="btn" type="submit">${esc(t(locale, 'prices.volume.add'))}</button>
+      <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
     </form>
   </section>`;
 }

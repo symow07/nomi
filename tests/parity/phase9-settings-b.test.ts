@@ -110,8 +110,10 @@ describe('V1-509, V1-519 · adding someone has its own heading, and says a code 
 });
 
 describe('settings-b-outreach-missed-02 · one word, one act', () => {
+  // A6 (the verb table): every form that adds to a list says "Add" on its button; what is added is said by the form's
+  // own heading, and those still differ.
   it('adding a teammate and adding an assistant are said differently, in every locale', () => {
-    for (const l of LOCALES) expect(t(l, 'people.add.button'), l).not.toBe(t(l, 'assistants.add.button'));
+    for (const l of LOCALES) expect(t(l, 'people.add.title'), l).not.toBe(t(l, 'as.d15.add'));
   });
 });
 
@@ -125,7 +127,7 @@ describe('V1-510 · the assistant\'s controls say what they change (rule 104: fi
       expect(html, l).not.toMatch(/<details[^>]* open/);
       expect(html, l).toContain(`<section class="set-sec" id="identity"><h2 class="set-h">${esc(t(l, 'as.name.section'))}</h2>`);
       expect(html.match(/<button[^>]*>([^<]*)<\/button>/g)?.filter((b) => b.includes(`>${esc(t(l, 'autonomy.save'))}<`)), l).toHaveLength(1);
-      expect(html, l).toContain(`>${esc(t(l, 'assistants.add.button'))}</button>`);
+      expect(html, l).toContain(`>${esc(t(l, 'verb.add'))}</button>`);
       // The other assistant's row says what its door changes, for a screen reader too.
       expect(html, l).toContain(`aria-label="${esc(`${t(l, 'as.name.edit')}: Noor`)}"`);
     }
@@ -601,7 +603,7 @@ describe('V1-550 · the add form is a card of rows with its act at the end', () 
   it('no full-width column form', () => {
     const html = renderContacts(cview([]), 'en', null);
     expect(html).not.toContain('class="cform"');
-    expect(html).toMatch(/<div class="fr-acts"><button class="btn send" type="submit">Add to the list<\/button><\/div>/);
+    expect(html).toMatch(/<div class="fr-acts"><button class="btn send" type="submit">Add<\/button><\/div>/);
   });
 });
 
@@ -660,8 +662,8 @@ describe('V1-557, V1-558, settings-b-outreach-new-12 · never again: what it cha
 describe('settings-b-outreach-missed-02 · adding a customer is its own word too', () => {
   it('in every locale', () => {
     for (const l of LOCALES) {
-      expect(t(l, 'contacts.add.button'), l).not.toBe(t(l, 'people.add.button'));
-      expect(t(l, 'contacts.add.button'), l).not.toBe(t(l, 'assistants.add.button'));
+      expect(t(l, 'contacts.add.title'), l).not.toBe(t(l, 'people.add.title'));
+      expect(t(l, 'contacts.add.title'), l).not.toBe(t(l, 'as.d15.add'));
     }
   });
 });

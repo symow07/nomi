@@ -363,7 +363,7 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
 
   const search = v.contacts.length === 0 ? '' : filterBar({ locale, action: '/app/customers/outreach', cls: 'search', name: t(locale, 'contacts.search.label'),
       search: { label: t(locale, 'contacts.search.label'), control: `<input type="search" name="q" value="${esc(q)}" placeholder="${esc(t(locale, 'contacts.search.placeholder'))}" />` },
-      submit: t(locale, 'buyers.search.go'), clear: q ? { href: '/app/customers/outreach', label: t(locale, 'buyers.search.clear') } : null });
+      submit: t(locale, 'verb.search'), clear: q ? { href: '/app/customers/outreach', label: t(locale, 'buyers.search.clear') } : null });
 
   const list = v.contacts.length === 0
     ? `<div class="empty">${esc(t(locale, 'contacts.empty'))}</div>`
@@ -383,7 +383,7 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
             control: `<input id="ct-identity" name="identity" required maxlength="120" />` }),
           fieldRow({ label: t(locale, 'contacts.add.name'), forId: 'ct-name', control: `<input id="ct-name" name="name" maxlength="120" />` }),
           fieldRow({ label: t(locale, 'contacts.add.company'), forId: 'ct-company', control: `<input id="ct-company" name="company" maxlength="120" />` }),
-          cardActs(`<button class="btn send" type="submit">${esc(t(locale, 'contacts.add.button'))}</button>`),
+          cardActs(`<button class="btn send" type="submit">${esc(t(locale, 'verb.add'))}</button>`),
         ])}
       </form>
     </details>`;
