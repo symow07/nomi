@@ -35,7 +35,8 @@ describe('extra-pform-choices · a form\'s text-field box is for text fields onl
 describe('settings-b-outreach-new-04 · the one Save sits at the form\'s end, not across it', () => {
   it('the save bar does not stick to the foot of the screen', () => {
     const bar = rulesFor('.savebar').join(';');
-    expect(bar).toContain('justify-content:flex-end');
+    // A5 (DESIGN-8): at the form's end, on the start side, where Settings' Save sits.
+    expect(bar).toContain('justify-content:flex-start');
     expect(bar).not.toMatch(/position\s*:\s*(sticky|fixed)/);
   });
 });

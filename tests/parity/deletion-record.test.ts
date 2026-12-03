@@ -237,7 +237,8 @@ describe('0076 · the Buyers list: its own group and its own tab', () => {
   });
 
   it('a tab of its own while one waits, with the count', () => {
-    expect(list).toContain(`href="/app/inbox?filter=deletion">${esc(t('en', k('inbox.filter.deletion')))}<span class="si-tabn">1</span></a>`);
+    expect(list).toMatch(/href="\/app\/inbox\?filter=deletion"><svg [^]*?<\/svg><span class="si-tabw">/);
+    expect(list).toContain(`<span class="si-tabw">${esc(t('en', k('inbox.filter.deletion')))}</span><span class="si-tabn">1</span></a>`);
     const none = withoutIsolates(renderInboxList({ filter: 'pending', waitingCount: 0, blockedCount: 0, deletionCount: 0, conversations: [] }, 'en', NOW));
     expect(none).not.toContain('filter=deletion');
     const empty = withoutIsolates(renderInboxList({ filter: 'deletion', waitingCount: 0, blockedCount: 0, deletionCount: 0, conversations: [] }, 'en', NOW));

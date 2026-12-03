@@ -7,6 +7,7 @@ import { t, tn } from './say.js';
 import { conversationUrl, esc } from './layout.js';
 import { languageName } from './inbox.js';
 import * as show from './values.js';
+import { rowSwitch } from './settingsPage.js';
 
 /**
  * S6 (Phase 5, item 20) — HOW DID WE DO? The owner's switch, what it does and where, which languages are ready (a
@@ -21,10 +22,10 @@ export function renderSurveys(locale: Locale, f: SurveyFacts, answers: readonly 
   const languages = ready.length === 0 ? t(locale, 'surveys.languages.none', { waiting: names(waiting) })
     : waiting.length === 0 ? t(locale, 'surveys.languages.all', { ready: names(ready) })
     : t(locale, 'surveys.languages.some', { ready: names(ready), waiting: names(waiting) });
-  const control = viewer.isOwner
-    ? `<form method="post" action="/app/surveys" class="inline"><input type="hidden" name="on" value="${f.on ? '0' : '1'}" />
-        <button class="btn${f.on ? ' ghost' : ' send'}" type="submit">${esc(t(locale, f.on ? 'surveys.turnOff' : 'surveys.turnOn'))}</button></form>`
-    : `<p class="caption">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
+  // Jury fixes A5 (DESIGN-22): on and off is the one switch, acting at once, as in Settings; staff read the state.
+  const state = viewer.isOwner
+    ? `<p class="fb-switch">${rowSwitch(locale, { action: '/app/surveys', on: f.on, label: t(locale, 'customers.feedback'), words: [t(locale, 'surveys.on'), t(locale, 'surveys.off')] })}</p>`
+    : `<p><span class="pill${f.on ? ' ok' : ''}">${esc(t(locale, f.on ? 'surveys.on' : 'surveys.off'))}</span></p><p class="caption">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
   const counts = f.asked === 0 ? `<p class="muted">${esc(t(locale, 'surveys.noneAsked'))}</p>`
     : `<ul class="rows"><li class="row"><span>${esc(t(locale, 'surveys.asked'))}</span><span>${esc(show.count(locale, f.asked))}</span></li>
         <li class="row"><span>${esc(t(locale, 'surveys.answered'))}</span><span>${esc(show.count(locale, f.answered))}</span></li>
@@ -34,11 +35,11 @@ export function renderSurveys(locale: Locale, f: SurveyFacts, answers: readonly 
       <span>${esc(tn(locale, 'surveys.score', a.score))} <span class="muted">${esc(show.when(locale, a.answeredAt, now))}</span></span></li>`).join('')}</ul>`;
   return `<section class="customer-tools tool-feedback"><h1 class="page">${esc(t(locale, 'customers.feedback'))}</h1>
     <p class="lede">${esc(t(locale, 'surveys.lede'))}</p>
-    <div class="feedback-layout"><div class="block"><p><span class="pill${f.on ? ' ok' : ''}">${esc(t(locale, f.on ? 'surveys.on' : 'surveys.off'))}</span></p>
+    <div class="feedback-layout"><div class="block">${state}
       <p class="fdesc">${esc(languages)}</p>
       <p class="caption">${esc(t(locale, 'surveys.asWritten'))}</p>
       <blockquote dir="auto">${esc(withBusiness(surveyText(own), f.business || '…'))}</blockquote>
       <p class="caption">${esc(t(locale, 'surveys.thanksWritten'))}</p>
-      <blockquote dir="auto">${esc(withBusiness(surveyThanksText(own), f.business || '…'))}</blockquote>${control}</div>
+      <blockquote dir="auto">${esc(withBusiness(surveyThanksText(own), f.business || '…'))}</blockquote></div>
     <div class="block"><h2>${esc(t(locale, 'surveys.lastNinety'))}</h2>${counts}${latest}</div></div></section>`;
 }

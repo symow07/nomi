@@ -12,9 +12,11 @@ export const INBOX_LIST_CSS = `
 .il-menu { min-inline-size:0; padding-inline-end:var(--space-16); border-inline-end:1px solid var(--color-border); }
 .il-main.sp-sheet { min-inline-size:0; background:var(--color-surface); border:0; border-radius:0; }
 .il-views .si-tabs { display:flex; flex-direction:column; overflow:visible; border:0; margin:0; gap:var(--space-4); }
-.il-views .si-tab { display:flex; justify-content:space-between; gap:var(--space-12); white-space:normal; min-block-size:44px; padding:var(--space-8) var(--space-12); border:0; border-radius:var(--radius-control); color:var(--color-ink); }
+.il-views .si-tab { display:flex; align-items:center; gap:var(--space-12); white-space:normal; min-block-size:44px; padding:var(--space-8) var(--space-12); border:0; border-radius:var(--radius-control); color:var(--color-ink); }
 .il-views .si-tab.on { color:var(--color-accent); background:var(--color-assistant-wash); }
+.il-views .si-tabw { flex:1 1 auto; min-inline-size:0; }
 .il-views .si-tabn { color:var(--color-accent); font-variant-numeric:tabular-nums; }
+.il-views .si-tab.on .sect-ic { color:var(--color-ink); }
 .il-views .si-tab:hover { background:var(--color-sand); }
 .il-view-form { display:none; grid-template-columns:minmax(0, 1fr) auto; align-items:end; gap:var(--space-8); margin:0; }
 .il-view-form label { display:grid; gap:var(--space-8); min-inline-size:0; margin:0; }
@@ -23,7 +25,8 @@ export const INBOX_LIST_CSS = `
 .il-view-form .sp-btn { min-block-size:44px; margin:0; }
 .il-views.is-compact .il-view-form { display:grid; }
 .il-menu .si-doors { display:grid; gap:var(--space-4); margin-block-start:var(--space-24); padding-block-start:var(--space-16); border-block-start:1px solid var(--color-border); }
-.il-menu .si-doors .deeper { display:flex; min-block-size:44px; align-items:center; margin:0; }
+.il-menu .si-tool { display:flex; align-items:center; gap:var(--space-12); min-block-size:44px; padding:var(--space-8) var(--space-12); border-radius:var(--radius-control); font-size:var(--font-size-small); color:var(--color-ink); text-decoration:none; }
+.il-menu .si-tool:hover { background:var(--color-sand); }
 .il-page .si-tools { padding:var(--space-16); }
 /* The search form is a grid item: it must shrink before a longer translated button widens the page. */
 .il-page .si-search { min-inline-size:0; }

@@ -33,7 +33,7 @@ describe('UI Block 9 · F07 — the shared filter bar', () => {
     const labels = html.match(/<label class="fbar-f[^"]*"><span class="fbar-l">[^<]+<\/span>(?:<span class="field-search">)?<(input|select)[^]*?<\/label>/g) ?? [];
     expect(labels).toHaveLength(2);
     expect(html).not.toMatch(/<label[^>]*for=/);
-    expect(html).toMatch(/^<form method="get" action="\/app\/books\/invoices" class="fbar bd-filters" role="search" aria-label="Search invoices">/);
+    expect(html).toMatch(/^<form method="get" action="\/app\/books\/invoices" class="fbar bd-filters" data-apply role="search" aria-label="Search invoices">/);
   });
 
   it('the search stays in view; the other filters sit in the phone fold, open when the page arrives', () => {
@@ -48,7 +48,7 @@ describe('UI Block 9 · F07 — the shared filter bar', () => {
 
   it('"Show results" is a secondary act, never the page\'s fill; Clear sits beside it', () => {
     const html = bar(1);
-    expect(html).toContain('<div class="fbar-acts"><button class="btn" type="submit">Show results</button><a class="fbar-clear" href="/app/books/invoices">Clear</a></div>');
+    expect(html).toContain('<div class="fbar-acts"><button class="btn" type="submit" data-apply-btn>Show results</button><a class="fbar-clear" href="/app/books/invoices">Clear</a></div>');
     expect(html).not.toContain('btn send');
     expect(FILTER_BAR_CSS).toMatch(/\.fbar \.fbar-acts \.btn \{[^}]*background:var\(--color-surface\)/);
   });

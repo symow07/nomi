@@ -42,7 +42,9 @@ stylesheets were not touched, so no pixel can have moved.
 - **Styles:** `.btn` and its kinds in `layout.ts`; graphite is the primary fill (rule 25).
 - **Drift found:** 290 buttons are written by hand (`class="btn…"` literals) across the pages; 5 links still wear
   `class="btn"`. The filter buttons ("Show", "Show results", "Show agenda") are drawn as primary acts but only filter
-  (DESIGN-7, DESIGN-27). A5 moves them to apply on change.
+  (DESIGN-7, DESIGN-27). **Since A5** a filter applies when a choice changes: its form carries `data-apply`, its Apply
+  button `data-apply-btn`, and the shared script (`applyOnChange` in `liveScript.ts`) submits it and puts the button
+  out of sight; a typed search waits for Enter; with no script the button is drawn (`tests/parity/apply-on-change.test.ts`).
 
 ## 2 · Switch
 
@@ -55,6 +57,10 @@ stylesheets were not touched, so no pixel can have moved.
   morning summary" on Notifications; "It comes off the first order" on How you sell), as the word "Off" with a
   "Turn on" button (Customers › Feedback), as a "Wait for my OK" button and a second switch style for follow-ups (Reply permissions). 4 pages use
   `rowSwitch` (Team, Knowledge, Shopify orders, the Ask Nomi history); 37 checkboxes exist, most of them real choices inside a form, which stay checkboxes.
+- **Since A5 the shape says when a change counts:** the switch acts at once; a tick box is a field that waits for the
+  page's Save, and never wears the switch's track. Feedback's "Turn on" is the switch; the follow-up rule's "On" is a
+  tick box. "Wait for my OK" stays a button in its row: sending alone is earned per kind (rule 63), not a plain on/off
+  (`tests/parity/one-switch.test.ts`).
 
 ## 3 · List row
 
@@ -83,7 +89,10 @@ stylesheets were not touched, so no pixel can have moved.
   the master prompt: every empty page offers the one action that fills it.
 - **Styles:** `.state`, `.state-h`, `.state-p`, `.state-next` in `stateBlockStyle.ts`.
 - **Drift found (DESIGN-23):** 18 pages use `stateBlock`; 35 places still draw the older grey `.empty` card, many with
-  no next step. Invoices draws a full filter bar over a list of zero.
+  no next step. Invoices draws a full filter bar over a list of zero. **Since A5:** Invoices with none is its empty state
+  alone (no filters, "New invoice" once); Labels names the real place (a customer's Labels). The remaining `.empty`
+  lines sit inside a section whose next step is the form beside them (closures, first e-mails) or have nothing for
+  the owner to do (no sample asked for).
 
 ## 6 · Notice
 
@@ -103,7 +112,9 @@ stylesheets were not touched, so no pixel can have moved.
 - **The Inbox list and a conversation draw their own column instead** (rule 103, rule 88): that is by rule, not drift.
 - **Drift found (DESIGN-5):** inside the Inbox the column changes shape between the list, a conversation, Saved replies
   and the Copilot view (counts and "With your team" come and go). Reported to thread C (the Inbox) and thread E (the
-  navigation).
+  navigation). **Since A5** the list's own column has the sidebar's "Views" and "Tools" headings and an icon on every
+  item, and its tools are items, not chevron doors; counts and "With your team" in the section sidebar are thread E's
+  E12 (IA-M7, DESK-43).
 
 ## 8 · Status mark
 
@@ -144,7 +155,9 @@ stylesheets were not touched, so no pixel can have moved.
 - **Styles:** `.set-form`, `.set-save` in `settingsAreaStyle.ts`.
 - **Drift found (DESIGN-6, DESIGN-8):** Save sits on the start side on some pages and the end side on others; on Reply
   permissions the riskiest choice sits about 1,500 px above its Save; Team's "Away until" dates are saved by the Save
-  of an unrelated section. Fourteen words for Save (A6's verb table).
+  of an unrelated section. Fourteen words for Save (A6's verb table). **Since A5** every form row of acts (Settings'
+  `.set-save`, a card's `.fr-acts`, an edit fold's, `.savebar`) sits at the form's end on the start side
+  (`tests/parity/save-placement.test.ts`).
 
 ## 12 · Page header
 

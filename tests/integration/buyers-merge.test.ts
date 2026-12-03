@@ -183,7 +183,8 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(home.body).toContain('href="/app/inbox?filter=all"');
     expect(listed(home.body).slice(0, 4).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
     const r = await get('/app/inbox?filter=pending');
-    expect(withoutIsolates(r.body)).toContain('<a class="si-tab on" aria-current="true" href="/app/inbox?filter=pending">Needs you<span class="si-tabn">4</span></a>');
+    // A5: the tab carries its view's icon, then its word and its count.
+    expect(withoutIsolates(r.body)).toMatch(/<a class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"><svg [^>]*>[\s\S]*?<\/svg><span class="si-tabw">Needs you<\/span><span class="si-tabn">4<\/span><\/a>/);
     expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
     expect(r.body).not.toContain('class="pager si-pager"');
   });

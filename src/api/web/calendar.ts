@@ -549,7 +549,7 @@ function chosenWhat(locale: Locale, v: CalendarView): string {
 function filterForm(locale: Locale, v: CalendarView, hidden: Record<string, string | null>): string {
   const kinds = CALENDAR_CATEGORIES.filter((c) => c !== 'followups' || outreachShown() || v.categories.includes(c) || v.category === c);
   const buyers = [...v.buyers, ...(v.buyer && !v.buyers.some((b) => b.id === v.buyer!.id) ? [v.buyer] : [])];
-  return `<form method="get" action="/app/calendar" class="pform cal-filter">
+  return `<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>
         <p class="cal-sub">${esc(t(locale, 'calendar.filter.choose'))}</p>
         ${Object.entries(hidden).filter(([, val]) => val).map(([k, val]) => `<input type="hidden" name="${k}" value="${esc(val!)}" />`).join('')}
         <label class="fld"><span class="muted">${esc(t(locale, 'calendar.filter.kind'))}</span>
@@ -567,7 +567,7 @@ function filterForm(locale: Locale, v: CalendarView, hidden: Record<string, stri
             <option value="">${esc(t(locale, 'calendar.buyer.all'))}</option>
             ${buyers.map((b) => `<option value="${esc(b.id)}"${b.id === v.buyer?.id ? ' selected' : ''}>${esc(show.isolate(locale, buyerLabel(locale, b)))}</option>`).join('')}
           </select></label>` : ''}
-        <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
+        <button class="btn" type="submit" data-apply-btn>${esc(t(locale, 'verb.apply'))}</button>
       </form>`;
 }
 
@@ -742,12 +742,12 @@ export function renderCalendar(v: CalendarView, locale: Locale, page: CalendarPa
   // The legend explains the marks the list shows: the chosen day's, or what is owed and the month's other dates.
   const shown = ask.day ? v.entries.filter((e) => covers(e, ask.day!))
     : v.entries.filter((e) => isOwed(e, now) || e.day.slice(0, 7) === ask.month.slice(0, 7));
-  const dateChoice = `<form method="get" action="/app/calendar" class="cal-date-choice">
+  const dateChoice = `<form method="get" action="/app/calendar" class="cal-date-choice" data-apply>
       <label for="calendar-day">${esc(t(locale, 'area1.calendar.chooseDay'))}</label>
       <input id="calendar-day" type="date" name="day" value="${esc(day)}" required min="2000-01-01" max="2099-12-31">
       ${v.category ? `<input type="hidden" name="category" value="${esc(v.category)}">` : ''}
       ${buyer ? `<input type="hidden" name="who" value="${esc(buyer)}">` : ''}
-      <button class="btn" type="submit">${esc(t(locale, 'verb.apply'))}</button>
+      <button class="btn" type="submit" data-apply-btn>${esc(t(locale, 'verb.apply'))}</button>
     </form>`;
   return `<div class="calendar-page"><h1 class="page">${esc(t(locale, 'nav.calendar'))}</h1>
     <div class="cal-context">

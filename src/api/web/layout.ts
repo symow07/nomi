@@ -989,8 +989,9 @@ ${SIGNAL_CSS}${MOTION_CSS}
   /* A tick in the control column sits at its start, beside the line that names it, never centred in the column. */
   .fr-c > input[type="checkbox"], .fr-c > input[type="radio"], .fr-c > .chkbox { align-self:flex-start; }
   .setrow.bad .fr-c > input, .setrow.bad .fr-c > textarea, .setrow.bad .fr-c > select { border-color:var(--color-warn); }
-  .fr-acts { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-8); padding:var(--space-12) var(--space-16); }
-  .savebar { display:flex; justify-content:flex-end; gap:var(--space-8);
+  /* A5 (DESIGN-8, DESIGN-34): Save, Add and Create sit where Settings' Save sits — at the form's end, on the start side. */
+  .fr-acts { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:var(--space-8); padding:var(--space-12) var(--space-16); }
+  .savebar { display:flex; justify-content:flex-start; gap:var(--space-8);
     margin:var(--space-8) 0 0; padding:var(--space-12) 0; border-top:1px solid var(--color-border); }
   @media (max-width: 720px) {
     .setrow { grid-template-columns:minmax(0, 1fr); }

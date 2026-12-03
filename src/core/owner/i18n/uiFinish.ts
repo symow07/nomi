@@ -15,7 +15,7 @@ export const UI_FINISH_EN = {
   'edit.change.ids': 'Change the legal identifiers',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': 'No labels yet',
-  'state.labels.p': 'A label is your own word for a group of customers. Put one on a customer from their panel and it shows here.',
+  'state.labels.p': 'A label is your own word for a group of customers. Open a customer and add one under Labels; it shows here.',
   'state.advisor.h': 'No earlier conversations yet',
   'state.advisor.p': 'Each question you ask is kept here, newest first, to open again.',
   'state.advisor.next': 'Ask a question',
@@ -76,7 +76,7 @@ export const UI_FINISH_ZH: Pack = {
   'customers.stateAt': '状态记录时间',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': '还没有标签',
-  'state.labels.p': '标签是你自己用来给客户分组的词。在客户的面板上加一个标签，就会显示在这里。',
+  'state.labels.p': '标签是你自己用来给客户分组的词。打开一位客户，在“标签”下加一个，就会显示在这里。',
   'state.advisor.h': '还没有以前的对话',
   'state.advisor.p': '你问过的每个问题都保存在这里，最新的在前，可以再次打开。',
   'state.advisor.next': '提一个问题',
@@ -132,7 +132,7 @@ export const UI_FINISH_AR: Pack = {
   'customers.stateAt': 'وقت تسجيل الحالة',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': 'لا تصنيفات بعد',
-  'state.labels.p': 'التصنيف كلمة خاصة بالنشاط لتجميع العملاء. يُضاف إلى العميل من لوحته، ثم يظهر هنا.',
+  'state.labels.p': 'التصنيف كلمة خاصة بالنشاط لتجميع العملاء. افتح صفحة عميل وأضِف تصنيفًا تحت «التصنيفات»، فيظهر هنا.',
   'state.advisor.h': 'لا محادثات سابقة بعد',
   'state.advisor.p': 'يُحفظ هنا كل سؤال يُطرح، الأحدث أولًا، لفتحه من جديد.',
   'state.advisor.next': 'طرح سؤال',
@@ -188,7 +188,7 @@ export const UI_FINISH_ES: Pack = {
   'customers.stateAt': 'Estado registrado',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': 'Aún no hay etiquetas',
-  'state.labels.p': 'Una etiqueta es una palabra propia para agrupar clientes. Se pone a un cliente desde su panel y aparece aquí.',
+  'state.labels.p': 'Una etiqueta es una palabra propia para agrupar clientes. Abre un cliente y añádela en Etiquetas; aparece aquí.',
   'state.advisor.h': 'Aún no hay conversaciones anteriores',
   'state.advisor.p': 'Cada pregunta que haces se guarda aquí, la más reciente primero, para abrirla de nuevo.',
   'state.advisor.next': 'Hacer una pregunta',
@@ -244,7 +244,7 @@ export const UI_FINISH_FR: Pack = {
   'customers.stateAt': 'État enregistré',
   // F47 — a page's state: its heading, why, and one next step (stateBlock.ts).
   'state.labels.h': 'Pas encore d’étiquettes',
-  'state.labels.p': 'Une étiquette est un mot à vous pour regrouper des clients. Une étiquette ajoutée à un client depuis son panneau apparaît ici.',
+  'state.labels.p': 'Une étiquette est un mot à vous pour regrouper des clients. Ouvrez un client et ajoutez-la sous Étiquettes : la voici ensuite.',
   'state.advisor.h': 'Pas encore de conversations précédentes',
   'state.advisor.p': 'Chaque question posée est gardée ici, la plus récente en premier, pour la rouvrir.',
   'state.advisor.next': 'Poser une question',

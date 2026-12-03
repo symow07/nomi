@@ -385,7 +385,7 @@ describe('the chrome folds away', () => {
       // existing mark semantics beside the month/date/filter context instead.
       expect(html.indexOf('<p class="cal-legend small">'), l).toBeGreaterThan(html.indexOf('<div class="cal-context">'));
       expect(html.indexOf('<p class="cal-legend small">'), l).toBeLessThan(html.indexOf('<div class="cal-screen">'));
-      for (const part of ['<form method="get" action="/app/calendar" class="pform cal-filter">',
+      for (const part of ['<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>',
         '<form method="post" action="/app/calendar/entries" class="pform">', '<p class="muted cal-lede">']) {
         const i = html.indexOf(part);
         expect(i > open && i < close, `${l}: ${part}`).toBe(true);
@@ -396,12 +396,12 @@ describe('the chrome folds away', () => {
 
   it('the filter keeps the place: the month and the chosen day go with it; adding a date offers the chosen day', () => {
     const html = draw('en', { month: '2026-10', day: '2026-10-09' });
-    const form = /<form method="get" action="\/app\/calendar" class="pform cal-filter">[\s\S]*?<\/form>/.exec(html)![0];
+    const form = /<form method="get" action="\/app\/calendar" class="pform cal-filter" data-apply>[\s\S]*?<\/form>/.exec(html)![0];
     expect(form).toContain('<input type="hidden" name="month" value="2026-10" />');
     expect(form).toContain('<input type="hidden" name="day" value="2026-10-09" />');
     expect(/<form method="post" action="\/app\/calendar\/entries"[\s\S]*?<\/form>/.exec(html)![0]).toContain('name="day" required value="2026-10-09"');
     // nothing chosen in this month: no hidden place at all, and today is offered
-    const plainForm = /<form method="get" action="\/app\/calendar" class="pform cal-filter">[\s\S]*?<\/form>/.exec(draw('en'))![0];
+    const plainForm = /<form method="get" action="\/app\/calendar" class="pform cal-filter" data-apply>[\s\S]*?<\/form>/.exec(draw('en'))![0];
     expect(plainForm).not.toContain('type="hidden"');
     expect(draw('en')).toContain(`name="day" required value="${TODAY}"`);
   });

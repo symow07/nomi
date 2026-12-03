@@ -149,7 +149,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // Jury fix C9 (the review of #511): seeing() keeps "Also open now" and Send's question current from each answer,
     // so a colleague who opens the conversation after the page was drawn is said — 66,255 measured; 65,700 became
     // 66,300, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(66_300);
+    // Jury fixes A5 (DESIGN-27): applyOnChange() applies a filter when a choice changes and hides its button — 66,741
+    // measured; 66,300 became 66,800, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(66_800);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while

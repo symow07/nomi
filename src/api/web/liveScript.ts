@@ -565,6 +565,15 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (mq.addEventListener) mq.addEventListener('change', set);
   }
 
+  /* A5: a filter applies on change; its button hides (no script: drawn). */
+  function applyOnChange() {
+    doc.querySelectorAll('[data-apply-btn]').forEach(function (b) { b.className += ' find-quiet'; });
+    doc.addEventListener('change', function (e) {
+      var el = e.target, f = el && el.form;
+      if (f && f.hasAttribute('data-apply') && !/^(search|text)$/.test(el.type) && f.checkValidity()) f.requestSubmit ? f.requestSubmit() : f.submit();
+    });
+  }
+
   /* F10: Cancel/Escape close a fold; Cmd/Ctrl+Enter sends. */
   function editFolds() {
     doc.querySelectorAll('[data-edit-cancel]').forEach(function (b) { b.hidden = false; });
@@ -1197,6 +1206,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   echoes();
   copying();
   filters();
+  applyOnChange();
   editFolds();
   unsaved();
   lists();

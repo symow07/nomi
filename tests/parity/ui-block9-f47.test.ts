@@ -76,6 +76,10 @@ describe('F47 · a page in a state says which state, why, and the one next step'
       expect(gaps.body, l).toBe(esc(t(l, 'knowledge.ops.noQuestions', { period: t(l, 'knowledge.ops.period.week') })));
       expect(one(renderInvoices(l, owner, []), 'empty').next[0], l).toContain('href="/app/books/invoices/new"');
       expect(one(renderInvoices(l, staff, []), 'empty').next[0], l).toContain('href="/app/books"');
+      // Jury fixes A5 (DESIGN-23): no invoice at all is the empty state alone — no filters over none, "New invoice" said once.
+      const bare = renderInvoices(l, owner, [], { page: noPage });
+      expect(bare, l).not.toContain('class="fbar');
+      expect(bare.split('href="/app/books/invoices/new"').length - 1, l).toBe(1);
       const none = one(renderInvoices(l, owner, [], { q: 'zzz', page: noPage }), 'nomatch');
       expect(none.next[0], l).toContain('href="/app/books/invoices"');
       expect(one(renderBooksUnmatched(l, scope, nothing), 'empty').next[0], l).toContain('href="/app/books/bank"');
