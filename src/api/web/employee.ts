@@ -736,7 +736,8 @@ function followUpRows(locale: Locale, rule: FollowUpRule, owner: boolean, error:
   ].join('');
   return [
     line({ label: say('followUp.enabled'), forId: 'follow-up-enabled',
-      control: `<span class="as-check"><input type="checkbox" id="follow-up-enabled" name="enabled" value="1"${rule.enabled ? ' checked' : ''} /><span class="set-track" aria-hidden="true"></span></span>` }),
+      // Jury fixes A5 (DESIGN-22): a field that waits for Save is a tick box; the switch's look is kept for what acts at once.
+      control: `<label class="chkbox"><input type="checkbox" id="follow-up-enabled" name="enabled" value="1"${rule.enabled ? ' checked' : ''} /> <span>${say('followUp.on')}</span></label>` }),
     line({ label: say('followUp.delay'), forId: 'follow-up-delay', desc: say('followUp.clock'), descId: 'follow-up-clock', bad: error === 'delay',
       control: `<select id="follow-up-delay" name="delayDays" aria-describedby="follow-up-clock${error === 'delay' ? ' follow-up-error' : ''}"${error === 'delay' ? ' aria-invalid="true"' : ''}>${[1, 2, 3, 4, 5, 6, 7].map((n) =>
         `<option value="${n}"${n === rule.delayDays ? ' selected' : ''}>${esc(t(locale, daysKey(n), { n: show.count(locale, n) }))}</option>`).join('')}</select>${error === 'delay' ? fieldErr('follow-up-error') : ''}` }),
