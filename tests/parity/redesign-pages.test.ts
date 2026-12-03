@@ -75,7 +75,7 @@ describe('Area 1 working page controls', () => {
       buyer: { id: CUSTOMER, name: 'Aisha', country: null }, buyers: [], categories: ['orders'], entries: [],
     };
     const html = renderCalendar(v, 'en', { now: NOW });
-    const form = /<form method="get" action="\/app\/calendar" class="cal-date-choice">[\s\S]*?<\/form>/.exec(html)?.[0];
+    const form = /<form method="get" action="\/app\/calendar" class="cal-date-choice" data-apply>[\s\S]*?<\/form>/.exec(html)?.[0];
     expect(form).toContain('type="date" name="day"');
     expect(form).toContain('name="category" value="orders"');
     expect(form).toContain(`name="who" value="${CUSTOMER}"`);

@@ -158,9 +158,9 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   ];
   const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}">${choices.map((f) =>
     `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
-  const chooser = `<form class="il-view-form" method="get" action="/app/inbox">
+  const chooser = `<form class="il-view-form" method="get" action="/app/inbox" data-apply>
       ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
-      <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter" onchange="(this.form.requestSubmit || this.form.submit).call(this.form)">${choices.map((f) =>
+      <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter">${choices.map((f) =>
         `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
       <noscript><button class="sp-btn" type="submit">${esc(t(locale, 'verb.apply'))}</button></noscript>
     </form>`;
