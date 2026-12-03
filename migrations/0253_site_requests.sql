@@ -79,7 +79,7 @@ create function customer_erasure_contract()
 returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
 language sql immutable set search_path = public as $$
   select * from customer_erasure_contract_before_0253()
-  union all select 'site_requests', 'unrelated', null::text[], null::text[], null::text[], null::text
+  union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text from unnest(array['site_requests']) t
 $$;
 revoke all on function customer_erasure_contract() from public;
 revoke all on function customer_erasure_contract_before_0253() from public;
