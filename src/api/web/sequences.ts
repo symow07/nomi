@@ -156,7 +156,7 @@ export function renderSequenceList(
       ${/* The warmth run (-20) — the way to Contacts is the "‹ Contacts" above; a second door to it said the same twice. */ ''}${opts.ready === 0 ? `<p class="muted">${esc(t(locale, 'seq.noneReady'))}</p>` : ''}
       ${/* Phase 9 (new-14) — the empty list says what will be here and where to start. */ ''}${list.length === 0 ? `<div class="empty whole">${esc(t(locale, 'seq.empty'))}</div>` : `<ul class="sqs">${rows}</ul>`}
     </section>
-    <details class="seq-new" id="new">
+    ${/* Thread A's A8 — with no sequence yet, writing the first is the page's only task: the fold starts open. */ ''}<details class="seq-new" id="new"${list.length === 0 ? ' open' : ''}>
       <summary>${esc(t(locale, 'seq.new.title'))}</summary>
       <p class="muted">${esc(t(locale, 'seq.intro'))}</p>
       ${/* Phase 9 (V1-565) — a card of rows, the act at its end. */ ''}<form method="post" action="/app/sequences" class="sform">
@@ -253,7 +253,7 @@ export function renderSequenceDetail(
     </li>`).join('');
 
   const addForm = draft && d.steps.length < MAX_STEPS ? `
-    <details class="seq-add" name="sequence-editor">
+    <details class="seq-add" name="sequence-editor"${d.steps.length === 0 ? ' open' : ''}>
       <summary>${esc(t(locale, d.steps.length === 0 ? 'seq.step.addFirst' : 'seq.step.add'))}</summary>
       <form method="post" action="/app/sequences/${id}/steps" class="sqform">
         ${stepFields(locale, null)}
