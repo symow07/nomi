@@ -121,7 +121,7 @@ describe('F35 · hours, zone and currency by their names, each in its one home, 
       // and the page's Save is its last control: the hours form comes after the Add
       expect(html.indexOf('id="add-closure"'), l).toBeLessThan(html.indexOf('id="hours-form"'));
       expect(html.slice(html.indexOf('<div class="set-save">')), l).toMatch(/^<div class="set-save">(?:(?!<form)[\s\S])*<\/div><\/form>\s*$/);
-      expect(html, l).toContain(`>${esc(t(l, 'closures.add.button'))}</button>`);
+      expect(html, l).toContain(`>${esc(t(l, 'verb.add'))}</button>`);
     }
   });
 });

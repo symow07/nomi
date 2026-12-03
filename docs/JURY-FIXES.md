@@ -92,6 +92,11 @@ Answer any time; work goes on with the other items meanwhile.
   waiting). Both say the word.
 - **Q-A3 · Number with a label: the Reports layout everywhere? (thread A).** Recommended: yes; where there is a door,
   the label itself is the door.
+- **Q-A4 · The verb table (DESIGN-8; thread A, A6).** Five verbs, each with one job: **Save** (this page's fields),
+  **Add** (one more in a list), **Create** (a new invoice, credit note, entry; its door says "New …"), **Apply** (a
+  filter), **Remove** (out of a list). Delete, Discard, Record (books only), Confirm, Change, Search and the product's
+  own acts (Send, Approve, Stop, Teach, Connect) keep one job each. The table is `docs/UI-PATTERNS.md` §13.
+  Recommended: yes, as written.
 
 ### Answered (2026-12-02, in the project chat)
 
