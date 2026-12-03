@@ -15,7 +15,7 @@ import { mediaPortsFor, type MediaPorts, type PostCaptionReader, type OwnMediaRe
 import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
-import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/web/site.js';
+import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/site/site.js';
 import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter } from './llm/anthropic.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';

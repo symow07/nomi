@@ -28,7 +28,7 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
 }
 
 const rendered = JSON.parse(execFileSync('npx', ['-y', 'tsx', '-e', `
-  import { siteDemoSql, SITE_DEMO_BUSINESS_ID } from '${root}/src/demo/siteDemo.ts';
+  import { siteDemoSql, SITE_DEMO_BUSINESS_ID } from '${root}/tools/site-demo.ts';
   console.log(JSON.stringify({ sql: siteDemoSql(), business: SITE_DEMO_BUSINESS_ID }));
 `], { encoding: 'utf8', cwd: root }));
 

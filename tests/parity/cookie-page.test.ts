@@ -4,7 +4,7 @@ import { registerWebApp } from '../../src/api/web/app.js';
 import { renderPrivacy, renderCookies, type LegalFacts } from '../../src/api/web/legal.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
 import { PUBLIC_ROUTES } from '../../src/api/web/app.js';
-import { renderSite } from '../../src/api/web/site.js';
+import { renderSite } from '../../src/api/site/site.js';
 import { COOKIES } from '../../src/api/web/thirdParty.js';
 import { LOCALES, dirOf } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -37,8 +37,9 @@ describe('PRE-LAUNCH 5 · the cookie policy has a page of its own', () => {
 
     it(`${l} · the site's foot links it, beside the privacy page and the terms`, () => {
       const site = renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false });
-      const foot = /<nav class="site-links"[\s\S]*?<\/nav>/.exec(site)?.[0] ?? '';
-      expect(foot).toContain(`<a href="/cookies">${esc(t(l, 'legal.privacy.cookies.title'))}</a>`);
+      // V9 — the site is English whatever the visitor's language, so its foot's words are.
+      const foot = /<nav class="links"[\s\S]*?<\/nav>/.exec(site)?.[0] ?? '';
+      expect(foot).toContain(`<a href="/cookies">${esc(t('en', 'legal.privacy.cookies.title'))}</a>`);
       expect(foot.indexOf('/terms')).toBeLessThan(foot.indexOf('/cookies'));
     });
   }

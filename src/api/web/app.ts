@@ -131,8 +131,8 @@ import {
 } from '../../channels/meta/connect.js';
 import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
-import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from './site.js';
-import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from './siteRequest.js';
+import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from '../site/site.js';
+import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
 import { keepSiteRequest } from '../../db/siteRequests.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';

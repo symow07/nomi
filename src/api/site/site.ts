@@ -1,6 +1,6 @@
 import { markDetail, faviconDataUri } from '../../core/owner/brand.js';
-import { esc } from './layout.js';
-import { SITE_FACES_CSS } from './type.js';
+import { esc } from '../web/layout.js';
+import { SITE_FACES_CSS } from '../web/type.js';
 import { DISCLOSURE_LOCALES, DISCLOSURE_NATIVE_REVIEW } from '../../core/conversation/disclosure.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { SitePricing } from '../../db/billing.js';
@@ -22,7 +22,7 @@ import type { SitePricing } from '../../db/billing.js';
  * setting are drawn with CSS alone, so the page works with scripts off. No
  * performance figure. The only figures are the example sale's (Emma's $50
  * asked, $56 lowest, $63 offered, $70 list, $126 for two: the demo shop in
- * `src/demo/siteDemo.ts` carries the same) and the price, drawn ONLY from the
+ * `tools/site-demo.ts` carries the same) and the price, drawn ONLY from the
  * plan row the operator defined from Stripe (`sitePricing`): the price a month,
  * the customers included, and the trial's days — and nothing else. No plan
  * row, no price section, and no "free" anywhere. The languages that may go
@@ -30,7 +30,7 @@ import type { SitePricing } from '../../db/billing.js';
  *
  * THE BUTTON (rule 76, as V9 amended it): sign-up open → the app's own
  * sign-up; otherwise → the request form (`/request`, rendered by
- * `siteRequest.ts`), which keeps the request and tells the operator.
+ * `request.ts`), which keeps the request and tells the operator.
  */
 
 /** `SITE_HOSTS` → lower-cased host names. Empty entries are dropped. */
@@ -90,7 +90,7 @@ export type SiteInput = {
   readonly pricing?: SitePricing | null;
 };
 
-/** The example sale, the same on every object of the page and in the demo shop (`siteDemo.ts`). */
+/** The example sale, the same on every object of the page and in the demo shop (`tools/site-demo.ts`). */
 export const SITE_SALE = { asked: 50, lowest: 56, offered: 63, list: 70, qty: 2, total: 126 } as const;
 
 /** A whole price without its cents ("$49"), a price with cents as it is ("$49.50"). */
@@ -148,7 +148,7 @@ export function renderSite(v: SiteInput): string {
 
   // How a workspace starts, as it is today: the steps are the app's, in its order.
   const steps = [
-    ...(v.signUp ? [] : ['Request a trial here. We answer within one working day with your invitation.']),
+    ...(v.signUp ? [] : ['Request an invitation here. We answer within one working day.']),
     'Create your account and accept the terms.',
     ...(card ? ['Save a card.'] : []),
     'Connect your first channel.',
@@ -187,12 +187,12 @@ ${FILTERS}
 </div></section>
 
 <section class="sale" id="sale" aria-labelledby="sale-h"><div class="wrap">
-<div class="top"><h2 class="h2" id="sale-h">One sale, start to finish.</h2><p class="lead">The same Emma, the same ${$(S.total)}, from her first message to your Books.</p></div>
+<div class="top"><h2 class="h2" id="sale-h">One sale, start to finish.</h2><p class="lead">The same Emma, the same ${$(S.total)}, from the first message to your Books.</p></div>
 <ol class="papers">
 <li class="po p1"><div class="paper msg"><p class="ph"><b>Emma</b> · Instagram</p><p class="bub">I’d like two. Could you do ${$(S.asked)} each?</p><p class="rep">…for two I can do ${$(S.offered)} each, so ${$(S.total)} for both.</p><p class="bub">Perfect, two please!</p></div>
 <div class="pc"><small>1</small><b>Sent</b><p>You tap the seal, the reply leaves as written, and Emma says yes.</p></div></li>
 <li class="po p2"><div class="paper ord"><p class="pt">Order</p><p class="row"><span>Emma</span><span>Instagram</span></p><p class="row"><span>Linen shirt, sand</span><span>${S.qty} × ${$(S.offered, true)}</span></p><p class="sum"><span>Total</span><b>${$(S.total, true)}</b></p><p class="chip">Confirmed by you</p></div>
-<div class="pc"><small>2</small><b>Ordered</b><p>Her yes becomes an order. Nothing is confirmed until you tap.</p></div></li>
+<div class="pc"><small>2</small><b>Ordered</b><p>Emma’s yes becomes an order. Nothing is confirmed until you tap.</p></div></li>
 <li class="po p3"><div class="paper inv"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>${$(S.total, true)}</b></p></div>
 <div class="pc"><small>3</small><b>Invoiced</b><p>Confirming drafts the invoice in Books. You check it, then issue it.</p></div></li>
 <li class="po p4"><div class="paper inv paid"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span></div>
@@ -257,13 +257,13 @@ ${priceSection}
 <details><summary>Where do my customers’ messages go?</summary><p>They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.</p></details>
 <details><summary>Which countries are the books for?</summary><p>The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.</p></details></div><div>
 <details><summary>Can I try it where nobody is reached?</summary><p>Yes. Practice is a copy of your workspace that can send to no one. Try anything there first.</p></details>
-<details><summary>Can I get my data out?</summary><p>Yes. Download everything as spreadsheets at any time, delete one customer’s data at once, or close the workspace.</p></details>
+<details><summary>Can I get my data out?</summary><p>Yes. Download everything as spreadsheets at any time, delete any one customer’s data, or close the workspace.</p></details>
 <details><summary>How do I start?</summary><p>${steps.map(esc).join(' ')} ${esc(startLine)}${days && card ? ' A sign-up our checks cannot confirm starts without the free days, and is told so before the card is saved.' : ''}</p></details></div></div></div></section>
 
 <section class="end field" aria-labelledby="end-h"><div class="wrap"><div class="cols">
 <div><h2 id="end-h">The last word<br>is <em>yours.</em></h2><div class="acts">${btn(' w')}<a class="lnk" href="${signIn}">Log in</a></div></div>
 <div class="big">${mark()}</div></div>
-<footer class="foot"><span>Nomi. Answers your customers. Keeps your books.</span><a href="#questions">Help</a>${v.contact ? `<a href="mailto:${esc(v.contact)}">Contact</a>` : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/data-deletion">Your data</a></footer>
+<footer class="foot"><span>Nomi. Answers your customers. Keeps your books.</span><nav class="links" aria-label="Nomi"><a href="#questions">Help</a>${v.contact ? `<a href="mailto:${esc(v.contact)}">Contact</a>` : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a><a href="/refunds">Refunds</a><a href="/data-deletion">Your data</a></nav></footer>
 </div></section>
 </main>`;
 
@@ -284,7 +284,7 @@ ${d.description ? `<meta name="description" content="${esc(d.description)}">\n` 
 <link rel="icon" href="${faviconDataUri()}">
 <style>${SITE_FACES_CSS}
 ${d.css}</style>
-</head><body>${d.body}</body></html>`;
+</head><body data-surface="site">${d.body}</body></html>`;
 }
 
 /** The field's grain: an SVG noise, as base64 (a percent-encoded URI would put "%" in the page). */
@@ -296,8 +296,24 @@ const GRAIN = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w
  * proportions are container units (cqw), lengths or fractions.
  */
 export const SITE_CSS = `
-:root{--m:#9A0F5E;--m2:#B31B6E;--m3:#7C0A4B;--paper:#fff;--blush:#FBF2F6;--blush2:#F4E2EA;--ink:#1D1218;--ink2:#54474D;--ink3:#6E6066;--line:rgba(29,18,24,.13);
- --color-brand:var(--m);--color-coin:var(--m);--pad:max(28px,calc((100vw - 1200px)/2));--disp:NR,Georgia,serif;--dw:400;--dl:-.032em}
+:root{
+ --m:#9A0F5E;
+ --m2:#B31B6E;
+ --m3:#7C0A4B;
+ --paper:#fff;
+ --blush:#FBF2F6;
+ --blush2:#F4E2EA;
+ --ink:#1D1218;
+ --ink2:#54474D;
+ --ink3:#6E6066;
+ --line:rgba(29,18,24,.13);
+ --color-brand:var(--m);
+ --color-coin:var(--m);
+ --pad:max(28px,calc((100vw - 1200px)/2));
+ --disp:NR,Georgia,serif;
+ --dw:400;
+ --dl:-.032em;
+}
 *{box-sizing:border-box}html,body{margin:0}html{scroll-behavior:smooth}
 body{font:400 16px/1.5 HK,system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
@@ -494,7 +510,7 @@ main:focus{outline:none}
 .end h2 em{font-style:italic;font-weight:400;letter-spacing:-.04em}
 .end .acts{margin-top:44px}
 .big{width:clamp(150px,19vw,280px);transform:rotate(-7deg);--color-brand:#fff;--color-coin:#fff;opacity:.96}.big svg{width:clamp(150px,19vw,280px);height:auto;display:block;filter:url(#ink3)}
-.foot{margin-top:clamp(60px,7vw,100px);border-top:1px solid rgba(255,255,255,.28);padding:22px 0 36px;display:flex;gap:6px 34px;font-size:16px;flex-wrap:wrap;align-items:center}.foot span{margin-right:auto;opacity:.92}.foot a{display:inline-flex;align-items:center;min-height:44px;opacity:.92}.foot a:hover{opacity:1}
+.foot{margin-top:clamp(60px,7vw,100px);border-top:1px solid rgba(255,255,255,.28);padding:22px 0 36px;display:flex;gap:6px 34px;font-size:16px;flex-wrap:wrap;align-items:center}.foot span{margin-right:auto;opacity:.92}.links{display:flex;flex-wrap:wrap;gap:0 34px}.foot a{display:inline-flex;align-items:center;min-height:44px;opacity:.92}.foot a:hover{opacity:1}
 @media (min-width:1700px){.field .wrap,.nav{--pad:calc((100vw - 1440px)/2)}.hg{grid-template-columns:minmax(0,1fr) minmax(0,640px)}.hero h1{font-size:96px}.pile{zoom:1.12}.hero .sub{font-size:22px}}
 @media (max-width:1020px){
  .hg{display:block;min-height:0;padding-top:26px;padding-bottom:72px}
@@ -552,7 +568,7 @@ main:focus{outline:none}
  .q2{display:block}.q2>div+div details:first-child{border-top:0}.q2>div:first-child details:last-child{border-bottom:0}
  .faq summary{min-height:60px}.faq details p{padding-right:0}
  .end .cols{display:block}.end h2{font-size:clamp(52px,15.5vw,68px)}.big{width:120px;margin-top:40px}.big svg{width:120px}
- .foot{gap:0 26px;margin-top:56px}.foot span{flex:0 1 100vw;margin-bottom:8px}
+ .foot{gap:0 26px;margin-top:56px}.links{gap:0 22px}.foot span{flex:0 1 100vw;margin-bottom:8px}
 }
 @media (max-width:380px){.nav .login{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sealb .mk,.hint:after{animation:none}.yes,.nxt,.wait,.after{transition:none}}

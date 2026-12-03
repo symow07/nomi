@@ -1,7 +1,7 @@
 import { markDetail } from '../../core/owner/brand.js';
-import { esc } from './layout.js';
+import { esc } from '../web/layout.js';
 import { siteDocument, SITE_CSS } from './site.js';
-import { mayLoad } from './thirdParty.js';
+import { mayLoad } from '../web/thirdParty.js';
 
 /**
  * Homepage V9 (0253) — THE TRIAL REQUEST, while sign-up is by invitation (the owner's prompt of 2026-12-03, part 3).
@@ -66,7 +66,7 @@ export function renderRequestPage(v: {
 }): string {
   const val = v.values ?? { email: '', business: '', sells: '', channels: '' };
   const bot = v.botCheck && mayLoad(v.botCheck.script, '/request') ? v.botCheck : null;
-  const inner = `<div><p class="for">Request a trial</p><h1>Tell us about your business.</h1>
+  const inner = `<div><p class="for">Request an invitation</p><h1>Tell us about your business.</h1>
 <p class="lead">We answer within one working day, by e‑mail, with your invitation. Then you create your account and connect your first channel.</p></div>
 <form class="slip form" method="post" action="/request" novalidate>
 ${v.error ? `<p class="err" role="alert">${esc(ERROR_TEXT[v.error])}</p>` : ''}
@@ -81,7 +81,7 @@ ${bot ? `<div class="${esc(bot.className)}" data-sitekey="${esc(bot.siteKey)}"><
 <p class="fine">We use these only to answer you, and delete them after 180 days. <a href="/privacy">Privacy</a></p>
 <button class="btn" type="submit">Send the request</button>
 </form>`;
-  return siteDocument({ title: 'Request a trial · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
+  return siteDocument({ title: 'Request an invitation · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
 }
 
 export function renderRequestSent(v: { readonly home: string; readonly signIn: string }): string {

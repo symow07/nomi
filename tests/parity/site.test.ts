@@ -1,233 +1,234 @@
-import {markSmall} from '../../src/core/owner/brand.js';
 import { describe, it, expect } from 'vitest';
-import { PUBLIC_TOKENS } from '../../src/core/owner/tokens.js';
-import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { esc, NEEDS_DOT } from '../../src/api/web/layout.js';
-import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { cssVariables } from '../../src/core/owner/css.js';
 import {
-  renderSite, SITE_CSS, parseSiteHosts, SITE_HOSTS_SHAPE, hostOf, isAppPath, appAddress, siteHostsInForce,
-} from '../../src/api/web/site.js';
+  renderSite, SITE_SALE, sitePrice, siteButton, languagesAlone,
+  parseSiteHosts, SITE_HOSTS_SHAPE, hostOf, isAppPath, appAddress, siteHostsInForce,
+} from '../../src/api/site/site.js';
+import { renderRequestPage, renderRequestSent, checkRequest } from '../../src/api/site/request.js';
 import { validateEnv } from '../../src/main.js';
-import { priceText } from '../../src/core/billing/status.js';
-import { withoutIsolates } from './isolates.js';
 
 /**
- * Phase 5 — what the public site may say, and how it is drawn.
- *
- * The truth rules are the product's: no price, no trial, no number nobody
- * measured, no channel that is not wired. They are held here over the copy
- * itself (`site.*` in every locale) and over the page as a visitor gets it.
+ * Homepage V9 (the owner, 2026-12-03). English only, no script, one stylesheet, no "%". Every sentence true of a
+ * brand-new workspace on day one. The price and the trial are on the page exactly as the operator's plan row and
+ * billing settings say them (rules 12 and 76 as amended for V9): the price a month, the customers included, the free
+ * days, and nothing more. The button follows sign-up as it stands: open goes to sign-up, anything else to /request.
  */
 
-const siteKeys = (l: (typeof LOCALES)[number]) =>
-  (Object.keys(messages[l]) as MessageKey[]).filter((k) => k.startsWith('site.'));
-const siteCopy = (l: (typeof LOCALES)[number]) => siteKeys(l).map((k) => [k, messages[l][k]] as const);
-/**
- * 4.1 — the pricing section's words (rule 12 lifts for the price only). Every other site.* line keeps every ban; these
- * keep theirs below: no figure of their own, no "free", no discount, no percentage — the price and the counts come
- * from the operator's plan row as parameters.
- */
-const PRICE_KEY = /^site\.price\./;
-const notPriceCopy = (l: (typeof LOCALES)[number]) => siteCopy(l).filter(([k]) => !PRICE_KEY.test(k));
-const priceCopy = (l: (typeof LOCALES)[number]) => siteCopy(l).filter(([k]) => PRICE_KEY.test(k));
-
-const page = (locale: (typeof LOCALES)[number], noindex = false) => renderSite({
-  locale, path: noindex ? '/site' : '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login', noindex,
+const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
+  seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: 20 };
+type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean };
+const site = (o: Over = {}) => renderSite({
+  locale: 'en', path: o.noindex ? '/site' : '/', contact: o.contact === undefined ? 'hello@example.test' : o.contact,
+  signIn: 'https://app.example.test/login', signUp: o.signUp ?? null, request: '/request', noindex: o.noindex ?? false,
+  pricing: o.priced === false ? null : { plans: [plan], trialDays: o.trialDays === undefined ? 14 : o.trialDays, cardFirst: o.cardFirst ?? true },
 });
+const OPEN = { signUp: 'https://app.example.test/signup' };
+const body = (html: string) => html.includes('<body>') ? html.slice(html.indexOf('<body>')) : html;
+const text = (html: string) => body(html).replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
+const section = (html: string, id: string) => {
+  const at = html.indexOf(`id="${id}"`);
+  return at < 0 ? '' : html.slice(html.lastIndexOf('<section', at), html.indexOf('</section>', at) + '</section>'.length);
+};
 
-describe('Phase 5 · the site copy', () => {
-  it('every site.* key is in all three locales, and none is empty', () => {
-    const en = siteKeys('en');
-    expect(en.length).toBeGreaterThan(5);
-    for (const l of LOCALES) {
-      expect(siteKeys(l), l).toEqual(en);
-      for (const [k, v] of siteCopy(l)) expect(v.trim().length, `${l} ${k}`).toBeGreaterThan(0);
+describe('V9 · the page', () => {
+  it('English, left to right, one stylesheet, no script, no "%", marked for the production gate', () => {
+    for (const html of [site(), site(OPEN), site({ priced: false }), site({ noindex: true })]) {
+      expect(html).toContain('<html lang="en" dir="ltr">');
+      expect(html.match(/<style/g)?.length).toBe(1);
+      expect(html).not.toMatch(/<script/);
+      expect(html.replace(/href="mailto:[^"]*"/g, '')).not.toContain('%');
     }
+    expect(site({ noindex: true })).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(site()).not.toContain('name="robots"');
   });
 
-  it('names no price, currency, trial, discount figure or percentage', () => {
-    const banned = /[0-9٠-٩$€£¥￥%]|percent|per month|\/mo\b|\bfree\b|\btrial\b|pricing|plans?\b|试用|免费|月费|套餐|价格方案|百分|تجربة|مجان|اشتراك|بالمئة|٪/i;
-    for (const l of LOCALES) {
-      const bad = notPriceCopy(l).filter(([, v]) => banned.test(v));
-      expect(bad.map(([k, v]) => `${l} ${k}: ${v}`)).toEqual([]);
+  it('a skip link to the content, and the mark leads to the top', () => {
+    const html = site();
+    expect(html).toMatch(/<body data-surface="site"><a class="skip" href="#content">Skip to content<\/a>/);
+    expect(html).toContain('<main id="content"');
+    expect(html).toMatch(/<a class="brand" href="#top"/);
+    expect(html).toContain('id="top"');
+  });
+
+  it('every link goes somewhere real: an anchor on the page, a page the app serves, Log in, or the contact address', () => {
+    const PAGES = new Set(['/privacy', '/terms', '/cookies', '/refunds', '/data-deletion', '/request',
+      'https://app.example.test/login', 'https://app.example.test/signup', 'mailto:hello@example.test']);
+    for (const html of [site(), site(OPEN), site({ priced: false })]) {
+      const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
+      for (const [, href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)) {
+        if (href!.startsWith('#')) expect(ids.has(href!.slice(1)), href).toBe(true);
+        else expect(PAGES.has(href!), href).toBe(true);
+      }
     }
-  });
-
-  it('4.1 · the pricing words carry no figure, currency, "free", discount or percentage of their own', () => {
-    const banned = /[0-9٠-٩$€£¥￥%٪]|percent|\bfree\b|discount|\boff\b|免费|折扣|优惠|百分|مجان|تخفيض|بالمئة|gratis|gratuit|descuento|remise|réduction|por ciento|pour ?cent/i;
-    for (const l of LOCALES) {
-      expect(priceCopy(l).length, l).toBe(11);
-      // Arabic's discount noun stands alone (يُخصم, "is charged", shares its root and is not a discount).
-      const bad = priceCopy(l).filter(([, v]) => banned.test(v.replace(/\{(price|n|days)\}/g, '')) || /(?<![\p{L}\p{M}])(?:ال)?خصم(?![\p{L}\p{M}])/u.test(v));
-      expect(bad.map(([k, v]) => `${l} ${k}: ${v}`)).toEqual([]);
-    }
-  });
-
-  it('claims no channel the product does not serve (WeChat is not wired)', () => {
-    for (const l of LOCALES) {
-      const bad = siteCopy(l).filter(([, v]) => /wechat|weixin|微信|وي ?تشات|rednote|小红书|tiktok|抖音/i.test(v));
-      expect(bad.map(([k, v]) => `${l} ${k}: ${v}`)).toEqual([]);
-    }
-  });
-
-  it('names the four channels that are wired, and says none is sent alone without the owner', () => {
-    const en = siteCopy('en').map(([, v]) => v).join(' ');
-    for (const c of ['WhatsApp', 'Instagram', 'Messenger', 'e-mail']) expect(en).toContain(c);
-    expect(en).toMatch(/lowest price you set/);
-  });
-
-  it('never says {name}: a stranger would read "your assistant" as a name', () => {
-    // NARROWED at the Phase 3 stop-gate (the owner's decision 2, 2026-10-13): the reel's made-up shop may show a
-    // quantity and a per-piece price moving, and the catalogue holds no digit, so those two lines take the example's
-    // figures as {qty} and {now} — those two placeholders, in those two keys, and nothing else anywhere.
-    const EXAMPLE_FIGURES: Record<string, string[]> = { 'site.reel.s2.asks': ['{qty}'], 'site.reel.s2.reply': ['{qty}', '{now}'],
-      // 4.1 — the plan row's figures, as parameters, in these keys only.
-      'site.price.month': ['{price}'], 'site.price.extra': ['{price}'], 'site.price.customers': ['{n}'], 'site.price.people': ['{n}'], 'site.price.assistants': ['{n}'],
-      'site.price.trialDays': ['{days}'] };
-    for (const l of LOCALES) {
-      const left = siteCopy(l).map(([k, v]) => [k, (EXAMPLE_FIGURES[k] ?? []).reduce((s, p) => s.split(p).join(''), v)] as const);
-      expect(left.filter(([, v]) => v.includes('{')).map(([k]) => `${l} ${k}`)).toEqual([]);
-    }
-  });
-});
-
-describe('Phase 5 · the page', () => {
-  it('is marked for the production gate, and in the visitor’s language and direction', () => {
-    for (const l of LOCALES) {
-      const html = page(l);
-      expect(html).toContain('data-surface="site"');
-      expect(html).toContain(`<html lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}">`);
-      expect(html).toContain('class="langsw"');
-      expect(html).toContain('href="/privacy"');
-      expect(html).toContain('href="/terms"');
-      expect(html).toContain('href="https://app.example.test/login"');
-      expect(html).not.toContain('noindex');
-    }
-    expect(page('en', true)).toMatch(/<meta name="robots" content="noindex/);
-  });
-
-  it('carries one stylesheet, and its own rules hold no raw colour and no literal size', () => {
-    const html = page('en');
-    expect(html.match(/<style/g)?.length).toBe(1);
-    expect(html).toContain(SITE_CSS);
-    // The UI correction (2026-11-13): the public pages keep the tokens they had until their own block (F42, F43; F45 deferred);
-    // the site still carries ONE token block, the public one, whole.
-    expect(html).toContain(cssVariables(PUBLIC_TOKENS));
-    const own = SITE_CSS;
-    expect(own).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(own).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch|color-mix)\(/);
-    expect(own).not.toMatch(/font-size:\s*\d/);
-    for (const physical of ['margin-left', 'margin-right', 'padding-left', 'padding-right', 'text-align:left', 'text-align:right'])
-      expect(own.includes(physical), physical).toBe(false);
-  });
-
-  it('ships no word the owner surface scans for, in markup, rules or comments', () => {
-    // The public document's base rules carry `text-size-adjust:100%` (every
-    // legal page does); what the site adds — its rules and its markup — none.
-    expect(SITE_CSS).not.toContain('%');
-    for (const l of LOCALES) {
-      const html = page(l);
-      // A mail link's subject and text are percent-encoded by the address itself — not a figure anyone reads.
-      expect(html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/href="mailto:[^"]*"/g, ''), l).not.toContain('%');
-      expect(html.toLowerCase(), l).not.toContain('token');
-      expect(html.toLowerCase(), l).not.toContain('stack');
-      expect(html, l).not.toMatch(/<script/);
-    }
-  });
-
-  it('holds every section, the four channels and the invitation, in every locale', () => {
-    for (const l of LOCALES) {
-      const html = page(l);
-      for (const id of ['site-how', 'site-yours', 'site-channels', 'site-who', 'site-invite'])
-        expect(html, `${l} ${id}`).toContain(`id="${id}"`);
-      expect(html.split('</li>').length - 1, l).toBeGreaterThanOrEqual(3 + 4);
-      expect(html.match(/<ul class="site-channels">([\s\S]*?)<\/ul>/)![1]!.match(/<li>/g)?.length, l).toBe(4);
-      expect(html, l).toContain('href="/data-deletion"');
-      expect(html.match(/mailto:hello@example\.test/g)?.length, l).toBeGreaterThanOrEqual(2);
-      // No price-looking figure anywhere a visitor reads.
-      expect(html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]*>/g, ' '), l).not.toMatch(/[$€£¥￥]\s*\d/);
-    }
-  });
-
-  it('draws no invitation line where there is no address', () => {
-    const html = renderSite({ locale: 'en', path: '/', contact: null, signIn: '/login', noindex: false });
-    expect(html).not.toContain('mailto:');
-    expect(html).toContain('data-surface="site"');
+    // Log in twice (the header and the ending), Help, Contact, the policies and "Your data" in the foot.
+    expect(site().match(/href="https:\/\/app\.example\.test\/login"/g)?.length).toBe(2);
+    for (const a of ['<a href="#questions">Help</a>', '<a href="mailto:hello@example.test">Contact</a>', '<a href="/privacy">Privacy</a>',
+      '<a href="/terms">Terms</a>', '<a href="/data-deletion">Your data</a>']) expect(site()).toContain(a);
+    expect(site({ contact: null })).not.toContain('mailto:');
   });
 
   it('escapes the address it is given', () => {
-    const html = renderSite({ locale: 'en', path: '/', contact: 'a"b@example.test', signIn: '/login', noindex: false });
-    expect(html).not.toContain('a"b@');
+    expect(site({ contact: 'a"b@example.test' })).toContain('mailto:a&quot;b@example.test');
+  });
+
+  it('the old film and its captions are gone', () => {
+    for (const gone of ['site-reel', 'site-draft', 'site-go', '<video', 'film']) expect(site(), gone).not.toContain(gone);
   });
 });
 
-/**
- * Phase 9 — the site against the merged defect list (docs/UI-AUDIT-V2.md, "site").
- */
-describe('Phase 9 · the site says one thing, the product\'s way', () => {
-  const text = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ');
-
-  it('one rule for sending alone, and what earns it (V1-016, V1-025, public-missed-17)', () => {
-    for (const l of LOCALES) expect(Object.keys(messages[l]), l).not.toContain('site.first.drafts');
-    // w4-public-09 — the same rule, as a lead, its three conditions and what still waits.
-    expect(t('en', 'site.yours.alone.body')).toMatch(/You may let greetings and questions go alone once:$/);
-    expect(t('en', 'site.yours.alone.named')).toBe('you have named your assistant');
-    expect(t('en', 'site.yours.alone.practice')).toBe('you have done the checks in Practice');
-    expect(t('en', 'site.yours.alone.record')).toMatch(/went out unchanged, across several customers and days$/);
-    expect(t('en', 'site.yours.alone.after')).toMatch(/^Anything with a price still waits/);
-    expect(t('zh', 'site.yours.alone.body')).not.toContain('赢得');
-    // the invitation is said once (V1-027)
-    expect(t('en', 'site.invite.body')).not.toMatch(/by invitation/);
-    // "we read every new workspace" (V1-017)
-    expect(t('en', 'site.first.assisted')).not.toMatch(/\bread\b/);
+describe('V9 · true sentences', () => {
+  const words = text(site());
+  it('the product\'s words: never "AI", never a gender for the assistant, a customer is a customer', () => {
+    expect(words).not.toMatch(/\bAI\b|artificial intelligence|\bbot\b/i);
+    expect(words).not.toMatch(/\b(she|her|hers|he|him|his)\b/i);
+    expect(words).not.toMatch(/\bbuyers?\b|\bMOQ\b|minimum order|\bfactory\b|\bwholesale\b|lead time/i);
   });
 
-  it('the example is the product\'s draft card in its words, with no buttons that do nothing (V1-018, public-new-01, public-missed-04)', () => {
-    for (const l of LOCALES) {
-      const html = page(l);
-      const card = html.slice(html.indexOf('<figure'), html.indexOf('</figure>'));
-      expect(card, l).toContain(`<span class="site-who"><span>${markSmall(18,null)}${esc(t(l, 'card.drafted'))}</span>`);   // its name tag, no mark (the icons run)
-      expect(card, l).toContain(`<span class="site-draft-tag">${esc(t(l, 'card.waiting'))}</span>`);
-      expect(card, l).not.toContain('site-fake');
-      expect(card, l).not.toMatch(/<(button|a)\b/);
-      expect(card, l).toContain(`<p class="site-acts">${esc(t(l, 'site.example.acts'))}</p>`);
-      // one filled button: the hero's; the same act lower down is outlined
-      expect(html.match(/class="site-go"/g)?.length, l).toBe(1);
-      expect(html.match(/class="site-go site-go-2"/g)?.length, l).toBe(1);
-    }
-    // The identity system (2026-10-04) — the product's needs dot, a drawn disc, before the waiting word.
-    expect(SITE_CSS).toContain(`.site-draft-tag::before { ${NEEDS_DOT}`);
+  it('no number nobody measured: no percentage, no "times faster", no count of businesses', () => {
+    expect(words).not.toMatch(/\d\s*percent|times faster|\b\d[\d,.]*\s*(businesses|brands|shops) (use|trust)/i);
   });
 
-  it('the header keeps Sign in beside the name; the pill has its own row on a phone (V1-019)', () => {
-    const html = page('es');
-    expect(html).toMatch(/<header class="site-top">\s*<a class="site-brand"[\s\S]*?<\/a>\s*<a class="site-signin"[^>]*>[^<]+<\/a>\s*<div class="site-lang"><div class="langsw"/);
-    // wider than what is left beside the name on a phone, so it takes the next row and fills it
-    expect(SITE_CSS).toContain('.site-lang { flex:1 0 20rem; }');
-    expect(SITE_CSS.indexOf('.site-lang { flex:0 0 auto; order:1; margin-inline-start:auto; }'))
-      .toBeGreaterThan(SITE_CSS.indexOf('@media (min-width: 48rem)'));
-    expect(SITE_CSS.indexOf('@media (min-width: 48rem)')).toBeGreaterThan(0);
+  it('"at once" is said of hand-offs only', () => {
+    const uses = [...words.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0]);
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatch(/request for a person/);
   });
 
-  it('the mail asks with a subject and the questions; e-mail never breaks at its hyphen; one numeral system (public-missed-02, V1-023, V1-028)', () => {
-    for (const l of LOCALES) {
-      const html = page(l);
-      expect(html, l).toContain(`href="mailto:hello@example.test?subject=${esc(encodeURIComponent(t(l, 'site.invite.subject')))}&amp;body=${esc(encodeURIComponent(t(l, 'site.invite.mailBody')))}"`);
-    }
-    expect(text(page('en'))).not.toMatch(/\be-mail/i);
-    expect(text(page('en'))).toContain('e\u2011mail');
-    expect(SITE_CSS).not.toContain('arabic-indic');
+  it('the first screen says the assistant writes every reply and decisions come to the owner', () => {
+    expect(words).toMatch(/Your assistant writes every reply/);
+    expect(words).toMatch(/anything that needs a decision always comes to you/i);
   });
 
-  it('the foot is the policies, its deletion link says it is for customers; no space after a full-width colon (V1-029, public-missed-06, public-missed-08)', () => {
-    for (const l of LOCALES) {
-      const foot = page(l).slice(page(l).indexOf('<footer'));
-      expect(foot, l).toContain(`<a href="/data-deletion">${esc(t(l, 'site.foot.deletion'))}</a>`);
-      expect(foot, l).not.toContain('https://app.example.test/login');
-    }
-    expect(page('zh')).toContain(`${esc(t('zh', 'site.invite.write'))}<a href="mailto:`);
-    expect(page('en')).toContain(`${esc(t('en', 'site.invite.write'))} <a href="mailto:`);
+  it('the third setting says the first price for each product still waits', () => {
+    expect(section(site(), 'alone')).toContain('The first price for each product still waits for you.');
+    expect(section(site(), 'alone')).toContain('Every new workspace starts at the first choice.');
+  });
+
+  it('a payment is one story: recorded by the owner, then the invoice is paid', () => {
+    // In the sale; the switchboard (unchanged by the owner's word) lists Stripe as a connection, not as this story.
+    const sale = text(section(site(), 'sale'));
+    expect(sale).toMatch(/you record it and the invoice turns to Paid/);
+    expect(sale).not.toMatch(/payment link|paid online|Stripe/i);
+  });
+
+  it('the languages that go out alone are the ones whose disclosure a native reader signed', () => {
+    const alone = languagesAlone();
+    expect(alone.length).toBeGreaterThan(0);
+    for (const l of alone) expect(words).toContain(l);
+  });
+});
+
+describe('V9 · one sale, one set of figures', () => {
+  it('the reply slip, the order, the invoice, the paid invoice and the ledger line carry the same sale', () => {
+    const html = site();
+    const S = SITE_SALE;
+    expect(S.offered * S.qty).toBe(S.total);
+    expect(S.asked).toBeLessThan(S.lowest);
+    expect(S.lowest).toBeLessThan(S.offered);
+    expect(S.offered).toBeLessThan(S.list);
+    expect(html).toContain(`I can’t go as low as $${S.asked}, but for two I can do $${S.offered} each, so $${S.total} for both.`);
+    const sale = section(html, 'sale');
+    expect(sale.match(/<li class="po/g)?.length).toBe(5);
+    for (const cap of ['Sent', 'Ordered', 'Invoiced', 'Paid', 'In the books']) expect(sale, cap).toContain(cap);
+    expect(sale).toContain(`${S.total}.00`);
+    // V8's demo figures are nowhere.
+    for (const old of ['$58', '$116']) expect(html, old).not.toContain(old);
+  });
+});
+
+describe('V9 · the price: the plan row\'s, or nothing (rule 12 as amended)', () => {
+  it('no plan: no price section, no figure of a price, no trial, nothing "free"', () => {
+    const html = site({ priced: false });
+    expect(html).not.toContain('id="price"');
+    expect(html).not.toContain('href="#price"');
+    const words = text(html);
+    expect(words).not.toMatch(/\$49|a month|customers included|days free|\bfree\b|\btrial\b/i);
+  });
+
+  it('a plan: $49 a month, 300 customers included, 14 days free, and nothing else: no rate past 300, no total', () => {
+    const sec = section(site(), 'price');
+    expect(sec).toContain('One price.');
+    expect(sec).toContain('<p class="amt">$49<small>a month</small></p>');
+    expect(sec).toContain('<li>300 customers included</li>');
+    expect(sec).toContain('<li>14 days free</li>');
+    const words = text(sec);
+    expect(words).not.toMatch(/\$0\.20|after 300|each further|\btotal\b/i);
+    // The section's own figures are the row's and the trial's, nothing more.
+    expect(new Set(words.match(/\d+(?:\.\d+)?/g))).toEqual(new Set(['49', '300', '14']));
+    // Outside the section the price and its counts are not repeated.
+    const rest = text(site().replace(sec, ''));
+    expect(rest).not.toMatch(/\$49|300 customers|days free/);
+  });
+
+  it('no trial stored: no free days anywhere, and the button does not promise one', () => {
+    const html = site({ trialDays: null });
+    expect(text(html)).not.toMatch(/days free|\bfree\b|\btrial\b/i);
+    expect(html).toContain('Request access');
+    expect(site({ trialDays: null, ...OPEN })).toContain('Create your workspace');
+  });
+
+  it('how a workspace starts: account and terms, a card when the switch is on, the first channel; the days start then', () => {
+    const sec = text(section(site(OPEN), 'price'));
+    expect(sec).toContain('Create your account and accept the terms. Save a card. Connect your first channel.');
+    expect(sec).toContain('The 14 days start when your first channel is connected, and nothing is charged before they end.');
+    expect(text(section(site({ ...OPEN, cardFirst: false }), 'price'))).not.toContain('Save a card.');
+  });
+
+  it('whole prices without cents, other prices as they are', () => {
+    expect(sitePrice(4900, 'usd')).toBe('$49');
+    expect(sitePrice(4950, 'usd')).toBe('$49.50');
+    expect(sitePrice(2500, 'eur')).toBe('€25');
+  });
+});
+
+describe('V9 · the button follows sign-up as it stands (rule 76 as amended)', () => {
+  it('open: straight to sign-up, no request page anywhere', () => {
+    expect(siteButton({ signUp: '/signup', pricing: { plans: [plan], trialDays: 14, cardFirst: true } })).toMatchObject({ href: '/signup', label: 'Try it free' });
+    const html = site(OPEN);
+    expect(html).toContain('href="https://app.example.test/signup"');
+    expect(html).not.toContain('/request');
+  });
+
+  it('by invitation or closed: the request page, never sign-up', () => {
+    const html = site();
+    expect(html).toContain('<a class="btn w s" href="/request">Request a trial</a>');
+    expect(html).not.toContain('/signup');
+    expect(text(section(html, 'price'))).toContain('Request an invitation here. We answer within one working day.');
+  });
+});
+
+describe('V9 · the request page (invitation mode)', () => {
+  const home = 'https://nomi.example.test/';
+  it('a form that POSTs, so nothing a visitor types is ever in an address', () => {
+    const html = renderRequestPage({ home, signIn: '/login' });
+    expect(html).toContain('<form class="slip form" method="post" action="/request"');
+    expect(html).not.toMatch(/method="get"/i);
+    expect(html).toContain('name="website"');
+    expect(html).not.toMatch(/<script/);
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+  });
+
+  it('the bot check is drawn only from the allow-list', () => {
+    const allowed = { script: 'https://challenges.cloudflare.com/turnstile/v0/api.js', className: 'cf-turnstile', siteKey: 'k' };
+    expect(renderRequestPage({ home, signIn: '/login', botCheck: allowed })).toContain(`<script src="${allowed.script}"`);
+    expect(renderRequestPage({ home, signIn: '/login', botCheck: { ...allowed, script: 'https://elsewhere.example/api.js' } })).not.toMatch(/<script/);
+  });
+
+  it('keeps what was typed, escaped, and says what is wrong', () => {
+    const html = renderRequestPage({ home, signIn: '/login', values: { email: 'x', business: '<b>', sells: '', channels: '' }, error: 'email' });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('value="&lt;b&gt;"');
+  });
+
+  it('checks the e-mail and the business name, nothing else is required', () => {
+    expect(checkRequest({ email: 'a@b.co', business: 'Shop', sells: '', channels: '' })).toBeNull();
+    expect(checkRequest({ email: 'nope', business: 'Shop', sells: '', channels: '' })).toBe('email');
+    expect(checkRequest({ email: 'a@b.co', business: '  ', sells: '', channels: '' })).toBe('business');
+  });
+
+  it('"Sent" says one working day and leads back', () => {
+    const html = renderRequestSent({ home, signIn: '/login' });
+    expect(html).toContain('We answer within one working day');
+    expect(html).toContain(`href="${home}">Back to the home page</a>`);
   });
 });
 
@@ -280,108 +281,3 @@ describe('Phase 5 · which host is the site', () => {
   });
 });
 
-describe('SITE · the button follows sign-up as it stands (opening step 4)', () => {
-  for (const l of LOCALES) {
-    it(`${l} · open: "start your workspace" to sign-up, and no invitation; closed or by invitation: the invitation`, () => {
-      const open = renderSite({ locale: l, path: '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login',
-        signUp: 'https://app.example.test/signup', noindex: false });
-      expect(open).toContain(`<a class="site-go" href="https://app.example.test/signup">${esc(t(l, 'site.cta.signup'))}</a>`);
-      expect(open).toContain(esc(t(l, 'site.signup.title')));
-      expect(open).toContain(esc(t(l, 'site.first.open')));
-      expect(open).not.toContain(esc(t(l, 'site.cta.invite')));
-      expect(open).not.toContain(esc(t(l, 'site.first.invite')));
-      const invite = page(l);
-      expect(invite).toContain(esc(t(l, 'site.cta.invite')));
-      expect(invite).not.toContain('/signup');
-    });
-  }
-  it('open with no contact address: the sign-up section stands, without the address line', () => {
-    const html = renderSite({ locale: 'en', path: '/', contact: null, signIn: '/login', signUp: '/signup', noindex: false });
-    expect(html).toContain('href="/signup"');
-    expect(html).not.toContain('mailto:');
-  });
-});
-
-/**
- * 4.1 — the price, on the site, only as the operator's plan row says it (rule 12 lifts for the price only). No plan:
- * every check above, on the page exactly as it was. A plan: one section names it, and every figure a visitor reads is
- * the row's — nowhere else on the page.
- */
-describe('4.1 · the pricing section comes from the plan row, or not at all', () => {
-  const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
-    seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: null };
-  const priced = (l: (typeof LOCALES)[number], over: Partial<{ trialDays: number | null; cardFirst: boolean; signUp: string | null }> = {}) => renderSite({
-    locale: l, path: '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login', noindex: false,
-    signUp: over.signUp ?? null,
-    pricing: { plans: [plan], trialDays: over.trialDays ?? null, cardFirst: over.cardFirst ?? true },
-  });
-  const text = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ');
-  const section = (html: string) => html.slice(html.indexOf('<section class="site-sec" aria-labelledby="site-price">'),
-    html.indexOf('</section>', html.indexOf('aria-labelledby="site-price"')) + '</section>'.length);
-
-  it('no plan (absent or null): no section, and the page is byte for byte the page without pricing', () => {
-    for (const l of LOCALES) {
-      const without = page(l);
-      expect(without, l).not.toContain('site-price');
-      expect(renderSite({ locale: l, path: '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login', noindex: false, pricing: null }), l)
-        .toBe(without);
-    }
-  });
-
-  for (const l of LOCALES) {
-    it(`${l} · the price a month, customers a month, what is included, the trial on request, card up front — and nowhere else`, () => {
-      const html = withoutIsolates(priced(l));
-      const sec = section(html);
-      expect(sec, l).toContain(`<h2 id="site-price">${esc(t(l, 'site.price.title'))}</h2>`);
-      expect(sec, l).toContain(`<h3>Nomi</h3>`);
-      expect(sec, l).toContain(esc(t(l, 'site.price.month', { price: priceText(l, 4900, 'usd') })));
-      expect(sec, l).toContain(esc(t(l, 'site.price.customers', { n: 300 })));
-      expect(sec, l).toContain(esc(t(l, 'site.price.assistants', { n: 1 })));
-      expect(sec, l).not.toContain(esc(t(l, 'site.price.people', { n: 1 }).split(':')[0]!));
-      expect(sec, l).toContain(esc(t(l, 'site.price.included')));
-      expect(sec, l).toContain(esc(t(l, 'site.price.trialOnRequest')));
-      expect(sec, l).toContain(esc(t(l, 'site.price.card')));
-      expect(sec, l).toContain(esc(t(l, 'site.price.renews')));
-      // Outside the section the page is as rule 12 has it: no price-looking figure, and none of the row's numbers.
-      const rest = text(html.replace(sec, ''));
-      expect(rest, l).not.toMatch(/[$€£¥￥]\s*\d|\d\s*(US)?\$/);
-      for (const figure of ['49', '300']) expect(rest, `${l} ${figure}`).not.toContain(figure);
-      // The section's own figures are only the row's: the price, the customers, the assistants.
-      expect(text(sec).match(/\d+(?:[.,]\d+)?/g)?.sort(), l).toEqual(['1', '300', '49.00'].map((n) => l === 'fr' || l === 'es' ? n.replace('.', ',') : n).sort());
-      // Rule 76 untouched: by invitation, the invitation; one filled button.
-      expect(html, l).toContain(esc(t(l, 'site.cta.invite')));
-      expect(html.match(/class="site-go"/g)?.length, l).toBe(1);
-    });
-  }
-
-  it('the trial is what billing_settings stores; "card up front" only while the switch is on; the row\'s own figures', () => {
-    const days = section(priced('en', { trialDays: 14, cardFirst: false }));
-    expect(days).toContain(esc(t('en', 'site.price.trialDays', { days: 14 })));
-    expect(days).not.toContain(esc(t('en', 'site.price.trialOnRequest')));
-    expect(days).not.toContain(esc(t('en', 'site.price.card')));
-    const other = renderSite({ locale: 'en', path: '/', contact: null, signIn: '/login', noindex: false,
-      pricing: { plans: [{ ...plan, name: 'Shop <b>', amountMinor: 2500, currency: 'eur', customersAMonth: 120, seats: 3, assistants: null }], trialDays: null, cardFirst: true } });
-    const sec = section(other);
-    expect(sec).toContain('€25.00');
-    expect(sec).toContain(esc(t('en', 'site.price.customers', { n: 120 })));
-    expect(sec).toContain(esc(t('en', 'site.price.people', { n: 3 })));
-    expect(sec).not.toContain('Assistants:');
-    expect(sec).toContain('Shop &lt;b&gt;');
-    expect(text(other)).not.toMatch(/\b(49|300)\b/);
-  });
-
-  it('open sign-up with a plan: the button is still sign-up (rule 76)', () => {
-    const html = priced('en', { signUp: 'https://app.example.test/signup' });
-    expect(html).toContain(`<a class="site-go" href="https://app.example.test/signup">${esc(t('en', 'site.cta.signup'))}</a>`);
-    expect(html).toContain('id="site-price"');
-  });
-
-  it('still no script, no "%", one stylesheet, with a plan', () => {
-    for (const l of LOCALES) {
-      const html = priced(l);
-      expect(html, l).not.toMatch(/<script/);
-      expect(html.match(/<style/g)?.length, l).toBe(1);
-      expect(html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/href="mailto:[^"]*"/g, ''), l).not.toContain('%');
-    }
-  });
-});

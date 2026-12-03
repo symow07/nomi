@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { seedRunTenant, RUN_BIZ } from './tenant.js';
-import { t } from '../../src/core/owner/i18n/messages.js';
-import { esc } from '../../src/api/web/layout.js';
 
 /**
  * Phase 5 — nomidoes.com is served by this app, chosen by the Host header.
@@ -64,7 +62,7 @@ d('Phase 5 · the site host', () => {
       expect(res.body).not.toContain('noindex');
       expect(res.body).toContain(`mailto:${CONTACT}`);
       expect(res.body).toContain(`href="${BASE}/login"`);
-      expect(res.body).toContain(esc(t('en', 'site.hero.title')));
+      expect(res.body).toContain('Every message');
     }
   });
 
@@ -127,16 +125,16 @@ d('Phase 5 · the site host', () => {
     expect(res.body).toContain('data-surface="site"');
     expect(res.body).toMatch(/<meta name="robots" content="noindex/);
     expect(res.body).toContain('href="/login"');
-    expect(res.body).toContain('href="/locale?set=zh&next=/site"');
+    // V9: English only, so no language switch on the page.
+    expect(res.body).not.toContain('/locale?set=');
   });
 
-  it('speaks the visitor’s language: en, zh, ar — and right to left in Arabic', async () => {
-    for (const [lang, dir] of [['en', 'ltr'], ['zh', 'ltr'], ['ar', 'rtl']] as const) {
+  it('V9: the page is English whatever the visitor\'s language', async () => {
+    for (const lang of ['en', 'zh', 'ar'] as const) {
       const res = await get(app, '/', SITE, { cookie: `yf_locale=${lang}` });
-      expect(res.body, lang).toContain(`<html lang="${lang}" dir="${dir}">`);
-      expect(res.body, lang).toContain(esc(t(lang, 'site.hero.title')));
+      expect(res.body, lang).toContain('<html lang="en" dir="ltr">');
       const viaHeader = await get(app, '/site', SITE, { 'accept-language': `${lang};q=1` });
-      expect(viaHeader.body, lang).toContain(`<html lang="${lang}"`);
+      expect(viaHeader.body, lang).toContain('<html lang="en" dir="ltr">');
     }
   });
 

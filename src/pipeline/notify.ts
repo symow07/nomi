@@ -1162,7 +1162,7 @@ export async function notifyOperatorOfSignup(
 }
 
 /**
- * Homepage V9 (0253) — a trial request from the site reaches the operator at once, by e-mail to the operator's own
+ * Homepage V9 (0253) — a request for an invitation from the site reaches the operator at once, by e-mail to the operator's own
  * sign-in address, as a new sign-up does. The site has promised an answer within one working day: this is what lets
  * the operator keep it. English, like the site it came from.
  */
@@ -1175,9 +1175,9 @@ export async function notifyOperatorOfSiteRequest(
   const to = await withTenantTx(deps.db, op.value, (tx) => ownerLoginEmail(tx, op.value));
   if (!to) return 'skipped';
   const sent = await deps.mail.send({
-    to, subject: 'Nomi: a trial request from the site',
+    to, subject: 'Nomi: an invitation request from the site',
     text: [
-      `${r.business} asked for a trial on the site. The site told them you answer within one working day.`,
+      `${r.business} asked for an invitation on the site. The site told them you answer within one working day.`,
       '',
       `Answer to: ${r.email}`,
       `What they sell: ${r.sells ?? '—'}`,
