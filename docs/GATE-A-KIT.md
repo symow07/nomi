@@ -73,7 +73,7 @@ has one number on its allowlist: check it is that phone). If prerequisite 5 is n
 **The 20 seconds that matter.** A buyer writes at night → the reply goes out at once, opening with the disclosure word
 for word → the buyer asks for a better price for a quantity → the reply waits for the owner's tap, never below the
 lowest price set → the buyer says yes → the owner confirms the order in one tap → the proforma link is ready to send.
-It is the site's reel (`/site/next`), done for real.
+It is the sale the site draws as paper (the homepage's "How it works"), done for real.
 
 **Backups, if there is time:** the Buyers list (one list, searched); the morning summary (`2a`, counts only); the
 advisor's lost deals (`2b`); a product photo on Instagram (`2d`); the owner's Stop on My business.

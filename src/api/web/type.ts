@@ -44,7 +44,7 @@ type Face = {
   readonly family: string;
   /** A number for a file drawn at one weight; [first, last] for a variable file. */
   readonly weight: number | readonly [number, number];
-  readonly set: 'base' | 'zh' | 'split';
+  readonly set: 'base' | 'zh' | 'split' | 'site';
   readonly file: string; readonly unicodeRange: string;
 };
 
@@ -73,7 +73,15 @@ const BASE = [...FACES.filter((f) => f.set === 'base'), ...SWITCH_HAN];
 /** The Latin and Arabic faces, and the switch's Chinese: every page's. */
 export const TYPE_CSS = BASE.map(face).join('\n');
 /** …and every Chinese face with them: a page with Chinese words. */
-export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split').map(face).join('\n');
+export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 'site').map(face).join('\n');
+/**
+ * Homepage V9 (2026-12-03) — the public site's own three faces (set 'site'): Newsreader and Hanken Grotesk cut to the
+ * Latin characters the site uses, and Newsreader's italic fixed at one weight for the closing line. Declared by the
+ * site alone, under the short names its rules use (NR, HK); no other page carries them.
+ */
+export const SITE_FACES_CSS = FACES.filter((f) => f.set === 'site').map((f) =>
+  `@font-face{font-family:${f.family.startsWith('Hanken') ? 'HK' : 'NR'};font-style:${f.family.endsWith('Italic') ? 'italic' : 'normal'};`
+  + `font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`).join('\n');
 /* The UI correction (2026-11-13): the Split sheet's two serif faces (`tools/fonts-split.mjs`, set 'split') are served to no page
    any more — the working app is one sans. Their files stay vendored and listed; no sheet declares them. */
 

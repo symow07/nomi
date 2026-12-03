@@ -765,3 +765,18 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+── Hanken Grotesk (OFL-1.1), for the public site ──
+
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+the same licence as the faces above; its full text is above.
+
+── The public site's three files (2026-12-03) ──
+
+newsreader-site-latin-opsz-normal, newsreader-site-latin-italic-400 and
+hanken-grotesk-site-latin-wght-normal are subsets of Newsreader (above) and
+Hanken Grotesk, cut to the Latin characters the site uses (the italic also
+fixed at weight 400, optical size 72) with fontTools. Each stays under the
+SIL Open Font License 1.1.

@@ -518,7 +518,9 @@ import type { Db } from './client.js';
 //       `capability = 'follow_up'` (0251; 0248–0250 are held by another branch and may land after it).
 // 252 = what is true of each product: `product_claims`, a claim the owner ticked on one product, allowed by the claims
 //       guard for that product alone; a practice copy carries it with its product (0252; jury fix D7c).
-export const REQUIRED_SCHEMA_VERSION = 252;
+// 253 = a trial request from the site, kept: `site_requests` (the address, the business, what it sells, where its
+//       customers write), written only by `keep_site_request`, dropped after 180 days (0253; homepage V9).
+export const REQUIRED_SCHEMA_VERSION = 253;
 
 export type SchemaState = {
   readonly required: number;

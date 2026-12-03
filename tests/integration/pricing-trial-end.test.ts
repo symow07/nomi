@@ -18,7 +18,7 @@ import * as op from '../../tools/lib/operator.mjs';
  *     saving a card, or the switch off, lifts it; a trial still running, a pilot, or the switch off holds nothing.
  *   · BILLING says the plan row's figures, the trial on request or its stored days, the card asked first, and what
  *     the trial's end does.
- *   · THE SITE names the plan only from the row: none on offer (or payments not set up), no section.
+ *   · THE SITE names the plan only from the row: none on offer (or payments not set up), no section (V9's price block).
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -290,23 +290,23 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
     const site = (a: typeof app) => a.inject({ method: 'GET', url: '/site', headers: { 'accept-language': 'en' } });
     await flagOff();
     const html = (await site(app)).body;
-    expect(html).toContain('id="site-price"');
-    expect(html).toContain('<h3>Nomi</h3>');
-    expect(html).toContain(t('en', 'site.price.month', { price: '$49.00' }));
-    expect(html).toContain(t('en', 'site.price.customers', { n: 300 }));
-    expect(html).toContain(t('en', 'site.price.trialOnRequest'));
-    expect(html, 'the switch is off: no card asked first').not.toContain(t('en', 'site.price.card'));
+    // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free days.
+    expect(html).toContain('id="price"');
+    expect(html).toContain('<p class="amt">$49<small>a month</small></p>');
+    expect(html).toContain('<li>300 customers included</li>');
+    expect(html).not.toContain('days free');
+    expect(html, 'the switch is off: no card asked first').not.toContain('Save a card.');
     expect(await flagOn()).toBe(1);
-    expect((await site(app)).body).toContain(t('en', 'site.price.card'));
+    expect((await site(app)).body).toContain('Save a card.');
     expect(await flagOff()).toBe(1);
-    expect((await site(bare)).body, 'payments not set up').not.toContain('site-price');
-    // No plan on offer: the site as rule 12 has it. Every active plan is switched off for the check, then back.
+    expect((await site(bare)).body, 'payments not set up').not.toContain('id="price"');
+    // No plan on offer: no price on the site. Every active plan is switched off for the check, then back.
     const active = (await admin.query(`select id from plans where active`)).rows.map((r: { id: string }) => r.id);
     await admin.query(`update plans set active = false where id = any($1)`, [active]);
     try {
       const none = (await site(app)).body;
-      expect(none).not.toContain('site-price');
-      expect(none.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ')).not.toMatch(/[$€£¥￥]\s*\d/);
+      expect(none).not.toContain('id="price"');
+      expect(none).not.toMatch(/\$49|a month|customers included/);
     } finally {
       await admin.query(`update plans set active = true where id = any($1)`, [active]);
     }

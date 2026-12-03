@@ -329,6 +329,8 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
     <p>${esc(t(l, 'legal.privacy.owner.staff'))}</p>
     <p>${esc(t(l, 'legal.privacy.owner.why'))}</p>
     ${/* Phase 1 (0148) — the sign-up's abuse check, the fingerprint named as one. */ ''}<p id="signup-check">${esc(t(l, 'legal.privacy.owner.signupCheck'))}</p>
+    ${/* Homepage V9 (0253) — the site's invitation request: what it keeps, for how long, and the bot check on it too. */ ''}<p id="site-request">${esc(t(l, 'legal.privacy.owner.siteRequest'))}${
+      facts.botCheck ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.siteRequestCheck', { botCheck: processorLabel(facts.botCheck, l) }))}` : ''}</p>
     <p>${esc(t(l, 'legal.privacy.owner.who', { sender: facts.mailSender ?? 'Google', processor: processorsOf(l, facts), hosting: processorLabel(facts.hosting, l) }))}${
       facts.botCheck ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.botCheck', { botCheck: processorLabel(facts.botCheck, l) }))}` : ''}${
       /* D18 (2026-11-06) — Stripe and the push services, each only where this installation runs it (recipients.ts). */

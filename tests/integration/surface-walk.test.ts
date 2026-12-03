@@ -560,6 +560,10 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           if (/^ class="ap-chart" viewBox="0 0 \d+ \d+" aria-hidden="true" focusable="false"$/.test(attrs)
               && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+")\/>)+\s*$/.test(body)
               && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
+          // The public site (rule 115) draws its own paper, not icons: its ink filters (an empty drawing of definitions)
+          // and the switchboard's wires (paths only, stretched to their box). Its mark passes above, as everywhere.
+          if (target === '/site' && (/^ class="defs" width="0" height="0" aria-hidden="true" focusable="false"$/.test(attrs)
+            || (/^ viewBox="0 0 100 \d+" preserveAspectRatio="none" focusable="false"$/.test(attrs) && /^(<path d="[^"]+"\/>)+$/.test(body)))) continue;
           const solar = /\bsl\b/.test(/class="([^"]*)"/.exec(attrs)?.[1] ?? '') && /viewBox="0 0 24 24"/.test(attrs) && / fill="none"/.test(attrs) && solarDrawings.has(body);
           if (!solar) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
           if (/data-mark="agent"/.test(attrs) && body !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot drawn by something else`);

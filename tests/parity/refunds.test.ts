@@ -4,7 +4,7 @@ import Fastify from 'fastify';
 import { registerWebApp, PUBLIC_ROUTES } from '../../src/api/web/app.js';
 import { renderRefunds } from '../../src/api/web/legal.js';
 import { renderBilling, type BillingView } from '../../src/api/web/billing.js';
-import { renderSite } from '../../src/api/web/site.js';
+import { renderSite } from '../../src/api/site/site.js';
 import { REFUND_TERMS_COVER, coveredByRefundTerms } from '../../src/core/billing/refunds.js';
 import { OPERATOR } from '../../src/core/legal/operator.js';
 import { LOCALES, dirOf } from '../../src/core/owner/i18n/locale.js';
@@ -57,8 +57,9 @@ describe('PRE-LAUNCH 5 · the refund terms', () => {
     });
 
     it(`${l} · linked from the site's foot, after the cookie policy`, () => {
-      const foot = /<nav class="site-links"[\s\S]*?<\/nav>/.exec(renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false }))?.[0] ?? '';
-      expect(foot).toContain(`<a href="/refunds">${esc(t(l, 'legal.refunds.title'))}</a>`);
+      // V9 — the site is English whatever the visitor's language; its foot says "Refunds".
+      const foot = /<nav class="links"[\s\S]*?<\/nav>/.exec(renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false }))?.[0] ?? '';
+      expect(foot).toContain('<a href="/refunds">Refunds</a>');
       expect(foot.indexOf('/cookies')).toBeLessThan(foot.indexOf('/refunds'));
     });
 

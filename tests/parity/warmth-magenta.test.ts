@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { shell, loginPage, publicDocument, signalMark, todoMark, TODO_BEFORE, SIGNAL_BEFORE, NEEDS_DOT } from '../../src/api/web/layout.js';
-import { SITE_CSS } from '../../src/api/web/site.js';
+import { SITE_CSS } from '../../src/api/site/site.js';
 import { shapeUrl } from '../../src/api/web/marks.js';
 import { linkedCss } from './linked-css.js';
 
@@ -115,8 +115,8 @@ describe('"needs you" reads without the hue: the needs dot', () => {
     expect(bodyOf('.btn.send.needs::before')).toContain(NEEDS_DOT);
     // Today's band and the Inbox's reason are drawn with the element form
     expect(signalMark('waiting')).toBe('<span class="dot warn shape s-waiting" aria-hidden="true"></span>');
-    // the site's example says it the product's way
-    expect(SITE_CSS).toContain(`.site-draft-tag::before { ${NEEDS_DOT}`);
+    // The public site (V9) draws no needs-you element of the app: its reply slip is paper, not a waiting card.
+    expect(SITE_CSS).not.toContain('--color-needs');
   });
 
   it('the deep FILL is the act that answers what waits and the rail\'s count — white words, the white dot, no frame', () => {
