@@ -739,7 +739,9 @@ export const PUBLIC_ROUTES: readonly {
 }[] = [
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
-  { method: 'GET', url: '/site/next', why: 'Phase 3a — the motion-led draft of the site, for the owner to read before it replaces the first screen; noindex, reads nothing, names no tenant' },
+  { method: 'GET', url: '/request', why: 'V9 (0253) — the site\'s invitation request form while sign-up is by invitation (sign-up itself when open); noindex, reads nothing, names no tenant' },
+  { method: 'GET', url: '/request/sent', why: 'V9 (0253) — "Sent": a fixed page, nothing typed in its address' },
+  { method: 'POST', url: '/request', why: 'V9 (0253) — keeps a request through keep_site_request: a trap field, the sign-up\'s per-caller limits and the bot check first; never signs anyone in' },
   { method: 'GET', url: '/login', why: 'the login form itself' },
   { method: 'POST', url: '/login', why: 'submitting an e-mail and password, or an access code' },
   { method: 'GET', url: '/login/set-password', why: '0078 — the one-time link tools/add-login.mjs prints: shows which e-mail it sets a password for, spends nothing' },
