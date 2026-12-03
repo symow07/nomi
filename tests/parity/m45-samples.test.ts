@@ -229,7 +229,7 @@ describe('M45 · the owner surfaces', () => {
   it('is reachable from My business › How you sell (D, phase 7), and registered as routes', async () => {
     const settings = await readFile(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
     // Phase 7 — a row of My business › How you sell.
-    expect(settings).toContain("href: '/app/settings/samples'");
+    expect(settings).toContain("href: '/app/settings/business/selling#samples'");
     const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     for (const r of ["app.get('/app/settings/business/samples'", "app.post('/app/settings/samples'",
       "app.post('/app/settings/samples/:id/address'", "app.post('/app/settings/samples/:id/handled'"]) {

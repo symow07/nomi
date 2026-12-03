@@ -122,7 +122,7 @@ describe('G6 · the settings page', () => {
   it('is reachable from My business › How you sell (D, phase 7), and the write is owner-only', async () => {
     const settings = await src('src/api/web/factory.ts');
     // Phase 7 — a row of My business › How you sell.
-    expect(settings).toContain("href: '/app/settings/terms'");
+    expect(settings).toContain("href: '/app/settings/business/selling#terms'");
     const app = await src('src/api/web/app.ts');
     // Rule 104 — the older address opens the section on How you sell.
     expect(app).toContain("app.get('/app/settings/business/terms', movedPage(`${SELLING_PAGE}#terms`))");

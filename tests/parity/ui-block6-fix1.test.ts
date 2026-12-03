@@ -58,9 +58,10 @@ describe('UI Block 6 fix 1 · F32 — the Follow-ups summary in the page\'s lang
         // Rule 104 — the rule is a section of Reply permissions, nothing folded: what the summary said is the section's
         // heading, and (to staff, who are given no fields) its state and its days in words.
         const html = withoutIsolates(renderFollowUpRule(l, rule, false));
-        const heading = html.slice(html.indexOf('<h2 class="set-h">'), html.indexOf('</h2>'));
+        // Jury fix D6 — the rule is a page of its own: what the summary said is that page's title.
+        const heading = html.slice(html.indexOf('<h1 class="page">'), html.indexOf('</h1>'));
         expect(heading, l).not.toContain('lang="en"');
-        expect(heading, l).toContain(t(l, 'followUp.title'));
+        expect(heading, l).toContain(t(l, 'perm.d6.followUps'));
         const values = [...html.matchAll(/<span class="fr-value">([\s\S]*?)<\/span>/g)].map((m) => m[1]!);
         expect(values, l).toHaveLength(2);
         for (const v of values) {
@@ -118,11 +119,16 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // filter bar's phone fold), F10 to 61,500 (a record part's Cancel and Escape); the rule is the same: the
   // comment above the ceiling names the limit it asserts and what was measured, Block 6's 58,800 / 58,766 kept in it.
   // The settings overhaul (rule 104) raised it to 65,200: unsaved changes and the list with search live in the script.
-  it('the comment above the 65,200 ceiling names 65,200 and what it measured', () => {
+  // Jury fix C8 raised it to 65,700: the iPhone's home-screen card on Today. C9's review to 66,300: who has it open, live.
+  it('the comment above the 66,300 ceiling names 66,300 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(65_200)');
+    const at = test.indexOf('toBeLessThan(66_300)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('66,300');
+    expect(comment).toContain('66,255');
+    expect(comment).toContain('65,700');
+    expect(comment).toContain('65,646');
     expect(comment).toContain('65,200');
     expect(comment).toContain('64,636');
     expect(comment).toContain('61,500');

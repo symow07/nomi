@@ -195,6 +195,9 @@ export const DESIGN_TOKENS = {
     border: '#E4E4E1',
     // A field's or a quiet button's edge: darker than a separator, because a control's boundary must be seen (3:1).
     controlLine: '#8A8A86',
+    // Where the keyboard is (the owner, 2026-12-01: no ink ring anywhere, "softer, not sharp, just like a soft glow"):
+    // a pale tint of the brand, drawn blurred round what has the focus. His choice of softness over a 3:1 line.
+    focusEdge: '#DDA6C5',
     okWash: '#FFFFFF',
     okLine: '#E4E4E1',
     warnWash: '#FFFFFF',
@@ -218,6 +221,13 @@ export const DESIGN_TOKENS = {
     logoWhatsapp: '#25D366',
     logoTelegram: '#26A5E4',
     logoShopify: '#95BF47',
+    // The switchboard (2026-12-01): the marks of the other places and tools a workspace connects, each in its own colour.
+    logoMessenger: '#00B2FF',
+    logoStripe: '#635BFF',
+    logoXero: '#13B5EA',
+    logoQuickbooks: '#2CA01C',
+    logoOdoo: '#714B67',
+    logoSheets: '#34A853',
     logoTiktokCyan: '#25F4EE',
     logoTiktokRed: '#FE2C55',
     logoInstagram1: '#FFD600',
@@ -225,23 +235,6 @@ export const DESIGN_TOKENS = {
     logoInstagram3: '#FF0069',
     logoInstagram4: '#D300C5',
     logoInstagram5: '#7638FA',
-    logoMessenger: '#0866FF',
-    // The public site's phone demo (F45, 2026-11-28): a chat drawn the way each channel draws it, so a visitor
-    // recognises WhatsApp and Instagram at a glance. Used by the demo alone.
-    demoWhatsappGround: '#EFEAE2',
-    demoWhatsappMine: '#D9FDD3',
-    demoInstagramMine: '#3797F0',
-    demoInstagramTheirs: '#EFEFEF',
-    // The public site's art (F45, the owner's mix of 2026-11-28): the dark band behind the first screen and the closing
-    // call, glowing in the seal's own magentas; and the blush tiles behind the screenshots, light tints only (the owner:
-    // "no dark patches in the blush panels; smooth gradients only"). Used by the site alone.
-    artNight: '#17060F',
-    artNightWine: '#5A0A2E',
-    artNightGlow: '#C2357F',
-    artBlush: '#F6E1EA',
-    artBlushRose: '#F2C4D8',
-    artBlushPeach: '#FBE6D8',
-    artBlushLilac: '#EED6EC',
     // Seal artwork and favicon retain their supplied colours.
     coin: '#5A0A2E',
     coinGround: '#F5F1EA',
@@ -443,6 +436,8 @@ export const PUBLIC_TOKENS = {
     warnWash: '#FFFDFA',
     warnLine: '#DED7CF',
     orbGlow: '#9A0F5E',
+    // The same focus mark as the workspace's.
+    focusEdge: '#DDA6C5',
     // Seal artwork and favicon retain their supplied colours.
     coin: '#5A0A2E',
     coinGround: '#F5F1EA',

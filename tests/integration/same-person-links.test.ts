@@ -123,7 +123,8 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
 
   it('every other column of clients stays writable by the app', async () => {
     const cols = (await admin.query(`select attname from pg_attribute where attrelid = 'clients'::regclass and attnum > 0
-      and not attisdropped and attname not in ('person_id', 'person_checked_at')`)).rows.map((r) => r.attname as string);
+      and not attisdropped and attname not in ('person_id', 'person_checked_at',
+      'not_customer_kind', 'not_customer_at', 'not_customer_by')`)).rows.map((r) => r.attname as string);
     const missing = (await admin.query(`select c from unnest($1::text[]) c where not has_column_privilege('nomi_app', 'clients', c, 'UPDATE')`, [cols])).rows;
     expect(missing).toEqual([]);
     expect(cols.length).toBeGreaterThan(10);

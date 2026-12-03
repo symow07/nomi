@@ -28,7 +28,7 @@ import { SOLAR } from './solar.js';
  * `FLIPS` — an icon that points (Log out's arrow, a reply's) is mirrored on a right-to-left page, as the
  * doors' carets are.
  */
-type SolarName = keyof typeof SOLAR;
+export type SolarName = keyof typeof SOLAR;
 
 const ICON = {
   // The assistant's menu: what it can talk about, what it was taught, what it still needs, the words it never
@@ -56,6 +56,9 @@ const ICON = {
   download: 'download-minimalistic', regular: 'repeat', calendar: 'calendar-minimalistic', person: 'user',
   file: 'paperclip', voice: 'microphone', photo: 'gallery', go: 'alt-arrow-right', back: 'alt-arrow-left', close: 'close',
   search: 'magnifier', pick: 'alt-arrow-down',
+  // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it. The paperclip and the
+  // microphone are `file` and `voice`, above: the same meanings on the way out as on the way in.
+  emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   // A door that opens another site, in a new tab.
   external: 'arrow-right-up',
   // The calendar's kinds of date: a sample (the same gift as My business's samples), an order on its way, a

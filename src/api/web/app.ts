@@ -1,4 +1,7 @@
 import { renderResultsTabs } from './resultsNavigation.js';
+import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
+import { boardToolFacts } from '../../db/boardTools.js';
+import type { BoardState, BoardTools } from './switchboard.js';
 import {registerPaymentRoutes} from './paymentRoutes.js';
 import {renderInvoicePaymentDoor} from './stripePayments.js';
 import {invoiceLinkState} from '../../db/stripePayments.js';
@@ -12,6 +15,8 @@ import { GO } from './icons.js';
 import { readKnowledgeProductsPage,readKnowledgeFactsPage,readKnowledgeReadingsPage } from '../../db/assistantKnowledge.js';
 import { registerCatalogueRoutes, type CatalogueWebDeps } from './waCatalogueRoutes.js';
 import { renderAssistantKnowledge,knowledgeView,knowledgeOpen } from './assistantKnowledge.js';
+import { loadStarter, renderStarterPack } from './starterPack.js';
+import { saveProductClaims } from './productClaims.js';
 import { assistantReturnHref } from './assistantNavigation.js';
 import { readAssistantActivity, activityShow } from '../../db/assistantActivity.js';
 import { renderAssistantActivity } from './assistantActivity.js';
@@ -45,19 +50,23 @@ import { renderBooksAccountsPage, renderBooksChartPage, renderStartingBalances, 
 import { picked } from './settingsPage.js';
 import { booksArea } from './booksArea.js';
 import { renderNameIdentity, channelsFromForm } from './assistants.js';
-import { settingsArea,settingsPageLinks,renderSettingsIndex } from './settingsArea.js';
+import { settingsArea,settingsPageLinks,renderSettingsIndex,type SettingsMenuFacts } from './settingsArea.js';
+import { settingsFacts } from '../../db/settingsStates.js';
 import { settingsGroup,settingsHref,SETTINGS_MOVES } from './settingsNavigation.js';
 import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
-import { renderGuide, guideFileAt } from './guide.js';
+import { guideFileAt } from './guide.js';
+import { renderGoLiveList } from './goLive.js';
+import { loadGoLiveList, GO_LIVE_PATH } from '../../db/goLive.js';
 import { setupProgress } from '../../db/setup.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
+import { markReaderOpened, markReaderSeen, viewersOf, isPersonId } from '../../db/conversationReaders.js';
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
 import { allowanceOf, allowanceUsed, allowanceUsedFor, PHOTO_READS_A_DAY } from '../../db/allowance.js';
 import { connectionGate, approvalState, askApproval } from '../../db/connectionApproval.js';
 import { verifyStripeEvent, type StripeClient } from '../../billing/stripe.js';
-import { billingState, plansOnOffer, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
+import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
 import { renderBilling } from './billing.js';
 import { handleStripeEvent } from '../../pipeline/billing.js';
 import { ownerLoginEmail } from '../../db/backups.js';
@@ -86,7 +95,7 @@ import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, sugg
 import { renderCustomerOrders } from './customerOrders.js';
 import { cardOpenedFrom } from './customerCard.js';
 import { tenantRepos } from '../../db/repos.js';
-import { loadOperationsSnapshot } from './operations.js';
+import { loadOperationsSnapshot, readAttention } from './operations.js';
 import { loadSplitData, renderSplitToday } from './splitToday.js';
 import { savedTotalOf, renderInvoiceTotal, renderCreditTotal, creditInvoiceOf } from './booksInvoices.js';
 import { renderSplitInbox } from './splitInbox.js';
@@ -124,7 +133,6 @@ import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
 import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from './site.js';
 import { renderSiteReel, reelReady } from './siteReel.js';
-import { renderSiteHome, renderSiteFeatures, siteShotAt, siteArtAt } from './siteHome.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';
 import { canonicalCountry } from '../../core/owner/business.js';
@@ -174,9 +182,11 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, loadHub, loadQuestion, submitAnswer, confirmAnswer, skipAnswer, questionOf, renderHub, renderQuestion, renderConfirm,
+  HS_BASE, KEPT_HOME, PROMISES_SAVE, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
-import type { Question } from '../../core/owner/howYouSell.js';
+import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
+import { vouchClaim } from '../../db/howYouSell.js';
+import { cutClaims, cutPhrase, openClaims } from '../../core/owner/draftCut.js';
 import { pricesGoToOwner, setPricesGoToOwner } from '../../db/selling.js';
 import { notifyOperatorOfSignup } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
@@ -235,6 +245,7 @@ import {
   updateStepFrom,
 } from './sequences.js';
 import { type Person, type OwnerOnlyAction, mayDo, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
+import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
 import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
 import { loadAnalytics, renderAnalytics, parseRange } from './analytics.js';
@@ -257,7 +268,7 @@ import { validateIdentifiers } from '../../core/books/identifiers.js';
 import { isZone } from '../../core/owner/zones.js';
 import { validateTradeTerms } from '../../core/commerce/terms.js';
 import { validateSamplePolicy } from '../../core/commerce/samples.js';
-import { loadFactory, loadFactoryRehearsal, renderFactory, renderBusinessScreen, loadBusinessMenu, profileFinished, BUSINESS_SCREEN_PATH, type BusinessScreen } from './factory.js';
+import { loadFactory, loadFactoryRehearsal, renderFactory, renderBusinessScreen, loadBusinessMenu, profileFinished, BUSINESS_SCREEN_PATH, type BusinessScreen, type GoLiveExtras } from './factory.js';
 import { channelSendPlan, sendPlan, windowState, type TemplateState } from '../../core/channel/window.js';
 import { activate, deactivate, setPilotMode } from '../../channels/activation.js';
 import { stopAssistant, startAssistant } from '../../db/assistantStop.js';
@@ -269,7 +280,7 @@ import { precheckOwnerSend } from '../../core/channel/lifecycle.js';
 import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import { aloneNow } from '../../core/conversation/aloneNow.js';
 import {
-  loadPilotRunbook, renderPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
+  loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
   renderPilotScreen,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
@@ -298,8 +309,9 @@ import { applyOwnerCommand } from '../../pipeline/approve.js';
 import { confirmOrderProposal, stepIntoOrder } from '../../pipeline/orderProposal.js';
 import { prepareOrderFromMaybe } from '../../pipeline/maybeOrder.js';
 import { takeOver, resumeAi, handTo } from '../../conversations/takeover.js';
-import { ownerReply, ownerPhoto, ownerProductCard } from '../../outbound/ownerReply.js';
+import { ownerReply, ownerPhoto, ownerFile, ownerProductCard } from '../../outbound/ownerReply.js';
 import { saveProductPhoto, removeProductPhoto, servedProductPhoto } from '../../db/productPhotos.js';
+import { servedReplyFile } from '../../db/replyFiles.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import type { PageTranscriber, DocumentReader, DraftTranslator, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
 import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept } from './pageFacts.js';
@@ -497,11 +509,6 @@ export type WebDeps = {
    * always true; they never show a blank where an address should be.
    */
   readonly legalContact?: string | null;
-  /**
-   * F45 — the site's own address for a trial request (`SITE_CONTACT_EMAIL`, hello@). The legal address (privacy@) stays
-   * on the legal pages; absent, the site falls back to it, so a request always has somewhere to go.
-   */
-  readonly siteContact?: string | null;
   /**
    * The person who runs Nomi until the company exists (`OPERATOR_PERSON`; the owner's decision at the Phase 4 gate,
    * 2026-10-14): each legal page says so at its top, and that "we" on it means them. Absent, it names nobody.
@@ -731,10 +738,6 @@ export const PUBLIC_ROUTES: readonly {
 }[] = [
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
-  { method: 'GET', url: '/site/new', why: 'F45 — the rebuilt site, for the owner to review before it replaces the current one; noindex, reads nothing, names no tenant' },
-  { method: 'GET', url: '/site/new/features', why: 'F45 — the rebuilt site\'s features page ("Learn more"), under review; noindex, reads nothing, names no tenant' },
-  { method: 'GET', url: '/assets/site/:file', why: 'F45 — the site\'s pictures of the app, taken from the local demo workspace: the same files for everyone, read from the build, never from the database; names no tenant. Only names of the folder\'s one shape are served' },
-  { method: 'GET', url: '/assets/site/art/:file', why: 'F45 — the owner\'s backdrop images for the site (hero, panel, close): the same files for everyone, read from the build, never from the database; names no tenant. Only the three slots\' names are served' },
   { method: 'GET', url: '/site/next', why: 'Phase 3a — the motion-led draft of the site, for the owner to read before it replaces the first screen; noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/login', why: 'the login form itself' },
   { method: 'POST', url: '/login', why: 'submitting an e-mail and password, or an access code' },
@@ -762,6 +765,7 @@ export const PUBLIC_ROUTES: readonly {
    */
   { method: 'GET', url: '/catalogue-media/:token', why: '0235 — a photo of an owner-ticked catalogue item, fetched by Meta with no session. The unguessable token IS the credential and lapses with the publication; the bytes only, the same answer to anyone' },
   { method: 'GET', url: '/inv/:token/:name', why: '0226 — an invoice as a PDF, rendered on demand for the channel that fetches it (WhatsApp, Messenger, Telegram). The unguessable token IS the credential and expires; the bytes only — no business id, no customer beyond what the invoice names' },
+  { method: 'GET', url: '/media/:token/:name', why: '0247 — a file, a voice message or a GIF a person sent in a chat: the channel fetches it by this unguessable address. The bytes, their type and their name only — no conversation, no business' },
   { method: 'GET', url: '/media/:token', why: 'Phase 2d — a product photo the owner sent in a chat: Meta and WhatsApp fetch it by this unguessable address. The bytes only — no product, no business' },
   { method: 'GET', url: '/chat/:key', why: 'S7 — a business\'s chat page. The unguessable key IS the address the owner shares; it shows only this browser\'s own conversation (its cookie), and nothing while the page is off' },
   { method: 'POST', url: '/chat/:key', why: 'S7 — a message to that page, stored once and queued like a webhook\'s; throttled per caller; refused while the page is off or the workspace frozen' },
@@ -1688,7 +1692,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // the bytes and their type, nothing else; 404 for every failure alike; never cached, so a removed photo is gone.
   app.get('/media/:token', async (req, reply) => {
     const token = String((req.params as { token: string }).token ?? '');
-    const photo = /^[A-Za-z0-9_-]{32,}$/.test(token) ? await servedProductPhoto(deps.db, token) : null;
+    // 0247 — or a picture a person attached in a conversation (the same address shape, another table).
+    const own = /^[A-Za-z0-9_-]{32,}$/.test(token) ? await servedProductPhoto(deps.db, token) : null;
+    const sent = own || !/^[A-Za-z0-9_-]{32,}$/.test(token) ? null : await servedReplyFile(deps.db, token);
+    const photo = own ?? (sent && sent.kind === 'image' ? sent : null);
     if (!photo) return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
     return reply.type(photo.mediaType)
       .header('cache-control', 'no-store')
@@ -1697,6 +1704,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .header('x-robots-tag', 'noindex, nofollow')
       .header('content-disposition', 'inline')
       .send(photo.bytes);
+  });
+
+  // 0247 — a file, a voice message or a GIF a person sent in a conversation, for the provider that delivers it (and
+  // the conversation page): the bytes, their type and their name, nothing else; 404 for every failure alike. The name
+  // in the address must be the file's own, so one address is one file.
+  app.get('/media/:token/:name', async (req, reply) => {
+    const { token, name } = req.params as { token: string; name: string };
+    const file = /^[A-Za-z0-9_-]{32,}$/.test(String(token ?? '')) ? await servedReplyFile(deps.db, token) : null;
+    if (!file || file.filename !== name) return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
+    return reply.type(file.mediaType)
+      .header('cache-control', 'no-store')
+      .header('x-content-type-options', 'nosniff')
+      .header('referrer-policy', 'no-referrer')
+      .header('x-robots-tag', 'noindex, nofollow')
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .header('content-disposition', `${file.kind === 'document' ? 'attachment' : 'inline'}; filename="${file.filename}"`)
+      .send(file.bytes);
   });
 
   // Phase 2c (0151) — the proforma as a page the customer opens: the same rules as the price link above.
@@ -1847,31 +1871,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // Phase 3a — the motion-led draft, for the owner's stop-gate: the same page, its first screen the reel. Noindex.
   app.get('/site/next', async (req, reply) =>
     reply.type('text/html; charset=utf-8').send(renderSiteReel(await siteInput(req, '/site/next', true))));
-  // F45 — the rebuilt site, under review. Noindex; the same words for everyone.
-  app.get('/site/new', async (req, reply) =>
-    reply.type('text/html; charset=utf-8').send(renderSiteHome({
-      path: '/site/new', noindex: true, contact: deps.siteContact ?? deps.legalContact ?? null,
-      signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
-      // The preview shows the plan rows as they stand; the page at / will ask as the site does (payments on).
-      pricing: await sitePricing(deps.db),
-    })));
-  app.get('/site/new/features', async (req, reply) =>
-    reply.type('text/html; charset=utf-8').send(renderSiteFeatures({
-      path: '/site/new/features', home: '/site/new', noindex: true, contact: deps.siteContact ?? deps.legalContact ?? null,
-      signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
-    })));
-  app.get('/assets/site/art/:file', async (req, reply) => {
-    const found = siteArtAt((req.params as { file: string }).file);
-    if (!found) return reply.callNotFound();
-    return reply.header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
-      .type(found.type).send(found.bytes);
-  });
-  app.get('/assets/site/:file', async (req, reply) => {
-    const found = siteShotAt((req.params as { file: string }).file);
-    if (!found) return reply.callNotFound();
-    return reply.header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
-      .type('image/webp').send(found);
-  });
 
   // G1 — open sign-up asks every new address for a code, so it needs the
   // installation's own sender: without one, open reads as closed. BOT — and a
@@ -2607,7 +2606,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return '';
     const facts = await withTenantTx(deps.db, bid.value, async (tx) => ({
-      state: await billingState(tx), plans: await plansOnOffer(tx),
+      state: await billingState(tx), plans: await plansOnOffer(tx), plan: await ownPlan(tx),
       hold: await billingHoldReason(tx), cardFirst: await cardNeeded(tx), trialEndHolds: await billingRequiredOn(tx),
       counts: (await sql<{ people: number; assistants: number }>`
         select (select count(*)::int from people where business_id = ${bid.value}::uuid and archived_at is null) as people,
@@ -2617,7 +2616,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Phase 6 — back from Stripe with a card Stripe has not confirmed yet: the page watches for it.
     const confirming = card === 'saved' && !facts.state.cardSavedAt && Boolean(deps.stripe) && facts.state.billed;
     return renderBilling({
-      configured: Boolean(deps.stripe), state: facts.state, plans: facts.plans,
+      configured: Boolean(deps.stripe), state: facts.state, plans: facts.plans, plan: facts.plan,
       people: facts.counts?.people ?? 0, assistants: facts.counts?.assistants ?? 0,
       returned: card === 'saved' || card === 'cancelled' ? card : null,
       hold: facts.hold, cardFirst: facts.cardFirst, trialEndHolds: facts.trialEndHolds,
@@ -5091,7 +5090,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     {
       const person = personOf(s);
       const now = new Date();
-      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.rows }, now);
+      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
@@ -5109,16 +5108,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown };
+    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown; channel?: unknown };
     const requested = query.filter;
     // The warmth run, phase 4 — two lenses on one list, the lens in the address.
     const lens = lensOf(query.lens);
     const ask = { q: query.q, after: query.after, before: query.before, lens, label: query.label };
     const searching = typeof ask.q === 'string' && ask.q.trim() !== '';
-    // "Mine" was team machinery (the owner ruled it out): its old address leads
-    // to the closest lens — the whole list, where a customer a person here
-    // holds sits in its own group, near the top — keeping the lens and the search.
-    if (requested === 'mine') return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it, where two or more people answer
+    // customers. Alone, both mean the whole list: their addresses lead to it, keeping the lens and the search.
+    if ((requested === 'mine' || requested === 'unassigned') && (await loadPeople(deps.db, s.businessId)).length < 2) {
+      return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
+    }
     const me = personOf(s).id;
     // "All" is the list itself; a narrowing is "Needs you" (Today's doors),
     // "Did not send" or "Deletion requests" (rule 18).
@@ -5128,18 +5128,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
       const source = new URL(safeInboxReturn(req.url) ?? '/app/inbox', 'http://localhost');
       source.searchParams.set('filter', view);
-      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, views: true }),
+      const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, channel: query.channel, views: true }),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
         bodyHtml: renderSplitInbox(shown, locale, new Date(), await loadPeople(deps.db, s.businessId)),
-        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), explicit: true }))) } : {}),
+        ...(mark && bid.ok ? { live: liveRegion(locale, buyersWatch(mark, buyersHref({ filter: view, lens, q: shown.query ?? '', label: shown.label?.id ?? null, stage: stageOf(query.stage), channel: shown.channel ?? null, explicit: true }))) } : {}),
       }));
     }
   });
@@ -5188,14 +5188,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const people = await loadPeople(deps.db, s.businessId);
     // 0223 — opened: before the list beside it is read, so this row is not bold there.
     if (bid.ok) await markConversationOpened(deps.db, bid.value, conversationId);
+    // 0250 (jury fix C9) — and opened by this person; who else on the team has it open now.
+    if (bid.ok) await markReaderOpened(deps.db, bid.value, conversationId, me);
+    const viewers = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, conversationId, isPersonId(me) ? me : null)) : [];
     // A record returns to the exact Inbox scope, page and row it came from.
     const returnHref = safeInboxReturn((req.query as { from?: unknown } | undefined)?.from) ?? '/app/inbox';
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
-      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'),
+      q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
     }), returnHref };
     // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's
@@ -5206,6 +5209,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // 0128 — whether the model provider refuses for billing, said on the page while it lasts.
     const refusing = await providerRefusing(deps.db);
     const followUps = bid.ok ? await withTenantTx(deps.db, bid.value, tx => followUpsOf(tx, bid.value, conversationId)) : [];
+    // Jury fix D4 — Send is switched off, with its reason, when pressing it would be refused: the same question the act
+    // route asks (`ownerSendVerdict`), asked before the press. The line that answers a stop is let past it, as there.
+    const pendingId = detail.pendingDraft?.draftId;
+    const sendOff = pendingId && bid.ok ? await (async () => {
+      const notice = UUID.test(pendingId) ? (await withTenantTx(deps.db, bid.value, (tx) => draftNotice(tx, bid.value, pendingId))) === 'opt_out' : false;
+      const v = await ownerSendVerdict(bid.value, conversationId, { notice });
+      return v === 'window_closed' || v === 'not_allowlisted' || v === 'opted_out' ? v : null;
+    })().catch(() => null) : null;
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: detail.buyer ?? t(locale, 'common.buyer'), active: 'inbox', wide: true,
       // A5.2 — this page is about ONE conversation, so it says its assistant's name.
@@ -5214,7 +5225,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         renderListPane(list, locale, now, conversationId, people,
           list.conversations.find((c) => c.conversationId === conversationId)
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
-        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing }, locale, now, flash, personOf(s), { returnHref })
+        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff, viewers }, locale, now, flash, personOf(s), { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
         '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
@@ -5247,7 +5258,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     const q = (req.query ?? {}) as { since?: unknown };
     const id = String((req.params as { conversationId?: string } | undefined)?.conversationId ?? '');
+    // 0250 (jury fix C9) — an open conversation's page asking for news says its reader is still there.
+    if (kind === 'conversation' && s.person) await markReaderSeen(deps.db, bid.value, id, s.person.id);
     const answer = await liveAnswer(deps.db, bid.value, kind, q.since, id);
+    // …and who else has it open now, in the reader's words: the head's line and Send's question follow without a reload.
+    if (kind === 'conversation' && answer.status === 200) {
+      const me = personOf(s).id, locale = localeOf(req);
+      const names = await withTenantTx(deps.db, bid.value, (tx) => viewersOf(tx, id, isPersonId(me) ? me : null));
+      const viewing = names.length > 0
+        ? { line: t(locale, 'conv.viewing', { who: names.join(', ') }), ask: t(locale, 'conv.send.viewing', { who: names.join(', ') }) }
+        : { line: '', ask: '' };
+      return reply.code(200).header('cache-control', 'no-store').send({ ...answer.said, viewing });
+    }
     return reply.code(answer.status).header('cache-control', 'no-store').send(answer.said);
   };
   // Asked three times a minute by every open tab: its request lines would bury
@@ -5335,6 +5357,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, conversationUrl(cid), on ? 'conv.testing.flash.on' : 'conv.testing.flash.off');
   });
 
+  // Jury fix C7 (0248, DESK-32) — spam, blocked, not a customer; or brought back (an empty kind). Anyone who works the
+  // Inbox (owner and staff); the accountant never reaches a conversation. Marking rejects the sender's waiting drafts.
+  app.post('/app/inbox/:conversationId/not-customer', async (req, reply) => {
+    const s = sessionOf(req);
+    if (!s) return reply.redirect('/login');
+    if (personOf(s).kind === 'accountant') return reply.redirect('/app/inbox');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const raw = (req.body as { kind?: unknown } | undefined)?.kind;
+    const kind = notCustomerKindOf(raw);
+    if (raw !== '' && kind === null) return reply.redirect(conversationUrl(cid));
+    const changed = await withTenantTx(deps.db, bid.value, (tx) => markNotCustomer(tx, bid.value, cid, kind, personOf(s).id));
+    if (!changed) return reply.redirect(conversationUrl(cid));
+    return flashTo(reply, conversationUrl(cid), kind ? 'conv.notCustomer.flash.marked' : 'conv.notCustomer.flash.back');
+  });
+
   // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
   // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
   for (const step of ['snooze', 'done', 'reopen', 'note'] as const) {
@@ -5359,7 +5398,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
-    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string };
+    const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
     // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
@@ -5371,6 +5410,58 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return flashTo(reply, conversationUrl(conversationId), 'inbox.flash.not_found');
     }
     facts.evict(s.businessId);   // D — the first approved reply is the last setup step
+
+    // Jury fix D5 (DESK-29, AGENT-6) — the draft card's own fixes. Nothing here sends: Remove takes the clause out and
+    // keeps what is left as the owner's edit; "It's right — save it" allows the claim (the owner's alone) and keeps the
+    // box as it was. Each reads the words from the box as posted, never from the button: a claim or a figure the box
+    // no longer holds is said to be gone, and nothing is written.
+    // Jury fix D7c (0252) — with what is true of the product the conversation is about, as the guard reads it.
+    // The product this conversation is about, if one: the claims guard, a vouch and a taught answer all read it.
+    const aboutProduct = (tx: Tx): Promise<string | null> => sql<{ p: string | null }>`select identified_product_id::text as p
+      from conversation_state where conversation_id = ${conversationId}::uuid`.execute(tx).then((r) => r.rows[0]?.p ?? null);
+    const allowedClaims = async (): Promise<string[]> => withTenantTx(deps.db, bid.value, async (tx) =>
+      (await tenantRepos(tx, bid.value).catalog.claimsPolicy(await aboutProduct(tx))).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`));
+    const box = body.edit ?? '';
+    const keepBox = async (text: string): Promise<void> => {
+      const drafted = await withTenantTx(deps.db, bid.value, (tx) => draftTextOf(tx, bid.value, body.draftId!));
+      if (drafted === null || !sameWords(drafted, text)) {
+        await withTenantTx(deps.db, bid.value, (tx) => keepDraftEdit(tx, bid.value, body.draftId!, text.trim()));
+      }
+    };
+    if (!body.command && typeof body.cut === 'string') {
+      const [what, ...rest] = body.cut.split(':');
+      const phrase = what === 'claim'
+        ? openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === rest.join(':'))?.matchedText ?? null
+        : what === 'figure' && rest.join(':').length <= 40 ? rest.join(':') : null;
+      const cut = phrase ? cutPhrase(box, phrase) : null;
+      if (!cut) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      if (!cut.text.trim()) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.empty');
+      await keepBox(cut.text);
+      return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.removed');
+    }
+    if (!body.command && typeof body.vouch === 'string') {
+      if (!mayDo(personOf(s), 'price_rules')) return flashTo(reply, conversationUrl(conversationId), 'staff.notAllowed');
+      const claim = openClaims(box, await allowedClaims()).find((c) => `${c.kind}:${c.claimKey}` === body.vouch);
+      if (!claim) return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.gone');
+      const forProduct = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const p = await aboutProduct(tx);
+        await vouchClaim(tx, bid.value, claim.kind, claim.claimKey, personOf(s).id, p);
+        return p !== null;
+      });
+      if (box.trim()) await keepBox(box);
+      return flashTo(reply, conversationUrl(conversationId), forProduct ? 'card.d5.flash.vouchedProduct' : 'card.d5.flash.vouched');
+    }
+    // "Remove 'CE certified' and send": every claim the box makes that is not allowed comes out, then it goes as the
+    // owner's edit through the one path below. One that cannot come out cleanly sends nothing; the box is kept.
+    if (body.command === 'cutsend') {
+      const cut = cutClaims(box, openClaims(box, await allowedClaims()));
+      if (cut === null) {
+        if (box.trim()) await keepBox(box);
+        return flashTo(reply, conversationUrl(conversationId), 'card.d5.flash.notClean');
+      }
+      body.command = 'send';
+      body.edit = cut;
+    }
 
     // The design pass — the approval card's one Send posts what is in the box:
     // the draft's own words go as the draft (发送), anything else as the
@@ -5415,7 +5506,27 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const key: MessageKey = (r.outcome === 'sent' || r.outcome === 'edited_sent') && notLive
       ? 'inbox.flash.sentNotLive'
       : `inbox.flash.${r.outcome}` as MessageKey;
-    return flashTo(reply, conversationUrl(conversationId), key);
+    // Jury fix D10 (AGENT-26, AGENT-M14) — "Also save this as the answer": once the reply has gone (or been approved
+    // before going live), the words that went become the taught answer to this customer's question, as Knowledge's
+    // "Answers you gave" would keep them. The owner's alone; a question already decided is left as it is, and said so.
+    if (body.teach === '1' && (r.outcome === 'sent' || r.outcome === 'edited_sent') && mayDo(personOf(s), 'answers_given')) {
+      const taught = await withTenantTx(deps.db, bid.value, async (tx) => {
+        const q = (await sql<{ question: string | null; words: string | null }>`
+          select t.input->>'text' as question, coalesce(d.sent_text, d.draft_text) as words
+            from drafts d join turns t on t.message_id = d.turn_message_id
+           where d.id = ${body.draftId!}::uuid and d.business_id = ${bid.value}::uuid`.execute(tx)).rows[0];
+        if (!q?.question || !q.words) return 'invalid' as const;
+        // PR 512 review — a conversation about one product teaches that product's answer, never every product's.
+        return teachSuggestion(tx, bid.value, { question: q.question, label: q.question.trim().slice(0, 200), content: q.words, actor: personOf(s).id,
+          productId: await aboutProduct(tx) });
+      }).catch(() => 'invalid' as const);
+      if (taught === 'taught' || taught === 'already') {
+        return flashTo(reply, conversationUrl(conversationId), `card.d10.flash.${taught}${notLive ? 'NotLive' : ''}` as MessageKey);
+      }
+    }
+    // Jury fix C8 (DESK-6) — sent or set aside from Today's queue: back to Today, where the next reply waits.
+    const decided = r.outcome === 'sent' || r.outcome === 'edited_sent' || r.outcome === 'skipped';
+    return flashTo(reply, body.next === 'today' && decided ? '/app' : conversationUrl(conversationId), key);
   });
 
   // ── M16.1 Human takeover: take over / owner reply / return to AI ───────────
@@ -5584,7 +5695,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const cid = (req.params as { conversationId: string }).conversationId;
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return reply.redirect('/app/inbox');
-    const text = String((req.body as { text?: string } | undefined)?.text ?? '');
+    const body = (req.body ?? {}) as { text?: string; takeover?: unknown; handback?: unknown };
+    const text = String(body.text ?? '');
     // M20.4 (F-09) — the M21 rehearsal accepted a reply after the owner had
     // stopped messaging and told her "等着发出去" (waiting to send). The gate
     // then correctly canceled it and nothing said so. Ask the SAME facts the
@@ -5595,6 +5707,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
       return flashTo(reply, conversationUrl(cid), `inbox.blocked.${verdict}` as MessageKey);
     }
+    // Jury fix C5 (DESK-2) — the box under the assistant's bar, or on a conversation that waits for a person, takes it
+    // over as it sends: only once the send window said yes, and only with words to send. Already held, nothing changes.
+    if (body.takeover === '1' && text.trim() !== '') {
+      const taken = await takeOver({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (taken.outcome !== 'taken_over' && taken.outcome !== 'invalid_state') {
+        await withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
+        return takeoverFlash(reply, cid, taken.outcome);
+      }
+    }
     const r = await ownerReply(
       { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}) },
       { businessId: bid.value, conversationId: cid, text, actor: personOf(s).id },
@@ -5602,6 +5723,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     await withTenantTx(deps.db, bid.value, (tx) => (r.outcome === 'sent'
       ? clearUnsentReply(tx, bid.value, cid)
       : keepUnsentReply(tx, bid.value, cid, text)));
+    // Jury fix C5 — "Hand back after this reply": once the reply is queued, the conversation goes back to the assistant.
+    // A refusal (the assistant is stopped, the allowance is used…) says why it stays, in its own words.
+    if (r.outcome === 'sent' && body.handback === '1') {
+      const back = await resumeAi({ db: deps.db, now: () => new Date() }, { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
+      if (back.outcome !== 'resumed') return takeoverFlash(reply, cid, back.outcome);
+      if (!reopening && messagingEnabled) return flashTo(reply, conversationUrl(cid), 'takeover.flash.sentBack');
+    }
     // WA-S — it goes as the reopening template; her words come back to the box.
     if (r.outcome === 'sent' && reopening) return flashTo(reply, conversationUrl(cid), 'inbox.flash.reopening');
     return takeoverFlash(reply, cid, r.outcome);
@@ -5849,6 +5977,48 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     return takeoverFlash(reply, cid, r.outcome);
   });
+
+  /**
+   * 0247 — the person holding the conversation sends a file of their own (`/attach`: a picture, a PDF) or a voice
+   * message they recorded (`/voice`): the same checks as their words (`ownerSendWindow`), and inside WhatsApp's 24
+   * hours only — the reopening template carries no file. One file, read whole; what it is comes from its own bytes.
+   */
+  const sendOwnFile = (as: 'file' | 'voice') => async (req: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const back = conversationUrl(cid);
+    let bytes: Buffer | null = null;
+    let filename: string | null = null;
+    try {
+      for await (const part of req.parts({ limits: { files: 1, parts: 2 } })) {
+        if (part.type === 'file') {
+          const got = await part.toBuffer();
+          if (part.fieldname === 'file') { bytes = got; filename = part.filename ?? null; }
+        }
+      }
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      return flashTo(reply, back, code === 'FST_REQ_FILE_TOO_LARGE' ? 'attach.flash.too_large' : 'attach.flash.failed');
+    }
+    if (!bytes || bytes.length === 0) return flashTo(reply, back, 'attach.flash.empty');
+    const { verdict, reopening } = await ownerSendWindow(bid.value, cid);
+    if (verdict !== 'ok') return flashTo(reply, back, `inbox.blocked.${verdict}` as MessageKey);
+    if (reopening) return flashTo(reply, back, 'attach.flash.window');
+    const r = await ownerFile(
+      { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}) },
+      { businessId: bid.value, conversationId: cid, bytes, filename, as, actor: personOf(s).id, publicBaseUrl: deps.publicBaseUrl },
+    );
+    if (r.outcome === 'sent') return flashTo(reply, back, !messagingEnabled ? 'inbox.flash.sentNotLive' : as === 'voice' ? 'attach.flash.voiceSent' : 'attach.flash.sent');
+    if (r.outcome === 'empty' || r.outcome === 'too_large' || r.outcome === 'not_a_file' || r.outcome === 'not_a_voice' || r.outcome === 'voice_format'
+      || r.outcome === 'file_unsupported' || r.outcome === 'no_address') {
+      return flashTo(reply, back, `attach.flash.${r.outcome}` as MessageKey);
+    }
+    return takeoverFlash(reply, cid, r.outcome);
+  };
+  app.post('/app/inbox/:conversationId/attach', sendOwnFile('file'));
+  app.post('/app/inbox/:conversationId/voice', sendOwnFile('voice'));
 
   /**
    * Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card: the same checks
@@ -6372,6 +6542,25 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // …and the screens a level down, each one former section of the page,
   // unchanged in substance: where customers reach you (the channels' one
   // home), who may be messaged, going live, what is promised, how you sell.
+  /**
+   * The switchboard (Settings › Channels) — each tool's state for the board. `none`: this installation has no client
+   * for it, or (payments) the workspace's country or kind cannot use it. Read only.
+   */
+  const boardTools = async (businessId: BusinessId): Promise<BoardTools> => {
+    const f = await withTenantTx(deps.db, businessId, (tx) => boardToolFacts(tx, businessId, deps.stripeConnect ? deps.stripeConnect.config.live : null));
+    const ledger = (system: string, offered: boolean): BoardState => {
+      const st = f.books[system];
+      return st === 'connected' ? 'on' : st === 'connect_again' || st === 'stopped' ? 'attention' : offered ? 'off' : 'none';
+    };
+    const payments = Boolean(deps.stripeConnect) && booksShown() && !f.practice && (f.country === 'GB' || f.country === 'US');
+    return {
+      shopify: f.shopify ? 'on' : deps.credentialKey ? 'off' : 'none',
+      catalogue: f.catalogue ? 'on' : 'off',
+      stripe: f.stripe ? 'on' : payments ? 'off' : 'none',
+      xero: ledger('xero', xeroReady()), quickbooks: ledger('quickbooks', qboReady()),
+      odoo: ledger('odoo', Boolean(deps.credentialKey)), sheets: ledger('sheets', sheetsReady()),
+    };
+  };
   const BUSINESS_SCREEN_TITLE: Readonly<Record<BusinessScreen, (locale: Locale) => string>> = {
     channels: (l) => t(l, 'side.channelsAll'), allowlist: (l) => t(l, 'allowlist.title'),
     ready: (l) => t(l, 'business.row.live'), promises: (l) => t(l, 'settingsArea.promises'),
@@ -6384,12 +6573,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const WORDS = `${BUSINESS_SCREEN_PATH.promises}#words`;
   const promisesBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null): Promise<string> => {
-    const [view, words] = await Promise.all([
+    const [view, words, forms] = await Promise.all([
       loadFactory(deps.db, s.businessId, whatsappConfigured, await businessOffer(s.businessId), { rehearse: false }),
       loadForbidden(deps.db, s.businessId),
+      // Jury fix D16 — returns and delivery are answered here; the answers are the owner's (rule 11), like How you sell.
+      personOf(s).isOwner ? loadPromiseForms(deps.db, s.businessId) : Promise.resolve(null),
     ]);
-    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept) });
+    // Jury fix D7 — factory certifications are a factory's; "None of these" stands until one is on or it was said.
+    const bidP = parseBusinessId(s.businessId);
+    const reviewed = bidP.ok ? await withTenantTx(deps.db, bidP.value, (tx) => sql<{ r: boolean }>`
+      select claims_reviewed_at is not null as r from onboarding_state where business_id = ${bidP.value}`.execute(tx)).then((x) => x.rows[0]?.r ?? false) : false;
+    return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
+      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}),
+      certs: { kind: (await loadBusinessKind(deps.db, s.businessId)).kind, reviewed } });
   };
+  app.post(PROMISES_SAVE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
+    if (!s) return reply;
+    const r = await submitPromises(deps.db, s.businessId, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
+    const at = `${BUSINESS_SCREEN_PATH.promises}#returns`;
+    return r === 'gone' ? reply.redirect(BUSINESS_SCREEN_PATH.promises)
+      : flashTo(reply, at, r === 'held' ? 'hs.flash.savedHeld' : r === 'too_long' ? 'pr.d16.flash.tooLong' : 'hs.flash.saved');
+  });
   app.get(BUSINESS_SCREEN_PATH.promises, authed('factory', async (s, req, locale, reply) =>
     ({ title: BUSINESS_SCREEN_TITLE.promises(locale), bodyHtml: await promisesBody(s, locale, takeFlash(req, reply)) })));
   for (const screen of Object.keys(BUSINESS_SCREEN_PATH) as BusinessScreen[]) {
@@ -6407,10 +6612,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       // Rule 104 — technical details are the Channels page's last section, for whoever their page was for.
       const technical = screen === 'channels' && technicalFor(s)
         ? renderTechnicalSection(locale, await technicalParts(s), (req.query as { open?: unknown } | undefined)?.open === 'technical') : '';
+      // The switchboard — where each selling and bookkeeping tool stands, beside the places customers write.
+      const tools = screen === 'channels' && bid.ok ? await boardTools(bid.value).catch(() => null) : null;
+      // Jury fix D3 — Go live is one page: the one list (D1), then Start and Stop, and what waits on others.
+      const goLive = screen === 'ready' && bid.ok ? await goLiveExtras(s, bid.value, locale) : null;
       return { title: BUSINESS_SCREEN_TITLE[screen](locale),
         bodyHtml: renderBusinessScreen(screen, menu ? { ...view, menu } : view, locale, flash, personOf(s),
           { ...(approval ? { approvalHtml: renderApprovalCard(approval, locale, personOf(s), deps.legalContact ?? null) } : {}),
-            ...(technical ? { technicalHtml: technical } : {}) }) };
+            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}), ...(goLive ? { goLive } : {}) }) };
     }));
   }
 
@@ -6492,7 +6701,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const bid = parseBusinessId(s.businessId);
       if (!bid.ok) return reply.redirect(LISTED);
       const r = await setPilotMode(deps.db, bid.value, personOf(s).id, on);
-      return factoryFlash(reply, r === 'not_active' ? 'pilot.flash.not_active' : on ? 'pilot.flash.resumed' : 'pilot.flash.ended', undefined, LISTED);
+      // Jury fix D3 — the switch is on Go live: the notice lands there.
+      return factoryFlash(reply, r === 'not_active' ? 'pilot.flash.not_active' : on ? 'pilot.flash.resumed' : 'pilot.flash.ended');
     });
   }
 
@@ -6903,6 +7113,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // M29 — the owner edits her own product. Archive-never-erase: "stop offering
   // this" is is_active=false, and every changed field is audited old → new.
   // Phase 9 (V1-313) — one name customers use, taken off; the owner's, as the product's other facts are.
+  // Jury fix D7c (SELLER-M7, 0252) — what is true of this product: the owner's ticks, for this product alone.
+  app.post('/app/products/:id/claims', async (req, reply) => {
+    const id = (req.params as { id: string }).id;
+    const back = productBack(id, productFrom(req));
+    const s = await ownerOnly(req, reply, 'price_rules', back);
+    if (!s) return reply;
+    // One box per claim, named by it (`claim:<kind>:<key>`): a form posts each ticked one.
+    const ticked = Object.keys((req.body ?? {}) as Record<string, unknown>).filter((k) => k.startsWith('claim:')).map((k) => k.slice(6));
+    const out = await saveProductClaims(deps.db, s.businessId, id, ticked);
+    return flashTo(reply, out === 'saved' ? `${back}#claims` : '/app/products', out === 'saved' ? 'd7c.flash.saved' : 'd7c.flash.gone');
+  });
+
   app.post('/app/products/:id/names/remove', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const back = productBack(id, productFrom(req));
@@ -7041,6 +7263,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
+    // D8 (S3) — hours, words to avoid and certifications are no longer asked here: their old steps open their home.
+    if (q && isKeptElsewhere(q)) return reply.redirect(KEPT_HOME[q]);
     const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
     if (!v) return reply.redirect(HS_BASE);
     const locale = localeOf(req);
@@ -7053,35 +7277,31 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!s) return reply;
     if (!q) return reply.redirect(HS_BASE);
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id);
-    if (r.kind === 'confirm') return reply.code(303).redirect(`${HS_BASE}/${q}/confirm`);
+    const locale = localeOf(req);
+    const r = await submitAnswer(deps.db, s.businessId, q, body, personOf(s).id, locale);
+    // Jury fix D16 — a promise (returns, delivery) is answered on Promises and words: an old form's post lands there.
+    if (isKeptElsewhere(q) && r.kind !== 'gone') return flashTo(reply, KEPT_HOME[q],
+      r.kind === 'invalid' ? 'pr.d16.flash.tooLong' : r.held ? 'hs.flash.savedHeld' : 'hs.flash.saved');
+    // D8 — saved at once; an answer the claims guard will hold stays on its page, which says why.
+    if (r.kind === 'saved') return r.held ? flashTo(reply, `${HS_BASE}/${q}`, 'hs.flash.savedHeld')
+      : flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
     if (r.kind === 'gone') return reply.redirect(HS_BASE);
     const v = await loadQuestion(deps.db, s.businessId, q);
-    const locale = localeOf(req);
     return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: v ? renderQuestion(v, locale, null, r.errors, body) : '' }));
   });
+  // D8 — the separate "check what will be saved" step is gone: an old address opens the question itself.
   app.get('/app/settings/business/selling/:q/confirm', async (req, reply) => {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
-    const v = q ? await loadQuestion(deps.db, s.businessId, q) : null;
-    if (!v) return reply.redirect(HS_BASE);
-    const locale = localeOf(req);
-    const html = renderConfirm(v, locale, takeFlash(req, reply));
-    if (html === null) return reply.redirect(`${HS_BASE}/${v.q}`);
-    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'hs.title'), active: 'factory', bodyHtml: html }));
+    return reply.redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/confirm`, async (req, reply) => {
     const q = hsQuestion(req);
-    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}/confirm` : HS_BASE);
+    const s = await ownerOnly(req, reply, 'price_rules', q ? `${HS_BASE}/${q}` : HS_BASE);
     if (!s) return reply;
-    if (!q) return reply.redirect(HS_BASE);
-    const r = await confirmAnswer(deps.db, s.businessId, q, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
-    if (r.kind === 'none_ticked') return flashTo(reply, `${HS_BASE}/${q}/confirm`, 'hs.flash.noneTicked');
-    if (r.kind === 'no_draft') return reply.redirect(`${HS_BASE}/${q}`);
-    if (r.kind === 'gone') return reply.redirect(HS_BASE);
-    return flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.saved');
+    return reply.code(303).redirect(q ? `${HS_BASE}/${q}` : HS_BASE);
   });
   app.post(`${HS_BASE}/:q/skip`, async (req, reply) => {
     const q = hsQuestion(req);
@@ -7253,14 +7473,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     wording: typeof input.wording === 'string' ? input.wording : '',
   });
   // The follow-up rule alone: the address the older form posted to, which still answers (rule 104: POST paths stay).
-  app.post('/app/settings/assistant/follow-ups', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME); if (!s) return reply;
+  // Jury fix D6 — the follow-up rule is a page of its own, with its own Save; Reply permissions links to it.
+  app.get(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const rule = await withTenantTx(deps.db, s.businessId as BusinessId, tx => followUpRule(tx, s.businessId));
+    return reply.type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'perm.d6.followUps'), active: 'settings', bodyHtml: renderFollowUpsPage(locale, takeFlash(req, reply), rule, personOf(s)),
+    }));
+  });
+  app.post(FOLLOW_UPS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'capability_grant', FOLLOW_UPS_PAGE); if (!s) return reply;
     const input = (req.body ?? {}) as { enabled?: unknown; delayDays?: unknown; wording?: unknown };
     const parsed = readFollowUpRule(input);
     if (!parsed.ok) return sentBack(req, reply, 'settings',
-      await permissionsBody(s, localeOf(req), null, { followUps: typedFollowUp(input), followUpError: parsed.reason }));
+      renderFollowUpsPage(localeOf(req), null, typedFollowUp(input), personOf(s), parsed.reason));
     await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
-    return flashTo(reply, `${ASSISTANT_HOME}#follow-ups`, 'followUp.flash.saved');
+    return flashTo(reply, FOLLOW_UPS_PAGE, 'followUp.flash.saved');
   });
   app.post('/app/inbox/:conversationId/follow-ups/:runId/skip', async (req, reply) => {
     const { conversationId, runId } = req.params as { conversationId: string; runId: string };
@@ -7391,7 +7620,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post(PERMISSIONS_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME);
     if (!s) return reply;
-    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown };
+    const input = (req.body ?? {}) as { level?: unknown; level_was?: unknown; enabled?: unknown; delayDays?: unknown; wording?: unknown; part?: unknown };
+    // Jury fix D6 — the page's Save now carries the levels alone (the follow-ups have their own page): the rule is
+    // left exactly as it is. A form drawn before the split still sends both, and both are saved as before.
+    const levelsOnly = input.part === 'levels';
     const sent = typeof input.level === 'string' ? input.level : '';
     if (sent !== '' && !isAutonomyLevel(sent)) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
     const level = sent !== '' && isAutonomyLevel(sent) ? sent : null;
@@ -7399,9 +7631,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .then((e) => levelOf(Object.fromEntries(e.capabilities.map((c) => [c.capability, c.mode]))));
     const chosen = level !== null && !(level === input.level_was && level === set);
     const refused = chosen ? await levelRefusal(s.businessId, level) : null;
-    const parsed = readFollowUpRule(input);
+    const parsed = levelsOnly ? { ok: true as const, rule: null } : readFollowUpRule(input);
     if (refused || !parsed.ok) return sentBack(req, reply, 'settings', await permissionsBody(s, localeOf(req), null, {
-      followUps: parsed.ok ? parsed.rule : typedFollowUp(input), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
+      ...(parsed.ok ? (parsed.rule ? { followUps: parsed.rule } : {}) : { followUps: typedFollowUp(input) }), followUpError: parsed.ok ? null : parsed.reason, level, levelError: refused,
     }));
     let said: MessageKey = 'followUp.flash.saved';
     if (chosen) {
@@ -7409,7 +7641,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (!saved) return flashTo(reply, `${ASSISTANT_HOME}#on-her-own`, 'people.flash.failed');
       said = saved;
     }
-    await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, parsed.rule, new Date()));
+    if (parsed.rule) { const rule = parsed.rule; await withTenantTx(deps.db, s.businessId as BusinessId, tx => saveFollowUpRule(tx, s.businessId, rule, new Date())); }
+    else if (!chosen) said = 'perm.d6.flash.unchanged';
     return flashTo(reply, ASSISTANT_HOME, said);
   });
   capAction('promote', (b, c, actor) => promoteCapability(deps.db, b, c, actor));
@@ -7682,8 +7915,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/replies', movedPage('/app/inbox/replies'));
   app.get('/app/replies/:id', (req, reply) => movedPage(`/app/inbox/replies/${encodeURIComponent((req.params as { id: string }).id)}`)(req, reply));
   app.get('/app/analytics', movedPage('/app/results'));
-  app.get('/app/guide', movedPage('/app/get-started'));
-  app.get('/app/onboarding', movedPage('/app/get-started'));
+  app.get('/app/guide', movedPage(GO_LIVE_PATH));
+  app.get('/app/onboarding', movedPage(GO_LIVE_PATH));
   app.get('/app/onboarding/activity', movedPage('/app/results?view=setup'));
   app.get(screenHref('month'), movedPage('/app/results?view=assistant'));
 
@@ -7718,8 +7951,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   }));
 
   app.get('/app/assistant', authed('assistant', async (s, req, locale, reply) => {
-    const [employee,context]=await Promise.all([loadEmployee(deps.db,s.businessId),herContext(s.businessId)]);
-    return {title:t(locale,'nav.assistant'),bodyHtml:renderAssistantOverview(employee,locale,personOf(s),takeFlash(req,reply),context)};
+    const bid=parseBusinessId(s.businessId);
+    const [employee,context,attention]=await Promise.all([loadEmployee(deps.db,s.businessId),herContext(s.businessId),
+      bid.ok?readAttention(deps.db,bid.value).catch(()=>null):Promise.resolve(null)]);
+    // Jury fix D4 — what waits is counted where Today counts it, so the two pages cannot disagree.
+    const waiting=attention?{approvals:attention.pendingApprovals,handoffs:attention.handoffs}:undefined;
+    return {title:t(locale,'nav.assistant'),bodyHtml:renderAssistantOverview(employee,locale,personOf(s),takeFlash(req,reply),context,waiting)};
   }));
   for(const screen of ['checks','history','learning','talk'] as const)app.get(`${ASSISTANT_HOME}/${screen}`,movedPage(dailyAssistantScreen(screen)!));
   app.get('/app/assistant/review',authed('assistant',async(s,req,locale,reply)=>({title:t(locale,'assistantArea.review'),bodyHtml:renderEmployeeScreen('checks',await loadEmployee(deps.db,s.businessId),locale,takeFlash(req,reply),undefined,personOf(s))})));
@@ -7922,33 +8159,29 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     evict: (businessId) => facts.evict(businessId),
   });
 
-  // ── M11.2/M15.1 Pilot Readiness Hub: detected readiness + owner attestations ─
-  app.get('/app/get-started', async (req, reply) => {
-    const s = sessionOf(req);
-    if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
-    const flash = takeFlash(req, reply);
-    const bid0 = parseBusinessId(s.businessId);
-    const data = await loadPilotRunbook(deps.db, s.businessId, {
-      // P3 — the rehearsal is read from this workspace's own practice copy.
-      practiceBusinessId: bid0.ok ? await practiceCopyOf(deps.db, bid0.value) : null, provider: deps.provider,
-    });
-    // M17.6: what actually happened — counts and dates from stored signals/events.
-    const feedback = await loadPilotFeedback(deps.db, s.businessId, 'month');
-    const progress = setupState() ?? (bid0.ok
-      ? await withTenantTx(deps.db, bid0.value, (tx) => setupProgress(tx, bid0.value)) : null);
+  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/JURY-FIXES.md, the
+  // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
+  app.get('/app/get-started', movedPage(GO_LIVE_PATH));
+  app.get('/app/settings/assistant/ready', movedPage(GO_LIVE_PATH));
+  /** What Go live draws besides the factory's facts: the one list (D1) and the waits that are not the owner's (D3). */
+  async function goLiveExtras(s: OwnerSession, bid: BusinessId, locale: Locale): Promise<GoLiveExtras> {
+    const list = await loadGoLiveList(deps.db, bid);
+    const progress = setupState() ?? await withTenantTx(deps.db, bid, (tx) => setupProgress(tx, bid));
     // Block 4.4 — the four milestones, each when it was first reached (src/db/setupMilestones.ts).
-    const milestones = bid0.ok ? await withTenantTx(deps.db, bid0.value, (tx) => loadSetupMilestones(tx, bid0.value)) : null;
-    return reply.type('text/html; charset=utf-8').send(page(req, {
-      title: t(locale, 'area1.setup.title'), active: 'home',
-      bodyHtml: `<h1 class="page">${wordsHtml(locale, 'area1.setup.title')}</h1>
-        <p class="muted">${wordsHtml(locale, 'area1.setup.intro')}</p>`
-        + renderGuide({ steps: progress?.steps ?? [], next: progress?.next ?? null, names: progress?.names ?? [] }, locale,
-          assistantName(locale), undefined, milestones
-            ? { embedded: true, milestones, now: new Date(), canManage: personOf(s).isOwner } : { embedded: true })
-        + `<section class="readiness-section">${renderPilotRunbook(data, locale, flash, feedback, personOf(s), { embedded: true })}</section>`,
-    }));
-  });
+    const milestones = await withTenantTx(deps.db, bid, (tx) => loadSetupMilestones(tx, bid));
+    const approval = await withTenantTx(deps.db, bid, (tx) => approvalState(tx, bid)).catch(() => null);
+    return {
+      listHtml: renderGoLiveList({ list, viewer: personOf(s), names: progress?.names ?? [],
+        milestones: { milestones, now: new Date(), canManage: personOf(s).isOwner } }, locale, assistantName(locale))
+        + deeper('/app/results?view=setup', t(locale, 'runbook.during.title')),
+      listComplete: list.next === null,
+      // Rule 73 — the operator approves each workspace's first connection: waiting while it is needed and not decided.
+      approvalWaiting: approval !== null && approval.needed && approval.ask?.decision !== 'approved',
+      // Meta's review is the installation's; the page says it only to a workspace that sells on Instagram or Messenger.
+      metaReviewing: deps.metaReview != null && deps.metaReview.state !== 'approved',
+      contact: deps.legalContact ?? null,
+    };
+  }
 
   app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'));
   app.get('/app/ready',movedPage('/app/assistant/practice#readiness'));
@@ -7966,7 +8199,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (s && s.businessId !== deps.businessId) return reply.callNotFound();
     },
   }, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     return reply.redirect(`${CHANNELS_HOME}?open=technical#technical`, 302);
   });
@@ -8010,16 +8243,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // Phase 4 — Getting ready's answers are the owner's: each one is a
   // condition for going live, and going live is the owner's call.
   app.post('/app/onboarding/attest', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     const which = String((req.body as { which?: string } | undefined)?.which ?? '') as AttestKey;
     // Phase 9 — backup_tested and secrets_rotated are the operator's
     // (tools/installation-checks.mjs), never an owner's tick.
     if (!(which in ({ owner_ready: 1, claims_reviewed: 1 } as Record<string, number>))) {
-      return reply.redirect('/app/onboarding', 302);   // nothing was confirmed, so nothing says so
+      return reply.redirect(GO_LIVE_PATH, 302);   // nothing was confirmed, so nothing says so
     }
     await attest(deps.db, s.businessId, which);
-    return flashTo(reply, '/app/onboarding', 'pilot.flash.attested');
+    // Jury fix D7 — "None of these" on Promises and words comes back there.
+    const back = which === 'claims_reviewed' && (req.body as { from?: unknown } | undefined)?.from === 'promises' ? `${BUSINESS_SCREEN_PATH.promises}#certs` : GO_LIVE_PATH;
+    return flashTo(reply, back, 'pilot.flash.attested');
   });
 
   // The assistant's name, confirmed before she can be switched on. Its own
@@ -8027,7 +8262,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // attest route exists precisely because those items have no answer to carry.
   app.post('/app/onboarding/assistant-name', async (req, reply) => {
     // Phase 9 (V1-420) — confirmed on the assistant's Name screen, it comes back there.
-    const to = (req.body as { from?: unknown } | undefined)?.from === 'employee' ? NAME_HOME : '/app/onboarding';
+    const to = (req.body as { from?: unknown } | undefined)?.from === 'employee' ? NAME_HOME : GO_LIVE_PATH;
     const s = await ownerOnly(req, reply, 'messaging_activation', to);
     if (!s) return reply;
     const raw = String((req.body as { name?: string } | undefined)?.name ?? '');
@@ -8040,10 +8275,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
 
   app.post('/app/onboarding/validate', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/onboarding');
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     const r = await runValidation(deps.db, s.businessId);
-    return flashTo(reply, '/app/onboarding', 'pilot.flash.validated', { pass: r.pass, total: r.total });
+    return flashTo(reply, GO_LIVE_PATH, 'pilot.flash.validated', { pass: r.pass, total: r.total });
   });
 
   // ── M11.1 Business Profile & Owner Settings (owner-authenticated only) ─────
@@ -8122,14 +8357,38 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     takeFlash: (req, reply) => takeFlash(req, reply),
     dialect: (locale) => show.csvDialectFor(locale),
   });
+  /**
+   * Jury fixes, S1 — the facts behind the Settings menu's marks, read fresh for this person. A failed read draws the
+   * menu without marks rather than with wrong ones.
+   */
+  const settingsMenuFacts = async (s: OwnerSession): Promise<SettingsMenuFacts | null> => {
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return null;
+    try {
+      const who = personOf(s);
+      const [facts, ways, phones] = await Promise.all([
+        withTenantTx(deps.db, bid.value, (tx) => settingsFacts(tx, bid.value)),
+        loadAlertWays(deps.db, s.businessId, who.id, whatsappApproved()),
+        loadPhoneAlerts(deps.db, s.businessId, phonePerson(s), deps.push ?? null),
+      ]);
+      const reach = !!ways && (!!ways.email || ways.whatsapp === 'open' || ways.whatsapp === 'early');
+      // The Books rows' marks: the same three steps Books › Overview's setup card reads (null where it cannot be read).
+      const books = await booksSetupOf(bid.value).then((b) => ({
+        country: isBooksCountry(b.country), opening: !!b.start && b.years > 0, accounts: b.accounts,
+      })).catch(() => null);
+      return { ...facts, alertsReach: reach || phones.phones.length > 0, named: who.name.trim() !== '', books };
+    } catch { return null; }
+  };
+  const settingsIndexBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale): Promise<string> =>
+    renderSettingsIndex(locale, takeFlash(req, reply), personOf(s), await settingsMenuFacts(s));
   app.get('/app/settings', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))}));
+    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:await settingsIndexBody(s,req,reply,locale)}));
   });
   // Rule 104: the older group addresses show the one Settings menu page.
-  app.get('/app/settings/personal', authed('settings',(s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))})));
+  app.get('/app/settings/personal', authed('settings',async (s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   // Rule 104 — the language is ONE select on You › Account (`#language`), saved with that page's Save. The older
   // address answers with it; `/locale?set=` still switches for anything that learned it as a link.
   app.get('/app/settings/personal/language', movedPage('/app/settings/personal/account#language'));
@@ -8314,7 +8573,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // ── A2 · what kind of business this is ────────────────────────────────────
   // Sign-up asks once; this is where she changes it, and where a workspace made
   // before sign-up asked gives the answer for the first time.
-  app.get('/app/settings/business', authed('settings', (s,req,locale,reply) => ({title:t(locale,'nav.settings'),bodyHtml:renderSettingsIndex(locale,takeFlash(req,reply),personOf(s))})));
+  app.get('/app/settings/business', authed('settings', async (s,req,locale,reply) => ({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   app.post('/app/settings/business', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -8764,6 +9023,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
     const body = (req.body ?? {}) as Record<string, unknown>;
+    // Jury fix D15 (SELLER-28) — Save on the main assistant while its name waits IS the confirmation (rule 2): the
+    // same write the old "Confirm the name" made (nameAssistant), before the rest of the form is saved.
+    let confirmed = false;
+    if (body['confirm_name'] === '1') {
+      const main = (await loadAssistants(deps.db, s.businessId)).find((a) => a.isDefault);
+      if (main && main.id === (req.params as { id: string }).id) {
+        const r = await nameAssistant(deps.db, s.businessId, String(body['name'] ?? ''), personOf(s).id);
+        if (!r.ok) return teamFlash(reply, `pilot.assistant.problem.${r.problem}` as MessageKey);
+        facts.evict(s.businessId);
+        confirmed = true;
+      }
+    }
     // 0230 — before it goes live: every saved case runs against the new voice first, when there are any.
     if (/^[0-9a-f-]{36}$/i.test((req.params as { id: string }).id)) {
       const staged = await checkFirst(s, { kind: 'voice', assistantId: (req.params as { id: string }).id, input: { name: String(body['name'] ?? ''), role: String(body['role'] ?? ''), note: String(body['note'] ?? ''),
@@ -8773,7 +9044,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const outcome = await updateAssistantFromForm(deps.db, s.businessId, (req.params as { id: string }).id,
       body, personOf(s).id);
     facts.evict(s.businessId);
-    return teamFlash(reply, assistantFlash(outcome, 'saved'));
+    return teamFlash(reply, confirmed && outcome === 'saved' ? 'as.d15.flash.confirmed' : assistantFlash(outcome, 'saved'));
   });
 
   app.post('/app/settings/people/assistants/:id/archive', async (req, reply) => {
@@ -9911,12 +10182,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         products:await readKnowledgeProductsPage(tx,bid.value,{page:Number(query.page),q,...(state==='all'||state==='inactive'?{state}: {})}),
         facts:await readKnowledgeFactsPage(tx,bid.value,{page:Number(query.page),q}),
         readings:await readKnowledgeReadingsPage(tx,bid.value,{page:Number(query.page),q,...(state==='pending'||state==='approved'||state==='replaced'?{state}: {})}),
+        // Jury fix D7b — the questions customers of this kind usually ask.
+        starter:await loadStarter(tx,bid.value),
       })),
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null,flash:kept?null:takeFlash(req,reply),
-      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
+      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
       readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };

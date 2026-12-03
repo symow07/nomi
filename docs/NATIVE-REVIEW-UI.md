@@ -17153,3 +17153,105 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - `askPicture.picture` / `askPicture.words` are the two choices of one control (图示 / 文字, رسم / كلمات); they must
     read as a pair.
   - Each line says "customer", never "buyer"; none has a pronoun for the assistant or a person, and none says "AI".
+
+## Jury fixes, thread D (2026-12-01)
+
+- D2 reworded three lines in zh, ar, es and fr so they name no page that no longer exists: `guide.after.body` (the
+  retired "My business" is gone; the sentence now ends "you can let every customer get replies"),
+  `pilot.assistant.hint` (the retired "Who works here" is gone; "you can change it later") and `state.billing.next`
+  ("See what is left to set up": 看看还有哪些没设置, ما تبقّى من الإعداد, Ver lo que falta por configurar, Voir ce qui
+  reste à configurer).
+- D1 added four lines `goLive.*` (src/core/owner/i18n/juryOnboarding.ts): the one readiness count with the owner's
+  minutes left, a step's minutes, and the door every other page shows ("See what is left before going live"). Arabic:
+  «نحو {n} دقيقة» uses the singular after every number; a native reader should say whether دقائق reads better for 3–10.
+- D1 also translated the three English-only lines of Getting started (`area1.setup.title`, `.intro`, `.help`), which
+  showed as English on every non-English page; the title reuses `nav.getStarted` in each language.
+- D3 added nineteen lines `goLive.start*`, `goLive.wa.*`, `goLive.wait*`, `goLive.ask*` and `goLive.answer.notYet`
+  (Going live: the Start button and its reasons, WhatsApp's state, and "Waiting on others"). Please check Meta's name
+  in Arabic (ميتا, as `meta.panel.reviewing` already writes it) and that «بانتظار آخرين» reads naturally as a heading.
+- D8 added fifteen lines `hs.d8.*` and `hs.flash.savedHeld` (How you sell: one step per question saved by its own
+  Save, where each answer is kept, and the facts kept on their own pages with "Change it on …"). Please check that
+  zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
+  «بنصّها حرفيًا» for "word for word".
+
+## The Settings menu by the seller's jobs (jury fixes, thread S, S1, 2026-12-01)
+
+- 22 lines in `src/core/owner/i18n/settingsJury.ts`, zh, ar, es and fr: the group names (`settings.group.*`), the
+  row "Your assistant" (`settings.row.assistant`), the mark "Off" (`settings.mark.off`) and the one line under every
+  row (`settings.desc.*`). To read first:
+  - `settings.group.reach` (客户在哪里找你, أين يتواصل معك عملاؤك, Dónde te escriben tus clientes, Où vos clients vous
+    écrivent) heads the Channels row: it must read as "where your customers reach you", not as a place to find them.
+  - `settings.mark.off` (已关闭, متوقف, Apagado, Arrêté) sits beside "Your assistant" when it is stopped; it agrees with
+    the assistant (masculine in ar, es, fr) and must not read as "broken".
+  - The lines are short on purpose (one line under a menu label on a phone); none names the assistant with a pronoun
+    other than the possessive ("its name", 它的名字, اسمه, su nombre, son nom).
+- Three renamed labels, each the page's own title too: `settingsArea.hours` (Horario y días de cierre, Horaires et
+  jours de fermeture; zh and ar unchanged), `settingsArea.billing` (套餐和账单, الخطة والفوترة, Plan y facturación,
+  Offre et facturation), `settingsArea.data` (你的数据, بياناتك, Tus datos, Vos données).
+- D5 added thirteen lines `card.d5.*` (the draft card: each claim or figure it cannot vouch for in a whole sentence,
+  with Remove, "It's right — save it" and Edit, and "Remove … and send"). Please check the zh word order
+  «{clause}里的{figure}，你的记录里没有», the Arabic heading «للمراجعة قبل الإرسال», and that «صار بإمكان {name} قول هذا»
+  reads naturally after a Latin or an Arabic name.
+- D6 added twelve lines `perm.d6.*` (Reply permissions: one sentence saying what happens now, the kinds of reply
+  folded under their count, what earns more, and follow-ups as a door to their own page). Please check that the
+  "now" sentence reads naturally with a list of kinds in zh and ar, and the Arabic
+  «ما يسمح لنوع من الردود بأن يُرسَل دون انتظارك» for "what lets a kind of reply go without you".
+- D15 added six lines `as.d15.*` (the Name page: Save confirms the name, "What customers read first", "Add another
+  assistant") and translated the sixteen voice lines `assistants.field.*`, `assistants.tone.*`, `assistants.length.*`,
+  `assistants.emoji.*`, `assistants.flash.note_*`, `assistants.flash.voice_invalid` (they were English only). Please
+  check the zh tone names (平实 / 亲切 / 正式), the Arabic «يُرجى اختيار…» and «بعد إضافة اسم النشاط…» (worded to
+  address nobody in a gender), and the French «Simple / Chaleureux / Formel».
+- D16 added four lines `pr.d16.*` (Promises and words now holds returns, refunds and warranty, and delivery and
+  shipping). Please check zh «配送和运费» for "Delivery and shipping" and the Arabic «بكلماتك» as a value.
+- D7 added one line `d7.certs.none` ("None of these", under a factory's certifications). Please check zh «这些都没有»
+  and ar «لا شيء من هذه» as a button.
+- D7b added twenty-one lines `d7.pack.*`, `d7.q.*` (Knowledge: the questions customers of a beauty brand, a clothing
+  shop or a service business usually ask). They are written as a customer would ask them; please check they sound
+  like a real customer in each language (Spanish uses «ustedes» to suit Spain and Latin America).
+- D7c added eight lines `d7c.*` (a product's page: "What is true of this product", ticked per product). Please check
+  zh «这件产品确实符合的» as a heading, the Arabic «يُحدَّد هنا فقط ما يصحّ عن هذا المنتج» (worded to address nobody
+  in a gender), and the French «Cochez uniquement ce qui est vrai de ce produit».
+- D10 added five lines `card.d10.*` (the draft card's "Also save this as the answer to this question" and its four
+  notices). Please check zh «同时把这段存为这个问题的回答», the Arabic «احفظ هذا أيضًا كإجابة عن هذا السؤال» (an imperative
+  on a checkbox label: is a verbal noun such as «حفظ هذا أيضًا…» more natural?), and the French «Garder aussi ceci…».
+- PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
+  check the Arabic «قول هذا عنه» and the French «le dire de lui».
+
+## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
+
+- `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's
+  date stands and carries a duration (5 min, 3 h, 2 days). To read first: the Arabic carries the unit in its long form
+  (يومًا / أيام) and must read as one phrase with the number.
+- `inbox.channel.label`, `inbox.channel.all` (the channel filter over the list), `inbox.empty.channel` (no one in this
+  view wrote on this channel). Each says "customer" or nothing; none names the assistant.
+- `takeover.handBack` (a tick box under Send), `takeover.replyTakes` (a caption under the box: sending takes the
+  conversation over), `takeover.flash.sentBack` (the notice after a reply that handed it back). To read first: the
+  three name the assistant only as `{name}`, with no pronoun; the zh and ar say "hand back", matching
+  `takeover.action.resume`.
+- Spam, blocked, not a customer (jury fix C7): `inbox.view.notCustomers`, `inbox.empty.notCustomers`,
+  `conv.notCustomer.h`, `conv.notCustomer.mark.*`, `conv.notCustomer.is.*`, `conv.notCustomer.confirm`,
+  `conv.notCustomer.undo`, `conv.notCustomer.flash.marked / .back`. To read first: the es "spam" button reads
+  "Correo no deseado" and the fr one "Indésirable" (the catalogue test refuses a word identical to English), but the
+  sender may be on Instagram or WhatsApp, not mail: a native word for junk that is not about e-mail is wanted. The fr
+  confirm avoids "il" for the sender (rule 6).
+- The desk's alerts (jury fix C4), e-mail and phone alerts, not pages: `notify.replies_waiting(.one/.subject)`,
+  `notify.window_closing(.one/.subject)`, `notify.delivery_failed(.one/.subject)`, `notify.openInbox`. To read first:
+  the Arabic counts put the number after a colon ("ردود بانتظار موافقتك…: {n}") to avoid number–noun agreement; a
+  native reader may prefer a proper plural. The es and fr window warnings say "alguien" / "une personne" to stay
+  ungendered (rule 6); the zh says 位客户.
+- Mine, Unassigned, who has it open (jury fix C9): `inbox.view.unassigned`, `inbox.empty.unassigned`, `conv.viewing`,
+  `conv.assignee.none`, `conv.assign.label`, `conv.assign.button`, `conv.send.held`, `conv.send.viewing`. To read
+  first: the ar confirms ask "إرسال الردّ رغم ذلك؟" without a second-person verb, to stay ungendered (rule 6); the
+  view word is plural (conversations) and the head's "Not assigned" singular in ar and fr.
+- Today (jury fix C8): `split.waiting.oldest` ("longest {time}", under "N waiting for you"), `split.waiting.byChannel`,
+  `split.waiting.byPerson` (screen-reader names of the two chip rows), `split.a2hs.title/go/dismiss` (the iPhone
+  card; its body reuses `alerts.phone.iphone`). To read first: the ar "الأطول {time}" carries a duration in long form.
+
+## UI patterns
+
+- The six approved new patterns (jury fixes A2, 2026-12-01), seven lines in `src/core/owner/i18n/uiPatterns.ts` in
+  zh, ar, es and fr: six gallery headings `components.*` and `patterns.viewing`. To read first:
+  - `patterns.viewing` names a teammate who has the same page open. Arabic puts the name last
+    («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
+    / "cette page" where English says "this".
+  - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.

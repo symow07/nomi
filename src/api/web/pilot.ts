@@ -69,6 +69,11 @@ export type PilotReadiness = {
   readonly backupVerifiedAt: Date | null;
   readonly readyToLaunch: boolean;   // everything but the channel (that's what launch turns on)
   /**
+   * Jury fix D7 (SELLER-9) — factory certifications are asked of a factory only (kind `manufacturer`, or a workspace
+   * with no kind, which keeps the old defaults): for everyone else they are not a step and never hold going live.
+   */
+  readonly certsAsked?: boolean;
+  /**
    * G6 — a workspace that signed itself up. Its Getting ready shows only what
    * applies: "Ready for customers" (the Practice checklist) in place of the
    * installation's facts (backup, secrets) and the old fixed-scenario check.
@@ -95,7 +100,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
     attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
     validation: { at: null, pass: null, total: null },
     backupVerifiedAt: null,
-    readyToLaunch: false,
+    readyToLaunch: false, certsAsked: true,
     selfServe: false, ready: null,
     assistantName: defaultAssistantName('en'),
   };
@@ -111,7 +116,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
 
   return withTenantTx(db, B, async (tx) => {
     const r = (await sql<{
-      profile: boolean; products: boolean; price_rules: boolean; knowledge: boolean; claims: boolean;
+      profile: boolean; products: boolean; price_rules: boolean; knowledge: boolean; claims: boolean; certs_asked: boolean;
       backup_tested_at: Date | null; secrets_rotated_at: Date | null; owner_ready_at: Date | null;
       assistant_named_at: Date | null; backup_verified_at: Date | null;
       assistant_name: string | null; owner_locale: string | null;
@@ -128,6 +133,8 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
         exists(select 1 from pricing_policy where business_id = ${B}) as price_rules,
         exists(select 1 from product_knowledge where business_id = ${B} and status = 'active' and source in ('owner_confirmed','owner_corrected')) as knowledge,
         (exists(select 1 from claims_policy where business_id = ${B} and allowed) or (select claims_reviewed_at from os) is not null) as claims,
+        -- Jury fix D7 (SELLER-9): only a factory is asked for its certifications.
+        coalesce((select coalesce(kind, 'manufacturer') = 'manufacturer' from businesses where id = ${B}), true) as certs_asked,
         (select backup_tested_at from os) as backup_tested_at,
         (select secrets_rotated_at from os) as secrets_rotated_at,
         (select owner_ready_at from os) as owner_ready_at,
@@ -155,7 +162,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
       && r.last_validation_total !== null && r.last_validation_pass === r.last_validation_total;
 
     const detected = { profile: r.profile, products: r.products, priceRules: r.price_rules,
-      knowledge: r.knowledge, claims: r.claims, sandbox, channel };
+      knowledge: r.knowledge, claims: r.claims || !r.certs_asked, sandbox, channel };
     const attest = { backupTestedAt: r.backup_tested_at, secretsRotatedAt: r.secrets_rotated_at,
       ownerReadyAt: r.owner_ready_at, assistantNamedAt: r.assistant_named_at };
     const backupVerifiedAt = r.backup_verified_at;
@@ -170,7 +177,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
       && !!attest.ownerReadyAt && !!attest.assistantNamedAt;
 
     return {
-      detected, attest,
+      detected, attest, certsAsked: r.certs_asked,
       validation: { at: r.last_validation_at, pass: r.last_validation_pass, total: r.last_validation_total },
       backupVerifiedAt,
       readyToLaunch,
@@ -458,9 +465,11 @@ export async function runValidation(db: Db, businessIdRaw: string): Promise<{ pa
 const mk = (done: boolean): string => done ? `<span class="mk">${shape('ok')}</span>` : `<span class="mk dot todo">${shape('waiting')}</span>`;
 
 const DETECTED_LINK: Record<DetectedKey, string> = {
-  profile: '/app/settings/profile', products: '/app/products', priceRules: '/app/products/price-limits',
-  knowledge: '/app/knowledge', claims: '/app/knowledge', sandbox: '/app/sandbox',
-  channel: '/app/channels',
+  // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
+  // the question that holds them, not Knowledge, which has none.
+  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/products/price-limits',
+  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
+  channel: '/app/settings/channels',
 };
 
 function detectedRow(key: DetectedKey, done: boolean, locale: Locale, viewer: Viewer = OWNER_VIEW): string {
@@ -562,7 +571,8 @@ export function renderPilotReadiness(
     ? ['profile', 'products', 'priceRules', 'knowledge', 'claims', 'channel']
     // Phase 9 (V1-123) — the practice check is listed once, under the final checks, with its button.
     : ['profile', 'products', 'priceRules', 'knowledge', 'claims', 'channel'];
-  const setup = detectedOrder.map((k) => detectedRow(k, d.detected[k], locale, viewer)).join('');
+  // Jury fix D7 — a business that is not a factory is not asked for factory certifications: no row.
+  const setup = detectedOrder.filter((k) => k !== 'claims' || d.certsAsked !== false).map((k) => detectedRow(k, d.detected[k], locale, viewer)).join('');
   // The text audit (2026-11-26) — a checklist that is not done NAMES what is left. "A few steps left" stood under a
   // guide that said "5 of 5 steps done": two lists, one word, and the page contradicted itself.
   const mine = [
@@ -595,7 +605,7 @@ export function renderPilotReadiness(
     const readyRow = `<div class="pr ${r.complete ? 'done' : 'todo'}">${mk(r.complete)}
       <span class="lbl">${esc(t(locale, 'pilot.item.ready'))}</span>
       <div class="pr-b"><span class="muted">${esc(t(locale, 'pilot.ready.count', { done: r.done, total: r.total }))}</span>
-        ${deeper('/app/ready', t(locale, 'pilot.item.ready'))}</div></div>`;
+        ${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}</div></div>`;
     const verdict = d.readyToLaunch
       ? `<p class="verdict ok">${shape('ok')} ${esc(t(locale, 'pilot.allReady'))}</p>`
       : `<p class="verdict">${todoMark()} ${esc(notReady)}</p>`;
@@ -635,7 +645,7 @@ export function renderPilotReadiness(
     <div class="block"><${heading}>${esc(t(locale, 'pilot.prelaunch'))}</${heading}>
       ${validate}
       ${attests}
-      ${/* G6 — every workspace can read its own evidence; only a self-serve one is held to it here. */ ''}${deeper('/app/ready', t(locale, 'pilot.item.ready'))}
+      ${/* G6 — every workspace can read its own evidence; only a self-serve one is held to it here. */ ''}${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}
     </div>
     `;
 }
@@ -660,18 +670,18 @@ function duringSection(ops: OperationsSnapshot, locale: Locale): string {
     && ops.knowledge.openGaps === 0 && ops.knowledge.recentCorrections === 0 && ops.knowledge.recentlyTaught === 0;
   const body = quiet
     ? `<div class="empty muted">${esc(t(locale, 'runbook.during.quiet'))}
-        <div>${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}</div></div>`
+        <div>${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}</div></div>`
     : `<h3 class="rbsub">${esc(t(locale, 'ops.attention.title'))}</h3>
       ${rbCount('ops.card.waiting', ops.attention.handoffs, '/app/inbox', locale)}
       ${rbCount('ops.card.approvals', ops.attention.pendingApprovals, '/app/inbox?filter=pending', locale)}
-      ${rbCount('knowledge.ops.gaps', ops.knowledge.openGaps, '/app/knowledge', locale)}
+      ${rbCount('knowledge.ops.gaps', ops.knowledge.openGaps, '/app/assistant/knowledge', locale)}
       <h3 class="rbsub">${esc(t(locale, month ? 'ops.activity.title' : 'runbook.during.activity'))}</h3>
       ${rbCount('ops.activity.handled', ops.activity.handled, '/app/analytics', locale)}
       ${rbCount('ops.activity.drafts', ops.activity.draftsCreated, '/app/inbox', locale)}
-      ${rbCount('ops.activity.corrections', ops.activity.corrections, '/app/knowledge', locale)}
+      ${rbCount('ops.activity.corrections', ops.activity.corrections, '/app/assistant/knowledge', locale)}
       <h3 class="rbsub">${esc(t(locale, 'nav.knowledge'))}</h3>
       ${rbCount('knowledge.report.corrected', ops.knowledge.recentCorrections, null, locale)}
-      ${rbCount('knowledge.report.facts', ops.knowledge.recentlyTaught, '/app/knowledge', locale)}`;
+      ${rbCount('knowledge.report.facts', ops.knowledge.recentlyTaught, '/app/assistant/knowledge', locale)}`;
   // Phase 9 — on its own screen, headed "How it is going": this block is the week.
   return `<div class="block"><h2>${esc(t(locale, month ? 'her.recent.title' : 'runbook.during.week'))}</h2>${body}</div>`;
 }
@@ -698,10 +708,10 @@ function practiceSection(rb: Pick<PilotRunbook, 'rehearsal' | 'readiness'>, loca
   // B16 — the screen opens with the same count as the row that led here, and its door to the checklist itself.
   const p = rb.readiness.practice;
   const count = p ? `<p class="note">${mk(p.complete)} ${esc(t(locale, 'pilot.ready.count', { done: p.done, total: p.total }))}
-    ${deeper('/app/ready', t(locale, 'pilot.item.ready'))}</p>` : '';
+    ${deeper('/app/assistant/practice#readiness', t(locale, 'pilot.item.ready'))}</p>` : '';
   return `${count}<p class="muted">${esc(t(locale, 'runbook.practice.how')).replace('✓', shape('ok'))}</p>
     <div class="block">${rows}</div>
-    ${deeper('/app/sandbox', t(locale, 'runbook.practice.open'))}`;
+    ${deeper('/app/assistant/practice', t(locale, 'runbook.practice.open'))}`;
 }
 
 function afterSection(locale: Locale): string {
@@ -711,7 +721,7 @@ function afterSection(locale: Locale): string {
     <h2>${esc(t(locale, 'runbook.after.title'))}</h2>
     ${link('runbook.after.promotion', ASSISTANT_HOME)}
     ${link('runbook.after.autonomy', ASSISTANT_HOME)}
-    ${link('runbook.after.gaps', '/app/knowledge')}
+    ${link('runbook.after.gaps', '/app/assistant/knowledge')}
   </div>`;
 }
 
@@ -724,7 +734,7 @@ function feedbackSection(f: PilotFeedback, locale: Locale): string {
   if (!f.hasActivity) {
     return `<div class="block"><h2>${esc(t(locale, 'feedback.title'))}</h2>
       <div class="empty muted">${esc(t(locale, 'feedback.none'))}
-        <div>${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}</div></div></div>`;
+        <div>${deeper('/app/assistant/practice', t(locale, 'factory.ready.practice'))}</div></div></div>`;
   }
   const row = (label: string, item: FeedbackItem) =>
     `<div class="rbrow"><span class="lbl">${esc(label)}</span><b class="n">${esc(show.count(locale, item.count))}</b>
@@ -877,7 +887,7 @@ out: ${esc(v.engine)}</pre>
  */
 export type PilotScreen = 'practice' | 'activity';
 export const PILOT_SCREEN_PATH: Readonly<Record<PilotScreen, string>> = {
-  practice: '/app/onboarding/practice', activity: '/app/onboarding/activity',
+  practice: '/app/assistant/practice#checklist', activity: '/app/results?view=setup',
 };
 const SCREEN_TITLE: Readonly<Record<PilotScreen, MessageKey>> = {
   practice: 'runbook.practice.title', activity: 'runbook.during.title',

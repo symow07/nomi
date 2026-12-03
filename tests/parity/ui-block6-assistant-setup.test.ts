@@ -58,29 +58,29 @@ describe('UI Block 6 · F32 — the assistant\'s settings page (Reply permission
       expect(stopped, l).not.toContain('stop-assistant');
       const said = stopped.slice(stopped.indexOf('<p class="set-note" id="stop">'), stopped.indexOf('</p>', stopped.indexOf('<p class="set-note" id="stop">')));
       expect(said, l).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
-      expect(said, l).toContain('href="/app/settings/assistant/ready#stop"');
+      expect(said, l).toContain('href="/app/assistant/go-live#stop"');
       expect(buttonsAndDoors(html), l).toEqual([]);
     }
   });
-  it('every decision is in view and says where it stands: nothing is folded', () => {
+  it('every decision says where it stands; the kinds of reply fold under their count, and follow-ups are a door', () => {
     for (const l of LOCALES) {
       const html = withoutIsolates(page(set, l));
-      expect(html, l).not.toContain('<details');
-      // The kinds of reply: each a row with its state in words.
+      // Jury fix D6 (SELLER-8, AGENT-10) — the page's first sentence says what happens now; the kinds fold.
+      expect(html, l).toContain('<p class="as-now" id="now">');
+      expect(html.match(/<details/g)?.length, l).toBe(1);
       const kinds = html.slice(html.indexOf('<section class="set-sec" id="reply-types">'), html.indexOf('</section>', html.indexOf('id="reply-types"')));
-      expect(kinds, l).toContain(`<h2 class="set-h">${esc(withoutIsolates(t(l, 'her.handles.title')))}</h2>`);
+      expect(kinds, l).toContain('<details class="as-kinds-fold">');
       expect(kinds.match(/<tr class="tm[^"]*">/g)?.length, l).toBe(4 + 4);   // the four kinds set, and the four that always wait
-      // What comes next: now, in the level's own words.
-      const progress = /<p class="set-help" id="progress">([\s\S]*?)<\/p>/.exec(kinds)?.[1] ?? '';
-      expect(progress, l).toContain(esc(withoutIsolates(t(l, 'employee.promo.current'))));
-      expect(progress, l).toContain(esc(withoutIsolates(t(l, 'employee.promo.done'))));
+      // What it takes to earn more: the conditions, under the kinds.
+      const progress = kinds.slice(kinds.indexOf('<div id="progress">'));
+      expect(progress, l).toContain(esc(withoutIsolates(t(l, 'perm.d6.earns'))));
       for (const c of ['passed_spotcheck', 'learned_correction'] as const)
-        expect(kinds, `${l} ${c}`).toContain(esc(withoutIsolates(withAssistantName('Lily', () => t(l, `employee.promo.cond.${c}`)))));
-      // Follow-ups: its fields say the rule as it stands.
+        expect(progress, `${l} ${c}`).toContain(esc(withoutIsolates(withAssistantName('Lily', () => t(l, `employee.promo.cond.${c}`)))));
+      // Follow-ups (AGENT-21): on or off here, the rule itself on its own page.
       const rule = html.slice(html.indexOf('<section class="set-sec" id="follow-ups">'));
-      expect(rule, l).toContain('name="enabled" value="1" checked');
-      expect(rule, l).toContain('<option value="3" selected>');
-      expect(rule, l).toContain('>Hello</textarea>');
+      expect(rule, l).toContain(`<b>${esc(withoutIsolates(t(l, 'perm.d6.on')))}</b>`);
+      expect(rule, l).toContain(`href="${ASSISTANT_HOME}/follow-ups"`);
+      expect(rule, l).not.toContain('<textarea');
     }
   });
   it('a link names a part of the page by its id; the folds\' old addresses arrive at those parts', () => {

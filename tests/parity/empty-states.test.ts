@@ -115,7 +115,7 @@ describe('Phase F · every empty surface says what happens next', () => {
     // The warmth run — "Coming up" left Today (the calendar has its nav entry);
     // the day's figures keep their door to Results, whatever the day held.
     expect(emptyToday).toContain('href="/app/analytics"');
-    expect(emptyBuyers('all')).toContain('href="/app/get-started"');
+    expect(emptyBuyers('all')).toContain('href="/app/assistant/go-live"');
     // every buyer, the search let go — phase 4: the whole list is the list's own address
     expect(emptySearch).toContain('class="deeper" href="/app/inbox?filter=all"');
     // the warmth run — an empty calendar's one door is adding a date to it
@@ -133,7 +133,7 @@ describe('Phase F · every empty surface says what happens next', () => {
     for (const l of LOCALES) {
       const html = renderInboxList({ filter: 'all', waitingCount: 0, blockedCount: 0, conversations: [] }, l, NOW);
       expect(html.length).toBeGreaterThan(100);
-      expect(html).toContain('href="/app/get-started"');           // the way forward, every locale
+      expect(html).toContain('href="/app/assistant/go-live"');           // the way forward, every locale
       if (l !== 'en') expect(html).not.toContain('No conversations yet');
     }
   });

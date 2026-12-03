@@ -72,14 +72,14 @@ body.owner-shell { overscroll-behavior:none; }
   .owner-shell .content:has(.il-page) > .help-door { inset-block-start:var(--space-16); }
 }
 @media (min-width:1101px) {
-  .owner-shell .il-page .si-row { grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px 72px 16px; }
+  .owner-shell .il-page .si-row { grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px minmax(8.5em, max-content) 16px; }
   .owner-shell .il-page .si-row .sp-rday { justify-self:end; text-align:end; }
 }
 
 /* 4 · The profile bubble. */
 .owner-shell .me-menu { display:contents; }
 .owner-shell button.sp-me { inline-size:100%; margin:0; border:0; background:transparent; font:inherit; cursor:pointer; }
-.owner-shell button.sp-me:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.owner-shell button.sp-me:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 .owner-shell .layout > nav.side button.sp-me { border-radius:var(--radius-panel); }
 .me-pop { position:fixed; inset:auto; inset-block-end:var(--space-16); inset-inline-start:calc(72px + var(--space-8)); margin:0; inline-size:min(280px, calc(100vw - 96px));
   padding:var(--space-8); border:0; border-radius:var(--radius-panel); background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT_UP}; }
@@ -92,7 +92,7 @@ body.owner-shell { overscroll-behavior:none; }
 .me-pop .mp-row { display:flex; align-items:center; gap:var(--space-12); inline-size:100%; min-block-size:44px; margin:0; padding:var(--space-8) var(--space-12);
   border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); text-align:start; text-decoration:none; cursor:pointer; }
 .me-pop .mp-row:hover { background:var(--color-sand); }
-.me-pop .mp-row:focus-visible { outline:2px solid var(--color-brand); outline-offset:-2px; }
+.me-pop .mp-row:focus-visible { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
 .me-pop .mp-ic { flex:none; color:var(--color-ink-secondary); }
 
 /* 5 · Copilot. The seal at rest, faded, in the middle; the box at the foot. */
@@ -103,14 +103,20 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-page > .ask-workspace { flex:1 1 auto; }
 .ask-page .ask-conversation { display:flex; flex-direction:column; min-block-size:100%; }
 .ask-page .ask-workspace { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:var(--space-24); align-items:stretch; }
-.ask-threads { position:relative; min-inline-size:0; }
+/* The owner, 2026-12-01: the conversations open OVER the page. The column keeps the button's width open or shut, so
+   the seal, the cards and the box never move; the list is a card of its own height that floats under the button. */
+.ask-threads { position:relative; z-index:3; inline-size:44px; min-inline-size:0; }
 .ask-threads > summary { list-style:none; display:grid; place-items:center; inline-size:44px; block-size:44px; border-radius:var(--radius-control); color:var(--color-ink-secondary); cursor:pointer; }
 .ask-threads > summary::-webkit-details-marker, .ask-threads > summary::before { display:none; }
 .ask-threads > summary:hover, .ask-threads[open] > summary { background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT}; }
-.ask-threads > summary:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
-.ask-threads[open] { inline-size:248px; }
-@media (min-width:721px) { .ask-threads[open] > .ask-history { min-block-size:calc(100dvh - 12rem); } }
-.ask-threads > .ask-history { display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-12); padding:var(--space-12); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT}; }
+.ask-threads > summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
+.ask-threads > .ask-history { position:absolute; inset-block-start:100%; inset-inline-start:0; inline-size:min(280px, calc(100vw - 2 * var(--space-32))); max-block-size:min(60dvh, 480px); overflow-y:auto; overscroll-behavior:contain;
+  display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-8); padding:var(--space-8); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT_UP}; }
+/* Where the browser has the fold's own box, that box is what the list hangs from, moving or still. */
+@supports selector(::details-content) {
+  .ask-threads::details-content { position:relative; transform-origin:top left; }
+  .ask-threads > .ask-history { inset-block-start:0; }
+}
 .ask-threads .ask-history h2 { margin:var(--space-12) 0 var(--space-4); padding-inline:var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .ask-threads .ask-history ul { margin:0; }
 .ask-threads .ask-history li { margin:0; }
@@ -124,16 +130,15 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-cards > form { display:flex; margin:0; }
 .ask-card { flex:1 1 auto; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:var(--space-24); min-block-size:132px; padding:var(--space-16); text-align:start; font:inherit; line-height:1.4; color:var(--color-ink); background:var(--color-surface); border:0; border-radius:var(--radius-panel); box-shadow:${LIFT}; cursor:pointer; }
 .ask-card:hover { box-shadow:${LIFT_UP}; }
-.ask-card:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+.ask-card:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 .ask-card .ac-ic { color:var(--color-cue); }
 @media (max-width:720px) {
   .ask-page .ask-workspace { grid-template-columns:minmax(0, 1fr); gap:var(--space-8); }
-  .ask-threads[open] { inline-size:auto; }
   .ask-cards { grid-template-columns:minmax(0, 1fr); gap:var(--space-8); }
   .ask-card { flex-direction:row; align-items:center; justify-content:flex-start; gap:var(--space-12); min-block-size:56px; }
 }
 .ask-page .ask-form { position:sticky; inset-block-end:var(--space-16); z-index:2; margin-block:auto 0; padding-block-start:var(--space-16); }
-.ask-page .ask-conversation:not(:has(> .cp-seal)) > .ask-form { margin-block-start:var(--space-16); }
+/* The owner, 2026-12-01: the box stays at the foot once a question is asked too; the answers fill the page above it. */
 .ask-page .cp-composer textarea { min-block-size:96px; }
 /* The owner, 2026-11-30: one soft glow round the whole box, the same width and strength all the way round, at rest
    and in use alike. Nothing in it moves (he had the drifting highlights removed the same day): the edge is one even

@@ -46,10 +46,10 @@ describe('UI Block 6 · F38 — Practice', () => {
       const count = withoutIsolates(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));
       expect(html, l).toContain(`<div class="sbx-pair">`);
       expect(html.match(/<details class="practice-trust">/g), l).toHaveLength(1);
-      expect(html, l).toContain(`<details class="practice-trust"><summary>${esc(t(l, 'sandbox.trust.title'))} · <span class="pcount">${count}</span></summary>`);
+      expect(html, l).toContain(`<details class="practice-trust"><summary>${esc(t(l, 'sandbox.trust.title'))}</summary>`);
       const fold = html.slice(at(html, 'class="practice-trust"'), html.indexOf('</details>', at(html, 'class="sbx-scripted"')));
       expect(fold, l).toContain('class="card sbx-trust');
-      expect(fold, l).toContain(`<h3>${esc(t(l, 'practice.scripted.title'))} · ${count}</h3>`);
+      expect(fold, l).toContain(`<h3>${esc(t(l, 'practice.scripted.title'))}</h3>`);   // D1: no count
       expect(fold, l).toContain('<ul class="pcases">');
       // the safety checks are not said twice
       expect(html, l).not.toContain('class="card pchecks"');
@@ -59,7 +59,7 @@ describe('UI Block 6 · F38 — Practice', () => {
     expect(older).toContain('<details class="card pchecks">');
     expect(older).not.toContain('id="compose"');
     expect(area).toContain('@media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}');
-    expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;}');
+    expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}');
   });
 
   it('Start over: the same form and confirmation where it was, drawn as a quiet secondary button; the situation is outlined', () => {
@@ -89,7 +89,7 @@ describe('UI Block 6 · F38 — Getting started', () => {
       expect(at(html, 'gs-progress'), l).toBeLessThan(at(html, 'guide setup-steps'));
       expect(html.match(/data-milestone=/g), l).toHaveLength(4);
     }
-    expect(split).toContain('.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid var(--color-ink); outline-offset:2px; }');
+    expect(split).toContain('.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }');
   });
 
   it('the next step is the one framed card, its instructions open; the rest are compact rows, all five kept', () => {

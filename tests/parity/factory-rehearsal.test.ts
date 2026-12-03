@@ -396,7 +396,7 @@ describe('M20.5 · My factory shows findings, never a grade', () => {
     expect(html).toContain(shown('en', 'factory.rehearsal.nothing_taught'));
     expect(html).toContain('<bdi>Thermos</bdi>');
     expect(html).toContain('href="/app/products"');
-    expect(html).toContain('href="/app/knowledge"');
+    expect(html).toContain('href="/app/assistant/knowledge"');
     // the list comes before the scope note, never a tally first
     expect(at(html, 'Canvas tote')).toBeLessThan(at(html, 'Checked 2 of your 9 products'));
   });

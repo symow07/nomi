@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { usd } from '../../src/core/types/money.js';
 import { renderFactory, renderBusinessScreen, BUSINESS_SCREEN_PATH, type BusinessScreen, type FactoryView } from '../../src/api/web/factory.js';
-import type { Viewer } from '../../src/core/conversation/people.js';
+import { OWNER_VIEW, type Viewer } from '../../src/core/conversation/people.js';
 import type { ChannelView } from '../../src/api/web/channels.js';
 import type { ActivationRefusal } from '../../src/channels/activation.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
@@ -137,9 +137,10 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     expect(html).toContain(shown('en', 'factory.promise.never'));      // default-deny, in owner language — true of this page now
     // meaning arrives before the tokens it explains
     expect(html.indexOf(shown('en', 'knowledge.cert.scopeAll', { n: complete.products.total }))).toBeLessThan(html.indexOf('Food-safe materials'));
-    // what may be promised about returns and delivery is said to be answered in How you sell, with its door
-    expect(html).toContain(shown('en', 'factory.promise.elsewhere'));
-    expect(html).toContain(`href="${BUSINESS_SCREEN_PATH.how}"`);
+    // Jury fix D16 (SELLER-32) — returns and delivery are answered on this page (app.ts draws their form), not sent
+    // to How you sell: no line saying they live elsewhere, and no door there.
+    expect(html).not.toContain(shown('en', 'factory.promise.elsewhere'));
+    expect(html).not.toContain(`href="${BUSINESS_SCREEN_PATH.how}"`);
     // and the menu's row names them too, never by key
     expect(menu(complete)).toContain('<bdi>Food-safe materials · BPA free</bdi>');
   });
@@ -213,12 +214,12 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
 
   it('connection says which of the four states it is in, and what that means', () => {
     const on = screen('channels', complete);
+    // The switchboard (the owner, 2026-12-01) — the board says the state in its own word; what the state means, and
+    // the number, are on WhatsApp's own page, which the mark opens.
     expect(on).toContain('Connected');
-    expect(on).toContain(shown('en', 'channel.state.ready.hint'));
-    expect(on).toContain('+971 50 ••• 4444');
+    expect(on).toContain('<a class="sb-link" href="/app/settings/channels/whatsapp">');
     const off = screen('channels', fresh);
     expect(off).toContain('Not connected');
-    expect(off).toContain('Customers who write to your WhatsApp are not answered until it is connected.');
   });
 
   it('a finished factory shows no next step; a new one shows exactly one', () => {
@@ -229,7 +230,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     for (const step of ['profile', 'products', 'channels'] as const) {
       expect(menu({ ...fresh, nextStep: step }), step).not.toContain('class="deeper next"');
     }
-    for (const [step, href] of [['name', '/app/onboarding#name'], ['first_success', '/app/inbox']] as const) {
+    for (const [step, href] of [['name', '/app/settings/assistant/name'], ['first_success', '/app/inbox']] as const) {
       const html = menu({ ...fresh, nextStep: step });
       expect(html.split('class="deeper next"').length - 1, step).toBe(1);
       expect(html).toContain(`class="deeper next" href="${href}"`);
@@ -245,10 +246,10 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
   });
 
   it('every section offers a way through to the surface that owns it', () => {
-    // P5 — Practice is every workspace's own: its door is always drawn.
+    // P5 — Practice is every workspace's own: its door is drawn by the one list on Go live (jury fix D3), a step of it.
     const all = everything(complete);
-    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/knowledge',
-      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/onboarding', '/app/sandbox',
+    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/assistant/knowledge',
+      '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/assistant/go-live',
       ...Object.values(BUSINESS_SCREEN_PATH)])
       expect(all, href).toContain(`href="${href}"`);
   });
@@ -293,7 +294,7 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
   });
 
   it('uses the shell’s one “go deeper” link and the menu’s one row, rather than page-local variants', () => {
-    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/knowledge">');
+    expect(screen('promises', complete)).toContain('<a class="deeper" href="/app/assistant/knowledge">');
     expect(menu(complete)).toContain('<a class="srow sr-menu" href="/app/settings/business/profile">');
     expect(menu(complete)).toContain(GO);
     expect(everything(complete)).not.toContain('class="fmore"');
@@ -302,7 +303,7 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
   it('Latin runs are isolated so an Arabic reader gets them in source order', () => {
     // a connected number and a value she typed are Latin inside an Arabic page;
     // a value's cell takes the page's direction and its <bdi> isolates the words (w4-whole-08)
-    expect(screen('channels', complete, 'ar')).toContain('<bdi>+971 50 ••• 4444</bdi>');
+    expect(screen('channels', complete, 'ar')).toMatch(/<span class="sb-st ok"><bdi>[^<]+<\/bdi><\/span>/);
     expect(menu({ ...complete, promises: { ...complete.promises, certs: [] }, menu: { kind: null, howYouSell: null, terms: null,
       samples: { price: null, waiting: 0 }, closure: null, rate: null } }, 'ar')).toMatch(/<span class="sr-value[^"]*"><bdi>/);
   });
@@ -311,10 +312,10 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
     // Phase 9 (new-01) — a paused number waits for the owner (○); one never
     // connected waits on nothing, so it carries no state colour.
     const wa = (lc: FactoryView['readiness']['lifecycle'], l: Locale = 'ar') => screen('channels', { ...complete, readiness: { ...complete.readiness, lifecycle: lc } } as FactoryView, l)
-      .match(new RegExp(`<a class="srow sr-menu sr-two" href="/app/settings/channels/whatsapp">[^]*?<span class="sr-label">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
-    expect(wa('paused')).toContain(`<span class="sr-value warn"><bdi>${shown('ar', 'channel.state.paused')}</bdi></span>`);
-    expect(wa('not_connected')).toContain(`<span class="sr-value"><bdi>${shown('ar', 'channel.state.not_connected')}</bdi></span>`);
-    for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sr-value ok">');
+      .match(new RegExp(`<a class="sb-link" href="/app/settings/channels/whatsapp">[^]*?<span class="sb-name">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
+    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'channel.state.paused')}</bdi></span>`);
+    expect(wa('not_connected')).toContain(`<span class="sb-st"><bdi>${shown('ar', 'channel.state.not_connected')}</bdi></span>`);
+    for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sb-st ok">');
   });
 
   it('RTL-safe layout: no physical left/right in the page’s styles, which live in the shell now', () => {
@@ -521,7 +522,9 @@ describe('M20.2 · the activation readiness surface', () => {
   it('not ready: states each blocker the gate reported, and nothing else', () => {
     const html = withReadiness({ canActivate: false, blockers: ['no_channel', 'secrets_not_rotated'] });
     expect(html).toContain('Connect WhatsApp.');
-    expect(html).toContain(shown('en', 'activation.blocker.secrets_not_rotated'));
+    // Jury fix D3 — Nomi's team's check is said under "Waiting on others", with who it waits on (no time: the owner's call).
+    expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong> — ${shown('en', 'goLive.wait.checks')}`);
+    expect(html).not.toContain('working day');
     expect(html).not.toContain(shown('en', 'activation.blocker.not_ready'));        // not a reported blocker
     expect(html).not.toContain('whenever you say so');
   });
@@ -530,10 +533,10 @@ describe('M20.2 · the activation readiness surface', () => {
     expect(withReadiness({ canActivate: false, blockers: ['no_channel'] }))
       .toContain('<a class="blink" href="/app/settings/channels/whatsapp">');
     expect(withReadiness({ canActivate: false, blockers: ['assistant_not_named'] }))
-      .toContain('<a class="blink" href="/app/onboarding">');
+      .toContain('<a class="blink" href="/app/settings/assistant/name">');
     // Phase 9 — the keys are the operator's: nothing for the owner to open.
     expect(withReadiness({ canActivate: false, blockers: ['secrets_not_rotated'] }))
-      .not.toContain('<a class="blink" href="/app/onboarding">');
+      .not.toContain('<a class="blink" href="/app/assistant/go-live">');
   });
 
   it('phase 7 · the list of who may be messaged is a screen of its own, so its blocker opens it', () => {
@@ -592,7 +595,8 @@ describe('M20.3 · activate and deactivate as owner actions', () => {
   it('ready: offers the decision, and says what it does before it is taken', () => {
     const html = view({ canActivate: true, blockers: [], live: false });
     expect(html).toContain('action="/app/business/activate"');
-    expect(html).toContain(shown('en', 'activation.action.activate'));
+    // Jury fix D3 — the one large act says what it does: start answering customers.
+    expect(html).toContain(shown('en', 'goLive.start'));
     expect(html).toContain(`data-confirm="${shown('en', 'activation.action.confirm')}"`);
     expect(html).toMatch(/data-confirm="[^"]*waits for your OK[^"]*"/);   // draft-first, in the question itself
     expect(html).toMatch(/data-confirm="[^"]*stop at any time[^"]*"/);   // and reversible
@@ -638,11 +642,11 @@ describe('M20.3 · activate and deactivate as owner actions', () => {
   });
 
   it('the controls and their warnings are localized', () => {
-    expect(view({ canActivate: true, blockers: [] }, 'zh')).toContain(shown('zh', 'activation.action.activate'));
+    expect(view({ canActivate: true, blockers: [] }, 'zh')).toContain(shown('zh', 'goLive.start'));
     expect(view({ live: true }, 'zh')).toContain(shown('zh', 'activation.action.deactivate'));
     expect(shown('zh', 'activation.action.deactivate')).toContain('WhatsApp');
     expect(view({ live: true }, 'zh')).toContain('什么都不会删掉');
-    expect(view({ canActivate: true, blockers: [] }, 'ar')).toContain(shown('ar', 'activation.action.activate'));
+    expect(view({ canActivate: true, blockers: [] }, 'ar')).toContain(shown('ar', 'goLive.start'));
     expect(view({ live: true }, 'ar')).toContain(shown('ar', 'activation.action.deactivate'));
   });
 
@@ -672,11 +676,11 @@ describe('M20.3.1 · activation truth, localized', () => {
 
   it('each state reads as itself, and says what it means for the owner’s day', () => {
     expect(at('not_connected', 'en')).toContain('Not connected');
-    expect(at('not_connected', 'en')).toContain('are not answered until it is connected');
-    expect(at('ready', 'en')).toContain(shown('en', 'channel.state.ready.hint'));
-    expect(at('active', 'en')).toContain(shown('en', 'channel.state.active.hint'));
+    // The switchboard (2026-12-01) — the board says each state in its own word; what it means for the day is said
+    // on WhatsApp's own page (channels-web.test.ts) and on the page that starts the assistant.
+    expect(at('ready', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.ready')}</bdi></span>`);
+    expect(at('active', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.active')}</bdi></span>`);
     expect(at('paused', 'en')).toContain('Paused');
-    expect(at('paused', 'en')).toContain('Reconnect to continue. Nothing was deleted');
   });
 
   it('THE BUG: a paused channel never offers to start, and never claims to be ready', () => {
@@ -708,7 +712,6 @@ describe('M20.3.1 · activation truth, localized', () => {
       }
     }
     expect(at('paused', 'zh')).toContain('已暂停');
-    expect(at('paused', 'zh')).toContain('重新连接就能继续');
     expect(at('paused', 'ar')).toContain('متوقف');
     expect(at('ready', 'zh')).toContain('准备好了');
     expect(at('active', 'ar')).toContain('يعمل');
@@ -821,7 +824,8 @@ describe('Phase 9 · B5 · My business', () => {
       const ready = (v: FactoryView) => screen('ready', v, l);
       expect(ready(audit), l).toContain(esc(say(l, 'factory.ready.answer.nothing')));
       const wa = ready({ ...audit, connection: { ...audit.connection, channelsUsed: ['whatsapp'] } });
-      expect(wa, l).toContain(esc(say(l, 'factory.ready.answer.notYet.two').replace('{n}', '2')));
+      // D1/D3 — no count of its own: the one list on the page says what is left.
+      expect(wa, l).toContain(esc(say(l, 'goLive.answer.notYet')));
       const can = ready({ ...audit, readiness: { ...audit.readiness, canActivate: true, blockers: [], lifecycle: 'ready' }, connection: { ...audit.connection, channel: channel(true) } });
       expect(can, l).toContain(esc(say(l, 'factory.ready.answer.ready')));
       const live = ready({ ...audit, readiness: { ...audit.readiness, canActivate: true, blockers: [], lifecycle: 'active', live: true } });
@@ -903,7 +907,8 @@ describe('Phase 9 · B5 · My business', () => {
     expect(page('en')).not.toContain('href="/app/settings">');
     // Phase 9 (w4-business-assistant-05) — each channel row opens its own screen, once.
     const reach = screen('channels', audit);
-    for (const s of ['whatsapp', 'meta', 'email', 'alerts']) expect(reach.split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, s).toBe(1);
+    // The switchboard: Instagram and Messenger are two marks and open the one page a Facebook Page connects.
+    for (const s of ['whatsapp', 'meta', 'email', 'alerts']) expect(reach.split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, s).toBe(s === 'meta' ? 2 : 1);
     expect(reach).not.toContain('href="/app/channels"');
     expect(reach).not.toContain(esc(say('en', 'factory.reach.more')));
     const ready = screen('ready', { ...audit, connection: { ...audit.connection, channelsUsed: [] } });
@@ -921,16 +926,19 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-395 · a gap is a sentence and a door, not an underlined heading; no "checked all 12" under a list', () => {
     const html = screen('ready', audit);
-    expect(html).not.toContain('class="blink" href="/app/knowledge"');
+    expect(html).not.toContain('class="blink" href="/app/assistant/knowledge"');
     expect(html).toContain(`<p class="fgap-s">${esc(say('en', 'factory.rehearsal.nothing_taught'))}</p>`);
-    expect(html).toContain(`href="/app/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
+    expect(html).toContain(`href="/app/assistant/knowledge">${esc(say('en', 'factory.rehearsal.fix.teach'))}`);
     expect(html).not.toContain('Checked all 12 of your products');
     expect(css).toMatch(/\.fgap-s \{[^}]*font-size:var\(--font-size-small\)/);
   });
 
-  it('V1-396 · the door names the list it opens', () => {
-    // w4-business-assistant-04 — the door says the name of the page it opens.
-    for (const l of LOCALES) expect(screen('ready', audit, l), l).toContain(`href="/app/onboarding">${esc(say(l, 'pilot.title'))}`);
+  it('V1-396 · the list is on the page itself (jury fix D3): no door to it, and the list leads while steps are left', () => {
+    for (const l of LOCALES) {
+      const html = renderBusinessScreen('ready', audit, l, null, OWNER_VIEW, { goLive: { listHtml: '<ol class="guide">LIST</ol>', listComplete: false } });
+      expect(html, l).not.toContain(esc(say(l, 'goLive.seeList')));
+      expect(html.indexOf('LIST'), l).toBeLessThan(html.indexOf('data-golive="every"') === -1 ? Infinity : html.indexOf('data-golive="every"'));
+    }
   });
 
   it('V1-397 · one language for the names on a Chinese page', () => {
@@ -953,10 +961,9 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('new-01 · missed-02 · a WhatsApp never connected is a plain door, and speaks of WhatsApp only', () => {
     const html = screen('channels', audit);
-    expect(html).toMatch(new RegExp(`<a class="srow sr-menu sr-two" href="/app/settings/channels/whatsapp"><svg[^]*?</svg><span class="sr-main"><span class="sr-label">WhatsApp</span><span class="sr-desc">Customers who write to your WhatsApp are not answered until it is connected.</span><span class="ch-states"><span class="ch-state"><span class="ch-k">Connection</span><span class="sr-value"><bdi>`));
-    // UI Block 7 (F34) — pin moved, not loosened: the row now shows Connection, Ready to answer and Replies as three
-    // labelled states inside the row, so the connection's value sits under its label. It is still a plain sr-value (no
-    // warn or bad tone) and the line still speaks of WhatsApp only, which is what new-01 and missed-02 hold.
+    // The switchboard (2026-12-01) — pin moved, not loosened: WhatsApp's mark is a plain door whose state is plain
+    // words (no warn or bad tone), which is what new-01 holds; the page still never speaks of other channels' failure.
+    expect(html).toMatch(/<a class="sb-link" href="\/app\/settings\/channels\/whatsapp"><span class="sb-tile"><svg[^]*?<\/svg><\/span><span class="sb-text"><span class="sb-name">WhatsApp<\/span><span class="sb-state"><span class="sb-st"><bdi>/);
     expect(html).not.toContain('cannot receive or answer a customer');
     // phase 7 — the cards' rules went with the cards
     expect(css).not.toMatch(/\.fconn\.todo \{/);
@@ -975,5 +982,52 @@ describe('Phase 9 · B5 · My business', () => {
 
   it('V1-428 · the door to Practice says what the page is called, here and on the assistant’s page', () => {
     for (const l of LOCALES) expect(say(l, 'factory.ready.practice'), l).toBe(say(l, 'nav.sandbox'));
+  });
+});
+
+/**
+ * Jury fix D3 (SELLER-3, SELLER-22, SELLER-M1, AGENT-9, AGENT-31) — Going live is one page: one large Start, Stop just
+ * below it, "Answer every customer" here (not on the test numbers' page), and every wait that is not the owner's with
+ * who, when and a way to ask.
+ */
+describe('D3 · Go live: one Start, Stop below it, and who everything waits on', () => {
+  const at = (r: Partial<FactoryView['readiness']>) =>
+    renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, ...r } } as FactoryView, 'en', null, OWNER_VIEW,
+      { goLive: { listHtml: '<ol class="guide">LIST</ol>', listComplete: true, contact: 'help@example.com' } });
+  it('ready: ONE filled act, "Start answering customers", and Stop under it', () => {
+    const html = at({ canActivate: true, blockers: [], live: false });
+    expect(html.match(/class="btn send"/g)).toHaveLength(1);
+    const start = html.indexOf(shown('en', 'goLive.start'));
+    expect(start).toBeGreaterThan(-1);
+    expect(start).toBeLessThan(html.indexOf('action="/app/business/stop-assistant"'));
+    // the list is done, so Start and Stop lead the page and the list follows
+    expect(html.indexOf('data-golive="start"')).toBeLessThan(html.indexOf('LIST'));
+  });
+  it('not yet: Start is shown switched off, with its reasons beside it and a door each', () => {
+    const html = at({ canActivate: false, blockers: ['no_allowlist'], live: false });
+    expect(html).toContain(`<button class="btn" type="button" disabled aria-describedby="start-why">${shown('en', 'goLive.start')}</button>`);
+    expect(html).toMatch(/<div id="start-why">[\s\S]*href="\/app\/settings\/channels\/whatsapp\/test-numbers"/);
+    expect(html).not.toContain('action="/app/business/activate"');
+  });
+  it('live with the list only: "Answer every customer" is here, it asks first, and the test numbers\' page only points to it', () => {
+    const html = at({ live: true, canActivate: true, blockers: [], pilotMode: true });
+    expect(html).toContain('action="/app/business/pilot/end"');
+    expect(html).toContain(`data-confirm="${shown('en', 'pilot.mode.endConfirm', { name: 'your assistant' })}"`);
+    const listPage = renderBusinessScreen('allowlist', { ...complete, readiness: { ...complete.readiness, live: true, lifecycle: 'active' } } as FactoryView, 'en');
+    expect(listPage).not.toContain('action="/app/business/pilot/end"');
+    expect(listPage).toContain('href="/app/assistant/go-live#start"');
+  });
+  it('every wait names who and a way to ask; Nomi\'s team gives no time', () => {
+    const html = at({ canActivate: false, blockers: ['secrets_not_rotated'], live: false });
+    expect(html).toContain('id="waits"');
+    expect(html).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong>`);
+    expect(html).not.toContain('working day');
+    expect(html).toContain('href="mailto:help@example.com?subject=');
+    expect(html).toContain(shown('en', 'goLive.start.why.waiting'));
+  });
+  it('no contact address: the wait is still said, with no ask link', () => {
+    const html = renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, canActivate: false, blockers: ['secrets_not_rotated'] } } as FactoryView, 'en');
+    expect(html).toContain(shown('en', 'goLive.wait.checks'));
+    expect(html).not.toContain('mailto:');
   });
 });

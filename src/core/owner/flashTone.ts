@@ -48,8 +48,11 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'invoice.flash.no_address', 'invoice.flash.no_proforma', 'invoice.flash.no_channel', 'invoice.flash.off',
   // 0215 — TikTok's connect refusals
   'connect.tiktok.flash.scopes_missing', 'connect.tiktok.flash.account_taken', 'connect.tiktok.flash.unavailable', 'connect.tiktok.flash.not_configured',
-  // HS — saved with no line ticked: nothing was written.
-  'hs.flash.noneTicked',
+  // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
+  // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
+  'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong',
+  // Jury fix D5 — a cut that would leave nothing, take a price with it, or find its words gone.
+  'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean', 'd7c.flash.gone',
   // Phase 2a — quiet hours that are not a window: nothing was saved.
   'alerts.flash.morningBad',
   // G5b — a phone that could not be added, or a test no phone received.
@@ -157,6 +160,9 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'staff.notAllowed', 'product.add.nothingRead', 'business.kind.invalid', 'pi.owner.flash.failed',
   'product.photo.flash.not_a_photo', 'product.photo.flash.too_large', 'product.photo.flash.empty', 'product.photo.flash.failed',
   'photo.flash.no_photo', 'photo.flash.no_address', 'photo.flash.photo_unsupported', 'photo.flash.window',
+  // 0247 — a file or a voice message that did not go.
+  'attach.flash.empty', 'attach.flash.failed', 'attach.flash.too_large', 'attach.flash.not_a_file', 'attach.flash.not_a_voice', 'attach.flash.voice_format',
+  'attach.flash.file_unsupported', 'attach.flash.no_address', 'attach.flash.window',
   'prospects.flash.exists', 'prospects.flash.failed', 'prospects.flash.invalid',
   'prospects.flash.not_found', 'rate.flash.failed', 'rate.flash.missing', 'rate.flash.not_a_number', 'rate.flash.ambiguous',
   'rate.flash.not_positive', 'rate.flash.same_currency',
@@ -275,6 +281,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'product.pricesToMe.flash.on', 'product.pricesToMe.flash.off',
   // HS — an answer's ticked lines saved, or the question left for later.
   'hs.flash.saved', 'hs.flash.skipped',
+  'card.d5.flash.removed', 'card.d5.flash.vouched', 'card.d5.flash.vouchedProduct', 'card.d10.flash.taught', 'card.d10.flash.taughtNotLive', 'card.d10.flash.already', 'card.d10.flash.alreadyNotLive', 'perm.d6.flash.unchanged', 'as.d15.flash.confirmed', 'd7c.flash.saved',
   // G5b — alerts turned on, stopped, or a test sent.
   'alerts.flash.on', 'alerts.flash.removed', 'alerts.flash.tested', 'alerts.flash.way',
   // Phase 2a — the morning summary's switch and quiet hours saved.
@@ -284,6 +291,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // reads) and the business kind saved.
   'signup.welcome', 'signup.welcome.card', 'business.kind.saved', 'pi.owner.flash.made', 'pi.owner.flash.off',
   'product.photo.flash.saved', 'product.photo.flash.removed', 'photo.flash.sent',
+  'attach.flash.sent', 'attach.flash.voiceSent',
   'proof.owner.flash.revoked', 'prospects.flash.added', 'prospects.flash.removed', 'prospects.flash.saved',
   'rate.flash.set', 'reach.inbound.flash.connected', 'samples.flash.address', 'samples.flash.done',
   'samples.flash.saved', 'seq.flash.added', 'seq.flash.approved', 'seq.flash.archived',
@@ -293,7 +301,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'assistant.stop.flash.stopped', 'assistant.stop.flash.started',
   'assistant.stop.flash.already', 'assistant.stop.flash.alreadyStarted',
   'spotcheck.flash.ok', 'spotcheck.flash.problem', 'takeover.flash.handed', 'takeover.flash.resumed',
-  'takeover.flash.sent', 'takeover.flash.taken_over', 'terms.flash.saved', 'unsure.flash.again',
+  'takeover.flash.sent', 'takeover.flash.sentBack', 'conv.notCustomer.flash.marked', 'conv.notCustomer.flash.back', 'takeover.flash.taken_over', 'terms.flash.saved', 'unsure.flash.again',
   'unsure.flash.left', 'voice.flash.answering', 'voice.flash.corrected',
   // Practice cleared, the old one archived: it happened. Outside the `.flash.`
   // family, so it went unclassified and was painted as a refusal — unseen at

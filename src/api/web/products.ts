@@ -19,7 +19,6 @@ import { mayLoad } from './thirdParty.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, assistantName } from './say.js';
-import { UNIT_CODES, unitLabel, unitOne } from './units.js';
 import { labelled, formatList } from '../../core/owner/i18n/format.js';
 import { unitCounted } from '../../core/owner/i18n/units.js';
 import { generatedSku, ownSku } from '../../core/owner/sku.js';
@@ -38,6 +37,7 @@ import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
 import { productReturnHref } from './productNavigation.js';
+import { loadProductClaims, renderProductClaims, type ProductClaimsView } from './productClaims.js';
 
 /** Phase 4 — prices and products are the owner's (CC-07). A sales assistant
  *  reads them; in place of each form that would only refuse, this line. */
@@ -57,7 +57,10 @@ const ownerDecides = (locale: Locale): string =>
 
 const displayName = (locale: Locale, name: string, nameZh: string | null): string =>
   locale === 'zh' ? (nameZh ?? name) : name;
-export { unitLabel } from './units.js';
+/** RT — the unit codes a price can be per, each in the reader's language; the owner's own word as she typed it. */
+const UNIT_CODES = new Set(['item', 'pcs', 'pair', 'set', 'pack', 'box', 'carton', 'dozen', 'bottle', 'kg', 'g', 'm', 'l', 'ml']);
+export const unitLabel = (locale: Locale, unit: string): string =>
+  UNIT_CODES.has(unit) ? t(locale, `product.unit.${unit}` as MessageKey) : unit;
 /** The unit beside a count of `n`: "1 item", "2 items" — one and many where the reader's language tells them apart (i18n/units.ts). */
 export const unitFor = (locale: Locale, unit: string, n: number): string => unitCounted(locale, unit, unitLabel(locale, unit), n);
 /**
@@ -72,6 +75,13 @@ export function unitChoices(current: string, ownDefault: string): readonly strin
   const drop = twin[current] ?? twin[ownDefault] ?? 'item';
   return [...(UNIT_CODES.has(current) ? [] : [current]), ...[...UNIT_CODES].filter((c) => c !== drop)];
 }
+/**
+ * Phase 9 (V1-317) — the unit ONE of something is counted in, for a price per
+ * unit: "$1.05/pc", never "$1.05/pcs". Only `pcs` has a plural label; every
+ * other code is already said in the singular.
+ */
+const unitOne = (locale: Locale, unit: string): string =>
+  unit === 'pcs' ? t(locale, 'product.unit.pcs.one') : unitLabel(locale, unit);
 /**
  * Phase 9 (V1-299) — ONE way to write a product's price, on the list, the
  * product's page and its recent quotes: the price of one unit. The list said
@@ -277,6 +287,8 @@ export type ProductDetail = {
   readonly options?: readonly ProductOption[];
   /** F26 (Block 4) — the lowest price it is sold at: its own, or the answer for everything (own: false); none stated. */
   readonly floor?: { readonly price: Money; readonly own: boolean } | null;
+  /** Jury fix D7c (0252) — what is true of it: the claims it is asked about, those ticked on it, those on for all. */
+  readonly claims?: ProductClaimsView;
 };
 
 export async function loadProductDetail(db: Db, businessIdRaw: string, productId: string): Promise<ProductDetail | null> {
@@ -346,6 +358,7 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       source: p.source_line === null ? null : { line: p.source_line, importId: p.source_import_id, photo: p.photo },
       options: optionsOf(p.options),
       floor: await floorOf(tx, bid.value, productId),
+      claims: await loadProductClaims(tx, bid.value, productId),
     };
   });
 }
@@ -624,7 +637,7 @@ export function renderProductList(
   if (page?.q) query.set('q', page.q);
   if (page && page.page > 1) query.set('page', String(page.page));
   const source = productReturnHref(opts.returnHref ?? ('/app/products' + (query.size ? `?${query}` : ''))).split('#')[0]!;
-  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" placeholder="${esc(t(locale, 'products.searchHint'))}">` }, submit: t(locale, 'products.show'), clear: page.q ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
+  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" placeholder="${esc(t(locale, 'products.searchHint'))}">` }, submit: t(locale, 'verb.search'), clear: page.q ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
   const byQuantity = sellsByQuantity(kind);
   const name = assistantName(locale);
   const waiting = items.filter((p) => p.status === 'needs_limits').length;
@@ -760,7 +773,7 @@ export function renderProductDetail(
       <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
         <textarea name="options" rows="3" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${val('options', formatOptions(d.options ?? [], '\n'))}</textarea>${ferr('options')}
         <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'product.save.details'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
     </form></details>`;
   const pricingForm = !viewer.isOwner ? '' : `<details class="pd-change" data-edit${opens('pricing') ? ' open' : ''}>
       <summary>${esc(t(locale, 'product.change.prices'))}</summary>
@@ -783,7 +796,7 @@ export function renderProductDetail(
       <label class="pcheck"><input type="checkbox" name="isActive" ${activeNow ? 'checked' : ''} />
         <span>${esc(t(locale, 'product.edit.active'))}</span></label>
       <span class="caption muted">${esc(t(locale, 'product.edit.active.hint'))}</span>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'product.save.prices'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
     </form></details>`;
 
   // Phase 9 (V1-314) — the prices are read, not pressed: hairline rows, not boxes.
@@ -840,11 +853,11 @@ export function renderProductDetail(
       <form method="post" action="/app/products/${pid}/photo" enctype="multipart/form-data" class="pform">${fromField}
         <label class="fld"><span class="muted">${esc(t(locale, d.photo ? 'product.photo.replace' : 'product.photo.add'))}</span>
           <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /></label>
-        <button class="btn" type="submit">${esc(t(locale, 'product.photo.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
       </form>
       ${d.photo ? `<form method="post" action="/app/products/${pid}/photo/remove" class="inline pd-apart">${fromField}
         <button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
-          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'product.photo.remove'))}</button></form>` : ''}</details>` : '';
+          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'verb.remove'))}</button></form>` : ''}</details>` : '';
   const more = shown.slice(1);
   const images = more.length || viewer.isOwner
     ? `<div class="pd-group" id="photo"><h3>${esc(t(locale, 'product.detail.imagesTitle'))}</h3>${more.length
@@ -923,6 +936,7 @@ export function renderProductDetail(
       ${detailFacts ? `<div class="info">${detailFacts}</div>` : ''}${aliases}${images}${detailsForm}${ownerNote}</section>
     <section class="block pd-section" id="prices" aria-labelledby="pd-prices"><h2 id="pd-prices">${esc(t(locale, 'product.detail.priceTitle'))}</h2>
       ${tierRows}${orderFacts ? `<div class="info">${orderFacts}</div>` : ''}${pricingForm}${limitsDoor}</section>
+    ${renderProductClaims(d.claims, d.id, locale, viewer, fromField)}
     <section class="block pd-section" id="history" aria-labelledby="pd-history"><h2 id="pd-history">${esc(t(locale, 'product.detail.recentQuotesTitle'))}</h2>
       ${quotes}${knowledgeDoor}</section></article>`;
 }

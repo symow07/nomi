@@ -77,8 +77,8 @@ describe('Guide · the files', () => {
 describe('Guide · where it is reached', () => {
   it('Setup\'s first row, and Today\'s "finish setting up" line', () => {
     // Phase 7 — a menu row now: the guide is Setup's first, with where setting up stands.
-    expect(src('src/api/web/settings.ts')).toContain("menuRow({ href: '/app/guide', icon: 'guide', label: t(locale, 'guide.title'),");
-    expect(src('src/api/web/operations.ts')).toContain("deeper(`/app/get-started#${setup.next === 'name' ? 'step-name' : setup.next}`, t(locale, 'area1.setup.help'))");
+    expect(src('src/api/web/settings.ts')).toContain("menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),");
+    expect(src('src/api/web/operations.ts')).toContain('goLiveDoor(locale)');   // D1: one door to the one list
     expect(src('src/api/web/operations.ts')).not.toContain("t(locale, 'guide.watch')");
   });
 });

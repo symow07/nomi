@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-nomi — clean machine → running, seeded, verified Nomi server.
 #
-# Brings up an EPHEMERAL Postgres, migrates + seeds the demo tenant, builds,
+# Brings up an EPHEMERAL Postgres, migrates + seeds the demo tenants, builds,
 # launches the server in `disabled` mode (no Meta credentials needed), and
 # drives /health + /login + /app. On success the server is LEFT RUNNING and the
 # script prints how to reach and stop it. Exit 0 = the Command Center rendered
@@ -20,6 +20,12 @@ APPPORT="${PORT:-8787}"
 CODE="${OWNER_ACCESS_CODE:-smoke-code}"
 SK="${SK:-/tmp/yf-run}"                 # scratch: ephemeral PG data + logs + HTML
 BASEURL="http://127.0.0.1:${APPPORT}"
+# Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=factory for the export factory.
+case "${DEMO:-beauty}" in
+  beauty)  DEMO_BUSINESS="bea70000-0000-4000-8000-0000000000b1" ;;
+  factory) DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
+  *) echo "FAIL: DEMO must be beauty or factory (got '$DEMO')" >&2; exit 1 ;;
+esac
 
 # An earlier run still up would be wiped under its own feet (its data directory
 # is $SK) and would then answer this run's requests with its own, older build:
@@ -85,6 +91,7 @@ env -u NODE_ENV \
   WEBHOOK_VERIFY_TOKEN="smoke-verify-token-0001" \
   WEBHOOK_SECRET="smoke-webhook-secret-0000000000000000" \
   OWNER_ACCESS_CODE="$CODE" \
+  PILOT_BUSINESS_ID="$DEMO_BUSINESS" \
   LEGAL_CONTACT_EMAIL="privacy@example.com" \
   COMPONENT_GALLERY=on \
   PORT="$APPPORT" \
@@ -124,7 +131,7 @@ post() {  # post <path> <data> <what>
 }
 
 #  auth gate — every owner surface must bounce when signed out
-for p in /app /app/get-started /app/assistant/practice; do
+for p in /app /app/assistant/go-live /app/assistant/practice; do
   [ "$(curl -sS -o /dev/null -w '%{http_code}' "$BASEURL$p")" = "302" ] || fail "$p should redirect unauthenticated"
 done
 [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASEURL/app/sandbox/takeover")" = "302" ] \
@@ -135,7 +142,10 @@ curl -sS -c "$J" -o /dev/null -X POST "$BASEURL/login" -H "$FORM" -d "code=$CODE
 
 #  the owner surfaces (the pages as they are since the settings overhaul, rule 104: ONE Settings area)
 get /app                 "$SK/app-home.html"     'class="sp-head"'                      "Home did not render"
-get /app/get-started     "$SK/app-onboard.html"  '<h1 class="page">Getting started'     "Getting started did not render"
+#  Going live: the one readiness list, Start and Stop (jury fix D3: Getting started was merged into it)
+get /app/assistant/go-live "$SK/app-onboard.html" '<h1 class="page">Going live'        "Going live did not render"
+[ "$(curl -sS -b "$J" -o /dev/null -w '%{redirect_url}' "$BASEURL/app/get-started")" = "$BASEURL/app/assistant/go-live" ] \
+  || fail "the old Getting started address no longer opens Going live"
 get /app/assistant/practice "$SK/app-sandbox.html" "Practice only."                   "Practice did not render"
 get /app/settings        "$SK/app-settings.html" 'href="/app/settings/business/profile"' "The Settings menu page did not render"
 #  Reply permissions: the assistant's levels, a choice of three that waits for the page's one Save
@@ -167,11 +177,11 @@ grep -q "Owner here" "$SK/app-sandbox.html" || fail "owner reply never reached t
 post /app/sandbox/resume   "" "practice resume"
 get  /app/assistant/practice "$SK/app-sandbox.html" 'action="/app/sandbox/takeover"' "did not hand back to the employee"
 
-#  the rehearsal is on record where Getting started reads it (pilot.ts: the practice copy's conversation_events)
+#  the rehearsal is on record where Going live reads it (pilot.ts: the practice copy's conversation_events)
 SEEN="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
   "select string_agg(distinct e.type, ',' order by e.type) from conversation_events e join businesses b on b.id = e.business_id where b.practice_of is not null and e.type in ('takeover','owner_reply','resume_ai');" 2>/dev/null | tr -d ' ')"
 [ "$SEEN" = "owner_reply,resume_ai,takeover" ] || fail "rehearsal not on record for the checklist (saw: ${SEEN:-nothing})"
-get /app/get-started "$SK/app-practice.html" 'href="/app/onboarding/practice"' "Getting started lost its door to the practice checklist"
+get /app/assistant/go-live "$SK/app-practice.html" 'href="/app/assistant/practice"' "Going live lost its door to Practice"
 
 #  nothing was really delivered: a practice copy can hold no channel credential (0086's trigger)
 CREDS="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
@@ -181,7 +191,7 @@ CREDS="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
 cat <<EOF
 
 PASS — Nomi is running and the owner walkthrough was driven end-to-end.
-  walkthrough:  auth gate → login → Today → Getting started → Practice
+  walkthrough:  auth gate → login → Today → Going live → Practice
                 → Settings menu → Reply permissions (levels) → Promises and words (+ the doors they hold)
                 → customer turn → take over → owner reply → hand back
                 rehearsal on record for the checklist: take-over, owner reply and hand-back

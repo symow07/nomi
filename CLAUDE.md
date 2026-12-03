@@ -354,6 +354,10 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 105. **The same person, linked** — `docs/team/rules.md`
 106. **The conversation page redrawn; the helper is Copilot** — `docs/team/rules.md`
 107. **A confirmed order drafts its invoice by itself** — `docs/team/rules.md`
+108. **Customers past the plan's count are answered and charged** — `docs/team/rules.md`
+109. **The tools of a typing box: attach, emoji, voice** — `docs/team/rules.md`
+110. **Channels is a switchboard** — `docs/team/rules.md`
+111. **The Settings menu by the seller's jobs** — `docs/team/rules.md`
 
 ## 6 · What's next
 

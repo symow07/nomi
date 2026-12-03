@@ -62,7 +62,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ask-line .bubble.adv{background:var(--color-assistant-wash);padding:var(--space-24);}
 .ask-line .bubble.adv>svg{width:16px;height:16px;display:block;margin-bottom:var(--space-12);}
 .ask-sources{margin-top:var(--space-16);font-size:var(--font-size-small);}
-.assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;}
+.assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;box-shadow:none;}
 .assistant-practice .sbx-note{font-size:var(--font-size-small);margin-block:var(--space-16);}
 .assistant-practice .msgbar,.assistant-practice .scenariobar{max-width:100%;}
 .assistant-practice .msgbar textarea{width:100%;}
@@ -80,7 +80,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .assistant-practice .sbx-scripted h3{font-size:var(--font-size-base);margin:0 0 var(--space-8);}
 .assistant-practice .scenariobar{padding-block-start:var(--space-12);border-top:1px solid var(--color-border);}
 .assistant-practice .scenariobar label{flex-basis:100%;}
-.assistant-practice summary:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;}
+.assistant-practice summary:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 @media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
 .assistant-practice #readiness{border-top:1px solid var(--color-border);padding-top:var(--space-24);margin-top:var(--space-32);}
 .assistant-area .scheck{padding-block:var(--space-24);border-top:1px solid var(--color-border);}
@@ -100,6 +100,8 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ak-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16);margin-block:var(--space-16) var(--space-8);}
 /* The controls pass (2026-11-25): the summary is the shared button (class btn); only its fold behaviour is here. */
 .ak-add>summary{cursor:pointer;list-style:none;}
+.ak-starter-qs{list-style:none;padding:0;margin:var(--space-8) 0;}
+.ak-starter-qs a{display:flex;align-items:center;min-block-size:44px;text-decoration:underline;text-underline-offset:3px;}
 .ak-add[open]{flex-basis:100%;}
 
 .ak-add .teach>.sub3,.ak-add #from-page>h2{display:none;}

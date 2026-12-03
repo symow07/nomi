@@ -32,11 +32,11 @@ import { dayKey } from './core/owner/i18n/format.js';
 import { SANDBOX_BUSINESS_ID } from './demo/sandbox.js';
 import { signupModeFrom, signupCapFrom } from './core/owner/signup.js';
 import { euUkSignupOpenFrom } from './core/legal/transfer.js';
-import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, type SystemMail } from './channels/email/systemMail.js'
+import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, operatorAlertMail, type SystemMail } from './channels/email/systemMail.js'
 import { httpsMailConfigFrom, httpsSystemMailer, cappedMail, MAIL_PROVIDER_NAMES } from './channels/email/httpsMail.js';
 import { botCheckConfigFrom, botCheckFrom, SIGNUP_GUARD, type BotCheck, type SignupGuard } from './api/web/botCheck.js';
 import { stripeConfigFrom, stripeClient, type StripeClient } from './billing/stripe.js';
-import { subscribeSweep, billingAlerts } from './pipeline/billing.js';
+import { subscribeSweep, extraCustomersSweep, billingAlerts } from './pipeline/billing.js';
 import { readAllAdSpend } from './pipeline/adSpendRead.js';
 import { claimMailSend, mailCapsFrom } from './db/mailCaps.js';
 import { latestBackupRun } from './db/backups.js';
@@ -134,6 +134,7 @@ import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
 import { billingHeld } from './db/billing.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
+import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
 import { readEveryConnectedSystem } from './books/readIn.js';
 import { retryStaleGrants } from './books/staleGrants.js';
@@ -172,7 +173,6 @@ export type ProdConfig = {
    * boot's checklist. The boot is where the rule lives; the type is not a rule.
    */
   LEGAL_CONTACT_EMAIL?: string;
-  SITE_CONTACT_EMAIL?: string;
   PORT: number;
   // 360dialog (present iff provider === '360dialog')
   D360_API_KEY?: string;
@@ -336,7 +336,6 @@ export function validateEnv(env: Record<string, string | undefined>, recipients:
       ANTHROPIC_API_KEY: env['ANTHROPIC_API_KEY'] ?? '',
       WEBHOOK_VERIFY_TOKEN: env['WEBHOOK_VERIFY_TOKEN']!,
       LEGAL_CONTACT_EMAIL: env['LEGAL_CONTACT_EMAIL']!.trim(),
-      ...(env['SITE_CONTACT_EMAIL'] && LEGAL_CONTACT_SHAPE(env['SITE_CONTACT_EMAIL'].trim()) ? { SITE_CONTACT_EMAIL: env['SITE_CONTACT_EMAIL'].trim() } : {}),
       CREDENTIAL_KEY: env['CREDENTIAL_KEY']!,
       PORT: Number(env['PORT']) || 8787,
       META_GRAPH_API_VERSION: graphVersion,
@@ -789,6 +788,9 @@ export async function buildProduction(
     ?? (strangerMail ? cappedMail(strangerMail, (to) => claimMailSend(db, 'code', to, mailCaps.code)) : null);
   const alertMail: SystemMail | null = overrides?.systemMail
     ?? (strangerMail ? cappedMail(strangerMail, (to) => claimMailSend(db, 'alert', to, mailCaps.alert)) : null);
+  // Jury fix C0 — the operator's alerts: the operator's mailbox first, then the dedicated sender (capped as alerts).
+  const operatorMail: SystemMail | null = overrides?.systemMail ? systemMail
+    : operatorAlertMail(systemMail, dedicatedConfig && dedicatedMail && alertMail ? { name: MAIL_PROVIDER_NAMES[dedicatedConfig.provider], mailer: alertMail } : null);
   /**
    * BOT (decision 36) — a bot check before any sign-up code is sent, from three
    * variables or none. Without one, open sign-up reads as invite (in the app,
@@ -1132,7 +1134,6 @@ export async function buildProduction(
       // Named on /privacy and /data-deletion; absent, those pages say to write
       // to the business from the account you used.
       legalContact: cfg.LEGAL_CONTACT_EMAIL ?? null,
-      siteContact: cfg.SITE_CONTACT_EMAIL ?? null,
       // Phase 4 gate (2026-10-14) — who "we" means on the legal pages until the company exists.
       operatorPerson: cfg.OPERATOR_PERSON?.trim() || null,
       legalFacts,
@@ -1864,7 +1865,7 @@ export async function buildProduction(
   };
   // One composition for every way an alert leaves (the queue's worker and the hourly retry).
   const notifyDeps = (): NotifyDeps => ({
-    db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: systemMail,
+    db, adapter: adapter ?? noNumberForAlerts, mail: alertMail, operatorMail: operatorMail,
     publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null, push: pushOut, whatsappApproved: metaReviewFrom(process.env).state === 'approved',
   });
   await boss.work(QUEUES.notify, { includeMetadata: true }, async ([job]: JobWithMetadata<NotifyJob>[]) => {
@@ -1972,6 +1973,20 @@ export async function buildProduction(
       await sendAlert(boss, {
         businessId: due.businessId, kind: 'morning_summary', conversationId: null, personId: due.personId, summaryDay: due.day,
       } satisfies NotifyJob, { singletonKey: `morning:${due.personId}:${due.day}`, singletonSeconds: 20 * 3600 });
+    }
+  });
+
+  /**
+   * 0249 (jury fix C4) — THE DESK'S ALERTS. Every five minutes: replies that waited ten minutes for the owner's OK, the
+   * customers whose channel's window closes within three hours, and messages that did not go — each claimed once,
+   * outside the owner's quiet hours, and told as ONE alert per workspace and kind, saying how many.
+   */
+  await boss.schedule(QUEUES.deskAlerts, '*/5 * * * *', {});
+  await boss.work(QUEUES.deskAlerts, async () => {
+    for (const due of await claimDeskAlerts(db)) {
+      await sendAlert(boss, {
+        businessId: due.businessId, kind: due.kind, conversationId: due.conversationId, count: due.count,
+      } satisfies NotifyJob);
     }
   });
 
@@ -2092,6 +2107,8 @@ export async function buildProduction(
     const breaker = await spendBreakerAlert(db, PILOT_BUSINESS_ID);
     // BILL — a subscription for each workspace whose first channel connected with a card saved; then its e-mails, each once.
     if (stripe) await subscribeSweep(db, stripe.client, new Date()).catch((e: unknown) => console.warn(`[billing] sweep: ${loggableMessage(e instanceof Error ? e.message : String(e))}`));
+    // 0246 — and each customer past a plan's count, told to Stripe's meter once.
+    if (stripe) await extraCustomersSweep(db, stripe.client).catch((e: unknown) => console.warn(`[billing] further customers: ${loggableMessage(e instanceof Error ? e.message : String(e))}`));
     // KS6 — and each decision on a first connection, told to its owner once.
     // 0217 — a failed backup run, told within five minutes; and every mailbox whose grant died, told to its owner once.
     for (const job of [...await allowanceAlerts(db, new Date()), ...await demotionAlerts(db), ...(breaker ? [breaker] : []), ...await connectionDecisionAlerts(db), ...await billingAlerts(db),

@@ -46,8 +46,8 @@ describe('w4-whole-14 · w4-business-assistant-04 · a row says the name of the 
       const how = screen('how', SET_UP, l);
       expect(how).toContain(`<span class="sr-label">${say(l, 'terms.title')}</span>`);
       expect(how).toContain(`<span class="sr-label">${say(l, 'closures.title')}</span>`);
-      // Going live's last door names the checklist it opens
-      expect(screen('ready', SET_UP, l)).toContain(`href="/app/onboarding">${say(l, 'pilot.title')}`);
+      // Jury fix D3 — the checklist is on Going live itself: no door to it from there
+      expect(screen('ready', SET_UP, l)).not.toContain(say(l, 'goLive.seeList'));
     });
   }
   it('the kind row is the start of the page\'s own name', () => {
@@ -135,10 +135,12 @@ describe('w4-whole-11 · connected by the one definition, on My business too', (
       const row = /href="\/app\/settings\/channels">[\s\S]*?<\/a>/.exec(menu(wired, l))?.[0] ?? '';
       expect(row).toContain(`<span class="sr-value ok"><bdi>${say(l, 'reach.channel.whatsapp')}</bdi>`);
       const home = screen('channels', wired, l);
-      expect(home).toContain(`<span class="sr-value ok"><bdi>${say(l, 'connect.state.connected')}</bdi>`);
-      expect(home).toContain(say(l, 'golive.waNoProvider'));
+      // The switchboard (2026-12-01): the board says Connected; whose step it is, is said on WhatsApp's own screen (below).
+      expect(home).toContain(`<span class="sb-st ok"><bdi>${say(l, 'connect.state.connected')}</bdi>`);
       const ready = screen('ready', wired, l);
-      expect(ready).toContain(say(l, 'golive.waNoProvider'));
+      // Jury fix D3 — said as a wait on Nomi's team, with when it usually ends
+      expect(ready).toContain(say(l, 'goLive.wa.waiting'));
+      expect(ready).toContain(say(l, 'goLive.wait.whatsapp'));
       expect(ready).not.toContain(say(l, 'activation.blocker.no_channel', { name: 'Lily' }));
       expect(ready).not.toContain(say(l, 'factory.ready.answer.nothing', { name: 'Lily' }));
       // and WhatsApp's own screen says the same
@@ -206,12 +208,15 @@ describe('V1-420 · the Name page shows the name that waits, and confirms it the
   for (const l of LOCALES) {
     it(`${l}`, () => {
       const html = inScope(() => renderNameIdentity({ named: false, pending: 'Mona' }, [mona], l, null, OWNER_VIEW));
-      const note = html.slice(html.indexOf('<div class="set-note" id="name">'), html.indexOf('</div>', html.indexOf('<div class="set-note" id="name">')));
-      expect(note).toContain('<b class="as-said"><bdi>Mona</bdi></b>');
-      expect(note).toContain(esc(t(l, 'assistants.unconfirmed')));
-      expect(note).toContain('<form method="post" action="/app/onboarding/assistant-name" class="set-act">');
-      expect(note).toContain('<input type="hidden" name="name" value="Mona" />');
-      expect(note).toContain('<input type="hidden" name="from" value="employee" />');
+      // Jury fix D15 — with no act of its own, the notice is a line (<p>), not a box with a button.
+      const note = html.slice(html.indexOf('<p class="set-note" id="name">'), html.indexOf('</p>', html.indexOf('<p class="set-note" id="name">')));
+      // Jury fix D15 (SELLER-28) — the notice names the name that waits and says Save confirms it; no button of its own.
+      expect(note).toContain('<b><bdi>Mona</bdi></b>');
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => note.includes(esc(part))), l).toBe(true);
+      expect(note).not.toContain('<form');
+      expect(html).toContain('<input type="hidden" name="confirm_name" value="1" />');
+      // …and once confirmed, Save confirms nothing.
+      expect(inScope(() => renderNameIdentity({ named: true, pending: 'Mona' }, [mona], l, null, OWNER_VIEW))).not.toContain('confirm_name');
       // the name is changed in the page's form, which the one Save sends
       expect(html).toMatch(/<form method="post" action="\/app\/settings\/people\/assistants\/[^"]+" class="set-form" data-save[^>]*>[\s\S]*?<input id="as-name" name="name" required maxlength="\d+" value="Mona" \/>/);
       // what it does — not a line saying every reply waits beside "answers your customers"
@@ -229,7 +234,7 @@ describe('V1-423 · what customers asked, and what the assistant cannot answer y
     it(`${l}`, () => {
       const html = lily(() => renderEmployeeScreen('learning', ASSISTANT, l, null, QUIET));
       expect(html).toContain(esc(t(l, 'her.teach.none')));
-      expect(html).toContain(`href="/app/settings/assistant/ready#rehearsal">${esc(lily(() => t(l, 'factory.rehearsal.title', { name: 'Lily' })))}`);
+      expect(html).toContain(`href="/app/assistant/go-live#rehearsal">${esc(lily(() => t(l, 'factory.rehearsal.title', { name: 'Lily' })))}`);
       expect(screen('ready', { ...SET_UP, rehearsal: { ...SET_UP.rehearsal!, findings: [{ reason: 'nothing_taught', productName: 'Cup', probeId: null }] } }, l))
         .toContain('id="rehearsal"');
     });
@@ -242,12 +247,12 @@ describe('w4-business-assistant-29 · each row says its own thing', () => {
       // Rule 104 — the two rows are two parts of one page: the kinds, each with its own state; and what comes next,
       // one line. Neither repeats the other.
       const html = lily(() => renderEmployee({ ...ASSISTANT, canDo: [], capabilities: [{ capability: 'greet', mode: 'draft', promotable: false }] }, l, null));
-      const progress = /<p class="set-help" id="progress">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '';
+      // Jury fix D6 — the state is the page's first sentence, said once; the row says its own.
+      const state = esc(t(l, 'perm.d6.now.waits'));
       const kinds = html.slice(html.indexOf('id="reply-types"'), html.indexOf('id="progress"'));
-      expect(progress).not.toBe('');
       expect(kinds).toContain(`<span class="pill long">${esc(t(l, 'her.handles.waits'))}</span>`);
-      expect(kinds).not.toContain(progress);
-      expect(html.split(progress).length - 1).toBe(1);
+      expect(kinds).not.toContain(state);
+      expect(html.split(state).length - 1).toBe(1);
     });
   }
 });

@@ -23,6 +23,10 @@ const FIELD = ':is(input:where(:not([type=checkbox], [type=radio], [type=file], 
 const LINE = 'input:where(:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], '
   + '[type=submit], [type=button], [type=reset], [type=image])):not(.bare), select:not(.bare)';
 const BUTTON = ':is(.btn, .sp-btn)';
+/** A box drawn by a frame round a frameless field: the frame takes the focus look, the field inside draws none. */
+const FRAMED = '.replyform *, .adv-box *, .sect-search *';
+/** The Copilot ask box keeps its own glow (the owner, 2026-11-30). */
+const COPILOT = '.cp-composer *, .cp-question *, .ask-form *';
 /** Where the field rules reach: the page and its dialogs (a class, so the field rule outranks the older area rules). */
 const AT = '.owner-shell :is(.layout, dialog)';
 
@@ -49,7 +53,22 @@ ${AT} ${FIELD}:not([type=search], .sp-form *, .approve *, .replyform *, .ask-for
 ${AT} fieldset:not(.bare) { border:0; padding:0; margin-inline:0; min-inline-size:0; }
 ${AT} fieldset:not(.bare) > legend { padding:0; margin-block-end:var(--space-8); font-weight:600; }
 ${AT} ${FIELD}:hover { border-color:var(--color-ink-secondary); }
-${AT} ${FIELD}:focus, ${AT} ${FIELD}:focus-visible { border-color:var(--color-ink); }
+/* ONE focus for every box you type in (the owner, 2026-12-01: "softer, not sharp, just like a soft glow"): the edge turns
+   a pale magenta and a blurred glow of it fades out round the box. No ring is drawn; the outline is kept, clear, for a
+   screen that forces its own colours. */
+${AT} ${FIELD}:is(:focus, :focus-visible):not(${FRAMED}, ${COPILOT}) { outline:2px solid transparent; border-color:var(--color-focus-edge); box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
+.owner-shell :is(${FRAMED}):is(input, textarea):is(:focus, :focus-visible) { outline:0; box-shadow:none !important; }
+/* A row whose door is the whole row draws the glow once, inside the row, and not round the name as well. */
+.owner-shell .si-door:focus-visible { box-shadow:none !important; }
+/* The Copilot ask box keeps the glow it already has (the owner, 2026-11-30): the same shadow focused as at rest. */
+.owner-shell .layout .cp-composer textarea:not(.bare):is(:focus, :focus-visible) { box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent) !important; }
+.owner-shell :is(.sect-search label, .adv-box):focus-within { outline:2px solid transparent; border-color:var(--color-focus-edge); box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
+/* The frame keeps a clear outline, and so does the reply field where it is its own box (a phone), for a screen that
+   forces its own colours and draws no shadow. */
+.owner-shell .replyform:focus-within { outline:2px solid transparent; outline-offset:2px; }
+@media (min-width:721px) { .owner-shell .layout .replyform:focus-within { box-shadow:0 0 0 1px var(--color-focus-edge), 0 0 12px 1px var(--color-focus-edge); } }
+@media (max-width:720px) { .owner-shell .layout .replyform:focus-within textarea { box-shadow:0 0 12px 1px var(--color-focus-edge) !important; outline:2px solid transparent; } }
+@media (max-width:720px) { .owner-shell .replyform:focus-within { outline:0; } }
 ${AT} ${FIELD}::placeholder { color:var(--color-ink-secondary); opacity:1; }
 ${AT} ${FIELD}[aria-invalid="true"] { border-color:var(--color-warn); }
 /* A search box carries its mark inside it, where the words begin; the page's own Find button is for a keyboard and
@@ -70,7 +89,8 @@ ${AT} select:not(.bare):not([multiple]) { appearance:none; -webkit-appearance:no
 .owner-shell .sp-panels.is-one { justify-content:center; }
 .owner-shell .sp-priority :is(.sp-decide, .sp-attention, .sp-notices) { margin-inline:auto; }
 /* The cleanup (2026-11-26) - beside two panels the page has ONE left edge: the title's, the notices', the card's, Sales'. */
-.owner-shell .sp:has(> .sp-panels:not(.is-one)) > .sp-priority :is(.sp-decide, .sp-attention, .sp-notices) { margin-inline:0; }
+/* A7 (DESIGN-18): beside two panels it also has ONE right edge - the waiting list, the decision and the notices end where Books ends. */
+.owner-shell .sp:has(> .sp-panels:not(.is-one)) > .sp-priority :is(.sp-decide, .sp-attention, .sp-notices) { margin-inline:0; max-inline-size:none; }
 @media (min-width:721px) { .owner-shell .sp:has(> .sp-panels.is-one) > :is(.sp-head, .sp-setup) { box-sizing:content-box; max-inline-size:840px; margin-inline:auto; padding-inline:var(--space-24); } }
 /* Its title starts on the column's edge, and its button ends on it once the "?" in the corner is clear of the column. */
 @media (min-width:1320px) { .owner-shell .content:has(.sp > .sp-panels.is-one) .sp-head > .sp-new { margin-inline-end:0; } }
@@ -199,6 +219,8 @@ ${AT} .find-quiet.find-quiet { min-block-size:0; min-inline-size:0; }
   .owner-shell .conv-acts #approve .acts-more > * { pointer-events:auto; }
   .owner-shell .conv-acts #approve .acts-more .src { flex:1 1 100%; text-align:start; }
   .owner-shell .conv-acts form.approve > .acts { min-block-size:44px; }
+  /* Jury fix D5 - three answers fill the row: "No reply needed" takes its own line under them instead. */
+  .owner-shell .conv-acts #approve:has(form.approve > .acts > :nth-child(3)) .acts-more { margin-block:0; }
   /* What to check before sending: each on its own line, starting where the fold's words start (not under its arrow). */
   .owner-shell :is(.conv-acts, .sp-decide) details.reading > summary { flex-wrap:wrap; }
   .owner-shell :is(.conv-acts, .sp-decide) details.reading > summary .c.check { flex:1 1 100%; padding-inline-start:calc(16px + var(--space-8)); }

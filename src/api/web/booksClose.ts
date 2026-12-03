@@ -4,6 +4,7 @@ import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import type { BooksStart, ChecklistItem, FiscalYear, LockEvent } from '../../db/booksClose.js';
 import { t } from './say.js';
 import { esc } from './layout.js';
+import { statusPill } from './patterns.js';
 import * as show from './values.js';
 import { booksDoors } from './booksOverview.js';
 
@@ -39,8 +40,8 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
   const pick = (name: string, rows: readonly { id: string; code: string; name: string }[]) =>
     `<select name="${name}" required>${rows.map((r) => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r.name)}</option>`).join('')}</select>`;
   const checklist = `<ul class="rows">${v.checklist.map((c) => `<li class="row"><span>${esc(t(locale, `books.close.item.${c.item}` as MessageKey))}</span>
-      <span>${c.n === 0 ? `<span class="pill ok">${esc(t(locale, 'books.close.clear'))}</span>`
-        : `<a href="${ITEM_DOOR[c.item]}"><span class="pill warn">${esc(t(locale, 'books.close.waiting', { n: c.n }))}</span></a>`}</span></li>`).join('')}</ul>`;
+      <span>${c.n === 0 ? statusPill('ok', t(locale, 'books.close.clear'))
+        : `<a href="${ITEM_DOOR[c.item]}">${statusPill('warn', t(locale, 'books.close.waiting', { n: c.n }))}</a>`}</span></li>`).join('')}</ul>`;
   // F25 (UI correction, Block 5) — what a lock covers, said before the button: the open year holding the day, from its
   // first day to that day (books_lock_to locks that year to the day); the days after it stay open.
   const lockYear = v.years.find((y) => y.state === 'open' && y.startsOn <= v.monthEnd && v.monthEnd <= y.endsOn) ?? null;
@@ -110,7 +111,7 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
       <h2>${esc(t(locale, 'books.close.checklist'))}</h2>
       <form method="get" action="/app/books/year-end" class="pform">
         <label class="pq"><span>${esc(t(locale, 'books.close.month'))}</span><input type="month" name="month" value="${esc(v.month)}" required /></label>
-        <button class="btn ghost" type="submit">${esc(t(locale, 'books.bank.show'))}</button></form>
+        <button class="btn ghost" type="submit">${esc(t(locale, 'verb.apply'))}</button></form>
       <p class="caption muted">${esc(t(locale, 'books.close.upTo', { day: show.dateYear(locale, new Date(`${v.monthEnd}T12:00:00Z`)) }))}</p>
       ${checklist}
     </li>

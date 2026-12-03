@@ -51,7 +51,7 @@ export function renderCatalogue(locale:Locale,rows:CatalogueRow[],owner:boolean,
         ].map(([value,key])=>`<option value="${value}"${p.availability===value?' selected':''}>${esc(t(locale,key as MessageKey))}</option>`).join('')}</select></label>
         <label class="pq">${words(locale,'waCatalog.condition')}<select name="condition" lang="en" dir="ltr">${['new','refurbished','used'].map(value=>`<option value="${value}"${p.condition===value?' selected':''}>${esc(t(locale,`waCatalog.${value}` as MessageKey))}</option>`).join('')}</select></label>
         ${p.photoId?`${p.photoToken?`<img class="pa-thumb" src="/media/${esc(p.photoToken)}" alt="${esc(p.name)}" width="56" height="56">`:''}<label class="wc-check"><input type="checkbox" name="imageId" value="${esc(p.photoId)}"${p.imageId===p.photoId?' checked':''}>${words(locale,'waCatalog.photo')}</label>`:`<p>${words(locale,'waCatalog.photoNeeded')}</p>`}
-        <button class="btn" type="submit">${words(locale,'waCatalog.save')}</button></form></details>`:''}</section>`).join('')}</div>`;
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>`:''}</section>`).join('')}</div>`;
 }
 export function renderCatalogueReview(locale:Locale,review:CatalogueReview,owner:boolean,flash:Flash|null=null):string {
   const preview=review.state==='preview',lines=review.items.filter(i=>preview||i.selected);

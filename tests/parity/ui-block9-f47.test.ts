@@ -42,7 +42,7 @@ const one = (html: string, kind: string) => {
 const quietOps: KnowledgeOps = { range: 'week', hasActivity: false, gaps: [], activity: [],
   report: { factsAdded: 0, answersCorrected: 0, certsAuthorized: 0, archived: 0, commonRequests: [] } };
 const billingOff: BillingView = { configured: false, state: { billed: true, exempt: false, planId: null, status: 'none', cardSavedAt: null, trialDays: 14,
-  trialStartedAt: null, trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null },
+  trialStartedAt: null, trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0 },
   plans: [], people: 1, assistants: 1, returned: null };
 const nothing: OverviewPage<OverviewBankLine> = { rows: [], total: 0, from: 0, to: 0, page: 1, pageSize: 50, next: null, prev: null };
 const noPage: NonNullable<InvoiceListOptions['page']> = { from: 0, to: 0, total: 0, next: null, prev: null };
@@ -80,7 +80,7 @@ describe('F47 · a page in a state says which state, why, and the one next step'
       expect(none.next[0], l).toContain('href="/app/books/invoices"');
       expect(one(renderBooksUnmatched(l, scope, nothing), 'empty').next[0], l).toContain('href="/app/books/bank"');
       const bill = renderBilling(billingOff, l, null, 'Back');
-      expect(one(bill, 'unavailable').next[0], l).toContain('href="/app/settings/setup"');
+      expect(one(bill, 'unavailable').next[0], l).toContain('href="/app/assistant/go-live"');
       // the lede still says payments are off; the rows still say what is charged (w5-settings-a, phase9-inbox-settings)
       expect(plain(bill), l).toMatch(/<\/h1><p class="lede set-lede">/);
       // rule 104 — "payments are not switched on" is a line ON the page, beside the state

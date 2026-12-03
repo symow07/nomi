@@ -36,12 +36,12 @@ import {
   loadBusinessProfile, loadTerms, loadSamples, loadClosures, loadRates, menuRow, menuGroup, type BusinessProfile,
 } from './settings.js';
 import { loadBusinessKind } from './businessKind.js';
-import { tradesForExport } from '../../core/owner/sellingStyle.js';
+import { tradesForExport, asksForCertifications } from '../../core/owner/sellingStyle.js';
 import { HS_BASE, loadHub } from './howYouSell.js';
 import type { OwnerRate } from '../../core/commerce/exchange.js';
 import { loadProductList } from './products.js';
 import {
-  loadChannels, phonePlaceholder, channelScreenHref, channelScreenTitle, channelsFoot, CHANNELS_HOME,
+  loadChannels, phonePlaceholder, channelScreenHref, channelScreenTitle, channelsFoot, CHANNELS_HOME, type ChannelScreen,
   type ChannelView, type InboundLink,
 } from './channels.js';
 import { anyConnected, connectedChannels, type ConnectedChannels } from '../../db/connectedChannels.js';
@@ -56,7 +56,8 @@ import type { ChannelLifecycle } from '../../core/channel/lifecycle.js';
 import { listAllowlist } from '../../channels/allowlist.js';
 import { loadPriceRules, type PriceRulesView } from './priceRules.js';
 import { certTable } from './knowledge.js';
-import { pageHead, setSection } from './settingsPage.js';
+import { pageHead, setSection, rowAction } from './settingsPage.js';
+import { renderSwitchboard, toolNodes, type BoardNode, type BoardState, type BoardTools } from './switchboard.js';
 import { OWNER_VIEW, actorName, type Person, type Viewer } from '../../core/conversation/people.js';
 import { loadPeople } from './people.js';
 import {
@@ -400,6 +401,8 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
         select count(*)::int as n from products where business_id = ${bid.value} and is_active
       `.execute(tx).then((r) => Number(r.rows[0]?.n ?? 0)),
     ]);
+    // Jury fix D7 — the same reading as Go live's (pilot.ts, `asksForCertifications`): a factory, or a workspace with no kind.
+    const kind = (await sql<{ kind: string | null }>`select kind from businesses where id = ${bid.value}`.execute(tx)).rows[0]?.kind ?? null;
 
     const products: FactoryProduct[] = picked.map((r) => ({
       id: r.id,
@@ -436,7 +439,7 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
       })),
     }));
 
-    return { products, allowedClaims: claims, productsTotal: total };
+    return { products, allowedClaims: claims, productsTotal: total, certsAsked: asksForCertifications(kind) };
   });
 }
 
@@ -570,24 +573,8 @@ export const BUSINESS_PRODUCTS_PATH = '/app/products';
 
 export type BusinessScreen = 'channels' | 'allowlist' | 'ready' | 'promises' | 'how';
 export const BUSINESS_SCREEN_PATH: Readonly<Record<BusinessScreen, string>> = {
-  channels: '/app/settings/channels', allowlist: '/app/settings/channels/whatsapp/test-numbers', ready: '/app/settings/assistant/ready',
+  channels: '/app/settings/channels', allowlist: '/app/settings/channels/whatsapp/test-numbers', ready: '/app/assistant/go-live',
   promises: '/app/settings/assistant/promises', how: '/app/settings/business/selling',
-};
-
-/**
- * Where each blocker is actually fixed. Every blocker has a real surface —
- * since phase 7 `no_allowlist` too: the list has a screen of its own, a level
- * under where customers reach you — so none of them states a requirement
- * without offering the way to meet it.
- */
-const BLOCKER_FIX: Record<ActivationRefusal, string | null> = {
-  schema_stale: '/app/onboarding',
-  not_ready: '/app/onboarding',
-  // Phase 9 — the operator's to do (tools/installation-checks.mjs): nothing for the owner to open.
-  secrets_not_rotated: null,
-  assistant_not_named: '/app/onboarding',
-  no_channel: channelScreenHref('whatsapp'),
-  no_allowlist: BUSINESS_SCREEN_PATH.allowlist,
 };
 
 /**
@@ -598,9 +585,9 @@ const FINDING_FIX: Record<FindingReason, string> = {
   no_price: '/app/products',
   no_price_at_moq: '/app/products',
   floor_above_price: '/app/products',
-  nothing_taught: '/app/knowledge',
-  answer_withheld: '/app/knowledge',
-  claim_not_authorised: '/app/knowledge',
+  nothing_taught: '/app/assistant/knowledge',
+  answer_withheld: '/app/assistant/knowledge',
+  claim_not_authorised: '/app/settings/assistant/promises#certs',
 };
 
 /** Phase 9 — the door's words for each kind of gap: what the owner does there. */
@@ -787,7 +774,8 @@ export function renderFactory(
   // How you sell: where the questions stand (the owner's — rule 11).
   const hs = m?.howYouSell ?? null;
   const how = menuRow({ href: BUSINESS_SCREEN_PATH.how, icon: 'sell', label: t(locale, 'factory.sellhow.title'),
-    value: hs ? t(locale, 'hs.progress', { done: hs.answered, total: hs.total }) : null,
+    // D1 (jury fix) — a state in words; the one count is Getting started's.
+    value: hs ? t(locale, hs.answered >= hs.total ? 'setup.state.done' : 'setup.state.toDo') : null,
     tone: hs && hs.answered >= hs.total ? 'ok' : undefined });
 
   return `<h1 class="page">${esc(t(locale, 'nav.factory'))}</h1>
@@ -809,13 +797,13 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
 ): string {
   switch (screen) {
-    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '');
+    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
-    case 'ready': return readyScreen(f, locale, flash, viewer);
-    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '');
+    case 'ready': return readyScreen(f, locale, flash, viewer, extras.goLive);
+    case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '', extras.certs);
     case 'how': return howScreen(f, locale, flash, viewer);
   }
 }
@@ -830,115 +818,46 @@ export function renderBusinessScreen(
  * and what is not available yet. The approval the first connection waits for
  * comes first, because every Connect waits on it.
  */
-function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string): string {
+function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null): string {
   const name = assistantName(locale);
   const s = standing(f);
-  const c = f.connection.channel;
   // M20.3.1 — one lifecycle, four honest states; and connected by the one
   // definition while this installation carries no WhatsApp message (wired).
   const wired = s.waWired && s.lc !== 'active' && s.lc !== 'ready';
-  const elsewhere = s.others.some((o) => o.state === 'connected');
-  const waHint = wired ? t(locale, 'golive.waNoProvider')
-    : s.lc === 'not_connected' && elsewhere ? t(locale, 'factory.reach.other.notConnected', { name })
-    : t(locale, `channel.state.${s.lc}.hint` as MessageKey, { name });
-  // UI Block 7 (F34) — each place a customer writes says three things, each named: its connection (the row's value),
-  // whether it can answer now, and who gets replies; then the one next step. All read from what is on record here:
-  // a place this installation does not offer is "not offered here yet", never a failure.
-  const page = t(locale, 'business.row.live');
-  const said = (k: MessageKey): string => t(locale, k, { name, page });
+  // The switchboard (the owner, 2026-12-01) — each place a customer writes is its own mark on the board, with where
+  // its connection stands in one or two words; the steps and the rest are on the page the mark opens. All read from
+  // what is on record here: a place this installation does not offer is "not set up here yet", never a failure.
+  const said = (k: MessageKey): string => t(locale, k, { name, page: t(locale, 'business.row.live') });
   const heldNow = s.r.opsSilenced ? said('business.live.paused') : said('business.live.stopped');
-  // A step that is the owner's own; a sales assistant reads whose it is.
-  // The text pass (2026-11-26) — a row with nothing to do says so by saying nothing: no "nothing for you to do" line.
-  const step = (k: MessageKey | null): string | null => (k === null || k === 'ch.next.none' ? null : !viewer.isOwner ? said('staff.ownerDecides') : said(k));
-  // A calm row (answering with nothing to do, or a place not offered here) is its connection alone, one pill; `note`
-  // is the one fact a calm row must still say (WhatsApp answering only the listed numbers).
-  const states = (connection: string, ready: string, replies: string, next: MessageKey | null, calm: { note?: string } | null = null) => ({
-    items: [[said('ch.k.connection'), connection], [said('ch.k.ready'), ready], [said('ch.k.replies'), replies]] as const,
-    next: step(next), ...(calm ? { calm: true as const, ...(calm.note ? { note: calm.note } : {}) } : {}) });
   const pilotOn = f.readiness.pilotMode ?? true;
-  const waNext: MessageKey | null = s.lc === 'not_connected' && !s.waWired ? 'ch.next.connect'
-    : s.lc === 'paused' && !s.waWired ? 'ch.next.reconnect'
-    : s.held ? (s.stoppedAt ? 'ch.next.resume' : 'ch.next.none')
-    : wired || s.r.live ? 'ch.next.none'
-    : s.r.canActivate ? 'ch.next.start' : 'ch.next.finish';
-  const waValue = wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name });
-  const whatsapp = menuRow({ href: channelScreenHref('whatsapp'), icon: 'whatsapp', label: channelScreenTitle(locale, 'whatsapp'),
-    descHtml: [s.waWired && c.displayId ? `<bdi>${esc(c.displayId)}</bdi>` : '', esc(waHint)].filter(Boolean).join(' · '),
-    value: waValue,
-    // Phase 9 — the waiting signal is for a connection that stopped; a number
-    // never connected waits on nothing, so it carries no state colour.
-    tone: s.waWired ? 'ok' : s.lc === 'paused' ? 'warn' : undefined,
-    states: states(waValue,
-      s.lc === 'not_connected' && !s.waWired ? said('ch.ready.connectFirst')
-        : s.lc === 'paused' && !s.waWired ? said('ch.ready.reconnect')
-        : s.held ? heldNow
-        : wired ? said('ch.ready.team')
-        : s.r.live ? said('business.live.on')
-        : said(s.r.canActivate ? 'business.live.ready' : 'business.live.notYet'),
-      s.held ? said('ch.replies.none') : s.r.live && !wired ? said(pilotOn ? 'ch.replies.listed' : 'ch.replies.everyone') : said('ch.replies.notYet'),
-      waNext, s.r.live && !wired && !s.held ? (pilotOn ? { note: said('ch.replies.listed') } : {}) : null) });
+  const waState: BoardState = s.waWired ? 'on' : s.lc === 'paused' ? 'attention' : 'off';
+  const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
+    state: s.held && waState === 'on' ? 'attention' : waState,
+    stateText: s.held && waState === 'on' ? heldNow : wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name }),
+    // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
+    ...(s.r.live && !wired && !s.held && pilotOn ? { note: said('ch.replies.listed') } : {}) };
   // Every other place: connected, waiting for the owner, not connected, or not offered on this installation.
-  const otherStates = (st: ReachChannel['state'] | 'none', connection: string) => states(connection,
-    st === 'none' ? said('ch.ready.notHere') : st === 'not_connected' ? said('ch.ready.connectFirst')
-      : st === 'attention' ? said('ch.ready.reconnect') : s.held ? heldNow : said('business.live.on'),
-    st === 'connected' ? said(s.held ? 'ch.replies.none' : 'ch.replies.asSet') : said('ch.replies.notYet'),
-    st === 'none' ? null : st === 'not_connected' ? 'ch.next.connect' : st === 'attention' ? 'ch.next.reconnect'
-      : s.held && s.stoppedAt ? 'ch.next.resume' : 'ch.next.none',
-    st === 'none' || (st === 'connected' && !s.held) ? {} : null);
-
-  // Instagram and Messenger: one Facebook Page connects both, so one row and one screen.
-  const meta = (['instagram', 'messenger'] as const).map((ch) => s.others.find((o) => o.channel === ch)).filter((o): o is ReachChannel => o !== undefined);
-  const metaOn = meta.filter((o) => o.state === 'connected');
-  const metaAttention = meta.some((o) => o.state === 'attention');
-  const metaAs = meta.find((o) => o.as)?.as ?? null;
-  const metaValue = metaAttention ? t(locale, 'connect.state.attention')
-    // both answering: Connected; one of them: its name
-    : metaOn.length && metaOn.length === meta.length ? t(locale, 'connect.state.connected')
-    : metaOn.length ? inLine(metaOn.map((o) => t(locale, `reach.channel.${o.channel}` as MessageKey)))
-    : t(locale, meta.length ? 'connect.state.notConnected' : 'connect.state.notHere');
-  const metaRow = menuRow({ href: channelScreenHref('meta'), icon: 'meta', label: channelScreenTitle(locale, 'meta'),
-    ...(metaAs ? { descHtml: `<bdi>${esc(metaAs)}</bdi>` } : {}),
-    value: metaValue,
-    tone: metaAttention ? 'warn' : metaOn.length ? 'ok' : undefined,
-    states: otherStates(metaAttention ? 'attention' : metaOn.length ? 'connected' : meta.length ? 'not_connected' : 'none', metaValue) });
-
-  const mail = s.others.find((o) => o.channel === 'email');
-  const mailValue = t(locale, !mail ? 'connect.state.notHere' : mail.state === 'connected' ? 'connect.state.connected'
-    : mail.state === 'attention' ? 'connect.state.attention' : 'connect.state.notConnected');
-  const email = menuRow({ href: channelScreenHref('email'), icon: 'email', label: channelScreenTitle(locale, 'email'),
-    ...(mail?.as ? { descHtml: `<bdi>${esc(mail.as)}</bdi>` } : {}),
-    value: mailValue,
-    tone: mail?.state === 'connected' ? 'ok' : mail?.state === 'attention' ? 'warn' : undefined,
-    states: otherStates(mail?.state ?? 'none', mailValue) });
-
-  // S7 — the chat page and Telegram: each its own row and screen, connected or not, or not offered here.
-  // UI Block 7 (F34, the F03 remainder) — each with its own shape, so every row's name starts at one edge.
-  // Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row that says so and opens
-  // nothing: no door to a page with nothing on it. The day it can be connected here (or is), the row is its door again.
-  const notHereRow = (screen: 'chat' | 'telegram' | 'tiktok', iconId: 'ch-chat' | 'ch-telegram' | 'ch-tiktok') =>
-    menuRow({ href: null, icon: iconId, label: channelScreenTitle(locale, screen), value: t(locale, 'connect.state.notHere') });
-  const own = (ch: 'web_chat' | 'telegram', screen: 'chat' | 'telegram') => {
-    const o = s.others.find((x) => x.channel === ch);
-    if (!o && !(ch === 'web_chat' ? webChatConnectable() : telegramConnectable())) return notHereRow(screen, screen === 'chat' ? 'ch-chat' : 'ch-telegram');
-    const value = t(locale, !o ? 'connect.state.notHere' : o.state === 'connected' ? 'connect.state.connected' : 'connect.state.notConnected');
-    return menuRow({ href: channelScreenHref(screen), icon: screen === 'chat' ? 'ch-chat' : 'ch-telegram', label: channelScreenTitle(locale, screen),
-      value, tone: o?.state === 'connected' ? 'ok' : undefined,
-      states: otherStates(!o ? 'none' : o.state === 'connected' ? 'connected' : 'not_connected', value) });
+  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable: boolean): BoardNode => {
+    // Rule 104 (the owner's condition 3) — a channel this installation cannot connect says so and opens nothing.
+    if (!o && !connectable) return { id, label, ...mark, href: null, state: 'none', stateText: t(locale, 'connect.state.notHere') };
+    const state: BoardState = !o ? 'none' : o.state === 'attention' || (o.state === 'connected' && s.held) ? 'attention' : o.state === 'connected' ? 'on' : 'off';
+    return { id, label, ...mark, href: channelScreenHref(screen), state,
+      stateText: !o ? t(locale, 'connect.state.notHere') : o.state === 'attention' ? t(locale, 'connect.state.attention')
+        : o.state === 'connected' ? (s.held ? heldNow : t(locale, 'connect.state.connected')) : t(locale, 'connect.state.notConnected') };
   };
-  // 0215 — TikTok: its own row and screen, named as the account it is connected as, or needing her.
-  const tk = s.others.find((x) => x.channel === 'tiktok');
-  const tkValue = t(locale, !tk ? 'connect.state.notHere' : tk.state === 'connected' ? 'connect.state.connected'
-    : tk.state === 'attention' ? 'connect.state.attention' : 'connect.state.notConnected');
-  const tiktokRow = !tk && !tiktokConnectable() ? notHereRow('tiktok', 'ch-tiktok') : menuRow({ href: channelScreenHref('tiktok'), icon: 'ch-tiktok', label: channelScreenTitle(locale, 'tiktok'),
-    ...(tk?.as ? { descHtml: `<bdi>${esc(tk.as)}</bdi>` } : {}),
-    value: tkValue,
-    tone: tk?.state === 'connected' ? 'ok' : tk?.state === 'attention' ? 'warn' : undefined,
-    states: otherStates(tk?.state ?? 'none', tkValue) });
-  const metaRank = Math.min(s.rank('instagram', 1), s.rank('messenger', 2));
-  const rows = [{ at: s.rank('whatsapp', 0), html: whatsapp }, { at: metaRank, html: metaRow }, { at: s.rank('email', 3), html: email },
-    { at: s.rank('web_chat', 4), html: own('web_chat', 'chat') }, { at: s.rank('telegram', 5), html: own('telegram', 'telegram') },
-    { at: s.rank('tiktok', 6), html: tiktokRow }]
-    .sort((a, b) => a.at - b.at).map((b) => b.html);
+  const other = (ch: ReachChannel['channel']): ReachChannel | undefined => s.others.find((o) => o.channel === ch);
+  const label = (ch: string): string => t(locale, `reach.channel.${ch}` as MessageKey);
+  // Instagram and Messenger: one Facebook Page connects both, so two marks and one page.
+  const inbound = [
+    { at: s.rank('whatsapp', 0), node: whatsapp },
+    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), true) },
+    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), true) },
+    { at: s.rank('tiktok', 3), node: place('tiktok', label('tiktok'), { logo: 'tiktok' }, 'tiktok', other('tiktok'), tiktokConnectable()) },
+    { at: s.rank('telegram', 4), node: place('telegram', label('telegram'), { logo: 'telegram' }, 'telegram', other('telegram'), telegramConnectable()) },
+    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email'), true) },
+    { at: s.rank('web_chat', 6), node: place('web_chat', label('web_chat'), { glyph: 'chat-round-dots' }, 'chat', other('web_chat'), webChatConnectable()) },
+  ].sort((a, b) => a.at - b.at).map((b) => b.node);
+  const board = renderSwitchboard({ inHead: t(locale, 'board.in'), outHead: t(locale, 'board.out'), inbound, outbound: toolNodes(tools, locale, viewer) });
 
   // WA (0120) — once WhatsApp is live, who may get a reply: the list only
   // (pilot mode, how going live always starts), or every customer who writes.
@@ -958,7 +877,7 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   return `${pageHead(t(locale, 'side.channelsAll'), t(locale, 'set.channels.lede'))}
     ${flashBanner(flash)}
     ${approvalHtml}
-    ${menuGroup('channels', null, rows)}
+    ${board}
     ${allowlist}
     ${alerts}
     ${channelsFoot(locale)}
@@ -989,21 +908,20 @@ function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, vi
         <input name="phone" inputmode="tel" placeholder="${esc(phonePlaceholder(locale, f.connection.country))}" required /></label>
       <label class="fld"><span class="muted">${esc(t(locale, 'allowlist.label'))}</span>
         <input name="label" placeholder="${esc(t(locale, 'allowlist.label.ph'))}" /></label>
-      <button class="btn send" type="submit">${esc(t(locale, 'allowlist.add'))}</button>
+      <button class="btn send" type="submit">${esc(t(locale, 'verb.add'))}</button>
     </form>`;
   // D6 — the line under the list knows which of the three the number is in;
   // phase 7: the switch it speaks of is a screen away, so its door follows it.
   const nextLine = `<p class="fdesc">${esc(t(locale,
     lc === 'active' ? 'factory.reach.nextConnected' : lc === 'ready' ? 'factory.reach.nextReady' : 'factory.reach.nextNot', { name }))}</p>
     ${lc === 'ready' ? deeper(BUSINESS_SCREEN_PATH.ready, t(locale, 'business.row.live')) : ''}`;
+  // Jury fix D3 (AGENT-9, SELLER-22) — "Answer every customer" lives on Go live now, beside Start and Stop; here,
+  // where the list is, only who gets replies today and the door to the switch.
   const pilotOn = f.readiness.pilotMode ?? true;
   const pilot = lc !== 'active' ? '' : `
     <h2 class="sub3">${esc(t(locale, 'pilot.mode.title'))}</h2>
     <p class="fdesc">${esc(t(locale, pilotOn ? 'pilot.mode.on' : 'pilot.mode.off', { name }))}</p>
-    ${!viewer.isOwner ? '' : pilotOn
-      ? `<form method="post" action="/app/business/pilot/end" class="inline"><button class="btn send" type="submit"
-           onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'pilot.mode.endConfirm', { name }))}">${esc(t(locale, 'pilot.mode.end'))}</button></form>`
-      : `<form method="post" action="/app/business/pilot/resume" class="inline"><button class="btn" type="submit">${esc(t(locale, 'pilot.mode.resume'))}</button></form>`}`;
+    ${deeper(`${BUSINESS_SCREEN_PATH.ready}#start`, t(locale, 'business.row.live'))}`;
   return `${head(locale, t(locale, 'allowlist.title', { name }), flash, { href: BUSINESS_SCREEN_PATH.channels, label: t(locale, 'factory.reach.title') })}
     <section class="fblock">
       <p class="fdesc fdesc-lead">${esc(t(locale, 'allowlist.note', { name }))}</p>
@@ -1014,15 +932,41 @@ function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, vi
     </section>`;
 }
 
+/** Jury fix D3 — what Go live is given besides the factory's facts: the one list, and what waits on someone else. */
+export type GoLiveExtras = {
+  /** The one readiness list, already drawn (`renderGoLiveList`). */
+  readonly listHtml?: string;
+  /** The list says nothing is left of the owner's. */
+  readonly listComplete?: boolean;
+  /** Meta has not yet approved this installation for Instagram and Messenger (`deps.metaReview`). */
+  readonly metaReviewing?: boolean;
+  /** The operator has not yet approved this workspace's first connection (rule 73). */
+  readonly approvalWaiting?: boolean;
+  /** The installation's contact address (`LEGAL_CONTACT_EMAIL`): how to ask. Absent, no ask link is drawn. */
+  readonly contact?: string | null;
+};
+
 /**
- * Before the assistant talks to real customers — answered by the SAME
- * preconditions the activate action obeys: either the list of blockers is
- * empty, or it says exactly what is in the way and where to fix it. No score,
- * no grade. The owner's Stop on every channel leads (0070): it is the one
- * switch that binds all of them, and it is never further away than the
- * channels it stops.
+ * Where each of the owner's blockers is fixed: its own page, or the list on this page (D2, D3). The team's have none:
+ * they are said under "Waiting on others", with who, when and how to ask.
  */
-function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer): string {
+const BLOCKER_FIX: Readonly<Record<ActivationRefusal, string>> = {
+  not_ready: '#list', schema_stale: '#waits', secrets_not_rotated: '#waits',
+  assistant_not_named: '/app/settings/assistant/name',
+  no_channel: channelScreenHref('whatsapp'),
+  no_allowlist: '/app/settings/channels/whatsapp/test-numbers',
+};
+
+/** The activation refusals that are not the owner's to fix: Nomi's team's (D3). */
+const TEAM_BLOCKERS: ReadonlySet<ActivationRefusal> = new Set(['secrets_not_rotated', 'schema_stale']);
+
+/**
+ * Jury fix D3 (SELLER-3, SELLER-22, SELLER-M1, AGENT-9, AGENT-31) — GO LIVE, one page: the one list of what is left,
+ * one "Start answering customers" with Stop just below it, "Answer every customer" (moved here from the test numbers'
+ * page), where each channel stands, and each wait that is not the owner's with who it waits on, when it usually ends
+ * and a way to ask. Nothing here decides anything new: every switch posts to the route it always did.
+ */
+function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, x: GoLiveExtras = {}): string {
   const name = assistantName(locale);
   const s = standing(f);
   const r = s.r;
@@ -1031,18 +975,6 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
         `<li class="done">${shape('ok')} <bdi>${esc(x.label ?? x.phone)}</bdi>${x.label ? ` <span class="muted">${esc(x.phone)}</span>` : ''}</li>`).join('')}
        </ul>${r.recipients.length > 8 ? `<p class="fdesc">${esc(t(locale, 'activation.recipients.more', { n: r.recipients.length - 8 }))}</p>` : ''}`
     : '';
-
-  const blockerList = `<ul class="fsteps">${r.blockers.map((b) => {
-    // w4-whole-11 — connected by the one definition, but this installation
-    // carries no WhatsApp message: said as Nomi's team's, with no door.
-    const wiredOnly = b === 'no_channel' && f.connection.connected?.whatsapp === true;
-    const href = wiredOnly ? null : BLOCKER_FIX[b];
-    // B16 — "not ready" says how far the checklist is, in the words Getting ready and Ready for customers use.
-    const count = b === 'not_ready' && r.practice && !r.practice.complete
-      ? ` · ${t(locale, 'pilot.ready.count', { done: r.practice.done, total: r.practice.total })}` : '';
-    const line = esc(wiredOnly ? t(locale, 'golive.waNoProvider') : t(locale, `activation.blocker.${b}` as MessageKey, { name }) + count);
-    return `<li>${shape('waiting')} ${href ? `<a class="blink" href="${href}">${line}</a>` : line}</li>`;
-  }).join('')}</ul>`;
 
   // M20.3 — the decision itself. Confirmed, because it is the moment a real
   // buyer can first be reached; and reversible, because the stop control is
@@ -1056,49 +988,44 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
               data-confirm="${esc(question)}">${esc(label)}</button>
     </form>`;
 
-  // Going live, per channel (2026-09-27). Activation is WhatsApp's alone: the
-  // send gate reads a `channels` row for WhatsApp and treats every other
-  // channel as live once connected (db/channels.ts, C4.a). So the switch sits
-  // under WhatsApp's name and its Stop says what it stops, and each other
-  // connected channel says it is already answering and how that is stopped.
-  // Display only: nothing here changes what the gate decides.
-  const elsewhereNames = s.liveElsewhere.length === 0 ? '' : new Intl.ListFormat(locale, { type: 'conjunction' })
-    .format(s.liveElsewhere.map((o) => t(locale, `reach.channel.${o.channel}` as MessageKey)));
-  const whatsappBody = r.live
-    ? `${s.held ? '' : `<p class="fdesc">${esc(t(locale, 'factory.ready.live', { name }))}</p>`}
-       ${r.activatedAt ? `<p class="fdesc">${esc(t(locale, 'activation.live.since', {
-          when: show.date(locale, r.activatedAt),
-          // G9b — a name, or "you" for the reader; never the id in the column.
-          who: actorName(r.activatedBy, f.people ?? [], viewer, {
-            you: t(locale, 'takeover.actor.you'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone'),
-          }) }))}</p>` : ''}
-       ${recipientList ? `<p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>${recipientList}` : ''}
-       <p class="fnever">${esc(t(locale, 'activation.stop.what'))}</p>
-       ${elsewhereNames && !s.held ? `<p class="fdesc">${esc(t(locale, 'golive.whatsappOnly', { channels: elsewhereNames }))}</p>` : ''}
-       <div class="facts">${confirmBtn('deactivate', s.stoppedAt ? '' : 'danger',
-          t(locale, 'activation.action.deactivate'),
-          t(locale, 'activation.action.deactivateConfirm', { name }))}</div>`
-    : r.canActivate
-      ? `<p class="fok">${esc(t(locale, 'activation.can', { name }))}</p>
-         <p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>
-         ${recipientList}
-         <p class="fnever">${esc(t(locale, 'activation.stillDrafts', { name }))}</p>
-         <div class="facts">${confirmBtn('activate', 'send',
-            t(locale, 'activation.action.activate', { name }),
-            t(locale, 'activation.action.confirm', { name }))}</div>
-         <p class="fdesc">${esc(t(locale, 'factory.ready.note', { name }))}</p>
-         ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`
-      : `<p class="fdesc">${esc(t(locale, 'activation.cannot', { name }))}</p>
-         ${blockerList}
-         <p class="fdesc">${esc(t(locale, 'factory.ready.note', { name }))}</p>
-         ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`;
-  const elsewhereBody = s.liveElsewhere.length === 0 || s.held ? '' : `
-       <p class="fok">${esc(t(locale, 'golive.other.live', { channels: elsewhereNames, name }))}</p>
-       <p class="fdesc fdesc-lead">${esc(t(locale, 'golive.other.stopHow'))}</p>
-       <div class="doors">${deeper(ASSISTANT_HOME, t(locale, 'golive.other.stopDrafts'))}${deeper(CHANNELS_HOME, t(locale, 'golive.other.stopDisconnect'))}</div>`;
-  // 0070 — the owner's Stop, on EVERY channel, first: it is the one switch
-  // that binds all of them, WhatsApp included, and it is never further away
-  // than the channels it stops. Shown wherever something could be sent.
+  // w4-whole-11 — connected by the one definition, but this installation carries no WhatsApp message: Nomi's team's.
+  const wiredOnly = r.blockers.includes('no_channel') && f.connection.connected?.whatsapp === true;
+  const teamWaits = r.blockers.filter((b) => TEAM_BLOCKERS.has(b));
+  const listDone = x.listComplete ?? !r.blockers.includes('not_ready');
+  // What the one list already holds (getting ready, the name) is said once, as the list; the rest each by its door.
+  const ownerBlockers = r.blockers.filter((b) => !TEAM_BLOCKERS.has(b) && !(b === 'no_channel' && wiredOnly)
+    && !(x.listHtml && (b === 'not_ready' || b === 'assistant_not_named')));
+  const listLeft = !!x.listHtml && (!listDone || r.blockers.includes('not_ready') || r.blockers.includes('assistant_not_named'));
+
+  // ── Start (D3): ONE large act, whichever is next. Stop is just below it. ──
+  const pilotOn = r.pilotMode ?? true;
+  const startBody = s.stoppedAt || !s.waRelevant ? ''
+    : r.live
+      ? pilotOn
+        ? `<p class="fdesc">${esc(t(locale, 'pilot.mode.on', { name }))}</p>
+           ${!viewer.isOwner ? `<p class="fdesc muted">${esc(t(locale, 'staff.ownerDecides'))}</p>`
+             : `<form method="post" action="/app/business/pilot/end" class="inline"><button class="btn send" type="submit"
+                 onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'pilot.mode.endConfirm', { name }))}">${esc(t(locale, 'pilot.mode.end'))}</button></form>`}`
+        : `<p class="fdesc">${esc(t(locale, 'pilot.mode.off', { name }))}</p>
+           ${viewer.isOwner ? `<form method="post" action="/app/business/pilot/resume" class="inline"><button class="btn" type="submit">${esc(t(locale, 'pilot.mode.resume'))}</button></form>` : ''}`
+      : r.canActivate
+        ? `<p class="fok">${esc(t(locale, 'activation.can', { name }))}</p>
+           <div class="facts">${confirmBtn('activate', 'send', t(locale, 'goLive.start'), t(locale, 'activation.action.confirm', { name }))}</div>
+           <p class="fdesc">${esc(t(locale, 'goLive.start.listFirst', { name }))}</p>
+           ${recipientList ? `<p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>${recipientList}` : ''}
+           <p class="fnever">${esc(t(locale, 'activation.stillDrafts', { name }))}</p>`
+        // Not yet: the act is shown, switched off, with its reasons beside it — never hidden four levels down. Each
+        // reason of the owner's opens where it is done; what waits on someone else is said under "Waiting on others".
+        : `<div class="facts"><button class="btn" type="button" disabled aria-describedby="start-why">${esc(t(locale, 'goLive.start'))}</button></div>
+           <div id="start-why">${ownerBlockers.length || listLeft
+             ? `<p class="fdesc">${esc(t(locale, 'activation.cannot', { name }))}</p><ul class="fsteps">${listLeft
+                 ? `<li>${shape('waiting')} <a class="blink" href="#list">${esc(t(locale, 'goLive.start.why.list'))}</a></li>` : ''}${ownerBlockers.map((b) =>
+                 `<li>${shape('waiting')} <a class="blink" href="${BLOCKER_FIX[b]}">${esc(t(locale, `activation.blocker.${b}` as MessageKey, { name }))}</a></li>`).join('')}</ul>`
+             : `<p class="fdesc">${esc(t(locale, 'goLive.start.why.waiting', { name }))}</p>`}</div>`;
+  const startBlock = startBody
+    ? `<h2 class="sub3" data-golive="start" id="start">${esc(t(locale, 'goLive.start.title'))}</h2>${startBody}` : '';
+
+  // 0070 — the owner's Stop, on EVERY channel: the one switch that binds all of them, WhatsApp included. Just below Start.
   const who = (id: string | null) => actorName(id, f.people ?? [], viewer, {
     you: t(locale, 'takeover.actor.you'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone'),
   });
@@ -1114,12 +1041,59 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
        <div class="facts">${confirmBtn('stop-assistant', 'danger',
           t(locale, 'assistant.stop.action.stop', { name }),
           t(locale, 'assistant.stop.action.stopConfirm', { name }))}</div>`;
-  // 0071 — ops paused sending: said here, above the owner's own switch, which
-  // still works and is still hers.
+  // 0071 — ops paused sending: said here, above the owner's own switch, which still works and is still hers.
   const silencedNote = r.opsSilenced
     ? `<p class="fwarn" data-golive="silenced">${esc(t(locale, 'assistant.silenced.note', { name }))}</p>` : '';
   const everyBlock = s.held || s.waRelevant || s.liveElsewhere.length > 0
     ? `<h2 class="sub3" data-golive="every" id="stop">${esc(t(locale, 'assistant.stop.title', { name }))}</h2>${silencedNote}${everyBody}` : '';
+
+  // ── Where each channel stands (AGENT-31): WhatsApp, and every other place that is connected. ──
+  const elsewhereNames = s.liveElsewhere.length === 0 ? '' : new Intl.ListFormat(locale, { type: 'conjunction' })
+    .format(s.liveElsewhere.map((o) => t(locale, `reach.channel.${o.channel}` as MessageKey)));
+  const whatsappBody = r.live
+    ? `${s.held ? '' : `<p class="fdesc">${esc(t(locale, 'factory.ready.live', { name }))}</p>`}
+       ${r.activatedAt ? `<p class="fdesc">${esc(t(locale, 'activation.live.since', {
+          when: show.date(locale, r.activatedAt),
+          // G9b — a name, or "you" for the reader; never the id in the column.
+          who: who(r.activatedBy) }))}</p>` : ''}
+       ${recipientList && pilotOn ? `<p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>${recipientList}` : ''}
+       <p class="fnever">${esc(t(locale, 'activation.stop.what'))}</p>
+       ${elsewhereNames && !s.held ? `<p class="fdesc">${esc(t(locale, 'golive.whatsappOnly', { channels: elsewhereNames }))}</p>` : ''}
+       <div class="facts">${confirmBtn('deactivate', s.stoppedAt ? '' : 'danger',
+          t(locale, 'activation.action.deactivate'),
+          t(locale, 'activation.action.deactivateConfirm', { name }))}</div>`
+    : `<p class="fdesc">${esc(t(locale, wiredOnly ? 'goLive.wa.waiting' : r.canActivate ? 'goLive.wa.ready' : 'goLive.wa.notYet', { name }))}</p>`;
+  const elsewhereBody = s.liveElsewhere.length === 0 || s.held ? '' : `
+       <p class="fok">${esc(t(locale, 'golive.other.live', { channels: elsewhereNames, name }))}</p>
+       <p class="fdesc fdesc-lead">${esc(t(locale, 'golive.other.stopHow'))}</p>
+       <div class="doors">${deeper(ASSISTANT_HOME, t(locale, 'golive.other.stopDrafts'))}${deeper(CHANNELS_HOME, t(locale, 'golive.other.stopDisconnect'))}</div>`;
+  const channelsBody = (s.waRelevant
+    ? `<h2 class="sub3" data-golive="whatsapp">${esc(t(locale, 'reach.channel.whatsapp'))}</h2>${whatsappBody}${elsewhereBody
+        ? `<h2 class="sub3" data-golive="elsewhere">${esc(elsewhereNames)}</h2>${elsewhereBody}` : ''}`
+    : `${elsewhereBody
+        ? `<div data-golive="elsewhere">${elsewhereBody}</div>`
+        : `${s.held ? `<p class="fdesc" data-golive="none">${esc(t(locale, 'golive.none', { name }))}</p>` : ''}
+           ${deeper(BUSINESS_SCREEN_PATH.channels, t(locale, 'factory.reach.title'))}`}`);
+
+  // ── What waits on someone else (SELLER-3, AGENT-31): who, when it usually ends, and a way to ask. ──
+  const ask = (topic: string) => x.contact
+    ? `<a class="blink" href="mailto:${esc(x.contact)}?subject=${encodeURIComponent(t(locale, 'goLive.ask.subject', { topic }))}">${esc(t(locale, 'goLive.ask'))}</a>`
+    : '';
+  // The owner (2026-12-02, Q-D3): Nomi's team gives no time; only Meta's own review keeps its usual length.
+  const wait = (whoKey: MessageKey, what: string, whenKey: MessageKey | null = null) =>
+    `<li>${shape('waiting')} <strong>${esc(t(locale, whoKey))}</strong> — ${esc(what)}<br>
+       ${whenKey ? `<span class="muted">${esc(t(locale, whenKey))}</span> ` : ''}${ask(what)}</li>`;
+  const waits = [
+    ...(x.approvalWaiting ? [wait('goLive.wait.team', t(locale, 'goLive.wait.approval'))] : []),
+    ...(wiredOnly ? [wait('goLive.wait.team', t(locale, 'goLive.wait.whatsapp'))] : []),
+    ...teamWaits.map((b) => wait('goLive.wait.team', t(locale, b === 'schema_stale' ? 'goLive.wait.update' : 'goLive.wait.checks'))),
+    ...(x.metaReviewing && [...s.used, ...s.liveElsewhere.map((o) => o.channel)].some((c) => c === 'instagram' || c === 'messenger')
+      ? [wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
+  ];
+  const waitsBlock = waits.length
+    ? `<h2 class="sub3" data-golive="waits" id="waits">${esc(t(locale, 'goLive.waits.title'))}</h2>
+       <p class="fdesc">${esc(t(locale, 'goLive.waits.intro'))}</p><ul class="fsteps">${waits.join('')}</ul>` : '';
+
   // G3 — today's allowance, always visible: what is used, and when it renews.
   const a = r.allowance;
   // The text audit (2026-11-26, the owner's approval): no limit is no block; a limit, or a limit used up, is said as before.
@@ -1127,25 +1101,12 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
        ${`<p class="${a.used ? 'fwarn' : 'fdesc'}">${esc(t(locale, 'business.allowance.used', { pct: Math.min(100, a.pctUsed), time: show.time(locale, a.renewsAt) }))}</p>
             ${a.used ? `<p class="fdesc">${esc(t(locale, 'business.allowance.waiting'))}</p>
             <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'assistant.stop.needsYou'))}</div>` : ''}`}` : '';
-  const readyBody = everyBlock + (s.waRelevant
-    ? `<h2 class="sub3" data-golive="whatsapp">${esc(t(locale, 'reach.channel.whatsapp'))}</h2>${whatsappBody}${elsewhereBody
-        ? `<h2 class="sub3" data-golive="elsewhere">${esc(elsewhereNames)}</h2>${elsewhereBody}` : ''}`
-    : `${elsewhereBody
-        ? `<div data-golive="elsewhere">${elsewhereBody}</div>`
-        // Phase 9 (w4-business-assistant-14) — the answer line above already says nothing is connected; here, only while it says something else (held).
-        : `${s.held ? `<p class="fdesc" data-golive="none">${esc(t(locale, 'golive.none', { name }))}</p>` : ''}
-           ${deeper(BUSINESS_SCREEN_PATH.channels, t(locale, 'factory.reach.title'))}`}
-       ${r.practice && !r.practice.complete
-         ? `<p class="fdesc" data-golive="practice">${esc(t(locale, 'pilot.ready.count', { done: r.practice.done, total: r.practice.total }))}</p>` : ''}
-       ${deeper('/app/sandbox', t(locale, 'factory.ready.practice'))}`) + allowanceBlock;
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
   // are things the assistant cannot answer yet; none is a reason to stay off.
   const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh) : '';
 
-  // Phase 9 — the heading asks a question; this line answers it, from the same
-  // facts the screen lists below (and the activate action obeys): stopped,
-  // answering, ready to start, or how many things are first.
+  // Phase 9 — the heading asks a question; this line answers it. D1/D3 — no count of its own: the list says what is left.
   const answer = s.held
     ? `<p class="fready">${todoMark()} ${esc(t(locale, 'factory.ready.answer.held', { name }))}</p>`
     : r.live || s.liveElsewhere.length > 0
@@ -1154,15 +1115,15 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
         ? `<p class="fready">${esc(t(locale, 'factory.ready.answer.nothing', { name }))}</p>`
         : r.canActivate
           ? `<p class="fready">${signalMark('ok')} ${esc(t(locale, 'factory.ready.answer.ready', { name }))}</p>`
-          : `<p class="fready">${todoMark()} ${esc(tn(locale, 'factory.ready.answer.notYet', r.blockers.length, { name }))}</p>`;
+          : `<p class="fready">${todoMark()} ${esc(t(locale, 'goLive.answer.notYet', { name }))}</p>`;
 
-  return `${head(locale, t(locale, 'business.row.live'), flash)}
+  const list = x.listHtml ? `<section class="fblock" data-golive="list" id="list">${x.listHtml}</section>` : '';
+  const controls = `<section class="fblock">${startBlock}${everyBlock}${channelsBody}${waitsBlock}${allowanceBlock}</section>`;
+  // While the owner still has steps, the list leads (Start waits on it); once it is done, Start and Stop lead.
+  return `<h1 class="page">${esc(t(locale, 'business.row.live'))}</h1>${flashBanner(flash)}
     ${answer}
-    <section class="fblock">
-      ${readyBody}
-      ${rehearsed}
-      ${deeper('/app/onboarding', t(locale, 'pilot.title'))}
-    </section>`;
+    ${listDone ? controls + list : list + controls}
+    ${rehearsed ? `<section class="fblock">${rehearsed}</section>` : ''}`;
 }
 
 /**
@@ -1176,7 +1137,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
  * that says it. What may be promised about returns, delivery and what is sold
  * is answered in How you sell, and the page says so with its door.
  */
-function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = ''): string {
+function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = '',
+  certs: { readonly kind: string | null; readonly reviewed: boolean } = { kind: null, reviewed: false }): string {
   const name = assistantName(locale);
   // Only what the guard actually enforces, and only in the shape the owner's
   // own data takes: one floor, or a range across her products.
@@ -1206,16 +1168,23 @@ function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
       : null,
   ].filter((x): x is string => x !== null);
 
+  // Jury fix D7 (SELLER-9) — factory certifications are a factory's: shown to a factory, with "None of these" until one
+  // is on or it said so; to anyone else only when one is already on (so it can be turned off), never as a step.
+  const factory = asksForCertifications(certs.kind);
+  const noneYet = factory && viewer.isOwner && f.promises.certs.length === 0 && !certs.reviewed
+    ? rowAction({ action: '/app/onboarding/attest', label: t(locale, 'd7.certs.none'), hidden: { which: 'claims_reviewed', from: 'promises' } }) : '';
+  const certsSection = factory || f.promises.certs.length > 0
+    ? setSection({ id: 'certs', title: t(locale, 'knowledge.cert.title'), help: t(locale, 'knowledge.cert.scopeAll', { n: f.products.total }),
+      rows: `${certTable(locale, f.promises.certs, f.products.total)}${noneYet}<p class="fnever">${esc(t(locale, 'factory.promise.never', { name }))}</p>` })
+    : '';
   // The settings overhaul (rule 104) — the template: the title is the menu's label, one line under it; the
   // certifications are a table whose switches act at once, each asking first; the rule that anything not turned on
   // is never said stays ON the page, beside them; the price promises are read-only lines; Words to avoid follows.
   return `${pageHead(t(locale, 'settingsArea.promises'), t(locale, 'as.promises.lede', { name }))}${flashBanner(flash)}
-    ${setSection({ id: 'certs', title: t(locale, 'knowledge.cert.title'), help: t(locale, 'knowledge.cert.scopeAll', { n: f.products.total }),
-      rows: `${certTable(locale, f.promises.certs, f.products.total)}<p class="fnever">${esc(t(locale, 'factory.promise.never', { name }))}</p>` })}
+    ${certsSection}
     ${setSection({ id: 'prices', title: t(locale, 'factory.promise.title'), rows: `${priceRules.length ? `<ul class="frules">${priceRules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <p class="set-help">${esc(t(locale, 'factory.promise.elsewhere', { name }))}</p>
-      <div class="doors">${deeper(BUSINESS_SCREEN_PATH.how, t(locale, 'factory.sellhow.title'))}
-        ${deeper('/app/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
+      <div class="doors">${deeper('/app/assistant/knowledge', t(locale, 'factory.promise.more', { name }))}</div>` })}
+    ${promisesHtml}
     ${wordsHtml}`;
 }
 
@@ -1230,7 +1199,8 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const hs = m?.howYouSell ?? null;
   const questions = !viewer.isOwner ? '' : menuGroup('questions', null, [menuRow({
     href: HS_BASE, icon: 'question', label: t(locale, 'hs.questions.title'),
-    value: hs ? t(locale, 'hs.progress', { done: hs.answered, total: hs.total }) : null,
+    // D1 (jury fix) — a state in words; the one count is Getting started's.
+    value: hs ? t(locale, hs.answered >= hs.total ? 'setup.state.done' : 'setup.state.toDo') : null,
     tone: hs && hs.answered >= hs.total ? 'ok' : undefined })]);
   // CUR — the rate door only where there is something to convert: a workspace
   // that sells in another currency than its country's own (`ratePairOf`).
@@ -1238,9 +1208,9 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const samples = m?.samples ?? null;
   // Audit B14 — terms and samples are the export trade's; a shop, a brand or an agency is not shown them.
   const exportRows = m !== null && !tradesForExport(m.kind) ? [] : [
-    menuRow({ href: '/app/settings/terms', icon: 'terms', label: t(locale, 'terms.title'),
+    menuRow({ href: '/app/settings/business/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
       value: m === null ? null : m.terms ? inLine([...(m.terms.incoterm ? [m.terms.incoterm] : []), m.terms.payment]) : t(locale, 'setup.value.notSetUp') }),
-    menuRow({ href: '/app/settings/samples', icon: 'samples', label: t(locale, 'samples.title'),
+    menuRow({ href: '/app/settings/business/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
       value: samples === null ? null : samples.waiting > 0 ? tn(locale, 'business.value.samplesWaiting', samples.waiting)
         : samples.price === null ? t(locale, 'setup.value.notSetUp')
         : isZero(samples.price) ? t(locale, 'business.value.free') : show.money(locale, samples.price),
@@ -1249,11 +1219,11 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   ];
   const rows = [
     ...exportRows,
-    menuRow({ href: '/app/settings/closures', icon: 'closures', label: t(locale, 'closures.title'),
+    menuRow({ href: '/app/settings/business/hours', icon: 'closures', label: t(locale, 'closures.title'),
       value: m === null ? null : m.closure
         ? inLine([m.closure.label, t(locale, 'closures.range', { from: show.date(locale, m.closure.from), to: show.date(locale, m.closure.to) })])
         : t(locale, 'business.value.noClosures') }),
-    ...(home !== null && home !== f.prices.currency ? [menuRow({ href: '/app/settings/rate', icon: 'rate', label: t(locale, 'business.row.rate'),
+    ...(home !== null && home !== f.prices.currency ? [menuRow({ href: '/app/settings/business/currency', icon: 'rate', label: t(locale, 'business.row.rate'),
       value: m === null ? null : m.rate ? t(locale, 'rate.current', { rate: m.rate.rate, from: m.rate.from, to: m.rate.to }) : t(locale, 'setup.value.notSetUp') })] : []),
   ];
   // Phase 9 — the first door is the questions; the rest change one of the

@@ -2,7 +2,8 @@ import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName } from './say.js';
+import { t, assistantName, businessName } from './say.js';
+import { disclosureFor } from '../../core/conversation/disclosure.js';
 import {
   ASSISTANT_CHANNELS, ASSISTANT_ROLES, NAME_MAX, NOTE_MAX, validateAssistant,
   VOICE_TONES, VOICE_LENGTHS, VOICE_EMOJI, DEFAULT_VOICE,
@@ -165,10 +166,11 @@ export function renderNameIdentity(
   const name = assistantName(locale);
   const head = `${pageHead(t(locale, 'settingsArea.identity'), t(locale, 'as.name.lede', { name }))}${flashBanner(flash)}`;
   // Rule 2, rule 7 — until it is confirmed the name is shown HERE as the one awaiting confirmation, and nowhere as the name.
+  // Jury fix D15 (SELLER-28) — no separate "Confirm the name": the owner's Save below confirms it, and the notice says so.
   const confirm = v.named ? '' : setNotice({ id: 'name',
-    html: `<b class="as-said"><bdi>${esc(v.pending)}</bdi></b>${esc(t(locale, 'assistants.unconfirmed'))}`,
-    act: viewer.isOwner ? rowAction({ action: '/app/onboarding/assistant-name', label: t(locale, 'autonomy.confirmName'),
-      hidden: { from: 'employee', name: v.pending } }) : undefined });
+    html: viewer.isOwner
+      ? esc(t(locale, 'as.d15.unconfirmed', { who: '\u0001' })).replace('\u0001', `<b><bdi>${esc(v.pending)}</bdi></b>`)
+      : `<b class="as-said"><bdi>${esc(v.pending)}</bdi></b>${esc(t(locale, 'assistants.unconfirmed'))}` });
   if (!viewer.isOwner) return `${head}${confirm}
     <p class="emp-called"><bdi>${esc(v.named ? name : v.pending)}</bdi></p>
     <p class="set-help">${esc(t(locale, 'employee.role.reception'))}</p>
@@ -185,21 +187,30 @@ export function renderNameIdentity(
       : t(locale, 'assistants.answersOn', { channels: a.channels.map((c) => channelName(locale, c)).join(' · ') });
   const about = (a: Assistant): string => [t(locale, `assistants.role.${a.role}` as MessageKey),
     ...(a.isDefault ? [t(locale, 'assistants.default.pill')] : []), answers(a)].map(esc).join(' · ');
+  // Saving the main assistant's fields while its name waits is the owner's confirmation (rule 2): the form says it is.
+  const confirming = !v.named && editing !== null && editing === main;
   const form = editing === null ? '' : saveForm(`/app/settings/people/assistants/${editing.id}`,
-    `${setSection({ id: 'identity', title: t(locale, 'as.name.section'), rows: fields(locale, editing, 'as') })}${saveActs(locale)}`);
+    `${confirming ? '<input type="hidden" name="confirm_name" value="1" />' : ''}${setSection({ id: 'identity', title: t(locale, 'as.name.section'), rows: fields(locale, editing, 'as') })}${saveActs(locale)}`);
+  // Jury fix D15 (AGENT-24) — the sentence customers read first, as they read it, with this name and the business's.
+  const said = disclosureFor({ detected: locale, name: main?.name ?? v.pending, business: businessName() ?? null });
+  const disclosure = setSection({ id: 'disclosure', title: t(locale, 'as.d15.disclosure.title'),
+    help: t(locale, said ? 'as.d15.disclosure.help' : 'as.d15.disclosure.none'),
+    rows: said ? `<blockquote class="as-disclosure"><p>${esc(said)}</p></blockquote>` : '' });
   const list = `<table class="team-table as-team"><tbody>${assistants.map((a) => `<tr class="tm"><th scope="row"><bdi>${esc(a.name)}</bdi></th>
       <td>${about(a)}${a.isDefault && !v.named ? ` ${deeper('/app/onboarding', t(locale, 'nav.onboarding'))}` : ''}</td>
       <td class="as-act">${a === editing ? '' : deeper(`${NAME_PAGE}${a.isDefault ? '' : `?edit=${a.id}`}#identity`, t(locale, 'as.name.edit'), '', `aria-label="${esc(`${t(locale, 'as.name.edit')}: ${a.name}`)}"`)}${a.isDefault ? '' : rowAction({
         action: `/app/settings/people/assistants/${a.id}/archive`, label: t(locale, 'assistants.archive'),
         confirm: t(locale, 'assistants.archive.confirm', { who: a.name }), ariaLabel: `${t(locale, 'assistants.archive')}: ${a.name}` })}</td></tr>`).join('')}</tbody></table>`;
-  const add = `<form method="post" action="/app/settings/people/assistants" class="set-add">${fields(locale, null, 'as-new').join('')}${
-    cardActs(`<button class="btn" type="submit">${esc(t(locale, 'assistants.add.button'))}</button>`)}</form>`;
+  // Jury fix D15 (SELLER-28, DESIGN-34, AGENT-36) — adding one is behind one button, closed: one form open, not two.
+  const add = `<details class="ak-add as-add" id="add-assistant"><summary class="btn">${esc(t(locale, 'as.d15.add'))}</summary>
+    <form method="post" action="/app/settings/people/assistants" class="set-add">${fields(locale, null, 'as-new').join('')}${
+    cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form></details>`;
   const editingNote = !other || editing === null ? '' : setNotice({
     html: esc(t(locale, 'as.name.editing', { who: '\u0001' })).replace('\u0001', `<bdi>${esc(editing.name)}</bdi>`),
     door: { href: `${NAME_PAGE}#identity`, label: t(locale, 'as.name.toMain') } });
   return `${head}${confirm}
     ${editingNote}
     ${form}
-    ${setSection({ id: 'assistants', title: t(locale, 'assistants.title'), help: t(locale, 'assistants.intro', { name }), rows: list })}
-    ${setSection({ id: 'add-assistant', title: t(locale, 'assistants.add.summary'), rows: add })}`;
+    ${disclosure}
+    ${setSection({ id: 'assistants', title: t(locale, 'assistants.title'), help: t(locale, 'assistants.intro', { name }), rows: `${list}${add}` })}`;
 }

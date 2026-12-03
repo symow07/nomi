@@ -161,8 +161,9 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/channels/instagram/comments/switch': { on: '0' },
   // A customer's voice note (fix round 4, item 4): what was heard corrected, and an answer asked for, on the note.
   '/app/inbox/:conversationId/heard': { messageId: '@voiceMsg', heard: 'authz: heard again' }, '/app/inbox/:conversationId/answer-now': { messageId: '@voiceMsg' },
-  // How you sell (G2): the hours answered, then its one line ticked on the confirm page.
-  '/app/business/selling/:q': { hours: 'Monday to Friday, 9 to 5' }, '/app/business/selling/:q/confirm': { 'line:hours': 'on' },
+  // How you sell (G2; jury fix D8): payment answered and saved at once — in words for a shop or a service, as terms for a
+  // wholesaler. The confirm step is gone (its address opens the question).
+  '/app/business/selling/:q': { told: 'Card or cash on delivery', payment: 'Cash on delivery', incoterm: '' },
   '/app/books/bank/columns': { preview: '[["date","amount","label"],["2026-04-20","100","authz"]]', sep: ',', headerRow: '0', date: '0', dateFormat: 'YYYY-MM-DD',
     shape: 'single', amount: '1', decimal: '.', description: '2', currency: '', reference: '', out: '', in: '' },
 };
@@ -208,10 +209,11 @@ const FIELD_OWN: Record<string, string | readonly string[]> = {
 /** A path parameter whose name and segment say nothing of its table: which seeded row of the workspace it is. */
 const ROUTE_OWN: Record<string, Record<string, string>> = {
   // A value that is not a row (`=…`): a question of How you sell, a capability, a provider. `key+suffix`: a row's id and words after it.
-  // How you sell's question is one both lists ask (`questionsFor`): a workspace whose prices go to its owner — which an
-  // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4).
-  '/app/business/selling/:q': { q: '=hours' }, '/app/business/selling/:q/confirm': { q: '=hours' }, '/app/business/selling/:q/skip': { q: '=hours' },
-  '/app/settings/business/selling/:q': { q: '=hours' }, '/app/settings/business/selling/:q/confirm': { q: '=hours' },
+  // How you sell's question is one every list asks (`questionsFor`): a workspace whose prices go to its owner — which an
+  // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4);
+  // since D8 only payment is on every list (hours is kept on its own page).
+  '/app/business/selling/:q': { q: '=payment' }, '/app/business/selling/:q/confirm': { q: '=payment' }, '/app/business/selling/:q/skip': { q: '=payment' },
+  '/app/settings/business/selling/:q': { q: '=payment' }, '/app/settings/business/selling/:q/confirm': { q: '=payment' },
   '/app/settings/assistant/capability/:capability/promote': { capability: '=greet' },
   '/app/connect/:provider/start': { provider: '=gmail' }, '/app/connect/:provider/callback': { provider: '=gmail' },
   '/app/settings/alerts/phone/:id/remove': { id: 'phone' },
@@ -410,6 +412,7 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/payments/stripe/attempts/:id/expire": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
   "POST /app/payments/stripe/payouts/:id/confirm": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
   "POST /app/payments/stripe/payouts/:id/receive": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
+  "POST /app/business/selling/:q/confirm": ["redirect to /app/business/selling/payment, no notice, nothing written", "jury fix D8: an answer is saved by its own question's Save; the old confirm address only opens the question"],
   "POST /app/sandbox/message": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/media": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/scenario": ["redirect to /app/assistant/practice, no notice, nothing written", "the scenario is found (the walk sends a golden scenario's own id, never a row's); saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
@@ -506,7 +509,10 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/products/whatsapp/preview": ["refused: waCatalog.flash.connection", "the WhatsApp catalogue needs a connected WhatsApp Business account (not configured)"],
 };
 
-d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 1_800_000 }, () => {
+// The walk's time grows with every route and every drawn form. On CI it had reached 1,757 s of its 1,800 (run 46605584349,
+// green, 2026-12-01), and the reply box's two routes took it past (1,803 s: the walk was cut, and its workers, still
+// alive, answered the next file's messages). The limit is the walk's room to finish, not a pace it must keep.
+d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 2_700_000 }, () => {
   let admin: pg.Client;
   let db: import('../../src/db/client.js').Db;
   type WS = { name: 'A' | 'B' | 'C'; w: string; conv: string; seeded: Record<string, string>; tableOf: Map<string, string>; app: import('fastify').FastifyInstance; cookie: string; personCookie: string; personCode: string };

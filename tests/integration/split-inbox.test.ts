@@ -91,8 +91,9 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
       await sql`insert into drafts (business_id, conversation_id, capability, draft_text, status) values (${BIZ}, ${conv['draft']}, 'greet', 'Hello!', 'pending')`.execute(x);
       // With a person here.
       await person('held', 'Tariq Team', '4 hours', 'owner');
-      // With the assistant: one at each stage the rows prove. "Price given" needs a line left after it.
+      // Jury fix C1 — nobody answered Asma: she needs the owner, from the first minute, question mark or not.
       await person('asked', 'Asma Asked', '5 hours', null);
+      // With the assistant: one at each stage the rows prove, each answered. "Price given" needs a line left after it.
       const given = await person('price', 'Priya Price', '6 hours', null);
       await sql`insert into quotes (business_id, conversation_id, product_id, quantity, inputs, unit_price_usd, discount_pct, total_usd, requires_human, applied_rules, engine_version, created_at)
                 values (${BIZ}, ${given.conversationId}::uuid, ${product}::uuid, 3, '{}'::jsonb, 13, 0, 39, false, '{}', 'inbox-test', now() - interval '5 hours 45 minutes')`.execute(x);
@@ -100,9 +101,14 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
                 values (${given.conversationId}::uuid, ${`out-p-${RUN}`}, 'outbound', 'text', 'That is $39.', now() - interval '5 hours 30 minutes')`.execute(x);
       // A price worked out that never left: still "Asked", and no figure.
       const held = await person('notgiven', 'Nadia Notgiven', '7 hours', null);
+      // Answered before the price was worked out, so no line left after it: still not a price given.
+      await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at)
+                values (${held.conversationId}::uuid, ${`out-n-${RUN}`}, 'outbound', 'text', 'Let me check.', now() - interval '6 hours 30 minutes')`.execute(x);
       await sql`insert into quotes (business_id, conversation_id, product_id, quantity, inputs, unit_price_usd, discount_pct, total_usd, requires_human, applied_rules, engine_version, created_at)
                 values (${BIZ}, ${held.conversationId}::uuid, ${product}::uuid, 3, '{}'::jsonb, 99, 0, 297, false, '{}', 'inbox-test', now() - interval '6 hours')`.execute(x);
       const bought = await person('order', 'Omar Order', '8 hours', null);
+      await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at)
+                values (${bought.conversationId}::uuid, ${`out-o-${RUN}`}, 'outbound', 'text', 'Thank you for your order.', now() - interval '7 hours 30 minutes')`.execute(x);
       await sql`insert into orders (order_reference, business_id, client_id, conversation_id, product_id, quantity, unit, total_value_usd, currency, status, confirmed_at)
                 values (${`R-${RUN}`}, ${BIZ}, ${bought.clientId}::uuid, ${bought.conversationId}::uuid, ${product}::uuid, 10, 'item', 450, 'USD', 'confirmed', now())`.execute(x);
       // Closed: the assistant holds nothing of it, so only Everyone lists it.
@@ -146,8 +152,8 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
   it('it opens on who needs the owner while someone does', async () => {
     const html = await get('/app/inbox');
     expect(html).toMatch(/class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"/);
-    expect(names(html)).toEqual(expect.arrayContaining(['Hana Waiting', 'Dana Draft']));
-    expect(names(html)).not.toContain('Asma Asked');
+    expect(names(html)).toEqual(expect.arrayContaining(['Hana Waiting', 'Dana Draft', 'Asma Asked']));
+    expect(names(html)).not.toContain('Omar Order');
   });
 
   it('a conversation preserves its source view and row, with real counts in the side list', async () => {
@@ -157,7 +163,7 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(names(html)).toContain('Quentin Quiet');
     expect(names(html)).not.toContain('Omar Order');
     const chooser = withoutIsolates(html.split('<select name="filter"')[1]!.split('>').slice(1).join('>').split('</select>')[0]!);
-    expect([...chooser.matchAll(/<option[^>]*>[^<]* · (\d+)<\/option>/g)].map((m) => m[1])).toEqual(['3', '1', '5', '1', '9']);
+    expect([...chooser.matchAll(/<option[^>]*>[^<]* · (\d+)<\/option>/g)].map((m) => m[1])).toEqual(['4', '1', '4', '1', '9']);
     const untrusted = await get(`/app/inbox/${conv['quiet']}?from=${encodeURIComponent('https://outside.example/app/inbox')}`);
     expect(untrusted).toContain('class="back" href="/app/inbox"');
     expect(untrusted).not.toContain('outside.example');
@@ -170,20 +176,23 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     const team = names(await get('/app/inbox?filter=team')).sort();
     const all = await get('/app/inbox?filter=all');
     // The owner's own held conversation is on "Needs you", as the rail counts it, and on "With your team".
-    expect(need).toEqual(['Dana Draft', 'Hana Waiting', 'Tariq Team']);
+    // Jury fix C1 — Asma, whom nobody answered, is on "Needs you", not with the assistant.
+    expect(need).toEqual(['Asma Asked', 'Dana Draft', 'Hana Waiting', 'Tariq Team']);
     expect(quiet).toEqual(['Quentin Quiet']);
-    expect(asst).toEqual(['Asma Asked', 'Nadia Notgiven', 'Omar Order', 'Priya Price', 'Quentin Quiet']);
+    expect(asst).toEqual(['Nadia Notgiven', 'Omar Order', 'Priya Price', 'Quentin Quiet']);
     expect(team).toEqual(['Tariq Team']);
     expect(names(all)).toHaveLength(9);
-    expect(counts(all)).toEqual(['3', '1', '5', '1', '9']);
+    expect(counts(all)).toEqual(['4', '1', '4', '1', '9']);
   });
 
   it('Everyone: the rows that need the owner first, a dot on each, the others plain', async () => {
     const html = await get('/app/inbox?filter=all');
     const list = names(html);
-    expect(list.slice(0, 2).sort()).toEqual(['Dana Draft', 'Hana Waiting']);
+    // Jury fix C2 — the longest wait first: Asma (5 hours), Dana (3), Hana (2).
+    expect(list.slice(0, 3)).toEqual(['Asma Asked', 'Dana Draft', 'Hana Waiting']);
     const rows = html.split('<div class="sp-row si-row').slice(1);
-    expect(rows.filter((r) => r.includes('class="row-dot"'))).toHaveLength(2);
+    expect(rows.filter((r) => r.includes('class="row-dot"'))).toHaveLength(3);
+    expect(withoutIsolates(rows[0]!)).toContain('<span class="sp-rday is-waiting">Waiting 5 hr</span>');
     expect(rows[0]).toMatch(/^ is-needs is-new"/);
   });
 
@@ -218,6 +227,16 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(names(await get('/app/inbox?filter=pending&stage=order'))).toEqual([]);
     // An address that names no stage is no filter.
     expect(names(await get('/app/inbox?filter=all&stage=nonsense'))).toHaveLength(9);
+  });
+
+  it('jury fix C3 · the channel filter narrows the real rows; a word that is no channel is no filter', async () => {
+    expect(names(await get('/app/inbox?filter=all&channel=instagram'))).toHaveLength(9);
+    expect(names(await get('/app/inbox?filter=all&channel=whatsapp'))).toEqual([]);
+    expect(names(await get('/app/inbox?filter=all&channel=nonsense'))).toHaveLength(9);
+    // One channel in use here: no row carries a mark, and no channel filter is offered.
+    const html = await get('/app/inbox?filter=all');
+    expect(html).not.toContain('class="si-ch"');
+    expect(html).not.toContain('channel=instagram');
   });
 
   it('a sample is not offered to a shop that has none', async () => {

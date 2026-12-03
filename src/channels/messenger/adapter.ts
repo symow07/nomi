@@ -1,6 +1,6 @@
 import type { ChannelAdapter } from '../contract.js';
 import { verifySignature } from '../whatsapp/signature.js';
-import { parseMetaMessaging, metaMessagingSender, metaImageSender, metaFileSender, metaProfileLookup, type MetaFetch } from '../meta/messaging.js';
+import { parseMetaMessaging, metaMessagingSender, metaImageSender, metaAudioSender, metaFileSender, metaProfileLookup, type MetaFetch } from '../meta/messaging.js';
 
 /**
  * Facebook Messenger conversations, as this product's contract sees them.
@@ -43,6 +43,8 @@ export function messengerAdapter(cfg: {
     sendMedia: metaImageSender(sendAs),
     // 0226 — an invoice as a PDF, a file attachment by the address Nomi serves it at. Instagram has no such thing.
     sendDocument: metaFileSender(sendAs),
+    // 0247 — a voice message a person recorded.
+    sendAudio: metaAudioSender(sendAs),
     nameOf,
   };
 }

@@ -416,10 +416,14 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       };
     },
 
-    async claimsPolicy() {
+    async claimsPolicy(productId: string | null = null) {
       const rows = await sql<{ kind: string; claim_key: string; allowed: boolean }>`
         select kind, claim_key, allowed from claims_policy`.execute(tx);
-      const policy = rows.rows.map((r): AllowedClaim => ({
+      // Jury fix D7c (0252) — and what the owner said is true of the product the conversation is about: allowed for
+      // that product only. Another product, or none identified, reads the business's rows alone.
+      const own = productId === null ? [] : (await sql<{ kind: string; claim_key: string }>`
+        select kind, claim_key from product_claims where product_id = ${productId}::uuid and allowed`.execute(tx)).rows;
+      const policy = [...rows.rows, ...own.map((r) => ({ ...r, allowed: true }))].map((r): AllowedClaim => ({
         kind: r.kind as ClaimKind, claimKey: r.claim_key, allowed: r.allowed,
       }));
       // CK (0110) — the product claims bind a workspace that signed itself up,

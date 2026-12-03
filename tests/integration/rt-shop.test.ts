@@ -181,19 +181,18 @@ d('RT · a shop, end to end (requires DATABASE_URL)', () => {
     analyzer.next = asks();
     replyWriter.replies = ['Yes, returns are free.'];
 
-    // She ticks it on How you sell's returns question, then ticks the line it
-    // would save: recorded, audited, and the question shows it ticked.
-    expect((await post('/app/business/selling/returns', 'offer:returns=on')).statusCode).toBe(303);
-    expect((await post('/app/business/selling/returns/confirm', 'line:promise:returns=on')).statusCode).toBe(302);
+    // She ticks it on How you sell's returns question and saves (jury fix D8: saved at once, no confirm step):
+    // recorded, audited, and the question shows it ticked.
+    expect((await post('/app/business/selling/returns', 'offer:returns=on')).statusCode).toBe(302);
     expect(await promises()).toEqual([{ claim_key: 'returns', allowed: true }]);
     expect((await audit('selling_set')).at(-1)).toEqual({ field: 'promise', key: 'returns', from: false, to: true, via: 'how_you_sell' });
-    expect((await get('/app/business/selling/returns')).body).toMatch(/name="offer:returns" checked/);
+    // Jury fix D16 — the switch is shown where the promises live: Promises and words.
+    expect((await get('/app/settings/assistant/promises')).body).toMatch(/name="offer:returns" checked/);
     const allowed = await writes(`9715${runDigits(RUN, 6)}2`, 'Do you take returns?');
     expect(allowed.sent).toContain('Yes, returns are free.');
 
     // She unticks it: the next customer is not promised it.
-    expect((await post('/app/business/selling/returns', '')).statusCode).toBe(303);
-    expect((await post('/app/business/selling/returns/confirm', 'line:promise:returns=on')).statusCode).toBe(302);
+    expect((await post('/app/business/selling/returns', '')).statusCode).toBe(302);
     expect(await promises()).toEqual([{ claim_key: 'returns', allowed: false }]);
     expect((await audit('selling_set')).at(-1)).toEqual({ field: 'promise', key: 'returns', from: true, to: false, via: 'how_you_sell' });
     const refused = await writes(`9715${runDigits(RUN, 6)}3`, 'Can I send it back if it does not suit me?');

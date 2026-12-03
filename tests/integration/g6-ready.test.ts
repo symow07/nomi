@@ -76,10 +76,13 @@ d('G6 · Ready for customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
     expect([moved.statusCode, moved.headers['location']]).toEqual([302, '/app/settings/channels?open=technical#technical']);
     expect((await get(pilotCookie, '/app/settings/channels')).body).toContain('id="technical"');
     expect((await get(shopCookie, '/app/settings/channels')).body).not.toContain('id="technical"');
-    const ready = await get(shopCookie, '/app/get-started');
+    // The switchboard (2026-12-01): the tools' states are read from the workspace's own rows (`boardToolFacts`); a read
+    // that failed would leave the catalogue's mark with no door.
+    expect((await get(shopCookie, '/app/settings/channels')).body).toMatch(/data-node="catalogue"><a class="sb-link" href="\/app\/products\/whatsapp">/);
+    const ready = await get(shopCookie, '/app/assistant/go-live');
     expect(ready.body).not.toContain('href="/app/settings/channels/technical"');
     // Phase 9 — the installation's own workspace keeps the page, but no owner's page links to it.
-    expect((await get(pilotCookie, '/app/get-started')).body).not.toContain('href="/app/settings/channels/technical"');
+    expect((await get(pilotCookie, '/app/assistant/go-live')).body).not.toContain('href="/app/settings/channels/technical"');
   });
 
   it('PHASE 9 · V1-007 · a mistyped /app address keeps a signed-in owner in the workspace; signed out it is the door page', async () => {
@@ -113,14 +116,16 @@ d('G6 · Ready for customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
   });
 
   it('GETTING READY shows a self-serve workspace only what applies: Ready for customers, not backups or secrets', async () => {
-    const page = (await get(shopCookie, '/app/get-started')).body;
+    const page = (await get(shopCookie, '/app/assistant/go-live')).body;
+    // Jury fixes D1/D3 — the one list on Going live: Practice is its step, opening Practice itself.
     expect(page).toContain(t('en', 'pilot.item.ready'));
-    expect(page).toContain('href="/app/ready"');
+    expect(page).toMatch(/id="step-practice"[\s\S]*?href="\/app\/assistant\/practice"/);
+    expect(page).not.toContain('id="step-outside"');
     for (const k of ['pilot.nomiChecks', 'pilot.item.sandbox'] as const) {
       expect(page, k).not.toContain(t('en', k));
     }
     // The installation's own workspace keeps the condition — as Nomi's row, not the owner's chore.
-    expect((await get(pilotCookie, '/app/get-started')).body).toContain(t('en', 'pilot.nomiChecks'));
+    expect((await get(pilotCookie, '/app/assistant/go-live')).body).toContain(t('en', 'pilot.nomiChecks'));
   });
 
   it('PHASE 9 · backups and keys are the operator\'s: the owner\'s tick is refused, the tool stamps them', async () => {
@@ -133,7 +138,7 @@ d('G6 · Ready for customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
       expect(r.statusCode, which).toBe(302);
     }
     expect(await keys()).toEqual(before);                         // nothing the owner pressed stamped them
-    let page = (await get(pilotCookie, '/app/get-started')).body;
+    let page = (await get(pilotCookie, '/app/assistant/go-live')).body;
     expect(page).not.toMatch(/value="(backup_tested|secrets_rotated)"/);
     expect(page).toContain(t('en', 'pilot.nomiChecks.todo'));
 
@@ -144,16 +149,18 @@ d('G6 · Ready for customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
     const after = await keys();
     expect(after.k).not.toBeNull();
     expect(after.b).not.toBeNull();
-    page = (await get(pilotCookie, '/app/get-started')).body;
+    page = (await get(pilotCookie, '/app/assistant/go-live')).body;
     expect(page).not.toContain(t('en', 'pilot.nomiChecks.todo'));
-    expect(page).toContain(t('en', 'pilot.verifiedBySystem'));
+    // the one list marks the operator's step done, from the same stamps
+    expect(page).toMatch(/class="guide-step done" id="step-outside"/);
   });
 
   it('READY FOR CUSTOMERS: what was seen, counted, and that sending alone waits to be earned', async () => {
     const res = await get(shopCookie, '/app/assistant/practice#readiness');
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain(t('en', 'ready.title'));
-    expect(res.body).toMatch(/<span class="count">2 of \d+ tried<\/span>/);
+    // Jury fix D1 — no count of its own: the one count is Going live's.
+    expect(res.body).not.toMatch(/<span class="count">\d+ of \d+ tried<\/span>/);
     expect(res.body).toContain(t('en', 'ready.alone.not'));
     expect(res.body).toContain(t('en', 'ready.channel.todo'));
   });

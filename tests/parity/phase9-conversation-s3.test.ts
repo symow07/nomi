@@ -196,13 +196,14 @@ describe('V1-222, conversation-new-04, V1-240 · the fold\'s line says which fig
     for (const l of LOCALES) {
       const c = plain(card(renderConversationDetail(withFigures(), l, NOW, null)));
       const summary = c.slice(c.indexOf('<summary>'), c.indexOf('</summary>'));
-      expect(summary, l).toContain(esc(t(l, 'card.unsourcedWhich', { figures: plain(formatList(l, ['300', '25'])) })));
+      // Jury fix D5 — each figure and each claim is a whole sentence above the answers, with its own Remove; the
+      // fold's line no longer repeats them.
+      for (const cut of ['figure:300', 'figure:25', 'claim:certification:CE', 'claim:incoterm:FOB']) expect(c, l).toContain(`name="cut" value="${cut}"`);
+      expect(summary, l).not.toContain('class="c');
       const claimOnly = plain(card(renderConversationDetail(draft({ pendingDraft: { ...draft().pendingDraft!, draftText: 'All our lamps are CE certified.' } }), l, NOW, null)));
       // w4-conversation-09 — in the locale's own quotation marks
       const q = l === 'ar' || l === 'es' ? '«CE certified»' : l === 'fr' ? '«\u00a0CE certified\u00a0»' : '“CE certified”';
-      expect(claimOnly, l).toContain(esc(t(l, 'card.unconfirmedWhich', { claims: q })));
-      // w4-conversation-02 — with a figure unsourced too, the claim is still named on the line
-      expect(summary, l).toContain(esc(t(l, 'card.unconfirmedWhich', { claims: q })));
+      expect(claimOnly, l).toContain(esc(t(l, 'card.d5.claim', { claim: '\u0001' })).replace('\u0001', `<bdi>${esc(q)}</bdi>`));
       const fine = plain(card(renderConversationDetail(draft({ pendingDraft: { ...draft().pendingDraft!, draftText: 'For 5,000 pcs of LED String Lights 10m: $1.45/pc.' } }), l, NOW, null)));
       expect(fine.slice(fine.indexOf('<summary>'), fine.indexOf('</summary>')), l).not.toContain('class="c');
       expect(c, l).toContain(`<p class="und"><span class="k">${esc(labelled(l, t(l, 'card.understood'), '').trimEnd())}</span> <span>`);
@@ -216,7 +217,8 @@ describe('V1-222, conversation-new-04, V1-240 · the fold\'s line says which fig
 describe('V1-237 · the card keeps two answers in its row; "No reply needed" stands under them and asks first', () => {
   it('one primary act; the quiet act on its own line, with its question; the press does what it did', () => {
     for (const l of LOCALES) {
-      const c = card(renderConversationDetail(draft(), l, NOW, null));
+      // Its FOB allowed: an unconfirmed claim changes the answers (jury fix D5).
+      const c = card(renderConversationDetail(draft({ claimsAllowed: ['incoterm:FOB'] }), l, NOW, null));
       const row = c.slice(c.indexOf('<div class="acts">'), c.indexOf('</div>', c.indexOf('<div class="acts">')));
       expect(row.match(/<button/g), l).toHaveLength(2);
       expect(c.match(/class="btn send needs"/g), l).toHaveLength(1);   // the warmth pass: the one primary act, in the deep fill
@@ -496,11 +498,11 @@ describe('V1-290, conversation-missed-13 · each count says what it counts; the 
   it('"41 of 41 pass", "1 of 8 tried", and a title that names going live', () => {
     for (const l of LOCALES) {
       const checks = plain(renderPractice(report, l));
-      expect(checks, l).toContain(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));
+      expect(checks, l).not.toContain(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));   // D1, AGENT-5
       expect(checks, l).not.toContain('41 / 41');
       const html = plain(renderSandbox(practiceView(), l, { flash: null, settings,
         checklist: { items: ['quoted', 'found_by_name'], seen: new Set(['quoted']), totals: [], currency: 'USD' } }));
-      expect(html, l).toContain(esc(t(l, 'practice.checklist.count', { done: 1, total: 2 })));
+      expect(html, l).not.toContain(esc(t(l, 'practice.checklist.count', { done: 1, total: 2 })));   // D1
       expect(html, l).toContain(esc(t(l, 'practice.checklist.title')));
     }
     expect(t('en', 'practice.checklist.title')).toMatch(/^Before going live/);
@@ -595,11 +597,13 @@ describe('conversation-missed-16 · the Arabic case title: Arabic quotes, and th
 });
 
 describe('V1-253 · the demo shows no sent reply the claims guard would have refused', () => {
-  it('no seeded sent reply says "CE certified"; the waiting draft still does, and its card names it unconfirmed', async () => {
+  // Jury fix L2 (2026-12-01): the waiting draft is Today's hero, so it no longer carries the claim either; the card's
+  // "Not confirmed by you" line is held by tests/parity/w5-conversation.test.ts on its own fixture.
+  it('no seeded sent reply says "CE certified", and neither does the waiting draft', async () => {
     const { USABILITY_CONVERSATIONS, USABILITY_DRAFT_TEXT } = await import('../../src/demo/usability.js');
     const sent = USABILITY_CONVERSATIONS.flatMap((c) => c.messages.filter((m) => m.dir === 'outbound').map((m) => m.text));
     expect(sent.length).toBeGreaterThan(0);
     expect(sent.filter((x) => /CE certified/i.test(x))).toEqual([]);
-    expect(USABILITY_DRAFT_TEXT).toContain('CE certified');
+    expect(USABILITY_DRAFT_TEXT).not.toContain('CE certified');
   });
 });

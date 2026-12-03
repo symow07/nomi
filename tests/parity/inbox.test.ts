@@ -100,7 +100,8 @@ describe('M9.3 · conversation detail (localized)', () => {
   });
 
   it('pending draft: one form, one Send, the reply once in its box, and the acts in a row (the design pass)', () => {
-    const html = renderConversationDetail(detailWithDraft, 'en', NOW, null);
+    // Its FOB allowed: an unconfirmed claim changes the answers (jury fix D5, tested in approval-card.test.ts).
+    const html = renderConversationDetail({ ...detailWithDraft, claimsAllowed: ['incoterm:FOB'] }, 'en', NOW, null);
     expect(html).toContain(shown('en', 'buyers.review.title'));       // the card's heading, for a screen reader
     // the reply ONCE — in the box, which is the reply
     expect(html.split('For 5,000 pcs: $0.92/pc FOB Ningbo.')).toHaveLength(2);
@@ -198,7 +199,9 @@ describe('M16.2c · inbox human control surface (localized)', () => {
     expect(html).toContain('the customer asked for a person');   // stored reason, not a summary
     expect(html).toContain('a complaint');
     expect(html).toContain('action="/app/inbox/conv-1/takeover"');
-    expect(html).not.toContain('action="/app/inbox/conv-1/reply"');
+    // Jury fix C5 (DESK-2) — a person can always type: the box sends and takes the conversation over in one go.
+    expect(html).toMatch(/action="\/app\/inbox\/conv-1\/reply" class="replyform takes">\s*<input type="hidden" name="takeover" value="1">/);
+    expect(html).toContain('name="handback"');
   });
 
   it('OWNER_CONTROLLED state: reply box + return-to-employee; draft card hidden', () => {

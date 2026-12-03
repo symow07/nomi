@@ -9,7 +9,7 @@ import { renderSettingsHome } from '../../src/api/web/settings.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 // @ts-expect-error — the icon tool, plain JS on purpose (tools/ is not type-checked).
-import { SOLAR_WANTED, LINEAR_SHAPE, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
+import { SOLAR_WANTED, isLinearShape, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
 import { linkedCss } from './linked-css.js';
 
 /**
@@ -43,6 +43,7 @@ const SOLAR_OF: Readonly<Record<string, keyof typeof SOLAR>> = {
   rate: 'transfer-horizontal', guide: 'video-frame-play-horizontal', setup: 'checklist', people: 'users-group-two-rounded',
   account: 'key', billing: 'card', data: 'folder', logout: 'logout', download: 'download-minimalistic', regular: 'repeat',
   calendar: 'calendar-minimalistic', person: 'user', file: 'paperclip', voice: 'microphone', photo: 'gallery',
+  emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   go: 'alt-arrow-right', back: 'alt-arrow-left', close: 'close', external: 'arrow-right-up', 'date-sample': 'gift',
   'date-price': 'tag', 'date-reply': 'reply', 'date-followup': 'restart', 'date-closed': 'archive', 'date-own': 'pin',
   'date-promise': 'quote',
@@ -149,7 +150,7 @@ describe('Solar, the one family: copied as the package ships it, credited as CC 
       const d = SOLAR[name as keyof typeof SOLAR];
       expect(d, name).toBe(icons.icons[`${name}-linear`].body);
       expect(solarDrawingOf(icons, name)).toBe(d);
-      expect(d, name).toMatch(LINEAR_SHAPE);
+      expect(isLinearShape(d), name).toBe(true);
       expect(d.match(/fill="(?!none")[^"]*"/g), name).toBeNull();
     }
   });
@@ -452,7 +453,8 @@ describe('one family on every screen: Solar, no emoji', () => {
         if (/viewBox='0 0 16 16'|viewBox='0 0 24 24'/.test(t)) continue;   // a mark's shape (marks.ts) and the fold's mask, drawn as images
         if (f === 'splitToday.ts' && /role="img"/.test(t)) continue;       // the Split Today trend: a chart of the books' figures, not an icon
         if (f === 'brandLogos.ts' && /viewBox="0 0 24 24"/.test(t)) continue; // a channel's own logo (the owner, 2026-11-26), below
-        if (f === 'askPicture.ts' && /class="ap-(wires|chart)"/.test(t)) continue; // an answer's picture: its ribbons and its trend, drawings of figures, not icons
+        if ((f === 'askPicture.ts' || f === 'patterns.ts') && /class="ap-(wires|chart)"/.test(t)) continue; // an answer's picture: its ribbons and its trend, drawings of figures, not icons
+        if (f === 'switchboard.ts' && /class="sb-lines"/.test(t)) continue; // the switchboard's lines (the owner, 2026-12-01): a drawing that joins each place to the seal, not an icon
         found.push(`${f}: ${t.slice(0, 70)}`);
       }
     }
@@ -464,7 +466,7 @@ describe('one family on every screen: Solar, no emoji', () => {
     // The owner (2026-11-26): "use the real socials icons (instagram - telegram - whatsapp…)". Simple Icons' drawings
     // (CC0), one path each, in each channel's own colours ("use the exact colors", the same day); e-mail and web chat have no brand and keep their Solar shapes.
     const { BRAND_LOGO, brandSvg } = await import('../../src/api/web/brandLogos.js');
-    expect(Object.keys(BRAND_LOGO).sort()).toEqual(['instagram', 'shopify', 'telegram', 'tiktok', 'whatsapp']); // Shopify too (the owner, the same day)
+    expect(Object.keys(BRAND_LOGO).sort()).toEqual(['instagram', 'messenger', 'odoo', 'quickbooks', 'sheets', 'shopify', 'stripe', 'telegram', 'tiktok', 'whatsapp', 'xero']); // Shopify too (the owner, the same day)
     expect(brandSvg('x', 'whatsapp')).toMatch(/^<svg class="x" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path style="fill:var\(--color-logo-whatsapp\)" d="[^"]+"\/><\/svg>$/);
     // each in its own colours, every one a token: no literal colour in a logo
     for (const n of ['whatsapp', 'telegram', 'tiktok', 'instagram'] as const) expect(brandSvg('x', n)).not.toMatch(/#[0-9a-f]{3,8}\b/i);

@@ -135,10 +135,11 @@ describe('R5 · Today and the level page', () => {
   for (const l of LOCALES) {
     it(`${l} · chose "sells", a wrong price took the rung: what is in force, and since when and why`, () => {
       const e = { ...base, earned: true, ramp: ramp(1), chosen, stepped };
-      // What is in force beside the levels; the choice, since when and why, one level down (w4-business-assistant-26).
-      expect(withoutIsolates(renderEmployee(e, l, null))).toContain(esc(t(l, 'autonomy.inForce', { level: t(l, 'autonomy.level.talks') })));
+      // Jury fix D6 — what is in force is the page's first sentence, said once; the choice, and each step back with
+      // its date and why, stay beside the levels.
       const html = withoutIsolates(renderEmployee(e, l, null));
-      expect(html).toContain(esc(t(l, 'autonomy.inForce', { level: t(l, 'autonomy.level.talks') })));
+      expect(html).toContain(`<p class="as-now" id="now"><b>${esc(t(l, 'perm.d6.now.label'))}</b>`);
+      expect(html).not.toContain(esc(t(l, 'autonomy.inForce', { level: t(l, 'autonomy.level.talks') })));
       expect(html).toContain(esc(withoutIsolates(t(l, 'notify.self_demoted.why.wrong_price'))));
       expect(html).toContain(esc(capabilityName(l, 'quote')));
     });

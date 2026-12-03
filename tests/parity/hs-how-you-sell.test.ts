@@ -1,16 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  questionsFor, parseAnswer, linesFor, tickedLines, nextQuestion, figuresIn, hasNoCatalogue,
-  CATALOGUE_QUESTIONS, SERVICE_QUESTIONS, ALL_QUESTIONS, type SellingState, type Answer, type Question,
+  questionsFor, parseAnswer, linesFor, nextQuestion, figuresIn, hasNoCatalogue,
+  CATALOGUE_QUESTIONS, SERVICE_QUESTIONS, ALL_QUESTIONS, WHOLESALE_QUESTIONS, SHOP_QUESTIONS, SERVICE_STEPS, keptElsewhereFor,
+  type SellingState, type Answer, type Question,
 } from '../../src/core/owner/howYouSell.js';
-import { renderHub, renderQuestion, renderConfirm, type QuestionView } from '../../src/api/web/howYouSell.js';
+import { renderHub, renderQuestion, type QuestionView } from '../../src/api/web/howYouSell.js';
 import { renderSetup } from '../../src/api/web/settings.js';
 import { renderFactory, renderBusinessScreen } from '../../src/api/web/factory.js';
 import { SET_UP } from './business-view.js';
 import { profileOf } from '../../src/core/owner/sellingStyle.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { t } from '../../src/api/web/say.js';
+import { t, assistantName } from '../../src/api/web/say.js';
 import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { BACK } from '../../src/api/web/icons.js';
 import { esc } from '../../src/api/web/layout.js';
@@ -39,17 +40,33 @@ const answer = (q: Question, body: Record<string, unknown>, ctx = SHOP): Answer 
 };
 
 describe('HS · who is asked what', () => {
-  it('a business with a catalogue: price, minimum, returns, delivery, payment, certifications, hours, words', () => {
-    expect(questionsFor(SHOP.profile, false)).toEqual(CATALOGUE_QUESTIONS);
-    expect(questionsFor(MAKER.profile, false)).toEqual(CATALOGUE_QUESTIONS);
+  // Jury fix D8 (SELLER-11) — price first and the minimum are a wholesaler's questions: a shop or a brand never meets them.
+  it('a wholesaler: price, minimum, returns, delivery, payment, what it sells', () => {
+    expect(questionsFor(MAKER.profile, false)).toEqual(WHOLESALE_QUESTIONS);
+    expect(WHOLESALE_QUESTIONS.slice(0, 2)).toEqual(['price', 'minimum']);
   });
-  it('no catalogue — services, an agency, or prices that go to the owner: what, where, how long, payment, next step, hours, words', () => {
-    expect(questionsFor(AGENCY.profile, false)).toEqual(SERVICE_QUESTIONS);
-    expect(questionsFor(SHOP.profile, true)).toEqual(SERVICE_QUESTIONS);
+  it('a shop or a brand: returns, delivery, payment, what it sells; never price first or the minimum', () => {
+    expect(questionsFor(SHOP.profile, false)).toEqual(SHOP_QUESTIONS);
+    expect(SHOP_QUESTIONS).not.toContain('price');
+    expect(SHOP_QUESTIONS).not.toContain('minimum');
+  });
+  it('no catalogue — services, an agency, or prices that go to the owner: what, where, how long, payment, next step', () => {
+    expect(questionsFor(AGENCY.profile, false)).toEqual(SERVICE_STEPS);
+    expect(questionsFor(SHOP.profile, true)).toEqual(SERVICE_STEPS);
     expect(hasNoCatalogue(SHOP.profile, false)).toBe(false);
-    expect(SERVICE_QUESTIONS).not.toContain('minimum');
-    expect(SERVICE_QUESTIONS).not.toContain('certifications');
-    expect(SERVICE_QUESTIONS).not.toContain('delivery');
+    expect(SERVICE_STEPS).not.toContain('minimum');
+    expect(SERVICE_STEPS).not.toContain('delivery');
+  });
+  // D8 (S3) — hours, words to avoid and certifications have homes of their own; no business is asked them here.
+  it('hours, words to avoid and certifications are never a step; they are shown, certifications only where goods are sold', () => {
+    for (const order of [WHOLESALE_QUESTIONS, SHOP_QUESTIONS, SERVICE_STEPS] as readonly (readonly Question[])[]) {
+      for (const k of ['hours', 'words', 'certifications', 'returns', 'delivery'] as const) expect(order).not.toContain(k);
+    }
+    // Jury fix D16 — returns and delivery are promises: answered on Promises and words, shown here as values.
+    expect(keptElsewhereFor(SHOP.profile, false)).toEqual(['returns', 'delivery', 'certifications', 'hours', 'words']);
+    expect(keptElsewhereFor(AGENCY.profile, false)).toEqual(['hours', 'words']);
+    // the stored list keeps every question an earlier answer may name
+    expect(SERVICE_QUESTIONS).toContain('hours');
   });
   it('the migration\'s list is the code\'s list', () => {
     // CK (0110) redefined the list with 'product_claims'; 0096 is never edited.
@@ -113,10 +130,6 @@ describe('HS · the lines: only what would change, each its own tick', () => {
   it('certifications: only the switches that change', () => {
     expect(linesFor(answer('certifications', { 'cert:CE': 'on' }, MAKER), STATE).map((l) => l.key)).toEqual(['cert:CE']);
   });
-  it('only ticked lines are taken, and a key the lines do not hold is ignored', () => {
-    const lines = linesFor(answer('words', { terms: 'fake\nknock-off' }), STATE);
-    expect(tickedLines(lines, { 'line:word:fake': 'on', 'line:word:invented': 'on' }).map((l) => l.key)).toEqual(['word:fake']);
-  });
   it('figures as written', () => {
     expect(figuresIn('Ships in 2 days; $5 under 50.')).toEqual(['2', '5', '50']);
   });
@@ -125,40 +138,51 @@ describe('HS · the lines: only what would change, each its own tick', () => {
 describe('HS · the pages, in every language', () => {
   const view = (q: Question, over: Partial<QuestionView> = {}): QuestionView => ({
     facts: { kind: 'brand', profile: profileOf('brand'), pricesToOwner: false, zone: 'Asia/Dubai' },
-    order: CATALOGUE_QUESTIONS, progress: {}, q, state: STATE, ...over,
+    order: SHOP_QUESTIONS, progress: {}, q, state: STATE, ...over,
   });
   for (const locale of LOCALES) {
     const l = locale as Locale;
-    it(`${l} · the hub, every question and the confirm page: no raw keys, the right forms`, () => {
-      const hub = renderHub({ facts: view('price').facts, order: CATALOGUE_QUESTIONS, progress: {} }, l, null);
+    it(`${l} · the hub and every question: no raw keys, the right forms`, () => {
+      const hub = renderHub({ facts: view('returns').facts, order: SHOP_QUESTIONS, progress: {}, state: STATE }, l, null);
       expect(hub, l).not.toMatch(/\bhs\.[a-zA-Z_.]+/);
       // Rule 104 — a page of the Settings menu: the menu is beside it, so it draws no "back" of its own; one line
       // under the title, and what ticking does as the questions' one line of help.
       expect(hub, l).not.toContain('class="back"');
-      expect(hub, l).toContain(`<p class="set-help">${esc(t(l, 'ws.selling.ticks'))}</p>`);
+      expect(hub, l).toContain(`<p class="set-help">${esc(t(l, 'hs.d8.help'))}</p>`);
       // Rule 104: the page's title is its menu label, word for word ("How you sell"; it was "The questions").
       expect(hub, l).toContain(`<h1 class="page">${t(l, 'settingsArea.selling')}</h1>`);
-      for (const q of CATALOGUE_QUESTIONS) expect(hub, `${l} ${q}`).toContain(`href="/app/settings/business/selling/${q.replaceAll('_','-')}"`);
-      for (const q of [...CATALOGUE_QUESTIONS, ...SERVICE_QUESTIONS]) {
+      for (const q of SHOP_QUESTIONS) expect(hub, `${l} ${q}`).toContain(`href="/app/settings/business/selling/${q.replaceAll('_','-')}"`);
+      // D8 (S3) — the facts kept elsewhere: each its value and the page that changes it.
+      expect(hub, l).toContain('href="/app/settings/business/hours"');
+      expect(hub, l).toContain('href="/app/settings/assistant/promises#words"');
+      // Jury fix D7 (SELLER-9) — a brand is not asked for factory certifications; a factory is.
+      expect(hub, l).not.toContain('href="/app/settings/assistant/promises#certs"');
+      const factory = renderHub({ facts: { ...view('returns').facts, kind: 'manufacturer' }, order: SHOP_QUESTIONS, progress: {}, state: STATE }, l, null);
+      expect(factory, l).toContain('href="/app/settings/assistant/promises#certs"');
+      expect(hub, l).toContain('href="/app/settings/assistant/promises#returns"');
+      expect(hub, l).toContain(esc(t(l, 'hs.d8.kept.where', { page: t(l, 'settingsArea.hours') })));
+      for (const q of [...WHOLESALE_QUESTIONS, ...SERVICE_STEPS]) {
         const html = renderQuestion(view(q, q === 'offered' || q === 'area' || q === 'duration' || q === 'next_step'
           ? { order: SERVICE_QUESTIONS, facts: { kind: 'agency', profile: 'services', pricesToOwner: false, zone: 'UTC' } } : {}), l, null);
         expect(html, `${l} ${q}`).not.toMatch(/\b(hs|selling|claim)\.[a-zA-Z_.]+/);
         expect(html, `${l} ${q}`).toContain(`action="/app/business/selling/${q}"`);
         expect(html, `${l} ${q}`).toContain(`action="/app/business/selling/${q}/skip"`);
       }
-      const draft = answer('returns', { 'offer:returns': 'on', told: 'Free returns within 14 days.' });
-      const confirm = renderConfirm(view('returns', { progress: { returns: { state: 'draft', answer: draft } } }), l, null)!;
-      expect(confirm, l).not.toMatch(/\b(hs|claim)\.[a-zA-Z_.]+/);
-      expect(confirm, l).toContain('name="line:promise:returns"');
-      expect(confirm, l).toContain('name="line:told:returns"');
-      expect(confirm, l).not.toMatch(/name="line:[^"]+" checked/);   // nothing ticked for her
-      expect(confirm, l).toContain('Free returns within 14 days.');
     });
   }
-  it('a confirm page with no draft is no page; with nothing to change it says so', () => {
-    expect(renderConfirm(view('price'), 'en', null)).toBeNull();
-    const same = renderConfirm(view('price', { progress: { price: { state: 'draft', answer: { q: 'price', quantityFirst: false } } } }), 'en', null)!;
-    expect(same).toContain('Nothing to change');
+  // D8 — one step per question: its own Save, and where its answer is kept, said under it.
+  it('each step says where its answer is kept; an answer in force that promises what is off says so, by name', () => {
+    for (const l of LOCALES) {
+      const returns = renderQuestion(view('returns'), l, null);
+      expect(returns, l).toContain(esc(t(l, 'hs.d8.home.told', { name: assistantName(l) })));
+      expect(returns, l).toContain('href="/app/assistant/knowledge"');
+      expect(returns, l).not.toContain('class="fwarn"');
+      const held = renderQuestion(view('returns', { state: { ...STATE, told: { returns: 'Free returns within 14 days.' } } }), l, null);
+      expect(held, l).toContain(`<p class="fwarn" role="note">${esc(t(l, 'hs.line.promiseNotAllowed', { name: assistantName(l), claim: t(l, 'claim.returns') }))}</p>`);
+    }
+    const maker = { facts: { kind: 'manufacturer' as const, profile: 'bulk' as const, pricesToOwner: false, zone: 'UTC' }, order: WHOLESALE_QUESTIONS };
+    expect(renderQuestion(view('minimum', maker), 'en', null)).toContain(esc(t('en', 'hs.d8.home.minimum')));
+    expect(renderQuestion(view('price', maker), 'en', null)).toContain(esc(t('en', 'hs.d8.home.price', { name: assistantName('en') })));
   });
   it('a maker\'s payment question is trade terms; a shop\'s is words', () => {
     const maker = renderQuestion(view('payment', { facts: { kind: 'manufacturer', profile: 'bulk', pricesToOwner: false, zone: 'UTC' } }), 'en', null);
@@ -175,8 +199,8 @@ describe('HS · the pages, in every language', () => {
   it('phase 7 · My business › How you sell shows the owner the door and where she is; staff do not see it; Setup does not hold it', () => {
     const owner = renderBusinessScreen('how', SET_UP, 'en');
     expect(owner).toContain('href="/app/settings/business/selling"');
-    expect(owner).toContain('3 of 8 answered');
-    expect(renderFactory(SET_UP, 'en')).toContain('3 of 8 answered');      // the menu's row says it too
+    expect(owner).not.toContain('3 of 8 answered');   // D1: a state in words, no count
+    expect(owner).toContain(t('en', 'setup.state.toDo'));
     expect(renderBusinessScreen('how', { ...SET_UP, menu: { ...SET_UP.menu!, howYouSell: null } }, 'en', null, { isOwner: false }))
       .not.toContain('href="/app/settings/business/selling"');
     expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/settings/business/selling"');
@@ -204,17 +228,18 @@ describe('Phase 9 · B5 · How you sell', () => {
   // The page isolates each figure in Arabic; the words are compared without the marks.
   const bare = (html: string) => html.replace(/[\u2066-\u2069]/g, '');
   const hub = (l: Locale, progress: QuestionView['progress'] = {}) =>
-    bare(renderHub({ facts: MAKER_FACTS, order: CATALOGUE_QUESTIONS, progress }, l, null));
+    bare(renderHub({ facts: MAKER_FACTS, order: WHOLESALE_QUESTIONS, progress }, l, null));
   const q = (l: Locale, over: Partial<QuestionView> = {}) => bare(renderQuestion({
-    facts: MAKER_FACTS, order: CATALOGUE_QUESTIONS, progress: {}, q: 'price', state: { ...STATE, quantityFirst: true }, ...over }, l, null));
+    facts: MAKER_FACTS, order: WHOLESALE_QUESTIONS, progress: {}, q: 'price', state: { ...STATE, quantityFirst: true }, ...over }, l, null));
 
   it('V1-405 · V1-410 · w4-business-assistant-22 · menu rows: each says where it stands, in plain words; answered in the done colour; a count says how far', () => {
     for (const l of LOCALES) {
       const html = hub(l);
-      expect(html, l).toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));
+      expect(html, l).not.toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));   // D1
       // every question is a row with its door and its state — never the waiting colour for a setting
-      expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(9);
-      expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(9);
+      // Jury fix D16 — four steps for a wholesaler now: returns and delivery are answered on Promises and words.
+      expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(4);
+      expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(4);
       expect(html, l).not.toContain('sr-value warn');
       const some = hub(l, { price: { state: 'answered', answer: { q: 'price', quantityFirst: true } } });
       expect(some, l).toContain(`<span class="sr-value ok"><bdi>${t(l, 'hs.state.answered')}</bdi></span>`);
@@ -241,7 +266,10 @@ describe('Phase 9 · B5 · How you sell', () => {
     for (const l of LOCALES) {
       const html = hub(l);
       expect(html.split('class="btn send"').length - 1, l).toBe(1);
-      expect(html, l).toContain(`<form method="get" action="/app/business/selling/price" class="hs-start"><button class="btn send" type="submit">${bare(t(l, 'hs.start', { i: '1', n: '9' }))}</button></form>`);
+      expect(html, l).toContain(`<form method="get" action="/app/business/selling/price" class="hs-start"><button class="btn send" type="submit">${bare(esc(t(l, 'hs.d8.begin')))}</button></form>`);
+      // D8 — no count: continuing names the question it opens.
+      const later = hub(l, { price: { state: 'answered', answer: { q: 'price', quantityFirst: true } } });
+      expect(later, l).toContain(bare(esc(t(l, 'hs.d8.resume', { question: t(l, 'hs.q.minimum') }))));
     }
   });
 
@@ -263,14 +291,14 @@ describe('Phase 9 · B5 · How you sell', () => {
       const answered = q(l, { progress: { price: { state: 'answered', answer: { q: 'price', quantityFirst: true } } } });
       expect(answered, l).toMatch(/name="quantityFirst" value="yes" checked/);
     }
-    expect(renderQuestion({ facts: MAKER_FACTS, order: CATALOGUE_QUESTIONS, progress: {}, q: 'minimum',
+    expect(renderQuestion({ facts: MAKER_FACTS, order: WHOLESALE_QUESTIONS, progress: {}, q: 'minimum',
       state: { ...STATE, products: [{ id: 'p1', name: 'Tote', moq: null }] } as SellingState }, 'en', null)).not.toMatch(/name="mode" value="[a-z]+" checked/);
   });
 
-  it('V1-413 · Next and Later sit in one row; Later needs no choice', () => {
+  it('V1-413 · D8 · Save and Later sit in one row; Later needs no choice', () => {
     for (const l of LOCALES) {
       const html = q(l);
-      expect(html, l).toContain(`<div class="acts hs-acts"><button class="btn send" type="submit">${t(l, 'hs.next')}</button>`);
+      expect(html, l).toContain(`<div class="acts hs-acts"><button class="btn send" type="submit">${t(l, 'hs.d8.save')}</button>`);
       expect(html, l).toContain('formaction="/app/business/selling/price/skip" formnovalidate');
     }
   });
@@ -281,8 +309,8 @@ describe('Phase 9 · B5 · How you sell', () => {
     expect(t('ar', 'selling.quantityFirst.q')).not.toContain('هل يُسأل عن الكمية أولًا في ردود');
   });
 
-  it('V1-415 · the page says where it is in the list', () => {
-    for (const l of LOCALES) expect(q(l), l).toContain(`<p class="muted hs-pos">${bare(t(l, 'hs.position', { i: '1', n: '9' }))}</p>`);
+  it('D8 · a step carries no count (it was "Question 1 of 9")', () => {
+    for (const l of LOCALES) expect(q(l), l).not.toContain('hs-pos');
   });
 
   it('the Arabic questions write no detached «لـ» before the name', () => {

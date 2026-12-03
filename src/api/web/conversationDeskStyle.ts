@@ -72,6 +72,33 @@ ${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--c
   ${WS} .conv-top > .catchup .cu-story { min-inline-size:0; }
 }
 @media (max-width:720px) { ${WS} .catchup > .cu-lang { grid-column:2; } }
+/* Jury fix C9 — whose it is (the name opens the hand-over) and who else has it open, at the head's end. */
+${WS} .cu-who { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin:0; }
+${WS} .cu-assignee { display:inline-flex; align-items:center; min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border); border-radius:var(--radius-chip);
+  background:var(--color-surface); color:var(--color-ink); font:inherit; font-size:var(--font-size-caption); font-weight:500; white-space:nowrap; }
+${WS} button.cu-assignee { cursor:pointer; }
+${WS} button.cu-assignee::after { content:""; inline-size:6px; block-size:6px; margin-inline-start:var(--space-8); border-inline-end:1.5px solid currentColor; border-block-end:1.5px solid currentColor;
+  transform:translateY(-2px) rotate(45deg); }
+${WS} button.cu-assignee:hover { background:var(--color-sand); }
+${WS} .cu-assign .tk-panel .handto { display:grid; gap:var(--space-8); margin:0; }
+${WS} .cu-viewing { display:inline-flex; align-items:center; gap:var(--space-4); margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
+${WS} .cu-viewing[hidden] { display:none; }
+${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
+@media (min-width:721px) {
+  ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto auto minmax(0, 1fr) auto; grid-template-areas:"face who state assign" "face lang state assign"; }
+  ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"who state assign" "lang state assign"; }
+  ${WS} .conv-top > .catchup > .cu-who { grid-area:assign; justify-content:end; }
+}
+/* A narrow head (Copilot open beside it): the state takes its own row under the name, so nothing is cut. */
+@container (inline-size < 900px) {
+  ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face lang assign" "face state state"; }
+  ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state state"; }
+  ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { padding-inline:0; margin-block-start:var(--space-4); }
+}
+@media (max-width:720px) {
+  ${WS} .catchup > .cu-who { flex-basis:100%; margin-block-start:var(--space-8); }
+  ${WS} .cu-assignee { min-block-size:44px; }
+}
 /* A narrow head (Copilot open beside it): who holds it is said whole; who spoke last is the thread's own last bubble. */
 @container (inline-size < 760px) { ${WS} .conv-top > .catchup .cu-state:has(> .pill) > .cu-story { display:none; } }
 
@@ -105,7 +132,7 @@ ${WS} .msg.outbound:has(> .bubble:not(.by-as, .sent-photo)) .rcpt.is-seen { colo
   box-shadow:inset 0 0 0 1px var(--color-rail-bottom); }
 .ref-chip .rc-logo { flex:none; }
 a.ref-chip:hover { background:var(--color-rail-top); }
-a.ref-chip:focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
+a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 
 /* 5 · Copilot's answer in parts; what to ask next in one box. */
 .copilot-panel .cp-answer { margin-block:var(--space-16) var(--space-8); padding:0; background:none; box-shadow:none; }
@@ -153,7 +180,6 @@ ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); fon
 @media (min-width:721px) {
   ${WS} .replyform { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--space-8) var(--space-12); padding:var(--space-12) var(--space-12) var(--space-8) var(--space-16);
     border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 1px var(--color-control-line); }
-  ${WS} .replyform:focus-within { box-shadow:0 0 0 1px var(--color-cue), 0 0 0 4px var(--color-rail-bottom); }
   ${WS} .replyform > :is(.reply-to, p) { grid-column:1 / -1; }
   ${WS} .replyform > .answer { display:contents; }
   .owner-shell .layout .conversation-workspace .replyform .answer > textarea { grid-column:1 / -1; grid-row:3; inline-size:100%; max-inline-size:none; min-block-size:56px; margin:0; padding:var(--space-4) 0;

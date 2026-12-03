@@ -185,7 +185,8 @@ describe('the deep fill marks exactly one kind of act: the one that answers what
   it('Reply in a conversation handed to the reader — ink when a colleague holds it', () => {
     const mine = renderConversationDetail(draft({ pendingDraft: null, ownership: 'OWNER_CONTROLLED', heldBy: OWNER.id, people: [OWNER, CHEN] }),
       'en', NOW, null, { id: OWNER.id, isOwner: true });
-    expect(mine).toMatch(/<button class="btn send needs" type="submit">[^<]+<\/button><\/div>\s*<\/form>/);
+    // With a team, Send carries data-viewing-ask: the page's question can make it ask when a colleague opens it (C9).
+    expect(mine).toMatch(/<button class="btn send needs" type="submit"(?: data-viewing-ask)?>[^<]+<\/button><\/div>\s*<label class="handback caption">/);
     const theirs = renderConversationDetail(draft({ pendingDraft: null, ownership: 'OWNER_CONTROLLED', heldBy: CHEN.id, people: [OWNER, CHEN] }),
       'en', NOW, null, { id: OWNER.id, isOwner: true });
     expect(needsButtons(theirs)).toEqual([]);

@@ -202,7 +202,7 @@ describe('M44 · the surface', () => {
       // The employee's name is substituted by `t` itself, so the fixture asks
       // for the same string the renderer produced rather than a trimmed guess.
       expect(visible, locale).toContain(t(locale, 'closures.empty'));
-      expect(visible, locale).toContain(t(locale, 'closures.add.button'));
+      expect(visible, locale).toContain(t(locale, 'verb.add')); // A6: the verb table's Add
     }
   });
 
@@ -225,7 +225,7 @@ describe('M44 · the surface', () => {
   it('is reachable from My business › How you sell (D, phase 7), and registered as routes', async () => {
     const settings = await readFile(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
     // Phase 7 — a row of My business › How you sell.
-    expect(settings).toContain("href: '/app/settings/closures'");
+    expect(settings).toContain("href: '/app/settings/business/hours'");
     const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain('app.get(HOURS_PAGE, authed('); // rule 104: Hours and closures, the page's own address
     expect(app).toContain("app.post('/app/settings/closures'");

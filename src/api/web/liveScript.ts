@@ -2,9 +2,10 @@ import { COPILOT_SCRIPT } from './copilotScript.js';
 
 /**
  * An answer's picture (askPicture.ts) has a file of its own for its ribbons and its motion: asked for here, from the
- * address the picture names, on a page that has one and on no other.
+ * address the picture names, on a page that has one and on no other. The typing box's tools (composer.ts, 0247) are
+ * asked for the same way: every address a page names is asked for, once each.
  */
-const ASK_PICTURE_LOADER = `(function(){var p=document.querySelector('[data-ap-src]');p&&import(p.getAttribute('data-ap-src'));})();
+const ASK_PICTURE_LOADER = `document.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))});
 `;
 /**
  * CC-26 — THE ONE SCRIPT, as the browser receives it.
@@ -356,6 +357,17 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     return self;
   }
 
+  /* Jury fix C9: who else has this conversation open, kept current: the head's line, and Send's question. */
+  function seeing(v) {
+    var line = doc.querySelector('.cu-viewing');
+    var words = line && line.querySelector('bdi');
+    if (words && words.textContent !== v.line) { words.textContent = v.line; line.hidden = !v.line; }
+    var asks = doc.querySelectorAll('button[data-viewing-ask]');
+    for (var i = 0; i < asks.length; i++) {
+      if (v.ask) asks[i].setAttribute('data-confirm', v.ask); else asks[i].removeAttribute('data-confirm');
+    }
+  }
+
   function watch(region) {
     var ask = region.getAttribute('data-live');
     /* Phase 5: drawn with the assistant at work: ask often, and draw its answer in. */
@@ -365,6 +377,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     var rounds = 0;
     return asker(function () { return ask; }, working ? WORKING : EVERY, function (said, self) {
       if (!said) return;
+      if (said.viewing) seeing(said.viewing);
       /* The work is done, or something else changed: the page is drawn again, in place. */
       if ((working && (said.working !== true || said.news === true)) || (redraws && said.news === true)) {
         self.stop();
@@ -480,6 +493,14 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (watcher) watcher.shown();
     if (railer) railer.shown();
   });
+
+  /* C8: the iPhone's home-screen step, until "Not now". */
+  function homeScreen() {
+    var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
+    try { if (!c || !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone || localStorage.getItem(k)) return; } catch (e) { return; }
+    c.hidden = false;
+    c.querySelector('button').onclick = function () { try { localStorage.setItem(k, 1); } catch (e) {} c.hidden = true; };
+  }
 
   /* Phase 5: the product's own dialog in place of the browser's grey box, for
      every button that asks first (its question in data-confirm). Without it,
@@ -1118,7 +1139,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* Native navigation disclosures keep working without this enhancement. */
   function navigationMenus() {
     var menus = [].slice.call(doc.querySelectorAll('details')).filter(function (menu) {
-      return /(^| )(nav-more|area-chooser)( |$)/.test(menu.getAttribute('class') || '');
+      return /(^| )(nav-more|area-chooser|ask-threads)( |$)/.test(menu.getAttribute('class') || '');
     });
     if (!menus.length) return;
     doc.addEventListener('keydown', function (e) {
@@ -1169,6 +1190,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   toToday();
   keepWords();
   phone();
+  homeScreen();
   asking();
   sending();
   totals();

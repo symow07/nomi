@@ -5,6 +5,7 @@ import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core
 import { decimal, numeralOfDecimal } from '../../core/types/decimal.js';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { isLabelId, listLabels } from '../../db/labels.js';
+import { openedBy, viewersOf } from '../../db/conversationReaders.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { loadProofLinkState } from './proof.js';
 import { loadCurrentRate } from './settings.js';
@@ -25,6 +26,8 @@ import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
+import { replyTools, replyToolForms, composerScriptMark, toast } from './composer.js';
+import { sentFile } from '../../db/replyFiles.js';
 import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
@@ -41,19 +44,20 @@ import { loadTranscriptWindow } from '../../db/transcript.js';
 import { productsWithPhotos, PHOTO_CHANNELS } from '../../db/productPhotos.js';
 import { sendableCatalogueProducts } from '../../db/waProductCard.js';
 import { detectClaims } from '../../core/safety/claims.js';
+import { clauseOf, cutClaims, openClaims } from '../../core/owner/draftCut.js';
 import { chosenName } from '../../db/assistants.js';
 import { waitingAskOf } from '../../db/deletionAsks.js';
 import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals.js';
 import { orderConfirmedReply } from '../../core/conversation/templates.js';
 import { fixedLanguage } from '../../core/conversation/gateLanguage.js';
 import { buyerDeletionOf } from './dataRights.js';
-import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, lensOf, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
+import { notCustomerKindOf, type NotCustomerKind } from '../../db/notCustomers.js';
+import { readBuyersPage, readBuyerCounts, searchOf, DELETION_WAITING, ORDER_WAITING, UNANSWERED, WAITING_SINCE, lensOf, channelOf, channelsInUse, type InboxChannel, lastQuoteGiven, type BuyersFilter, type BuyersLens } from '../../db/buyersList.js';
 import { customerValues } from '../../db/customerValue.js';
 import { faceVersions } from '../../db/faces.js';
 import { readAttention, type AttentionItem } from '../../db/inboxAttention.js';
 import * as show from './values.js';
-import { quantityIn, perOneOf } from './units.js';
-import { unitFor } from './products.js';
+import { unitFor, perUnit } from './products.js';
 import { quantitiesSaid } from '../../core/conversation/acceptance.js';
 import { workspaceZone } from './zone.js';
 import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
@@ -176,9 +180,15 @@ export type ConversationSummary = {
    */
   readonly unanswered?: boolean;
   /**
-   * Phase 9 (V1-173) — the conversation is open (`is_active`). The list ranks
-   * an open one the customer wrote last before the rest of the assistant's
-   * (`LIST_RANK` 6, then 7), and the page heads the two runs apart. Absent: open.
+   * Jury fix C1 — nobody answered this conversation's newest message, the assistant holds it, it is open and not set
+   * aside (`UNANSWERED`): it needs a person, from the first minute. Absent: no.
+   */
+  readonly waitingReply?: boolean;
+  /** Jury fix C2 — since when the customer has waited here: their first message after our last. Absent or null: not waiting. */
+  readonly waitingSince?: Date | null;
+  /**
+   * Phase 9 (V1-173) — the conversation is open (`is_active`). Since jury fix C1
+   * an open one the customer wrote last needs a person (`LIST_RANK` 2). Absent: open.
    */
   readonly live?: boolean;
   /** A — who wrote the newest message. Absent: no message yet, or a summary from before A. */
@@ -233,8 +243,13 @@ export type InboxList = {
   readonly lens?: BuyersLens;
   /** The stage the list is narrowed to. */
   readonly stage?: Stage | null;
+  /** Jury fix C3 — the channel the list is narrowed to, and the channels this workspace's conversations are on. */
+  readonly channel?: InboxChannel | null;
+  readonly channelsOn?: readonly InboxChannel[];
   /** The Inbox's view counts, of everything. Absent: not asked for. */
-  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number };
+  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number; readonly unassigned?: number };
+  /** Jury fix C9 — how many people work this Inbox: with more than one, "Mine" and "Unassigned" are views. */
+  readonly teamSize?: number;
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
   readonly sampled?: boolean;
   /**
@@ -270,6 +285,8 @@ export type InboxAsk = {
   readonly label?: unknown;
   /** The Inbox's stage filter. */
   readonly stage?: unknown;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: unknown;
   /** The restyled Inbox: read each row's stage, figure and photo, and the views' counts. */
   readonly views?: boolean;
 };
@@ -296,9 +313,10 @@ export async function loadInboxList(
     const labels = (await listLabels(tx, bid.value)).map((l) => ({ id: l.id, name: l.name, buyers: l.buyers }));
     const label = isLabelId(ask.label) ? (labels.find((l) => l.id === ask.label) ?? null) : null;
     const stage = stageOf(ask.stage);
+    const channel = channelOf(ask.channel);
     // Who has gone quiet is the band's own verdict; the view lists those customers and nobody else.
     const attention = ask.attention === true || ask.views === true || filter === 'quiet' ? await readAttention(tx, new Date(), viewerId) : [];
-    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage,
+    const page = await readBuyersPage(tx, { filter, ...(viewerId ? { viewerId } : {}), q, lens, after: ask.after, before: ask.before, label: label?.id ?? null, stage, channel,
       ...(filter === 'quiet' ? { among: attention.map((a) => a.clientId) } : {}) });
     const rows = page.ids.length === 0 ? [] : (await sql<{
       id: string; client_id: string; buyer: string | null; country: string | null; channel: string;
@@ -307,6 +325,7 @@ export async function loadInboxList(
       last_text: string | null; last_dir: string | null; last_at: Date | null; last_origin: string | null;
       pending: number; unit_price: string | null; quote_currency: string | null; handoff_reason: string | null;
       answered_by: string | null; assistants: number; deletion_waiting: boolean; order_waiting: boolean; live: boolean; unopened: boolean;
+      waiting_reply: boolean; waiting_since: Date | null;
     }>`
       select c.id::text as id, c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as buyer, cl.country, c.channel, c.is_active as live,
              -- Phase 9 (V1-005) — the name only once chosen (rule 7, chosenName):
@@ -331,8 +350,10 @@ export async function loadInboxList(
              sig.kind as handoff_reason,
              ${DELETION_WAITING} as deletion_waiting,
              ${ORDER_WAITING} as order_waiting,
-             -- 0223 — not opened since what it needs the owner for last arrived.
-             (c.owner_opened_at is null or c.owner_opened_at < greatest(
+             -- Jury fix C1/C2 — nobody answered the newest message; since when they have waited here.
+             ${UNANSWERED} as waiting_reply, ${WAITING_SINCE} as waiting_since,
+             -- 0223 — not opened since what it needs the owner for last arrived; 0250 (jury fix C9) — by this reader.
+             (${openedBy(viewerId)} is null or ${openedBy(viewerId)} < greatest(
                (select max(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound'),
                (select max(d.created_at) from drafts d where d.conversation_id = c.id and d.status = 'pending'),
                (select max(s.created_at) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null))) as unopened
@@ -373,7 +394,8 @@ export async function loadInboxList(
         : r.last_dir === 'outbound' ? (r.last_origin === 'owner' ? 'person' : 'assistant') : undefined;
       return [{
         conversationId: r.id, buyer: r.buyer, country: r.country,
-        status: st.status, needsAction: st.needs,
+        // Jury fix C1 — nobody answered them: it needs a person as a waiting draft does.
+        status: st.status, needsAction: st.needs || r.waiting_reply,
         ownership: ownershipOf(r.assigned_to),
         heldBy: r.assigned_to,
         answeredBy: r.assistants > 1 ? r.answered_by : null,
@@ -389,6 +411,8 @@ export async function loadInboxList(
         unitPrice: r.unit_price !== null ? moneyFromRow(r.unit_price, r.quote_currency ?? 'USD') : null,
         channel: r.channel,
         unanswered: lastFrom === 'buyer',
+        waitingReply: r.waiting_reply,
+        waitingSince: r.waiting_since,
         live: r.live,
         ...(lastFrom ? { lastFrom } : {}),
         clientId: r.client_id,
@@ -406,9 +430,11 @@ export async function loadInboxList(
     const sampled = ask.views === true ? (await sql<{ kind: string | null; any: boolean }>`
       select b.kind, exists (select 1 from sample_requests s where s.business_id = b.id) as any from businesses b where b.id = ${bid.value}::uuid`.execute(tx)).rows[0] : null;
     return {
-      filter, lens, conversations, attention, stage,
+      filter, lens, conversations, attention, stage, channel,
+      ...(ask.views === true ? { channelsOn: await channelsInUse(tx) } : {}),
       ...(ask.views === true ? {
-        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done },
+        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers, unassigned: counts.unassigned },
+        teamSize: (await sql<{ n: number }>`select count(*)::int as n from people where archived_at is null`.execute(tx)).rows[0]?.n ?? 1,
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
       waitingCount: counts.waiting,
@@ -569,7 +595,7 @@ function voiceBubble(locale: Locale, m: TimelineMessage, conversationId: string)
         + `<form method="post" action="/app/inbox/${encodeURIComponent(conversationId)}/heard">`
         + `<input type="hidden" name="messageId" value="${esc(m.id)}" />`
         + `<textarea name="heard" rows="2" placeholder="${esc(t(locale, 'voice.correctPlaceholder'))}">${esc(heardNothing ? '' : m.text)}</textarea>`
-        + `<button class="btn" type="submit">${esc(t(locale, 'voice.correctSave'))}</button>`
+        + `<button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>`
         + `</form>`
         // G13 — her words are words she wants answered. This runs the ordinary
         // turn on them; nothing about it skips a guard or a price rule.
@@ -622,9 +648,17 @@ export type TimelineMessage = {
   playable?: boolean | undefined;
   /** Phase 2d — a product photo that left, by the address Nomi serves it at (`/media/<token>`). */
   photo?: string | undefined;
+  /** 0247 — a file or a voice message that left, by the address Nomi serves it at (`/media/<token>/<name>`). */
+  file?: { readonly path: string; readonly name: string; readonly audio: boolean } | undefined;
   /** How far a message that left got, by the channel's own receipt: absent where the channel gave none. */
   delivery?: 'sent' | 'delivered' | 'read' | undefined;
 };
+
+/** 0247 — a file or a voice message that left: a player for sound, a named door for a file. */
+function sentFileBubble(locale: Locale, f: NonNullable<TimelineMessage['file']>): string {
+  if (f.audio) return `<div class="bubble sent-photo sent-file sent-voice"><audio controls preload="none" src="${esc(f.path)}" aria-label="${esc(t(locale, 'conv.sent.voice'))}"></audio></div>`;
+  return `<div class="bubble sent-photo sent-file"><a href="${esc(f.path)}" download="${esc(f.name)}">${icon('file', 'mi')}<bdi>${esc(f.name)}</bdi></a></div>`;
+}
 
 /** Phase 2d — a picture that left, drawn only when it is a photo Nomi serves: its path from the root, or null. */
 export const sentPhotoPath = (imageUrl: string | null | undefined): string | null => {
@@ -677,9 +711,10 @@ export type ConversationDetail = {
   readonly country: string | null;
   readonly status: InboxStatus;
   /** The fix wave (V1-220) — `sku`: the product's own code, so the card reads "ZX-300" as the code. Optional for fixtures. */
+  /** `unit`: the product's own unit ("item" for a shop, "pcs" for a factory); absent, pieces. */
   readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
-  readonly quote: { readonly productId?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
+  readonly quote: { readonly productId?: string | null; readonly unit?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
   /**
    * M35.1 — the buyer proof link for this conversation's quote. `quoteId` is
    * null when there is nothing to prove yet; `token` is null until the owner
@@ -762,10 +797,18 @@ export type ConversationDetail = {
   readonly ownerTesting?: boolean;
   /** 0245 — set aside: snoozed until a time, or done until the customer writes again. */
   readonly setAside?: { readonly kind: 'snoozed'; readonly until: Date } | { readonly kind: 'done' } | null;
+  /** Jury fix C7 (0248) — the sender is set aside as spam, blocked or not a customer. */
+  readonly notCustomer?: NotCustomerKind | null;
   /** 0245 — the team's own notes in this conversation: never sent. */
   readonly notes?: readonly StaffNote[];
   /** Phase 5 — the assistant is at work on the customer's newest message (`assistantWorking`, live.ts). */
   readonly working?: boolean;
+  /**
+   * Jury fix D4 — why Send would be refused right now, if it would (`ownerSendVerdict`, the question the act route
+   * asks when Send is pressed). Present, the card's Send is switched off with this reason beside it. Display only:
+   * the route still asks the same question, and the gate still decides.
+   */
+  readonly sendOff?: 'window_closed' | 'not_allowlisted' | 'opted_out' | null;
   /** M47/G12 — WHICH human holds it, raw. The ownership model reads it; this names it. */
   readonly heldBy?: string | null;
   /**
@@ -824,6 +867,8 @@ export type ConversationDetail = {
    * hold person ids since G9b; a raw uuid on her screen is not a name.
    */
   readonly people?: readonly Person[];
+  /** 0250 (jury fix C9) — the other people on the team who have this conversation open now, by name. */
+  readonly viewers?: readonly string[];
   /**
    * Phase D — which taught facts supported her most recent reply, by LABEL.
    * Answers "why did she say that?" from the M13 usage audit
@@ -956,9 +1001,9 @@ export async function loadConversationDetail(
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
-      snoozed: boolean; snoozed_until: Date | null; done: boolean;
+      snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null;
     }>`
-      select ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
+      select cl.not_customer_kind, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1009,6 +1054,7 @@ export async function loadConversationDetail(
           ...(spoken && m.media ? { playable: true } : {}),
           ...(m.direction === 'inbound' && m.sender === 'unconfirmed' ? { unconfirmed: true as const } : {}),
           ...(m.direction === 'outbound' && m.input_type === 'image' && sentPhotoPath(m.image_url) ? { photo: sentPhotoPath(m.image_url)! } : {}),
+          ...(m.direction === 'outbound' && m.input_type === 'image' && sentFile(m.image_url) ? { file: sentFile(m.image_url)! } : {}),
           ...(m.direction === 'outbound' && (m.delivery === 'sent' || m.delivery === 'delivered' || m.delivery === 'read') ? { delivery: m.delivery } : {}),
         };
       });
@@ -1016,10 +1062,10 @@ export async function loadConversationDetail(
     const q = (await sql<{
       unit_price_usd: string; total_usd: string; quantity: number; product_id: string; currency: string;
       lead_time_withheld: { label?: unknown; from?: unknown; to?: unknown } | null;
-      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[];
+      discount_pct: string; lead_time_days: number | null; moq: number | null; applied_rules: string[]; unit: string | null;
     }>`
       select q.unit_price_usd, q.total_usd, q.quantity, q.product_id, q.currency, q.lead_time_withheld,
-             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules
+             q.discount_pct, q.lead_time_days, p.moq, q.applied_rules, p.unit
         from quotes q left join products p on p.id = q.product_id
        where q.conversation_id = ${conversationId} order by q.created_at desc limit 1
     `.execute(tx)).rows[0];
@@ -1143,7 +1189,7 @@ export async function loadConversationDetail(
       // G18 — both halves in the quote's OWN currency, and no dollar fallback:
       // a row whose currency this build cannot price is a row it must not put a
       // "$" in front of, so the context line is left off instead.
-      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
+      quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, unit: q.unit, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
       proof: await loadProofLinkState(tx, conversationId),
       order: o ? {
         id: o.id, status: o.status, reference: o.order_reference,
@@ -1171,6 +1217,7 @@ export async function loadConversationDetail(
       ownerUnsentReply: head.owner_unsent_reply,
       ownerTesting: head.owner_testing === true,
       setAside: head.snoozed && head.snoozed_until ? { kind: 'snoozed' as const, until: head.snoozed_until } : head.done ? { kind: 'done' as const } : null,
+      notCustomer: notCustomerKindOf(head.not_customer_kind),
       notes: (await sql<{ id: string; at: Date; text: string; by: string | null; name: string | null }>`
         select id::text as id, created_at as at, note as text, written_by as by, written_name as name from conversation_notes
          where conversation_id = ${conversationId}::uuid order by created_at, id limit 200`.execute(tx)).rows,
@@ -1209,7 +1256,7 @@ export async function loadConversationDetail(
          where business_id = ${bid.value}::uuid and archived_at is null`.execute(tx))
         .rows.map((p) => ({ id: p.id, name: p.name, isOwner: p.is_owner })),
       knowledgeUsed,
-      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy()).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
+      claimsAllowed: (await tenantRepos(tx, bid.value).catalog.claimsPolicy(head.product_id ?? null)).filter((c) => c.allowed).map((c) => `${c.kind}:${c.claimKey}`),
       channel: head.channel,
       // Phase 2d — the photos the owner can send here: only on a channel that carries a picture.
       photos: PHOTO_CHANNELS.includes(head.channel) ? await productsWithPhotos(tx) : [],
@@ -1379,7 +1426,7 @@ export function withOrderChips(html: string, refs: readonly OrderRef[]): string 
  */
 export function needsWhy(
   locale: Locale,
-  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy'>,
+  c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy' | 'waitingReply'>,
 ): string {
   if (c.orderWaiting) return t(locale, 'buyers.badge.order');
   if (c.deletionWaiting) return t(locale, 'buyers.group.deletion');
@@ -1389,6 +1436,8 @@ export function needsWhy(
   // Phase 9 (inbox-calendar-new-01) — the short form unless the name tells two
   // assistants apart: "Review your assistant's reply" ran to 412 px on a 390 px phone.
   if (c.awaitingReview) return c.answeredBy ? t(locale, 'buyers.badge.review', { name: c.answeredBy }) : t(locale, 'buyers.badge.reviewShort');
+  // Jury fix C1 — nobody answered them yet.
+  if (c.waitingReply === true) return t(locale, 'buyers.row.noReply');
   return t(locale, 'buyers.badge.yours');
 }
 
@@ -1455,6 +1504,8 @@ export const buyersHref = (o: {
   readonly label?: string | null | undefined;
   /** The Inbox's stage filter. */
   readonly stage?: Stage | null | undefined;
+  /** Jury fix C3 — the Inbox's channel filter. */
+  readonly channel?: InboxChannel | null | undefined;
   /** The restyled Inbox opens on "Needs you" while someone waits, so "Everyone" has to say so. */
   readonly explicit?: boolean;
 }): string => {
@@ -1464,6 +1515,7 @@ export const buyersHref = (o: {
   const parts = [
     o.filter && (o.filter !== 'all' || o.explicit) ? `filter=${o.filter}` : '',
     o.stage ? `stage=${o.stage}` : '',
+    o.channel ? `channel=${o.channel}` : '',
     o.lens === 'value' ? 'lens=value' : '',
     o.q ? `q=${typed(o.q)}` : '',
     o.label ? `label=${o.label}` : '',
@@ -1476,7 +1528,7 @@ export const buyersHref = (o: {
 /** Shared ownership state for the Inbox and Today. */
 export type RowState = 'needs' | 'yours' | 'hers';
 export const rowState = (c: ConversationSummary): RowState =>
-  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview ? 'needs'
+  c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true ? 'needs'
     : c.ownership === 'OWNER_CONTROLLED' ? 'yours' : 'hers';
 /** The owner's rule (2026-11-04): a row that needs you is bold until it is opened. Bold means that and nothing else. */
 export const isNew = (c: ConversationSummary): boolean => rowState(c) === 'needs' && c.unopened === true;
@@ -1508,7 +1560,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
   const orders = all.filter((c) => c.orderWaiting === true);
   const deletion = all.filter((c) => !orders.includes(c) && c.deletionWaiting === true);
   const rest = all.filter((c) => !orders.includes(c) && !deletion.includes(c));
-  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview);
+  const needsYou = rest.filter((c) => c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true);
   const yours = rest.filter((c) => c.ownership === 'OWNER_CONTROLLED' && !needsYou.includes(c));
   const hers = rest.filter((c) => !needsYou.includes(c) && !yours.includes(c));
   // Phase 9 (V1-173) — the assistant's open conversations a customer wrote last, headed apart.
@@ -1602,6 +1654,29 @@ function holderLabel(d: ConversationDetail, locale: Locale, viewer: Viewer): str
           you: t(locale, 'takeover.actor.you'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone'),
         }),
       });
+}
+
+/**
+ * Jury fix C9 (DESK-14) — whose it is, in the head, where more than one person works the Inbox: the holder's name (or
+ * "Not assigned") opens a short list to give the conversation to anyone on the team, the reader too. The same
+ * hand-over as before (`handTo`); it was only in the reply box's menu, and only sometimes.
+ */
+function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
+  const held = d.ownership === 'OWNER_CONTROLLED';
+  const label = held ? holderLabel(d, locale, viewer) : t(locale, 'conv.assignee.none');
+  const holds = (p: Person): boolean => d.heldBy === p.id || (d.heldBy === 'owner' && p.isOwner);
+  // The reader is never a row (w4-conversation-18): taking it yourself is its own button below.
+  const isViewer = (p: Person): boolean => (viewer.id ? p.id === viewer.id : p.isOwner);
+  const choices = (d.people ?? []).filter((p) => !(held && holds(p)) && !isViewer(p));
+  if (choices.length === 0) return `<span class="cu-assignee">${esc(label)}</span>`;
+  return `<div class="tk-pop cu-assign"><button type="button" class="cu-assignee" data-tk-open aria-expanded="false" aria-label="${esc(`${label} · ${t(locale, 'conv.assign.label')}`)}">${esc(label)}</button>
+      <div class="tk-panel" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.assign.label'))}">
+        <form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto">
+          <label class="muted" for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label>
+          <select id="assign-to" name="personId" required>${choices.map((p) =>
+            `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+          <button class="btn" type="submit">${esc(t(locale, 'conv.assign.button'))}</button>
+        </form></div></div>`;
 }
 
 /**
@@ -1734,6 +1809,28 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     </form>` : '';
 
   const ownerPill = esc(holderLabel(d, locale, viewer));
+  // Jury fix C9 (DESK-3, DESK-M3) — sending into a conversation a colleague holds, or one a colleague has open now,
+  // asks first: two people must not answer one customer twice.
+  const holderName = heldByOther ? (d.people ?? []).find((p) => p.id === d.heldBy || (d.heldBy === 'owner' && p.isOwner))?.name ?? null : null;
+  const sendAsks = holderName ? ` data-confirm="${esc(t(locale, 'conv.send.held', { who: holderName }))}"`
+    : (d.viewers ?? []).length > 0 ? ` data-viewing-ask data-confirm="${esc(t(locale, 'conv.send.viewing', { who: (d.viewers ?? []).join(', ') }))}"`
+    : (d.people ?? []).length > 1 ? ' data-viewing-ask' : '';
+  // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
+  const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
+  const tools = replyTools(locale, toolsFor);
+  // Jury fix C5 (DESK-2) — a person can always type. Where the assistant holds the conversation, or it waits for a
+  // person, the box is here too: sending takes the conversation over first (the route asks the send window before it
+  // takes anything), and "Hand back after this reply" gives it back once the reply is queued.
+  const handBack = `<label class="handback caption"><input type="checkbox" name="handback" value="1"> ${esc(t(locale, 'takeover.handBack'))}</label>`;
+  const takingBox = (act: string): string => `<form method="post" action="/app/inbox/${cid}/reply" class="replyform takes">
+        <input type="hidden" name="takeover" value="1">
+        <p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
+        ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
+        <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
+        <button class="${act}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
+        ${handBack}
+        <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
+      </form>`;
 
   switch (d.ownership) {
     case 'AI':
@@ -1745,15 +1842,16 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
       // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
-      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
+      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>
+      <div class="card takeover calm">${takingBox('btn send')}</div>`;
     case 'WAITING_HUMAN':
-      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
+      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}${takingBox('btn send')}</div>`;
     case 'OWNER_CONTROLLED':
-      return `<div class="card takeover owner">
+      // The owner, 2026-12-01 ("so crowded … people can be intimidated … clear and simple"): ONE box. The pill is the
+      // head's (kept here for a screen reader), and everything that is not typing a reply — who holds it, what was
+      // done last, handing it on, a product's photo or card, handing it back — waits in the box's own menu.
+      return `<div class="card takeover owner calm">
         <span class="pill owner">${ownerPill}</span>
-        ${last}
-        ${takeFromColleague}
-        ${handToForm}
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform">
           ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
@@ -1762,11 +1860,22 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
                Block 3 PR 4 — the words the assistant would write now, put in the box after what is typed; nothing is sent. */ ''}<div class="reply-tools"><button class="btn ghost" type="submit" formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate>${esc(t(locale, 'copilot.suggest'))}</button>
           ${savedReplyPick(d, locale)}</div>
           <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
-          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit">${esc(t(locale, 'takeover.action.reply'))}</button></div>
+          ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
+               phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
+          <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
+          ${handBack}
         </form>
-        ${photoForm(d, locale)}
-        ${viewer.isOwner ? productCardForm(d, locale) : ''}
-        <form method="post" action="/app/inbox/${cid}/resume" class="inline"><button class="btn ghost" type="submit">${esc(t(locale, 'takeover.action.resume'))}</button></form>
+        ${replyToolForms(toolsFor)}
+        <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
+          <div class="tk-panel rm-menu" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.more'))}">
+            ${last}
+            ${takeFromColleague}
+            ${handToForm}
+            ${photoForm(d, locale)}
+            ${viewer.isOwner ? productCardForm(d, locale) : ''}
+            ${(d.savedReplies ?? []).length === 0 ? `<a class="rm-door" href="/app/replies">${esc(t(locale, 'savedReplies.make'))}</a>` : ''}
+            <form method="post" action="/app/inbox/${cid}/resume" class="inline"><button class="btn ghost" type="submit">${esc(t(locale, 'takeover.action.resume'))}</button></form>
+          </div></div>
       </div>`;
   }
 }
@@ -1780,7 +1889,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
 function savedReplyPick(d: ConversationDetail, locale: Locale): string {
   const replies = d.savedReplies ?? [];
   const door = `<a class="caption" href="/app/replies">${esc(t(locale, replies.length === 0 ? 'savedReplies.make' : 'savedReplies.manage'))}</a>`;
-  if (replies.length === 0) return `<p class="caption muted">${door}</p>`;
+  // The owner, 2026-12-01: with none yet, the door to make one waits in the box's menu, not on its bar.
+  if (replies.length === 0) return '';
   return `<div class="saved-pick">
       <select name="saved" aria-label="${esc(t(locale, 'savedReplies.pick'))}">${replies.map((r) => `<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('')}</select>
       <button class="btn ghost" type="submit" formaction="/app/inbox/${encodeURIComponent(d.conversationId)}/saved-reply" formnovalidate>${esc(t(locale, 'savedReplies.insert'))}</button>
@@ -2031,16 +2141,26 @@ export type ApprovalTargets = {
   readonly act: string; readonly handTo: string;
   /** G10 — where "translate it for me" posts; absent (Practice), no button. */
   readonly translate?: string;
+  /** Jury fix D5 — the act route takes Remove and "Remove … and send"; absent (Practice), the warnings stay in the fold. */
+  readonly fix?: boolean;
+  /** Jury fix D5 — "It's right — save it" on a claim: the owner's alone, as How you sell is. */
+  readonly vouch?: boolean;
+  /** Jury fix D10 — "Also save this as the answer" beside Send: the owner's alone, as Knowledge's taught answers are. */
+  readonly teach?: boolean;
 };
 
 export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, targets?: ApprovalTargets): string {
   const p = d.pendingDraft;
   if (!p) return '';
   const cid = encodeURIComponent(d.conversationId);
-  const to: ApprovalTargets = targets ?? { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate` };
+  const to: ApprovalTargets = targets ?? { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate`, fix: true };
   const name = assistantName(locale);
   const channel = d.channel ? channelName(locale, d.channel) : null;
-  const { closing, state, foreign, how, window } = approvalChecks(d, p, locale, now, to);
+  const { closing, state, foreign, how, window, fixes, cutSend } = approvalChecks(d, p, locale, now, to);
+  // Jury fix D5 — an unconfirmed claim takes the strong button from Send: "Remove 'CE certified' and send" when every
+  // claim comes out cleanly, none when one cannot; "Send as written" stays, plain.
+  const primary = cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
+    : { command: 'send', label: t(locale, 'inbox.action.send') };
 
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
@@ -2064,8 +2184,16 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
         ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
         ${/* CC-24 — the box opens with the owner's kept edit, else with the draft itself: an edit, not a retyping.
              CC-26 — and what is typed in it is kept by the page's script, by conversation and box, until it is sent. */ ''}<textarea id="reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
+        ${fixes}
+        ${/* Jury fix D10 (AGENT-26, AGENT-M14) — teaching at the moment of correction: ticked, the words that go are kept
+             as the answer to this customer's question, for every customer who asks it. Unticked by default. */ ''}${
+          to.teach && !d.sendOff ? `<label class="teach-it"><input type="checkbox" name="teach" value="1" /> ${esc(t(locale, 'card.d10.teach'))}</label>` : ''}
+        ${d.sendOff ? `<p class="fwarn" id="send-off" role="note">${esc(t(locale, `card.sendOff.${d.sendOff}` as MessageKey))}</p>` : ''}
         <div class="acts">
-          <button class="${NEEDS_ACT}" type="submit" name="command" value="send">${esc(t(locale, 'inbox.action.send'))}</button>
+          ${d.sendOff
+            ? `<button class="btn" type="button" disabled aria-describedby="send-off">${esc(t(locale, 'inbox.action.send'))}</button>`
+            : `${primary ? `<button class="${NEEDS_ACT}" type="submit" name="command" value="${primary.command}">${esc(primary.label)}</button>` : ''}${
+              cutSend ? `<button class="btn" type="submit" name="command" value="send">${esc(t(locale, 'card.d5.sendAsIs'))}</button>` : ''}`}
           <button class="btn" type="submit" formaction="${esc(to.handTo)}">${esc(t(locale, 'card.handToMe'))}</button>
         </div>
       </form>
@@ -2147,7 +2275,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
   const understood = [
     intentKey && t(locale, intentKey) !== intentKey ? t(locale, intentKey) : null,
     prod,
-    r?.quantity ? (r.quantity.unit ? show.quantityOf(locale, r.quantity.value, r.quantity.unit) : quantityIn(locale, r.quantity.value, d.product.unit)) : null,
+    r?.quantity ? show.quantityOf(locale, r.quantity.value, r.quantity.unit || t(locale, 'product.unit.pcs')) : null,
     r?.language ? languageName(locale, r.language) : null,
   ].filter((x): x is string => !!x);
   const und = understood.length
@@ -2259,9 +2387,45 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
   const check = (words: string) => `<span class="c check"><span aria-hidden="true">${UNSURE[locale]}</span> ${esc(words)}</span>`;
   const warnings = (unsourced.length ? check(t(locale, 'card.unsourcedWhich', { figures: formatList(locale, unsourced) })) : '')
     + (unconfirmed.length ? check(t(locale, 'card.unconfirmedWhich', { claims: formatList(locale, unconfirmed) })) : '');
+  // Jury fix D5 (DESK-29, AGENT-6, AGENT-25) — where the card can act on them, each thing it cannot vouch for is a
+  // whole sentence above Send, with Remove, "It's right — save it" and Edit beside it; the fold keeps only its list.
+  const box = p.ownerEdit ?? p.draftText;
+  const claimsOpen = to.fix ? openClaims(box, d.claimsAllowed ?? []) : [];
+  const writtenIn = (value: number): string | null =>
+    [String(value), value.toLocaleString('en-US')].find((f) => box.includes(f)) ?? null;
+  const figuresOpen = to.fix ? [...new Map(read.lines.flatMap((l) => {
+    if (l.kind !== 'figure' || l.source !== 'unsourced') return [];
+    const written = writtenIn(l.value);
+    return written ? [[written, { written, shown: figure(l) }] as const] : [];
+  })).values()] : [];
+  const productId = d.quote?.productId ?? null;
+  const editLink = `<a class="fix-edit" href="#reply">${esc(t(locale, 'card.d5.edit'))}</a>`;
+  const fixRow = (sentence: string, cut: string, save: string): string =>
+    `<li><p><span class="mk check" aria-hidden="true">${UNSURE[locale]}</span> <span>${sentence}</span></p><div class="fix-acts">${
+      `<button class="btn" type="submit" name="cut" value="${esc(cut)}">${esc(t(locale, 'card.d5.remove'))}</button>`}${save}${editLink}</div></li>`;
+  const fixRows = [
+    ...claimsOpen.map((c) => fixRow(esc(t(locale, 'card.d5.claim', { claim: '\u0001' })).replace('\u0001', `<bdi>${esc(inQuotes(locale, c.matchedText))}</bdi>`), `claim:${c.kind}:${c.claimKey}`,
+      to.vouch ? `<button class="btn" type="submit" name="vouch" value="${esc(`${c.kind}:${c.claimKey}`)}">${esc(t(locale, 'card.d5.vouch'))}</button>` : '')),
+    ...figuresOpen.map((f) => {
+      const clause = clauseOf(box, f.written) ?? f.written;
+      const teach = `/app/assistant/knowledge${productId ? `/products/${encodeURIComponent(productId)}` : ''}?teach=${encodeURIComponent(clause.slice(0, 120))}#teach`;
+      return fixRow(esc(t(locale, 'card.d5.figure', { figure: '\u0000', clause: '\u0001' }))
+        .replace('\u0000', `<bdi class="fig">${esc(f.shown)}</bdi>`).replace('\u0001', `<bdi>${esc(inQuotes(locale, clause))}</bdi>`),
+        `figure:${f.written}`, `<a class="fix-save" href="${esc(teach)}">${esc(t(locale, 'card.d5.vouch'))}</a>`);
+    }),
+  ];
+  const fixes = fixRows.length
+    ? `<div class="fixes" role="group" aria-labelledby="fixes-h"><p class="k" id="fixes-h">${esc(t(locale, 'card.d5.title'))}</p><ul>${fixRows.join('')}</ul></div>`
+    : '';
+  // An unconfirmed claim: Send is no longer the strongest button. "Remove 'CE certified' and send" is, when every
+  // claim comes out cleanly; when one cannot (its clause carries the price), there is no strong button at all.
+  const cutSend = claimsOpen.length ? {
+    label: t(locale, 'card.d5.cutSend', { claims: formatList(locale, claimsOpen.map((c) => inQuotes(locale, c.matchedText))) }),
+    clean: cutClaims(box, claimsOpen) !== null,
+  } : null;
   const how = reasons.length || und
     ? `<details class="reading"><summary><span class="t">${esc(t(locale, 'card.reasons', { name }))}</span>${
-        warnings ? `<span class="approval-warnings">${warnings}</span>` : ''}</summary>${
+        warnings && !fixes ? `<span class="approval-warnings">${warnings}</span>` : ''}</summary>${
         und}${reasons.length ? `<ul class="reasons">${reasons.join('')}</ul>` : ''}</details>`
     : '';
 
@@ -2277,7 +2441,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
     : '';
 
   const statesPrice = read.lines.some((l) => l.kind === 'figure' && (l.source === 'price' || l.source === 'total'));
-  return { closing, state, foreign, how, window, statesPrice };
+  return { closing, state, foreign, how, window, statesPrice, fixes, cutSend };
 }
 
 /**
@@ -2377,7 +2541,18 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     : d.ownership === 'AI' && c && d.status !== 'paused' && (play.kind === 'ordered' || play.kind === 'quoted' || play.kind === 'talking' || play.kind === 'none') ? ''
     // The second test (2026-11-26) - "Answered" over "{name} is handling this": the card under the thread says it, once.
     : d.ownership === 'AI' && d.status === 'handled' && d.pendingDraft === null ? ''
+    // Jury fix C9 — with a team, who holds it is the head's assignee (below the name), not a second pill.
+    : d.ownership === 'OWNER_CONTROLLED' && (d.people ?? []).length > 1 ? ''
     : headerPill(d, locale, viewer);
+
+  // Jury fix C9 (DESK-14, DESK-M3) — with more than one person on the Inbox: whose it is (the name opens the hand-over),
+  // and anyone else who has it open now, so two people do not answer one customer twice.
+  const viewers = d.viewers ?? [];
+  // The line is drawn empty and hidden with a team, so the page's twenty-second question can fill it (liveScript).
+  const viewing = viewers.length > 0 || (d.people ?? []).length > 1
+    ? `<p class="cu-viewing" role="status"${viewers.length > 0 ? '' : ' hidden'}><span class="ok-viewing" aria-hidden="true"></span><bdi>${viewers.length > 0 ? esc(t(locale, 'conv.viewing', { who: viewers.join(', ') })) : ''}</bdi></p>` : '';
+  const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
+  const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
 
   // A sentence around something already drawn (a list, a figure): the words escaped, then the piece put in.
   const around = (key: MessageKey, param: string, html: string): string =>
@@ -2417,6 +2592,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
+      ${whoLine}
     </header>`;
 }
 
@@ -2431,6 +2607,9 @@ export function renderConversationDetail(
   d: ConversationDetail, locale: Locale, now: Date, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
   options: { readonly returnHref?: string } = {},
 ): string {
+  // The price line in the quoted product's own unit (jury fix L1): a shop's "1 item · $34.00/item", never a factory's
+  // "pcs". A quote for another product than the conversation's carries that product's unit.
+  const unit = d.quote?.unit ?? d.product.unit ?? 'pcs';
   const prod = productName(locale, d.product);
   // Each figure isolated: in Arabic one run of quantity, unit, price and total
   // reordered itself ("1.45$/قطعة"). The separators keep the page's direction.
@@ -2438,8 +2617,8 @@ export function renderConversationDetail(
   const fig = (x: string): string => `<bdi class="fig">${esc(x)}</bdi>`;
   const context = (d.quote || d.order) ? `<div class="ctx">
       ${d.quote ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.quote'))}</span> ${[
-        fig(quantityIn(locale, d.quote.quantity, d.product.unit)),
-        fig(perOneOf(locale, d.quote.unitPrice, d.product.unit)),
+        fig(show.quantityOf(locale, d.quote.quantity, unitFor(locale, unit, d.quote.quantity))),
+        fig(unit === 'pcs' ? perPiece(locale, d.quote.unitPrice) : perUnit(locale, d.quote.unitPrice, unit)),
         fig(`${t(locale, 'product.detail.total')} ${show.money(locale, d.quote.total)}`),
       ].join(' · ')}${inHerMoney(d.quote.total, d.rate, locale)}</div>` : ''}
       ${d.order ? `<div><span class="muted">${esc(t(locale, 'inbox.ctx.order'))}</span> ${[
@@ -2469,7 +2648,8 @@ export function renderConversationDetail(
    */
   const older = d.transcript?.older === true;
   const earlier = d.transcript?.earlier ?? null;
-  const last = flash === null ? d.messages.length - 1 : -1;
+  // The notice pops over the thread now (the owner, 2026-12-01), so the newest message is always where the page lands.
+  const last = d.messages.length - 1;
   const dayOf = (m: TimelineMessage): string | null => (m.at ? dayKey(m.at, workspaceZone()) : null);
   const divider = (m: TimelineMessage, i: number): string => {
     const k = dayOf(m);
@@ -2534,6 +2714,7 @@ export function renderConversationDetail(
           ${m.heard ? voiceBubble(locale, m, d.conversationId)
             : m.received ? receivedBubble(locale, m)
             : m.photo ? `<div class="bubble sent-photo"><img src="${esc(m.photo)}" alt="${esc(t(locale, 'photo.sent.alt'))}" loading="lazy" /></div>`
+            : m.file ? sentFileBubble(locale, m.file)
             : messageBubble(locale, m.text, bubbleClass(speakerOf(m)), refs)}
           ${m.unconfirmed ? `<p class="note muted" role="note">${esc(t(locale, 'conv.senderUnconfirmed'))}</p>` : ''}
           <div class="ts muted">${[m.at ? esc(show.time(locale, m.at)) : '',
@@ -2554,7 +2735,11 @@ export function renderConversationDetail(
       ${older ? deeper(conversationUrl(d.conversationId), t(locale, 'inbox.log.latest')) : ''}
     </div>`;
 
-  const draftCard = approvalCard(d, locale, now);
+  const cidPath = encodeURIComponent(d.conversationId);
+  const draftCard = approvalCard(d, locale, now, {
+    act: `/app/inbox/${cidPath}/act`, handTo: `/app/inbox/${cidPath}/takeover`, translate: `/app/inbox/${cidPath}/translate`,
+    fix: true, vouch: viewer.isOwner, teach: viewer.isOwner,
+  });
   // Phase 5 — while the assistant is at work on the newest message, the place
   // its reply will take says so, directly under that message; the page's
   // script draws the reply in when it lands. "No reply" is not said meanwhile.
@@ -2779,7 +2964,7 @@ export function renderConversationDetail(
    * she scrolled up to learn whether it went. `flashBanner` still paints it;
    * this only decides where.
    */
-  const flashHtml = flashBanner(flash, 'latest');
+  const flashHtml = toast(locale, flashBanner(flash));
 
   /**
    * CC-25 — THE ORDER OF THE PAGE. The transcript first; then what the owner
@@ -2798,7 +2983,6 @@ export function renderConversationDetail(
     ${working}
     ${d.ownership === 'OWNER_CONTROLLED' ? '' : draftCard}
     ${takeoverCard(d, locale, now, viewer)}
-    ${billingCard}
     ${maybeYesCard}
     ${deletionCard}
     ${unheardCard}
@@ -2822,21 +3006,30 @@ export function renderConversationDetail(
   // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
   // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
   // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.
-  const shelf = d.setAside
+  // Jury fix C7 (0248) — a sender set aside: the same place says what they were marked as, and offers the way back.
+  const cid = encodeURIComponent(d.conversationId);
+  const shelf = d.notCustomer
+    ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${cid}/not-customer"><span class="conv-aside">${esc(t(locale, `conv.notCustomer.is.${d.notCustomer}` as MessageKey))}</span><input type="hidden" name="kind" value="" /><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.notCustomer.undo'))}</button></form>`
+    : d.setAside
     ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
         ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
     : `<div class="conv-setaside"><form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>
         <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}"><span class="conv-clock" aria-hidden="true"></span><span class="sr">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
         <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze"><p class="conv-menu-h">${esc(t(locale, 'conv.shelf.snooze'))}</p>${(['hours', 'tomorrow', 'week'] as const).map((k) =>
           `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details></div>`;
-  const more = viewer.isOwner ? `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+  // Jury fix C7 (DESK-32) — spam, block, not a customer: anyone who works the Inbox, asked first (the row leaves the
+  // Inbox, drafts stop, and it never counts toward the plan; "Not customers" holds them, with the way back).
+  const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
+    (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
+  const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+    ${setAsideForm}
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
       <input type="hidden" name="testing" value="${d.ownerTesting ? 'off' : 'on'}" />
       ${/* Phase 9 (V1-219, V1-255) — an act, said as one, and asked first when it takes a conversation out of the count. */ ''}<button class="btn ghost quiet" type="submit"${d.ownerTesting ? ''
         : ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.testing.confirm'))}"`}>${esc(t(locale, d.ownerTesting ? 'conv.testing.unmark' : 'conv.testing.mark'))}</button></form>` : ''}
-    </div></details>` : '';
+    </div></details>`;
   return `
     <div class="conv-top">
     <div class="dhead">
@@ -2857,19 +3050,21 @@ export function renderConversationDetail(
     ${/* The fix wave (w4-conversation-05, -15) — the strip names it, labelled; this line stays only where the strip has no customer rows. */ ''}${
       !d.catchUp && (prod || d.quantity !== null) ? `<div class="muted subline">${[
       prod ? `<bdi>${esc(prod)}</bdi>` : '',
-      d.quantity !== null ? `<bdi>${esc(quantityIn(locale, d.quantity, d.product.unit))}</bdi>` : '',
+      d.quantity !== null ? `<bdi>${esc(show.quantityOf(locale, d.quantity, unitFor(locale, unit, d.quantity)))}</bdi>` : '',
     ].filter(Boolean).join(' · ')}</div>` : ''}
     </div>
+    ${/* The owner, 2026-12-01: what an action said, and that the assistant cannot write just now, pop over the thread and leave. */ ''}${
+      flashHtml || (!older && billingCard) ? `<div class="conv-toasts">${flashHtml}${older ? '' : toast(locale, billingCard, 'billing')}</div>` : ''}
     <div class="conv-thread" role="region" tabindex="0" aria-label="${esc(t(locale, 'inbox.detail.log'))}"><div class="conv-thread-in">
     ${log}
     </div></div>
+    ${/* 0247 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
     <div class="conv-acts"${bandOf(acts)}>
-    ${flashHtml}
     ${acts}
     <details class="conv-note"><summary>${esc(t(locale, 'conv.note.add'))}</summary>
       <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/note"><label class="sr" for="conv-note-text">${esc(t(locale, 'conv.note.label'))}</label>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
-        <button class="btn" type="submit">${esc(t(locale, 'conv.note.save'))}</button></form></details>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>
     </div>`;
 }
 

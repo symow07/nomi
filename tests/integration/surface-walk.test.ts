@@ -299,7 +299,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       }
     }
     expect(broken, `these threw on real data:\n  ${broken.join('\n  ')}`).toEqual([]);
-  });
+  }, 120_000); // walks every route in turn, like the walks below: past 5 s on a busy runner (PR 514, 5007 ms)
 
   it('M51.5 · the month-change query runs against real rows', async () => {
     // A three-way UNION with month bounds in her timezone is exactly the shape
@@ -499,6 +499,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       .replace(/<div[^>]*class="[^"]*\b(bubble|proposed)\b[^"]*"[^>]*>[\s\S]*?<\/div>/g, ' ')
       .replace(/<(span|bdi)[^>]*class="(cr-text|ir-text)"[^>]*>[\s\S]*?<\/\1>/g, ' ')
       .replace(/<p class="voice">[\s\S]*?<\/p>/g, ' ')
+      // rule 109 — the picker's rows are the characters the owner puts INTO a message, not the page's drawing of anything
+      .replace(/<div class="tk-row"[^>]*>[\s\S]*?<\/div>/g, ' ')
       .replace(/\s(value|placeholder|content)="[^"]*"/g, ' ');
     const problems: string[] = [];
     let pages = 0;
@@ -541,7 +543,9 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           if (/class="mark"/.test(attrs)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
           // A channel's or a store's own logo beside its item in the sidebar (the owner, 2026-11-26; brandLogos.ts):
           // held to the logos' own drawings, so nothing else passes as one.
-          if (/class="sect-ic sect-logo"/.test(attrs)) {
+          // The switchboard's lines (rule 110): one drawing of paths, each a line to the seal, never an icon.
+          if (/class="sb-lines"/.test(attrs) && /^(<path class="sb-line is-(on|attention|off|none)" d="[^"]+"\/>)+$/.test(body)) continue;
+          if (/class="(sect-ic sect-logo|sb-logo)"/.test(attrs)) {
             const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
             continue;
@@ -550,6 +554,12 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // checked in split-today.test.ts; every actual icon still belongs to the one family.
           if (target === '/app' && /role="img"/.test(attrs) && /aria-label="[^"]+"/.test(attrs)
               && /class="sp-tline"/.test(body) && res.body.includes(`<figure class="sp-trend" dir="ltr">${whole}`)) continue;
+          // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
+          // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
+          // lines and the last point's dot.
+          if (/^ class="ap-chart" viewBox="0 0 \d+ \d+" aria-hidden="true" focusable="false"$/.test(attrs)
+              && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+")\/>)+\s*$/.test(body)
+              && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
           const solar = /\bsl\b/.test(/class="([^"]*)"/.exec(attrs)?.[1] ?? '') && /viewBox="0 0 24 24"/.test(attrs) && / fill="none"/.test(attrs) && solarDrawings.has(body);
           if (!solar) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
           if (/data-mark="agent"/.test(attrs) && body !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot drawn by something else`);
@@ -651,5 +661,5 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       if (res.statusCode !== 200 && res.statusCode !== 302) notOk.push(`${target} → ${res.statusCode}`);
     }
     expect(notOk, `unexpected status:\n  ${notOk.join('\n  ')}`).toEqual([]);
-  });
+  }, 120_000);
 });

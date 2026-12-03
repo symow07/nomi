@@ -117,7 +117,10 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
       // The form the levels belong to is the page's one form; its Save is the page's one Save, at its end.
       expect(html).toContain(`<form method="post" action="${PERMISSIONS_SAVE}" class="set-form" data-save id="reply-permissions">`);
       expect(html.split(`<button class="btn send" type="submit">${esc(t(l, 'autonomy.save'))}</button>`).length - 1, l).toBe(1);
-      expect(html.trimEnd().endsWith(`<button class="btn" type="reset">${esc(t(l, 'common.cancel'))}</button></div></form>`), l).toBe(true);
+      // Jury fix D6 — the Save closes the levels' form, before the kinds; follow-ups are a door at the end.
+      const saveEnd = html.indexOf(`<button class="btn" type="reset">${esc(t(l, 'common.cancel'))}</button></div></form>`);
+      expect(saveEnd, l).toBeGreaterThan(html.indexOf('id="on-her-own"'));
+      expect(saveEnd, l).toBeLessThan(html.indexOf('id="reply-types"'));
       expect(control(landing(talks, l))).toMatch(/name="level" value="talks" form="reply-permissions" checked/);
       // The level the page was drawn with travels with the form: a Save that leaves it alone does not choose it again.
       expect(control(landing(talks, l))).toContain('<input type="hidden" name="level_was" value="talks" form="reply-permissions" />');
@@ -131,7 +134,7 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
     it(`${l} · every part is in view, in order; each kind of reply is a row with where it stands and its one act`, () => {
       const html = landing({ ...base, spotChecks: [check] }, l);
       expect([...html.matchAll(/<section class="set-sec" id="([^"]+)">/g)].map((m) => m[1])).toEqual(['on-her-own', 'reply-types', 'follow-ups']);
-      expect(html, l).not.toContain('<details');
+      expect(html.match(/<details/g), l).toEqual(['<details']);   // Jury fix D6: only the kinds fold
       const cap = (c: string) => capabilityName(l, c);
       // goes out alone: says so, and can be made to wait, asking first
       const greet = kindRow(html, cap('greet'));
@@ -187,7 +190,7 @@ describe('phase 7 · every former section is still there, its words and controls
       const e: EmployeeProfile = { ...base, spotChecks: [check], conditions: [{ cond: 'passed_spotcheck', met: true }, { cond: 'learned_correction', met: false }] };
       const html = landing(e, l);
       const on = (s: Parameters<typeof screen>[0]) => withAssistantName('Lily', () => screen(s, e, l, ctx, undefined, { talk }));
-      const menu = sectionSidebar(l, 'settings', '/app/settings/assistant');
+      const menu = sectionSidebar(l, 'assistant', '/app/settings/assistant');
       // who it is: the Name and identity page, a row of the Settings menu (staff read the role; the owner its fields)
       expect(menu, l).toContain('href="/app/settings/assistant/name"');
       expect(withAssistantName('Lily', () => namePage(e, l, STAFF))).toContain(esc(t(l, 'employee.role.reception')));
@@ -204,7 +207,7 @@ describe('phase 7 · every former section is still there, its words and controls
       // the month, what comes next (a line of this page, with what earns it), what changed
       expect(withoutIsolates(on('month'))).toContain('<b class="hnum">12</b>');
       const next = html.slice(html.indexOf('id="progress"'), html.indexOf('</ul>', html.indexOf('id="progress"')));
-      expect(next).toContain(esc(t(l, 'employee.promo.current')));
+      expect(next).toContain(esc(t(l, 'perm.d6.earns')));
       for (const c of ['passed_spotcheck', 'learned_correction'] as const) expect(next, c).toContain(esc(withAssistantName('Lily', () => t(l, `employee.promo.cond.${c}`))));
       expect(on('history')).toContain('<ul class="growth">');
       // and the pages it always opened: the words to avoid, a section of Promises and words
@@ -222,11 +225,12 @@ describe('phase 7 · every former section is still there, its words and controls
     // The settings overhaul (2026-11-27, rule 104): the assistant's settings are a group of the ONE Settings area, whose
     // menu page is their hub; the Settings sidebar lists them. Its daily tools stay in the assistant's area; the
     // month is a report.
-    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/settings')!.routes.filter((r) => r.startsWith('/app/settings/assistant'));
+    // The jury fixes (Q8): they are a group of the Assistant area again; Settings has one row for them.
+    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant')!.routes.filter((r) => r.startsWith('/app/settings/assistant') && !r.endsWith('/ready'));
     expect(routes).toEqual(['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises']);
-    const html = landing(base, 'en') + sectionSidebar('en','settings','/app/settings/assistant');
+    const html = landing(base, 'en') + sectionSidebar('en','assistant','/app/settings/assistant');
     for (const r of routes) expect(html, r).toContain(`href="${r}"`);
-    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : screenHref(s).startsWith('/app/assistant') ? 'assistant' : 'settings';
+    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : 'assistant';
     for (const s of EMPLOYEE_SCREENS) expect(hubFor(screenHref(s), 'x'), s).toBe(area(s));
     expect(EMPLOYEE_SCREENS.filter((s) => area(s) === 'assistant')).toEqual(['talk', 'learning', 'checks', 'history']);
   });
@@ -244,7 +248,7 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
       // summarised: counts and a few names, not the lists themselves
       expect(withoutIsolates(html)).toContain(withoutIsolates(esc(tn(l, 'her.talk.products', 24))));
       expect(html).toContain('Canvas tote · Steel mug · Cap …');
-      expect(withoutIsolates(html)).toContain(withoutIsolates(esc(t(l, 'hs.progress', { done: 3, total: 8 }))));
+      expect(withoutIsolates(html)).not.toContain(withoutIsolates(esc(t(l, 'hs.progress', { done: 3, total: 8 }))));   // D1
     });
     // The warmth run, phase 9 (w4-products-knowledge-01, -03, -04).
     it(`${l} · everything it answers from: what was taught and what may be claimed too; each row named as its page, the profile's as My business says it`, () => {
@@ -289,7 +293,7 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
     // How you sell's own menu, which staff may open (the questions on it stay the owner's).
     expect(html).toContain('href="/app/settings/business/selling"');
     expect(html).toContain(esc(t('en', 'factory.sellhow.title')));
-    expect(html).toContain(esc(t('en', 'hs.progress', { done: 3, total: 8 })));
+    expect(html).not.toContain(esc(t('en', 'hs.progress', { done: 3, total: 8 })));   // D1
   });
 });
 
@@ -350,10 +354,10 @@ describe('phase 7 · what holds the control is said on the page, before it (rule
       const stopped = top(landing({ ...base, stopped: true }, l));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
       expect(stopped).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.body'))));
-      expect(stopped).toContain('href="/app/settings/assistant/ready#stop"');
+      expect(stopped).toContain('href="/app/assistant/go-live#stop"');
       const staff = top(landing({ ...base, stopped: true }, l, STAFF));
       expect(staff).toContain(esc(withAssistantName('Lily', () => t(l, 'today.stopped.title'))));
-      expect(staff).not.toContain('href="/app/settings/assistant/ready');
+      expect(staff).not.toContain('href="/app/assistant/go-live');
       expect(top(landing({ ...base, silenced: true }, l))).toContain(esc(withAssistantName('Lily', () => t(l, 'today.silenced.title'))));
       // Both at once: the operator's pause is said first.
       const both = top(landing({ ...base, stopped: true, silenced: true }, l));

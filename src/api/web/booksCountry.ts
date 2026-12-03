@@ -4,6 +4,7 @@ import { BOOKS_COUNTRIES, COUNTRY_PACKS, US_STATES, isBooksCountry, type BooksCo
 import type { CountryBooksView } from '../../db/booksCountry.js';
 import { t } from './say.js';
 import { esc } from './layout.js';
+import { plainRows } from './patterns.js';
 import { fieldRow } from './rows.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs } from './settingsPage.js';
 import * as show from './values.js';
@@ -98,10 +99,10 @@ function renderStateTaxes(locale: Locale, states: readonly { readonly state: str
   const taken = new Set(states.map((s) => s.state));
   const options = US_STATES.filter((s) => !taken.has(s)).map((s) => `<option value="${s}">${s}</option>`).join('');
   return setSection({ id: 'states', title: t(locale, 'books.country.states'), help: t(locale, 'books.country.statesWhy'), rows:
-    (states.length === 0 ? `<p class="muted">${esc(t(locale, 'books.country.noStates'))}</p>` : `<ul class="rows">${states.map((s) =>
-      `<li class="row"><span><bdi dir="ltr">${esc(s.state)}</bdi></span><span>${rateOf(locale, s.rate)}</span></li>`).join('')}</ul>`)
+    (states.length === 0 ? `<p class="muted">${esc(t(locale, 'books.country.noStates'))}</p>` : plainRows(states.map((s) =>
+      `<span><bdi dir="ltr">${esc(s.state)}</bdi></span><span>${rateOf(locale, s.rate)}</span>`)))
     + (options ? `<form method="post" action="/app/books/country/state-tax" class="bk-form">${
       fieldRow({ label: t(locale, 'books.country.state'), forId: 'bc-state', control: `<select id="bc-state" name="state" required>${options}</select>` })}${
       fieldRow({ label: t(locale, 'books.country.rate'), forId: 'bc-rate', control: '<input id="bc-rate" name="rate" inputmode="decimal" required placeholder="8.25" dir="ltr" />' })}
-      <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'books.country.addState'))}</button></div></form>` : '') });
+      <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></div></form>` : '') });
 }

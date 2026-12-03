@@ -5,7 +5,7 @@ export const SETTINGS_MOVES: Readonly<Record<string,string>> = {
  '/app/business/how-you-sell':'/app/settings/business/selling',
  '/app/business/selling':'/app/settings/business/selling',
  '/app/business/promises':'/app/settings/assistant/promises',
- '/app/business/ready':'/app/settings/assistant/ready',
+ '/app/business/ready':'/app/assistant/go-live',
  '/app/business/allowlist':'/app/settings/channels/whatsapp/test-numbers',
  '/app/business/channels':'/app/settings/channels',
  '/app/channels/alerts':'/app/settings/personal/notifications#whatsapp',

@@ -549,9 +549,11 @@ function chosenLines(e: EmployeeProfile, locale: Locale, st: ReturnType<typeof s
   const chose = `<p class="set-help">${esc(t(locale, 'autonomy.chosen', { level: levelName(e.chosen.level), date: show.date(locale, e.chosen.at) }))}</p>`;
   const now = st.effective;
   if (now === e.chosen.level) return chose;
+  // Jury fix D6 — what is in force is the page's first sentence; here only each step back, with its date and reason.
+  const still0 = (e.stepped ?? []).filter((x) => !x.language && !st.alone.includes(x.capability));
+  if (still0.length === 0) return chose;
   const still = (e.stepped ?? []).filter((x) => !x.language && !st.alone.includes(x.capability));
   return `${chose}
-      <p class="as-force">${esc(now ? t(locale, 'autonomy.inForce', { level: levelName(now) }) : t(locale, 'autonomy.inForce.mixed'))}</p>
       ${still.length ? `<ul class="rows">${still.map((x) => `<li class="row">${esc(t(locale, 'autonomy.since', {
         cap: capabilityName(locale, x.capability), date: show.date(locale, x.at), why: demotionWhy(locale, x.reasons),
       }))}</li>`).join('')}</ul>` : ''}`;
@@ -592,7 +594,7 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
   const paused = e.silenced ? setNotice({ html: said('today.silenced.title', 'today.silenced.body') }) : '';
   const stop = e.stopped
     ? setNotice({ id: 'stop', html: said('today.stopped.title', 'today.stopped.body'),
-        door: viewer.isOwner ? { href: '/app/settings/assistant/ready#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
+        door: viewer.isOwner ? { href: '/app/assistant/go-live#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
     : viewer.isOwner && e.answering
       ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }), act: rowAction({
           action: '/app/business/stop-assistant', label: t(locale, 'assistant.stop.action.stop', { name }),
@@ -639,8 +641,9 @@ function levelsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: R
   const ticked = x.level === undefined ? level : x.level;
   const setAlone = e.capabilities.filter((c) => c.mode === 'auto').map((c) => capabilityName(locale, c.capability));
   // The mix, in words, when none of the three applies: said under the levels, beside the choice.
-  const mixed = level === null ? `<p class="set-help">${esc(setAlone.length
-    ? t(locale, 'autonomy.mixed', { list: formatList(locale, setAlone) }) : t(locale, 'autonomy.mixed.none'))}</p>` : '';
+  // Jury fix D6 (SELLER-8, AGENT-21) — the mix is said once, in the page's first sentence; nothing here repeats it.
+  void setAlone;
+  const mixed = '';
   const choice = !viewer.isOwner
     ? `<p>${esc(st.effective ? t(locale, 'autonomy.inForce', { level: levelName(st.effective) }) : t(locale, 'autonomy.inForce.mixed'))}</p>
        <p class="set-help">${esc(t(locale, 'staff.ownerDecides'))}</p>`
@@ -658,7 +661,7 @@ function levelsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: R
   const again = withdrawn && viewer.isOwner && level !== null && e.earned !== false
     ? rowAction({ action: `${ASSISTANT_HOME}/autonomy`, label: t(locale, 'as.perm.again'), hidden: { level } }) : '';
   // The ramp holds some or all of it: why, and how far it has come (rule 63).
-  const rampWhy = st.hold === 'ramp' || (st.hold === null && st.setButHeld.length > 0) ? `<p class="set-help">${esc(st.heldWhy)}</p>` : '';
+  const rampWhy = '';   // D6 — said in the page's first sentence
   return setSection({ id: 'on-her-own', title: t(locale, 'autonomy.title', { name }), help: t(locale, 'as.perm.disclosure'),
     rows: `${choice}${chosenLines(e, locale, st)}${withdrawn}${again}${languagesLine(locale, st.hold)}${strictLine(locale, st.hold)}${rampWhy}${e.ramp ? rampBlock(e.ramp, locale) : ''}` });
 }
@@ -684,25 +687,31 @@ function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: Re
   const rows = e.capabilities.filter((c) => c.capability !== 'confirm_order').map((c) => {
     if (c.mode === 'auto') {
       const goes = st.alone.includes(c.capability);
-      return row(capName(c.capability), `<span class="pill long${goes ? ' ok' : ''}">${esc(t(locale, goes ? 'her.handles.alone' : 'her.handles.held'))}</span>`, act('revoke', c.capability));
+      // Jury fix D6 — never "set to go without you, still waiting for you": it waits, and the reason is the page's first sentence.
+      return row(capName(c.capability), `<span class="pill long${goes ? ' ok' : ''}">${esc(t(locale, goes ? 'her.handles.alone' : 'perm.d6.row.held'))}</span>`, act('revoke', c.capability));
     }
     const earned = c.promotable;
+    // Jury fix D6 (AGENT-10) — a kind still earning its way says how far it has come, in one line.
+    const met = e.conditions.filter((x) => x.met).length;
+    const progress = !earned && e.conditions.length
+      ? ` <span class="as-earned">${esc(t(locale, 'perm.d6.row.progress', { done: show.count(locale, met), of: show.count(locale, e.conditions.length) }))}</span>` : '';
     return row(capName(c.capability),
-      `<span class="pill long">${esc(t(locale, 'her.handles.waits'))}</span>${earned ? ` <span class="as-earned">${esc(t(locale, st.hold ? 'employee.actions.eligibleHeld' : 'employee.actions.eligible', { cap: capName(c.capability) }))}</span>` : ''}`,
+      `<span class="pill long">${esc(t(locale, 'her.handles.waits'))}</span>${earned ? ` <span class="as-earned">${esc(t(locale, st.hold ? 'employee.actions.eligibleHeld' : 'employee.actions.eligible', { cap: capName(c.capability) }))}</span>` : progress}`,
       earned && viewer.isOwner ? act('promote', c.capability) : locked('as.perm.earned'));
   });
   const always = [capName('confirm_order'), ...NEVER_ALLOWED.map((key) => t(locale, key))]
     .map((kind) => row(kind, `<span class="pill long stop">${esc(t(locale, 'her.handles.always'))}</span>`, locked('as.perm.locked'), ' as-always'));
   // What comes next, in one line: now → next; and what earns it, while nothing goes out alone yet.
-  const next = `<p class="set-help" id="progress">${esc(labelled(locale, t(locale, 'employee.promo.current'), st.nowLabel))}${st.alone.length
-    ? ` · ${esc(t(locale, 'employee.promo.done'))}`
-    : ` · ${esc(labelled(locale, t(locale, 'employee.promo.next'), t(locale, 'employee.stage.partial')))}`}</p>${e.conditions.length
-    ? `<ul class="conds as-conds">${e.conditions.map((c) => `<li class="cond">${signalMark(c.met ? 'ok' : 'waiting')} ${esc(t(locale, `employee.promo.cond.${c.cond}` as MessageKey, { name }))}</li>`).join('')}</ul>` : ''}`;
+  // Jury fix D6 — no "Now: … · Next: …" line: what is in force is the page's first sentence. What earns sending alone stays.
+  const next = `<div id="progress">${e.conditions.length ? `<p class="set-help">${esc(t(locale, 'perm.d6.earns'))}</p>` : ''}${e.conditions.length
+    ? `<ul class="conds as-conds">${e.conditions.map((c) => `<li class="cond">${signalMark(c.met ? 'ok' : 'waiting')} ${esc(t(locale, `employee.promo.cond.${c.cond}` as MessageKey, { name }))}</li>`).join('')}</ul>` : ''}</div>`;
   const table = `<table class="team-table as-kinds"><thead><tr><th scope="col">${esc(t(locale, 'as.perm.kind'))}</th><th scope="col">${esc(t(locale, 'employee.promo.current'))}</th><th scope="col"></th></tr></thead>
       <tbody>${rows.join('')}${always.join('')}</tbody></table>`;
-  return setSection({ id: 'reply-types', title: t(locale, 'her.handles.title'),
-    help: e.canDo.length === 0 && e.needConfirm.length === 0 ? t(locale, 'her.handles.none') : undefined,
-    rows: `${table}${next}<p class="set-help">${esc(t(locale, 'employee.actions.note'))}</p>${viewer.isOwner ? '' : `<p class="set-help">${esc(t(locale, 'staff.ownerDecides'))}</p>`}` });
+  // Jury fix D6 — the ten kinds folded away under one line that counts them; open, they are the table as it was.
+  const kinds = rows.length + always.length;
+  return `<section class="set-sec" id="reply-types"><details class="as-kinds-fold"><summary><h2 class="set-h">${esc(t(locale, 'perm.d6.kinds', { n: show.count(locale, kinds) }))}</h2></summary>
+    ${e.canDo.length === 0 && e.needConfirm.length === 0 ? `<p class="set-help">${esc(t(locale, 'her.handles.none'))}</p>` : ''}
+    <div class="set-rows">${table}${next}<p class="set-help">${esc(t(locale, 'employee.actions.note'))}</p>${viewer.isOwner ? '' : `<p class="set-help">${esc(t(locale, 'staff.ownerDecides'))}</p>`}</div></details></section>`;
 }
 
 /**
@@ -774,13 +783,42 @@ export function renderEmployee(
   const name = assistantName(locale);
   const st = standing(e, locale);
   const rule = extra.followUps ?? DEFAULT_FOLLOW_UP_RULE;
-  // The template's section, written out: its heading and its line are English where the catalogue has no other.
-  const follow = `<section class="set-sec" id="follow-ups"><h2 class="set-h">${wordsHtml(locale, 'followUp.title')}</h2><p class="set-help">${wordsHtml(locale, 'followUp.intro')}</p><div class="set-rows">${followUpRows(locale, rule, viewer.isOwner, extra.followUpError ?? null)}${viewer.isOwner ? `<p class="set-help">${wordsHtml(locale, 'followUp.future')}</p>` : ''}</div></section>`;
+  // Jury fix D6 (SELLER-8, AGENT-21) — the page answers "does it send on its own right now?" in its first sentence,
+  // once; the three-way choice and its Save sit together under it; the ten kinds are folded away; follow-ups, an
+  // unrelated feature, have their own page and Save (`renderFollowUpsPage`), a door away.
+  const nowLine = `<p class="as-now" id="now"><b>${esc(t(locale, 'perm.d6.now.label'))}</b> ${esc(nowSentence(e, locale, st))}</p>`;
+  const followDoor = `<section class="set-sec" id="follow-ups"><h2 class="set-h">${esc(t(locale, 'perm.d6.followUps'))}</h2>
+    <p class="set-help">${esc(t(locale, 'perm.d6.followUps.desc'))} <b>${esc(t(locale, rule.enabled ? 'perm.d6.on' : 'perm.d6.off'))}</b></p>
+    ${deeper(FOLLOW_UPS_PAGE, t(locale, 'perm.d6.followUps'))}</section>`;
   return `${pageHead(t(locale, 'settingsArea.permissions'), t(locale, 'as.perm.lede', { name }))}${flashBanner(flash)}
+    ${nowLine}
     ${standingNotices(e, locale, viewer, st)}
     ${levelsSection(e, locale, viewer, st, extra)}
+    ${viewer.isOwner && e.earned !== false ? saveForm(PERMISSIONS_SAVE, `<input type="hidden" name="part" value="levels" />${saveActs(locale)}`, { id: PERMISSIONS_FORM }) : ''}
     ${kindsSection(e, locale, viewer, st)}
-    ${viewer.isOwner ? saveForm(PERMISSIONS_SAVE, `${follow}${saveActs(locale)}`, { id: PERMISSIONS_FORM }) : follow}`;
+    ${followDoor}`;
+}
+
+/** Jury fix D6 — follow-ups after a price: their own page (the address the rule's own Save always posted to). */
+export const FOLLOW_UPS_PAGE = `${ASSISTANT_HOME}/follow-ups`;
+
+/** Jury fix D6 — the follow-up rule, on its own page, with its own Save. */
+export function renderFollowUpsPage(locale: Locale, flash: Flash | null, rule: FollowUpRule, viewer: Viewer = OWNER_VIEW, error: FollowUpRuleError | null = null): string {
+  const rows = `<div class="set-rows">${followUpRows(locale, rule, viewer.isOwner, error)}${viewer.isOwner ? `<p class="set-help">${wordsHtml(locale, 'followUp.future')}</p>` : ''}</div>`;
+  return `${back(ASSISTANT_HOME, t(locale, 'settingsArea.permissions'))}${pageHead(t(locale, 'perm.d6.followUps'), t(locale, 'followUp.intro'))}${flashBanner(flash)}
+    ${viewer.isOwner ? saveForm(FOLLOW_UPS_PAGE, `<section class="set-sec" id="follow-ups">${rows}</section>${saveActs(locale)}`) : `<section class="set-sec" id="follow-ups">${rows}</section>`}`;
+}
+
+/**
+ * Jury fix D6 — what happens now, in one sentence: nothing is sent (stopped, paused); these kinds go without you and
+ * the rest waits; or every reply waits, with the one reason where something is set to go but held (the ramp) and no
+ * notice beside it already says why (the name, the release have their own line, with their door).
+ */
+export function nowSentence(e: EmployeeProfile, locale: Locale, st: ReturnType<typeof standing> = standing(e, locale)): string {
+  if (st.hold === 'stopped' || st.hold === 'silenced') return st.nowLabel;
+  if (st.alone.length) return t(locale, 'perm.d6.now.alone', { list: formatList(locale, st.alone.map((c) => capabilityName(locale, c))) });
+  const why = st.hold === 'ramp' || (st.hold === null && st.setButHeld.length > 0) ? ` ${st.heldWhy}` : '';
+  return `${t(locale, 'perm.d6.now.waits')}${why}`;
 }
 
 /**
@@ -816,7 +854,7 @@ export function renderEmployeeScreen(
         ...(k.selling ? [{
           // How you sell's own menu, which staff may open too (its questions stay the owner's, rule 11).
           href: '/app/business/how-you-sell', icon: 'sell' as const, label: t(locale, 'factory.sellhow.title'),
-          desc: t(locale, 'setup.desc.selling'), value: t(locale, 'hs.progress', { done: k.selling.answered, total: k.selling.total }),
+          desc: t(locale, 'setup.desc.selling'), value: t(locale, k.selling.answered >= k.selling.total ? 'setup.state.done' : 'setup.state.toDo'),   // D1: no count of its own
           ...(k.selling.answered >= k.selling.total ? { tone: 'ok' as const } : {}) }] : []),
         { href: '/app/products', icon: 'products', label: t(locale, 'nav.products'),
           // A product's name carries its figures ("38x40cm", "500ml"): isolated, so Arabic does not reorder them.
@@ -857,7 +895,7 @@ export function renderEmployeeScreen(
                   <form method="post" action="${act}">
                     <textarea id="check-${esc(s.id)}" name="answer" rows="2" required aria-label="${esc(t(locale, 'spotcheck.fix'))}"
                       placeholder="${esc(t(locale, 'spotcheck.fixPlaceholder'))}"></textarea>
-                    <button class="btn" type="submit">${esc(t(locale, 'spotcheck.fixSave'))}</button>
+                    <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
                   </form>
                 </details>
               </div>`;

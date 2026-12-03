@@ -196,11 +196,12 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
     expect(d1).toContain(`Confirmed sales: ${show.money('en', moneyFromRow('120', 'USD')!)}`);
     expect(d1.join('\n')).not.toMatch(/999/);
     const b1 = (await READS['B1']!(await ctx())).lines;
-    expect(b1[0]).toBe('Waiting for you: 1');
+    // Jury fix C1 (DESK-1): a customer nobody answered needs a person from the first minute, so Bao is counted with
+    // the rest, and B7's "wrote last" rows (Block 1 #13) have nobody left who is not already named above.
+    expect(b1[0]).toBe('Waiting for you: 2');
     expect(b1.join('\n')).toContain('Amira Haddad — a reply to review');
-    // Block 1 #13 — B1 carries B7's rows after its own: who wrote last with no answer yet, not already named above.
-    expect(b1.join('\n')).toContain('Customers who wrote last and have no answer yet: 1');
-    expect(b1.join('\n')).toContain('Bao Lin');
+    expect(b1.join('\n')).toContain('Bao Lin — waiting for a person');
+    expect(b1.join('\n')).not.toContain('Customers who wrote last and have no answer yet');
     expect(b1.join('\n')).not.toContain('Me testing');
     const b7 = (await READS['B7']!(await ctx())).lines.join('\n');
     expect(b7).toContain('Bao Lin');
@@ -208,7 +209,7 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
     // …and a model that picks B7 is answered as B1, recorded as B1: the tie-break of the two overlapping entries.
     const picked = await ask('who is waiting for my reply?', fakeModel({ 'who is waiting for my reply?': { id: 'B7' } }));
     expect(picked.kind).toBe('fact');
-    expect(JSON.stringify(picked)).toContain('Waiting for you: 1');      // B1's sheet answered a B7 pick
+    expect(JSON.stringify(picked)).toContain('Waiting for you: 2');      // B1's sheet answered a B7 pick
     expect(JSON.stringify(picked)).toContain('Bao Lin');
   });
 

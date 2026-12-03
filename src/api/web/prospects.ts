@@ -107,12 +107,12 @@ function keyBlock(locale: Locale, status: KeyStatus, viewer: Viewer): string {
         ${rowsCard(null, [
           fieldRow({ label: t(locale, 'prospects.key.field'), forId: 'pr-key',
             control: `<input id="pr-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" required maxlength="128" dir="ltr" />` }),
-          cardActs(`<button class="btn send" type="submit">${esc(t(locale, status.kind === 'stored' ? 'prospects.key.replace' : 'prospects.key.save'))}</button>`),
+          cardActs(`<button class="btn send" type="submit">${esc(t(locale, status.kind === 'stored' ? 'prospects.key.replace' : 'autonomy.save'))}</button>`),
         ])}
       </form>
       ${status.kind === 'stored' ? `<form method="post" action="/app/prospects/key/remove" class="inline">
         <button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
-          data-confirm="${esc(t(locale, 'prospects.key.removeConfirm'))}">${esc(t(locale, 'prospects.key.remove'))}</button></form>` : ''}`;
+          data-confirm="${esc(t(locale, 'prospects.key.removeConfirm'))}">${esc(t(locale, 'verb.remove'))}</button></form>` : ''}`;
   return `<details class="prospect-connection"${status.kind === 'stored' && status.readable ? '' : ' open'}><summary>${esc(t(locale, 'prospects.key.title'))}</summary>
     <p class="muted">${esc(state)}</p>${status.kind === 'none' ? apollo : ''}${controls}</details>`;
 }
@@ -142,7 +142,7 @@ export function renderProspects(
             <input type="hidden" name="title" value="${esc(p.title ?? '')}" />
             <input type="hidden" name="organization" value="${esc(p.organization ?? '')}" />
             <input type="hidden" name="back" value="${esc(f ? queryOf(f) : '')}" />
-            <button class="btn" type="submit">${esc(t(locale, 'prospects.add.button'))}</button>
+            <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
           </form>
         </li>`).join('')}</ul>
         ${f && v.outcome.totalPages > v.outcome.page

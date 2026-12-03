@@ -65,6 +65,8 @@ describe('the palette', () => {
       'coinGround',
       // The UI correction (2026-11-13): a field's or a quiet button's edge, 3:1 or better on white (a separator need not be).
       'controlLine',
+      // Where the keyboard is (the owner, 2026-12-01: a soft magenta glow, no ink ring anywhere): a pale tint, drawn blurred.
+      'focusEdge',
       // The rail (the owner, 2026-11-26): a soft gradient of the magenta behind the icon rail, and its tile's shadow.
       'railTop', 'railBottom', 'railShadow',
       // The conversation's voices (the owner, 2026-11-29): the assistant's words on a blush of the brand.
@@ -73,11 +75,9 @@ describe('the palette', () => {
       'quiet', 'quietWash',
       // The channels' own colours (the owner, 2026-11-26), for their logos alone (brandLogos.ts).
       'logoWhatsapp', 'logoTelegram', 'logoShopify', 'logoTiktokCyan', 'logoTiktokRed',
-      'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5', 'logoMessenger',
-      // The public site (F45, the owner, 2026-11-28): the demo's chat in each channel's own colours, and the site's art —
-      // the dark band and the blush tiles. The site's alone (held below), never the product's.
-      'demoWhatsappGround', 'demoWhatsappMine', 'demoInstagramMine', 'demoInstagramTheirs',
-      'artNight', 'artNightWine', 'artNightGlow', 'artBlush', 'artBlushRose', 'artBlushPeach', 'artBlushLilac',
+      'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5',
+      // The switchboard (the owner, 2026-12-01: "their icons, actual icons"): the other places' and tools' own colours.
+      'logoMessenger', 'logoStripe', 'logoXero', 'logoQuickbooks', 'logoOdoo', 'logoSheets',
     ].sort());
     expect(C['ink']).toBe('#171717');
     expect(C['inkSecondary']).toBe('#5E5E5A');
@@ -118,14 +118,7 @@ describe('the palette', () => {
     const magentas = Object.keys(C).filter((k) => { const h = hue(C[k]!); return h >= 290 && h <= 355 && light(C[k]!) <= 0.6; }).sort();
     // The channels' own logo colours (the owner, 2026-11-26) are another company's, not ours: they are held below to
     // the logos alone, so Instagram's gradient is no sixth magenta of the product.
-    // The site's art (F45) is the public page's backdrop, held below to the site alone: no sixth magenta of the product.
-    expect(magentas.filter((k) => !k.startsWith('logo') && !k.startsWith('art'))).toEqual(['brand', 'coin', 'needs', 'orbGlow']);
-  });
-
-  it('the site\'s art and demo colours are the public site\'s alone: named only by the tokens and the site', async () => {
-    const naming = (await sources(SRC)).filter(({ src }) => /\b(?:art(?:Night|Blush)|demo(?:Whatsapp|Instagram))[A-Za-z]*:|--color-(?:art|demo)-/.test(src)).map(({ f }) => f).sort();
-    expect(naming).toEqual(['siteHome.ts', 'tokens.ts']);
-    for (const k of Object.keys(C).filter((x) => x.startsWith('art') || x.startsWith('demo'))) expect(Object.values(DESIGN_TOKENS.colorRole)).not.toContain(k);
+    expect(magentas.filter((k) => !k.startsWith('logo'))).toEqual(['brand', 'coin', 'needs', 'orbGlow']);
   });
 
   it('the channels\' logo colours are the logos\' alone: named only by the tokens and the logos, never a role', async () => {

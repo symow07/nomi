@@ -263,6 +263,8 @@ describe('M1 · an owner alert fits a lock screen and exists in every language',
       business: 'Atlas Trading', kind: 'Brand', country: 'AE', n: 1, sells: 'Leather bags', website: 'https://atlas.example',
       // G3 — the allowance alerts: how much is used, and when it renews.
       pct: 80, time: '08:00',
+      // 0246 — the price of a customer past the plan's count, as the plan holds it.
+      price: '$0.20',
       // G7 — a switch still on, on the daily list.
       flag: 'connections_off', who: 'everyone', since: '1 Oct',
       // G9 — the day's sign-up forms.

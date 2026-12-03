@@ -40,7 +40,7 @@ export function renderFields(locale: Locale, viewer: Who, rows: readonly FieldRo
         control: '<textarea id="bf-choices" name="choices" rows="3" maxlength="2000"></textarea>' })}</div>
       <div class="bf-required"><label class="check"><input type="checkbox" name="required" value="1" aria-describedby="bf-required-hint" /> <span>${esc(t(locale, 'books.fields.required'))}</span></label>
           <p class="caption muted" id="bf-required-hint">${esc(t(locale, 'books.fields.requiredHint'))}</p></div>
-      <div class="bk-acts"><button class="btn send" type="submit">${esc(t(locale, 'books.fields.add'))}</button></div>
+      <div class="bk-acts"><button class="btn send" type="submit">${esc(t(locale, 'verb.add'))}</button></div>
     </form>` });
   return pageHead(t(locale, 'books.fields.title'), t(locale, 'setBooks.fields.lede'))
     + (rows.length === 0 ? `<p class="muted">${esc(t(locale, 'books.fields.none'))}</p>` : searchList(locale, `<ul class="rows">${rows.map(row).join('')}</ul>`))

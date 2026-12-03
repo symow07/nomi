@@ -135,7 +135,7 @@ export function renderInvoices(locale: Locale, viewer: Who, rows: readonly Invoi
   const query = new URLSearchParams(); if(opts.q) query.set('q',opts.q); if(opts.state) query.set('state',opts.state);
   const source = invoiceReturnHref(opts.returnHref ?? '/app/books/invoices' + (query.size ? '?' + query : '')).split('#')[0]!;
   const page = opts.page;
-  const filters = page || opts.q || opts.state ? filterBar({locale,action:'/app/books/invoices',cls:'bd-filters',name:t(locale,'booksDocs.search'),search:{label:t(locale,'booksDocs.search'),control:`<input type="search" name="q" value="${esc(opts.q ?? '')}" placeholder="${esc(t(locale,'booksDocs.searchHint'))}">`},fields:[{label:t(locale,'booksDocs.state'),control:`<select name="state">${INVOICE_FILTERS.map(state=>`<option value="${state}"${state===(opts.state??'all')?' selected':''}>${esc(invoiceStateLabel(locale,state))}</option>`).join('')}</select>`}],submit:t(locale,'booksDocs.show'),clear:opts.q || opts.state && opts.state !== 'all' ? {href:'/app/books/invoices',label:t(locale,'booksDocs.clear')} : null,active:opts.state && opts.state !== 'all' ? 1 : 0}) : '';
+  const filters = page || opts.q || opts.state ? filterBar({locale,action:'/app/books/invoices',cls:'bd-filters',name:t(locale,'booksDocs.search'),search:{label:t(locale,'booksDocs.search'),control:`<input type="search" name="q" value="${esc(opts.q ?? '')}" placeholder="${esc(t(locale,'booksDocs.searchHint'))}">`},fields:[{label:t(locale,'booksDocs.state'),control:`<select name="state">${INVOICE_FILTERS.map(state=>`<option value="${state}"${state===(opts.state??'all')?' selected':''}>${esc(invoiceStateLabel(locale,state))}</option>`).join('')}</select>`}],submit:t(locale,'verb.apply'),clear:opts.q || opts.state && opts.state !== 'all' ? {href:'/app/books/invoices',label:t(locale,'booksDocs.clear')} : null,active:opts.state && opts.state !== 'all' ? 1 : 0}) : '';
   const pagerAt = (where:'above'|'below') => page && page.total > 0 && (page.prev || page.next) ? `<nav class="bd-pager bd-pager-${where}" aria-label="${esc(t(locale,where==='above'?'assistantArea.pagesAbove':'assistantArea.pagesBelow'))}">${page.prev?`<a href="${esc(invoiceReturnHref(page.prev))}">${esc(t(locale,'booksDocs.previous'))}</a>`:'<span></span>'}<span>${esc(t(locale,'booksDocs.range',{from:show.count(locale,page.from),to:show.count(locale,page.to),total:show.count(locale,page.total)}))}</span>${page.next?`<a href="${esc(invoiceReturnHref(page.next))}">${esc(t(locale,'booksDocs.next'))}</a>`:'<span></span>'}</nav>` : '';
   return `<section class="books-invoices"><h1 class="page">${esc(t(locale, 'books.invoices.title'))}</h1>
     ${mayPost(viewer) ? `<p><a class="deeper" href="/app/books/invoices/new">${esc(t(locale, 'books.invoices.new'))}</a></p>` : ''}${filters}
@@ -345,7 +345,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
         <label class="pq"><span><input type="checkbox" name="registryConfirmed" value="1" /> ${esc(t(locale, 'books.party.registryConfirm'))}</span></label>
         <label class="pq"><span>${esc(t(locale, 'books.party.address'))}</span><textarea name="address" maxlength="400" rows="3"></textarea></label>
         ${customInputs(locale, c.fields ?? [], 'party', PARTY_CUSTOM, {})}
-        <button class="btn" type="submit">${esc(t(locale, 'books.invoice.addCustomer'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>`;
   // Without the page's script this is what stands: a saved draft's figures, or the plain sentence. With it, the region is
   // redrawn from the preview route as lines change (`data-total`, liveScript.ts) and read out politely.
@@ -372,7 +372,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
       <label class="pq"><span>${esc(t(locale, 'books.entry.label'))}</span><input name="label" value="${v('label')}" maxlength="200" /></label>
       </div></details>
       </fieldset>
-      <div class="bd-save">${total}<button class="btn send" type="submit"${none ? ' disabled' : ''}>${esc(t(locale, 'books.entry.saveDraft'))}</button></div>
+      <div class="bd-save">${total}<button class="btn send" type="submit"${none ? ' disabled' : ''}>${esc(t(locale, 'verb.create'))}</button></div>
     </form></section>`;
 }
 
@@ -392,7 +392,7 @@ export function renderBank(locale: Locale, viewer: Who, c: {
     : filterBar({ locale, action: '/app/books/bank', cls: 'bb-account', name: t(locale, 'books.bank.account'),
       search: { label: t(locale, 'books.bank.account'), control: `<select name="account" required><option value=""${c.accountId ? '' : ' selected'}>${esc(t(locale, 'books.invoice.bankChoose'))}</option>${c.accounts.map((a) =>
         `<option value="${esc(a.id)}"${a.id === c.accountId ? ' selected' : ''}>${esc(a.code)} · ${esc(a.name)}</option>`).join('')}</select>` },
-      submit: t(locale, 'books.bank.show') });
+      submit: t(locale, 'verb.apply') });
   const head=`<section class="books-bank"><h1 class="page">${esc(t(locale, 'books.bank.title'))}</h1><p class="lede">${esc(t(locale, 'books.bank.lede'))}</p>${choose}`;
   if (!c.accountId) return `${head}</section>`;
   const selected=c.accounts.find(a=>a.id===c.accountId);
@@ -459,7 +459,7 @@ export function renderNewCreditNote(locale: Locale, inv: CreditInvoice,
       ${signOf(l.left)>0?`<label class="pq"><span>${esc(t(locale,'books.credit.quantity'))}</span><input name="qty${l.lineNo}" inputmode="decimal" value="${values[`qty${l.lineNo}`]!==undefined?v(`qty${l.lineNo}`):esc(l.left)}" aria-label="${esc(t(locale,'books.credit.quantity'))} ${l.lineNo}" /></label>`:''}
       ${signOf(l.leftNet)>0?`<label class="pq"><span>${esc(t(locale,'books.credit.reduction',{currency:inv.currency}))}</span><input name="red${l.lineNo}" inputmode="decimal" value="${v(`red${l.lineNo}`)}" aria-label="${esc(t(locale,'books.credit.reduction',{currency:inv.currency}))} ${l.lineNo}" /></label>`:''}</fieldset>`).join('')}</section>
       <p class="caption muted">${esc(t(locale, 'books.credit.reductionHelp'))}</p>
-      <div class="bd-save">${total}<button class="btn send" type="submit">${esc(t(locale, 'books.entry.saveDraft'))}</button></div>
+      <div class="bd-save">${total}<button class="btn send" type="submit">${esc(t(locale, 'verb.create'))}</button></div>
     </form>
     <p><a class="deeper" href="${invoiceHref}"><bdi>${esc(inv.key)}</bdi></a></p></section>`;
 }
@@ -541,7 +541,7 @@ export function renderStatementColumns(locale: Locale, o: {
       </fieldset><fieldset class="bb-map-fields"><legend>${esc(t(locale,'bankDocs.mapDetails'))}</legend>
       ${pick('books.bank.columns.description', columns('description', g.description, true))}
       ${pick('books.bank.columns.reference', columns('reference', g.reference, true))}
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'books.bank.columns.save'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
     </form>
     <p><a class="back" href="/app/books/bank?account=${esc(o.accountId)}">${esc(t(locale, 'books.bank.title'))}</a></p></section>`;
 }

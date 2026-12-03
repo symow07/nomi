@@ -9,6 +9,7 @@ import type { SendResult } from '../channels/contract.js';
 import { assistantNameOfConversation, mainAssistantName } from '../db/assistants.js';
 import { ownerLoginEmail, channelIsLive } from '../db/backups.js';
 import { formatDate, formatTime, formatList } from '../core/owner/i18n/format.js';
+import { priceText } from '../core/billing/status.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { deletionDueBy } from '../core/ops/deletions.js';
 import { isPracticeCopy } from '../db/practice.js';
@@ -107,7 +108,7 @@ export const goesByMail = (kind: AlertKind): boolean =>
 export const PAYMENT_LINKS_PAGE = '/app/payments/stripe';
 
 /** BILL (0117) — the owner's billing e-mails; each opens Billing. */
-export const BILLING_ALERT_KINDS = ['billing_trial_ending', 'billing_payment_failed', 'billing_lapsed', 'plan_limit', 'billing_trial_over'] as const satisfies readonly AlertKind[];
+export const BILLING_ALERT_KINDS = ['billing_trial_ending', 'billing_payment_failed', 'billing_lapsed', 'plan_limit', 'billing_trial_over', 'plan_nearing', 'plan_extra'] as const satisfies readonly AlertKind[];
 export const isBillingAlert = (kind: AlertKind): boolean => (BILLING_ALERT_KINDS as readonly AlertKind[]).includes(kind);
 export const BILLING_PAGE = '/app/settings/billing';
 
@@ -219,7 +220,32 @@ export function lateUrgentAlert(kind: AlertKind, queuedAt: Date | null | undefin
  * already queued at a deploy is consumed and dropped (`skipped_quiet`).
  */
 export const QUIET_KINDS = ['hot_lead', 'draft_waiting', 'self_demoted', ...ALLOWANCE_ALERT_KINDS,
-  'dead_letter', 'delivery_failed'] as const satisfies readonly AlertKind[];
+  'dead_letter'] as const satisfies readonly AlertKind[];
+
+/**
+ * JURY FIX C4 (0249, 2026-12-01) — THE DESK'S ALERTS. The owner's decision Q3 in the jury-fix master prompt: "A reply
+ * waiting for approval is a quiet alert today. Push it? Yes: batched, respecting quiet hours, plus one warning before
+ * the channel's window closes"; and failed deliveries alert too. This changes phase 8 of the warmth run (above: "only
+ * two things may interrupt"): three more leave Nomi, each BATCHED — one alert per workspace and kind per sweep, saying
+ * how many — and only outside the owner's quiet hours (`claim_desk_alerts()`, every five minutes, tells each thing once):
+ *
+ *   · `replies_waiting` — replies drafted for the owner's OK that waited ten minutes (a single `draft_waiting` still
+ *     waits in the app the moment it is written: the batch is what leaves);
+ *   · `window_closing` — customers who wait for the business on a channel whose 24-hour window closes within three
+ *     hours: once per window;
+ *   · `delivery_failed` — messages that did not reach their customers in the last day.
+ *
+ * Each goes the way each person chose on Notifications, like an interruption (`deliverOwnerInterruption`), and opens
+ * the conversation when it is about one, the Inbox otherwise. Each needs `notify.<kind>`, `.one` and `.subject`.
+ */
+export const DESK_KINDS = ['replies_waiting', 'window_closing', 'delivery_failed'] as const satisfies readonly AlertKind[];
+export const isDeskAlert = (kind: AlertKind): kind is typeof DESK_KINDS[number] => (DESK_KINDS as readonly AlertKind[]).includes(kind);
+/** Where a desk alert about more than one conversation opens: the Inbox, on the list it is about. */
+export const DESK_ALERT_PAGE: Record<typeof DESK_KINDS[number], string> = {
+  replies_waiting: '/app/inbox?filter=pending',
+  window_closing: '/app/inbox?filter=pending',
+  delivery_failed: '/app/inbox?filter=blocked',
+};
 export const waitsInApp = (kind: AlertKind): boolean => (QUIET_KINDS as readonly AlertKind[]).includes(kind);
 
 /** Where the alert's link opens: the conversation, at its newest message — the one address (CC-25). */
@@ -247,6 +273,8 @@ export type DeletionDueLine = {
 /** What an operator alert says beyond its kind. Each kind reads its own fields. */
 export type OperatorAlertDetail = {
   readonly lastBackupAt?: Date | null;
+  /** 0249 — the desk's batched alerts (`DESK_KINDS`): how many things the alert tells of. */
+  readonly count?: number;
   /** `deletion_due`: the requests, oldest first. */
   readonly deletionsDue?: readonly DeletionDueLine[];
   /** `app_error` (CC-10): the error as recorded — already redacted and cut. */
@@ -279,6 +307,8 @@ export type OperatorAlertDetail = {
   readonly check?: { readonly cards: number; readonly refused: number; readonly why: readonly { readonly outcome: 'card' | 'refused'; readonly reason: string; readonly n: number }[] };
   /** `billing_trial_ending` (BILL): when the trial ends, ISO. */
   readonly billingAt?: string;
+  /** `plan_nearing` / `plan_extra` (0246): the plan's customers a month, and a further one's price where it is charged. */
+  readonly plan?: { readonly customers: number; readonly extraMinor?: number; readonly currency?: string };
   /** `allowance_warn` / `allowance_reached` (G3): how much is used, and when it renews. */
   readonly allowancePct?: number;
   readonly renewsAt?: Date;
@@ -396,6 +426,14 @@ export function renderOwnerAlert(
     return t(locale, 'notify.billing_trial_ending', { date: formatDate(locale, detail.billingAt ? new Date(detail.billingAt) : new Date(), detail.zone ?? 'UTC') });
   }
   if (kind === 'billing_payment_failed' || kind === 'billing_lapsed' || kind === 'plan_limit' || kind === 'billing_trial_over') return t(locale, `notify.${kind}`);
+  // 0246 — the plan's count near, or reached where a further customer is charged: the count and the price as the
+  // plan holds them. Near the count with no price charged (a trial, a plan without one), the month will hold.
+  if (kind === 'plan_nearing' || kind === 'plan_extra') {
+    const p = detail.plan;
+    const price = p?.extraMinor && p.currency ? priceText(locale, p.extraMinor, p.currency) : null;
+    if (kind === 'plan_extra') return t(locale, 'notify.plan_extra', { n: p?.customers ?? 0, price: price ?? '' });
+    return price ? t(locale, 'notify.plan_nearing', { n: p?.customers ?? 0, price }) : t(locale, 'notify.plan_nearing.held', { n: p?.customers ?? 0 });
+  }
   // R5 — which replies wait for the owner again, and why; a reason with no words is left out.
   if (kind === 'self_demoted') {
     const d = detail.demoted ?? { capabilities: [], reasons: [] };
@@ -485,7 +523,12 @@ export function renderOwnerAlert(
     const more = over.length > shown.length ? [t(locale, 'notify.meta_errors.more', { n: over.length - shown.length })] : [];
     return [t(locale, 'notify.meta_errors', { n: over.length }), ...lines, ...more, t(locale, 'notify.meta_errors.how')].join('\n');
   }
-  const key = (kind === 'delivery_failed' ? 'dead_letter' : kind);
+  // 0249 — a desk alert says how many; one is its own sentence.
+  if (isDeskAlert(kind)) {
+    const n = Math.max(1, Math.floor(detail.count ?? 1));
+    return n === 1 ? t(locale, `notify.${kind}.one` as MessageKey) : t(locale, `notify.${kind}` as MessageKey, { n });
+  }
+  const key = kind;
   // A5.2 — the assistant this alert is about, when the owner has named one;
   // otherwise the catalogue says "your assistant".
   return t(locale, `notify.${key}` as MessageKey, name ? { name } : undefined);
@@ -558,7 +601,7 @@ export async function deliverOwnerAlert(deps: NotifyDeps, job: NotifyJob): Promi
 /** Every kind is classified: an operator alert or an account letter, an interruption, or quiet. */
 type Unclassified = Exclude<AlertKind, typeof OPERATOR_ALERT_KINDS[number] | typeof BILLING_ALERT_KINDS[number]
   | 'connection_approved' | 'connection_refused' | 'mailbox_disconnected' | 'payment_paid_over' | 'comment_asking'
-  | typeof INTERRUPTION_KINDS[number] | typeof QUIET_KINDS[number] | typeof DAILY_KINDS[number]>;
+  | typeof INTERRUPTION_KINDS[number] | typeof QUIET_KINDS[number] | typeof DAILY_KINDS[number] | typeof DESK_KINDS[number]>;
 const everyKindClassified: [Unclassified] extends [never] ? true : false = true;
 void everyKindClassified;
 
@@ -845,12 +888,17 @@ export async function deliverOwnerInterruption(deps: NotifyDeps, bid: BusinessId
   });
   if (!found) return 'skipped_no_destination';
   const locale: Locale = parseLocale(found.locale) ?? 'en';
-  const words = renderOwnerAlert(locale, job.kind, found.name);
+  const words = renderOwnerAlert(locale, job.kind, found.name, { count: job.count ?? 1 });
   const subject = t(locale, `notify.${job.kind}.subject` as MessageKey);
+  // 0249 — a desk alert about several conversations opens the Inbox, on the list it is about.
+  const list = isDeskAlert(job.kind) && !conversationId && deps.publicBaseUrl
+    ? `${deps.publicBaseUrl.replace(/\/$/, '')}${DESK_ALERT_PAGE[job.kind]}` : null;
   const link = !deps.publicBaseUrl ? null
     : bare ? deletionAlertLink(deps.publicBaseUrl)
-    : conversationId ? alertLink(deps.publicBaseUrl, conversationId) : null;
-  const text = !link ? words : bare ? `${words}\n\n${link}` : `${words}\n\n${t(locale, 'notify.open', { url: link })}`;
+    : conversationId ? alertLink(deps.publicBaseUrl, conversationId) : list;
+  const text = !link ? words : bare ? `${words}\n\n${link}` : list
+    ? `${words}\n\n${t(locale, 'notify.openInbox', { url: link })}`
+    : `${words}\n\n${t(locale, 'notify.open', { url: link })}`;
   const push = deps.push ?? null;
   const ownerPhone = found.ownerPhone;
 
@@ -969,6 +1017,7 @@ function operatorDetailOf(job: NotifyJob): OperatorAlertDetail {
     ...(job.approvals ? { approvals: job.approvals } : {}),
     ...(job.check ? { check: job.check } : {}),
     ...(job.billingAt ? { billingAt: job.billingAt } : {}),
+    ...(job.plan ? { plan: job.plan } : {}),
     ...(job.allowancePct !== undefined ? { allowancePct: job.allowancePct } : {}),
     ...(job.renewsAt ? { renewsAt: new Date(job.renewsAt) } : {}),
     ...(job.demoted ? { demoted: job.demoted } : {}),

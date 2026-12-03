@@ -36,7 +36,9 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
 
   /** A shortcut is a second door to a page that belongs to another area (rule 104): never "here" where it is listed. */
   const SHORTCUTS: Readonly<Record<string, readonly string[]>> = {
-    products: ['/app/settings/business/shopify'], assistant: ['/app/settings/assistant'], books: ['/app/settings/books/country'],
+    products: ['/app/settings/business/shopify'], books: ['/app/settings/books/country'],
+    // The jury fixes (S1, Q8): Settings shows the assistant as one row, a door into its own area.
+    settings: ['/app/assistant'],
   };
 
   it('every item lights the area that lists it — except the books\' reports, shown in Reports too, and the three shortcuts into Settings', () => {
@@ -44,6 +46,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       for (const g of groups) for (const item of g.items) {
         const lit = hubFor(item.href.split('#')[0]!, 'none');
         if (area === 'reports' && item.href === '/app/books/reports') expect(lit).toBe('books');
+        else if (area === 'settings' && SHORTCUTS[area]?.includes(item.href)) { expect(lit, item.href).toBe('assistant'); expect(item.shortcut, item.href).toBe(true); }
         else if (SHORTCUTS[area]?.includes(item.href)) { expect(lit, `${area} › ${item.href}`).toBe('settings'); expect(item.shortcut, item.href).toBe(true); }
         else { expect(lit, `${area} › ${item.href}`).toBe(area); expect(item.shortcut ?? false, item.href).toBe(false); }
       }
@@ -53,47 +56,46 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
   it('no address is listed twice, but for the books\' reports in Reports and the three shortcuts', () => {
     const all = Object.values(AREAS).flatMap((gs) => gs.flatMap((g) => g.items.map((i) => i.href)));
     const twice = all.filter((h, i) => all.indexOf(h) !== i);
-    expect(twice.sort()).toEqual(['/app/books/reports', '/app/settings/assistant', '/app/settings/books/country', '/app/settings/business/shopify']);
+    // The jury fixes (S1): the assistant's settings shortcut is listed once now (Assistant), and Settings lists the
+    // Assistant area's overview as its "Your assistant" row.
+    expect(twice.sort()).toEqual(['/app/assistant', '/app/books/reports', '/app/settings/books/country']);
   });
 
-  it('ONE Settings area: five groups, 23 pages, in the approved order', () => {
+  it('ONE Settings area, grouped by the seller\'s jobs (jury fixes, S1): ten entries, sixteen with Books', () => {
     const groups = (facts: Partial<RequestScope> = {}) => as(facts, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect([...groups().matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1])).toEqual(['Workspace', 'Connections', 'Assistant', 'Books', 'You']);
+    expect([...groups().matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
+      .toEqual(['Your business', 'Where customers reach you', 'Your team', 'Your plan', 'Books', 'You']);
     expect(hrefs(groups())).toEqual([
-      '/app/settings/business/profile', '/app/settings/business/selling', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
-      '/app/settings/channels', '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify',
-      '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises',
+      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
+      '/app/settings/channels', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
       '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/accounts', '/app/settings/books/invoices-out',
       '/app/settings/books/connections', '/app/settings/books/fields',
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
-    expect(hrefs(groups())).toHaveLength(23);
-    // The renames, as the menu says them.
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
-    expect(words(groups())).toEqual(['Business profile', 'How you sell', 'Hours and closures', 'Currency', 'Team', 'Billing', 'Data and privacy',
-      'Channels', 'WhatsApp', 'Instagram and Messenger', 'E-mail', 'Shopify', 'Reply permissions', 'Name and identity', 'Promises and words',
-      'Country and tax', 'Starting balances', 'Accounts', 'Invoices', 'Accounting connections', 'Custom fields', 'Account', 'Notifications']);
+    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Channels', 'Your assistant', 'Team', 'Plan and billing',
+      'Your data', 'Country and tax', 'Starting balances', 'Accounts', 'Invoices', 'Accounting connections', 'Custom fields', 'Account', 'Notifications']);
     // What merged into another page is not an item, and its address lights the page that took it in.
-    for (const [gone, home] of [['/app/settings/business/terms', '/app/settings/business/selling'], ['/app/settings/business/samples', '/app/settings/business/selling'],
-      ['/app/settings/assistant/words', '/app/settings/assistant/promises'], ['/app/settings/assistant/alone', '/app/settings/assistant'],
-      ['/app/settings/assistant/history-policy', '/app/settings/business/data'], ['/app/settings/books/tax', '/app/settings/books/country'],
-      ['/app/settings/personal/language', '/app/settings/personal/account'], ['/app/settings/channels/technical', '/app/settings/channels']] as const) {
+    for (const [gone, home] of [['/app/settings/assistant/history-policy', '/app/settings/business/data'], ['/app/settings/personal/advisor-history', '/app/settings/business/data'],
+      ['/app/settings/books/tax', '/app/settings/books/country'], ['/app/settings/personal/language', '/app/settings/personal/account'],
+      ['/app/settings/channels/technical', '/app/settings/channels'], ['/app/settings/channels/whatsapp', '/app/settings/channels'],
+      ['/app/settings/business/shopify', '/app/settings/channels']] as const) {
       expect(hrefs(groups()), gone).not.toContain(gone);
       expect(currentItem('settings', gone)?.href, gone).toBe(home);
     }
-    // A person's Ask Nomi history and the books' checklist are not settings pages: nothing in the menu is "here".
-    expect(currentItem('settings', '/app/settings/personal/advisor-history')).toBeNull();
+    // The books' checklist is not a settings page; nor, in Settings, are the assistant's pages (thread D moves them).
     expect(currentItem('settings', '/app/settings/books')).toBeNull();
+    expect(currentItem('settings', '/app/settings/assistant/name')).toBeNull();
   });
 
-  it('the Assistant and Books areas keep their work and ONE "Settings" shortcut each; Products one to Shopify', () => {
+  it('the Assistant area holds its own settings (Q8); Books keeps ONE "Settings" shortcut; Products one to Shopify', () => {
     const assistant = as({}, () => hrefs(sectionSidebar('en', 'assistant', '/app/assistant')));
-    // Going live is a checklist, not a setting: it is the one address under /app/settings the assistant's area keeps.
-    expect(assistant.filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/assistant/ready', '/app/settings/assistant']);
-    const side = as({}, () => sectionSidebar('en', 'assistant', '/app/settings/assistant/ready'));
-    expect(side).toContain('<p class="sect-head">Go live</p><a href="/app/settings/assistant/ready" aria-current="page">');
-    expect(side).toMatch(/<div class="sect-group"><a href="\/app\/settings\/assistant">[\s\S]*?<span>Settings<\/span><\/a><\/div>/);
+    // Jury fix D3: Go live is the assistant's own page (/app/assistant/go-live); Q8: its settings are a group here.
+    expect(assistant.filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/assistant',
+      '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling']);
+    const side = as({}, () => sectionSidebar('en', 'assistant', '/app/assistant/go-live'));
+    expect(side).toContain('<p class="sect-head">Go live</p><a href="/app/assistant/go-live" aria-current="page">');
+    expect(side).toContain('<p class="sect-head">Settings</p><a href="/app/settings/assistant">');
     const books = as({}, () => sectionSidebar('en', 'books', '/app/books'));
     expect(hrefs(books).filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/books/country']);
     // "Advanced" was a page of two links: they are items now, under "For your accountant".
@@ -111,19 +113,17 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     for (const h of ['/app/payments/stripe', '/app/settings/business/shopify', '/app/products/whatsapp']) expect(products).toContain(h);
     // A shortcut is never "here": on Shopify's page the Settings sidebar is drawn, and lights its own item.
     expect(currentItem('products', '/app/settings/business/shopify')).toBeNull();
-    expect(currentItem('settings', '/app/settings/business/shopify')?.label).toBe('side.shopify');
+    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/channels');
   });
 
-  it('web chat, Telegram and TikTok are items only where they can be connected; elsewhere their pages light Channels', () => {
+  it('web chat, Telegram and TikTok are never menu items (jury fixes, S1): each is a place on the Channels board', () => {
     const three = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
-    const none = as({}, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/channels')));
-    for (const h of three) expect(none, h).not.toContain(h);
-    as({}, () => { for (const h of three) expect(currentItem('settings', h)?.href, h).toBe('/app/settings/channels'); });
     const here = { channelsHere: { chat: true, telegram: true, tiktok: true } };
-    expect(as(here, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/channels'))).filter((h) => three.includes(h))).toEqual(three);
-    as(here, () => { for (const h of three) expect(currentItem('settings', h)?.href, h).toBe(h); });
-    const one = as({ channelsHere: { chat: false, telegram: true, tiktok: false } }, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/channels')));
-    expect(one.filter((h) => three.includes(h))).toEqual(['/app/settings/channels/telegram']);
+    for (const facts of [{}, here]) {
+      const menu = as(facts, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/channels')));
+      for (const h of three) expect(menu, h).not.toContain(h);
+      as(facts, () => { for (const h of three) expect(currentItem('settings', h)?.href, h).toBe('/app/settings/channels'); });
+    }
   });
 
   it('the features that were hidden are one click from their area', () => {
@@ -147,8 +147,8 @@ describe('who sees what', () => {
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(settings).not.toContain(h);
     // The Books group of Settings is the owner's, as Books › Setup was.
     expect(settings.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
-    // The assistant's settings are shown to a team member, as they were under Assistant.
-    for (const h of ['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises']) expect(settings).toContain(h);
+    // The assistant's settings are one door for a team member, as for the owner (Q8).
+    expect(settings).toContain('/app/assistant');
   });
 
   it('an accountant\'s Settings is only their own', () => {
@@ -194,7 +194,7 @@ describe('you are here', () => {
   });
 
   it('one aria-current in the sidebar and one in the chooser', () => {
-    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/assistant/words'], ['assistant', '/app/settings/assistant/ready'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
+    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/channels/meta'], ['assistant', '/app/assistant/go-live'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
       const side = as({}, () => sectionSidebar('en', area, path));
       const chooser = as({}, () => sectionChooser('en', area, path, ''));
       for (const part of [side, chooser]) expect(part.match(/aria-current="page"/g), `${area} ${path}`).toHaveLength(1);

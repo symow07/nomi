@@ -27,7 +27,7 @@ export const SETTINGS_AREA_CSS=`
 .sa-now{font-size:var(--font-size-small);color:var(--color-ink-secondary);overflow-wrap:anywhere;}
 .sa-body{padding-top:var(--space-16);}
 .sa-body:focus{outline:none;}
-.sa-body:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;}
+.sa-body:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .settings-area .btn.danger{background:transparent;color:var(--color-ink);border-color:var(--color-ink);}
 .settings-area :is(.certlist,.actrow) .btn{background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
 .cert-more{margin-block:var(--space-16);}
@@ -45,6 +45,10 @@ export const SETTINGS_AREA_CSS=`
 .sa-menu .sa-index-list li:last-child{border-bottom:1px solid var(--color-border);}
 .sa-menu-name{display:flex;align-items:center;gap:var(--space-12);min-width:0;}
 .sa-menu-name svg{inline-size:20px;block-size:20px;flex:none;}
+.sa-menu-words{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;}
+.sa-menu-desc{font-size:var(--font-size-caption);font-weight:400;color:var(--color-ink-secondary);}
+.sa-menu-end{display:flex;align-items:center;gap:var(--space-12);flex:none;}
+.sa-menu-end .sr-value{order:0;flex-basis:auto;max-width:100%;white-space:nowrap;}
 /* The settings page template (rule 104): a title and one line, sections of rows, one Save at the end of the form,
    the danger zone last. Every settings page is made of these parts. */
 .set-form{margin:0;}
@@ -67,7 +71,7 @@ export const SETTINGS_AREA_CSS=`
 .set-track::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;inline-size:18px;block-size:18px;border-radius:var(--radius-chip);background:var(--color-surface);}
 .set-switch[aria-checked="true"] .set-track{background:var(--color-ink);}
 .set-switch[aria-checked="true"] .set-track::after{inset-inline-start:19px;}
-.set-switch:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px;border-radius:var(--radius-control);}
+.set-switch:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;border-radius:var(--radius-control);}
 .set-danger{margin-block-start:var(--space-12);padding-inline:var(--space-16);border:1.5px solid var(--color-warn);border-radius:var(--radius-card);}
 .set-danger-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8) var(--space-16);padding-block:var(--space-12);}
 .set-danger-row+.set-danger-row{border-block-start:1px solid var(--color-border);}
@@ -99,8 +103,12 @@ export const SETTINGS_AREA_CSS=`
 .as-check input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;}
 .as-check input:checked+.set-track{background:var(--color-ink);}
 .as-check input:checked+.set-track::after{inset-inline-start:19px;}
-.as-check input:focus-visible+.set-track{outline:2px solid var(--color-ink);outline-offset:2px;}
+.as-check input:focus-visible+.set-track{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .set-add{margin:var(--space-8) 0 0;}
+.as-disclosure{margin:0;padding:var(--space-12) var(--space-16);border-inline-start:3px solid var(--color-border);background:var(--color-surface);max-inline-size:var(--measure-prose);}
+.as-disclosure>p{margin:0;}
+.as-add{margin-block-start:var(--space-16);}
+.as-add>summary.btn{display:inline-flex;align-items:center;min-block-size:44px;background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
 .set-add>.setrow{padding-inline:0;padding-block:var(--space-12);}
 .set-add>.setrow+.setrow{border-block-start:1px solid var(--color-border);}
 .set-add>.fr-acts{padding-inline:0;}
