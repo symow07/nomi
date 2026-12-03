@@ -28,7 +28,7 @@ import { renderKnowledgeIndex, renderProductKnowledge, type ProductKnowledge } f
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
 import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
-import { renderSite, SITE_CSS } from '../../src/api/web/site.js';
+import { renderSite, SITE_CSS } from '../../src/api/site/site.js';
 import { signupModeFrom } from '../../src/core/owner/signup.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { linkedCss } from './linked-css.js';
@@ -732,13 +732,13 @@ describe('CC-31 · an article number the owner never typed is not shown as their
 /* ── CC-09 ───────────────────────────────────────────────────────────────── */
 
 describe('CC-09 · the public site exists (#80); what is left is the owner\'s', () => {
-  it('the page a stranger reads, in every language, asks for an invitation — the sign-up default is still invite-only (CC-28)', () => {
+  it('the page a stranger reads asks for a trial request while sign-up is invite-only, its default (CC-28; V9)', () => {
     expect(signupModeFrom(undefined)).toBe('invite');
     for (const l of LOCALES) {
       const html = withoutIsolates(renderSite({ locale: l, path: '/', contact: 'hello@example.test', signIn: 'https://app.example.test/login', noindex: false }));
-      expect(html, l).toContain('data-surface="site"');
-      // Phase 9 (public-missed-02) — the mail opens with a subject and the questions to answer.
-      expect(html, l).toContain('href="mailto:hello@example.test?subject=');
+      // V9 — the request is a form the app keeps (/request), never a mail link; Contact is the plain address.
+      expect(html, l).toContain('href="/request"');
+      expect(html, l).toContain('href="mailto:hello@example.test"');
       expect(html, l).not.toContain('/signup');
     }
     // How the domain goes live is written down for the owner, step by step.

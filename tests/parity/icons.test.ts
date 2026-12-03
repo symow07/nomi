@@ -522,7 +522,7 @@ describe('one family on every screen: Solar, no emoji', () => {
 
   it('no page in any language draws an ornament, an emoji or a star — the shell, the door and the site', async () => {
     const { loginPage } = await import('../../src/api/web/layout.js');
-    const { renderSite } = await import('../../src/api/web/site.js');
+    const { renderSite } = await import('../../src/api/site/site.js');
     for (const l of LOCALES) {
       const pages = {
         shell: page('advisor', '/app/advisor', l),

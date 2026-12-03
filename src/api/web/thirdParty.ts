@@ -59,25 +59,25 @@ export const THIRD_PARTY_HOSTS: readonly ThirdPartyHost[] = [
   {
     host: 'challenges.cloudflare.com',
     loads: 'Cloudflare Turnstile: its script, and the frame it draws the check in',
-    where: ['/signup'],
+    where: ['/signup', '/request'],
     reason: 'Security for sign-up: every sign-up e-mails a code to the address typed, so a script that could post the form could make Nomi mail anyone (BOT, decision 36).',
   },
   {
     host: 'js.hcaptcha.com',
     loads: 'hCaptcha: its script',
-    where: ['/signup'],
+    where: ['/signup', '/request'],
     reason: 'Security for sign-up, as above, when the operator chose hCaptcha.',
   },
   {
     host: 'hcaptcha.com',
     loads: 'hCaptcha: the checks its script makes',
-    where: ['/signup'],
+    where: ['/signup', '/request'],
     reason: 'Security for sign-up, as above: hCaptcha asks a site to allow its own domain beside its subdomains.',
   },
   {
     host: '*.hcaptcha.com',
     loads: 'hCaptcha: the frames, pictures and checks its script opens (newassets., imgs., api.)',
-    where: ['/signup'],
+    where: ['/signup', '/request'],
     reason: 'Security for sign-up, as above: the challenge is drawn in frames served from hCaptcha\'s subdomains.',
   },
 ];

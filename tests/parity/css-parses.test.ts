@@ -3,7 +3,7 @@ import { usd } from '../../src/core/types/money.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { shell, loginPage } from '../../src/api/web/layout.js';
 import { renderProof, notFoundPage, type ProofView } from '../../src/api/web/proof.js';
-import { renderSite } from '../../src/api/web/site.js';
+import { renderSite } from '../../src/api/site/site.js';
 import { renderPrivacy } from '../../src/api/web/legal.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
 import { sheetLinks, linkedCss } from './linked-css.js';
@@ -178,7 +178,7 @@ describe('M36.0 · no template literal is terminated by a stray backtick', () =>
     expect(cssRegions(proof).length).toBeGreaterThanOrEqual(1);
   });
 
-  it.each([...new Set([...RENDERERS, 'src/api/web/site.ts'])])('%s: no backtick inside a CSS comment', async (file) => {
+  it.each([...new Set([...RENDERERS, 'src/api/site/site.ts', 'src/api/site/request.ts'])])('%s: no backtick inside a CSS comment', async (file) => {
     const { readFile } = await import('node:fs/promises');
     const src = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
     const offenders: string[] = [];

@@ -31,7 +31,7 @@ import { woff2Characters, parseUnicodeRange, isIgnorable } from '../../tools/lib
  */
 
 const FONTS = new URL('../../assets/fonts/', import.meta.url);
-type Face = { family: string; weight: number | [number, number]; set: 'base' | 'zh' | 'split'; file: string; unicodeRange: string };
+type Face = { family: string; weight: number | [number, number]; set: 'base' | 'zh' | 'split' | 'site'; file: string; unicodeRange: string };
 const manifest = async () => JSON.parse(await readFile(new URL('faces.json', FONTS), 'utf8')) as { faces: Face[]; versions: Record<string, string> };
 const first = (stack: string) => /^"([^"]+)"/.exec(stack)?.[1];
 const page = (locale: 'en' | 'zh' | 'ar' | 'es', body = '') => shell({ title: 'T', active: 'home', locale, path: '/app', bodyHtml: body });
@@ -105,6 +105,7 @@ describe('the faces are the product\'s own', () => {
     expect(faces.length).toBeGreaterThan(200);
     for (const f of faces) {
       if (f.set === 'split') expect(Array.isArray(f.weight), f.file).toBe(true);   // the Split Today preview's two variable serifs
+      else if (f.set === 'site') expect(f.family, f.file).toMatch(/ Site( Italic)?$/);   // the public site's own three (V9)
       else if (SANS.includes(f.family)) expect(f.weight, f.file).toEqual([300, 700]);
       else expect(f.weight, f.file).toBe(400);
       expect(f.file).toMatch(/^[a-z0-9-]+\.[0-9a-f]{16}\.woff2$/);
@@ -118,6 +119,7 @@ describe('the faces are the product\'s own', () => {
     expect(ofl).toMatch(/SIL Open Font License, Version 1\.1/);
     for (const pkg of ['@fontsource-variable/noto-sans ', '@fontsource-variable/noto-sans-sc ', '@fontsource-variable/noto-sans-arabic ',
       '@fontsource/noto-serif ', '@fontsource/noto-naskh-arabic ', '@fontsource/noto-serif-sc ']) expect(ofl, pkg).toContain(`── ${pkg}`);
+    expect(ofl).toContain('── Hanken Grotesk (OFL-1.1), for the public site ──');
   });
 
   it('every face promises only the characters its file draws (the symbols slice claimed ○ ✓ ✦ and drew none) — or ones that need no glyph', async () => {
