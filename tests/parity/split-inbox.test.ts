@@ -39,7 +39,7 @@ describe('the views', () => {
   it('five, in the owner\'s order, each with its count, and the one on marked', () => {
     const html = withoutIsolates(draw(list({ filter: 'quiet' })));
     const tabs = html.split('<nav class="si-tabs"')[1]!.split('</nav>')[0]!;
-    const words = [...tabs.matchAll(/>([^<>]+)<span class="si-tabn">([^<]+)</g)].map((m) => `${m[1]} ${m[2]}`);
+    const words = [...tabs.matchAll(/>([^<>]+)<\/span><span class="si-tabn">([^<]+)</g)].map((m) => `${m[1]} ${m[2]}`);
     expect(words).toEqual(['Needs you 2', 'Gone quiet 3', 'With your assistant 4', 'With your team 1', 'Everyone 9']);
     expect(tabs.match(/aria-current="true"/g)).toHaveLength(1);
     expect(tabs).toMatch(/class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=quiet"/);
@@ -307,5 +307,22 @@ describe('jury fix C3 — the channel on every row, and a channel filter', () =>
     expect(draw(list({ ...two, channel: 'whatsapp', conversations: [] }))).toContain(t('en', 'inbox.empty.channel'));
     // One channel in use: no filter.
     expect(draw(list({ channelsOn: ['instagram'], conversations: [conv('1')] }))).not.toContain('channel=instagram');
+  });
+});
+
+// Jury fixes A5 (DESIGN-5): the Inbox list's column keeps the shape the section sidebar has on Saved replies — the
+// same "Views" and "Tools" headings, an icon on every view and tool, and the tools drawn as items, not chevron doors.
+describe('A5 · the column keeps the sidebar\'s shape', () => {
+  it('Views and Tools, each item with its icon, no door chevrons', () => {
+    const html = draw(list({ filter: 'all' }));
+    const tabs = html.split('<nav class="si-tabs"')[1]!.split('</nav>')[0]!;
+    expect(tabs).toContain(`<p class="sect-head">${t('en', 'side.views' as MessageKey)}</p>`);
+    const items = tabs.split('<a class="si-tab').slice(1);
+    expect(items.length).toBeGreaterThan(3);
+    for (const a of items) expect(a).toMatch(/^[^>]*><svg class="sect-ic sl"/);
+    const tools = html.split('<nav class="si-doors"')[1]!.split('</nav>')[0]!;
+    expect(tools).toContain(`<p class="sect-head">${t('en', 'side.tools' as MessageKey)}</p>`);
+    expect(tools.match(/<a class="si-tool" href="[^"]+"><svg class="sect-ic sl"/g)).toHaveLength(2);
+    expect(tools).not.toContain('class="deeper"');
   });
 });

@@ -67,10 +67,10 @@ export function renderMonthReport(report: MonthReport, locale: Locale, options: 
     return direction === 'previous' ? back(href(month), label, attrs) : deeper(href(month), label, '', attrs);
   };
   const picker = `<div class="mr-picker">${previous ? monthDoor(previous, 'previous') : ''}
-    <form method="get" action="${BASE}" class="mr-month-form"><label for="month-report-month">${words(say('monthReport.picker.label'))}</label>
+    <form method="get" action="${BASE}" class="mr-month-form" data-apply><label for="month-report-month">${words(say('monthReport.picker.label'))}</label>
       <div class="mr-month-controls"><select id="month-report-month" name="month">${options.months.map((month) =>
         `<option value="${esc(month)}"${month === report.month ? ' selected' : ''}>${esc(show.month(locale, month))}</option>`).join('')}</select>
-      <button class="btn" type="submit">${words(say('monthReport.picker.show'))}</button></div></form>
+      <button class="btn" type="submit" data-apply-btn>${words(say('verb.apply'))}</button></div></form>
     ${next ? monthDoor(next, 'next') : ''}</div>`;
 
   const start = new Intl.DateTimeFormat('en-CA', {

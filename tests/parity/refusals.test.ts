@@ -223,7 +223,7 @@ describe('M22 · the blocked filter appears only when it has something to say', 
   it('appears with its count once something was', () => {
     const html = renderInboxList(list({ blockedCount: 2 }), 'en', NOW);
     expect(html).toContain('filter=blocked');
-    expect(html).toContain('Did not send<span class="si-tabn">2</span>');
+    expect(html).toContain('Did not send</span><span class="si-tabn">2</span>');
   });
 
   it('stays visible when the owner is standing on it, even at zero', () => {
