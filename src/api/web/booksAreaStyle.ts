@@ -24,7 +24,7 @@ main:has(.entry-form){max-width:100%;}
    figures, each amount wide enough for seven figures and their cents. Where a chosen account or party is still wider
    than its box (a phone, a very long name) the page's script writes it out in full under the box (.el-echo). Nothing
    scrolls sideways at any width. */
-.entry-lines{border:0;overflow:visible;}
+.entry-lines{border:0;overflow:visible;container-type:inline-size;}
 .entry-lines thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .entry-lines table,.entry-lines tbody{display:block;width:100%;min-width:0;}
 .entry-lines tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8) var(--space-12);padding:var(--space-16) 0;border-block-start:1px solid var(--color-border);}
@@ -40,16 +40,17 @@ main:has(.entry-form){max-width:100%;}
 .entry-lines .el-fx-hit{display:inline-flex;align-items:center;justify-content:center;min-inline-size:44px;min-block-size:44px;cursor:pointer;}
 .entry-lines .el-echo{font-size:var(--font-size-caption);color:var(--color-ink-secondary);overflow-wrap:anywhere;}
 .entry-lines .el-echo:empty{display:none;}
-/* A tablet and a small desk: who and what share a line, the figures the next. */
-@media(min-width:721px){
+/* A column as wide as a tablet's: who and what share a line, the figures the next. Read from the column's own width,
+   never the screen's: the form sits in a column about 530 px wide on any desk (jury fixes A7; BOOKS-23, DESIGN-1). */
+@container (min-width:480px){
  .entry-lines tr{grid-template-columns:repeat(12,minmax(0,1fr));}
  .entry-lines .el-account{grid-column:1/-1;}
  .entry-lines .el-party{grid-column:span 5;}.entry-lines .el-label{grid-column:span 5;order:1;}.entry-lines .el-fx{grid-column:span 2;order:2;align-self:end;}
  .entry-lines .el-tax,.entry-lines .el-currency,.entry-lines .el-amount{grid-column:span 3;order:3;}
  .entry-lines td:not([class]){grid-column:span 4;order:4;}
 }
-/* A wide desk: everything but the account on one line, the amounts side by side in their own fixed columns. */
-@media(min-width:1400px){
+/* A column wide enough for every field: everything but the account on one line, the amounts in fixed columns. */
+@container (min-width:960px){
  .entry-lines tr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 92px 144px 144px minmax(0,1.3fr) minmax(64px,auto);}
  .entry-lines .el-party,.entry-lines .el-label,.entry-lines .el-fx,.entry-lines .el-tax,.entry-lines .el-currency,.entry-lines .el-amount,.entry-lines td:not([class]){grid-column:auto;order:0;}
  .entry-lines .el-fx{align-self:end;}

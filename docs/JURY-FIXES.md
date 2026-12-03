@@ -20,7 +20,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | Thread | Findings | open | parked | blocked | won't fix | done |
 |---|---|---|---|---|---|---|
 | L · Demo and seed | 4 | 0 | 0 | 0 | 0 | 4 |
-| A · Patterns and build checks | 24 | 16 | 0 | 0 | 2 | 6 |
+| A · Patterns and build checks | 24 | 14 | 0 | 0 | 2 | 8 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
 | C · Inbox, conversation, Today, alerts | 66 | 61 | 4 | 0 | 1 | 0 |
@@ -33,7 +33,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
 | Symow · Outside code (the owner) | 20 | 0 | 0 | 18 | 2 | 0 |
-| **All** | **385** | 324 | 27 | 18 | 6 | 10 |
+| **All** | **385** | 322 | 27 | 18 | 6 | 12 |
 
 ## §0 preconditions (2026-12-01, checked before any thread started)
 
@@ -354,6 +354,16 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Q-5 answered: the sessions run on this machine.
 - Next: L4, the full critique crawl, after every thread has merged.
 
+### 2026-12-03 · thread A
+
+- [#514](https://github.com/symow07/nomi/pull/514) (A7, layout bugs; Symow's "looks good"): Books › New entry no longer
+  overlaps (BOOKS-23, DESIGN-1), Practice's box has no bare frame (part of DESIGN-30), Today's blocks end where Books
+  ends (part of DESIGN-18). Calendar, Team and the customer record do not spill: that was a full-page capture of the
+  screen-high shell. The French lone chevron is gone since #511. No migration.
+- A6: Q-A4 answered "yes, as written"; the verb table's PR follows #514.
+- A8: two pages fold their main content, reported to thread C: a customer's "Conversations" and the first follow-up
+  e-mail when none exists. Every other fold holds optional material.
+
 ### 2026-12-02 · thread A
 
 - Merged: [#506](https://github.com/symow07/nomi/pull/506) (A1, the patterns and their helpers),
@@ -386,8 +396,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-25 | A3 | P1 | open | Internal links still use retired addresses, and some of them change area on the way | A3 check guards it (#513) in the areas where it is clean; failures listed by owner in `docs/BUILD-CHECKS.md` | 2-ia:411 |
 | IA-34 | A4 | P1 | done (#513) | Tap counts for the ten most common jobs (from Today, the landing page) | `tests/integration/task-taps.test.ts`; Stop held within two taps on every owner page | 2-ia:513 |
 | IA-M9 | A3 | P1 | done (#513) | A test that labels equal titles outside Settings, and a test that copy names only places that exist. | the titles and places checks, `tests/parity/build-checks.test.ts` | 2-ia:728 |
-| BOOKS-23 | A7 | P2 | open | The new-entry form is broken at desktop width |  | 4-books:499 |
-| DESIGN-1 | A7 | P2 | open | The New entry form overlaps its own fields at 1440 and 1920 wide |  | 5-design:40 |
+| BOOKS-23 | A7 | P2 | done (#514) | The new-entry form is broken at desktop width | the line grid reads its column's width (container query); `layout-bugs.test.ts` at 390–1920 | 4-books:499 |
+| DESIGN-1 | A7 | P2 | done (#514) | The New entry form overlaps its own fields at 1440 and 1920 wide | as BOOKS-23 | 5-design:40 |
 | DESIGN-5 | A5 | P2 | open | The section sidebar is drawn four different ways |  | 5-design:132 |
 | DESIGN-7 | A5 | P2 | open | The hierarchy is flattened on purpose: colour removed, every state reduced to a dot | colour and hierarchy: question Q-1 | 5-design:182 |
 | DESIGN-8 | A6 | P2 | open | Fourteen ways to say Save, eleven to say Add, six to say Filter |  | 5-design:205 |
@@ -395,7 +405,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-22 | A5 | P2 | open | On/off settings are drawn four different ways |  | 5-design:439 |
 | DESIGN-23 | A5 | P2 | open | Every empty state is the same small grey card with no button, and some copy points nowhere |  | 5-design:452 |
 | DESIGN-27 | A5 | P2 | open | Filters wait for a submit button |  | 5-design:528 |
-| DESIGN-30 | A7 | P2 | open | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12 | 5-design:574 |
+| DESIGN-30 | A7 | P2 | open | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12; the box with no padding fixed in #514 (A7); the jargon and the progress system stay D12's | 5-design:574 |
 | DESIGN-46 |  | — | won't fix: §2, the UI base does not change in this run (question Q-1) | The brand lives on the site and the seal; the product inside is a different, colourless app |  | 5-design:807 |
 | DESIGN-47 | A1 | P1 | open | The stylesheet is 590 KB with about 30 breakpoints: the inconsistency is structural | A1 (#506) gives one set of helpers; the sheet shrinks as pages move to them (A5) | 5-design:828 |
 | DESIGN-50 | A8 | P2 | open | Folds are the default container; long pages are stacks of closed boxes |  | 5-design:882 |
@@ -570,7 +580,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-M22 | C20 | P3 | open | Custom snooze date and time; "snooze until the customer replies". |  | 3-desk:613 |
 | DESIGN-2 | F1 | P1 | open | On the phone, the conversation gets a 341px window and cuts off the customer's message |  | 5-design:61 |
 | DESIGN-14 | C3 | P1 | done (#511) | The Inbox list has no channel on its rows, one stray pill, and 50 rows at 3,215px |  | 5-design:329 |
-| DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" |  | 5-design:382 |
+| DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" | the misaligned columns fixed in #514 (A7; `today-alignment.test.ts`); the rest is C8's | 5-design:382 |
 | DESIGN-49 | C15 | P2 | open | The saved-reply form offers five fixed languages, not the business's own |  | 5-design:868 |
 | DESIGN-M6 | C3 | P1 | done (#511) | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
 | DESIGN-M7 | C13 | P2 | open | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
