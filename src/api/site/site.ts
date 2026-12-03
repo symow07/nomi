@@ -159,7 +159,7 @@ export function renderSite(v: SiteInput): string {
 
   const priceSection = plan ? `
 <section class="price" id="price" aria-labelledby="price-h"><div class="wrap"><div class="cols">
-<div class="l"><h2 class="h2" id="price-h">One price.</h2><p class="amt">${esc(sitePrice(plan.amountMinor, plan.currency))}<small>a month</small></p>
+<div class="l"><h2 class="h2" id="price-h">What it costs.</h2><p class="amt">${esc(sitePrice(plan.amountMinor, plan.currency))}<small>a month</small></p>
 <ul class="terms"><li>${plan.customersAMonth} customers included</li>${days ? `<li>${days} days free</li>` : ''}</ul></div>
 <div class="r"><h3>How you start</h3><ol class="path">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="note">${esc(startLine)}</p><div class="acts">${btn('')}</div></div>
 </div></div></section>` : '';
@@ -178,11 +178,11 @@ ${FILTERS}
 <p class="lab"><span class="l1">Written for you</span><span class="l2">Sent, on your word</span></p>
 <p class="draft">I can’t go as low as ${$(S.asked)}, but for two I can do ${$(S.offered)} each, so ${$(S.total)} for both. Does that work for you?</p>
 <div class="scale" role="img" aria-label="They asked for ${$(S.asked)}. Your lowest price is ${$(S.lowest)}. The reply offers ${$(S.offered)}, your price for two. Your list price is ${$(S.list)}."><i class="no"></i><i class="ok"></i><span class="t a"><b>${$(S.asked)}</b>asked</span><span class="t f"><b>${$(S.lowest)}</b>lowest</span><span class="t o"><b>${$(S.offered)}</b>offered</span><span class="t li"><b>${$(S.list)}</b>list price</span></div>
-<div class="act"><div class="txt"><div class="wait"><b>Nothing leaves without your word.</b><span class="hint">Tap the seal</span></div>
+<div class="act"><div class="txt"><div class="wait"><b>This reply waits for your word.</b><span class="hint">Tap the seal</span></div>
 <div class="after"><p class="yes bub">Perfect, two please!</p><p class="nxt">The order waits for your tap too. <a href="#sale">See the rest of this sale</a></p></div></div>
 <label class="sealb" for="seal"><span class="tg"></span><span class="mk">${mark()}</span></label></div>
 </div></div>
-<div class="hs"><p class="sub">Your assistant writes every reply. You decide which kinds may go out without you, and anything that needs a decision always comes to you.</p>
+<div class="hs"><p class="sub">Your assistant writes the replies. You decide which kinds may go out without you, and anything that needs a decision always comes to you.</p>
 <div class="acts">${btn(' w')}</div></div>
 </div></section>
 
@@ -192,7 +192,7 @@ ${FILTERS}
 <li class="po p1"><div class="paper msg"><p class="ph"><b>Emma</b> · Instagram</p><p class="bub">I’d like two. Could you do ${$(S.asked)} each?</p><p class="rep">…for two I can do ${$(S.offered)} each, so ${$(S.total)} for both.</p><p class="bub">Perfect, two please!</p></div>
 <div class="pc"><small>1</small><b>Sent</b><p>You tap the seal, the reply leaves as written, and Emma says yes.</p></div></li>
 <li class="po p2"><div class="paper ord"><p class="pt">Order</p><p class="row"><span>Emma</span><span>Instagram</span></p><p class="row"><span>Linen shirt, sand</span><span>${S.qty} × ${$(S.offered, true)}</span></p><p class="sum"><span>Total</span><b>${$(S.total, true)}</b></p><p class="chip">Confirmed by you</p></div>
-<div class="pc"><small>2</small><b>Ordered</b><p>Emma’s yes becomes an order. Nothing is confirmed until you tap.</p></div></li>
+<div class="pc"><small>2</small><b>Ordered</b><p>Emma’s yes becomes an order, ready for your tap.</p></div></li>
 <li class="po p3"><div class="paper inv"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>${$(S.total, true)}</b></p></div>
 <div class="pc"><small>3</small><b>Invoiced</b><p>Confirming drafts the invoice in Books. You check it, then issue it.</p></div></li>
 <li class="po p4"><div class="paper inv paid"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span></div>
@@ -212,22 +212,22 @@ ${FILTERS}
 <li><q>Can I talk to a person?</q><span class="st"><b class="x">Comes to you, on every setting</b></span></li></ul></div>
 <p class="cap">Every new workspace starts at the first choice. The other two open once enough of your replies have gone out exactly as written. No setting confirms an order.</p></div>
 <h3 class="r4">Four things no setting changes</h3>
-<ol><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Your customers are told.</h4><p>The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>A request for a person, a message that could not be read, a request to delete their data: nothing is sent, and you are told at once.</p></li></ol>
+<ol><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Your customers are told.</h4><p>The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
 </div></section>
 
 <section class="morning field" id="morning" aria-labelledby="morning-h"><div class="wrap mg">
 <div class="mt"><p class="for">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
-<div class="paper today" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Emma the price. Send Noor this reply. Sofia asked for a person. Liam’s order of three linen shirts waits for your tap.">
+<div class="paper today" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Maya the price. Send Noor this reply. Sofia asked for a person. Liam’s order of three linen shirts waits for your tap.">
 <div class="th"><b>Today</b><span>8:00</span></div>
 <p class="tw"><b>4 waiting for you</b><span>longest 9 h</span></p>
 <p class="tc"><span>Instagram 2</span><span>WhatsApp 1</span><span>E‑mail 1</span></p>
-<ul class="tl"><li><span class="q">Send Emma the price?</span><span class="m">written 23:12</span></li><li><span class="q">Send Noor this reply?</span><span class="m">written 01:40</span></li><li><span class="q">Sofia asked for a person</span><span class="m x">needs you</span></li><li><span class="q">Liam: 3 linen shirts</span><span class="m o">order to confirm</span></li></ul>
+<ul class="tl"><li><span class="q">Send Maya the price?</span><span class="m">written 23:12</span></li><li><span class="q">Send Noor this reply?</span><span class="m">written 01:40</span></li><li><span class="q">Sofia asked for a person</span><span class="m x">needs you</span></li><li><span class="q">Liam: 3 linen shirts</span><span class="m o">order to confirm</span></li></ul>
 </div></div></section>
 
 <section class="rest" aria-labelledby="rest-h"><div class="wrap">
 <h2 class="h2" id="rest-h">What else customers write.</h2>
 <ul class="say">
-<li><q lang="fr">Bonjour, vous livrez à Lyon ?</q><p><b>In French.</b> Your assistant replies in French, and you read it in your own language.</p></li>
+<li><q lang="zh">这件有大码吗？</q><p><b>In Chinese.</b> Your assistant replies in Chinese. A message in a language it does not yet write in comes to you, with nothing sent.</p></li>
 <li><q>Price?</q><p><b>Under your post.</b> A comment asking the price comes to you with its post and product. You send the reply.</p></li>
 <li><q>Where is my order #1042?</q><p><b>After the sale.</b> With your Shopify store connected, it is answered from the order itself, once the customer’s e‑mail matches it.</p></li>
 <li><q>Is it still in stock?</q><p><b>On the shelf.</b> A question about stock comes to you. Only you know what is on the shelf.</p></li>
@@ -244,7 +244,7 @@ ${wires('l')}<div class="hub">${mark()}</div>${wires('r')}
 <section class="books" id="books" aria-labelledby="books-h"><div class="wrap">
 <div class="top"><h2 class="h2" id="books-h">What Books keeps for you.</h2><p class="lead">Emma’s invoice is one line in these pages, with the money it brought in.</p></div>
 <ul class="kept">
-<li><b>Invoices</b><span>Numbered, issued, and marked paid when the money lands. Credit notes too.</span></li>
+<li><b>Invoices</b><span>Numbered, issued, and marked paid when you record the money. Credit notes too.</span></li>
 <li><b>Cash, owed, profit</b><span>One page, current to today. Receipts and bank statements feed it.</span></li>
 <li><b>Reports in plain words</b><span>What you made, money in and out, tax you owe. Each opens as a page or a spreadsheet.</span></li>
 <li><b>The month, by e‑mail</b><span>A summary of the month arrives in your inbox.</span></li>
@@ -253,7 +253,7 @@ ${wires('l')}<div class="hub">${mark()}</div>${wires('r')}
 </ul></div></section>
 ${priceSection}
 <section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap"><h2 class="h2" id="faq-h">Questions</h2><div class="q2"><div>
-<details><summary>Which languages does it answer in?</summary><p>Replies are written in the customer’s own language, and you can read any of them in yours. A reply can go out without your tap in ${esc(alone)}. In every other language each reply waits for you.</p></details>
+<details><summary>Which languages does it answer in?</summary><p>Your assistant writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.</p></details>
 <details><summary>Where do my customers’ messages go?</summary><p>They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.</p></details>
 <details><summary>Which countries are the books for?</summary><p>The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.</p></details></div><div>
 <details><summary>Can I try it where nobody is reached?</summary><p>Yes. Practice is a copy of your workspace that can send to no one. Try anything there first.</p></details>

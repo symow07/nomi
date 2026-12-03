@@ -90,11 +90,11 @@ describe('V9 · true sentences', () => {
   it('"at once" is said of hand-offs only', () => {
     const uses = [...words.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0]);
     expect(uses).toHaveLength(1);
-    expect(uses[0]).toMatch(/request for a person/);
+    expect(uses[0]).toMatch(/Either way you are told at once/);
   });
 
   it('the first screen says the assistant writes every reply and decisions come to the owner', () => {
-    expect(words).toMatch(/Your assistant writes every reply/);
+    expect(words).toMatch(/Your assistant writes the replies/);
     expect(words).toMatch(/anything that needs a decision always comes to you/i);
   });
 
@@ -110,10 +110,25 @@ describe('V9 · true sentences', () => {
     expect(sale).not.toMatch(/payment link|paid online|Stripe/i);
   });
 
-  it('the languages that go out alone are the ones whose disclosure a native reader signed', () => {
+  it('the languages written in are the ones whose disclosure a native reader signed; any other goes to the owner unwritten', () => {
     const alone = languagesAlone();
     expect(alone.length).toBeGreaterThan(0);
     for (const l of alone) expect(words).toContain(l);
+    expect(words).toContain('A message in any other language comes to you with nothing written or sent');
+    // The example customer writes in a language the assistant does write in (the language gate, turn.ts).
+    expect(alone).toContain('Chinese');
+    expect(words).not.toMatch(/Your assistant replies in (French|Spanish|Portuguese)/);
+  });
+
+  it('a request for a person is told a person will reply; only the unreadable and deletion requests get nothing', () => {
+    expect(words).toContain('Someone asking for a person is told a person will reply.');
+    expect(words).not.toMatch(/request for a person[^.]*nothing is sent/i);
+  });
+
+  it('the request page promises an answer, never an invitation (closed mode has none to give)', () => {
+    const req = text(renderRequestPage({ home: '/', signIn: '/login' })) + text(renderRequestSent({ home: '/', signIn: '/login' }));
+    expect(req).toContain('We answer within one working day');
+    expect(req).not.toContain('with your invitation');
   });
 });
 
@@ -146,7 +161,7 @@ describe('V9 · the price: the plan row\'s, or nothing (rule 12 as amended)', ()
 
   it('a plan: $49 a month, 300 customers included, 14 days free, and nothing else: no rate past 300, no total', () => {
     const sec = section(site(), 'price');
-    expect(sec).toContain('One price.');
+    expect(sec).toContain('What it costs.');
     expect(sec).toContain('<p class="amt">$49<small>a month</small></p>');
     expect(sec).toContain('<li>300 customers included</li>');
     expect(sec).toContain('<li>14 days free</li>');
@@ -202,7 +217,7 @@ describe('V9 · the request page (invitation mode)', () => {
     const html = renderRequestPage({ home, signIn: '/login' });
     expect(html).toContain('<form class="slip form" method="post" action="/request"');
     expect(html).not.toMatch(/method="get"/i);
-    expect(html).toContain('name="website"');
+    expect(html).toContain('name="hp_leave_empty"');
     expect(html).not.toMatch(/<script/);
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
   });

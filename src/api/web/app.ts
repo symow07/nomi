@@ -133,7 +133,7 @@ import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
 import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from '../site/site.js';
 import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
-import { keepSiteRequest } from '../../db/siteRequests.js';
+import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
 import { signupHeldForTransfer } from '../../core/legal/transfer.js';
 import { canonicalCountry } from '../../core/owner/business.js';
@@ -1937,7 +1937,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const values: RequestValues = { email: str('email', 254), business: str('business', 120), sells: str('sells', 300), channels: str('channels', 200) };
     const again = (code: number, error: RequestError) =>
       html(reply, code, renderRequestPage({ home: siteHome(req), signIn: siteSignIn(req), botCheck: botWidget, values, error }));
-    if (str('website', 200)) return reply.redirect('/request/sent', 303);
+    if (str('hp_leave_empty', 200)) return reply.redirect('/request/sent', 303);
     if (!signupThrottle.allow(callerOf(req), Date.now())) return again(429, 'slow');
     if (deps.signupGuard && !(await claimSignupThrottle(deps.db, 'caller', callerOf(req), deps.signupGuard.attemptsPerCaller).catch(() => false))) {
       return again(429, 'slow');
@@ -1946,12 +1946,26 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (wrong) return again(400, wrong);
     if (botCheck && !(await botCheck.verify(String(b[BOT_CHECK_WIDGET[botCheck.provider].field] ?? ''), callerOf(req)))) return again(400, 'robot');
     const kept = { email: values.email.toLowerCase(), business: values.business, sells: values.sells || null, channels: values.channels || null };
+    let id: string;
     try {
-      await keepSiteRequest(deps.db, kept);
+      id = await keepSiteRequest(deps.db, kept);
     } catch {
       return again(503, 'failed');
     }
-    if (deps.systemMail) void notifyOperatorOfSiteRequest({ db: deps.db, mail: deps.systemMail }, deps.businessId, kept).catch(() => undefined);
+    // Told to the operator by e-mail; marked when it left. Where no mail goes (none configured, no owner sign-in, a
+    // refusal), the request stays untold for `tools/site-requests.mjs`, and the operator hears of it as an error.
+    const untold = (why: string): void => {
+      if (!deps.reportError) return;
+      const e = new Error(`a trial request from the site was kept but not e-mailed (${why}); run tools/site-requests.mjs`);
+      e.name = 'SiteRequestUntold';
+      void deps.reportError(e, 'web', { route: 'POST /request' }).catch(() => undefined);
+    };
+    if (!deps.systemMail) untold('no system mail');
+    else {
+      void notifyOperatorOfSiteRequest({ db: deps.db, mail: deps.systemMail }, deps.businessId, kept)
+        .then(async (r) => { if (r === 'sent') await markSiteRequestTold(deps.db, id); else untold(r); })
+        .catch(() => untold('failed'));
+    }
     return reply.redirect('/request/sent', 303);
   });
   /** The language chosen before signing in, for a year (the switcher's `/locale` and the reset link's `l`). */

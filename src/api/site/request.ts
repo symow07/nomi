@@ -67,18 +67,18 @@ export function renderRequestPage(v: {
   const val = v.values ?? { email: '', business: '', sells: '', channels: '' };
   const bot = v.botCheck && mayLoad(v.botCheck.script, '/request') ? v.botCheck : null;
   const inner = `<div><p class="for">Request an invitation</p><h1>Tell us about your business.</h1>
-<p class="lead">We answer within one working day, by e‑mail, with your invitation. Then you create your account and connect your first channel.</p></div>
+<p class="lead">We answer within one working day, by e‑mail. Then you create your account and connect your first channel.</p></div>
 <form class="slip form" method="post" action="/request" novalidate>
 ${v.error ? `<p class="err" role="alert">${esc(ERROR_TEXT[v.error])}</p>` : ''}
 <label>Your e‑mail<input type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(val.email)}"${v.error === 'email' ? ' aria-invalid="true" autofocus' : ''}></label>
 <label>Your business’s name<input name="business" required maxlength="120" autocomplete="organization" value="${esc(val.business)}"${v.error === 'business' ? ' aria-invalid="true" autofocus' : ''}></label>
 <label>What you sell <span>Optional</span><input name="sells" maxlength="300" value="${esc(val.sells)}"></label>
 <label>Where your customers write to you <span>Optional, for example Instagram and WhatsApp</span><input name="channels" maxlength="200" value="${esc(val.channels)}"></label>
-<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="hp" aria-hidden="true"><label>Leave this empty<input name="hp_leave_empty" tabindex="-1" autocomplete="off"></label></div>
 ${bot ? `<div class="${esc(bot.className)}" data-sitekey="${esc(bot.siteKey)}"></div>
 <noscript><p class="fine">The check that you are a person needs scripts on in this browser.</p></noscript>
 <script src="${esc(bot.script)}" async defer></script>` : ''}
-<p class="fine">We use these only to answer you, and delete them after 180 days. <a href="/privacy">Privacy</a></p>
+<p class="fine">We use these only to answer you, and delete them after 180 days. <a href="/privacy#site-request">Privacy</a></p>
 <button class="btn" type="submit">Send the request</button>
 </form>`;
   return siteDocument({ title: 'Request an invitation · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
@@ -86,7 +86,7 @@ ${bot ? `<div class="${esc(bot.className)}" data-sitekey="${esc(bot.siteKey)}"><
 
 export function renderRequestSent(v: { readonly home: string; readonly signIn: string }): string {
   const inner = `<div class="sent"><p class="for">Sent</p><h1>Thank you. Your request is with us.</h1>
-<p class="lead">We answer within one working day, by e‑mail, with your invitation.</p>
+<p class="lead">We answer within one working day, by e‑mail.</p>
 <div class="acts"><a class="btn w" href="${esc(v.home)}">Back to the home page</a></div></div>`;
   return siteDocument({ title: 'Sent · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
 }

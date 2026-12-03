@@ -95,13 +95,15 @@ d('SITE · the button follows sign-up (requires DATABASE_URL + MIGRATE_DATABASE_
     expect(res.headers['location']).toBe('/request/sent');
     expect(await kept(email)).toEqual([{ business: 'Sand & Sea', sells: 'linen shirts', channels: 'Instagram' }]);
     await vi.waitFor(() => expect(mail.some((m) => m.to === OPERATOR && m.text.includes(email))).toBe(true));
+    // Marked told once the mail left, so tools/site-requests.mjs shows the untold first.
+    await vi.waitFor(async () => expect((await admin.query(`select told_at from site_requests where email = $1`, [email])).rows[0]?.told_at).not.toBeNull());
     const sent = await withCheck.inject({ method: 'GET', url: '/request/sent' });
     expect(sent.body).toContain('We answer within one working day');
   });
 
   it('A ROBOT: the field a person never fills is thanked and dropped; a failed check is refused, nothing kept', async () => {
     const email = `robot-${RUN}@example.test`;
-    const trap = await ask(withCheck, { email, business: 'Bots', website: 'http://spam.example' });
+    const trap = await ask(withCheck, { email, business: 'Bots', hp_leave_empty: 'http://spam.example' });
     expect(trap.statusCode).toBe(303);
     expect(await kept(email)).toEqual([]);
     const failing = Fastify({ logger: false });
@@ -116,6 +118,16 @@ d('SITE · the button follows sign-up (requires DATABASE_URL + MIGRATE_DATABASE_
       expect(res.body).toContain('role="alert"');
       expect(await kept(email)).toEqual([]);
     } finally { await failing.close(); }
+  });
+
+  it('180 DAYS: an old request goes once a day, without waiting for a new one; a recent one stays', async () => {
+    const old = `old-${RUN}@example.test`, fresh = `fresh-${RUN}@example.test`;
+    await admin.query(`insert into site_requests (email, business, created_at) values ($1, 'Old', now() - interval '181 days'), ($2, 'Fresh', now())`, [old, fresh]);
+    const { sql } = await import('kysely');
+    const n = Number((await sql<{ n: string }>`select site_requests_forget()::text as n`.execute(db)).rows[0]?.n ?? 0);
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(await kept(old)).toEqual([]);
+    expect(await kept(fresh)).toHaveLength(1);
   });
 
   it('A WRONG ADDRESS: the form again with what was typed, and nothing kept', async () => {
