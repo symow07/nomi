@@ -24,6 +24,11 @@ create table if not exists site_requests (
 create index if not exists site_requests_created on site_requests (created_at);
 alter table site_requests enable row level security;
 revoke all on site_requests from public, nomi_app;
+-- Under row security like every table that is not the books': never the accountant's (the app role has no right on it
+-- anyway; the functions below are its only way in).
+drop policy if exists not_for_accountants on site_requests;
+create policy not_for_accountants on site_requests as restrictive for all
+  using (not (select viewer_is_accountant())) with check (not (select viewer_is_accountant()));
 
 create or replace function keep_site_request(p_email text, p_business text, p_sells text, p_channels text)
 returns uuid
@@ -60,6 +65,24 @@ begin
 end $$;
 revoke all on function site_requests_forget() from public;
 grant execute on function site_requests_forget() to nomi_app;
+
+-- ── Erasure: extended, never replaced (as 0249 does) ─────────────────────────────────────────────────────────────
+-- A request is a business asking Nomi for an invitation, before it has a workspace: no workspace's customer is in
+-- it, so a customer's erasure has nothing to do here (`unrelated`). It goes by itself after 180 days.
+do $$
+begin
+  if to_regprocedure('customer_erasure_contract_before_0253()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0253;
+  end if;
+end $$;
+create function customer_erasure_contract()
+returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
+language sql immutable set search_path = public as $$
+  select * from customer_erasure_contract_before_0253()
+  union all select 'site_requests', 'unrelated', null::text[], null::text[], null::text[], null::text
+$$;
+revoke all on function customer_erasure_contract() from public;
+revoke all on function customer_erasure_contract_before_0253() from public;
 
 insert into _migrations (version, name) values (253, 'site_requests')
   on conflict (version) do nothing;
