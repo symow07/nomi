@@ -99,11 +99,6 @@ export const SETTINGS_AREA_CSS=`
 .as-lock{font-size:var(--font-size-small);color:var(--color-ink-secondary);white-space:normal;}
 .as-earned{display:block;margin-top:var(--space-4);font-size:var(--font-size-caption);color:var(--color-ink-secondary);}
 .as-conds{list-style:none;margin:var(--space-8) 0 0;padding:0;font-size:var(--font-size-small);}
-.as-check{position:relative;display:inline-flex;align-items:center;min-block-size:var(--control-button);}
-.as-check input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;}
-.as-check input:checked+.set-track{background:var(--color-ink);}
-.as-check input:checked+.set-track::after{inset-inline-start:19px;}
-.as-check input:focus-visible+.set-track{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
 .set-add{margin:var(--space-8) 0 0;}
 .as-disclosure{margin:0;padding:var(--space-12) var(--space-16);border-inline-start:3px solid var(--color-border);background:var(--color-surface);max-inline-size:var(--measure-prose);}
 .as-disclosure>p{margin:0;}
