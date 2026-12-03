@@ -299,7 +299,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       }
     }
     expect(broken, `these threw on real data:\n  ${broken.join('\n  ')}`).toEqual([]);
-  });
+  }, 120_000); // walks every route in turn, like the walks below: past 5 s on a busy runner (PR 514, 5007 ms)
 
   it('M51.5 · the month-change query runs against real rows', async () => {
     // A three-way UNION with month bounds in her timezone is exactly the shape
@@ -661,5 +661,5 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       if (res.statusCode !== 200 && res.statusCode !== 302) notOk.push(`${target} → ${res.statusCode}`);
     }
     expect(notOk, `unexpected status:\n  ${notOk.join('\n  ')}`).toEqual([]);
-  });
+  }, 120_000);
 });
