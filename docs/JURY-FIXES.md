@@ -20,7 +20,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | Thread | Findings | open | parked | blocked | won't fix | done |
 |---|---|---|---|---|---|---|
 | L · Demo and seed | 4 | 0 | 0 | 0 | 0 | 4 |
-| A · Patterns and build checks | 24 | 13 | 0 | 0 | 2 | 9 |
+| A · Patterns and build checks | 24 | 9 | 0 | 0 | 2 | 13 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
 | C · Inbox, conversation, Today, alerts | 66 | 61 | 4 | 0 | 1 | 0 |
@@ -33,7 +33,7 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
 | Symow · Outside code (the owner) | 20 | 0 | 0 | 18 | 2 | 0 |
-| **All** | **385** | 321 | 27 | 18 | 6 | 13 |
+| **All** | **385** | 317 | 27 | 18 | 6 | 17 |
 
 ## §0 preconditions (2026-12-01, checked before any thread started)
 
@@ -404,13 +404,13 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-M9 | A3 | P1 | done (#513) | A test that labels equal titles outside Settings, and a test that copy names only places that exist. | the titles and places checks, `tests/parity/build-checks.test.ts` | 2-ia:728 |
 | BOOKS-23 | A7 | P2 | done (#514) | The new-entry form is broken at desktop width | the line grid reads its column's width (container query); `layout-bugs.test.ts` at 390–1920 | 4-books:499 |
 | DESIGN-1 | A7 | P2 | done (#514) | The New entry form overlaps its own fields at 1440 and 1920 wide | as BOOKS-23 | 5-design:40 |
-| DESIGN-5 | A5 | P2 | open | The section sidebar is drawn four different ways |  | 5-design:132 |
+| DESIGN-5 | A5 | P2 | done (A5 PR) | The section sidebar is drawn four different ways | the Inbox list's column takes the sidebar's headings and icons; counts and "With your team" in the sidebar are E12 | 5-design:132 |
 | DESIGN-7 | A5 | P2 | open | The hierarchy is flattened on purpose: colour removed, every state reduced to a dot | colour and hierarchy: question Q-1 | 5-design:182 |
 | DESIGN-8 | A6 | P2 | done (#516) | Fourteen ways to say Save, eleven to say Add, six to say Filter | seven shared verbs `verb.*` + `common.save`; `verb-table.test.ts`; UI-PATTERNS §13 | 5-design:205 |
 | DESIGN-17 | A3 | P1 | open | Page titles do not match the menu item that opened them | A3 titles check guards it (#513); the 60 mismatches go to D, G, I, K (`docs/BUILD-CHECKS.md`) | 5-design:364 |
-| DESIGN-22 | A5 | P2 | open | On/off settings are drawn four different ways |  | 5-design:439 |
-| DESIGN-23 | A5 | P2 | open | Every empty state is the same small grey card with no button, and some copy points nowhere |  | 5-design:452 |
-| DESIGN-27 | A5 | P2 | open | Filters wait for a submit button |  | 5-design:528 |
+| DESIGN-22 | A5 | P2 | done (A5 PR) | On/off settings are drawn four different ways | the switch acts at once, a tick box waits for Save; Feedback is the switch; "Wait for my OK" stays (earned, rule 63) | 5-design:439 |
+| DESIGN-23 | A5 | P2 | done (A5 PR) | Every empty state is the same small grey card with no button, and some copy points nowhere | Invoices' empty page alone; Labels copy; TikTok, 404, Labels were already state blocks | 5-design:452 |
+| DESIGN-27 | A5 | P2 | done (A5 PR) | Filters wait for a submit button | `data-apply`, `applyOnChange`; button kept without a script | 5-design:528 |
 | DESIGN-30 | A7 | P2 | open | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12; the box with no padding fixed in #514 (A7); the jargon and the progress system stay D12's | 5-design:574 |
 | DESIGN-46 |  | — | won't fix: §2, the UI base does not change in this run (question Q-1) | The brand lives on the site and the seal; the product inside is a different, colourless app |  | 5-design:807 |
 | DESIGN-47 | A1 | P1 | open | The stylesheet is 590 KB with about 30 breakpoints: the inconsistency is structural | A1 (#506) gives one set of helpers; the sheet shrinks as pages move to them (A5) | 5-design:828 |
