@@ -62,7 +62,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ask-line .bubble.adv{background:var(--color-assistant-wash);padding:var(--space-24);}
 .ask-line .bubble.adv>svg{width:16px;height:16px;display:block;margin-bottom:var(--space-12);}
 .ask-sources{margin-top:var(--space-16);font-size:var(--font-size-small);}
-.assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;}
+.assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;box-shadow:none;}
 .assistant-practice .sbx-note{font-size:var(--font-size-small);margin-block:var(--space-16);}
 .assistant-practice .msgbar,.assistant-practice .scenariobar{max-width:100%;}
 .assistant-practice .msgbar textarea{width:100%;}
