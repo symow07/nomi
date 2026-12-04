@@ -74,15 +74,18 @@ describe('1 · a switch that asks first says the act on its yes', () => {
 });
 
 describe('3 · Business profile: the Save is the page\'s last control', () => {
-  it('the two lines that say where the hours and the currency are set come before the form', () => {
+  it('no notice and no pointer box before the form; its Save is the form\'s last control', () => {
     for (const l of LOCALES) {
       const html = renderProfile({ name: 'Juniper Skin', description: null, location: null, workingHours: null,
         contactEmail: null, contactPhone: null, languagesServed: [] }, l, null);
       const form = html.indexOf(`<form method="post" action="${PROFILE_PAGE}"`);
       expect(form, l).toBeGreaterThan(-1);
-      expect(html.indexOf('href="/app/settings/business/hours"'), l).toBeLessThan(form);
-      expect(html.indexOf('href="/app/settings/business/currency"'), l).toBeLessThan(form);
-      expect(html.slice(html.indexOf('<div class="set-save">')).trim(), l).toMatch(/^<div class="set-save">(?:(?!<form|<a )[\s\S])*<\/div><\/form>$/);
+      // Jury fixes S3 and S4: hours and currency have their own menu rows, and the first field comes first.
+      expect(html, l).not.toContain('href="/app/settings/business/hours"');
+      expect(html, l).not.toContain('href="/app/settings/business/currency"');
+      expect(html.slice(0, form), l).not.toContain('set-note');
+      const save = html.slice(html.indexOf('<div class="set-save">'));
+      expect(save.slice(0, save.indexOf('</form>') + '</form>'.length).trim(), l).toMatch(/^<div class="set-save">(?:(?!<form|<a )[\s\S])*<\/div><\/form>$/);
     }
   });
 });

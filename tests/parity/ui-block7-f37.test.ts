@@ -24,15 +24,14 @@ const data = (closable?: boolean, isOwner = true) => withoutIsolates(renderDataR
   { businessName: 'Juniper Skin', requests: [], ...(closable === undefined ? {} : { closable }) }, 'en', null, isOwner ? OWNER_VIEW : { isOwner: false }, 'Setup'));
 
 describe('F37 · Your data: subjects named at the top; closing a review of its own', () => {
-  it('a subject index leads the page, each a door to its own section', () => {
+  // Jury fix S4 (2026-12-04): "Download everything" leads the page; the index that stood before it is gone.
+  it('the page opens on its sections, "Everything, in one file" first', () => {
     for (const l of LOCALES) {
       const h = withoutIsolates(renderDataRights({ businessName: 'Juniper Skin', requests: [] }, l, null, OWNER_VIEW, 'x'));
-      expect(h, l).toContain(`<nav class="dr-index" aria-labelledby="dr-index-h"><p class="dr-index-h" id="dr-index-h">${esc(t(l, 'data.index'))}</p><ul>`);
-      for (const [id, k] of [['copy', 'data.export.title'], ['advisor-history', 'advisor.history.title'], ['buyers', 'data.buyers.title'], ['close', 'data.deletion.title']] as const) {
-        expect(h, `${l} ${id}`).toContain(`<li><a href="#${id}">${esc(t(l, k))}</a></li>`);
-        expect(h, `${l} ${id}`).toContain(`id="${id}"`);
-      }
-      expect(h.indexOf('class="dr-index"'), l).toBeLessThan(h.indexOf('id="copy"'));
+      expect(h, l).not.toContain('class="dr-index"');
+      for (const id of ['copy', 'advisor-history', 'buyers', 'close']) expect(h, `${l} ${id}`).toContain(`id="${id}"`);
+      expect(h.indexOf('/app/settings/data/everything.zip'), l).toBeGreaterThan(h.indexOf('id="copy"'));
+      expect(h.indexOf('/app/settings/data/everything.zip'), l).toBeLessThan(h.indexOf('id="advisor-history"'));
     }
   });
   // Rule 104 — closing is the LAST row of the page's danger zone: the one line, the whole consequence under it (on the
@@ -147,8 +146,10 @@ describe('F37 · the advisor\'s history: on is the lead; off and a person\'s del
       const policy = h.slice(h.indexOf('<section class="set-sec" id="advisor-history">'), h.indexOf('id="buyers"'));
       expect(policy, l).toContain(`<form method="post" action="/app/settings/advisor-history/workspace" class="set-act"><input type="hidden" name="on" value="off" /><button class="set-switch" type="submit" role="switch" aria-checked="true"`);
       expect(policy, l).toContain(`onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(l, 'advisor.history.workspaceConfirm'))}"`);
-      expect(policy, l).toContain(esc(t(l, 'advisor.history.teamHelp')));
-      const danger = h.slice(h.indexOf('id="danger-zone"'));
+      // Jury fix S4: explained in one sentence, and each person's delete in a fold of this section, not the danger zone.
+      expect(policy, l).toContain(esc(t(l, 'data.history.one')));
+      expect(h.slice(h.indexOf('id="danger-zone"')), l).not.toContain('/app/settings/advisor-history/team/');
+      const danger = policy;
       expect(danger, l).toContain(`<span class="fr-name">${esc(t(l, 'advisor.memory.ownerDelete', { name: 'Sam Rivera' }))}</span>`);
       expect(danger, l).toContain(`<form method="post" action="/app/settings/advisor-history/team/p-s/delete" class="set-act"><input type="hidden" name="go" value="1" /><button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(l, 'advisor.memory.ownerDeleteConfirm', { name: 'Sam Rivera' }))}">`);
       // Turning it ON does not ask; someone who is not the owner is shown neither.

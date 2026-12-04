@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderProfile, type BusinessProfile } from '../../src/api/web/settings.js';
+import { renderProfile, type ProfilePart, type BusinessProfile } from '../../src/api/web/settings.js';
 import { saveActs } from '../../src/api/web/settingsPage.js';
 import { renderProductDetail, type ProductDetail, type ProductListItem } from '../../src/api/web/products.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
@@ -32,8 +32,11 @@ const full: BusinessProfile = {
   identifiers: { ice: null, taxId: null, rc: null, rcCourt: null },
 } as BusinessProfile;
 const KIND = { kind: 'retail', country: 'US', website: 'shop.example' };
-const draw = (p: BusinessProfile, l: Locale = 'en', o: { errors?: Record<string, string>; viewer?: Viewer; kind?: typeof KIND | { kind: null; country: string; website: string } } = {}) =>
-  withoutIsolates(renderProfile(p, l, null, {}, (o.errors ?? {}) as never, null, null, o.viewer ?? OWNER_VIEW, {}, { view: o.kind ?? KIND }));
+const drawPart = (p: BusinessProfile, l: Locale = 'en', o: { errors?: Record<string, string>; viewer?: Viewer; kind?: typeof KIND | { kind: null; country: string; website: string } } = {}, part: ProfilePart = 'main') =>
+  withoutIsolates(renderProfile(p, l, null, {}, (o.errors ?? {}) as never, null, null, o.viewer ?? OWNER_VIEW, {}, { view: o.kind ?? KIND }, part));
+/** Jury fix S5 (2026-12-04): the profile is three parts, each its own page and form; `draw` reads all three. */
+const draw = (p: BusinessProfile, l: Locale = 'en', o: Parameters<typeof drawPart>[2] = {}) =>
+  (['main', 'details', 'contact'] as const).map((part) => drawPart(p, l, o, part)).join('');
 const sections = (html: string) => [...html.matchAll(/<section class="set-sec" id="([^"]+)">([\s\S]*?)<\/section>/g)]
   .map((m) => ({ id: m[1]!, body: m[2]! }));
 const CANCEL = (l: Locale) => `<button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(l, 'common.cancel'))}</button>`;
@@ -43,14 +46,20 @@ describe('rule 104 · Business profile: every field on the page, one Save', () =
   it('the sections, each with its fields drawn (no fold), inside the page\'s one form, in every language', () => {
     for (const l of LOCALES) {
       const html = draw(full, l);
-      expect(sections(html).map((s) => s.id), l).toEqual(['about', 'contact', 'identifiers', 'business-kind']);
+      // Jury fixes S4 and S5: the three questions, then a door to each part; each part its own page with its fields.
+      expect(sections(drawPart(full, l)).map((s) => s.id), l).toEqual(['about', 'more']);
+      expect(sections(drawPart(full, l, {}, 'details')).map((s) => s.id), l).toEqual(['details', 'identifiers']);
+      expect(sections(drawPart(full, l, {}, 'contact')).map((s) => s.id), l).toEqual(['contact']);
       expect(html, l).not.toContain('<details');
       expect(html, l).not.toContain('<dl class="ef-sum">');
-      // ONE form, ONE Save, its Cancel beside it, at the end of the form
-      expect(html.match(/<form\b/g)?.length, l).toBe(1);
-      expect(html, l).toContain('<form method="post" action="/app/settings/business/profile" class="set-form" data-save id="profile-form">');
-      expect(html.match(/type="submit"/g)?.length, l).toBe(1);
-      expect(html, l).toContain(`${saveActs(l)}</form>`);
+      // ONE form and ONE Save per part, its Cancel beside it, at the end of the form
+      for (const part of ['main', 'details', 'contact'] as const) {
+        const one = drawPart(full, l, {}, part);
+        expect(one.match(/<form\b/g)?.length, `${l} ${part}`).toBe(1);
+        expect(one, `${l} ${part}`).toContain('<form method="post" action="/app/settings/business/profile" class="set-form" data-save id="profile-form">');
+        expect(one.match(/type="submit"/g)?.length, `${l} ${part}`).toBe(1);
+        expect(one, `${l} ${part}`).toContain(`${saveActs(l)}</form>`);
+      }
       // the stored values are in their fields
       expect(html, l).toContain('<input id="pf-name" name="name" value="Juniper Skin" />');
       expect(html, l).toContain('<input id="pf-location" name="location" value="Lisbon" />');
@@ -63,20 +72,24 @@ describe('rule 104 · Business profile: every field on the page, one Save', () =
       expect(html, l).not.toContain('id="profile-needs"');
     }
   });
-  it('what setting up still needs is marked on its own field, and said once at the top', () => {
+  it('what setting up still needs is marked on its own field, and on the door to its part; no notice before the first field', () => {
     for (const l of LOCALES) {
-      const missing = draw({ ...full, description: null, location: null, contactEmail: null, contactPhone: null } as BusinessProfile, l);
-      expect(missing, l).toContain(`<p class="set-note" id="profile-needs"><span>${esc(t(l, 'settings.profile.needs'))}</span></p>`);
-      expect(missing, l).toContain(`for="pf-description">${esc(t(l, 'settings.field.description'))} ${NEEDED(l)}</label>`);
-      expect(missing, l).toContain(`for="pf-location">${esc(t(l, 'settings.field.location'))} ${NEEDED(l)}</label>`);
-      // either way of being reached finishes the step, and each field says so
-      expect(missing, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orPhone'))}</span>`);
-      expect(missing, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orEmail'))}</span>`);
-      expect(missing.match(/class="set-need"/g)?.length, l).toBe(4);
+      const p = { ...full, description: null, location: null, contactEmail: null, contactPhone: null } as BusinessProfile;
+      const main = drawPart(p, l);
+      // Jury fix S4 (2026-12-04): no notice before the first field; the marks say it.
+      expect(main, l).not.toContain('id="profile-needs"');
+      expect(main, l).toContain(`for="pf-description">${esc(t(l, 'settings.field.whatYouSell'))} ${NEEDED(l)}</label>`);
+      expect(main, l).toContain(`for="pf-location">${esc(t(l, 'profile.where'))} ${NEEDED(l)}</label>`);
+      // the contact part's door is marked, and on that part either way of being reached finishes the step
+      expect(main.match(/class="set-need"/g)?.length, l).toBe(3);
+      const contact = drawPart(p, l, {}, 'contact');
+      expect(contact, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orPhone'))}</span>`);
+      expect(contact, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orEmail'))}</span>`);
+      expect(contact.match(/class="set-need"/g)?.length, l).toBe(2);
     }
   });
   it('a refused save marks the one field that was wrong, on the same page', () => {
-    const refused = draw(full, 'en', { errors: { contactEmail: 'emailShape' } });
+    const refused = drawPart(full, 'en', { errors: { contactEmail: 'emailShape' } }, 'contact');
     expect(refused.match(/class="setrow bad"/g)?.length).toBe(1);
     expect(refused).toContain(`<span class="fielderr" role="alert">${esc(t('en', 'settings.err.emailShape'))}</span>`);
   });
@@ -98,14 +111,15 @@ describe('rule 104 · Business profile: every field on the page, one Save', () =
   });
   it('the type, country and website are fields of the same form; the country as its list names it', () => {
     for (const l of LOCALES) {
-      const html = draw(full, l);
-      const part = sections(html).find((s) => s.id === 'business-kind')!.body;
+      // Jury fix S5: the kind and the website on the part "Name, kind of business and website"; the country is one of
+      // the profile's three questions.
+      const part = sections(drawPart(full, l, {}, 'details')).find((s) => s.id === 'details')!.body;
       expect(part, l).toContain('<option value="retail" selected>');
       const name = new Intl.DisplayNames([l === 'zh' ? 'zh-Hans' : l], { type: 'region' }).of('US')!;
-      expect(part, l).toContain(`<option value="US" selected>${esc(name)}</option>`);
+      expect(sections(drawPart(full, l)).find((s) => s.id === 'about')!.body, l).toContain(`<option value="US" selected>${esc(name)}</option>`);
       expect(part, l).toContain('name="website" value="shop.example"');
       // not answered yet: the list starts on "choose", nothing is pre-chosen for the owner
-      const open = sections(draw(full, l, { kind: { kind: null, country: 'US', website: '' } })).find((s) => s.id === 'business-kind')!.body;
+      const open = sections(drawPart(full, l, { kind: { kind: null, country: 'US', website: '' } }, 'details')).find((s) => s.id === 'details')!.body;
       expect(open.slice(open.indexOf('id="bk-kind"'), open.indexOf('</select>')), l).not.toContain(' selected');
     }
   });

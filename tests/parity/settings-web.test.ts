@@ -1,10 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateProfile, renderProfile, renderHours, type ProfileInput, type BusinessProfile,
+  validateProfile, renderProfile as renderPart, renderHours, type ProfileInput, type BusinessProfile,
 } from '../../src/api/web/settings.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { withoutIsolates } from './isolates.js';
+
+/**
+ * Jury fix S5 (2026-12-04): the profile is drawn in three parts — the three questions, "Name, kind of business and
+ * website", "Address and contact details" — each its own form. These tests read the whole profile: all three parts.
+ */
+const renderProfile = (p: BusinessProfile, l: Parameters<typeof renderPart>[1], f: null,
+  draft: Parameters<typeof renderPart>[3] = {}, errors: Parameters<typeof renderPart>[4] = {}): string =>
+  (['main', 'details', 'contact'] as const).map((part) => renderPart(p, l, f, draft, errors, null, null, undefined, undefined, null, part)).join('');
 
 const baseInput: ProfileInput = {
   name: 'Acme', description: '', location: '', workingHours: '',
@@ -54,7 +62,8 @@ describe('M11.1 · settings renderer (localized)', () => {
     expect(html).toContain('Business profile');
     expect(html).toContain('Business name'); expect(html).toContain('Yiwu Sunshine Trading');
     expect(html).toContain('Languages served'); // S3: hours have one home, not on this page
-    // The warmth run (V1-006): what it sells is How you sell's answer, in words, with the door to that question.
+    // Jury fix S4: "What you sell" is the page's first question; the kind of goods How you sell recorded stays a
+    // value with the door to that question (V1-006).
     expect(html).toContain('What you sell'); expect(html).toContain('Something else');
     expect(html).toContain('href="/app/settings/business/selling/product-claims"');
     // Rule 104 — the page's ONE Save sends the whole profile to the page's own address.

@@ -124,7 +124,7 @@ export type DangerRow = {
   readonly title: string; readonly what: string; readonly action: string; readonly verb: string; readonly confirm: string;
   readonly hidden?: Readonly<Record<string, string>>; readonly id?: string;
 };
-const dangerRow = (r: DangerRow): string =>
+export const dangerRow = (r: DangerRow): string =>
   `<div class="set-danger-row"${r.id ? ` id="${esc(r.id)}"` : ''}><div class="fr-l"><span class="fr-name">${esc(r.title)}</span><span class="fr-desc">${esc(r.what)}</span></div>${rowAction({ action: r.action, label: r.verb, confirm: r.confirm, danger: true, ...(r.hidden ? { hidden: r.hidden } : {}) })}</div>`;
 /** 5 · The danger zone: the LAST section of the page. A row may also be drawn by the page (a string) where it needs a field. */
 export const dangerZone = (locale: Locale, rows: readonly (DangerRow | string)[]): string => rows.length === 0 ? '' :

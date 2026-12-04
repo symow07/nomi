@@ -154,8 +154,6 @@ export type BusinessProfile = {
   readonly identifiers?: Identifiers | null;
 };
 
-/** How you sell's question about what the business sells (HS_BASE in howYouSell.ts, which reads this file). */
-const WHAT_YOU_SELL = '/app/business/selling/product_claims';
 
 export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promise<BusinessProfile> {
   const empty: BusinessProfile = {
@@ -601,6 +599,11 @@ function currencyRow(c: CurrencyChoice, locale: Locale, viewer: Viewer): string 
 
 /** Where the business profile is drawn, and where its one Save is sent (rule 104). */
 export const PROFILE_PAGE = '/app/settings/business/profile';
+/** Jury fix S5 (2026-12-04): the profile's two later parts are sub-pages, each with its own Save near its fields. */
+export const PROFILE_DETAILS_PAGE = '/app/settings/business/profile/details';
+export const PROFILE_CONTACT_PAGE = '/app/settings/business/profile/contact';
+export type ProfilePart = 'main' | 'details' | 'contact';
+export const PROFILE_PART_PAGE: Readonly<Record<ProfilePart, string>> = { main: PROFILE_PAGE, details: PROFILE_DETAILS_PAGE, contact: PROFILE_CONTACT_PAGE };
 
 /**
  * THE SETTINGS OVERHAUL (rule 104) — Business profile in the one template: every field always on the page, in four
@@ -620,6 +623,7 @@ export function renderProfile(
   viewer: Viewer = OWNER_VIEW,
   ids: { readonly draft?: IdentifiersInput; readonly errors?: Partial<Record<IdentifierField, IdentifierError>> } = {},
   kind: { readonly view: BusinessKindView; readonly kept?: Kept | null } | null = null,
+  part: ProfilePart = 'main',
 ): string {
   const name = assistantName(locale);
   // M20.4 (F-07) — the submitted value wins over the stored one, so nothing the
@@ -646,43 +650,60 @@ export function renderProfile(
       `<label class="chkbox"><input type="checkbox" name="lang_${l}"${(draft.languagesServed ?? p.languagesServed).includes(l) ? ' checked' : ''} /> <bdi lang="${l}">${esc(SERVED_LABEL[l])}</bdi></label>`).join('')}</div>` });
   // Phase 9 (V1-524) — who reads what: the description reaches the assistant
   // (speakerContext's "what it sells"); the contact details reach nobody.
-  const description = setRow(locale, { label: t(locale, 'settings.field.description'), forId: 'pf-description', error: errLine('description') || undefined,
+  const description = setRow(locale, { label: t(locale, 'settings.field.whatYouSell'), forId: 'pf-description', error: errLine('description') || undefined,
     needed: needs.description, desc: t(locale, 'settings.desc.description', { name }),
     control: `<textarea id="pf-description" name="description" rows="3">${esc(val('description', p.description))}</textarea>` });
-  // The warmth run (V1-006, V1-525, -07) — what the business sells, in the owner's words for it, and the door to the one
-  // place it is answered (How you sell): a value here, never a field.
-  const sells = p.whatYouSell ? [fieldRow({ label: t(locale, 'settings.field.whatYouSell'),
-    control: `<span class="fr-value">${p.whatYouSell.category
-      ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
-      : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span> ${deeper(WHAT_YOU_SELL, t(locale, 'hs.q.product_claims'))}` })] : [];
   // 0133 — the address every first e-mail and follow-up carries: ONE line on the page (the long form is in the page's
   // help). Marked as needed where the business writes first, since none goes without it.
   const postalNeeded = !!p.outreachArea && !(draft.postalAddress ?? p.postalAddress ?? '').trim();
   const postal = setRow(locale, { label: t(locale, 'settings.field.postalAddress'), forId: 'pf-postal', error: errLine('postalAddress') || undefined,
-    needed: postalNeeded, desc: t(locale, 'ws.profile.postal'),
+    ...(postalNeeded ? { mark: t(locale, 'profile.postal.forEmail') } : {}), desc: t(locale, 'ws.profile.postal'),
     control: `<textarea id="pf-postal" name="postal_address" rows="3" maxlength="400" dir="auto">${esc(val('postalAddress', p.postalAddress ?? null))}</textarea>` });
 
+  // Jury fixes S4 and S5 (2026-12-04): the three questions first — what you sell, where you are, the languages your
+  // customers write in — with their own Save; the name, kind and website, and the address and contact details, are
+  // each a sub-page with a Save near its fields. No notice before the first field: "Needed" marks say what setup waits for.
+  const kindRows = kind ? businessKindRows(kind.view, locale, kind.kept ?? null, { countryDesc: false }) : [];
+  const [kindRow, countryRow, websiteRow] = [kindRows[0] ?? '', kindRows[1] ?? '', kindRows[2] ?? ''];
+  const partField = `<input type="hidden" name="part" value="${part}" />`;
+  const up = `<div class="dhead">${back(PROFILE_PAGE, t(locale, 'settingsArea.profile'))}</div>`;
+  if (part === 'details') {
+    const identifiers = p.identifiers ? identifiersSection(p.identifiers, locale, viewer, ids.draft ?? null, ids.errors ?? {}) : '';
+    return `${up}${pageHead(t(locale, 'profile.details'))}
+    ${flashBanner(flash)}
+    ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'details', title: t(locale, 'profile.group.business'), rows: [
+      field('name', 'settings.field.name', 'name', p.name), kindRow, websiteRow] })}${identifiers}${saveActs(locale)}`, { id: 'profile-form' })}`;
+  }
+  if (part === 'contact') {
+    return `${up}${pageHead(t(locale, 'profile.contact'))}
+    ${flashBanner(flash)}
+    ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: [
+      postal,
+      // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
+      field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
+      field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
+    ] })}${saveActs(locale)}`, { id: 'profile-form' })}`;
+  }
   const about = setSection({ id: 'about', title: t(locale, 'profile.group.business'), rows: [
-    field('name', 'settings.field.name', 'name', p.name), description, ...sells,
-    field('location', 'settings.field.location', 'location', p.location, '', { needed: needs.location }),
+    description, countryRow,
+    field('location', 'profile.where', 'location', p.location, '', { needed: needs.location }),
     languages,
   ] });
-  // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
-  const contact = setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: [
-    field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
-    field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
-    postal,
+  // The two sub-pages, each a door with what it holds; "Needed" where setup still waits for one of them.
+  const door = (href: string, label: MessageKey, needed: boolean): string =>
+    `<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper(href, t(locale, label))}${needed ? ` <span class="set-need">${esc(t(locale, 'set.needed'))}</span>` : ''}</span></div></div>`;
+  const more = setSection({ id: 'more', title: t(locale, 'profile.more'), rows: [
+    door(PROFILE_DETAILS_PAGE, 'profile.details', !p.name),
+    door(PROFILE_CONTACT_PAGE, 'profile.contact', needs.contact || postalNeeded),
+    // V1-006, V1-525 kept — the kind of goods How you sell recorded, in the owner's words, and the door to that question.
+    ...(p.whatYouSell ? [`<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper('/app/settings/business/selling/product-claims', t(locale, 'hs.q.product_claims'))}</span></div><div class="fr-c"><span class="fr-value">${p.whatYouSell.category
+      ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
+      : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span></div></div>`] : []),
   ] });
-  const identifiers = p.identifiers ? identifiersSection(p.identifiers, locale, viewer, ids.draft ?? null, ids.errors ?? {}) : '';
-  const type = kind ? setSection({ id: 'business-kind', title: t(locale, 'ws.profile.typeWebsite'), rows: businessKindRows(kind.view, locale, kind.kept ?? null) }) : '';
-  // Jury fix S3 (2026-12-02; docs/JURY-FIXES.md "One home per fact"): hours and currency have their own rows on the
-  // Settings menu, one tap away, so this page no longer carries a box pointing at each.
-
-  const missing = needs.description || needs.location || needs.contact;
   return `${pageHead(t(locale, 'settingsArea.profile'), t(locale, 'ws.profile.lede', { name }))}
     ${flashBanner(flash)}
-    ${missing ? setNotice({ id: 'profile-needs', text: t(locale, 'settings.profile.needs') }) : ''}
-    ${saveForm(PROFILE_PAGE, `${about}${contact}${identifiers}${type}${saveActs(locale)}`, { id: 'profile-form' })}`;
+    ${saveForm(PROFILE_PAGE, `${partField}${about}${saveActs(locale)}`, { id: 'profile-form' })}
+    ${more}`;
 }
 
 
