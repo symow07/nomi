@@ -379,7 +379,16 @@ and "Billing" as names; "Your assistant" replaces four rows).
   it; Instagram comments no longer sends a seller to Meta's app dashboard. 7 new strings and 5 changed in five
   languages, queued in NATIVE-REVIEW-UI.md. The pink board stays (the owner's own design, rule 110); DESIGN-38's
   "use the shared list" is answered by one word per state and the reason in words, not by dropping the board.
-- Next: PR 4b, WhatsApp, E-mail and Shopify.
+- Built, PR 4b (rule 120): WhatsApp's requirements say "Done", "Waiting for Meta" or "Do this" with the step beside
+  it; the opening warning about closed accounts is gone; what the number must be is said before Connect; "What Meta
+  charges" says the reply fees Meta started on 1 October 2026 (1,000 replies a month per number free; read on
+  Meta's pricing pages, 2026-12-04) and that a payment method is needed in WhatsApp Manager. E-mail: the sending
+  domain and its records are behind "Advanced"; Gmail and Outlook not set up say "Coming soon". Shopify: the
+  connect form is behind "This needs your Shopify admin: step by step", five numbered steps and Shopify's two
+  pages; the help panel there is a Shopify guide. 12 new strings and 6 changed in five languages, queued.
+- Not done: screenshots of Shopify's own admin (needs a Shopify account; never created by us). STRAT-17's site and
+  onboarding halves are other threads'.
+- Next: S5's remaining pages, then the old D follow-ups.
 
 ### 2026-12-02 · thread L
 
@@ -457,20 +466,20 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-4 | S4 | P1 | open | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
-| SELLER-5 | S4 | P1 | open | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
+| SELLER-4 | S4 | P1 | partly built (rule 120: said up front; coexistence parked) | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
+| SELLER-5 | S4 | P1 | partly built (rule 120: steps in a fold; screenshots open) | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
 | SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
 | SELLER-7 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
 | SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | built (PR 4a, rule 119; waiting on the owner's look) | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
-| SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
+| SELLER-19 | S4 | P1 | built (rule 120) | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
 | SELLER-27 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three detour boxes, and contact details it says it won't use |  | 1-seller:401 |
 | SELLER-29 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Hours and closures leads with the rare case |  | 1-seller:425 |
 | SELLER-30 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
 | SELLER-31 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
 | SELLER-33 | S1 | P1 | done (#504) | Look-alike menu names |  | 1-seller:466 |
-| SELLER-37 | S4 | P1 | open | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
+| SELLER-37 | S4 | P1 | built (rule 120) | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
 | SELLER-38 |  | — | parked: Telegram through the seller's own bot (§4); S4 says so on the page | Telegram goes through Nomi's account, not mine |  | 1-seller:506 |
 | SELLER-M3 | S1 | P1 | built (#504 lines and marks; search built in PR 3, rule 118) | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
@@ -487,7 +496,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-38 | S4 | P1 | built (PR 4a, rule 119: one word per state and its reason; the board stays, rule 110) | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | built (PR 4a, rule 119: "Not submitted yet") | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
-| STRAT-17 | S4 | P1 | open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
+| STRAT-17 | S4 | P1 | built on WhatsApp's page (rule 120); site/onboarding open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
 | STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
 
 ### D · Onboarding, going live, teaching, Practice (63)

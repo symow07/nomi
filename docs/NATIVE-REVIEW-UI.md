@@ -17277,6 +17277,17 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     may find a smoother ungendered form.
   - `chs.why.notAsked` names "Nomi" as the one who has not asked Meta; it is the product, not the assistant.
 
+## WhatsApp, E-mail and Shopify (jury fixes, thread S, S4, 2026-12-04)
+
+- New in `settingsChannels.ts`: `chs.wa.fees.h`, `chs.wa.fees`, `chs.wa.fees.pay` (Meta's reply fees and the payment
+  method), `chs.email.advanced`, `chs.email.advanced.why`, `chs.shop.fold`, `chs.shop.fold.now`, `chs.shop.s1`–`s5`.
+- Changed in every language: `reach.intro`, `reach.req.waiting` / `reach.req.unseen` ("Do this"), the new
+  `reach.req.<id>.how` steps, `connect.unavailable` ("Coming soon: …").
+- To read first: Arabic says «مدير واتساب» for WhatsApp Manager (the Arabic page shows no Latin "WhatsApp"); a native
+  reader should confirm Meta's own Arabic name. Arabic steps use «يُرجى» + a verbal noun where the pronoun test
+  refuses a bare imperative; the Shopify steps keep plain imperatives, as most Arabic steps do.
+  Shopify's own labels (Dev Dashboard, Settings, Client ID, Client secret) stay in English, as Shopify shows them.
+
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 
 - `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's
