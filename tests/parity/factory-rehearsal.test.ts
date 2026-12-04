@@ -337,10 +337,10 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
       expect(src.includes(forbidden), `scenarios.ts mentions ${forbidden}`).toBe(false);
   });
 
-  it('the owner’s practice screen still runs exactly the golden set', async () => {
-    const { runScriptedPractice } = await import('../../src/api/web/sandbox.js');
-    const r = await runScriptedPractice();
-    expect(r.cases.map((c) => c.id)).toEqual(GOLDEN);
+  it('the trust harness still runs exactly the golden set', async () => {
+    const { runAll } = await import('../../src/trust/harness.js');
+    const r = await runAll(SCENARIOS);
+    expect(r.scenarios.map((c) => c.id)).toEqual(GOLDEN);
     expect(r.total).toBe(GOLDEN.length);
   });
 

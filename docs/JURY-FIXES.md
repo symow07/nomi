@@ -434,7 +434,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-22 | A5 | P2 | done (#517) | On/off settings are drawn four different ways | the switch acts at once, a tick box waits for Save; Feedback is the switch; "Wait for my OK" stays (earned, rule 63) | 5-design:439 |
 | DESIGN-23 | A5 | P2 | done (#517) | Every empty state is the same small grey card with no button, and some copy points nowhere | Invoices' empty page alone; Labels copy; TikTok, 404, Labels were already state blocks | 5-design:452 |
 | DESIGN-27 | A5 | P2 | done (#517) | Filters wait for a submit button | `data-apply`, `applyOnChange`; button kept without a script | 5-design:528 |
-| DESIGN-30 | A7 | P2 | open | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12; the box with no padding fixed in #514 (A7); the jargon and the progress system stay D12's | 5-design:574 |
+| DESIGN-30 | A7 | P2 | built (padding #514; jargon and progress system round 2, waiting on the owner's look) | Practice: boxes with no padding, internal jargon, and the fourth progress system in the app | D12; the box with no padding fixed in #514 (A7); the jargon and the progress system stay D12's | 5-design:574 |
 | DESIGN-46 |  | — | won't fix: §2, the UI base does not change in this run (question Q-1) | The brand lives on the site and the seal; the product inside is a different, colourless app |  | 5-design:807 |
 | DESIGN-47 | A1 | P1 | open | The stylesheet is 590 KB with about 30 breakpoints: the inconsistency is structural | A1 (#506) gives one set of helpers; the sheet shrinks as pages move to them (A5) | 5-design:828 |
 | DESIGN-50 | A8 | P2 | open | Folds are the default container; long pages are stacks of closed boxes |  | 5-design:882 |
@@ -488,66 +488,66 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-1 | D2 | P1 | open | The Getting started guide sends me to menus that do not exist |  | 1-seller:50 |
 | SELLER-2 | D1 | P1 | open | Five readiness checklists that count different things and disagree |  | 1-seller:67 |
 | SELLER-3 | D3 | P1 | open | Going live is blocked by people who are not me, with no date |  | 1-seller:87 |
-| SELLER-8 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
-| SELLER-9 | D7 | P1 | built (D7a: factory certifications only for factories, waiting on the owner's look) | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
+| SELLER-8 | D6 | P1 | built (D6; merged #512) | Reply permissions, the most important page, contradicts itself five times |  | 1-seller:156 |
+| SELLER-9 | D7 | P1 | built (D7a: factory certifications only for factories; merged #512) | Industrial certifications are forced on every seller and block going live |  | 1-seller:174 |
 | SELLER-10 | D2 | P1 | open | The "Open" button for certifications goes to a page with no certifications on it |  | 1-seller:191 |
 | SELLER-11 | D8 | P1 | built (#507) | The first two questions every shop and brand meets are wholesale questions |  | 1-seller:202 |
 | SELLER-22 | D3 | P1 | open | "Going live" opens with Stop, and the real start switch is hidden four levels down |  | 1-seller:345 |
-| SELLER-23 | D12 | P2 | open | Practice is a test console, not a rehearsal |  | 1-seller:357 |
+| SELLER-23 | D12 | P2 | built (round 2, waiting on the owner's look) | Practice is a test console, not a rehearsal |  | 1-seller:357 |
 | SELLER-24 | D14 | P3 | open | "Before it goes live" explains the machinery |  | 1-seller:371 |
-| SELLER-28 | D15 | P1 | built (D15, waiting on the owner's look) | Name and identity: two full forms and a confirm separate from save |  | 1-seller:414 |
-| SELLER-32 | D16 | P1 | built (D16, waiting on the owner's look) | "Promises and words" does not hold the promises |  | 1-seller:458 |
-| SELLER-35 | D13 | P2 | open | Price limits: three numbers per product for a fixed-price shop |  | 1-seller:481 |
-| SELLER-39 | D17 | P2 | open | Going live lists my whole catalogue as one grey paragraph |  | 1-seller:514 |
+| SELLER-28 | D15 | P1 | built (D15; merged #512) | Name and identity: two full forms and a confirm separate from save |  | 1-seller:414 |
+| SELLER-32 | D16 | P1 | built (D16; merged #512) | "Promises and words" does not hold the promises |  | 1-seller:458 |
+| SELLER-35 | D13 | P2 | built (round 2, waiting on the owner's look) | Price limits: three numbers per product for a fixed-price shop |  | 1-seller:481 |
+| SELLER-39 | D17 | P2 | built (round 2, waiting on the owner's look) | Going live lists my whole catalogue as one grey paragraph |  | 1-seller:514 |
 | SELLER-M1 | D3 | P1 | open | One "Start answering customers" button on one page, with one honest list of what is left. |  | 1-seller:601 |
 | SELLER-M2 | D1 | P1 | open | A time estimate per setup step and for the whole setup. |  | 1-seller:602 |
-| SELLER-M7 | D7 | P1 | built (D7c: claims ticked per product, migration 0252; waiting on the owner's look) | Claims and certifications per product (and a cosmetics-first list: vegan, cruelty-free, halal… as the default for |  | 1-seller:607 |
+| SELLER-M7 | D7 | P1 | built (D7c: claims ticked per product, migration 0252; merged #512) | Claims and certifications per product (and a cosmetics-first list: vegan, cruelty-free, halal… as the default for |  | 1-seller:607 |
 | IA-3 | D1 | P1 | open | "Am I ready to go live?" is answered by five checklists with five different counts |  | 2-ia:93 |
-| IA-7 | D13 | P2 | open | What the assistant may say about price lives in five places across three areas | the Prices page (E2) | 2-ia:148 |
-| IA-23 | D18 | P2 | open | Follow-ups have four homes |  | 2-ia:386 |
+| IA-7 | D13 | P2 | built (round 2, waiting on the owner's look) | What the assistant may say about price lives in five places across three areas | the Prices page (E2) | 2-ia:148 |
+| IA-23 | D18 | P2 | built (round 2, waiting on the owner's look) | Follow-ups have four homes |  | 2-ia:386 |
 | IA-M3 | D1 | P1 | open | A single readiness checklist with one count. |  | 2-ia:722 |
-| DESK-29 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's warnings are cryptic, and Send stays the strongest button |  | 3-desk:413 |
+| DESK-29 | D5 | P1 | built (#512) | The draft card's warnings are cryptic, and Send stays the strongest button |  | 3-desk:413 |
 | DESIGN-4 | D2 | P1 | open | Getting started sends the owner to menus that do not exist |  | 5-design:108 |
-| DESIGN-13 | D13 | P2 | open | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
+| DESIGN-13 | D13 | P2 | built (round 2, waiting on the owner's look) | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
 | DESIGN-29 | D9 | P1 | open | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
 | DESIGN-31 | D1 | P1 | open | Getting started: two checklists on one page and four ways to say "done" |  | 5-design:595 |
 | DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
-| DESIGN-34 | D15 | P1 | built (D15, waiting on the owner's look) | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
-| AGENT-5 | D12 | P2 | open | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
-| AGENT-6 | D5 | P1 | built (D5 PR, waiting on the owner's look) | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
+| DESIGN-34 | D15 | P1 | built (D15; merged #512) | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
+| AGENT-5 | D12 | P2 | built (round 2, waiting on the owner's look) | "Trust check · 41 of 41 pass" is the same canned test suite in every workspace, and the page says it proves things about the owner's setup |  | 6-assistant:94 |
+| AGENT-6 | D5 | P1 | built (#512) | A draft with an unconfirmed claim is one tap from the customer, and the card gives no way to fix it |  | 6-assistant:109 |
 | AGENT-7 | D1 | P1 | open | Seven "are you ready" surfaces, each with its own count, and they contradict each other |  | 6-assistant:126 |
 | AGENT-8 | D1 | P1 | open | Count of concepts before the first reply goes out alone: 37 | every thread reports concepts removed or added (§3) | 6-assistant:145 |
 | AGENT-9 | D3 | P1 | open | The actual "go live" switch is hidden in Settings › WhatsApp › Who your assistant may message; the Going live page says it has none |  | 6-assistant:172 |
-| AGENT-10 | D6 | P1 | built (D6, waiting on the owner's look) | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
-| AGENT-12 | D11 | P2 | open | Knowledge intake is one web page at a time, by hand, and never refreshes |  | 6-assistant:215 |
+| AGENT-10 | D6 | P1 | built (D6; merged #512) | Earning "send alone" takes weeks of real traffic, per rung, and the demo shows no progress at all |  | 6-assistant:185 |
+| AGENT-12 | D11 | P2 | built (round 2, waiting on the owner's look) | Knowledge intake is one web page at a time, by hand, and never refreshes |  | 6-assistant:215 |
 | AGENT-14 | D8 | P1 | built (#507) | The assistant's training surfaces are still an export factory's |  | 6-assistant:247 |
-| AGENT-15 | D12 | P2 | open | Practice is manual roleplay, 8 items you must trigger yourself, capped at 50 a day, paid from the allowance |  | 6-assistant:262 |
+| AGENT-15 | D12 | P2 | built (round 2: tries left today said, five buttons; the cap of 50 stays), waiting on the owner's look | Practice is manual roleplay, 8 items you must trigger yourself, capped at 50 a day, paid from the allowance |  | 6-assistant:262 |
 | AGENT-16 | D14 | P3 | open | "Before it goes live" cannot be run, only waited for, and it is English-only |  | 6-assistant:279 |
 | AGENT-20 | D4 | P1 | open | The Overview is not an overview |  | 6-assistant:330 |
-| AGENT-21 | D6 | P1 | built (D6, waiting on the owner's look) | Reply permissions explains itself in riddles |  | 6-assistant:340 |
+| AGENT-21 | D6 | P1 | built (D6; merged #512) | Reply permissions explains itself in riddles |  | 6-assistant:340 |
 | AGENT-22 |  | P2 | open | No per-channel rollout and no audience targeting; Stop is all or nothing | per-channel rollout and per-channel stop: question Q-2 | 6-assistant:352 |
-| AGENT-24 | D15 | P1 | built (D15, waiting on the owner's look) | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
-| AGENT-25 | D5 | P1 | built (D5 PR, waiting on the owner's look) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
-| AGENT-26 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card, waiting on the owner's look) | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
-| AGENT-27 | D13 | P2 | open | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
+| AGENT-24 | D15 | P1 | built (D15; merged #512) | The owner never sees the sentence that tells customers they are talking to an assistant |  | 6-assistant:372 |
+| AGENT-25 | D5 | P1 | built (#512) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
+| AGENT-26 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
+| AGENT-27 | D13 | P2 | built (round 2, waiting on the owner's look) | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
 | AGENT-29 | D9 | P1 | open | No preview of "what will it answer, from where" before a customer asks |  | 6-assistant:425 |
 | AGENT-31 | D3 | P1 | open | Going live covers WhatsApp only and depends on "Nomi's team" |  | 6-assistant:445 |
 | AGENT-34 |  | P3 | open | The teach form gives no help on what to write or which Type to pick |  | 6-assistant:471 |
-| AGENT-35 | D18 | P2 | open | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
-| AGENT-36 | D15 | P1 | built (D15, waiting on the owner's look) | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
+| AGENT-35 | D18 | P2 | built in part (round 2: one place; the text, its languages and its channels unchanged), waiting on the owner's look | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
+| AGENT-36 | D15 | P1 | built (D15; merged #512) | Voice and tone settings exist, but in English only, and the full form is printed twice |  | 6-assistant:487 |
 | AGENT-37 | D2 | P1 | open | Stale page names in the guide |  | 6-assistant:494 |
 | AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
 | AGENT-40 | D8 | P1 | done: the owner set Westlake to Wholesale, 2026-12-02 (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
-| AGENT-M1 | D11 | P2 | open | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
+| AGENT-M1 | D11 | P2 | built in part (round 2: whole site with read again by hand, PDF, Word, spreadsheets; no schedule, no Notion or Google Docs), waiting on the owner's look | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
 | AGENT-M5 | D9 | P1 | open | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
-| AGENT-M6 | D12 | P2 | open | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |
+| AGENT-M6 | D12 | P2 | built in part (round 2: five saved cases on demand; no runs against past real conversations), waiting on the owner's look | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |
 | AGENT-M7 |  | P2 | open | Per-channel rollout, audience targeting (new vs returning customers, hours), per-channel stop. | per-channel rollout: question Q-2 | 6-assistant:534 |
 | AGENT-M8 | D9 | P1 | open | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
 | AGENT-M11 |  | P2 | open | Suggestions that detect contradictory and duplicate facts. |  | 6-assistant:540 |
-| AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card, waiting on the owner's look) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
-| STRAT-11 | D12 | P2 | open | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
-| STRAT-34 | D18 | P2 | open | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
-| STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge, waiting on the owner's look; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
+| AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
+| STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product; B5's packs not built), waiting on the owner's look | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
+| STRAT-34 | D18 | P2 | built in part (round 2: one place; channels unchanged), waiting on the owner's look | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
+| STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge; merged #512; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
 
 ### C · Inbox, conversation, Today, alerts (66)
 

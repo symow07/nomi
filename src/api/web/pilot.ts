@@ -467,7 +467,7 @@ const mk = (done: boolean): string => done ? `<span class="mk">${shape('ok')}</s
 const DETECTED_LINK: Record<DetectedKey, string> = {
   // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
   // the question that holds them, not Knowledge, which has none.
-  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/products/price-limits',
+  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/assistant/prices',
   knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
   channel: '/app/settings/channels',
 };

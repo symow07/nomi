@@ -520,7 +520,9 @@ import type { Db } from './client.js';
 //       guard for that product alone; a practice copy carries it with its product (0252; jury fix D7c).
 // 253 = a trial request from the site, kept: `site_requests` (the address, the business, what it sells, where its
 //       customers write), written only by `keep_site_request`, dropped after 180 days (0253; homepage V9).
-export const REQUIRED_SCHEMA_VERSION = 253;
+// 254 = the business-wide price rule may have no floor: a shop's "never discount" / "up to N% off" is a percentage
+//       alone (0254; jury fix D13, the Prices page). A product's own row keeps its floor.
+export const REQUIRED_SCHEMA_VERSION = 254;
 
 export type SchemaState = {
   readonly required: number;

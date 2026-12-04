@@ -17,6 +17,9 @@ import type { BuyersLens } from '../../db/buyersList.js';
 import { safeInboxReturn } from './inboxNavigation.js';
 import { afterDisclosure } from '../../core/conversation/disclosure.js';
 
+/** Jury fix D18 — the follow-up rule's own page (D6; `FOLLOW_UPS_PAGE` in employee.ts). */
+const FOLLOW_UPS_HREF = '/app/settings/assistant/follow-ups';
+
 /**
  * The approved Inbox: scoped views, search and filters over one flat list, with a native view chooser on a phone.
  * Existing readers and counts remain the source of truth; selecting a row is presentation only. Each row carries:
@@ -242,6 +245,8 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   const labelFilter = labels.length ? `<nav class="si-fils" aria-label="${esc(t(locale, 'labels.filterLabel'))}">${labels.map((l) => fil(l.id === view.label, hrefOf(view, { label: l.id === view.label ? null : l.id }), `<bdi>${esc(l.name)}</bdi><span class="si-tabn">${esc(show.count(locale, l.buyers))}</span>`)).join('')}</nav>` : '';
   const found = q ? `<p class="si-found" role="status">${esc(data.conversations.length > 0 ? t(locale, 'buyers.search.found', { q, n: show.quantity(locale, data.page?.total ?? data.conversations.length) }) : t(locale, 'buyers.search.none', { q }))}${data.conversations.length ? ` · <a class="clear" href="${esc(hrefOf({ ...view, q: '' }, { filter: 'all' }))}">${esc(t(locale, 'buyers.search.clear'))}</a>` : ''}</p>` : '';
   const says = lens === 'value' ? `<p class="si-found">${esc(t(locale, 'buyers.lens.valueSays'))}</p>` : '';
+  // Jury fix D18 (IA-23) — Gone quiet is the one place for follow-ups: the people, and a door to the rule.
+  const quietRule = data.filter === 'quiet' ? `<p class="si-found si-rule">${esc(t(locale, 'inbox.d18.quietRule', { name: assistantName(locale) }))} <a class="clear" href="${FOLLOW_UPS_HREF}">${esc(t(locale, 'perm.d6.followUps'))}</a></p>` : '';
   const page = data.page;
   const pager = page && (page.prev || page.next) ? `<nav class="pager si-pager" aria-label="${esc(t(locale, 'buyers.page.nav'))}">
       ${page.prev ? back(esc(hrefOf(view, { before: page.prev.cursor })), t(locale, 'buyers.page.prev')) : ''}
@@ -257,7 +262,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
       <div class="il-main sp-sheet">
         <div class="si-tools">${search}
           <details class="il-filter"${selected.length ? ' open' : ''}><summary>${esc(t(locale, 'area2.inbox.filters'))}${selected.length ? ` · <bdi>${esc(selected.join(' · '))}</bdi>` : ''}</summary>
-            <div class="si-filters">${channelFilter}${stageFilter}${order}</div>${labelFilter}</details>${found}${says}</div>
+            <div class="si-filters">${channelFilter}${stageFilter}${order}</div>${labelFilter}</details>${found}${says}${quietRule}</div>
         ${pager}<div class="si-list">${data.conversations.length ? renderInboxRows(data, locale, now, people) : emptyWords(locale, data, view)}</div>${pager}
       </div>
     </div>

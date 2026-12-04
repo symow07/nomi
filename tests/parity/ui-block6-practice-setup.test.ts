@@ -1,6 +1,6 @@
 // UI Block 6 · F38 — Practice and Getting started. Practice: the customer's box goes on with the conversation; the
-// situation choice sits in it, under the message, not folded away; the trust evidence (the newest turn's checks and
-// the safety checks that ran) is ONE short disclosure beside the box; Start over stays where it was, the same form and
+// "Try this" sits above it (D12; the golden situations are CI's, not listed); the trust evidence (the newest turn's
+// checks) is ONE short disclosure beside the box; Start over stays where it was, the same form and
 // the same confirmation, drawn as a quiet secondary button. Getting started: progress is said once (how many of the
 // five are done, the set-up times one press away), the next step is the one framed card with its instructions open,
 // and the other steps are compact rows. Nothing a button does, and no confirmation, moved.
@@ -22,41 +22,37 @@ const view = (over: Partial<SandboxView> = {}): SandboxView => ({
   messages: [{ direction: 'inbound', text: 'Do you have the rose lip oil?', isImage: false }],
   transcript: { earlier: null, older: false }, lastTurn: null, ownership: 'AI', ...over,
 });
-const report = { cases: [{ id: 'x', title: 'x', category: 'x', passed: true, checks: [] }], passed: 41, total: 41 };
+const TRY = { items: ['retail_price', 'discount_held', 'bot_answered', 'person_handoff', 'handed_over'] as const, seen: new Set<never>(), left: 50, limit: 50 };
 const at = (h: string, s: string) => h.indexOf(s);
 const GUIDE: GuideView = { steps: [{ step: 'profile', done: true }, { step: 'products', done: false }], next: 'products' };
 
 describe('UI Block 6 · F38 — Practice', () => {
-  it('the box goes on with the conversation; the situation choice is in it, under the message, not folded', () => {
+  it('the box goes on with the conversation; D12 — "Try this" above it, and no list of the golden situations', () => {
     for (const l of LOCALES) {
-      const html = renderSandbox(view(), l, { flash: null, practice: report });
+      const html = renderSandbox(view(), l, { flash: null, tryThis: TRY });
       const compose = html.slice(at(html, 'id="compose"'), at(html, 'class="practice-trust"'));
-      expect(at(html, 'class="timeline"'), l).toBeLessThan(at(html, 'id="compose"'));
+      expect(at(html, 'class="timeline"'), l).toBeLessThan(at(html, 'id="try"'));
+      expect(at(html, 'id="try"'), l).toBeLessThan(at(html, 'id="compose"'));
       expect(compose, l).toContain('action="/app/sandbox/message"');
-      expect(compose, l).toContain('<form method="post" action="/app/sandbox/scenario" class="scenariobar">');
-      expect(at(compose, 'action="/app/sandbox/message"'), l).toBeLessThan(at(compose, 'action="/app/sandbox/scenario"'));
-      expect(at(compose, 'action="/app/sandbox/scenario"'), l).toBeLessThan(at(compose, 'class="practice-media"'));
+      expect(html, l).not.toContain('action="/app/sandbox/scenario"');
+      expect(at(compose, 'action="/app/sandbox/message"'), l).toBeLessThan(at(compose, 'class="practice-media"'));
       expect(html, l).not.toContain('practice-scenarios');
     }
   });
 
-  it('the trust evidence is ONE disclosure beside the box: the newest turn and the safety checks, the count on it', () => {
+  it('the trust evidence is ONE disclosure beside the box: the newest turn only; the 41 fixed cases are not there (D12)', () => {
     for (const l of LOCALES) {
-      const html = withoutIsolates(renderSandbox(view(), l, { flash: null, practice: report }));
-      const count = withoutIsolates(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));
+      const html = withoutIsolates(renderSandbox(view(), l, { flash: null }));
       expect(html, l).toContain(`<div class="sbx-pair">`);
       expect(html.match(/<details class="practice-trust">/g), l).toHaveLength(1);
       expect(html, l).toContain(`<details class="practice-trust"><summary>${esc(t(l, 'sandbox.trust.title'))}</summary>`);
-      const fold = html.slice(at(html, 'class="practice-trust"'), html.indexOf('</details>', at(html, 'class="sbx-scripted"')));
-      expect(fold, l).toContain('class="card sbx-trust');
-      expect(fold, l).toContain(`<h3>${esc(t(l, 'practice.scripted.title'))}</h3>`);   // D1: no count
-      expect(fold, l).toContain('<ul class="pcases">');
-      // the safety checks are not said twice
+      expect(html, l).toContain('class="card sbx-trust');
+      expect(html, l).not.toContain('<ul class="pcases">');
+      expect(html, l).not.toContain(esc(t(l, 'practice.scripted.title')));
       expect(html, l).not.toContain('class="card pchecks"');
     }
-    // An earlier window has no box: there, the safety checks keep a fold of their own.
-    const older = renderSandbox(view({ transcript: { earlier: null, older: true } }), 'en', { flash: null, practice: report });
-    expect(older).toContain('<details class="card pchecks">');
+    const older = renderSandbox(view({ transcript: { earlier: null, older: true } }), 'en', { flash: null });
+    expect(older).not.toContain('pchecks');
     expect(older).not.toContain('id="compose"');
     expect(area).toContain('@media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}');
     expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}');

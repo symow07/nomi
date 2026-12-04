@@ -138,7 +138,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live',
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
     ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
@@ -148,7 +148,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   { hub: '/app/customers', routes: ['/app/customers/orders', '/app/customers/labels', '/app/customers/feedback'] },
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
-  { hub: '/app/products', routes: ['/app/products/add', '/app/products/price-limits', '/app/products/whatsapp', '/app/payments/stripe'] },
+  { hub: '/app/products', routes: ['/app/products/add', '/app/products/whatsapp', '/app/payments/stripe'] },
   // Jury fix D3 — Getting started is Going live now; what it led to is reached from there (Practice is the list's step,
   // How it is going its last door). '/app/ready' and '/app/onboarding/practice' answer with Practice itself.
   { hub: '/app/assistant/go-live', routes: ['/app/onboarding/activity'] },
@@ -1861,6 +1861,17 @@ const STYLE_PAGES = `
   .pr-block { max-width:var(--measure-prose); }
   .pr-name { font-size:var(--font-size-small); color:var(--color-ink); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-8); }
   .pr-fold > summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:var(--font-size-small); }
+  /* Jury fix D13 — the rule said as a sentence, then one switch: two choices and the amount, each a full-height row. */
+  .pr-rule { margin:var(--space-8) 0 var(--space-12); color:var(--color-ink); max-width:var(--measure-prose); }
+  .pr-choices { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); }
+  .pr-choice { display:flex; align-items:center; gap:var(--space-8); min-height:44px; font-size:var(--font-size-small); color:var(--color-ink); }
+  .pr-pct { margin-inline-start:var(--space-32); }
+  .pr-pct input { inline-size:8ch; }
+  .pr-differ .fdesc { margin:var(--space-4) 0 0; }
+  .pr-align { margin-top:var(--space-8); }
+  /* Jury fix D17 — the products with only a price: one sentence, then three doors. */
+  .d17-first { list-style:none; margin:var(--space-4) 0 0; padding:0; display:flex; flex-direction:column; }
+  .d17-first .deeper { margin-top:0; }
 
   /* ── products.ts — moved here whole in step four: page-specific names, defined once. */
   .pq input { background:var(--color-surface); border:1px solid var(--color-control-line); border-radius:var(--radius-control); color:var(--color-ink); padding:11px 14px; font:inherit; min-height:44px; }
@@ -2840,6 +2851,7 @@ const STYLE_PAGES = `
   .chk.bad .mk { color:var(--color-warn); }
   .chk .lbl { font-size:var(--font-size-small); }
   .chk .dt { grid-column:2; font-size:var(--font-size-caption); word-break:break-word; }
+  .sbx-try .chk.try { grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; }
   .card.draft { border-color:var(--color-border); }
   /* .timeline/.msg/.bubble/.ts/.proposed are the shell's — the speech components live in one place so the two voices cannot fork per page. */
   .takeover.owner { flex-direction:column; align-items:stretch; }

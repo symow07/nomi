@@ -111,6 +111,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/sequences/:id/steps': { delayDays: '1', subject: 'Hi', body: 'Step authz' },
   '/app/prospects/add': { sourceId: 'authz-1', name: 'Authz prospect', title: '', organization: '', back: '' },
   '/app/sandbox/message': { text: 'authz', expected: '' },
+  '/app/assistant/prices/product': { pct: '5' }, '/app/sandbox/try': { item: 'bot_answered' },
   // A golden scenario's own id (H3): without one the route stops at "no such scenario", before Practice is asked at all.
   '/app/sandbox/scenario': { scenarioId: SCENARIOS[0]!.id }, '/app/advisor/consent': { choice: 'allow' }, '/app/customers/import/:id/select': { selection: 'all' },
   '/app/settings/business': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/settings/business/profile': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/inbox/:conversationId/order/step-in': { proposalId: '@orderProposal2' }, '/app/channels/approval': { page: 'https://www.instagram.com/authzshop' },
@@ -415,6 +416,9 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/business/selling/:q/confirm": ["redirect to /app/business/selling/payment, no notice, nothing written", "jury fix D8: an answer is saved by its own question's Save; the old confirm address only opens the question"],
   "POST /request": ["redirect to /request/sent, no notice, nothing written", "the site's invitation request (rule 115): takes no id and reads nothing of any workspace; the walk fills every field, the hidden trap field (hp_leave_empty) too, so it is turned away as a robot's with the same 'Sent' a person sees, before the throttle, the bot check or the store"],
   "POST /app/sandbox/message": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
+  "POST /app/sandbox/try": ["redirect to /app/assistant/practice, no notice, nothing written", "jury fix D12: takes no id; the item is one of the workspace's own checklist, and saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
+  "POST /app/knowledge/from-site/read": ["refused: d11.site.flash.none", "jury fix D11: takes no id; the pages to read are the ticked `page:N` addresses of a site (read over the public internet, which the walk never touches), and the walk ticks none: nothing is read"],
+  "POST /app/knowledge/from-file": ["400", "jury fix D11: takes no id; reading a document needs the page reader, which the walk does not compose (no model): 'not configured', before the file or anything of the workspace is read"],
   "POST /app/sandbox/media": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/scenario": ["redirect to /app/assistant/practice, no notice, nothing written", "the scenario is found (the walk sends a golden scenario's own id, never a row's); saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/products/import/:importId/columns": ["redirect to /app/products/add, no notice, nothing written", "the list is read and found; columns are chosen for a file, and the seeded list is a paste: 'not there'"],

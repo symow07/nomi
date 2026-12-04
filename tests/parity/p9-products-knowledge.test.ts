@@ -110,7 +110,7 @@ describe('Products — the list', () => {
       expect(html, l).not.toContain('href="/app/assistant/knowledge"');
     }
     // What needs the owner is still said, with its door, when it happens.
-    expect(renderProductList([item({ status: 'needs_limits' })], 'en')).toContain('href="/app/products/price-limits"');
+    expect(renderProductList([item({ status: 'needs_limits' })], 'en')).toContain('href="/app/assistant/prices"');
     const staff = renderProductList([item()], 'en', null, { isOwner: false });
     expect(staff).not.toContain('/app/products/add');
   });
@@ -287,7 +287,7 @@ describe('Products — one product', () => {
   it('V1-315 / V1-376 — the product leads to what the assistant knows about it and to its price limits; untick to stop offering', () => {
     const en = page('en');
     expect(en).toContain('href="/app/assistant/knowledge/products/de300000-0000-4000-8000-000000000101"');
-    expect(en).toContain('href="/app/products/price-limits?product=de300000-0000-4000-8000-000000000101#p-de300000-0000-4000-8000-000000000101"');
+    expect(en).toContain('href="/app/assistant/prices?product=de300000-0000-4000-8000-000000000101#p-de300000-0000-4000-8000-000000000101"');
     expect(en).toContain('it stays in your list, and nothing about it is erased');
   });
 
@@ -658,14 +658,14 @@ describe('Your price limits', () => {
 
   it('V1-352 / V1-353 — sections are h2s, a product\'s name is in ink, each "change" is a door; the way back is at the top', () => {
     const en = page('en');
-    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/products">/);
+    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
     expect(en).toContain(`<h2>${t('en', 'prices.default.title')}</h2>`);
     expect(en).not.toContain('class="sub3">For everything');
     // F28 (Block 4, supervisor approved 2026-11-16): the rows became a table — the name is the row's header cell,
     // still in ink and read first; only the markup around it changed.
     expect(en).toContain('scope="row" class="pr-name">');
     expect(en).toContain('class="pr-id"><b><bdi>Canvas Tote Bag</bdi></b>');
-    expect(en).toContain('href="/app/products/price-limits?product=a1#p-a1">Change these limits' + GO + '</a>');
+    expect(en).toContain('href="/app/assistant/prices?product=a1#p-a1">Change these limits' + GO + '</a>');
     expect(en).not.toContain('class="blink"');
   });
 
@@ -696,7 +696,7 @@ describe('Your price limits', () => {
     // full-width row right under it — so the Save must come before the next product's row (or the table's end), and
     // the form names its product (heading + aria-labelledby), so a screen reader reaching Save knows what it saves.
     expect(en).toContain('<tr class="pr-row has-form" id="p-a1">');
-    expect(en).toContain('<a class="deeper" href="/app/products/price-limits#p-a1">Close without saving</a>');
+    expect(en).toContain('<a class="deeper" href="/app/assistant/prices#p-a1">Close without saving</a>');
     expect(en.match(/class="btn send"/g)).toHaveLength(1);
     const opened = en.slice(en.indexOf('id="p-a1"'));
     const rowEnd = Math.min(...[opened.indexOf('class="pr-row', 10), opened.indexOf('</tbody>')].filter((i) => i > 0));

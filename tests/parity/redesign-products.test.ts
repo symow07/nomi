@@ -19,13 +19,14 @@ describe('Products area presentation',()=>{
   // The navigation block (2026-11-25): the area's sections are the shell's sidebar and chooser, drawn from one map;
   // what you sell through (Shopify orders, payment links) sits here too, the owner's.
   expect(productArea('<h1>Products</h1>','en','limits')).toBe('<div class="product-area"><h1>Products</h1></div>');
-  const path='/app/products/price-limits';
+  // Jury fix D13 (E2) — Prices is the Assistant area's page now: Products no longer lists it.
+  const path='/app/products/add';
   const html=sectionSidebar('en','products',path)+sectionChooser('en','products',path,'<h1>Products</h1>');
-  expect(html).toContain('<details class="area-chooser"><summary><span class="ac-name"><span class="ac-area">Products</span><span class="ac-page">Price limits</span></span>');
-  expect(html.match(/href="\/app\/products\/price-limits" aria-current="page"/g)).toHaveLength(2);
+  expect(html).not.toContain('href="/app/assistant/prices"');
+  expect(sectionSidebar('en','assistant','/app/assistant/prices')).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
   for (const href of ['/app/products/add','/app/settings/business/shopify','/app/payments/stripe']) expect(html).toContain(`href="${href}"`);
   const limited=withWorkspace({name:null,several:false,outreach:false,setup:null,viewerRole:'team'},()=>sectionSidebar('en','products','/app/products'));
-  for (const href of ['/app/products/add','/app/products/price-limits','/app/payments/stripe','/app/settings/business/shopify']) expect(limited).not.toContain(href);
+  for (const href of ['/app/products/add','/app/assistant/prices','/app/payments/stripe','/app/settings/business/shopify']) expect(limited).not.toContain(href);
   // Block 4 (supervisor approved 2026-11-18): the product area is now translated, so this pin held the English
   // fallback; French reads French. The WhatsApp catalogue keeps its lang="en" label as before.
   expect(sectionSidebar('fr','products','/app/products')).toContain('Tous les produits');
@@ -100,7 +101,7 @@ describe('Products area presentation',()=>{
   const rules={floor:usd('10'),maxDiscountPct:8,askAbovePct:5};
   const view:PriceRulesView={currency:'USD',unanswered:0,businessDefault:rules,products:[{productId:id,isActive:true,name:'Canvas tote',nameZh:null,sku:'TOTE',listPrice:usd('20'),own:rules,inheritsDefault:false}],volume:[]};
   const html=renderPriceRules(view,'en',null,{floor:'not_a_number'},{productId:id,values:{floor:'oops',maxDiscountPct:'8',askAbovePct:'5'}});
-  expect(html).toContain(`href="/app/products/price-limits#p-${id}"`);
+  expect(html).toContain(`href="/app/assistant/prices#p-${id}"`);
   const form=[...html.matchAll(/<form[^>]+action="\/app\/business\/prices"[^>]*>[\s\S]*?<\/form>/g)]
     .map(m=>m[0]).find(f=>f.includes('name="productId" value="'+id+'"'))??'';
   expect(form).toContain('value="oops"');expect(form).toContain('aria-invalid="true"');expect(form).toContain('autofocus');
@@ -113,7 +114,7 @@ describe('Products area presentation',()=>{
   const view:PriceRulesView={currency:'USD',unanswered:0,businessDefault:rules,products:[{productId:id,isActive:true,name:'Canvas tote',nameZh:null,sku:'TOTE',listPrice:usd('20'),own:rules,inheritsDefault:false}],volume:[]};
   const html=renderPriceRules(view,'en',null,{floor:'not_a_number'},{productId:id,values:{floor:'invalid',maxDiscountPct:'8',askAbovePct:'5'}});
   const actions=[...html.matchAll(/<form\b[^>]*action="([^"]+)"/g)].map(m=>m[1]);
-  expect(actions.sort()).toEqual(['/app/business/prices','/app/business/prices','/app/business/prices/volume']);
+  expect(actions.sort()).toEqual(['/app/business/prices','/app/business/prices','/app/business/prices/volume','/app/products/prices-to-me']);
   expect(html).toContain('name="productId" value="'+id+'"');
   expect(html).toMatch(/name="floor"[^>]*aria-invalid="true"[^>]*autofocus/);
  });

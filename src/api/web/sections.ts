@@ -80,7 +80,6 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { label: 'side.catalogue', items: [
       { label: 'products.all', href: '/app/products' },
       { label: 'products.add', href: '/app/products/add', also: ['/app/products/import'], show: owner },
-      { label: 'products.limits', href: '/app/products/price-limits', also: ['/app/business/prices'], show: owner },
     ] },
     { label: 'side.sell', items: [
       { label: 'waCatalog.title', href: '/app/products/whatsapp' },
@@ -94,6 +93,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { label: 'side.teach', items: [
       { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
       { label: 'procedures.title', href: '/app/assistant/knowledge/procedures' },
+      // Jury fix D13 (E2) — the one Prices page: floors, discounts, "prices go to me", "ask how many first".
+      { label: 'prices.d13.title', href: '/app/assistant/prices', also: ['/app/products/price-limits', '/app/business/prices'], show: owner },
     ] },
     { label: 'side.test', items: [
       { label: 'assistantArea.practice', href: '/app/assistant/practice', also: ['/app/sandbox'] },
@@ -246,7 +247,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/customers': 'users-group-rounded', '/app/customers/orders': 'delivery', '/app/customers/samples': 'gift',
   '/app/customers/outreach': 'restart', '/app/customers/labels': 'tag', '/app/customers/feedback': 'quote',
   '/app/customers/import': 'download-minimalistic', '/app/customers/same-person': 'user-id',
-  '/app/products': 'box', '/app/products/add': 'download-minimalistic', '/app/products/price-limits': 'banknote',
+  '/app/products': 'box', '/app/products/add': 'download-minimalistic', '/app/assistant/prices': 'banknote',
   '/app/products/whatsapp': 'chat-round-line', '/app/settings/business/shopify': 'shop', '/app/payments/stripe': 'card',
   '/app/assistant': 'widget-2', '/app/assistant/knowledge': 'notebook-minimalistic', '/app/assistant/knowledge/procedures': 'checklist',
   '/app/assistant/practice': 'play-circle', '/app/assistant/review': 'check-circle', [ASSISTANT_SETTINGS]: 'tuning-2',

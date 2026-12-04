@@ -89,6 +89,26 @@ export async function practiceRefusal(db: Db, live: BusinessId): Promise<Practic
   return today >= PRACTICE_DAILY_LIMIT ? 'daily_limit' : null;
 }
 
+/** Jury fix D12 (AGENT-15) — the lines Practice has taken today, so the page can say how many tries are left. */
+export async function practiceLinesToday(db: Db, live: BusinessId): Promise<number> {
+  return withTenantTx(db, live, async (tx) => (await sql<{ n: number }>`
+    select case when practice_day = (now() at time zone 'UTC')::date then practice_lines else 0 end as n
+      from businesses where id = ${live}::uuid`.execute(tx)).rows[0]?.n ?? 0);
+}
+
+/**
+ * Jury fix D12 (SELLER-23, STRAT-11) — the product a "Try this" message names: one of the seller's own, the one
+ * customers asked about most, else the first priced one. Null with no catalogue.
+ */
+export async function practiceProductName(db: Db, live: BusinessId): Promise<string | null> {
+  return withTenantTx(db, live, async (tx) => (await sql<{ name: string }>`
+    select p.name from products p
+     where p.business_id = ${live}::uuid and p.is_active and p.price_usd_per_unit is not null
+     order by (select count(*) from conversation_state cs join conversations c on c.id = cs.conversation_id
+                where cs.identified_product_id = p.id and c.business_id = ${live}::uuid and not c.owner_testing) desc, p.created_at, p.name
+     limit 1`.execute(tx)).rows[0]?.name ?? null);
+}
+
 /** One practice line taken today, on the workspace's own row (0089). */
 export async function countPracticeLine(db: Db, live: BusinessId): Promise<void> {
   await withTenantTx(db, live, (tx) => sql`

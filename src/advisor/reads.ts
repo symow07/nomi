@@ -158,7 +158,8 @@ export async function readConversationContext(ctx: ReadCtx, conversationId: stri
       return unitPrice ? [{ productId: product.id, minQty: Number(r['min_qty']), maxQty: number(r['max_qty']), unitPrice }] : [];
     }) : [];
     const policy = s.policy;
-    const floorPrice = policy ? amount(policy['floor_price_usd'], policy['currency']) : null;
+    // D13 (0254) — a shop's business-wide rule has no floor: nothing below zero, as `repos.pricingPolicy` reads it.
+    const floorPrice = policy ? amount(policy['floor_price_usd'] ?? '0', policy['currency']) : null;
     const pricingPolicy: PricingPolicy | null = policy && floorPrice ? { businessId: ctx.businessId, productId: str(policy['product_id']) as PricingPolicy['productId'],
       floorPrice, maxDiscountPct: Number(policy['max_discount_pct']), humanRequiredAbovePct: Number(policy['human_required_above_pct']) } : null;
     const quantity = number(s.state?.['inquiry_quantity']);

@@ -315,7 +315,7 @@ describe('CC-25 · Practice reads in the conversation page’s order', () => {
 
   it('P3 — no practice form carries a mode: there is one lane, the real worker', () => {
     const html = renderSandbox(practice({ ownership: 'OWNER_CONTROLLED' }), 'en', { flash: null });
-    for (const action of ['/app/sandbox/reset', '/app/sandbox/reply', '/app/sandbox/resume', '/app/sandbox/scenario', '/app/sandbox/message']) {
+    for (const action of ['/app/sandbox/reset', '/app/sandbox/reply', '/app/sandbox/resume', '/app/sandbox/message']) {
       const form = new RegExp(`<form method="post" action="${action}"[^>]*>[\\s\\S]*?</form>`).exec(html)?.[0] ?? '';
       expect(form.length, action).toBeGreaterThan(0);
       expect(form, action).not.toContain('name="mode"');

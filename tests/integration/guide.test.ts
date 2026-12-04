@@ -55,7 +55,7 @@ d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
     // (w4-today-setup-06) a step to do is a chore: the to-do ○ in the secondary ink, never the waiting signal
     expect(r.body.match(/<span class="pill"><span class="dot todo shape s-chore" aria-hidden="true"><\/span> /g)?.length).toBeGreaterThanOrEqual(5);
     expect(r.body).not.toContain('class="pill warn"');
-    for (const href of ['/app/settings/business/profile', '/app/products/add', '/app/products/price-limits', '/app/assistant/knowledge',
+    for (const href of ['/app/settings/business/profile', '/app/products/add', '/app/assistant/prices', '/app/assistant/knowledge',
       '/app/settings/assistant/name', '/app/settings/channels', '/app/assistant/practice']) expect(r.body).toContain(`href="${href}"`);
   });
 
