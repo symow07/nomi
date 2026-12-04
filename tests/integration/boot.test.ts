@@ -1025,8 +1025,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     const res = await prod.app.inject({ method: 'GET', url: '/app/settings/business/profile', headers: { cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('Business profile');          // English default — its own page since UI-PASS 7
-    expect(res.body).toContain('Yiwu Demo Factory');         // reused businesses.name
-    expect(res.body).toContain('Business name');
+    // Jury fix S4 (rule 116): the name is on the profile's "Name, kind of business and website" page.
+    const details = await prod.app.inject({ method: 'GET', url: '/app/settings/business/profile/details', headers: { cookie } });
+    expect(details.body).toContain('Yiwu Demo Factory');     // reused businesses.name
+    expect(details.body).toContain('Business name');
     // The warmth run (V1-006): not the demo seed's raw products.category codes,
     // but How you sell's own question, with its door (the demo sells from a catalogue).
     expect(res.body).not.toContain('Product categories');
@@ -1072,10 +1074,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // so nothing the owner typed is lost.
     const bad = await prod.app.inject({ method: 'POST', url: '/app/settings',
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
-      payload: 'name=&location=Ningbo' });
+      payload: 'part=details&name=' });
     expect(bad.statusCode).toBe(200);
     expect(bad.body).toContain('class="setrow bad"');       // the failing field is named
-    expect(bad.body).toContain('Ningbo');                   // her other input survived
+    expect(bad.body).toContain('id="pf-name"');             // on the page that holds it (rule 116)
     expect(await nameOf()).toBe('Acme Exports');            // unchanged
 
     // restore the demo name
@@ -2266,7 +2268,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(f.profile.location).toBe(row.location);
       // the facts' one home (phase 7): the profile page My business's first row opens
       const { renderProfile } = await import('../../src/api/web/settings.js');
-      expect(renderProfile(f.profile, 'en', null)).toContain(`value="${esc(row.name)}"`);
+      expect(renderProfile(f.profile, 'en', null, {}, {}, null, null, undefined, {}, null, 'details')).toContain(`value="${esc(row.name)}"`);
     });
 
     it('products are the real active catalog, with the real unpriced count', async () => {
@@ -2814,23 +2816,23 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
     it('F-07: the M21 phone is rejected WITHOUT discarding the rest of the form', async () => {
       const cookie = await login();
+      // Jury fix S4 (rule 116): the phone is on the profile's contact page, posted with its neighbours there.
       const r = await post('/app/settings',
-        'name=' + encodeURIComponent('义乌宏发保温杯厂')
-        + '&description=' + encodeURIComponent('不锈钢保温杯、饭盒、竹砧板。')
-        + '&location=' + encodeURIComponent('浙江义乌')
+        'part=contact&name=' + encodeURIComponent('义乌宏发保温杯厂') + '&postal_address=' + encodeURIComponent('浙江义乌稠城街道 1 号')
+        + '&contact_email=' + encodeURIComponent('sales@hongfa.example')
         + `&contact_phone=${ph('865798500123')}4`, cookie);       // the exact M21 input
 
       expect(r.statusCode, 'must re-render, not redirect away').toBe(200);
       // her words come back
-      expect(r.body).toContain('不锈钢保温杯、饭盒、竹砧板。');
-      expect(r.body).toContain('浙江义乌');
+      expect(r.body).toContain('浙江义乌稠城街道 1 号');
+      expect(r.body).toContain('sales@hongfa.example');
       expect(r.body).toContain(ph('8657985001234'));
       // and the failing field is named
       expect(r.body).toContain('class="setrow bad"');
       expect(r.body).toContain('role="alert"');
       // nothing was written
       const row = await q((tx) => sql<{ n: number }>`
-        select count(*)::int n from businesses where id=${DEMO_BIZ} and location='浙江义乌'`
+        select count(*)::int n from businesses where id=${DEMO_BIZ} and contact_email='sales@hongfa.example'`
         .execute(tx as never).then((x) => x.rows[0]!.n));
       expect(row).toBe(0);
     });
