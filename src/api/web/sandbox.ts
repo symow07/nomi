@@ -471,7 +471,7 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
       renderComposer(locale, opts.prefill ?? '', opts.checklist ? !opts.checklist.items.includes('price_handed') : true,
       view.ownership !== 'OWNER_CONTROLLED' && !draftCard.trim(), opts.checklist?.currency ?? 'USD')}
     ${trustEvidence(view, locale)}</div>
-    ${opts.checklist ? renderPracticeChecklist(opts.checklist, locale, opts.tryThis ? TRY_ITEMS : []) : ''}`;
+    ${opts.checklist ? renderPracticeChecklist(opts.checklist, locale, opts.tryThis ? tryItemsFor(opts.checklist.items) : []) : ''}`;
 
   const reset = `<form method="post" action="/app/sandbox/reset" class="inline"><button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
         data-confirm="${esc(t(locale, 'sandbox.reset.confirm'))}">${esc(t(locale, 'sandbox.reset'))}</button></form>`;
