@@ -202,7 +202,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
       (await app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie } })).body;
     // Phase 9 — a screen per channel: writing first on WhatsApp's and e-mail's, the sending domain on e-mail's.
     const both = async (cookie: string) => (await get(cookie, '/app/settings/channels/whatsapp')) + (await get(cookie, '/app/settings/channels/email'));
-    const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/products')), channels: await both(ownerCookie) };
+    const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/assistant/go-live')), channels: await both(ownerCookie) };
     const staff = {
       factory: (await get(staffCookie, '/app/settings/business')) + (await get(staffCookie, '/app/assistant/go-live')),
       employee: await get(staffCookie, '/app/settings/assistant'),

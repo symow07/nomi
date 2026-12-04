@@ -52,7 +52,7 @@ describe('D12 · "Try this"', () => {
   it('the checklist card keeps only what the buttons do not stand for', () => {
     const items = checklistFor('retail');
     const html = renderPracticeChecklist({ items, seen: new Set(), totals: [] }, 'en', tryItemsFor(items));
-    expect(html).toContain('Also worth seeing');
+    expect(html).toContain(t('en', 'practice.checklist.title'));
     expect(html).not.toContain(t('en', 'practice.check.bot_answered' as never, { name: 'Your assistant' }));
   });
 

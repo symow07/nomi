@@ -61,7 +61,7 @@ d('Area 4 complete Products catalogue and command return context',()=>{
   const page=await get('/app/products?page=5');expect(page.body).toContain('Catalogue 207');expect(page.body).not.toContain('Catalogue 001');
   expect((await get('/app/products',staff)).statusCode).toBe(200);expect((await get('/app/products/'+ids[0],staff)).statusCode).toBe(200);
   expect((await get('/app/products/'+foreignProduct)).statusCode).toBe(404);
-  const limits=await get('/app/assistant/prices');expect(limits.statusCode).toBe(200);expect(limits.body).toMatch(/href="\/app\/products"[^>]*aria-current="page"/);
+  const limits=await get('/app/assistant/prices');expect(limits.statusCode).toBe(200);expect(limits.body).toMatch(/href="\/app\/assistant\/prices"[^>]*aria-current="page"/);
   expect((await get('/app/assistant/prices',staff)).body).not.toContain('name="floor"');
   expect((await get('/app/products',accountant)).statusCode).toBe(302);expect((await get('/app/assistant/prices',accountant)).body).not.toContain('name="floor"');
   expect((await get('/app/business/prices?product='+ids[0])).headers['location']).toBe('/app/assistant/prices?product='+ids[0]);expect(calls).toBe(0);
