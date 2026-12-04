@@ -407,26 +407,6 @@ export const channelFlash = (code: ChannelFlash): MessageKey =>
 
 /** ── Renderers (pure, mobile-first, localized, no secrets) ────────────────── */
 
-/**
- * M39 — Instagram and Messenger are NO LONGER HERE, and that is a correction.
- *
- * "Coming soon" sat eight lines under a section stating that neither can be
- * written to first, ever. For those two the missing part is not time, and a
- * chip promising otherwise is exactly the dishonesty this milestone exists to
- * remove — sitting on the same page as the fix. What is genuinely coming for
- * them is the inbound story, which the reach section states in full.
- *
- * The rest stay: for Telegram, WeCom and RED the missing part really is time.
- */
-const COMING_SOON: readonly MessageKey[] = [
-  // G1 — the two sign-up asks about that Nomi cannot answer on yet. Phase 9 —
-  // each is a word in the reader's language, like its siblings (微信 beside 企业微信).
-  // S7 — Telegram left the list: it is answered now.
-  // 0215 — TikTok left the list: its direct messages are a channel of their own (its screen).
-  'channel.platform.wechat',
-  'channel.platform.wecom', 'channel.platform.rednote',
-];
-
 function problemBlock(locale: Locale, code: Exclude<ChannelProblem, null>): string {
   const name = assistantName(locale);
   const what = t(locale, `channel.problem.${code}.what` as MessageKey);
@@ -996,14 +976,19 @@ function metaScreen(locale: Locale, viewer: Viewer, parts: ChannelScreenParts): 
   const name = assistantName(locale);
   const inbound = parts.inbound ?? new Map<OutreachChannel, InboundLink>();
   const review = parts.metaReview ?? null;
+  // Jury fix S4 (STRAT-5) — three states, each said plainly: approved; asked and waiting for Meta; not asked yet.
   const said = review === null ? ''
     : review.state === 'approved'
       ? `${signalMark('ok')} ${esc(t(locale, 'meta.panel.approved', { date: show.date(locale, review.on) }))}`
-      : esc(t(locale, 'meta.panel.reviewing'));
+      : review.state === 'reviewing'
+        ? `<span class="pill warn">${esc(t(locale, 'chs.waitingMeta'))}</span></p><p class="set-help">${esc(t(locale, 'meta.panel.reviewing'))}`
+        : `<span class="pill stop">${esc(t(locale, 'chs.meta.notAskedWord'))}</span></p><p class="set-help">${esc(t(locale, 'chs.meta.notAsked'))}`;
   const card = (channel: 'instagram' | 'messenger'): string => {
     const link = inbound.get(channel);
     const here = CHANNEL_REGISTRY[channel].availableHere && link?.configured === true;
-    const state: MessageKey = link?.connected ? (link.needsAttention ? 'connect.state.attention' : 'connect.state.connected')
+    // Jury fix S4 — one word per state: a connection Meta no longer accepts is "Not connected", and the line under it
+    // says to connect it again; one this installation cannot connect is "Coming soon".
+    const state: MessageKey = link?.connected ? (link.needsAttention ? 'connect.state.notConnected' : 'connect.state.connected')
       : here ? 'connect.state.notConnected' : 'connect.state.notHere';
     const tone = link?.connected ? (link.needsAttention ? 'warn' : 'ok') : 'stop';
     return `<div class="card reach" id="${channel}">
@@ -1040,12 +1025,12 @@ function metaScreen(locale: Locale, viewer: Viewer, parts: ChannelScreenParts): 
 }
 
 /**
- * The home's foot: what is not available yet, in the reader's words (each a
- * name of its own, isolated, so Arabic never reorders a Latin one), and what
- * connecting never does.
+ * The home's foot: what customers cannot reach the business on yet, "Coming soon", each a name of its own, isolated,
+ * so Arabic never reorders a Latin one; and what connecting never does. Jury fix S4 (SELLER-18): the list is the
+ * places this installation cannot connect (they are no longer tiles on the board); WeChat, WeCom and RED are gone.
  */
-export function channelsFoot(locale: Locale): string {
-  return `<p class="muted small">${listOfNames(locale, 'channel.soon.note', COMING_SOON.map((k) => t(locale, k)))}</p>
+export function channelsFoot(locale: Locale, soon: readonly string[] = []): string {
+  return `${soon.length ? `<p class="muted small">${listOfNames(locale, 'channel.soon.note', soon)}</p>` : ''}
     <p class="muted small">${esc(t(locale, 'channel.footer'))}</p>`;
 }
 

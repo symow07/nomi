@@ -8,6 +8,7 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 import { withoutIsolates } from './isolates.js';
+import type { MetaReview } from '../../src/core/channel/metaReview.js';
 
 /**
  * UI Block 7 · F34 — Channels. Each place a customer writes says three things, each under its own label: the
@@ -43,24 +44,30 @@ const home = (v: FactoryView, l: Locale = 'en', viewer?: Viewer) => withoutIsola
 // The switchboard (the owner, 2026-12-01) — each place is a mark on the board: `data-node` names it, an `<a>` is its door.
 const nodes = (html: string) => new Map([...html.matchAll(/<li class="sb-node [^"]*" data-node="([a-z_]+)">([\s\S]*?)<\/li>/g)].map((m) => [m[1]!, m[2]!]));
 const said = (l: Locale, k: Parameters<typeof t>[1], p?: Record<string, string>) => esc(t(l, k, p));
-const PLACES = ['whatsapp', 'instagram', 'messenger', 'tiktok', 'telegram', 'email', 'web_chat'];
-const TOOLS = ['shopify', 'catalogue', 'stripe', 'xero', 'quickbooks', 'odoo', 'sheets'];
+// Jury fix S4 — only the places this installation can connect are drawn (TikTok and Telegram are "Coming soon" here);
+// only the tools that can be connected, and never the books' (Xero, QuickBooks, Odoo, Google Sheets).
+const PLACES = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat'];
+const BOOKS_TOOLS = ['xero', 'quickbooks', 'odoo', 'sheets'];
+const why = (l: Locale, k: Parameters<typeof t>[1]) => `<span class="sb-why"><bdi>${said(l, k)}</bdi></span>`;
+const withOthers = (others: FactoryView['connection']['others']): FactoryView => ({ ...base, connection: { ...base.connection, others } }) as FactoryView;
 
 describe('UI Block 7 · F34 · Channels: the switchboard', () => {
-  it('every place a customer writes and every tool is one mark on the board, named, with where it stands, in every language', () => {
+  it('every place a customer can write here is one mark on the board, named, with where it stands, in every language', () => {
     for (const l of LOCALES) {
       const html = home(base, l), n = nodes(html);
-      expect([...n.keys()], l).toEqual([...PLACES, ...TOOLS]);
+      expect([...n.keys()], l).toEqual(PLACES);
       expect(html, l).toContain(`<h2 class="sb-head" id="sb-h-in">${said(l, 'board.in')}</h2>`);
-      expect(html, l).toContain(`<h2 class="sb-head" id="sb-h-out">${said(l, 'board.out')}</h2>`);
+      // No tool can be connected without its state read: the other side is empty, and has no heading.
+      expect(html, l).not.toContain('id="sb-h-out"');
       for (const [id, row] of n) {
         expect(row.match(/class="sb-name"/g)?.length, `${l} ${id}`).toBe(1);
         expect(row.match(/class="sb-st[ "]/g)?.length, `${l} ${id}`).toBe(1); // where it stands, said once
         expect(row.match(/<svg/g)?.length, `${l} ${id}`).toBe(1); // its own mark, one
       }
-      // one line from each place to the seal, and the seal once
-      expect(html.match(/<path class="sb-line /g)?.length, l).toBe(PLACES.length + TOOLS.length);
+      // one line from each place to the seal, and the seal once; the board as tall as its longer side
+      expect(html.match(/<path class="sb-line /g)?.length, l).toBe(PLACES.length);
       expect(html.match(/class="sb-seal"/g)?.length, l).toBe(1);
+      expect(html, l).toContain('<div class="sb r-5">');
     }
   });
 
@@ -73,12 +80,16 @@ describe('UI Block 7 · F34 · Channels: the switchboard', () => {
     expect(n.get('web_chat')).toContain('<a class="sb-link" href="/app/settings/channels/chat">');
   });
 
-  it('calm states: connected is the green word after its check; not connected is plain words; nothing says "nothing for you to do"', () => {
+  it('one word per state (Connected, Not connected); nothing says "nothing for you to do"', () => {
     const n = nodes(home(base));
     expect(n.get('email')).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
-    expect(n.get('whatsapp')).toContain(`<span class="sb-st"><bdi>${said('en', 'channel.state.not_connected')}</bdi></span>`);
+    expect(n.get('whatsapp')).toContain(`<span class="sb-st"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
     expect(n.get('instagram')).toContain(`<span class="sb-st"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
-    for (const l of LOCALES) expect(home(base, l), l).not.toContain(said(l, 'ch.next.none'));
+    for (const l of LOCALES) {
+      const html = home(base, l);
+      expect(html, l).not.toContain(said(l, 'ch.next.none'));
+      expect(html, l).not.toContain(said(l, 'connect.state.attention')); // "Needs you" is not a connection's word
+    }
   });
 
   it('a WhatsApp connected on record but not sendable here reads Connected, never a failure', () => {
@@ -87,34 +98,54 @@ describe('UI Block 7 · F34 · Channels: the switchboard', () => {
     expect(w).not.toMatch(/sb-st (bad|warn)/);
   });
 
-  it('a place this installation does not offer says so once ("not set up here yet"), opens nothing, and carries no failure colour', () => {
-    // Rule 104 (the owner's condition 3): it says so and opens nothing.
-    const html = home(base), tk = nodes(html).get('tiktok')!;
-    expect(tk).toContain(said('en', 'connect.state.notHere'));
-    expect(tk.split(said('en', 'connect.state.notHere')).length - 1).toBe(1);
-    expect(tk).toContain('<div class="sb-link">');
-    expect(html).not.toContain('href="/app/settings/channels/tiktok"');
-    expect(html).toMatch(/<li class="sb-node sb-in is-none" data-node="tiktok">/);
-    expect(tk).not.toMatch(/sb-st (ok|bad|warn)/);
+  it('a place this installation cannot connect is not a tile: it is named once under the board, "Coming soon"; no WeChat, WeCom or RED', () => {
+    for (const l of LOCALES) {
+      const html = home(base, l);
+      expect(html, l).not.toContain('data-node="tiktok"');
+      expect(html, l).not.toContain('href="/app/settings/channels/tiktok"');
+      const soon = html.match(/<p class="muted small">([^]*?)<\/p>/)?.[1] ?? '';
+      for (const ch of ['tiktok', 'telegram'] as const) expect(soon, `${l} ${ch}`).toContain(`<bdi>${said(l, `reach.channel.${ch}`)}</bdi>`);
+      expect(soon.replace(/<[^>]+>/g, ''), l).toContain(t(l, 'channel.soon.note', { list: '' }).replace(/[.。]$/, '').trim());
+      for (const k of ['channel.platform.wechat', 'channel.platform.wecom', 'channel.platform.rednote'] as const) expect(html, `${l} ${k}`).not.toContain(said(l, k));
+    }
+    // Everything connectable: no "Coming soon" line at all.
+    const all = withOthers([...(base.connection.others ?? []), { channel: 'tiktok', state: 'not_connected' }, { channel: 'telegram', state: 'not_connected' }]);
+    expect(home(all)).not.toContain(t('en', 'channel.soon.note', { list: '' }).slice(0, 8));
   });
 
-  it('while the assistant is stopped no connected place reads as answering: it says Stopped, as something waiting', () => {
+  it('the reason in words: a connection to make again, a stopped assistant, and where Nomi stands with Meta', () => {
+    const again = nodes(home(withOthers([{ channel: 'instagram', state: 'attention' }, { channel: 'messenger', state: 'not_connected' }]))).get('instagram')!;
+    expect(again).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
+    expect(again).toContain(why('en', 'chs.why.again'));
     const stopped = { ...base, readiness: { ...base.readiness, assistantStop: { stoppedAt: '2026-12-01T00:00:00Z' } } } as unknown as FactoryView;
     const mail = nodes(home(stopped)).get('email')!;
-    expect(mail).toContain(`<span class="sb-st warn"><bdi>${said('en', 'business.live.stopped')}</bdi></span>`);
+    expect(mail).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(mail).toContain(why('en', 'business.live.stopped'));
+    const ig = withOthers([{ channel: 'instagram', state: 'connected', as: 'juniper' }, { channel: 'messenger', state: 'connected', as: 'juniper' }]);
+    const board = (metaReview: MetaReview) => nodes(withoutIsolates(renderBusinessScreen('channels', ig, 'en', null, undefined, { metaReview })));
+    for (const l of LOCALES) {
+      const asked = nodes(withoutIsolates(renderBusinessScreen('channels', ig, l, null, undefined, { metaReview: { state: 'reviewing' } }))).get('messenger')!;
+      expect(asked, l).toContain(`<span class="sb-st warn"><bdi>${said(l, 'chs.waitingMeta')}</bdi></span>`);
+      expect(asked, l).toContain(why(l, 'chs.why.testers'));
+    }
+    const notAsked = board({ state: 'not_submitted' }).get('instagram')!;
+    expect(notAsked).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(notAsked).toContain(why('en', 'chs.why.notAsked'));
+    const approved = board({ state: 'approved', on: new Date(Date.UTC(2026, 10, 20)) }).get('instagram')!;
+    expect(approved).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
+    expect(approved).not.toContain('sb-why');
   });
 
-  it('the tools: without their state read they open nothing; a page that is the owner’s alone is no door for a sales assistant', () => {
-    const tools = { shopify: 'on', catalogue: 'off', stripe: 'none', xero: 'attention', quickbooks: 'off', odoo: 'off', sheets: 'none' } as const;
+  it('the tools: only those that can be connected, never the books’; a page that is the owner’s alone is no door for a sales assistant', () => {
+    const tools = { shopify: 'on', catalogue: 'off', stripe: 'none', xero: 'attention', quickbooks: 'off', odoo: 'on', sheets: 'none' } as const;
     const board = (viewer?: Viewer) => nodes(withoutIsolates(renderBusinessScreen('channels', base, 'en', null, viewer, { tools })));
-    for (const id of TOOLS) expect(nodes(home(base)).get(id), id).toContain('<div class="sb-link">');
     const o = board();
+    expect([...o.keys()].filter((k) => !PLACES.includes(k))).toEqual(['shopify', 'catalogue']);
+    for (const id of [...BOOKS_TOOLS, 'stripe']) expect(o.has(id), id).toBe(false);
     expect(o.get('shopify')).toContain('<a class="sb-link" href="/app/settings/business/shopify">');
     expect(o.get('shopify')).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
     expect(o.get('catalogue')).toContain('<a class="sb-link" href="/app/products/whatsapp">');
-    expect(o.get('stripe')).toContain('<div class="sb-link">');
-    expect(o.get('stripe')).toContain(said('en', 'connect.state.notHere'));
-    expect(o.get('xero')).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.attention')}</bdi></span>`);
+    expect(o.get('catalogue')).toContain(`<span class="sb-st"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
     const staff = board(STAFF);
     expect(staff.get('shopify')).toContain('<div class="sb-link">');
     expect(staff.get('shopify')).toContain(said('en', 'connect.state.connected')); // the state is still said
