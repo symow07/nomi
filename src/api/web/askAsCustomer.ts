@@ -63,7 +63,7 @@ export function renderTopicsPage(locale: Locale, owner: boolean, topics: readonl
   const text = (k: MessageKey, p?: Record<string, string | number>) => esc(t(locale, k, p));
   const list = topics.length === 0 ? `<p class="muted">${text('d9.topics.none')}</p>` : `<ul class="scard ak-topics">${topics.map((p) =>
     `<li class="srow"><span class="sr-main"><span class="sr-label"><bdi>${esc(p.title)}</bdi></span></span>${owner
-      ? `<form method="post" action="${TOPICS_PATH}/${esc(p.id)}/remove" class="inline"><button class="btn ghost" type="submit" data-confirm="${text('d9.topics.removeAsk')}" aria-label="${esc(`${t(locale, 'd9.topics.remove')}: ${p.title}`)}">${text('d9.topics.remove')}</button></form>` : ''}</li>`).join('')}</ul>`;
+      ? `<form method="post" action="${TOPICS_PATH}/${esc(p.id)}/remove" class="inline"><button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${text('d9.topics.removeAsk')}" aria-label="${esc(`${t(locale, 'd9.topics.remove')}: ${p.title}`)}">${text('d9.topics.remove')}</button></form>` : ''}</li>`).join('')}</ul>`;
   const form = !owner ? '' : `<form method="post" action="${TOPICS_PATH}" class="pform" id="new-topic">${fieldRow({
     label: t(locale, 'd9.topics.field'), forId: 'topic-title', desc: t(locale, 'd9.topics.hint'),
     control: `<input id="topic-title" name="title" required maxlength="${TITLE_MAX}" />`,

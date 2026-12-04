@@ -838,7 +838,7 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd9.topics.add': "Añadir el tema",
   'd9.topics.none': "Todavía ninguno: cada pregunta se responde como siempre.",
   'd9.topics.remove': "Quitar",
-  'd9.topics.removeAsk': "¿Quitar este tema? Los clientes que escriban sobre él volverán a recibir respuesta como siempre.",
+  'd9.topics.removeAsk': "¿Quitar este tema? Los clientes que escriban sobre este tema volverán a recibir respuesta como siempre.",
   'd9.topics.flash.added': "Añadido. Desde el próximo mensaje, los clientes que escriban sobre esto pasan a ti.",
   'd9.topics.flash.removed': "Quitado. Los clientes que escriban sobre esto reciben respuesta como siempre.",
   'd9.doors.title': "Más formas de enseñar",
