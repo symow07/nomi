@@ -581,7 +581,7 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   // Jury fix D7
   'd7.certs.none': "لا شيء من هذه",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
-  'd.words.addOpen': "أضف كلمة يجب تجنّبها",
+  'd.words.addOpen': "إضافة كلمة يجب تجنّبها",
   // Jury fix D7b
   'd7.pack.beauty': "ما يسأله عملاء علامات التجميل عادةً",
   'd7.pack.clothing': "ما يسأله عملاء متاجر الملابس عادةً",
