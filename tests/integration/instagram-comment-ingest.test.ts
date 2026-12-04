@@ -66,7 +66,7 @@ suite('Instagram comments · actual signed ingress, incremental login, owner rou
   expect((await admin.query("select count(*)::int n from pgboss.job where data->>'businessId'=$1",[business])).rows[0].n).toBe(0);
   const html=(await get(ROOT)).body;expect(html).toContain('value="1"');expect(html).toContain('Nothing is sent');
   expect((await get('/app/settings/channels/meta')).body).toContain(ROOT);
-  // I12, rule 121 — the door to Comments on the Arabic Meta page is in Arabic now (no English fallback to set apart);
+  // I12, rule 122 — the door to Comments on the Arabic Meta page is in Arabic now (no English fallback to set apart);
   // the English page's door is unchanged.
   // A door is its words and its arrow (rule 25), drawn as the page's other doors are (`deeper`'s GO).
   const door=(html:string)=>new RegExp(`<a class="deeper" href="${ROOT}">[\\s\\S]*?</a>`).exec(html)?.[0]??'';

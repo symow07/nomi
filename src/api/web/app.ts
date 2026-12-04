@@ -5203,7 +5203,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
-        // The notice a refusal sent here (a team member who opened the books, rule 121) is drawn, not dropped.
+        // The notice a refusal sent here (a team member who opened the books, rule 122) is drawn, not dropped.
         bodyHtml: flashBanner(takeFlash(req, reply)) + renderSplitToday(snapshot, locale, today, renderInsights(insights, locale, { bare: true }), data, now),
         live: liveRegion(locale, todayWatch(todayMark(snapshot.attention, snapshot.providerRefusing === true, decisionRevision), data.decision !== null)),
       };

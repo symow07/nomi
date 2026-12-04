@@ -458,7 +458,7 @@ describe('5.5 · a code from the order is shown as written; the English lines ar
     });
   }
 
-  it('ar · the card\'s lines are Arabic now (rule 121): each sentence whole, nothing set apart as English', () => {
+  it('ar · the card\'s lines are Arabic now (rule 122): each sentence whole, nothing set apart as English', () => {
     const c = card('ar');
     const held = esc(t('ar', 'inbox.draft.held.order_facts'));
     expect(c).toContain(held);
@@ -469,7 +469,7 @@ describe('5.5 · a code from the order is shown as written; the English lines ar
     expect(withoutIsolates(renderConversationDetail(detail, 'ar', NOW, null))).toContain(held);
   });
 
-  it('ar · the Shopify page is Arabic now (rule 121): nothing set apart as English, and the confirm stays plain text', () => {
+  it('ar · the Shopify page is Arabic now (rule 122): nothing set apart as English, and the confirm stays plain text', () => {
     const view = {
       owner: true, lookups: [], flash: null,
       connection: { shop: 'https://atlas-mode.myshopify.com', scopes: ['read_orders'], apiVersionSeen: '2026-07', answerOrders: true, connectedAt: NOW },

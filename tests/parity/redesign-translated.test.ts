@@ -16,7 +16,7 @@ const TABLES = { zh: REDESIGN_ZH, ar: REDESIGN_AR, es: REDESIGN_ES, fr: REDESIGN
 const holes = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
 const en = messages.en as Record<string, string>;
 
-describe('rule 121 · the redesign speaks each owner\'s language', () => {
+describe('rule 122 · the redesign speaks each owner\'s language', () => {
   it('every translated key is an English key, with the same placeholders and no markup', () => {
     const wrong: string[] = [];
     for (const [l, table] of Object.entries(TABLES))
@@ -50,7 +50,7 @@ describe('rule 121 · the redesign speaks each owner\'s language', () => {
   });
 });
 
-describe('rule 121 · a person sent away from a page is told why', () => {
+describe('rule 122 · a person sent away from a page is told why', () => {
   const NOTICES = ['staff.pageIsOwners', 'books.flash.accountantPage'] as const satisfies readonly MessageKey[];
   it('both notices exist in every language in its own words', () => {
     for (const l of ['en', 'zh', 'ar', 'es', 'fr'] as const)
