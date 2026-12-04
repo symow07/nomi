@@ -177,6 +177,10 @@ export const JURY_ONBOARDING_EN = {
   'goLive.d17.teachFirst': 'Teach the 3 most asked about first:',
   'goLive.d17.teachAny': 'Nobody has asked about them yet. Start with these:',
   'goLive.d17.teachThem': 'Teach them here:',
+  // D18 — follow-ups in one place: Gone quiet lists the people and links to the rule.
+  'followUp.d18.seeQuiet': 'See who has gone quiet',
+  'inbox.d18.quietRule': 'Everyone here stopped answering. What {name} prepares for them is set in',
+  'insight.action.see_quiet': 'See who has gone quiet',
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -354,6 +358,10 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'goLive.d17.teachFirst': '先教被问得最多的 3 个：',
   'goLive.d17.teachAny': '还没有人问过这些产品。先从这几个开始：',
   'goLive.d17.teachThem': '在这里教：',
+  // D18 — follow-ups in one place: Gone quiet lists the people and links to the rule.
+  'followUp.d18.seeQuiet': '看看谁没再回复',
+  'inbox.d18.quietRule': '这里的每位客户都没再回复。{name}为这些客户准备什么，在这里设定：',
+  'insight.action.see_quiet': '看看谁没再回复',
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -531,6 +539,10 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'goLive.d17.teachFirst': 'البداية بتعليم أكثر 3 منتجات يُسأل عنها:',
   'goLive.d17.teachAny': 'لم يسأل أحد عنها بعد. البداية بهذه:',
   'goLive.d17.teachThem': 'التعليم من هنا:',
+  // D18 — follow-ups in one place: Gone quiet lists the people and links to the rule.
+  'followUp.d18.seeQuiet': 'عرض من توقف عن الرد',
+  'inbox.d18.quietRule': 'كل من هنا توقف عن الرد. ما تُعدّه ردود {name} لهم يُضبط في',
+  'insight.action.see_quiet': 'عرض من توقف عن الرد',
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -706,8 +718,12 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'goLive.d17.onlyPrice.many': '{n} productos solo tienen precio.',
   'goLive.d17.onlyPrice.other': '{n} productos solo tienen precio.',
   'goLive.d17.teachFirst': 'Enseña primero los 3 por los que más se pregunta:',
-  'goLive.d17.teachAny': 'Nadie ha preguntado por ellos todavía. Empieza por estos:',
+  'goLive.d17.teachAny': 'Todavía nadie ha preguntado por estos productos. Empieza por estos:',
   'goLive.d17.teachThem': 'Enséñalos aquí:',
+  // D18 — follow-ups in one place: Gone quiet lists the people and links to the rule.
+  'followUp.d18.seeQuiet': 'Ver quién dejó de responder',
+  'inbox.d18.quietRule': 'Todas estas personas dejaron de responder. Lo que {name} les prepara se fija en',
+  'insight.action.see_quiet': 'Ver quién dejó de responder',
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -885,4 +901,8 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'goLive.d17.teachFirst': 'Apprenez d’abord les 3 les plus demandés :',
   'goLive.d17.teachAny': 'Personne ne les a encore demandés. Commencez par ceux-ci :',
   'goLive.d17.teachThem': 'Apprenez-les ici :',
+  // D18 — follow-ups in one place: Gone quiet lists the people and links to the rule.
+  'followUp.d18.seeQuiet': 'Voir qui ne répond plus',
+  'inbox.d18.quietRule': 'Toutes ces personnes ne répondent plus. Ce que {name} leur prépare se règle dans',
+  'insight.action.see_quiet': 'Voir qui ne répond plus',
 };

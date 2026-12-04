@@ -392,6 +392,7 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
   return `<div class="customer-tools tool-contacts">${back('/app/customers', t(locale, 'customers.back'))}
     <h1 class="page">${esc(t(locale, 'customers.followups'))}</h1>
     ${flashBanner(flash)}
+    ${/* Jury fix D18 — customers who went quiet are followed up from one place, Gone quiet. */ ''}<div class="doors">${deeper('/app/inbox?filter=quiet', t(locale, 'followUp.d18.seeQuiet'))}</div>
     <section class="block">
       ${v.contacts.length ? `<p class="note">${esc(t(locale, 'contacts.summary', { can: show.count(locale, canFirst), total: show.count(locale, all.length) }))}</p>` : ''}
       <div class="contacts-toolbar">${search}${add}</div>
