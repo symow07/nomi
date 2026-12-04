@@ -17177,6 +17177,21 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
   «بنصّها حرفيًا» for "word for word".
 
+- Round 2 (2026-12-04), all in src/core/owner/i18n/juryOnboarding.ts unless named:
+  - D13 `prices.d13.*` (the one Prices page: "Never discount" / "Allow up to N%", the rule as a sentence, the
+    products that differ). Please check the Arabic and Chinese rule sentences read naturally with a percentage, and the
+    es/fr "Follow the rule above" buttons.
+  - D17 `goLive.d17.*` (one line: "12 products have only a price. Teach the 3 most asked about first"). The Arabic
+    plural forms (zero/one/two/few/many/other) want a native read.
+  - D18 `followUp.d18.seeQuiet`, `inbox.d18.quietRule`, `insight.action.see_quiet` (Gone quiet and the follow-up rule
+    link to each other).
+  - D11 `d11.site.*`, `d11.file.*` (read the whole site; add a PDF, Word or spreadsheet). The Arabic avoids
+    imperatives (rule 6) and says «يكفي عنوان المتجر»; please check «صفحات الشحن والتوصيل والإرجاع محددة مسبقًا».
+  - D12 `practice.d12.*` (Practice: "Try this"). The `practice.d12.say.*` lines are what a CUSTOMER writes, sent in
+    the page's language; each must still read as the customer's own words. `practice.d12.say.bot_answered` must stay
+    a question the identity rule recognises (a test holds it). The ar title is «للتجربة» (no imperative). In
+    messages.ts, `sandbox.trust.title` now says "What was checked on the last reply" in all five.
+
 ## The Settings menu by the seller's jobs (jury fixes, thread S, S1, 2026-12-01)
 
 - 22 lines in `src/core/owner/i18n/settingsJury.ts`, zh, ar, es and fr: the group names (`settings.group.*`), the

@@ -11,7 +11,6 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { capabilityName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
 import { labelled } from '../../core/owner/i18n/format.js';
-import { SCENARIOS } from '../../trust/scenarios.js';
 import type { PracticeTrust } from '../../trust/practiceChecks.js';
 import { esc, deeper, back, byAssistant, NEEDS_ACT } from './layout.js';
 import { shape } from './marks.js';
@@ -135,37 +134,6 @@ export type SandboxMessage = {
   /** The fix wave (V1-289) — when it was said: each line its time, under a day divider, as on a conversation. */
   readonly at?: Date | null;
 };
-
-/**
- * M20.4 (F-04) — scripted practice, run IN MEMORY: the golden safety set,
- * the same cases the readiness check runs. No database, no adapter, no
- * conversation — nothing for a message to escape through.
- */
-export type PracticeCase = {
-  readonly id: string;
-  readonly title: string;
-  readonly category: string;
-  readonly passed: boolean;
-  readonly checks: readonly { readonly invariant: string; readonly pass: boolean; readonly detail: string }[];
-};
-export type PracticeReport = {
-  readonly cases: readonly PracticeCase[];
-  readonly passed: number;
-  readonly total: number;
-};
-
-/** Run the golden safety set. No database, no provider — nothing can be sent. */
-export async function runScriptedPractice(): Promise<PracticeReport> {
-  const { runAll } = await import('../../trust/harness.js');
-  const r = await runAll(SCENARIOS);
-  return {
-    cases: r.scenarios.map((x) => ({
-      id: x.id, title: x.title, category: x.category, passed: x.passed,
-      checks: x.checks.map((c) => ({ invariant: c.invariant, pass: c.pass, detail: c.detail })),
-    })),
-    passed: r.passed, total: r.total,
-  };
-}
 
 export type SandboxView = {
   readonly hasConversation: boolean;
@@ -375,32 +343,6 @@ function practiceModeCard(settings: PracticeSettings, locale: Locale): string {
       // Phase 9 (V1-288) — the state, then the switch: the toggle alone said nothing of what is on now.
       : `<p class="muted">${esc(t(locale, 'practice.stop.running', { name }))}</p>${toggle('/app/sandbox/stop', true, t(locale, 'practice.stop.on', { name }))}`;
   return `<div class="card sbx-mode"><h2>${esc(t(locale, 'practice.mode.title'))}</h2>${mode}${stop}</div>`;
-}
-
-/** M20.4 (F-04) — what scripted practice proves, and what it does not. */
-export function renderPractice(report: PracticeReport, locale: Locale): string {
-  const rows = report.cases.map((c) => `
-    <li class="pcase ${c.passed ? 'ok' : 'bad'}">
-      <span class="pmark">${shape(c.passed ? 'ok' : 'failed')}</span>
-      <span class="ptitle">${esc(t(locale, `sandbox.case.${c.id}` as MessageKey))}</span>
-    </li>`).join('');
-  // Phase 9 (V1-286) — folded, and placed after the practice conversation: the
-  // page opened with 41 case titles and the box to write in 3,000 px down.
-  return `<details class="card pchecks">
-    <summary><h2>${esc(t(locale, 'practice.scripted.title'))}</h2></summary>
-    ${scriptedBody(report, locale, rows)}
-  </details>`;
-}
-
-function scriptedBody(report: PracticeReport, locale: Locale, rows = report.cases.map((c) => `
-    <li class="pcase ${c.passed ? 'ok' : 'bad'}">
-      <span class="pmark">${shape(c.passed ? 'ok' : 'failed')}</span>
-      <span class="ptitle">${esc(t(locale, `sandbox.case.${c.id}` as MessageKey))}</span>
-    </li>`).join('')): string {
-  return `<p class="muted">${esc(t(locale, 'practice.scripted.intro', { name: assistantName(locale) }))}</p>
-    <ul class="pcases">${rows}</ul>
-    <p class="muted pproves">${esc(t(locale, 'practice.scripted.proves', { name: assistantName(locale) }))}</p>
-    <p class="muted pproves">${esc(t(locale, 'practice.scripted.notproves', { name: assistantName(locale) }))}</p>`;
 }
 
 /**
