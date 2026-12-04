@@ -17246,6 +17246,25 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     "Location" as one of the three questions; it must not read as a postal address.
   - `data.everything.lede` lists what the .zip holds; the ar drops the dot before "zip" to keep the line clean in RTL.
 
+## Settings pages redrawn: Hours, Currency, Notifications, Account, Billing (jury fixes, thread S, S4, 2026-12-04)
+
+- About 30 more lines in `src/core/owner/i18n/settingsPages.ts`: `hours.*` (the week, "Add a holiday"),
+  `zone.notCountry`, `currency.hint`, `currency.rate`, `currency.locks`, `alerts.cannotDeliver`, `alerts.monthly*`,
+  `account.you`, `account.name`, `billing.noChargeUntil`, `billing.usage.answered`, `billing.usage.people`. To read
+  first:
+  - The Arabic lines avoid the imperative (يلزم…، يُرجى…) so that nobody is addressed as masculine (rule 6).
+  - `hours.bad` puts the day's name inside the sentence ("del lunes", "du lundi", 星期一的): the day comes from the
+    browser's own day names (`Intl`), lower case in es and fr.
+  - `currency.locks` (fr) says "la devise" rather than "elle" (rule 6's French test).
+
+## Settings search (jury fixes, thread S, S2, 2026-12-04)
+
+- Five lines and 56 lists of other words in `src/core/owner/i18n/settingsSearch.ts`: `ss.label`, `ss.go`,
+  `ss.found`, `ss.none`, `ss.clear`, and `ss.syn.*` (comma separated; never shown, only searched). To read first:
+  - The `ss.syn.*` lists are what a seller in that language would type for the place: a missing everyday word is a
+    place the search cannot find. English is always searched too, so the lists need not repeat English words.
+  - `ss.none` quotes the seller's words in each language's own marks: “ ” in en and zh, « » in ar, es and fr.
+
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 
 - `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's

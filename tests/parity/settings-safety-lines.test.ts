@@ -37,7 +37,7 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // A new person's code is shown once, and the owner hands it over (jury fix S4: on Team › Invite someone).
   '/app/settings/team/invite': { lines: ['team.invite.lede'] },
   // Billing is not open: the page says so, and that nothing is charged.
-  '/app/settings/billing': { lines: ['billing.notConfigured', 'state.billing.h'] },
+  '/app/settings/billing': { lines: ['billing.notConfigured', 'billing.noChargeUntil'] },
   // A customer's deletion is at once and for good, and Nomi does not write to them; closing erases everything, for
   // everyone, at once (the whole consequence is on the page, not behind a fold).
   '/app/settings/business/data': { lines: ['data.buyers.lead', 'data.close.short', 'data.deletion.lead', 'data.deletion.now'] },
