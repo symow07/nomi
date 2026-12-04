@@ -352,6 +352,18 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Next: thread D's go-live page in Settings once #507 merges; S4/S5 page by page when A's helpers land; S2 search.
 - New strings: 0 (two pointer strings removed in five languages).
 
+### 2026-12-04 · thread S
+
+- Built: S4 and S5 on Team, Business profile and Your data (rule 116), the first of four small PRs. Team: the people
+  first, then "Invite someone" (its own page); roles as three lines, the matrix behind "See exactly what each role
+  can do". Business profile: what you sell, where you are, languages first; name, kind and website, and the address
+  with contact details, are two pages of their own; the address marked "Needed for e-mail". Your data: "Everything,
+  in one file" first (a .zip), the single files folded; Copilot history in one sentence; the danger zone holds only
+  "Close this workspace".
+- The phone checks (A3) now fail the build for Business, Team and Your data too.
+- Next: Hours, Currency, Notifications, Account, Billing; then S2 search; then the channel pages.
+- New strings: 17 (`src/core/owner/i18n/settingsPages.ts`), queued in NATIVE-REVIEW-UI.md.
+
 ### 2026-12-02 · thread L
 
 - Merged: [#508](https://github.com/symow07/nomi/pull/508) (L1, L2, L3, L5), after Symow's "looks good for now". No
@@ -431,14 +443,14 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-4 | S4 | P1 | open | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
 | SELLER-5 | S4 | P1 | open | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
 | SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
-| SELLER-7 | S5 | P1 | open | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
+| SELLER-7 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
 | SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | open | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | open | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
 | SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
-| SELLER-27 | S4 | P1 | open | Business profile: three detour boxes, and contact details it says it won't use |  | 1-seller:401 |
+| SELLER-27 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three detour boxes, and contact details it says it won't use |  | 1-seller:401 |
 | SELLER-29 | S4 | P1 | open | Hours and closures leads with the rare case |  | 1-seller:425 |
-| SELLER-30 | S4 | P1 | open | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
+| SELLER-30 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
 | SELLER-31 | S4 | P1 | open | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
 | SELLER-33 | S1 | P1 | done (#504) | Look-alike menu names |  | 1-seller:466 |
 | SELLER-37 | S4 | P1 | open | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
@@ -451,9 +463,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
 | IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
 | IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
-| DESIGN-6 | S5 | P1 | open | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
-| DESIGN-32 | S4 | P1 | open | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
-| DESIGN-35 | S4 | P1 | open | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
+| DESIGN-6 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
+| DESIGN-32 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
+| DESIGN-35 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
 | DESIGN-36 | S4 | P1 | open | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
 | DESIGN-38 | S4 | P1 | open | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |

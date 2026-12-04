@@ -109,12 +109,12 @@ describe('V1-537 · how customers pay can be saved without a delivery term', () 
 });
 
 // ── Business profile ───────────────────────────────────────────────────────
-import { renderProfile, type BusinessProfile } from '../../src/api/web/settings.js';
+import { renderProfile, type BusinessProfile, type ProfilePart } from '../../src/api/web/settings.js';
 import { zoneKept, zoneCity } from '../../src/core/owner/zones.js';
 
 const bare: BusinessProfile = { name: 'Shop', description: null, location: null, workingHours: null, contactEmail: null, contactPhone: null, languagesServed: [] };
-const profile = (l: Locale, p: BusinessProfile = bare, zone = 'Asia/Shanghai', country: string | null = null) =>
-  renderProfile(p, l, null, {}, {}, { zone, country }, { currency: 'USD', fixed: true });
+const profile = (l: Locale, p: BusinessProfile = bare, zone = 'Asia/Shanghai', country: string | null = null, part: ProfilePart = 'main') =>
+  renderProfile(p, l, null, {}, {}, { zone, country }, { currency: 'USD', fixed: true }, OWNER_VIEW, {}, null, part);
 const zoneOptions = (html: string) => {
   const at = html.indexOf('<select id="pf-zone"');
   return [...html.slice(at, html.indexOf('</select>', at)).matchAll(/<option value="([^"]+)"([^>]*)>([^<]*)<\/option>/g)]
@@ -124,7 +124,8 @@ const zoneOptions = (html: string) => {
 describe('w4-settings-b-outreach-06, -08 · either contact detail is enough, and each field says so', () => {
   it('with neither, the e-mail says "this or the phone" and the phone "this or the e-mail" — never both "needed"', () => {
     for (const l of LOCALES) {
-      const html = profile(l);
+      // Jury fix S5: the contact details are their own part of the profile.
+      const html = profile(l, bare, 'Asia/Shanghai', null, 'contact');
       const row = (id: string) => html.slice(html.lastIndexOf('<div class="setrow', html.indexOf(`for="${id}"`)), html.indexOf('</div></div>', html.indexOf(`id="${id}"`)));
       // Rule 104 — said as the template's small mark beside the field's name.
       expect(row('pf-contact_email'), l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orPhone'))}</span>`);
@@ -134,7 +135,7 @@ describe('w4-settings-b-outreach-06, -08 · either contact detail is enough, and
     }
   });
   it('one of them given, neither is marked', () => {
-    for (const l of LOCALES) expect(profile(l, { ...bare, contactPhone: '+971500000000' }), l).not.toContain(esc(t(l, 'ws.profile.orPhone')));
+    for (const l of LOCALES) expect(profile(l, { ...bare, contactPhone: '+971500000000' }, 'Asia/Shanghai', null, 'contact'), l).not.toContain(esc(t(l, 'ws.profile.orPhone')));
   });
   it('English writes "e-mail" one way on the page', () => {
     expect(t('en', 'settings.field.contactEmail')).toBe('Contact e-mail');
@@ -146,7 +147,7 @@ describe('V1-006 (part: categories), V1-525, w4-settings-b-outreach-07 · what t
   it('How you sell\'s answer, named in the owner\'s language, and the door to that very question', () => {
     for (const l of LOCALES) {
       const html = profile(l, { ...bare, whatYouSell: { category: 'cosmetics' } });
-      expect(html, l).toContain(esc(t(l, 'settings.field.whatYouSell')));
+      expect(html, l).toContain(esc(t(l, 'hs.q.product_claims')));
       expect(html, l).toContain(`<span class="fr-value">${esc(t(l, 'hs.category.cosmetics'))}</span>`);
       expect(html, l).toContain(`href="/app/settings/business/selling/product-claims"`);
       expect(html, l).not.toContain('href="/app/products"');
@@ -154,7 +155,7 @@ describe('V1-006 (part: categories), V1-525, w4-settings-b-outreach-07 · what t
   });
   it('not answered yet says so; a business How you sell does not ask draws no row; no raw code anywhere', () => {
     expect(profile('zh', { ...bare, whatYouSell: { category: null } })).toContain(esc(t('zh', 'setup.state.notAnswered')));
-    expect(profile('en', bare)).not.toContain(esc(t('en', 'settings.field.whatYouSell')));
+    expect(profile('en', bare)).not.toContain(esc(t('en', 'hs.q.product_claims')));
     // The catalogue no longer carries the old line that sent the owner to a product page.
     expect(read('src/core/owner/i18n/messages.ts')).not.toContain("'settings.categories.from'");
     expect(read('src/api/web/settings.ts')).not.toContain('select distinct category from products');
