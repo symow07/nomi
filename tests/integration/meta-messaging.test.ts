@@ -67,7 +67,10 @@ const metaFetch: import('../../src/channels/meta/messaging.js').MetaFetch = asyn
  * are offline, so every turn fails and pg-boss retries it with backoff for minutes. Left in the queue when this file's
  * worker stopped, those jobs were taken by a LATER file's worker, with that file's composition — Meta was called from
  * a file that never touched it. So: what is due runs here (an active or due job is waited for), and what is only
- * waiting to retry is cancelled through pg-boss itself. A job still there after the limit fails the file, by name.
+ * waiting to retry is cancelled through pg-boss itself. Past the limit, what is left — a due job the busy runner's
+ * worker had not reached yet (a `notify.team` alert, 2026-12-02, which failed a run that passed again unchanged) — is
+ * cancelled too: cancelled, no later file's worker can take it, which is the whole point. A job that survives its
+ * own cancelling fails the file, by name.
  */
 async function endOwnJobs(boss: import('pg-boss').PgBoss, businessId: string, ms = 30_000): Promise<void> {
   const pg = (await import('pg')).default;
@@ -75,13 +78,14 @@ async function endOwnJobs(boss: import('pg-boss').PgBoss, businessId: string, ms
   await c.connect();
   try {
     const until = Date.now() + ms;
+    const giveUp = until + 10_000;
     for (;;) {
       const left = (await c.query<{ id: string; name: string; state: string; due: boolean }>(
         `select id::text as id, name, state, start_after <= now() as due from pgboss.job
           where data->>'businessId' = $1 and state in ('created', 'retry', 'active')`, [businessId])).rows;
       if (left.length === 0) return;
-      if (Date.now() > until) throw new Error(`this file's jobs outlived it: ${JSON.stringify(left)}`);
-      if (!left.some((j) => j.state === 'active' || j.due)) {
+      if (Date.now() > giveUp) throw new Error(`this file's jobs outlived it: ${JSON.stringify(left)}`);
+      if (Date.now() > until || !left.some((j) => j.state === 'active' || j.due)) {
         for (const name of new Set(left.map((j) => j.name))) {
           await boss.cancel(name, left.filter((j) => j.name === name).map((j) => j.id));
         }

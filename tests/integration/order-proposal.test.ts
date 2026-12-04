@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import { runDigits } from './tenant.js';
+import { runDigits, dropQueuedWork } from './tenant.js';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
 
 /**
@@ -218,9 +218,13 @@ d('0080 · an order waits for the owner\'s tap (requires DATABASE_URL)', { timeo
         where business_id = ${BIZ}::uuid and status = 'queued'`.execute(tx));
       await sql`delete from pgboss.job where name = 'message.outbound' and data->>'businessId' = ${BIZ}
         and state in ('created', 'retry')`.execute(prod.db);
-      const left = await sql<{ n: number }>`select count(*)::int as n from pgboss.job
-        where data->>'businessId' = ${BIZ} and state in ('created', 'retry', 'active')`.execute(prod.db);
-      expect(left.rows[0]!.n, 'jobs this file leaves for the next one').toBe(0);
+      // Whatever else the file's turns queued (an alert, a job still running as the file ends: one was left on
+      // 2026-12-03, and the same commit passed again), cancelled through pg-boss until none is left, so no later
+      // file's worker takes it. A job still there after ten seconds fails the file.
+      const until = Date.now() + 10_000;
+      let left = 0;
+      while ((left = await dropQueuedWork(prod, [BIZ])) > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+      expect(left, 'jobs this file leaves for the next one').toBe(0);
     }
     await prod?.close();
   });

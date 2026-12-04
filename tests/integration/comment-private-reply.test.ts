@@ -126,7 +126,7 @@ suite('5.4 · the owner\'s one private reply to a comment, end to end', { timeou
     expect(commentCalls(c.external)).toHaveLength(1);
   });
 
-  it('on an Arabic page the notice is Arabic (rule 121), and an answered comment shows no hours left', async () => {
+  it('on an Arabic page the notice is Arabic (rule 122), and an answered comment shows no hours left', async () => {
     const c = await comment();
     const res = await send(c.id, {}, `${cookie}; yf_locale=ar`);
     const flash = String(res.headers['set-cookie'] ?? '').match(/yf_flash=[^;]+/)?.[0];

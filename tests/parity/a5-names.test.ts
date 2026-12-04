@@ -60,7 +60,7 @@ describe('A5.2 · the name in force', () => {
     withAssistantName('Sara', () => expect(t('en', 'people.issued.title', { name: 'Xiao Chen' })).toContain('Xiao Chen'));
   });
 
-  it('uses the sentence language for an unchosen name: the redesign, translated (rule 121), says it in Arabic', () => {
+  it('uses the sentence language for an unchosen name: the redesign, translated (rule 122), says it in Arabic', () => {
     expect(t('ar', 'monthReport.intro')).toContain(`من أجاب ${ASSISTANT_FALLBACK.ar}`);
     expect(plainT('ar', 'monthReport.intro')).toContain(`من أجاب ${ASSISTANT_FALLBACK.ar}`);
     expect(t('ar', 'monthReport.def.asWritten')).toContain(`صاغها ${ASSISTANT_FALLBACK.ar}`);
