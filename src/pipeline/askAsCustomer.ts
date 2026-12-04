@@ -30,6 +30,8 @@ export type AskRefusal = 'empty' | 'long' | 'allowance' | 'unavailable' | 'faile
 export type AskFact = { readonly id: string; readonly label: string; readonly productId: string | null };
 export type AskAnswer =
   | { readonly ok: true; readonly question: string; readonly reply: string | null; readonly path: string;
+      /** It would come to the owner; `reply` is then the fixed sentence the customer would be told, if any. */
+      readonly handed: boolean;
       /** Why it would come to the owner instead, when it would: problem signal kinds, in the order the turn found them. */
       readonly toYou: readonly SignalKind[];
       readonly facts: readonly AskFact[];
@@ -67,9 +69,9 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
       const facts = r.knowledge.filter((k) => used.has(k.id)).map((k) => ({ id: k.id, label: k.label, productId: k.productId }));
       const pid = r.quote?.productId ?? r.decision.product?.productId ?? null;
       const named = pid ? r.retrieved.find((p) => p.productId === pid) : undefined;
-      const toYou = r.decision.action.kind === 'handoff' || r.reply === null
-        ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
-      throw new RolledBack({ reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
+      const handed = r.decision.action.kind === 'handoff' || r.answerPath === 'handoff' || r.answerPath === 'silent' || r.reply === null;
+      const toYou = handed ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
+      throw new RolledBack({ handed, reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
         product: pid ? { id: pid, name: named?.name ?? '' } : null, usage: r.usage });
     });
     throw new Error('askAsCustomer: the reading was kept');
