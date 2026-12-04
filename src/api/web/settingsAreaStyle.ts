@@ -138,6 +138,8 @@ export const SETTINGS_AREA_CSS=`
 .biz-scope{margin-block:var(--space-16) 0;color:var(--color-ink-secondary);}
 .set-rows>.fr-acts{padding-inline:0;}
 .settings-area .setrow:has(input[type=checkbox]) label.fr-name{display:flex;align-items:center;min-height:44px;}
+/* Jury fix D (S5 phone check) — a row whose only control is one tick: the tick beside its name, on one line, at every width. */
+.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child){grid-template-columns:auto minmax(0,1fr);align-items:center;}.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child)>.fr-c{order:-1;}.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child) .fr-l{padding-top:0;}
 .biz-door{margin:var(--space-12) 0 0;}
 .settings-area h3.sgroup-h{font-size:var(--font-size-base);font-weight:600;color:var(--color-ink);margin-block:var(--space-24) var(--space-8);}
 .settings-area .closures .btn{background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
@@ -180,8 +182,15 @@ export const SETTINGS_AREA_CSS=`
 .quiet-one{display:flex;flex-direction:column;gap:var(--space-4);flex:1 1 10em;min-width:0;}
 .ways-after{margin-top:var(--space-12);}
 @media(max-width:600px){.team-table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);}.team-table,.team-table tbody,.team-table tr,.team-table th,.team-table td{display:block;}.team-table tr.tm{border-top:1px solid var(--color-border);padding-block:var(--space-12) var(--space-4);}.team-table th,.team-table td{border:0;padding:var(--space-4) 0;}.team-table .tm-edit td{padding:0 0 var(--space-8);}.tm-k{display:inline;color:var(--color-ink-secondary);margin-inline-end:var(--space-8);}}
+/* Jury fix D (S5 phone check) — a certification is a name and its switch: one line on a phone too, the switch at the end. */
+@media(max-width:600px){.team-table.as-certs tr.tm{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);padding-block:0;}.team-table.as-certs th,.team-table.as-certs td{padding-block:0;}.team-table.as-certs th{flex:1 1 auto;min-width:0;}.team-table.as-certs td.as-act{flex:0 0 auto;text-align:end;}}
 @media(max-width:1100px){.sa-content{max-width:none;}}
 @media(max-width:600px){.settings-area .sr-menu{flex-wrap:wrap;}.settings-area .sform,.settings-area .pform{width:100%;}.settings-area .dparts{max-width:100%;}.settings-area .people-perms{flex-wrap:wrap;}.ch-states{grid-template-columns:minmax(0,1fr);gap:var(--space-8);}.ch-state{flex-direction:row;justify-content:space-between;gap:var(--space-12);}.ch-state .sr-value,.ch-v{text-align:end;}}
 .settings-area .set-rows>.setrow.wk-day{display:grid;grid-template-columns:minmax(0,4.5rem) minmax(0,1fr);align-items:center;}.settings-area .wk-day abbr{text-decoration:none;}.settings-area .set-rows>.setrow.wk-day .fr-c.wk-c{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:var(--space-8);}.settings-area .set-rows>.setrow.wk-day .wk-c input[type=time]{width:auto;min-width:0;max-width:10rem;flex:1 1 0;padding-inline:var(--space-8);}@media(max-width:600px){.settings-area .wk-c input[type=time]::-webkit-calendar-picker-indicator{display:none;}.settings-area .set-rows>.setrow.wk-day .fr-c.wk-c{gap:var(--space-4);}}.settings-area .wk-open{display:inline-flex;align-items:center;gap:var(--space-8);min-height:44px;min-width:6rem;}
 .ss-form{margin-block:var(--space-16) 0;}.ss-label{display:block;font-size:var(--font-size-small);color:var(--color-ink-secondary);margin-block-end:var(--space-8);}.ss-row{display:flex;gap:var(--space-8);align-items:stretch;}.ss-row input{flex:1 1 auto;min-width:0;min-height:44px;}.ss-row .btn{flex:none;min-height:44px;}.ss-results{margin-block:var(--space-16) 0;}.ss-results>p{margin-block:var(--space-12) 0;}.settings-area :target{scroll-margin-block-start:var(--space-48);}
+/* Jury fix D (S5 phone check) — an add form that waits behind its button. */
+.set-addfold{margin-block:var(--space-12);}.set-addfold>summary{display:inline-flex;list-style:none;}.set-addfold>summary::-webkit-details-marker{display:none;}.set-addfold[open]>summary{margin-block-end:var(--space-8);}
+/* Jury fix D (S5 phone check) — How you sell's two "not stated yet" panels sit tight, so every field stays within a phone screen of the one Save. */
+#selling-form .empty.notset{padding-block:var(--space-8);margin-bottom:var(--space-8);}
 `;
+

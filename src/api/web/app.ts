@@ -1,3 +1,5 @@
+import { renderAskBox, renderTopicsPage, isTopic, TOPIC_STEP, ASK_PATH, TOPICS_PATH } from './askAsCustomer.js';
+import { askedQuestion, QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
 import { renderResultsTabs } from './resultsNavigation.js';
@@ -599,6 +601,8 @@ export type WebDeps = {
   readonly kickCaseCheck?: (businessId: string, checkId: string) => Promise<void>;
   /** Block 3 PR 4 — the words the assistant would write now, for a person to send themselves (src/pipeline/suggestReply.ts). */
   readonly suggestReply?: (businessId: string, conversationId: string) => Promise<Suggestion>;
+  /** Jury fix D9 — "Ask it as a customer": the real turn for a question the owner types, rolled back (src/pipeline/askAsCustomer.ts). */
+  readonly askAsCustomer?: (businessId: string, question: string) => Promise<AskAnswer>;
   /**
    * C5 — the installation's CREDENTIAL_KEY, derived, so a connector key she
    * pastes is encrypted before it touches a row. Absent: keys cannot be kept,
@@ -10380,7 +10384,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const knowledgeFrom=(req:FastifyRequest,fallback='/app/assistant/knowledge?view=facts')=>assistantReturnHref(((req.method==='POST'?req.body:req.query) as {from?:unknown}|undefined)?.from,fallback);
   const readingReturn=(req:FastifyRequest,id:string)=>{const from=knowledgeFrom(req,'');return '/app/assistant/knowledge/readings/'+encodeURIComponent(id)+(from?'?from='+encodeURIComponent(from):'');};
   const knowledgeBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale, kept: PageFactsKept | null = null,
-    intake: { readonly fileError?: DocumentRefusal | PageFactsRefusal | null; readonly siteError?: PageFactsRefusal | null; readonly site?: string } | null = null) => {
+    intake: { readonly fileError?: DocumentRefusal | PageFactsRefusal | null; readonly siteError?: PageFactsRefusal | null; readonly site?: string } | null = null,
+    asked: AskAnswer | null = null) => {
     const query=(req.query??{}) as {range?:unknown;teach?:unknown;view?:unknown;q?:unknown;state?:unknown;page?:unknown;open?:unknown};
     const range=parseKnowledgeRange(typeof query.range==='string'?query.range:undefined);
     const prefill=typeof query.teach==='string'?query.teach:'';
@@ -10400,13 +10405,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
-    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),
+    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,ask:renderAskBox(locale,asked),open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),
       gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
       readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept)+renderIntakeForms(locale,{pdf:Boolean(deps.pdfReadable&&deps.pageTranscriber),...intake}):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };
   app.get('/app/assistant/knowledge', authed('knowledge', async (s, req, locale, reply) => {
     return knowledgeBody(s, req, reply, locale);
+  }));
+  /**
+   * Jury fix D9 — "Ask it as a customer": the answer is drawn on the page that answers the POST (it is never kept, so
+   * there is nothing to redirect to). Anyone who teaches may ask; the calls are paid, within the day's allowance.
+   */
+  app.post(ASK_PATH, authed('knowledge', async (s, req, locale, reply) => {
+    const question = askedQuestion((req.body as { question?: unknown } | undefined)?.question).slice(0, QUESTION_MAX + 1);
+    const asked: AskAnswer = !question ? { ok: false, question, reason: 'empty' }
+      : !deps.askAsCustomer ? { ok: false, question, reason: 'unavailable' }
+      : await deps.askAsCustomer(s.businessId, question);
+    return knowledgeBody(s, req, reply, locale, null, null, asked);
   }));
 
   /**
@@ -10719,13 +10735,40 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, SHOPIFY_ORDERS_PAGE, done ? 'shopifyOrders.flash.disconnected' : 'shopifyOrders.flash.nothing');
   });
 
+  // Jury fix D9 (AGENT-M8) — the topics that always come to the owner: one-step procedures whose step is the hand-off.
+  app.get(TOPICS_PATH, authed('knowledge', async (s, req, locale, reply) => {
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
+    const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
+    return { title: t(locale, 'd9.topics.title'), bodyHtml: renderTopicsPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter(isTopic), takeFlash(req, reply)) };
+  }));
+  app.post(TOPICS_PATH, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'capability_grant', TOPICS_PATH); if (!s) return reply;
+    const title = String((req.body as { title?: unknown } | undefined)?.title ?? '');
+    const v = validateProcedure({ title, steps: TOPIC_STEP });
+    if (!v.ok) return flashTo(reply, `${TOPICS_PATH}#new-topic`, `procedures.flash.refused.${v.problem}` as MessageKey, { step: v.step ?? 0 });
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return flashTo(reply, TOPICS_PATH, 'people.flash.failed');
+    const staged = await checkFirst(s, { kind: 'procedure', title, steps: TOPIC_STEP }, v.value.title, touchWords([v.value.title]));
+    if (staged) return flashTo(reply, `${CHECKS}/${staged}`, 'cases.flash.started', { n: 0 });
+    await withTenantTx(deps.db, bid.value, (tx) => addProcedure(tx, bid.value, personOf(s).id, v.value));
+    return flashTo(reply, TOPICS_PATH, 'd9.topics.flash.added');
+  });
+  app.post(`${TOPICS_PATH}/:id/remove`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'capability_grant', TOPICS_PATH); if (!s) return reply;
+    const id = (req.params as { id: string }).id;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(id)) return flashTo(reply, TOPICS_PATH, 'people.flash.failed');
+    const done = await withTenantTx(deps.db, bid.value, (tx) => archiveProcedure(tx, bid.value, personOf(s).id, id));
+    return flashTo(reply, TOPICS_PATH, done ? 'd9.topics.flash.removed' : 'people.flash.failed');
+  });
+
   // 0229 — the owner's procedures: read by anyone signed in, written by the owner (it directs what the assistant does).
   const PROCEDURES = '/app/assistant/knowledge/procedures';
   app.get(PROCEDURES, authed('knowledge', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
-    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows, takeFlash(req, reply));
+    // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
+    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply));
   }));
   app.post(PROCEDURES, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', PROCEDURES); if (!s) return reply;
