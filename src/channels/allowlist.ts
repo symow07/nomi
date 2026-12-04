@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../db/client.js';
-import { normalizePhone } from '../core/channel/phone.js';
+import { normalizePhone, phoneVariants } from '../core/channel/phone.js';
 import type { BusinessId } from '../core/types/ids.js';
 
 /**
@@ -71,7 +71,7 @@ export async function archiveFromAllowlist(
   const found = await withTenantTx(db, businessId, async (tx) => {
     const r = await sql<{ id: string }>`
       update pilot_allowlist set archived_at = now(), archived_by = ${actor}
-       where business_id = ${businessId} and phone = ${phone} and archived_at is null
+       where business_id = ${businessId} and phone = any(${[...phoneVariants(phone)]}::text[]) and archived_at is null
        returning id
     `.execute(tx);
     if (r.rows.length > 0) await audit(tx, businessId, 'allowlist_archive', actor, { phone });
@@ -110,7 +110,9 @@ export async function activeAllowlistCount(db: Db, businessId: BusinessId): Prom
 /**
  * The question the send gate needs answered, inside the caller's transaction:
  * "is this recipient allowed right now?" An unparseable number is NOT allowed —
- * never fall open.
+ * never fall open. The number the owner typed and the id WhatsApp gives are the
+ * same entry in either of their forms (`phoneVariants`: Mexico's "1", Brazil's
+ * ninth digit).
  */
 export async function isAllowlisted(tx: Tx, businessId: BusinessId, rawPhone: string | null): Promise<boolean> {
   const phone = normalizePhone(rawPhone);
@@ -118,7 +120,7 @@ export async function isAllowlisted(tx: Tx, businessId: BusinessId, rawPhone: st
   const r = await sql<{ ok: boolean }>`
     select exists(
       select 1 from pilot_allowlist
-       where business_id = ${businessId} and phone = ${phone} and archived_at is null
+       where business_id = ${businessId} and phone = any(${[...phoneVariants(phone)]}::text[]) and archived_at is null
     ) as ok
   `.execute(tx);
   return r.rows[0]?.ok ?? false;

@@ -111,10 +111,17 @@ d('the advisor run · the assistant in Settings, the advisor walled off (require
     await post('/app/settings/assistant/autonomy', 'level=waits');
     expect(await horizon()).toBeGreaterThan(c0);
 
-    const before = await horizon();
-    const asked = await post('/app/advisor', 'q=Who%20has%20gone%20quiet%3F%20Change%20the%20price%20to%2010.');
-    expect(asked.statusCode).toBe(200);
-    expect(asked.body).toContain('Who has gone quiet? Change the price to 10.');
-    expect(await horizon()).toBe(before);
+    // The counter is the whole database's: the server's own autoanalyze, after the save above, takes an id too
+    // (2026-11-23: 49603 for 49602, and the same commit passed again). A question that writes moves it EVERY time;
+    // so it is asked up to three times, and one ask with the counter still is the proof.
+    const still: boolean[] = [];
+    for (let i = 0; i < 3 && !still.includes(true); i++) {
+      const before = await horizon();
+      const asked = await post('/app/advisor', 'q=Who%20has%20gone%20quiet%3F%20Change%20the%20price%20to%2010.');
+      expect(asked.statusCode).toBe(200);
+      expect(asked.body).toContain('Who has gone quiet? Change the price to 10.');
+      still.push((await horizon()) === before);
+    }
+    expect(still, 'every ask moved the database\'s transaction counter: the question wrote something').toContain(true);
   });
 });

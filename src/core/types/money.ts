@@ -213,6 +213,16 @@ const SYMBOL: Record<Currency, string> = {
 };
 export const currencySymbol = (c: Currency): string => SYMBOL[c];
 
+/**
+ * A sign written before its figure, and a minus before both: "-$1,200.00", never "$-1,200.00". A figure Intl drew
+ * for a language that puts the sign after it ("-1.200,00 $") never comes here; the reader's minus is kept as drawn
+ * (ASCII "-" or U+2212).
+ */
+export const signBeforeFigure = (sign: string, figure: string): string => {
+  const minus = /^[-\u2212]/.exec(figure)?.[0];
+  return minus ? `${minus}${sign}${figure.slice(minus.length)}` : `${sign}${figure}`;
+};
+
 /** Is the symbol the code itself ("AED ")? Then a sentence need not repeat the code after the figure. */
 export const symbolIsCode = (c: Currency): boolean => SYMBOL[c].trim() === c;
 

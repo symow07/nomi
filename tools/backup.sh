@@ -81,7 +81,12 @@ within() {
   # The mark is made BEFORE the kill: made after it, the killed command could
   # wake `wait` below before the mark existed — 34 of 150 runs under load
   # returned 143 (2026-10-03); marked first, none of 150.
-  ( sleep "$secs"; : > "$fired"; kill -TERM "$pid" 2>/dev/null ) 2>/dev/null &
+  # The watchdog holds none of the caller's output (2026-12-04): its `sleep`,
+  # orphaned when the dog was stopped in the instant before it began, kept the
+  # caller's pipe open for the whole limit — a `$(pq …)` that finished at once
+  # waited out QUERY_LIMIT, and the test of it timed out (20 of 300 runs under
+  # load).
+  ( sleep "$secs"; : > "$fired"; kill -TERM "$pid" 2>/dev/null ) >/dev/null 2>&1 &
   local dog=$!
   wait "$pid" 2>/dev/null
   local rc=$?

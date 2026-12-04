@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
+import { phoneVariants } from '../core/channel/phone.js';
 import {
   type Consent, type ConsentEvidence, type ContactChannel, type ContactSource,
   type Suppression, type SuppressionReason,
@@ -111,6 +112,9 @@ const readState = (r: StateRow): Pick<ContactRow, 'consent' | 'suppression'> => 
 export async function contactability(
   tx: Tx, businessId: BusinessId, channel: ContactChannel, identity: string,
 ): Promise<{ consent: Consent | null; suppression: Suppression | null }> {
+  // A WhatsApp number is asked for in both its forms (`phoneVariants`): a stop recorded under the id WhatsApp gave a
+  // Mexican or Brazilian customer holds for the number the owner typed, and the other way round.
+  const ids = channel === 'whatsapp' ? [...phoneVariants(identity)] : [identity];
   const row = (await sql<StateRow>`
     select c.evidence as consent_evidence,
            coalesce(c.obtained_at, d.obtained_at) as consent_at,
@@ -120,16 +124,17 @@ export async function contactability(
       from (select 1) as _
       left join lateral (
         select evidence, obtained_at, recorded_by from contact_consent
-         where business_id = ${businessId}::uuid and channel = ${channel} and identity = ${identity}
+         where business_id = ${businessId}::uuid and channel = ${channel} and identity = any(${ids}::text[])
          order by obtained_at desc limit 1
       ) c on true
       left join lateral (
         ${DERIVED_INBOUND} and ${channel} = 'whatsapp'
-          and dcl.business_id = ${businessId}::uuid and dcl.phone = ${identity}
+          and dcl.business_id = ${businessId}::uuid and dcl.phone = any(${ids}::text[])
       ) d on true
       left join lateral (
         select reason, at from suppressions
-         where business_id = ${businessId}::uuid and channel = ${channel} and identity = ${identity}
+         where business_id = ${businessId}::uuid and channel = ${channel} and identity = any(${ids}::text[])
+         order by at limit 1
       ) s on true`.execute(tx)).rows[0];
 
   if (!row) return { consent: null, suppression: null };
