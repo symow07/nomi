@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderFollowUpsPage } from '../../src/api/web/employee.js';
-import { renderInsights } from '../../src/api/web/insights.js';
+import { renderInsights, type InsightsData } from '../../src/api/web/insights.js';
 import { DEFAULT_FOLLOW_UP_RULE } from '../../src/core/conversation/followUps.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
@@ -24,11 +24,12 @@ describe('D18 · follow-ups in one place', () => {
   });
 
   it("Today's follow-up line leads to Gone quiet, and the face still opens the customer's card", () => {
-    const html = renderInsights({
+    const data: InsightsData = {
       insights: [{ key: 'insight.quotedNoReply', params: { buyer: 'Nadia' },
         action: { kind: 'see_quiet', href: QUIET, buyer: 'Nadia' }, who: { clientId: 'c-1', name: 'Nadia', photo: null } }],
       monthChange: null,
-    } as never, 'en', { bare: true });
+    };
+    const html = renderInsights(data, 'en', { bare: true });
     expect(html).toContain('Nadia has not answered since they were given a price.');
     expect(html).toContain(`href="${QUIET}"`);
     expect(html).toContain('See who has gone quiet');

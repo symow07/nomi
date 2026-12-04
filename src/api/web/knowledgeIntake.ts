@@ -229,10 +229,12 @@ export function unzip(bytes: Buffer, want: (name: string) => boolean): Map<strin
   return out;
 }
 
+/** A numeric character reference, read; one past Unicode's last code point is dropped (a bad file is not a crash). */
+const charOf = (n: number): string => !Number.isInteger(n) || n <= 0 || n > 0x10ffff ? ''
+  : n > 0xffff ? String.fromCharCode(0xd800 + ((n - 0x10000) >> 10), 0xdc00 + ((n - 0x10000) & 0x3ff)) : String.fromCharCode(n);
 const xmlText = (s: string): string => s
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#(\d+);/g, (_m, d: string) => String.fromCodePoint(Number(d)))
-  .replace(/&#x([0-9a-f]+);/gi, (_m, h: string) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(x[0-9a-f]+|\d+);/gi, (_m, n: string) => charOf(n[0] === 'x' || n[0] === 'X' ? parseInt(n.slice(1), 16) : Number(n)))
   .replace(/&amp;/g, '&');
 
 /** A Word document's words, a paragraph a line. */

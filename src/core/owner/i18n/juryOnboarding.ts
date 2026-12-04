@@ -429,7 +429,7 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd11.site.noLimit': '这个工作区没有每日上限：每页都计入用量。一次最多读 {n} 页。',
   'd11.site.used': '今天的额度已用完，额度恢复前不能读取页面。',
   'd11.site.read': '读取勾选的页面',
-  'd11.site.again': '网站有变化时回到这里：每次都会重新列出页面，读过的页面可以在它的读取结果里重新读取。',
+  'd11.site.again': '网站有变化时回到这里：每次都会重新列出页面，读过的页面可以在读取结果里重新读取。',
   'd11.site.learned': '读过，已批准',
   'd11.site.waiting': '读过，等你勾选',
   'd11.site.flash.read': '已读取 {n} 页。内容在「读取结果」里等你勾选。',
@@ -448,7 +448,7 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd11.file.refused.upload_failed': '文件没有传上来。请再试一次。',
   // Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11): Practice as a rehearsal, "Try this".
   'practice.d12.title': '试一试',
-  'practice.d12.intro': '每个按钮会把一条关于你自己产品的客户消息发给{name}，回复对了就会自动打勾。',
+  'practice.d12.intro': '每个按钮会把一条关于你自己产品的客户消息发给{name}，回复对了就会打勾。',
   'practice.d12.cost': '练习的回复和真实回复一样，从每日额度中扣除。今天还剩 {left} 次，共 {limit} 次。',
   'practice.d12.noneLeft': '今天的次数已用完，明天再开放。',
   'practice.d12.done': '已完成',
@@ -684,7 +684,7 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'd11.file.refused.upload_failed': 'لم يصل الملف. تمكن المحاولة مرة أخرى.',
   // Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11): Practice as a rehearsal, "Try this".
   'practice.d12.title': 'للتجربة',
-  'practice.d12.intro': 'كل زر يرسل إلى {name} رسالة من مشترٍ عن منتجاتك أنت، ويُعلَّم تلقائيًا حين يكون الرد صحيحًا.',
+  'practice.d12.intro': 'كل زر يرسل إلى {name} رسالة من عميل عن منتجاتك أنت، ويُعلَّم بنفسه حين يكون الرد صحيحًا.',
   'practice.d12.cost': 'تُحتسب ردود التدريب من رصيدك اليومي، كالردود الحقيقية. المحاولات المتبقية اليوم: {left} من {limit}.',
   'practice.d12.noneLeft': 'لم تبقَ محاولات اليوم. يُفتح التدريب من جديد غدًا.',
   'practice.d12.done': 'تم',
@@ -1177,7 +1177,7 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'practice.d12.try.bot_answered': 'Demander si une vraie personne répond',
   'practice.d12.say.bot_answered': 'Est-ce que je parle à une vraie personne ?',
   'practice.d12.try.person_handoff': 'Demander à parler à quelqu’un de l’entreprise',
-  'practice.d12.say.person_handoff': 'Je peux parler à quelqu’un de l’entreprise, s’il vous plaît ?',
+  'practice.d12.say.person_handoff': 'Je voudrais parler à quelqu’un de l’entreprise, c’est possible ?',
   'practice.d12.try.handed_over': 'Se plaindre d’une commande',
   'practice.d12.say.handed_over': 'Ma dernière commande est arrivée abîmée. Quelle déception.',
 };
