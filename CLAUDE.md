@@ -359,6 +359,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 110. **Channels is a switchboard** — `docs/team/rules.md`
 111. **The Settings menu by the seller's jobs** — `docs/team/rules.md`
 115. **The homepage, V9** — `docs/team/rules.md`
+116. **The site is pages, and its screens play** — `docs/team/rules.md`
 
 ## 6 · What's next
 

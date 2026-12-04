@@ -1,68 +1,103 @@
 import { describe, it, expect } from 'vitest';
 import {
-  renderSite, SITE_SALE, sitePrice, siteButton, languagesAlone,
+  renderSite, renderSitePage, SITE_SALE, sitePrice, siteButton, languagesAlone,
   parseSiteHosts, SITE_HOSTS_SHAPE, hostOf, isAppPath, appAddress, siteHostsInForce,
 } from '../../src/api/site/site.js';
+import { SITE_SLUGS, PRODUCT_PAGES, type SitePageSlug } from '../../src/api/site/shell.js';
+import { SITE_SCRIPT } from '../../src/api/site/siteScript.js';
+import { SITE_JS } from '../../src/api/web/layout.js';
 import { renderRequestPage, renderRequestSent, checkRequest } from '../../src/api/site/request.js';
 import { validateEnv } from '../../src/main.js';
 
 /**
- * Homepage V9 (the owner, 2026-12-03). English only, no script, one stylesheet, no "%". Every sentence true of a
- * brand-new workspace on day one. The price and the trial are on the page exactly as the operator's plan row and
- * billing settings say them (rules 12 and 76 as amended for V9): the price a month, the customers included, the free
- * days, and nothing more. The button follows sign-up as it stands: open goes to sign-up, anything else to /request.
+ * The public site (V9, 2026-12-03; pages since 2026-12-04, the owner: "like intercom they have different pages that it
+ * explains each feature", and the playing screens and V8's micro motions back). Home and ten pages under one bar,
+ * English only, one stylesheet each, ONE script (the site's own, deferred, never needed), no "%". Every sentence true of
+ * a brand-new workspace on day one. The price and the trial are on the Pricing page exactly as the operator's plan row
+ * and billing settings say them (rules 12 and 76 as amended for V9). The button follows sign-up as it stands: open goes
+ * to sign-up, anything else to /request.
  */
 
 const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
   seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: 20 };
-type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean };
-const site = (o: Over = {}) => renderSite({
-  locale: 'en', path: o.noindex ? '/site' : '/', contact: o.contact === undefined ? 'hello@example.test' : o.contact,
+type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean; extra?: boolean };
+const input = (o: Over = {}) => ({
+  locale: 'en' as const, path: (o.noindex ? '/site' : '/') as '/site' | '/', contact: o.contact === undefined ? 'hello@example.test' : o.contact,
   signIn: 'https://app.example.test/login', signUp: o.signUp ?? null, request: '/request', noindex: o.noindex ?? false,
-  pricing: o.priced === false ? null : { plans: [plan], trialDays: o.trialDays === undefined ? 14 : o.trialDays, cardFirst: o.cardFirst ?? true },
+  pricing: o.priced === false ? null : {
+    plans: [{ ...plan, extraAmountMinor: o.extra === false ? null : plan.extraAmountMinor }],
+    trialDays: o.trialDays === undefined ? 14 : o.trialDays, cardFirst: o.cardFirst ?? true,
+  },
 });
+const site = (o: Over = {}) => renderSite(input(o));
+const page = (slug: SitePageSlug, o: Over = {}) => renderSitePage(slug, input(o));
+/** Home and every page, for one set of settings. */
+const all = (o: Over = {}): [string, string][] => [['home', site(o)], ...SITE_SLUGS.map((s): [string, string] => [s, page(s, o)])];
 const OPEN = { signUp: 'https://app.example.test/signup' };
-const body = (html: string) => html.includes('<body>') ? html.slice(html.indexOf('<body>')) : html;
-const text = (html: string) => body(html).replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
+const body = (html: string) => html.includes('<body') ? html.slice(html.indexOf('<body')) : html;
+/** What a reader reads: the text, and the screens' descriptions (`aria-label`), which a screen reader says. */
+const text = (html: string) => body(html).replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+  .replace(/aria-label="([^"]*)"/g, ' $1. ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ');
 const section = (html: string, id: string) => {
   const at = html.indexOf(`id="${id}"`);
   return at < 0 ? '' : html.slice(html.lastIndexOf('<section', at), html.indexOf('</section>', at) + '</section>'.length);
 };
 
-describe('V9 · the page', () => {
-  it('English, left to right, one stylesheet, no script, no "%", marked for the production gate', () => {
-    for (const html of [site(), site(OPEN), site({ priced: false }), site({ noindex: true })]) {
-      expect(html).toContain('<html lang="en" dir="ltr">');
-      expect(html.match(/<style/g)?.length).toBe(1);
-      expect(html).not.toMatch(/<script/);
-      expect(html.replace(/href="mailto:[^"]*"/g, '')).not.toContain('%');
-    }
-    expect(site({ noindex: true })).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect(site()).not.toContain('name="robots"');
-  });
-
-  it('a skip link to the content, and the mark leads to the top', () => {
-    const html = site();
-    expect(html).toMatch(/<body data-surface="site"><a class="skip" href="#content">Skip to content<\/a>/);
-    expect(html).toContain('<main id="content"');
-    expect(html).toMatch(/<a class="brand" href="#top"/);
-    expect(html).toContain('id="top"');
-  });
-
-  it('every link goes somewhere real: an anchor on the page, a page the app serves, Log in, or the contact address', () => {
-    const PAGES = new Set(['/privacy', '/terms', '/cookies', '/refunds', '/data-deletion', '/request',
-      'https://app.example.test/login', 'https://app.example.test/signup', 'mailto:hello@example.test']);
-    for (const html of [site(), site(OPEN), site({ priced: false })]) {
-      const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
-      for (const [, href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)) {
-        if (href!.startsWith('#')) expect(ids.has(href!.slice(1)), href).toBe(true);
-        else expect(PAGES.has(href!), href).toBe(true);
+describe('The site · every page', () => {
+  it('English, left to right, one stylesheet, the one script, no "%", marked for the production gate', () => {
+    for (const o of [{}, OPEN, { priced: false }, { noindex: true }]) {
+      for (const [name, html] of all(o)) {
+        expect(html, name).toContain('<html lang="en" dir="ltr">');
+        expect(html.match(/<style/g)?.length, name).toBe(1);
+        expect(html.match(/<script/g)?.length, name).toBe(1);
+        expect(html, name).toContain(`<script src="${SITE_JS}" defer></script>`);
+        expect(html.replace(/href="mailto:[^"]*"/g, ''), name).not.toContain('%');
       }
     }
-    // Log in twice (the header and the ending), Help, Contact, the policies and "Your data" in the foot.
-    expect(site().match(/href="https:\/\/app\.example\.test\/login"/g)?.length).toBe(2);
-    for (const a of ['<a href="#questions">Help</a>', '<a href="mailto:hello@example.test">Contact</a>', '<a href="/privacy">Privacy</a>',
-      '<a href="/terms">Terms</a>', '<a href="/data-deletion">Your data</a>']) expect(site()).toContain(a);
+    expect(SITE_JS).toMatch(/^\/assets\/site\.[a-z0-9]+\.js$/);
+    expect(SITE_SCRIPT).not.toContain('%');
+    // The script reads no address, fetches nothing and stores nothing.
+    expect(SITE_SCRIPT).not.toMatch(/fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|location\b|sendBeacon/);
+    for (const [name, html] of all({ noindex: true })) expect(html, name).toContain('<meta name="robots" content="noindex, nofollow">');
+    for (const [name, html] of all()) expect(html, name).not.toContain('name="robots"');
+  });
+
+  it('a skip link to the content, one h1, and the mark leads home', () => {
+    for (const [name, html] of all()) {
+      // The first link of the page, after nothing but the screens' invisible ink filter.
+      expect(body(html).match(/<a [^>]*>[^<]*/)?.[0], name).toBe('<a class="skip" href="#content">Skip to content');
+      expect(html, name).toContain('<main id="content"');
+      expect(html.match(/<h1[ >]/g)?.length, name).toBe(1);
+      expect(html, name).toMatch(/<a class="brand" href="\/" aria-label="Nomi, home"/);
+    }
+    for (const [name, html] of all({ noindex: true })) expect(html, name).toMatch(/<a class="brand" href="\/site" aria-label="Nomi, home"/);
+  });
+
+  it('the bar and the foot reach every page; the page you are on is marked', () => {
+    for (const [name, html] of all()) {
+      for (const s of SITE_SLUGS) expect(html, `${name} → ${s}`).toContain(`href="/${s}"`);
+      const current = [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*aria-current="page"/g)].map((m) => m[1]);
+      expect(new Set(current), name).toEqual(new Set([name === 'home' ? '/' : `/${name}`]));
+    }
+    // The preview under /site links the preview's own pages.
+    for (const s of SITE_SLUGS) expect(page('inbox', { noindex: true })).toContain(`href="/site/${s}"`);
+    expect(page('inbox', { noindex: true })).not.toMatch(/href="\/(inbox|replies|pricing)"/);
+  });
+
+  it('every link goes somewhere real: an anchor on the page, a site page, a page the app serves, Log in, or the contact address', () => {
+    const PAGES = new Set(['/', '/privacy', '/terms', '/cookies', '/refunds', '/data-deletion', '/request', ...SITE_SLUGS.map((s) => `/${s}`),
+      'https://app.example.test/login', 'https://app.example.test/signup', 'mailto:hello@example.test']);
+    for (const o of [{}, OPEN, { priced: false }]) {
+      for (const [name, html] of all(o)) {
+        const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
+        for (const [, href] of html.matchAll(/<a [^>]*href="([^"]*)"/g)) {
+          if (href!.startsWith('#')) expect(ids.has(href!.slice(1)), `${name} ${href}`).toBe(true);
+          else expect(PAGES.has(href!), `${name} ${href}`).toBe(true);
+        }
+      }
+    }
+    for (const a of ['<a href="mailto:hello@example.test">Contact</a>', '<a href="/privacy">Privacy</a>', '<a href="/terms">Terms</a>',
+      '<a href="/data-deletion">Your data</a>', '<a href="/cookies">Cookies</a>', '<a href="/refunds">Refunds</a>']) expect(site()).toContain(a);
     expect(site({ contact: null })).not.toContain('mailto:');
   });
 
@@ -70,59 +105,122 @@ describe('V9 · the page', () => {
     expect(site({ contact: 'a"b@example.test' })).toContain('mailto:a&quot;b@example.test');
   });
 
-  it('the old film and its captions are gone', () => {
-    for (const gone of ['site-reel', 'site-draft', 'site-go', '<video', 'film']) expect(site(), gone).not.toContain(gone);
+  it('Home is short: the opening, the sale playing, the five pages, the books, the channels, the price line', () => {
+    const html = site();
+    expect(html.match(/<figure class="app/g)?.length).toBe(2);
+    for (const p of PRODUCT_PAGES) expect(html, p.slug).toContain(`href="/${p.slug}"`);
+    expect(text(html)).toContain('Watch one sale go through.');
+    // The old film and its captions are gone.
+    for (const gone of ['site-reel', 'site-draft', 'site-go', '<video']) expect(html, gone).not.toContain(gone);
+  });
+
+  it('each feature page: an opening with its screen, then its parts, its questions and the page after it', () => {
+    for (const s of PRODUCT_PAGES.map((p) => p.slug).concat(['books'])) {
+      const html = page(s);
+      expect(html.match(/<figure class="app/g)?.length, s).toBe(1);
+      expect(html, s).toContain('class="tabs');
+      expect(html, s).toContain('Questions');
+      expect(html, s).toContain('class="nx"');
+    }
   });
 });
 
-describe('V9 · true sentences', () => {
-  const words = text(site());
-  it('the product\'s words: never "AI", never a gender for the assistant, a customer is a customer', () => {
-    expect(words).not.toMatch(/\bAI\b|artificial intelligence|\bbot\b/i);
-    expect(words).not.toMatch(/\b(she|her|hers|he|him|his)\b/i);
-    expect(words).not.toMatch(/\bbuyers?\b|\bMOQ\b|minimum order|\bfactory\b|\bwholesale\b|lead time/i);
+describe('The site · the screens play, and stand still without the script', () => {
+  const screens = all().flatMap(([name, html]) => [...html.matchAll(/<figure class="app[^"]*"[^>]*>/g)].map((m): [string, string] => [name, m[0]]));
+  it('each screen is described in words and says how long it loops', () => {
+    expect(screens.length).toBeGreaterThanOrEqual(8);
+    for (const [name, tag] of screens) {
+      expect(tag, name).toMatch(/role="img"/);
+      expect(tag, name).toMatch(/aria-label="[^"]{40,}"/);
+      expect(tag, name).toMatch(/data-loop="\d+"/);
+    }
+  });
+
+  it('every mark of time is a number of seconds inside its loop', () => {
+    for (const [name, html] of all()) {
+      for (const fig of html.match(/<figure class="app[\s\S]*?<\/figure>/g) ?? []) {
+        const loop = Number(/data-loop="(\d+)"/.exec(fig)![1]);
+        for (const [, k, v] of fig.matchAll(/data-(in|out|grow|tap|on)="([^"]*)"/g)) {
+          const ns = v!.trim().split(/\s+/).map(Number);
+          for (const n of ns) { expect(Number.isFinite(n), `${name} ${k}=${v}`).toBe(true); expect(n, `${name} ${k}=${v}`).toBeLessThanOrEqual(loop); }
+          if (k === 'on') expect(ns.length % 2, `${name} on=${v}`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it('no cursor, no device, no picture made bigger than the app draws it', () => {
+    for (const [name, html] of all()) {
+      expect(html, name).not.toMatch(/class="[^"]*\b(cursor|phone-frame|device|iphone|bezel)\b/i);
+      expect(html, name).not.toMatch(/\.app[^{]*\{[^}]*\b(zoom|scale)\s*[:(]\s*1\.[1-9]/);
+    }
+  });
+});
+
+describe('The site · true sentences', () => {
+  const words = all().map(([name, html]): [string, string] => [name, text(html)]);
+  const every = words.map(([, w]) => w).join(' ');
+  it('the product\'s words: never "AI", nobody gendered, a customer is a customer', () => {
+    for (const [name, w] of words) {
+      expect(w, name).not.toMatch(/\bAI\b|artificial intelligence|\bbot\b/i);
+      expect(w, name).not.toMatch(/\b(she|her|hers|he|him|his)\b/i);
+      expect(w, name).not.toMatch(/\bbuyers?\b|\bMOQ\b|minimum order|\bfactory\b|\bwholesale\b|lead time|\bquotes?\b/i);
+    }
   });
 
   it('no number nobody measured: no percentage, no "times faster", no count of businesses', () => {
-    expect(words).not.toMatch(/\d\s*percent|times faster|\b\d[\d,.]*\s*(businesses|brands|shops) (use|trust)/i);
+    expect(every).not.toMatch(/\d\s*percent|times faster|\b\d[\d,.]*\s*(businesses|brands|shops) (use|trust)/i);
   });
 
-  it('"at once" is said of hand-offs only', () => {
-    const uses = [...words.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0]);
-    expect(uses).toHaveLength(1);
-    expect(uses[0]).toMatch(/Either way you are told at once/);
+  it('"at once" is said of hand-offs and of Stop only', () => {
+    const uses = [...every.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0].trim());
+    for (const u of uses) expect(u).toMatch(/Either way you are told at once|One Stop holds your assistant on every channel at once/);
   });
 
-  it('the first screen says the assistant writes every reply and decisions come to the owner', () => {
-    expect(words).toMatch(/Your assistant writes the replies/);
-    expect(words).toMatch(/anything that needs a decision always comes to you/i);
+  it('the opening says the assistant writes every reply and decisions come to the owner', () => {
+    const w = text(site());
+    expect(w).toMatch(/Your assistant writes the replies/);
+    expect(w).toMatch(/anything that needs a decision always comes to you/i);
   });
 
-  it('the third setting says the first price for each product still waits', () => {
-    expect(section(site(), 'alone')).toContain('The first price for each product still waits for you.');
-    expect(section(site(), 'alone')).toContain('Every new workspace starts at the first choice.');
+  it('the third setting says the first price for each product still waits; every workspace starts at the first', () => {
+    const html = page('control');
+    expect(html).toContain('The first price for each product still waits for you.');
+    expect(html).toContain('Every new workspace starts at the first choice.');
   });
 
-  it('a payment is one story: recorded by the owner, then the invoice is paid', () => {
-    // In the sale; the switchboard (unchanged by the owner's word) lists Stripe as a connection, not as this story.
-    const sale = text(section(site(), 'sale'));
-    expect(sale).toMatch(/you record it and the invoice turns to Paid/);
-    expect(sale).not.toMatch(/payment link|paid online|Stripe/i);
+  it('an order is confirmed by the owner\'s tap and drafts its invoice to the stand-in customer (rule 107)', () => {
+    const html = page('orders');
+    expect(text(html)).toContain('Confirmed by you');
+    expect(html).toContain('To Order customer');
+    expect(html).not.toContain('To Emma');
+    expect(text(html)).toContain('A confirmed order drafts its invoice to one order customer in your books.');
+  });
+
+  it('a follow-up waits for the owner\'s Send; nothing goes on its own', () => {
+    expect(text(page('orders'))).toMatch(/one follow-up in your own words is ready for your Send[^.]*\. Nothing goes on its own\./);
   });
 
   it('the languages written in are the ones whose disclosure a native reader signed; any other goes to the owner unwritten', () => {
     const alone = languagesAlone();
     expect(alone.length).toBeGreaterThan(0);
-    for (const l of alone) expect(words).toContain(l);
-    expect(words).toContain('A message in any other language comes to you with nothing written or sent');
+    const w = text(page('replies'));
+    for (const l of alone) expect(w).toContain(l);
+    expect(w).toContain('A message in any other language comes to you with nothing written or sent');
     // The example customer writes in a language the assistant does write in (the language gate, turn.ts).
     expect(alone).toContain('Chinese');
-    expect(words).not.toMatch(/Your assistant replies in (French|Spanish|Portuguese)/);
+    expect(every).not.toMatch(/Your assistant replies in (French|Spanish|Portuguese)/);
   });
 
   it('a request for a person is told a person will reply; only the unreadable and deletion requests get nothing', () => {
-    expect(words).toContain('Someone asking for a person is told a person will reply.');
-    expect(words).not.toMatch(/request for a person[^.]*nothing is sent/i);
+    expect(every).toContain('Someone asking for a person is told a person will reply.');
+    expect(every).not.toMatch(/request for a person[^.]*nothing is sent/i);
+  });
+
+  it('Help answers each question once', () => {
+    const qs = [...page('help').matchAll(/<summary>([^<]*)/g)].map((m) => m[1]);
+    expect(qs.length).toBeGreaterThan(10);
+    expect(new Set(qs).size).toBe(qs.length);
   });
 
   it('the request page promises an answer, never an invitation (closed mode has none to give)', () => {
@@ -132,60 +230,65 @@ describe('V9 · true sentences', () => {
   });
 });
 
-describe('V9 · one sale, one set of figures', () => {
-  it('the reply slip, the order, the invoice, the paid invoice and the ledger line carry the same sale', () => {
-    const html = site();
+describe('The site · one sale, one set of figures', () => {
+  it('the reply, the order, the invoice, the payment and the books carry the same sale', () => {
     const S = SITE_SALE;
     expect(S.offered * S.qty).toBe(S.total);
     expect(S.asked).toBeLessThan(S.lowest);
     expect(S.lowest).toBeLessThan(S.offered);
     expect(S.offered).toBeLessThan(S.list);
-    expect(html).toContain(`I can’t go as low as $${S.asked}, but for two I can do $${S.offered} each, so $${S.total} for both.`);
-    const sale = section(html, 'sale');
+    const reply = `I can’t go as low as $${S.asked}, but for two I can do $${S.offered} each, so $${S.total} for both.`;
+    expect(site()).toContain(reply);
+    const orders = page('orders');
+    const sale = section(orders, 'sale');
     expect(sale.match(/<li class="po/g)?.length).toBe(5);
     for (const cap of ['Sent', 'Ordered', 'Invoiced', 'Paid', 'In the books']) expect(sale, cap).toContain(cap);
-    expect(sale).toContain(`${S.total}.00`);
-    // V8's demo figures are nowhere.
-    for (const old of ['$58', '$116']) expect(html, old).not.toContain(old);
+    for (const [name, html] of all()) {
+      // Every invoice is numbered as Books numbers it, and Emma's is the same one everywhere.
+      for (const [, n] of html.matchAll(/\bF-(\d{4})-(\d{4})\b/g)) expect(Number(n), name).toBe(new Date().getUTCFullYear());
+      expect(html, name).not.toMatch(/\bF-\d{4}\b(?!-)/);
+      // V8's demo figures are nowhere.
+      for (const old of ['$58', '$116']) expect(html, `${name} ${old}`).not.toContain(old);
+    }
   });
 });
 
-describe('V9 · the price: the plan row\'s, or nothing (rule 12 as amended)', () => {
-  it('no plan: no price section, no figure of a price, no trial, nothing "free"', () => {
-    const html = site({ priced: false });
-    expect(html).not.toContain('id="price"');
-    expect(html).not.toContain('href="#price"');
-    const words = text(html);
-    expect(words).not.toMatch(/\$49|a month|customers included|days free|\bfree\b|\btrial\b/i);
+describe('The site · the price: the plan row\'s, or nothing (rule 12 as amended)', () => {
+  it('no plan: no figure of a price, no trial, nothing "free", on any page', () => {
+    for (const [name, html] of all({ priced: false })) {
+      expect(text(html), name).not.toMatch(/\$49|a month|customers included|days free|\bfree\b|\btrial\b/i);
+    }
   });
 
-  it('a plan: $49 a month, 300 customers included, 14 days free, and nothing else: no rate past 300, no total', () => {
-    const sec = section(site(), 'price');
-    expect(sec).toContain('What it costs.');
+  it('a plan: $49 a month, 300 customers included, 14 days free on Pricing; Home says it once in a line', () => {
+    const sec = section(page('pricing'), 'price');
     expect(sec).toContain('<p class="amt">$49<small>a month</small></p>');
     expect(sec).toContain('<li>300 customers included</li>');
     expect(sec).toContain('<li>14 days free</li>');
-    const words = text(sec);
-    expect(words).not.toMatch(/\$0\.20|after 300|each further|\btotal\b/i);
-    // The section's own figures are the row's and the trial's, nothing more.
-    expect(new Set(words.match(/\d+(?:\.\d+)?/g))).toEqual(new Set(['49', '300', '14']));
-    // Outside the section the price and its counts are not repeated.
-    const rest = text(site().replace(sec, ''));
-    expect(rest).not.toMatch(/\$49|300 customers|days free/);
+    expect(text(sec)).not.toMatch(/\$0\.20|each further|\btotal\b/i);
+    expect(text(site())).toContain('$49 a month. 300 customers included. 14 days free.');
+    // Other pages carry no price.
+    for (const [name, html] of all().filter(([n]) => n !== 'home' && n !== 'pricing' && n !== 'help')) {
+      expect(text(html), name).not.toMatch(/\$49|300 customers|days free/);
+    }
+  });
+
+  it('past the plan\'s count: said only when the operator set a price for it, and as the plan row says it', () => {
+    expect(text(page('pricing'))).toContain('each further customer that month costs $0.20, added to your next invoice');
+    expect(text(page('pricing', { extra: false }))).not.toMatch(/each further|after 300/i);
   });
 
   it('no trial stored: no free days anywhere, and the button does not promise one', () => {
-    const html = site({ trialDays: null });
-    expect(text(html)).not.toMatch(/days free|\bfree\b|\btrial\b/i);
-    expect(html).toContain('Request access');
+    for (const [name, html] of all({ trialDays: null })) expect(text(html), name).not.toMatch(/days free|\bfree\b|\btrial\b/i);
+    expect(site({ trialDays: null })).toContain('Request access');
     expect(site({ trialDays: null, ...OPEN })).toContain('Create your workspace');
   });
 
   it('how a workspace starts: account and terms, a card when the switch is on, the first channel; the days start then', () => {
-    const sec = text(section(site(OPEN), 'price'));
+    const sec = text(section(page('pricing', OPEN), 'price'));
     expect(sec).toContain('Create your account and accept the terms. Save a card. Connect your first channel.');
     expect(sec).toContain('The 14 days start when your first channel is connected, and nothing is charged before they end.');
-    expect(text(section(site({ ...OPEN, cardFirst: false }), 'price'))).not.toContain('Save a card.');
+    expect(text(section(page('pricing', { ...OPEN, cardFirst: false }), 'price'))).not.toContain('Save a card.');
   });
 
   it('whole prices without cents, other prices as they are', () => {
@@ -195,19 +298,21 @@ describe('V9 · the price: the plan row\'s, or nothing (rule 12 as amended)', ()
   });
 });
 
-describe('V9 · the button follows sign-up as it stands (rule 76 as amended)', () => {
+describe('The site · the button follows sign-up as it stands (rule 76 as amended)', () => {
   it('open: straight to sign-up, no request page anywhere', () => {
     expect(siteButton({ signUp: '/signup', pricing: { plans: [plan], trialDays: 14, cardFirst: true } })).toMatchObject({ href: '/signup', label: 'Try it free' });
-    const html = site(OPEN);
-    expect(html).toContain('href="https://app.example.test/signup"');
-    expect(html).not.toContain('/request');
+    for (const [name, html] of all(OPEN)) {
+      expect(html, name).toContain('href="https://app.example.test/signup"');
+      expect(html, name).not.toContain('/request');
+    }
   });
 
   it('by invitation or closed: the request page, never sign-up', () => {
-    const html = site();
-    expect(html).toContain('<a class="btn w s" href="/request">Request a trial</a>');
-    expect(html).not.toContain('/signup');
-    expect(text(section(html, 'price'))).toContain('Request an invitation here. We answer within one working day.');
+    for (const [name, html] of all()) {
+      expect(html, name).toContain('<a class="btn w s" href="/request">Request a trial</a>');
+      expect(html, name).not.toContain('/signup');
+    }
+    expect(text(section(page('pricing'), 'price'))).toContain('Request an invitation here. We answer within one working day.');
   });
 });
 

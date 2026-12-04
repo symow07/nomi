@@ -131,7 +131,8 @@ import {
 } from '../../channels/meta/connect.js';
 import type { InboundLink } from './channels.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds, TERMS_VERSION, type LegalFacts } from './legal.js';
-import { renderSite, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from '../site/site.js';
+import { renderSite, renderSitePage, siteHostsInForce, hostOf, isAppPath, appAddress, type SiteInput } from '../site/site.js';
+import { SITE_SLUGS } from '../site/shell.js';
 import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
 import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { DEFAULT_PROCESSOR, HOSTING, processorLabel, transcriberProcessor } from '../../core/legal/processors.js';
@@ -739,6 +740,11 @@ export const PUBLIC_ROUTES: readonly {
 }[] = [
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
+  // The multi-page site (2026-12-04): each page at /site/<page> on any host (noindex), and at /<page> on a site host only.
+  ...['inbox', 'replies', 'control', 'orders', 'copilot', 'books', 'channels', 'pricing', 'trust', 'help'].flatMap((page) => [
+    { method: 'GET' as const, url: `/site/${page}`, why: 'the multi-page site: one of its pages, previewed on any host and marked noindex; fixed words, reads nothing, names no tenant' },
+    { method: 'GET' as const, url: `/${page}`, why: 'the multi-page site: one of its pages on a SITE_HOSTS host; anywhere else not found. Fixed words, reads nothing, names no tenant' },
+  ]),
   { method: 'GET', url: '/request', why: 'V9 (0253) — the site\'s invitation request form while sign-up is by invitation (sign-up itself when open); noindex, reads nothing, names no tenant' },
   { method: 'GET', url: '/request/sent', why: 'V9 (0253) — "Sent": a fixed page, nothing typed in its address' },
   { method: 'POST', url: '/request', why: 'V9 (0253) — keeps a request through keep_site_request: a trap field, the sign-up\'s per-caller limits and the bot check first; never signs anyone in' },
@@ -1870,6 +1876,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // The same page on any host, for the owner to read before the DNS exists.
   app.get('/site', async (req, reply) =>
     reply.type('text/html; charset=utf-8').send(await site(req, '/site', true)));
+  // The multi-page site (2026-12-04): every page under /site on any host, the preview; at the root on a site host.
+  for (const page of SITE_SLUGS) {
+    app.get(`/site/${page}`, async (req, reply) =>
+      reply.type('text/html; charset=utf-8').send(renderSitePage(page, await siteInput(req, '/site', true))));
+    app.get(`/${page}`, async (req, reply) => {
+      if (!onSiteHost(req)) return reply.callNotFound();
+      return reply.type('text/html; charset=utf-8').send(renderSitePage(page, await siteInput(req, '/', false)));
+    });
+  }
 
   // G1 — open sign-up asks every new address for a code, so it needs the
   // installation's own sender: without one, open reads as closed. BOT — and a
