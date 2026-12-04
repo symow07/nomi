@@ -16,6 +16,7 @@
  * THE WARMTH RUN (2026-10-03), phase 7 — the page is a menu now, and each of
  * its sections a screen a level down (see "the menu" below).
  */
+import type { MetaReview } from '../../core/channel/metaReview.js';
 import { currencyOfCountry } from '../../core/owner/currencies.js';
 import { sql } from 'kysely';
 import { type Money, isZero, moneyFromRow } from '../../core/types/money.js';
@@ -835,10 +836,10 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Jury fix S4 — where Nomi stands with Meta, for Instagram's and Messenger's places on the board. */ readonly metaReview?: MetaReview | null; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
 ): string {
   switch (screen) {
-    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
+    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null, extras.metaReview ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
     case 'ready': return readyScreen(f, locale, flash, viewer, extras.goLive);
     case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '', extras.certs);
@@ -856,7 +857,7 @@ export function renderBusinessScreen(
  * and what is not available yet. The approval the first connection waits for
  * comes first, because every Connect waits on it.
  */
-function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null): string {
+function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null, metaReview: MetaReview | null): string {
   const name = assistantName(locale);
   const s = standing(f);
   // M20.3.1 — one lifecycle, four honest states; and connected by the one
@@ -868,33 +869,45 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   const said = (k: MessageKey): string => t(locale, k, { name, page: t(locale, 'business.row.live') });
   const heldNow = s.r.opsSilenced ? said('business.live.paused') : said('business.live.stopped');
   const pilotOn = f.readiness.pilotMode ?? true;
-  const waState: BoardState = s.waWired ? 'on' : s.lc === 'paused' ? 'attention' : 'off';
+  // Jury fix S4 (SELLER-18, DESIGN-38) — one status word per place ("Connected", "Not connected", "Waiting for
+  // Meta"), and the reason in words under it where the word alone does not say what to do. A place this
+  // installation cannot connect is not drawn: it is named once under the board, "Coming soon".
+  const connectedWord = t(locale, 'connect.state.connected'), notWord = t(locale, 'connect.state.notConnected');
+  const waAgain = !s.waWired && s.lc === 'paused';
   const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
-    state: s.held && waState === 'on' ? 'attention' : waState,
-    stateText: s.held && waState === 'on' ? heldNow : wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name }),
-    // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
-    ...(s.r.live && !wired && !s.held && pilotOn ? { note: said('ch.replies.listed') } : {}) };
-  // Every other place: connected, waiting for the owner, not connected, or not offered on this installation.
-  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable: boolean): BoardNode => {
-    // Rule 104 (the owner's condition 3) — a channel this installation cannot connect says so and opens nothing.
-    if (!o && !connectable) return { id, label, ...mark, href: null, state: 'none', stateText: t(locale, 'connect.state.notHere') };
-    const state: BoardState = !o ? 'none' : o.state === 'attention' || (o.state === 'connected' && s.held) ? 'attention' : o.state === 'connected' ? 'on' : 'off';
-    return { id, label, ...mark, href: channelScreenHref(screen), state,
-      stateText: !o ? t(locale, 'connect.state.notHere') : o.state === 'attention' ? t(locale, 'connect.state.attention')
-        : o.state === 'connected' ? (s.held ? heldNow : t(locale, 'connect.state.connected')) : t(locale, 'connect.state.notConnected') };
+    state: s.waWired ? (s.held ? 'attention' : 'on') : waAgain ? 'attention' : 'off',
+    stateText: s.waWired ? connectedWord : notWord,
+    ...(waAgain ? { note: t(locale, 'channel.state.paused.hint') } : s.waWired && s.held ? { note: heldNow }
+      // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
+      : s.r.live && !wired && pilotOn ? { note: said('ch.replies.listed') } : {}) };
+  // Instagram and Messenger: where Nomi stands with Meta decides who can write to a connected Page (STRAT-5).
+  const review = metaReview;
+  const soon: string[] = [];
+  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable = false, meta = false): BoardNode | null => {
+    // Rule 104 (the owner's condition 3), jury fix S4 — a channel this installation cannot connect opens nothing,
+    // and is not a tile: it is "Coming soon", named once under the board.
+    if (!o && !connectable) { soon.push(label); return null; }
+    if (!o) return { id, label, ...mark, href: channelScreenHref(screen), state: 'off', stateText: notWord };
+    const base = { id, label, ...mark, href: channelScreenHref(screen) };
+    if (o.state === 'attention') return { ...base, state: 'attention', stateText: notWord, note: t(locale, 'chs.why.again') };
+    if (o.state !== 'connected') return { ...base, state: 'off', stateText: notWord };
+    if (s.held) return { ...base, state: 'attention', stateText: connectedWord, note: heldNow };
+    if (meta && review?.state === 'reviewing') return { ...base, state: 'attention', stateText: t(locale, 'chs.waitingMeta'), note: t(locale, 'chs.why.testers') };
+    if (meta && review?.state === 'not_submitted') return { ...base, state: 'attention', stateText: connectedWord, note: t(locale, 'chs.why.notAsked') };
+    return { ...base, state: 'on', stateText: connectedWord };
   };
   const other = (ch: ReachChannel['channel']): ReachChannel | undefined => s.others.find((o) => o.channel === ch);
   const label = (ch: string): string => t(locale, `reach.channel.${ch}` as MessageKey);
   // Instagram and Messenger: one Facebook Page connects both, so two marks and one page.
   const inbound = [
     { at: s.rank('whatsapp', 0), node: whatsapp },
-    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), true) },
-    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), true) },
+    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), false, true) },
+    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), false, true) },
     { at: s.rank('tiktok', 3), node: place('tiktok', label('tiktok'), { logo: 'tiktok' }, 'tiktok', other('tiktok'), tiktokConnectable()) },
     { at: s.rank('telegram', 4), node: place('telegram', label('telegram'), { logo: 'telegram' }, 'telegram', other('telegram'), telegramConnectable()) },
-    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email'), true) },
+    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email')) },
     { at: s.rank('web_chat', 6), node: place('web_chat', label('web_chat'), { glyph: 'chat-round-dots' }, 'chat', other('web_chat'), webChatConnectable()) },
-  ].sort((a, b) => a.at - b.at).map((b) => b.node);
+  ].sort((a, b) => a.at - b.at).flatMap((b) => b.node ? [b.node] : []);
   const board = renderSwitchboard({ inHead: t(locale, 'board.in'), outHead: t(locale, 'board.out'), inbound, outbound: toolNodes(tools, locale, viewer) });
 
   // WA (0120) — once WhatsApp is live, who may get a reply: the list only
@@ -918,7 +931,7 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${board}
     ${allowlist}
     ${alerts}
-    ${channelsFoot(locale)}
+    ${channelsFoot(locale, soon)}
     ${technicalHtml}`;
 }
 
@@ -978,6 +991,8 @@ export type GoLiveExtras = {
   readonly listComplete?: boolean;
   /** Meta has not yet approved this installation for Instagram and Messenger (`deps.metaReview`). */
   readonly metaReviewing?: boolean;
+  /** Jury fix S4 (STRAT-5) — and Nomi has not asked Meta yet: the wait is Nomi's team's, not Meta's. */
+  readonly metaNotAsked?: boolean;
   /** The operator has not yet approved this workspace's first connection (rule 73). */
   readonly approvalWaiting?: boolean;
   /** The installation's contact address (`LEGAL_CONTACT_EMAIL`): how to ask. Absent, no ask link is drawn. */
@@ -1126,7 +1141,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     ...(wiredOnly ? [wait('goLive.wait.team', t(locale, 'goLive.wait.whatsapp'))] : []),
     ...teamWaits.map((b) => wait('goLive.wait.team', t(locale, b === 'schema_stale' ? 'goLive.wait.update' : 'goLive.wait.checks'))),
     ...(x.metaReviewing && [...s.used, ...s.liveElsewhere.map((o) => o.channel)].some((c) => c === 'instagram' || c === 'messenger')
-      ? [wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
+      ? [x.metaNotAsked ? wait('goLive.wait.team', t(locale, 'chs.golive.notAsked'))
+        : wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
   ];
   const waitsBlock = waits.length
     ? `<h2 class="sub3" data-golive="waits" id="waits">${esc(t(locale, 'goLive.waits.title'))}</h2>

@@ -4,12 +4,16 @@
  * lines, the tools; each place a row of one fixed height, so the drawing's lines leave from the middle of each row.
  * Narrow: a spine, the seal on top and every mark on one line under it.
  */
-/** A row's height on the wide board, in px, and the rows it is tall (seven places a side): the drawing's lines are
- * placed from the same two numbers (switchboard.ts). Kept here, the module that imports nothing. */
-export const BOARD_ROW = 62;
+/** A row's height on the wide board, in px, and the most rows it is tall (seven places a side): the drawing's lines
+ * are placed from the same two numbers (switchboard.ts). Kept here, the module that imports nothing. Jury fix S4: a
+ * row holds the name, the status word and up to two lines of reason; the board is as tall as its longer side
+ * (`.sb.r-N`, at least three rows), so a board of two places is not drawn seven rows tall. */
+export const BOARD_ROW = 80;
 export const BOARD_ROWS = 7;
+export const BOARD_MIN_ROWS = 3;
 const ROW = `${BOARD_ROW}px`;
-const TALL = `${BOARD_ROW * BOARD_ROWS}px`;
+const TALLS = Array.from({ length: BOARD_ROWS - BOARD_MIN_ROWS + 1 }, (_, i) => BOARD_MIN_ROWS + i)
+  .map((n) => `.sb.r-${n} .sb-list, .sb.r-${n} .sb-mid { block-size:${BOARD_ROW * n}px; }`).join(' ');
 export const SWITCHBOARD_CSS = `
 .sb { position:relative; display:grid; grid-template-columns:minmax(0,33fr) minmax(180px,34fr) minmax(0,33fr);
   margin-block:var(--space-24) var(--space-32); padding:var(--space-24) var(--space-24) var(--space-32);
@@ -17,7 +21,8 @@ export const SWITCHBOARD_CSS = `
 .sb-side { min-inline-size:0; display:flex; flex-direction:column; }
 .sb .sb-head { margin:0 0 var(--space-12); padding-inline:var(--space-8); block-size:24px; font-size:var(--font-size-small); line-height:24px; font-weight:400; letter-spacing:0; color:var(--color-ink-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sb .sb-side-in .sb-head { text-align:end; }
-.sb-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; justify-content:center; block-size:${TALL}; }
+.sb-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; justify-content:center; }
+@media (min-width:901px) { ${TALLS} }
 .sb-node { block-size:${ROW}; min-inline-size:0; }
 .sb-link { display:flex; align-items:center; gap:var(--space-12); block-size:100%; min-inline-size:0; padding-inline:var(--space-8); border-radius:var(--radius-card);
   color:var(--color-ink); text-decoration:none; }
@@ -33,9 +38,9 @@ a.sb-link:hover .sb-tile { border-color:var(--color-rail-shadow); }
 .sb-state { font-size:var(--font-size-small); line-height:1.3; color:var(--color-ink-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sb-st.ok { color:var(--color-ok); font-weight:600; }
 .sb-st.warn { color:var(--color-needs); font-weight:600; }
-.sb-note::before { content:"\\00B7"; margin-inline:var(--space-4); }
+.sb-why { font-size:var(--font-size-small); line-height:1.3; color:var(--color-ink-secondary); white-space:normal; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
 .sb-node.is-none .sb-link { opacity:.55; }
-.sb-mid { position:relative; min-inline-size:0; margin-block-start:calc(24px + var(--space-12)); block-size:${TALL}; }
+.sb-mid { position:relative; min-inline-size:0; margin-block-start:calc(24px + var(--space-12)); }
 .sb-lines { position:absolute; inset:0; inline-size:100%; block-size:100%; overflow:visible; }
 [dir=rtl] .sb-lines { transform:scaleX(-1); }
 .sb-line { fill:none; stroke:var(--color-rail-shadow); stroke-width:1; stroke-dasharray:3 5; stroke-linecap:round; vector-effect:non-scaling-stroke; }
@@ -49,12 +54,12 @@ a.sb-link:hover .sb-tile { border-color:var(--color-rail-shadow); }
   .sb { display:flex; flex-direction:column; padding:var(--space-20) var(--space-16) var(--space-24); }
   .sb::before { content:""; position:absolute; inset-block:calc(var(--space-20) + 52px) calc(var(--space-24) + 31px); inset-inline-start:calc(var(--space-16) + 26px);
     border-inline-start:1px solid var(--color-rail-shadow); }
-  .sb-mid { order:-1; margin:0 0 var(--space-12); block-size:52px; }
+  .sb .sb-mid { order:-1; margin:0 0 var(--space-12); block-size:52px; }
   .sb-lines { display:none; }
   .sb-seal { position:relative; inset:auto; margin:0; inline-size:52px; block-size:52px; border-radius:var(--radius-card); }
   .sb-seal > .mark { inline-size:34px; block-size:34px; }
   .sb .sb-head, .sb .sb-side-in .sb-head { margin-block:var(--space-12) var(--space-4); padding-inline:68px 0; text-align:start; white-space:normal; block-size:auto; }
-  .sb-list { block-size:auto; }
+  .sb .sb-list { block-size:auto; }
   .sb-in .sb-link { flex-direction:row; text-align:start; }
   .sb-link { padding-inline:0; gap:var(--space-12); }
   .sb-tile { margin-inline:var(--space-4) var(--space-8); }

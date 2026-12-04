@@ -85,16 +85,16 @@ describe('M9.4 · channel center (localized)', () => {
     expect(ar).toContain('يحتاج واتساب لتسجيل الدخول');
   });
 
-  it('coming-soon channels shown honestly, never as connected; each name whole (w4-business-assistant-09, -16)', () => {
-    const foot = channelsFoot('en');
-    for (const c of ['WeCom', 'RED']) expect(foot).toContain(`<bdi>${c}</bdi>`);
-    // S7 — Telegram is answered now, so it is not "coming"
-    expect(foot).not.toContain('<bdi>Telegram</bdi>');
-    expect(foot).not.toContain('Instagram');
+  it('coming-soon channels shown honestly, never as connected; each name whole (w4-business-assistant-09, -16; jury fix S4)', () => {
+    const foot = channelsFoot('en', ['TikTok', 'Outlook (Microsoft 365)']);
+    for (const c of ['TikTok', 'Outlook (Microsoft 365)']) expect(foot).toContain(`<bdi>${c}</bdi>`);
+    expect(foot).toContain('Coming soon');
+    for (const gone of ['WeChat', 'WeCom', 'RED']) expect(foot).not.toContain(gone);
+    // Nothing coming: no line saying so.
+    expect(channelsFoot('en')).not.toContain('Coming soon');
     expect(everyScreen(connected, 'en', null)).not.toMatch(/Instagram[^<]*Connected/);
-    expect(channelsFoot('zh')).toContain('企业微信'); // WeCom localized in zh
-    // Arabic: every name in Arabic letters
-    expect(channelsFoot('ar').replace(/<[^>]+>/g, '')).not.toMatch(/[A-Za-z]/);
+    // Arabic: every word of the line in Arabic letters
+    expect(channelsFoot('ar', ['تيك توك']).replace(/<[^>]+>/g, '')).not.toMatch(/[A-Za-z]/);
   });
 
   it('owner alert-number screen: localized, shows current number beside the field, posts to the settings action', () => {
@@ -332,8 +332,9 @@ describe('Phase 9 · B5 · Where customers reach you', () => {
 
   it('V1-443 · missed-18 · V1-449 · what is coming is a sentence, in the reader’s words; no ask with nowhere to answer', () => {
     for (const l of LOCALES) expect(page(l), l).not.toContain('soon-chip');
-    expect(page('zh')).toContain('微信');
-    expect(page('zh')).not.toContain('WeChat');
+    // Jury fix S4 — WeChat, WeCom and RED are no longer named on a product for every country.
+    expect(page('zh')).not.toContain('微信');
+    expect(page('en')).not.toContain('WeChat');
     for (const l of LOCALES) expect(t(l, 'channel.soon.note'), l).toContain('{list}');
     expect(t('en', 'channel.soon.note')).not.toMatch(/prioriti[sz]e|Tell us/);
   });

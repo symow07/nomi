@@ -148,7 +148,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       // the channels: each place, its state, the alerts
       const reach = screen('channels', l);
       // The switchboard (2026-12-01): the board says the state in its own word; its meaning is on WhatsApp's own page.
-      expect(reach, l).toContain(`<span class="sb-st ok"><bdi>${say('channel.state.ready')}</bdi></span>`);
+      expect(reach, l).toContain(`<span class="sb-st ok"><bdi>${say('connect.state.connected')}</bdi></span>`);
       // the alert number, as it stands (its own screen holds the form)
       expect(reach, l).toContain('971500001111');
       expect(reach, l).toContain('href="/app/settings/personal/notifications#whatsapp"');
@@ -199,11 +199,11 @@ describe('phase 7 · the channels have ONE home: My business', () => {
       // Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row that says so and
       // opens nothing: no door to an empty page. Every other channel's row opens its screen once.
       const cannot = ['chat', 'telegram', 'tiktok'];
-      for (const s of CHANNEL_SCREENS) expect(screen('channels', l).split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, `${l} ${s}`).toBe(cannot.includes(s) ? 0 : s === 'meta' ? 2 : 1); // the switchboard: Instagram and Messenger, two marks, one page
+      for (const s of CHANNEL_SCREENS) expect(screen('channels', l).split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, `${l} ${s}`).toBe(cannot.includes(s) ? 0 : 1); // jury fix S4: only Instagram is offered in this workspace; Messenger is "Coming soon"
+      // Jury fix S4 — and is no tile at all: it is named once under the board, "Coming soon".
       for (const k of ['reach.channel.web_chat', 'reach.channel.telegram', 'reach.channel.tiktok'] as const) {
-        const at = screen('channels', l).indexOf(`<span class="sb-name">${inScope(() => esc(t(l, k)))}</span>`);
-        expect(at, `${l} ${k}`).toBeGreaterThan(0);
-        expect(screen('channels', l).slice(at, at + 400), `${l} ${k}`).toContain(inScope(() => esc(t(l, 'connect.state.notHere'))));
+        expect(screen('channels', l), `${l} ${k}`).not.toContain(`<span class="sb-name">${inScope(() => esc(t(l, k)))}</span>`);
+        expect(screen('channels', l), `${l} ${k}`).toContain(`<bdi>${inScope(() => esc(t(l, k)))}</bdi>`);
       }
       const s = setup(l);
       for (const gone of ['href="/app/channels"', `href="${BUSINESS_SCREEN_PATH.channels}"`, `>${inScope(() => esc(t(l, 'nav.channels')))}<`])

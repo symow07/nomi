@@ -3,7 +3,7 @@ import { brandSvg, type BrandLogo } from './brandLogos.js';
 import { solarSvg, type SolarName } from './icons.js';
 import { markDetail } from '../../core/owner/brand.js';
 import { settingsHref } from './settingsNavigation.js';
-import { BOARD_ROW, BOARD_ROWS } from './switchboardStyle.js';
+import { BOARD_ROW, BOARD_ROWS, BOARD_MIN_ROWS } from './switchboardStyle.js';
 import { t, booksShown } from './say.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { Viewer } from '../../core/conversation/people.js';
@@ -34,7 +34,7 @@ export type BoardNode = {
   readonly href: string | null;
   readonly state: BoardState;
   readonly stateText: string;
-  /** The one fact a calm place must still say (WhatsApp answering only the listed numbers). */
+  /** The reason in words, under the status word (jury fix S4): what to do, or why the word is not the whole story. */
   readonly note?: string;
 };
 
@@ -44,7 +44,7 @@ const TONE: Readonly<Record<BoardState, string>> = { on: ' ok', attention: ' war
 function node(n: BoardNode, side: 'in' | 'out'): string {
   const mark = n.logo ? brandSvg('sb-logo', n.logo, 24, `sb-${n.id}`) : solarSvg('sb-logo sb-glyph', n.glyph ?? 'chat-round-dots', 24);
   const inner = `<span class="sb-tile">${mark}</span><span class="sb-text"><span class="sb-name">${esc(n.label)}</span>`
-    + `<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span>${n.note ? `<span class="sb-note"><bdi>${esc(n.note)}</bdi></span>` : ''}</span></span>`;
+    + `<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span></span>${n.note ? `<span class="sb-why"><bdi>${esc(n.note)}</bdi></span>` : ''}</span>`;
   return `<li class="sb-node sb-${side} is-${n.state}" data-node="${esc(n.id)}">${n.href
     ? `<a class="sb-link" href="${esc(settingsHref(n.href))}">${inner}</a>` : `<div class="sb-link">${inner}</div>`}</li>`;
 }
@@ -64,11 +64,11 @@ export function renderSwitchboard(o: {
   readonly inHead: string; readonly outHead: string;
   readonly inbound: readonly BoardNode[]; readonly outbound: readonly BoardNode[];
 }): string {
-  const rows = BOARD_ROWS;
+  const rows = Math.min(BOARD_ROWS, Math.max(BOARD_MIN_ROWS, o.inbound.length, o.outbound.length));
   const side = (id: 'in' | 'out', head: string, nodes: readonly BoardNode[]): string => nodes.length === 0 ? `<div class="sb-side sb-side-${id}"></div>`
     : `<section class="sb-side sb-side-${id}" aria-labelledby="sb-h-${id}"><h2 class="sb-head" id="sb-h-${id}">${esc(head)}</h2>
       <ul class="sb-list">${nodes.map((n) => node(n, id)).join('')}</ul></section>`;
-  return `<div class="sb">
+  return `<div class="sb r-${rows}">
     ${side('in', o.inHead, o.inbound)}
     <div class="sb-mid" aria-hidden="true">
       <svg class="sb-lines" viewBox="0 0 100 ${rows * BOARD_ROW}" preserveAspectRatio="none" focusable="false">${lines(o.inbound, rows, 'in')}${lines(o.outbound, rows, 'out')}</svg>
@@ -79,30 +79,27 @@ export function renderSwitchboard(o: {
 }
 
 /**
- * The other side of the board: where the business sells and keeps its books. Each tool's state is read by the page
- * (app.ts, `boardToolFacts`); `none` is a tool this installation, or this workspace's country, cannot connect.
+ * The other side of the board: where the business sells. Each tool's state is read by the page (app.ts,
+ * `boardToolFacts`); `none` is a tool this installation, or this workspace's country, cannot connect.
+ * Jury fix S4 (SELLER-18, 2026-12-04): the books' tools (Xero, QuickBooks, Odoo, Google Sheets) are not on Channels —
+ * they are Books' own (Settings › Books › Connections) — and a tool that cannot be connected here is not drawn.
  */
 export type BoardTools = Readonly<Record<'shopify' | 'catalogue' | 'stripe' | 'xero' | 'quickbooks' | 'odoo' | 'sheets', BoardState>>;
 
-const BOOKS = '/app/settings/books/connections';
-
-/** The tools as the board draws them. A page that is the owner's alone is the owner's door alone; the books' tools
- * open only where the workspace keeps its books here. */
+/** The tools as the board draws them: only those that can be connected here. A page that is the owner's alone is the
+ * owner's door alone. */
 export function toolNodes(tools: BoardTools | null, locale: Locale, viewer: Viewer): readonly BoardNode[] {
-  const owner = viewer.isOwner, books = owner && booksShown();
-  const text = (s: BoardState): string => t(locale, s === 'on' ? 'connect.state.connected' : s === 'attention' ? 'connect.state.attention'
-    : s === 'off' ? 'connect.state.notConnected' : 'connect.state.notHere');
-  const tool = (id: keyof BoardTools, label: string, logo: BrandLogo, href: string, door: boolean): BoardNode => {
+  const owner = viewer.isOwner;
+  const text = (s: BoardState): string => t(locale, s === 'on' ? 'connect.state.connected' : 'connect.state.notConnected');
+  const tool = (id: keyof BoardTools, label: string, logo: BrandLogo, href: string, door: boolean): BoardNode[] => {
     const state = tools?.[id] ?? 'none';
-    return { id, label, logo, href: door && state !== 'none' ? href : null, state, stateText: text(state) };
+    if (state === 'none') return [];
+    return [{ id, label, logo, href: door ? href : null, state, stateText: text(state),
+      ...(state === 'attention' ? { note: t(locale, 'chs.why.again') } : {}) }];
   };
   return [
-    tool('shopify', t(locale, 'side.shopify'), 'shopify', '/app/settings/business/shopify', owner),
-    tool('catalogue', t(locale, 'waCatalog.title'), 'whatsapp', '/app/products/whatsapp', true),
-    tool('stripe', 'Stripe', 'stripe', '/app/payments/stripe', books),
-    tool('xero', t(locale, 'books.xero.title'), 'xero', `${BOOKS}#xero`, books),
-    tool('quickbooks', t(locale, 'books.quickbooks.title'), 'quickbooks', `${BOOKS}#quickbooks`, books),
-    tool('odoo', t(locale, 'books.odoo.title'), 'odoo', `${BOOKS}#odoo`, books),
-    tool('sheets', t(locale, 'books.sheets.title'), 'sheets', `${BOOKS}#sheets`, books),
+    ...tool('shopify', t(locale, 'side.shopify'), 'shopify', '/app/settings/business/shopify', owner),
+    ...tool('catalogue', t(locale, 'waCatalog.title'), 'whatsapp', '/app/products/whatsapp', true),
+    ...tool('stripe', 'Stripe', 'stripe', '/app/payments/stripe', owner && booksShown()),
   ];
 }

@@ -21,6 +21,7 @@ export const SETTINGS_AREA_CSS=`
 .settings-area .block{padding-block:var(--space-24);border-top:1px solid var(--color-border);}
 .sa-subject{margin-block:var(--space-32);padding-top:var(--space-24);border-top:1px solid var(--color-border);}
 .sa-subject h2{font-size:var(--font-size-title);}
+.owner-shell main .set-tech>summary h2{font-size:var(--font-size-base);}
 .sa-subject>summary{min-height:44px;scroll-margin-block-start:var(--space-24);}
 .sa-sum{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;}
 .sa-sname{font-weight:600;}

@@ -110,6 +110,10 @@ d('A4 · how many taps each job takes (requires DATABASE_URL)', () => {
       db: createDb(DATABASE_URL!), businessId: RUN_BIZ, accessCode: 'task-taps-code',
       sessionSecret: 'a-test-session-secret-of-sufficient-length', employeeName: 'Lily', avatar: '', provider: 'disabled',
       secureCookie: false, messagingEnabled: false, kickOutbound: async () => {}, kickDrive: async () => {},
+      // Rule 119: the board draws Instagram and Messenger only where this installation can connect a Page, so the
+      // job "connect Instagram" is walked on one that can (the login's ids are shapes, never called here).
+      metaLogin: { appId: '1234567', appSecret: 'task-taps-not-a-secret', configId: '7654321' },
+      publicBaseUrl: 'https://nomi.example.test', credentialKey: Buffer.alloc(32, 1), metaConnect: {},
     } as unknown as Parameters<typeof registerWebApp>[1]);
     await app.ready();
     const login = await app.inject({ method: 'POST', url: '/login', payload: 'code=task-taps-code', headers: { 'content-type': 'application/x-www-form-urlencoded' } });

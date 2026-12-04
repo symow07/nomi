@@ -371,6 +371,15 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Built next, held for PR 3: Settings search (S2, rule 118). One field at the top of Settings finds every page,
   field and option by its name or another word for it ("opening times" → Hours, "logo" → Business profile), in all
   five languages plus English, and goes straight to the field. 61 new strings, queued in NATIVE-REVIEW-UI.md.
+- Merged: PR 520 (05:53 UTC) and PR 522 (08:18 UTC), on the owner's "looks good"; no migration.
+- Built, PR 4a (rule 119): Channels says one word per place ("Connected", "Not connected", "Waiting for Meta") and
+  the reason under it; a place that cannot be connected here is named once, "Coming soon"; WeChat, WeCom and RED are
+  gone; the books' tools left the board ("Where you sell"). Nomi and Meta has a third state, "Not submitted yet",
+  said on Instagram and Messenger's page, on the board and on Go live. What Instagram answers is said as rule 78 has
+  it; Instagram comments no longer sends a seller to Meta's app dashboard. 7 new strings and 5 changed in five
+  languages, queued in NATIVE-REVIEW-UI.md. The pink board stays (the owner's own design, rule 110); DESIGN-38's
+  "use the shared list" is answered by one word per state and the reason in words, not by dropping the board.
+- Next: PR 4b, WhatsApp, E-mail and Shopify.
 
 ### 2026-12-02 · thread L
 
@@ -454,7 +463,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-7 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
 | SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
-| SELLER-18 | S4 | P1 | open | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
+| SELLER-18 | S4 | P1 | built (PR 4a, rule 119; waiting on the owner's look) | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
 | SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
 | SELLER-27 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three detour boxes, and contact details it says it won't use |  | 1-seller:401 |
 | SELLER-29 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Hours and closures leads with the rare case |  | 1-seller:425 |
@@ -475,9 +484,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-32 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
 | DESIGN-35 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
 | DESIGN-36 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
-| DESIGN-38 | S4 | P1 | open | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
+| DESIGN-38 | S4 | P1 | built (PR 4a, rule 119: one word per state and its reason; the board stays, rule 110) | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
-| STRAT-5 | S4 | P1 | open | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
+| STRAT-5 | S4 | P1 | built (PR 4a, rule 119: "Not submitted yet") | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
 | STRAT-17 | S4 | P1 | open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
 | STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
 
