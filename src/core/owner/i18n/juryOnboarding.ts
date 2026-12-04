@@ -167,6 +167,16 @@ export const JURY_ONBOARDING_EN = {
   'prices.d13.flash.aligned': 'Saved. Those products follow the rule above now.',
   'prices.d13.qtyFirst.yes': 'Before giving a price, {name} asks how many.',
   'prices.d13.qtyFirst.no': '{name} gives a price without asking how many first.',
+  // D17 — Going live: the products with only a price, as one line and three doors.
+  'goLive.d17.onlyPrice.zero': '{n} products have only a price.',
+  'goLive.d17.onlyPrice.one': '{n} product has only a price.',
+  'goLive.d17.onlyPrice.two': '{n} products have only a price.',
+  'goLive.d17.onlyPrice.few': '{n} products have only a price.',
+  'goLive.d17.onlyPrice.many': '{n} products have only a price.',
+  'goLive.d17.onlyPrice.other': '{n} products have only a price.',
+  'goLive.d17.teachFirst': 'Teach the 3 most asked about first:',
+  'goLive.d17.teachAny': 'Nobody has asked about them yet. Start with these:',
+  'goLive.d17.teachThem': 'Teach them here:',
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -334,6 +344,16 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'prices.d13.flash.aligned': '已保存。这些产品现在按上面的规则。',
   'prices.d13.qtyFirst.yes': '报价之前，{name}会先问要多少。',
   'prices.d13.qtyFirst.no': '{name}报价时不先问数量。',
+  // D17 — Going live: the products with only a price, as one line and three doors.
+  'goLive.d17.onlyPrice.zero': '有 {n} 个产品只有价格。',
+  'goLive.d17.onlyPrice.one': '有 {n} 个产品只有价格。',
+  'goLive.d17.onlyPrice.two': '有 {n} 个产品只有价格。',
+  'goLive.d17.onlyPrice.few': '有 {n} 个产品只有价格。',
+  'goLive.d17.onlyPrice.many': '有 {n} 个产品只有价格。',
+  'goLive.d17.onlyPrice.other': '有 {n} 个产品只有价格。',
+  'goLive.d17.teachFirst': '先教被问得最多的 3 个：',
+  'goLive.d17.teachAny': '还没有人问过这些产品。先从这几个开始：',
+  'goLive.d17.teachThem': '在这里教：',
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -501,6 +521,16 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'prices.d13.flash.aligned': 'تم الحفظ. هذه المنتجات تتبع القاعدة أعلاه الآن.',
   'prices.d13.qtyFirst.yes': 'قبل أي سعر، تسأل ردود {name} عن الكمية.',
   'prices.d13.qtyFirst.no': 'تعطي ردود {name} السعر دون السؤال عن الكمية أولًا.',
+  // D17 — Going live: the products with only a price, as one line and three doors.
+  'goLive.d17.onlyPrice.zero': 'لا منتجات لها سعر فقط.',
+  'goLive.d17.onlyPrice.one': 'منتج واحد له سعر فقط.',
+  'goLive.d17.onlyPrice.two': 'منتجان لهما سعر فقط.',
+  'goLive.d17.onlyPrice.few': '{n} منتجات لها سعر فقط.',
+  'goLive.d17.onlyPrice.many': '{n} منتجًا لها سعر فقط.',
+  'goLive.d17.onlyPrice.other': '{n} منتج لها سعر فقط.',
+  'goLive.d17.teachFirst': 'البداية بتعليم أكثر 3 منتجات يُسأل عنها:',
+  'goLive.d17.teachAny': 'لم يسأل أحد عنها بعد. البداية بهذه:',
+  'goLive.d17.teachThem': 'التعليم من هنا:',
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -668,6 +698,16 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'prices.d13.flash.aligned': 'Guardado. Esos productos siguen ahora la regla de arriba.',
   'prices.d13.qtyFirst.yes': 'Antes de dar un precio, {name} pregunta cuántos.',
   'prices.d13.qtyFirst.no': '{name} da el precio sin preguntar antes cuántos.',
+  // D17 — Going live: the products with only a price, as one line and three doors.
+  'goLive.d17.onlyPrice.zero': '{n} productos solo tienen precio.',
+  'goLive.d17.onlyPrice.one': '{n} producto solo tiene precio.',
+  'goLive.d17.onlyPrice.two': '{n} productos solo tienen precio.',
+  'goLive.d17.onlyPrice.few': '{n} productos solo tienen precio.',
+  'goLive.d17.onlyPrice.many': '{n} productos solo tienen precio.',
+  'goLive.d17.onlyPrice.other': '{n} productos solo tienen precio.',
+  'goLive.d17.teachFirst': 'Enseña primero los 3 por los que más se pregunta:',
+  'goLive.d17.teachAny': 'Nadie ha preguntado por ellos todavía. Empieza por estos:',
+  'goLive.d17.teachThem': 'Enséñalos aquí:',
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -835,4 +875,14 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'prices.d13.flash.aligned': 'Enregistré. Ces produits suivent maintenant la règle ci-dessus.',
   'prices.d13.qtyFirst.yes': 'Avant de donner un prix, {name} demande combien.',
   'prices.d13.qtyFirst.no': '{name} donne le prix sans demander d’abord combien.',
+  // D17 — Going live: the products with only a price, as one line and three doors.
+  'goLive.d17.onlyPrice.zero': '{n} produit n’a qu’un prix.',
+  'goLive.d17.onlyPrice.one': '{n} produit n’a qu’un prix.',
+  'goLive.d17.onlyPrice.two': '{n} produits n’ont qu’un prix.',
+  'goLive.d17.onlyPrice.few': '{n} produits n’ont qu’un prix.',
+  'goLive.d17.onlyPrice.many': '{n} produits n’ont qu’un prix.',
+  'goLive.d17.onlyPrice.other': '{n} produits n’ont qu’un prix.',
+  'goLive.d17.teachFirst': 'Apprenez d’abord les 3 les plus demandés :',
+  'goLive.d17.teachAny': 'Personne ne les a encore demandés. Commencez par ceux-ci :',
+  'goLive.d17.teachThem': 'Apprenez-les ici :',
 };

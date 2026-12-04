@@ -1857,6 +1857,16 @@ const STYLE_PAGES = `
   .pr-block { max-width:var(--measure-prose); }
   .pr-name { font-size:var(--font-size-small); color:var(--color-ink); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-8); }
   .pr-fold > summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:var(--font-size-small); }
+  /* Jury fix D13 — the rule said as a sentence, then one switch: two choices and the amount, each a full-height row. */
+  .pr-rule { margin:var(--space-8) 0 var(--space-12); color:var(--color-ink); max-width:var(--measure-prose); }
+  .pr-choices { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); }
+  .pr-choice { display:flex; align-items:center; gap:var(--space-8); min-height:44px; font-size:var(--font-size-small); color:var(--color-ink); }
+  .pr-pct { margin-inline-start:var(--space-32); max-width:12rem; }
+  .pr-differ .fdesc { margin:var(--space-4) 0 0; }
+  .pr-align { margin-top:var(--space-8); }
+  /* Jury fix D17 — the products with only a price: one sentence, then three doors. */
+  .d17-first { list-style:none; margin:var(--space-4) 0 0; padding:0; display:flex; flex-direction:column; }
+  .d17-first .deeper { margin-top:0; }
 
   /* ── products.ts — moved here whole in step four: page-specific names, defined once. */
   .pq input { background:var(--color-surface); border:1px solid var(--color-control-line); border-radius:var(--radius-control); color:var(--color-ink); padding:11px 14px; font:inherit; min-height:44px; }
