@@ -146,7 +146,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'employee.flash.failed', 'forbidden.flash.duplicate', 'forbidden.flash.empty', 'forbidden.flash.failed',
   'inbox.flash.already_resolved', 'inbox.flash.not_found', 'inbox.flash.sentNotLive',
   'inbox.flash.unknown', 'inbox.flash.empty', 'knowledge.flash.invalid', 'knowledge.flash.notRestored', 'order.flash.failed', 'order.flash.unknown_state',
-  'outreach.flash.failed', 'people.flash.failed', 'people.flash.name_missing',
+  'outreach.flash.failed', 'tgPage.flash.notSaved', 'people.flash.failed', 'people.flash.name_missing',
   // Not a failure of hers — the product is not ready to offer it yet. Still
   // a refusal in tone: she asked for something and did not get it.
   'autonomy.flash.notReleased',
@@ -270,7 +270,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'inbox.flash.edited_sent', 'inbox.flash.revoked', 'inbox.flash.sent', 'inbox.flash.skipped',
   'knowledge.flash.archived', 'knowledge.flash.restored', 'knowledge.flash.cert', 'knowledge.flash.corrected',
   'knowledge.flash.taught', 'order.flash.recorded', 'outreach.flash.cap', 'outreach.flash.off',
-  'outreach.flash.on', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested',
+  'outreach.flash.on', 'tgPage.flash.saved', 'tgPage.flash.unlinked', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested',
   'pilot.flash.validated', 'prices.flash.saved', 'prices.flash.savedActivated',
   'prices.flash.savedAndLive', 'prices.flash.unchanged', 'prices.flash.volumeAdded',
   'prices.flash.volumeRemoved', 'product.edit.flash.saved', 'product.edit.flash.unchanged',
