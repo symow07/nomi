@@ -30,6 +30,9 @@ export type AccountView = {
   readonly errors?: { readonly current?: string; readonly next?: string };
   /** The language chosen on a Save that was refused, so the select still shows it. */
   readonly keptLanguage?: Locale;
+  /** Jury fix S4 (2026-12-04): the person's own name, on their own page; absent where the sign-in has no person row. */
+  readonly name?: string;
+  readonly nameError?: string;
 };
 
 /** Where the page's one Save posts. `/app/settings/account/password` and `/locale` still answer. */
@@ -53,14 +56,17 @@ export function renderAccount(v: AccountView, locale: Locale, flash: Flash | nul
         control: `<input id="acc-new" type="password" name="next" minlength="${v.passwordMin}" autocomplete="new-password"${v.errors?.next ? ' aria-invalid="true"' : ''} />` }),
     ];
   const chosen = v.keptLanguage ?? locale;
+  const you = v.name === undefined ? '' : setSection({ id: 'you', title: t(locale, 'account.you'), rows: [
+    setRow(locale, { label: t(locale, 'account.name'), forId: 'acc-name', needed: v.name.trim() === '', ...err(v.nameError),
+      control: `<input id="acc-name" name="name" maxlength="80" autocomplete="name" value="${esc(v.name)}"${v.nameError ? ' aria-invalid="true"' : ''} />` })] });
   const language = setRow(locale, { label: t(locale, 'switcher.aria'), forId: 'acc-language',
     control: `<select id="acc-language" name="language">${LOCALES.map((l) =>
       `<option value="${l}" lang="${l}"${l === chosen ? ' selected' : ''}>${esc(LOCALE_LABEL[l])}</option>`).join('')}</select>` });
   return `${pageHead(t(locale, 'settingsArea.account'), t(locale, 'set.account.lede'))}
     ${flashBanner(flash)}
-    ${saveForm(ACCOUNT_SAVE, `${setSection({ id: 'signin', title: t(locale, 'account.title'), rows: signIn })}
+    ${saveForm(ACCOUNT_SAVE, `${you}${setSection({ id: 'signin', title: t(locale, 'account.title'), rows: signIn })}
       ${v.email === null ? `<p class="caption muted">${esc(t(locale, 'account.lost.code'))}</p>` : lost}
       ${setSection({ id: 'language', title: t(locale, 'settings.language.title'), rows: [language] })}
       ${saveActs(locale)}`)}
-    <form method="post" action="/logout" class="sa-logout"><button class="btn" type="submit">${esc(t(locale, 'header.logout'))}</button></form>`;
+    <form method="post" action="/logout" class="sa-logout" id="logout"><button class="btn" type="submit">${esc(t(locale, 'header.logout'))}</button></form>`;
 }

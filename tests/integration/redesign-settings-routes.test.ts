@@ -54,7 +54,7 @@ d('Grouped Settings preserve command and permission ownership',()=>{
   // the address on "contact"; the hours and the zone on Hours and closures.
   for(const part of ['/app/settings/business/profile','/app/settings/business/profile/details','/app/settings/business/profile/contact']){const one=await get(part);expect(one.statusCode,part).toBe(200);expect(one.body.match(/data-save/g)?.length,part).toBe(1);expect(one.body,part).toContain('action="/app/settings/business/profile" class="set-form" data-save');expect(one.body,part).not.toContain('name="working_hours"');}
   expect((await get('/app/settings/business/profile/details')).body).toContain('name="kind"');expect((await get('/app/settings/business/profile/contact')).body).toContain('name="postal_address"');
-  const hours=await get('/app/settings/business/hours');expect(hours.body).toContain('action="/app/settings/business/hours" class="set-form" data-save');expect(hours.body).toContain('name="working_hours"');expect(hours.body).toContain('name="zone"');
+  const hours=await get('/app/settings/business/hours');expect(hours.body).toContain('action="/app/settings/business/hours" class="set-form" data-save');expect(hours.body).toContain('name="week" value="1"');expect(hours.body).toContain('name="from_mon"');expect(hours.body).toContain('name="zone"');
   const team=await get('/app/settings/team');expect(team.body).not.toContain('action="/app/settings/people/assistants"');
   const identity=await get('/app/settings/assistant/name');expect(identity.body).toContain('action="/app/settings/people/assistants"');
   expect(calls).toBe(0);
