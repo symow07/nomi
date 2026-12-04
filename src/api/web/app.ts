@@ -315,7 +315,8 @@ import { saveProductPhoto, removeProductPhoto, servedProductPhoto } from '../../
 import { servedReplyFile } from '../../db/replyFiles.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import type { PageTranscriber, DocumentReader, DraftTranslator, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
-import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept } from './pageFacts.js';
+import { discoverSite, readSitePages, readDocument, renderIntakeForms, renderSitePages, SITE_PAGES_AT_MOST, type DocumentRefusal } from './knowledgeIntake.js';
+import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept, type PageFactsRefusal } from './pageFacts.js';
 import { advisorRoutes, ownName, type AdvisorIO } from './advisor.js';
 import { helpRoutes } from './helpPanel.js';
 import { conversationAdvisorRoutes } from './conversationAdvisor.js';
@@ -10263,7 +10264,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/knowledge/:id',(req,reply)=>movedPage('/app/assistant/knowledge/products/'+encodeURIComponent((req.params as {id:string}).id))(req,reply));
   const knowledgeFrom=(req:FastifyRequest,fallback='/app/assistant/knowledge?view=facts')=>assistantReturnHref(((req.method==='POST'?req.body:req.query) as {from?:unknown}|undefined)?.from,fallback);
   const readingReturn=(req:FastifyRequest,id:string)=>{const from=knowledgeFrom(req,'');return '/app/assistant/knowledge/readings/'+encodeURIComponent(id)+(from?'?from='+encodeURIComponent(from):'');};
-  const knowledgeBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale, kept: PageFactsKept | null = null) => {
+  const knowledgeBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale, kept: PageFactsKept | null = null,
+    intake: { readonly fileError?: DocumentRefusal | PageFactsRefusal | null; readonly siteError?: PageFactsRefusal | null; readonly site?: string } | null = null) => {
     const query=(req.query??{}) as {range?:unknown;teach?:unknown;view?:unknown;q?:unknown;state?:unknown;page?:unknown;open?:unknown};
     const range=parseKnowledgeRange(typeof query.range==='string'?query.range:undefined);
     const prefill=typeof query.teach==='string'?query.teach:'';
@@ -10283,9 +10285,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
-    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null,flash:kept?null:takeFlash(req,reply),
+    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),
       gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
-      readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
+      readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept)+renderIntakeForms(locale,{pdf:Boolean(deps.pdfReadable&&deps.pageTranscriber),...intake}):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };
   app.get('/app/assistant/knowledge', authed('knowledge', async (s, req, locale, reply) => {
@@ -10314,6 +10316,66 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       title: t(locale, 'nav.knowledge'), active: 'knowledge',
       bodyHtml: await knowledgeBody(s, req, reply, locale, { address: String(b.address ?? ''), text: String(b.text ?? ''), reason: out.reason }),
     }));
+  });
+  /**
+   * Jury fix D11 (AGENT-12, AGENT-M1) — THE WHOLE SITE. The GET lists the site's pages (its home page fetched, no model
+   * asked: free); the POST reads the ones she ticked, each as one page always was. Everyone's work, as a page is.
+   */
+  const sitePage = (req: FastifyRequest, locale: Locale, bodyHtml: string) => page(req, { title: t(locale, 'd11.site.title'), active: 'knowledge', bodyHtml });
+  app.get('/app/assistant/knowledge/site', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const address = String((req.query as { address?: unknown } | undefined)?.address ?? '').slice(0, 500);
+    if (!deps.pageFactsReader) return reply.redirect('/app/assistant/knowledge?view=readings');
+    const out = await discoverSite(deps.db, s.businessId, deps.storeFetcher ?? publicFetcher, address, await rereadCharge(deps.db, s.businessId));
+    if (!out.ok) return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'nav.knowledge'), active: 'knowledge',
+      bodyHtml: await knowledgeBody(s, req, reply, locale, null, { siteError: out.reason, site: address }),
+    }));
+    return reply.type('text/html; charset=utf-8').send(sitePage(req, locale, renderSitePages(locale, out.view, takeFlash(req, reply))));
+  });
+  app.post('/app/knowledge/from-site/read', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const address = String(b['address'] ?? '').slice(0, 500);
+    const back = `/app/assistant/knowledge/site?address=${encodeURIComponent(address)}`;
+    const urls = Object.keys(b).filter((k) => /^page:\d+$/.test(k)).slice(0, SITE_PAGES_AT_MOST).map((k) => String(b[k] ?? ''));
+    if (urls.length === 0) return flashTo(reply, back, 'd11.site.flash.none');
+    const out = await readSitePages(deps.db, s.businessId, personOf(s).name, {
+      fetcher: deps.storeFetcher ?? publicFetcher, reader: deps.pageFactsReader,
+      spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+    }, urls);
+    if (out.stopped && out.read === 0) return flashTo(reply, back, `pageFacts.refused.${out.stopped}` as MessageKey);
+    return out.failed > 0 ? flashTo(reply, back, 'd11.site.flash.failed', { n: out.read + out.already, failed: out.failed })
+      : flashTo(reply, back, 'd11.site.flash.read', { n: out.read + out.already });
+  });
+  /**
+   * Jury fix D11 — A DOCUMENT as knowledge: a Word document, a spreadsheet or a text file opened here (free), a PDF
+   * transcribed first (paid, within the allowance, only where the provider reads PDFs). Its lines wait for her ticks.
+   */
+  app.post('/app/knowledge/from-file', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const refuse = async (why: DocumentRefusal | PageFactsRefusal) => reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'nav.knowledge'), active: 'knowledge',
+      bodyHtml: deps.pageFactsReader ? await knowledgeBody(s, req, reply, locale, null, { fileError: why })
+        : `<p role="alert">${esc(t(locale, 'pageFacts.refused.not_configured'))}</p>`,
+    }));
+    if (!deps.pageFactsReader) return refuse('not_configured');
+    let got: { bytes: Buffer; name: string } | null = null;
+    try { const f = await req.file(); if (f) got = { bytes: await f.toBuffer(), name: f.filename || 'document' }; }
+    catch (err) { return refuse((err as { code?: unknown } | null)?.code === 'FST_REQ_FILE_TOO_LARGE' ? 'too_large' : 'upload_failed'); }
+    if (!got || got.bytes.length === 0) return refuse('upload_failed');
+    const out = await readDocument(deps.db, s.businessId, personOf(s).name, {
+      fetcher: deps.storeFetcher ?? publicFetcher, reader: deps.pageFactsReader,
+      spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+      transcriber: deps.pageTranscriber, pdfReadable: deps.pdfReadable === true,
+      transcribed: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+    }, got);
+    if (out.ok) return out.again === 'waiting' ? flashTo(reply, `/app/assistant/knowledge/readings/${out.id}`, 'pageFacts.flash.again')
+      : out.again === 'approved' ? flashTo(reply, `/app/assistant/knowledge/readings/${out.id}`, 'pageFacts.flash.readBefore')
+      : reply.redirect(`/app/assistant/knowledge/readings/${out.id}`, 303);
+    return refuse(out.reason);
   });
   app.get('/app/assistant/knowledge/readings/:id', authed('knowledge', async (s, req, locale, reply) => {
     const p = await loadProposal(deps.db, s.businessId, (req.params as { id: string }).id);
