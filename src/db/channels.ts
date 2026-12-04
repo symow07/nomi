@@ -6,6 +6,7 @@ import { reopenFor } from './whatsappTemplates.js';
 import { keepFollowUps, notePromises } from './promisedDates.js';
 import { dayKey } from '../core/owner/i18n/format.js';
 import { isAllowlisted } from '../channels/allowlist.js';
+import { phoneVariants } from '../core/channel/phone.js';
 import { carriesDisclosure, autonomyReleasedFor } from '../core/conversation/disclosure.js';
 import { assistantIdForChannel } from './assistants.js';
 import { allowanceOf, allowanceUsed } from './allowance.js';
@@ -537,10 +538,16 @@ export async function ensureConversation(
   profileName: string | null,
   channel: 'whatsapp' | 'email' | 'instagram' | 'messenger' | 'web_chat' | 'telegram' | 'tiktok' = 'whatsapp',
 ): Promise<{ conversationId: string; clientId: string }> {
-  const lookup = () => sql<{ client_id: string; display_name: string | null }>`
-    select cc.client_id, cl.display_name from client_channels cc
+  // A WhatsApp id is looked for in both its forms (`phoneVariants`): a Mexican or Brazilian customer the owner
+  // brought in from a file, or added by hand, is stored under the number as typed, which is not the id WhatsApp
+  // writes from. The exact id wins when both exist.
+  const ids = channel === 'whatsapp' ? [...phoneVariants(identity)] : [identity];
+  const lookup = () => sql<{ client_id: string; display_name: string | null; channel_user_id: string }>`
+    select cc.client_id, cl.display_name, cc.channel_user_id from client_channels cc
       join clients cl on cl.id = cc.client_id
-     where cc.channel = ${channel} and cc.channel_user_id = ${identity}
+     where cc.business_id = ${businessId} and cc.channel = ${channel} and cc.channel_user_id = any(${ids}::text[])
+     order by (cc.channel_user_id = ${identity}) desc, cc.created_at, cc.id
+     limit 1
   `.execute(tx);
   let existing = await lookup();
   // Block 4.4 — customers brought in from a file are written under this lock (src/db/contactImports.ts). A WhatsApp
@@ -551,6 +558,17 @@ export async function ensureConversation(
     existing = await lookup();
   }
   let clientId = existing.rows[0]?.client_id;
+
+  // Found under the typed form: from now on the row carries the id WhatsApp writes from, so a reply, a stop and the
+  // same-person links all meet the customer's own messages. The customer's phone moves with it when it was that form.
+  const stored = existing.rows[0]?.channel_user_id;
+  if (clientId && stored !== undefined && stored !== identity) {
+    await sql`
+      update client_channels set channel_user_id = ${identity}
+       where business_id = ${businessId} and client_id = ${clientId} and channel = ${channel} and channel_user_id = ${stored}
+    `.execute(tx);
+    await sql`update clients set phone = ${identity} where id = ${clientId} and phone = ${stored}`.execute(tx);
+  }
 
   // A name that arrives later fills a blank, never overwrites: the first
   // Instagram and Page messages carried no name at all (a scoped id is all the
