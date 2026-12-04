@@ -106,6 +106,8 @@ export const JURY_ONBOARDING_EN = {
   'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
   // Jury fix D7 — factory certifications are a factory's; "None of these" answers the step.
   'd7.certs.none': "None of these",
+  // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
+  'd.words.addOpen': "Add a word to avoid",
   // Jury fix D7b — starter packs by kind: the questions customers of each kind usually ask.
   'd7.pack.beauty': "What customers of a beauty brand usually ask",
   'd7.pack.clothing': "What customers of a clothing shop usually ask",
@@ -341,6 +343,8 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
   // Jury fix D7
   'd7.certs.none': "这些都没有",
+  // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
+  'd.words.addOpen': "添加一个要避免的词",
   // Jury fix D7b
   'd7.pack.beauty': "美妆品牌的客户常问这些",
   'd7.pack.clothing': "服装店的客户常问这些",
@@ -576,6 +580,8 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
   // Jury fix D7
   'd7.certs.none': "لا شيء من هذه",
+  // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
+  'd.words.addOpen': "أضف كلمة يجب تجنّبها",
   // Jury fix D7b
   'd7.pack.beauty': "ما يسأله عملاء علامات التجميل عادةً",
   'd7.pack.clothing': "ما يسأله عملاء متاجر الملابس عادةً",
@@ -811,6 +817,8 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
   // Jury fix D7
   'd7.certs.none': "Ninguna de estas",
+  // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
+  'd.words.addOpen': "Añadir una palabra que evitar",
   // Jury fix D7b
   'd7.pack.beauty': "Lo que suelen preguntar los clientes de una marca de belleza",
   'd7.pack.clothing': "Lo que suelen preguntar los clientes de una tienda de ropa",
@@ -1046,6 +1054,8 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
   // Jury fix D7
   'd7.certs.none': "Aucune de celles-ci",
+  // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
+  'd.words.addOpen': "Ajouter un mot à éviter",
   // Jury fix D7b
   'd7.pack.beauty': "Ce que demandent souvent les clients d’une marque de beauté",
   'd7.pack.clothing': "Ce que demandent souvent les clients d’une boutique de vêtements",
