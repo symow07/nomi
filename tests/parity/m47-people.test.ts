@@ -214,7 +214,8 @@ describe('M47 · the page', () => {
   it('states the four owner-only things ON THE PAGE, in every locale', () => {
     // Said in the product, not only in a commit message.
     for (const locale of LOCALES) {
-      const html = renderPeople(view, locale, null);
+      // Jury fix S4 — the whole table is Team's sub-page "See exactly what each role can do".
+      const html = renderPeople(view, locale, null, new Date(), 'roles');
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
       for (const a of OWNER_ONLY) {
         expect(visible, `${locale} ${a}`).toContain(t(locale, `people.ownerOnly.${a}` as MessageKey));
@@ -225,7 +226,7 @@ describe('M47 · the page', () => {
   });
 
   it('a name is all that is asked for — no role, no email, no phone', () => {
-    const html = renderPeople(view, 'en', null);
+    const html = renderPeople(view, 'en', null, new Date(), 'invite');
     const form = html.slice(html.indexOf('action="/app/settings/people"'));
     expect(form).toContain('name="name"');
     expect(form.slice(0, 400)).not.toMatch(/name="(role|email|phone|permission)"/);

@@ -12,6 +12,7 @@ import { SETTINGS_ASSISTANT_EN, SETTINGS_ASSISTANT_ZH, SETTINGS_ASSISTANT_AR, SE
 import { SETTINGS_BOOKS_EN, SETTINGS_BOOKS_ZH, SETTINGS_BOOKS_AR, SETTINGS_BOOKS_ES, SETTINGS_BOOKS_FR } from './settingsBooks.js';
 import { JURY_ONBOARDING_EN, JURY_ONBOARDING_ZH, JURY_ONBOARDING_AR, JURY_ONBOARDING_ES, JURY_ONBOARDING_FR } from './juryOnboarding.js';
 import { SETTINGS_JURY_EN, SETTINGS_JURY_ZH, SETTINGS_JURY_AR, SETTINGS_JURY_ES, SETTINGS_JURY_FR } from './settingsJury.js';
+import { SETTINGS_PAGES_EN, SETTINGS_PAGES_ZH, SETTINGS_PAGES_AR, SETTINGS_PAGES_ES, SETTINGS_PAGES_FR } from './settingsPages.js';
 
 /**
  * ADR-0008 — The owner-surface message catalog. English is the SOURCE OF TRUTH:
@@ -33,6 +34,7 @@ const EN = {
   ...SETTINGS_BOOKS_EN,
   ...JURY_ONBOARDING_EN,
   ...SETTINGS_JURY_EN,
+  ...SETTINGS_PAGES_EN,
   'record.latestOrder': 'Latest order {reference} · {state}',
   'savedReplies.search': 'Search replies',
   'savedReplies.clearSearch': 'Clear search',
@@ -6021,6 +6023,7 @@ const ZH: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ZH,
   ...JURY_ONBOARDING_ZH,
   ...SETTINGS_JURY_ZH,
+  ...SETTINGS_PAGES_ZH,
   'record.latestOrder': '最新订单 {reference} · {state}',
   'savedReplies.search': '搜索回复',
   'savedReplies.clearSearch': '清除搜索',
@@ -12033,6 +12036,7 @@ const AR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_AR,
   ...JURY_ONBOARDING_AR,
   ...SETTINGS_JURY_AR,
+  ...SETTINGS_PAGES_AR,
   'record.latestOrder': 'أحدث طلب {reference} · {state}',
   'savedReplies.search': 'بحث في الردود',
   'savedReplies.clearSearch': 'مسح البحث',
@@ -18047,6 +18051,7 @@ const ES: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ES,
   ...JURY_ONBOARDING_ES,
   ...SETTINGS_JURY_ES,
+  ...SETTINGS_PAGES_ES,
   'record.latestOrder': 'Último pedido {reference} · {state}',
   'savedReplies.search': 'Buscar respuestas',
   'savedReplies.clearSearch': 'Borrar búsqueda',
@@ -24001,6 +24006,7 @@ const FR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_FR,
   ...JURY_ONBOARDING_FR,
   ...SETTINGS_JURY_FR,
+  ...SETTINGS_PAGES_FR,
   'record.latestOrder': 'Dernière commande {reference} · {state}',
   'savedReplies.search': 'Rechercher des réponses',
   'savedReplies.clearSearch': 'Effacer la recherche',

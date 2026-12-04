@@ -556,6 +556,9 @@ const PAGES: Record<string, (l: Locale) => string> = {
   // a section of Hours and closures. Each is drawn here as the page that holds it.
   business: (l) => renderProfile({ name: 'Atlas Trading', description: null, location: null, workingHours: null, contactEmail: null, contactPhone: null, languagesServed: [] },
     l, null, {}, {}, null, null, OWNER, {}, { view: { kind: 'manufacturer', country: 'CN', website: null } }),
+  // Jury fix S5 (2026-12-04): the profile's part "Name, kind of business and website", a sub-page with its way back.
+  businessDetails: (l) => renderProfile({ name: 'Atlas Trading', description: null, location: null, workingHours: null, contactEmail: null, contactPhone: null, languagesServed: [] },
+    l, null, {}, {}, null, null, OWNER, {}, { view: { kind: 'manufacturer', country: 'CN', website: null } }, 'details'),
   closures: (l) => renderHours({ workingHours: null, zone: null, closures: [] }, l, null),
   components: (l) => renderComponents(l),
   data: (l) => renderDataRights(DATA, l, null, OWNER, t(l, 'nav.settings')),
@@ -649,15 +652,18 @@ describe('the settings pages', () => {
 
   it('V1-472 · V1-473 · V1-474 · V1-475 · settings-a-new-07 · kind of business: what the page holds, what it is for, the country not asked twice', () => {
     for (const l of LOCALES) {
-      const h = draw('business', l);
-      // Rule 104 — a section of Business profile, under its own heading, in the profile's one form.
-      expect(h, l).toContain(`<section class="set-sec" id="business-kind"><h2 class="set-h">${shown(l, 'ws.profile.typeWebsite')}</h2>`);
+      const h = draw('business', l) + draw('businessDetails', l);
+      // Jury fix S5 — the kind and the website are on the part "Name, kind of business and website"; the country is
+      // one of the three questions on the profile itself, beside the town.
+      expect(h, l).toContain(`<h1 class="page">${shown(l, 'profile.details')}</h1>`);
+      expect(h, l).toContain('<select id="bk-kind" name="kind">');
       expect(t(l, 'business.kind.title'), l).toBe(t(l, 'setup.desc.kind'));
       expect(t(l, 'business.kind.title'), l).not.toBe(t(l, 'signup.kind'));
       // The owner, 2026-11-25: helper sentences that only remind are cut ("a lot of unnecessary comments"); this one went.
       expect(h, l).not.toContain(`<p class="lede">${shown(l, 'business.kind.lede')}</p>`);
-      expect(h, l).toContain(esc(t(l, 'settings.field.location')));
-      expect(h, l).toContain(esc(t(l, 'settings.profile.title')));
+      // the town is asked as its own question right under the country, so the country says nothing about it
+      expect(h, l).toContain(esc(t(l, 'profile.where')));
+      expect(h, l).not.toContain(esc(t(l, 'business.kind.countryDesc', { location: t(l, 'settings.field.location'), profile: t(l, 'settings.profile.title') })));
     }
     const zh = draw('business', 'zh');
     const options = [...(/<select id="bk-country"[^>]*>([\s\S]*?)<\/select>/.exec(zh)![1]!).matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
@@ -700,10 +706,12 @@ describe('the settings pages', () => {
       const h = draw('data', l);
       expect(h, l).not.toContain('<ul class="chips">');
       // the warmth run, phase 9 (w4-settings-a-18) — Download saves a file: its own mark, not a door's chevron
+      // Jury fix S4 (2026-12-04): "Everything, in one file" first; each file alone is folded under it, the outreach
+      // list's file only where that area is on (DATA has it off), so eight.
+      expect(h, l).toMatch(/<li class="row"><span>[^<]+<\/span>\s*<a class="dl-get" href="\/app\/settings\/data\/everything\.zip" download><svg class="ni sl"/);
       const files = [...h.matchAll(/<li class="row">\s*<span>([^<]+)<\/span>\s*<a class="dl-get" href="\/app\/settings\/data\/[a-z-]+\.csv" download><svg class="ni sl"/g)];
-      expect(files, l).toHaveLength(9);
-      // "What you set up" opens its own section, with the space sections have (it touched the rows above)
-      expect(h, l).toMatch(new RegExp(`</section>\\s*<section class="set-sec" id="config"><h2 class="set-h">${esc(t(l, 'data.export.configTitle'))}</h2>`));
+      expect(files, l).toHaveLength(8);
+      expect(h, l).toContain(`<details class="note-fold"><summary>${esc(t(l, 'data.oneByOne'))}</summary>`);
     }
     expect(draw('data', 'en')).toContain('up to 20,000 rows');
   });

@@ -66,7 +66,7 @@ describe('V1-547, V1-562, V1-563 · a page reached from the customer list lights
 });
 
 // ── Who works here ─────────────────────────────────────────────────────────
-import { renderPeople, type TeamMember } from '../../src/api/web/people.js';
+import { renderPeople, type TeamMember, type TeamPart } from '../../src/api/web/people.js';
 import { OWNER_ONLY, OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { renderNameIdentity } from '../../src/api/web/assistants.js';
 import { withWorkspace } from '../../src/api/web/say.js';
@@ -80,8 +80,8 @@ const you: TeamMember = { id: 'p-you', name: 'Mei', isOwner: true, addedAt: new 
 const chen: TeamMember = { id: 'p-chen', name: '陈莉', isOwner: false, addedAt: new Date('2026-10-02T09:00:00Z'), signsInWithEmail: false, lastSeenAt: null };
 const lily: Assistant = { id: '00000000-0000-4000-8000-000000000001', name: 'Lily', role: 'sales', note: null, channels: [], isDefault: true, voice: { tone: 'warm', length: 'normal', emoji: 'never' } };
 const noor: Assistant = { id: '00000000-0000-4000-8000-000000000002', name: 'Noor', role: 'support', note: null, channels: ['instagram'], isDefault: false, voice: { tone: 'warm', length: 'normal', emoji: 'never' } };
-const people = (l: (typeof LOCALES)[number], extra: Partial<Parameters<typeof renderPeople>[0]> = {}) =>
-  renderPeople({ people: [you, chen], justIssued: null, assistants: [lily, noor], ...extra }, l, null, NOW);
+const people = (l: (typeof LOCALES)[number], extra: Partial<Parameters<typeof renderPeople>[0]> = {}, part: TeamPart = 'main') =>
+  renderPeople({ people: [you, chen], justIssued: null, assistants: [lily, noor], ...extra }, l, null, NOW, part);
 const SCOPE = { name: null, several: false, outreach: false, setup: null, business: '义乌宏发日用品厂 (demo)' };
 // Rule 104 — who answers customers is on Settings › Assistant › Name and identity (it was a section of the team page).
 const namePage = (l: (typeof LOCALES)[number], named = true, edit: string | null = null) =>
@@ -89,24 +89,24 @@ const namePage = (l: (typeof LOCALES)[number], named = true, edit: string | null
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('V1-509, V1-519 · adding someone has its own heading, and says a code will be shown to hand over', () => {
-  it('a section of its own, apart from the list, headed, with the hint before the button, in every locale', () => {
+  it('a page of its own, apart from the list, headed, with the one sentence about the code before the button, in every locale', () => {
     for (const l of LOCALES) {
-      const html = people(l);
-      // Pin moved, not loosened (rule 104, the settings overhaul): adding someone is the page's first section, the
-      // template's own, still headed, hint first, and its form is still outside the list of people.
-      const list = html.indexOf('</table>');
-      expect(list, l).toBeGreaterThan(-1);
+      // Jury fix S4 (2026-12-04): adding someone is Team's sub-page "Invite someone", reached by a door under the
+      // people; the code's one sentence is that page's line under its title, before the form.
+      const team = people(l);
+      expect(team, l).toContain('href="/app/settings/team/invite"');
+      expect(team, l).not.toContain('action="/app/settings/people"');
+      const html = people(l, {}, 'invite');
       const head = html.indexOf(`<section class="set-sec" id="add"><h2 class="set-h">${esc(t(l, 'people.add.title'))}</h2>`);
-      const hint = html.indexOf(esc(t(l, 'people.add.hint')));
+      const hint = html.indexOf(esc(t(l, 'team.invite.lede')));
       const form = html.indexOf('action="/app/settings/people"');
       expect(head, l).toBeGreaterThan(-1);
-      expect(html.indexOf('</section>', head), l).toBeLessThan(html.indexOf('<table class="team-table">'));
-      expect(hint, l).toBeGreaterThan(head);
-      expect(form, l).toBeGreaterThan(hint);
-      // the form is not inside the list of people
-      expect(html.slice(html.indexOf('<table class="team-table">'), list), l).not.toContain('action="/app/settings/people"');
+      expect(hint, l).toBeGreaterThan(-1);
+      expect(hint, l).toBeLessThan(head);
+      expect(form, l).toBeGreaterThan(head);
+      expect(html, l).not.toContain('<table class="team-table">');
     }
-    expect(t('en', 'people.add.hint')).toMatch(/code/);
+    expect(t('en', 'team.invite.lede')).toMatch(/code/);
   });
 });
 
@@ -153,7 +153,7 @@ describe('V1-511 · one name for the assistant on the page', () => {
   it('once confirmed, the intro and the list say the name, and nothing says it is unconfirmed', () => {
     const html = withWorkspace({ ...SCOPE, name: 'Lily' }, () => namePage('en'));
     expect(html).toContain('goes to Lily.');
-    expect(withWorkspace({ ...SCOPE, name: 'Lily' }, () => people('en'))).toContain('Decide what Lily may do without asking');
+    expect(withWorkspace({ ...SCOPE, name: 'Lily' }, () => people('en', {}, 'roles'))).toContain('Decide what Lily may do without asking');
     expect(html).not.toContain(t('en', 'assistants.unconfirmed'));
   });
 });
@@ -193,8 +193,9 @@ describe('V1-514, V1-520 · one label style and one field width on the page', ()
       const rows = html.slice(html.indexOf('<table class="team-table">'), html.indexOf('</table>'));
       expect(rows, l).not.toContain('name="name_p-you"');
       expect(rows, l).not.toContain('<form method="post" action="/app/settings/people"');
-      // the name's row and the new person's name (A5's accountant box is drawn only where the books are on, A6)
-      expect(html.match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(2);
+      // the name's row here, and the new person's name on Invite someone (A5's accountant box only where the books are on, A6)
+      expect(html.match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(1);
+      expect(people(l, {}, 'invite').match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(1);
     }
   });
   it('the channels are a grid of two, so no channel sits alone on a line', () => {
@@ -219,7 +220,7 @@ describe('V1-516, settings-b-outreach-missed-01 · Arabic: the count in its own 
     const html = withWorkspace(SCOPE, () => people('ar'));
     expect(text(html)).toContain('شخصان هنا');
     expect(html).not.toContain('2 من الأشخاص');
-    expect(html).toContain('لمساعدك');
+    expect(withWorkspace(SCOPE, () => people('ar', {}, 'roles'))).toContain('لمساعدك');
     expect(html).not.toContain('لـ مساعدك');
   });
   it('no third-person verb or participle about a person on the rows', () => {
@@ -244,7 +245,7 @@ describe('V1-517 · labels are words, the one state is a pill you can see', () =
 
 describe('V1-518 · what only the owner may do is a list to read', () => {
   it('one table to read (rule 104), not ruled rows and not a control; the English reads as one run of imperatives', () => {
-    const html = people('en');
+    const html = people('en', {}, 'roles');
     const roles = html.slice(html.indexOf('<section class="set-sec" id="roles">'), html.indexOf('</section>', html.indexOf('id="roles"')));
     expect(roles.match(/<table\b/g)?.length).toBe(1);
     for (const a of OWNER_ONLY) expect(roles, a).toContain(`<th scope="row">${esc(t('en', `people.ownerOnly.${a}` as never))}</th>`);
@@ -262,7 +263,7 @@ describe('settings-b-outreach-missed-03 · Arabic: "your customers", plural', ()
 });
 
 // ── Business profile ───────────────────────────────────────────────────────
-import { renderProfile, renderHours, renderCurrency, sellingTermsSections, type BusinessProfile, type RateView, type SamplesView, type TermsView } from '../../src/api/web/settings.js';
+import { renderProfile, renderHours, renderCurrency, sellingTermsSections, type ProfilePart, type BusinessProfile, type RateView, type SamplesView, type TermsView } from '../../src/api/web/settings.js';
 // Rule 104 (the settings overhaul) — the time zone is a field of Hours and closures; the rate is a section of Currency;
 // the terms and the sample policy are sections of How you sell. Each is drawn here as the page that holds it.
 const zonePage = (l: (typeof LOCALES)[number], _p?: BusinessProfile, zone = 'Asia/Shanghai', country: string | null = null): string =>
@@ -281,8 +282,8 @@ const bareProfile: BusinessProfile = {
   name: 'Yiwu Hongfa', description: null, location: null, workingHours: null,
   contactEmail: null, contactPhone: null, languagesServed: [],
 };
-const profile = (l: (typeof LOCALES)[number], p: BusinessProfile = bareProfile, zone = 'Asia/Shanghai', country: string | null = null) =>
-  renderProfile(p, l, null, {}, {}, { zone, country }, { currency: 'USD', fixed: true });
+const profile = (l: (typeof LOCALES)[number], p: BusinessProfile = bareProfile, zone = 'Asia/Shanghai', country: string | null = null, part: ProfilePart = 'main') =>
+  renderProfile(p, l, null, {}, {}, { zone, country }, { currency: 'USD', fixed: true }, undefined, undefined, null, part);
 const optionsOf = (html: string) => [...html.matchAll(/<option value="([^"]+)"[^>]*>([^<]*)<\/option>/g)].map((m) => ({ z: m[1]!, label: m[2]! }));
 
 describe('V1-522, V1-528 · the full zone list: grouped, in the owner\'s language, no research stations', () => {
@@ -314,16 +315,18 @@ describe('V1-522, V1-528 · the full zone list: grouped, in the owner\'s languag
 });
 
 describe('V1-523 · the page marks what the setup step still needs', () => {
-  it('an empty profile says what finishes the step, and marks each missing field', () => {
+  it('an empty profile marks each missing field, and no notice comes before the first field', () => {
     for (const l of LOCALES) {
       const html = profile(l);
-      expect(html, l).toContain(esc(t(l, 'settings.profile.needs')));
+      // Jury fix S4 (2026-12-04): no notice before the first field; the marks say it.
+      expect(html, l).not.toContain(esc(t(l, 'settings.profile.needs')));
       // The warmth run (w4-settings-b-outreach-06): the description and the location are each needed; of the e-mail and the phone, either.
-      // Rule 104 — each said as the template's small mark beside the field's name.
-      expect(html.split(`<span class="set-need">${esc(t(l, 'set.needed'))}</span>`).length - 1, l).toBe(2);
-      expect(html, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orPhone'))}</span>`);
-      expect(html, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orEmail'))}</span>`);
-      expect(html.split('<span class="set-need">').length - 1, l).toBe(4);
+      // Rule 104 — each said as the template's small mark beside the field's name; the contact part's door says it too.
+      expect(html.split(`<span class="set-need">${esc(t(l, 'set.needed'))}</span>`).length - 1, l).toBe(3);
+      const contact = profile(l, bareProfile, 'Asia/Shanghai', null, 'contact');
+      expect(contact, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orPhone'))}</span>`);
+      expect(contact, l).toContain(`<span class="set-need">${esc(t(l, 'ws.profile.orEmail'))}</span>`);
+      expect(contact.split('<span class="set-need">').length - 1, l).toBe(2);
     }
   });
   it('a finished one marks nothing', () => {
@@ -336,9 +339,8 @@ describe('V1-523 · the page marks what the setup step still needs', () => {
 describe('V1-524 · who reads what', () => {
   it('the description says the assistant reads it; the contact details say nobody is given them', () => {
     for (const l of LOCALES) {
-      const html = withWorkspace(SCOPE, () => profile(l, fullProfile));
-      expect(html, l).toContain(esc(t(l, 'settings.desc.description')));
-      expect(html, l).toContain(esc(t(l, 'settings.desc.contact')));
+      expect(withWorkspace(SCOPE, () => profile(l, fullProfile)), l).toContain(esc(t(l, 'settings.desc.description')));
+      expect(withWorkspace(SCOPE, () => profile(l, fullProfile, 'Asia/Shanghai', null, 'contact')), l).toContain(esc(t(l, 'settings.desc.contact')));
     }
   });
 });
