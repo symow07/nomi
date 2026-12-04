@@ -58,7 +58,8 @@ describe('A1 · the reference pages draw through the helpers', () => {
     expect(src('analytics.ts')).not.toContain('class="result-row');
     expect(src('booksClose.ts')).toMatch(/import \{ statusPill \} from '\.\/patterns\.js'/);
     expect(src('booksCountry.ts')).toMatch(/import \{ plainRows \} from '\.\/patterns\.js'/);
-    expect(src('channels.ts')).toMatch(/import \{ fold as optionalFold \} from '\.\/patterns\.js'/);
+    // channels.ts drew one optional fold ("what this page cannot see"); since rule 120 each requirement says
+    // "Do this" with its step beside it, so it draws none — and still never writes one by hand.
     expect(src('channels.ts')).not.toContain('class="note-fold"');
   });
   it('Settings › Name and identity draws the page header, form rows and Save of the template', async () => {

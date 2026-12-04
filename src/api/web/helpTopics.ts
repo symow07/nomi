@@ -12,7 +12,7 @@ import type { SetupStep } from '../../db/setup.js';
 export type GuideId =
   | 'setup' | 'profile' | 'channels' | 'whatsapp' | 'approve' | 'inbox' | 'products' | 'away' | 'alone' | 'name'
   | 'disclosure' | 'data' | 'practice' | 'knowledge' | 'customers' | 'calendar' | 'books' | 'team' | 'billing'
-  | 'booksStart' | 'booksAccounts' | 'booksInvoices';
+  | 'booksStart' | 'booksAccounts' | 'booksInvoices' | 'shopify';
 
 export type Guide = {
   readonly id: GuideId;
@@ -49,6 +49,8 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   books: { id: 'books', door: '/app/books', lines: 2, source: 'page' },
   team: { id: 'team', door: '/app/settings/team', lines: 2, source: 'page' },
   billing: { id: 'billing', door: '/app/settings/billing', lines: 2, source: 'page' },
+  // Jury fix (S4): the help panel on the Shopify page is about Shopify.
+  shopify: { id: 'shopify', door: '/app/settings/business/shopify', lines: 2, source: 'page' },
   // The settings overhaul (rule 104): the long form of what three books pages now say in one line each, word for word
   // as those pages said it, in every language it was written in (settingsBooks.ts).
   booksStart: { id: 'booksStart', door: '/app/settings/books/starting-balances', lines: 3, source: 'page' },
@@ -105,6 +107,7 @@ const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app/settings', ['profile', 'channels', 'alone']],
   ['/app/settings/business', ['profile', 'products', 'data']],
   ['/app/settings/business/data', ['data', 'customers']],
+  ['/app/settings/business/shopify', ['shopify', 'customers']],
   ['/app/settings/data', ['data', 'customers']],
   ['/app/settings/channels', ['channels', 'whatsapp']],
   ['/app/settings/channels/whatsapp', ['whatsapp', 'channels']],

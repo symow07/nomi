@@ -139,7 +139,11 @@ describe('M9.4 · security + language (every locale)', () => {
       // warmth run (w4-settings-a-04) — the number's description names who approves Nomi, Meta, in the words
       // Notifications uses; that one sentence is the only place outside Meta's own screen that says it.
       const all = (everyScreen(connected, l, null) + everyScreen(needsAttention, l, null) + renderConnectGuide(l)).replace(/<[^>]+>/g, ' ')
-        .split(t(l, 'settings.alerts.desc')).join(' ').toLowerCase();
+        .split(t(l, 'settings.alerts.desc')).join(' ')
+        // Jury fix (S4, rule 120): who charges for WhatsApp messages is named, Meta — the seller pays it, so it is said.
+        .split(t(l, 'chs.wa.fees.h')).join(' ').split(t(l, 'chs.wa.fees')).join(' ').split(t(l, 'chs.wa.fees.pay')).join(' ')
+        // …and where the seller verifies the business, Meta Business Suite, is named in that step.
+        .split(t(l, 'reach.req.business_verification.how')).join(' ').toLowerCase();
       for (const banned of ['ai', 'llm', 'model', 'api', 'token', 'webhook', 'app secret', 'phone number id',
         'access_token', 'meta', '360dialog', 'database', '模型', '人工智能', 'sk-', 'bearer']) {
         const hit = /^[a-z_ -]+$/.test(banned) ? new RegExp(`\\b${banned.replace(/-/g, '\\-')}\\b`).test(all) : all.includes(banned);
