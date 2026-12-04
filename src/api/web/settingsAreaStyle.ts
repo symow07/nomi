@@ -22,6 +22,10 @@ export const SETTINGS_AREA_CSS=`
 .sa-subject{margin-block:var(--space-32);padding-top:var(--space-24);border-top:1px solid var(--color-border);}
 .sa-subject h2{font-size:var(--font-size-title);}
 .owner-shell main .set-tech>summary h2{font-size:var(--font-size-base);}
+.ch-cold{margin:var(--space-4) 0 var(--space-12);font-size:var(--font-size-small);color:var(--color-ink-secondary);}
+.shop-steps{padding-inline-start:var(--space-24);margin-block:var(--space-12);}
+.shop-steps li{margin-block:var(--space-8);}
+.ch-need{margin:0 0 var(--space-12);}
 .sa-subject>summary{min-height:44px;scroll-margin-block-start:var(--space-24);}
 .sa-sum{display:flex;flex-direction:column;gap:var(--space-4);min-width:0;}
 .sa-sname{font-weight:600;}
