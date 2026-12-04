@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { renderSandbox, renderPractice, type SandboxView } from '../../src/api/web/sandbox.js';
+import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
 import { usd } from '../../src/core/types/money.js';
 import { esc, shell } from '../../src/api/web/layout.js';
 import { renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
@@ -492,14 +492,10 @@ const practiceView = (over: Partial<SandboxView> = {}): SandboxView => ({
   transcript: { earlier: null, older: false }, lastTurn: null, ownership: 'WAITING_HUMAN', ...over,
 });
 const settings = { alone: false, stopped: false, ownerStopped: false };
-const report = { cases: [{ id: 'x', title: 'x', category: 'x', passed: true, checks: [] }], passed: 41, total: 41 };
 
 describe('V1-290, conversation-missed-13 · each count says what it counts; the checklist says it is for going live', () => {
   it('"41 of 41 pass", "1 of 8 tried", and a title that names going live', () => {
     for (const l of LOCALES) {
-      const checks = plain(renderPractice(report, l));
-      expect(checks, l).not.toContain(esc(t(l, 'practice.scripted.count', { passed: 41, total: 41 })));   // D1, AGENT-5
-      expect(checks, l).not.toContain('41 / 41');
       const html = plain(renderSandbox(practiceView(), l, { flash: null, settings,
         checklist: { items: ['quoted', 'found_by_name'], seen: new Set(['quoted']), totals: [], currency: 'USD' } }));
       expect(html, l).not.toContain(esc(t(l, 'practice.checklist.count', { done: 1, total: 2 })));   // D1
@@ -557,12 +553,11 @@ describe('V1-295 · nothing in Practice shouts', () => {
   });
 });
 
-describe('V1-296, V1-297 · the situation\'s button says what it does; the expected total says its currency', () => {
-  it('"Send this situation"; "…in USD (optional)", its field, then its explanation under the field (w4-conversation-21, -22)', () => {
+describe('V1-297 · the expected total says its currency (V1-296\'s situation button left with D12)', () => {
+  it('"…in USD (optional)", its field, then its explanation under the field (w4-conversation-22)', () => {
     for (const l of LOCALES) {
       const html = renderSandbox(practiceView({ ownership: 'AI', messages: [] }), l, { flash: null, settings,
         checklist: { items: ['quoted'], seen: new Set(), totals: [], currency: 'AED' } });
-      expect(html, l).toContain(`>${esc(t(l, 'sandbox.scenario.load'))}</button>`);
       const label = html.indexOf(`>${esc(t(l, 'practice.total.label', { currency: 'AED' }))}</label>`);
       const hint = html.indexOf('id="expected-hint"');
       const field = html.indexOf('<input id="expected"');
@@ -571,10 +566,7 @@ describe('V1-296, V1-297 · the situation\'s button says what it does; the expec
       expect(field, l).toBeLessThan(hint);
       expect(html, l).toContain('aria-describedby="expected-hint"');
       expect(html, l).toContain('<div class="sbx-total">');
-      // the two buttons on the card no longer say nearly the same thing
-      expect(t(l, 'sandbox.scenario.load'), l).not.toBe(t(l, 'sandbox.composer.send'));
     }
-    expect(t('en', 'sandbox.scenario.load')).toBe('Send this situation');
   });
 });
 

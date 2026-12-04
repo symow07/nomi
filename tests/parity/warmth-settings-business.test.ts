@@ -117,7 +117,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
   const FORMER_BUSINESS: readonly [string, string][] = [
     ['factory.about.title', BUSINESS_FACTS_PATH], ['business.kind.label', '/app/settings/business'],
     ['factory.sell.title', BUSINESS_PRODUCTS_PATH], ['factory.promise.title', BUSINESS_SCREEN_PATH.promises],
-    ['factory.prices.title', '/app/products/price-limits'], ['factory.sellhow.title', BUSINESS_SCREEN_PATH.how],
+    ['factory.prices.title', '/app/assistant/prices'], ['factory.sellhow.title', BUSINESS_SCREEN_PATH.how],
     ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
   ];
   // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
@@ -182,7 +182,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       expect(prices.value, l).not.toBeNull();
       const all = [business(l, SET_UP, staff), ...(['channels', 'allowlist', 'ready', 'promises', 'how'] as const).map((s) => screen(s, l, SET_UP, staff))].join('');
       expect(all, l).not.toMatch(/action="\/app\/business\/(activate|deactivate|stop-assistant|start-assistant|allowlist\/add|allowlist\/remove|pilot\/end|pilot\/resume)"/);
-      expect(all, l).not.toContain('href="/app/products/price-limits"');
+      expect(all, l).not.toContain('href="/app/assistant/prices"');
       expect(all, l).not.toContain('href="/app/settings/business/selling/price"');
       expect(all, l).toContain(inScope(() => esc(t(l, 'staff.ownerDecides'))));
     }
@@ -251,7 +251,7 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
         menuPage(renderCurrency({ current: null, previous: [], pair: { from: 'USD', to: 'CNY' }, currency: 'USD' }, null, l, null), 'settingsArea.currency');
         // Price limits now belong to Products; the wrapper preserves a first-child back link.
         const limits = renderPriceRules(SET_UP.prices, l);
-        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/products">/);
+        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
         expect(limits.match(/<h1 /g)).toHaveLength(1);
         // Rule 104 — Channels is a page of the Settings menu, in the one template: its title first (the menu is the
         // way back), one heading. The language is a section of You › Account, not a screen of its own.

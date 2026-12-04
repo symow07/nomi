@@ -66,6 +66,7 @@ import {
   type FactoryFixture, type FactoryProduct, type FindingReason, type RehearsalReport,
 } from '../../trust/factoryRehearsal.js';
 import * as show from './values.js';
+import { GO } from './icons.js';
 
 /**
  * What the factory still needs. Phase F: there is now exactly ONE derivation of
@@ -202,6 +203,11 @@ export type FactoryView = {
      * on a Chinese page. Absent: the names as they are.
      */
     readonly namesZh?: Readonly<Record<string, string>>;
+    /**
+     * Jury fix D17 — each product on offer by its name: its id (for a door to what the assistant knows about it) and
+     * how many conversations were about it, so the rehearsal can name the most asked about first. Absent: no doors.
+     */
+    readonly asked?: Readonly<Record<string, { readonly id: string; readonly conversations: number }>>;
   };
   readonly promises: FactoryPromises;
   readonly connection: {
@@ -300,7 +306,7 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       repos.catalog.claimsPolicy(),
       // Every rule the guard could reach, not just the fallback. A per-product
       // row wins, so when any exists the business-wide row is never consulted.
-      sql<{ floor: string; ceiling: string; ask: string; product_id: string | null; currency: string }>`
+      sql<{ floor: string | null; ceiling: string; ask: string; product_id: string | null; currency: string }>`
         select floor_price_usd as floor, max_discount_pct as ceiling,
                human_required_above_pct as ask, product_id, currency
           from pricing_policy where business_id = ${bid.value}
@@ -318,7 +324,8 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       * currency; otherwise she is told nothing here rather than told a mixture.
       */
      const byCurrency = new Map<string, Decimal[]>();
-     for (const r of applies) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
+     // D13 (0254) — a shop's rule is a percentage alone: it adds no floor to the span.
+     for (const r of applies) if (r.floor !== null) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
      const onlyCurrency = byCurrency.size === 1 ? [...byCurrency.keys()][0]! : null;
      const floors = onlyCurrency ? byCurrency.get(onlyCurrency)! : [];
     const ceilings = [...new Set(applies.map((r) => Number(r.ceiling)))];
@@ -379,12 +386,12 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
           -- The policy the QUOTE ENGINE would use: the per-product row wins, and
           -- the business-wide row is the fallback (repos.pricingPolicy, M9.5).
           coalesce(
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
               where pp.business_id = ${bid.value} and pp.product_id = k.id),
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
@@ -494,6 +501,13 @@ export async function loadFactory(
     bid.ok ? withTenantTx(db, bid.value, (tx) => connectedChannels(tx, bid.value)) : null,
   ]);
   const sold = products.filter((p) => p.isActive);
+  // D17 — how many conversations were about each product (Practice's copies are not customers).
+  const askedRows = bid.ok && o.rehearse !== false ? await withTenantTx(db, bid.value, (tx) => sql<{ id: string; n: number }>`
+    select cs.identified_product_id::text as id, count(distinct cs.conversation_id)::int as n
+      from conversation_state cs join conversations c on c.id = cs.conversation_id
+     where c.business_id = ${bid.value} and not c.owner_testing and cs.identified_product_id is not null
+     group by 1`.execute(tx)).then((r) => r.rows) : [];
+  const askedOf = new Map(askedRows.map((r) => [r.id, Number(r.n)]));
   return {
     profile,
     products: {
@@ -503,6 +517,7 @@ export async function loadFactory(
       needPrice: sold.filter((p) => !p.learned).length,
       names: sold.slice(0, 4).map((p) => ({ name: p.name, nameZh: p.nameZh })),
       namesZh: Object.fromEntries(sold.filter((p) => p.name && p.nameZh).map((p) => [p.name, p.nameZh!])),
+      asked: Object.fromEntries(sold.filter((p) => p.name).map((p) => [p.name, { id: p.id, conversations: askedOf.get(p.id) ?? 0 }])),
     },
     promises,
     connection: {
@@ -617,7 +632,10 @@ const nameList = (names: readonly string[], more = false): string =>
  * An empty list says exactly what was checked and nothing more — a factory that
  * has taught her nothing still gets findings, so silence here is earned.
  */
-function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {}): string {
+function rehearsalBlock(
+  r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {},
+  asked: FactoryView['products']['asked'] = undefined,
+): string {
   if (r.productsChecked === 0) return '';
   // Phase 9 — under a list of gaps, "Checked all 12 of your products" told the
   // owner nothing; it is said where it qualifies something: beside "nothing
@@ -642,7 +660,9 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     ? `<p class="fok">${esc(t(locale, 'factory.rehearsal.none', { name }))}</p>`
     // Phase 9 — the sentence is text, not an underlined link set larger than
     // the heading above it; the way to close the gap is its own door.
-    : [...groups].map(([reason, names]) => `<div class="fgap">
+    : [...groups].map(([reason, names]) => reason === 'nothing_taught' && asked && names.length > 0
+      ? onlyPriced(names, locale, asked, shownName)
+      : `<div class="fgap">
         <p class="fgap-s">${esc(t(locale, `factory.rehearsal.${reason}` as MessageKey, { name }))}</p>
         ${names.length ? `<p class="fnames">${nameList(names.map(shownName))}</p>` : ''}
         ${deeper(FINDING_FIX[reason], t(locale, FINDING_DOOR[reason], { name }))}
@@ -652,6 +672,24 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     <p class="fdesc">${esc(t(locale, 'factory.rehearsal.lede', { name }))}</p>
     <div class="rehear">${body}</div>
     ${scope ? `<p class="fdesc muted">${esc(scope)}</p>` : ''}`;
+}
+
+/**
+ * Jury fix D17 (SELLER-39) — the products the assistant knows only the price of, as ONE line: how many, then the
+ * three most asked about, each a door to what the assistant knows about it. A shop with 200 products got a wall of
+ * names. With nobody having asked yet, it says "start with these" rather than claim they are the most asked about.
+ */
+function onlyPriced(
+  names: readonly string[], locale: Locale,
+  asked: NonNullable<FactoryView['products']['asked']>, shownName: (n: string) => string,
+): string {
+  const known = names.flatMap((n) => (asked[n] ? [{ name: n, ...asked[n]! }] : []));
+  const first = [...known].sort((a, b) => b.conversations - a.conversations || a.name.localeCompare(b.name)).slice(0, 3);
+  const lead = names.length <= 3 ? 'goLive.d17.teachThem' : first.some((p) => p.conversations > 0) ? 'goLive.d17.teachFirst' : 'goLive.d17.teachAny';
+  return `<div class="fgap fgap-d17">
+        <p class="fgap-s">${esc(tn(locale, 'goLive.d17.onlyPrice', names.length))} ${esc(t(locale, lead as MessageKey))}</p>
+        <ul class="d17-first">${first.map((p) => `<li><a class="deeper" href="/app/assistant/knowledge/products/${encodeURIComponent(p.id)}"><bdi>${esc(shownName(p.name))}</bdi>${GO}</a></li>`).join('')}</ul>
+      </div>`;
 }
 
 /** Phase 9 — a count's noun in the form its language gives that count ("12 منتجًا", "1 product"). */
@@ -761,8 +799,8 @@ export function renderFactory(
   // products still have no limit she stated. Never a score. G9a — the page is
   // the owner's: a sales assistant reads where it stands, with no door to a refusal.
   const pr = f.prices;
-  const noLimits = pr.businessDefault === null && pr.products.every((x) => x.own === null);
-  const prices = menuRow({ href: viewer.isOwner ? '/app/products/price-limits' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
+  const noLimits = pr.businessDefault === null && (pr.shopPct ?? null) === null && pr.products.every((x) => x.own === null);
+  const prices = menuRow({ href: viewer.isOwner ? '/app/assistant/prices' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
     desc: noLimits ? t(locale, 'factory.prices.none', { name }) : null,
     value: noLimits ? t(locale, 'setup.value.notSetUp') : pr.unanswered > 0 ? tn(locale, 'business.value.withoutLimit', pr.unanswered) : t(locale, 'business.value.allSet'),
     tone: noLimits || pr.unanswered > 0 ? undefined : 'ok' });
@@ -1120,7 +1158,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
   // are things the assistant cannot answer yet; none is a reason to stay off.
-  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh) : '';
+  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh, f.products.asked) : '';
 
   // Phase 9 — the heading asks a question; this line answers it. D1/D3 — no count of its own: the list says what is left.
   const answer = s.held
