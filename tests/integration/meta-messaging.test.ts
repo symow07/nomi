@@ -222,9 +222,10 @@ d('C9 · Instagram and Messenger (requires DATABASE_URL)', () => {
     const after = await get('/app/settings/channels/meta');
     const { ASSISTANT_FALLBACK } = await import('../../src/core/owner/i18n/messages.js');
     expect(after.body).toContain(esc(t('en', 'reach.inbound.connected', { name: ASSISTANT_FALLBACK.en })));
-    // CH4 — where Nomi stands with Meta (no META_APP_REVIEW here: reviewing), and nothing held back.
+    // CH4 — where Nomi stands with Meta (no META_APP_REVIEW here: not submitted yet, jury fix S4), and nothing held back.
     expect(after.body).toContain(esc(t('en', 'meta.panel.title')));
-    expect(after.body).toContain(esc(t('en', 'meta.panel.reviewing')));
+    expect(after.body).toContain(esc(t('en', 'chs.meta.notAsked')));
+    expect(after.body).not.toContain(esc(t('en', 'meta.panel.reviewing')));
   }, 60_000);
 
   it('A SIGNED INSTAGRAM MESSAGE reaches her inbox, on its own channel', async () => {
