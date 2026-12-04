@@ -69,6 +69,8 @@ const STAFF_JOB = new Set([
   // Jury fix C9 (0250) — the open conversation asking for news records that this person has it open, so a colleague
   // sees "Also open now" before sending: whoever answers customers is seen answering them.
   'GET /app/live/conversation/:conversationId',
+  // Jury fix S4 (rule 117) — everyone's own Account: a person names themselves (their own `people` row, nobody else's).
+  'POST /app/settings/personal/account',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
