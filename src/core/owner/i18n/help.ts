@@ -158,4 +158,9 @@ export const HELP_EN = {
   'help.g.billing.1': 'Billing shows your plan and opens the page where the card and invoices are kept.',
   'help.g.billing.2': 'Where payments are not set up, the page says so, and nobody is charged.',
   'help.g.billing.door': 'Open Billing',
+
+  'help.g.shopify.title': 'Your Shopify store',
+  'help.g.shopify.1': 'Connected, the assistant can tell a customer where their order is. Nomi only reads an order, never changes one.',
+  'help.g.shopify.2': 'Connecting needs your Shopify admin: an app with one permission, read_orders. The page has the steps.',
+  'help.g.shopify.door': 'Open Shopify',
 } as const;
