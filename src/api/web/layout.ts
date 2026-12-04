@@ -2847,6 +2847,7 @@ const STYLE_PAGES = `
   .chk.bad .mk { color:var(--color-warn); }
   .chk .lbl { font-size:var(--font-size-small); }
   .chk .dt { grid-column:2; font-size:var(--font-size-caption); word-break:break-word; }
+  .sbx-try .chk.try { grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; }
   .card.draft { border-color:var(--color-border); }
   /* .timeline/.msg/.bubble/.ts/.proposed are the shell's — the speech components live in one place so the two voices cannot fork per page. */
   .takeover.owner { flex-direction:column; align-items:stretch; }
