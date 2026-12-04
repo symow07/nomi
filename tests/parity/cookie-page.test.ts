@@ -37,8 +37,8 @@ describe('PRE-LAUNCH 5 · the cookie policy has a page of its own', () => {
 
     it(`${l} · the site's foot links it, beside the privacy page and the terms`, () => {
       const site = renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false });
-      // V9 — the site is English whatever the visitor's language, so its foot's words are.
-      const foot = /<nav class="links"[\s\S]*?<\/nav>/.exec(site)?.[0] ?? '';
+      // The site is English whatever the visitor's language, so its foot's words are; the policies are its Legal column.
+      const foot = /<h2>Legal<\/h2>[\s\S]*?<\/ul>/.exec(site)?.[0] ?? '';
       expect(foot).toContain(`<a href="/cookies">${esc(t('en', 'legal.privacy.cookies.title'))}</a>`);
       expect(foot.indexOf('/terms')).toBeLessThan(foot.indexOf('/cookies'));
     });

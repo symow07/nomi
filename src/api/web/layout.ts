@@ -48,6 +48,7 @@ import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
 import { SWITCHBOARD_CSS } from './switchboardStyle.js';
 import { COMPOSER_SCRIPT } from './composerScript.js';
+import { SITE_SCRIPT } from '../site/siteScript.js';
 import { AREAS, sectionSidebar, sectionChooser, isSectionPage, type AreaId } from './sections.js';
 import { mayLoad } from './thirdParty.js';
 
@@ -3121,6 +3122,11 @@ export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
  * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
  */
 export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
+/**
+ * THE PUBLIC SITE'S SCRIPT (2026-12-04) — the site's micro motions and its screens of Nomi (`src/api/site/siteScript.ts`).
+ * Linked by the site's pages alone, deferred; every page is complete without it.
+ */
+export const SITE_JS = asset('site', 'js', SITE_SCRIPT);
 const scriptTo = (href: string): string => `<script src="${href}" defer></script>`;
 
 /**
