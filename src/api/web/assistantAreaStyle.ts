@@ -188,5 +188,6 @@ a.ak-name{display:inline-flex;align-items:center;min-height:44px;}
 .ak-reply{margin:var(--space-4) 0 var(--space-16);padding:var(--space-12) var(--space-16);background:var(--color-paper);border-radius:var(--radius-card);white-space:pre-wrap;overflow-wrap:anywhere;}
 .ak-from{margin:var(--space-4) 0 var(--space-12);padding-inline-start:var(--space-16);}
 .ak-from li{margin-block:var(--space-4);}
+.ak-from a{text-decoration:underline;text-underline-offset:3px;}
 .ak-topics .srow{justify-content:space-between;}
 ` + ASK_PICTURE_CSS;
