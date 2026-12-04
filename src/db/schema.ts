@@ -169,7 +169,7 @@ export interface Database {
     id: Generated<string>;
     business_id: string;
     product_id: string | null;
-    floor_price_usd: Numeric;
+    floor_price_usd: Numeric | null;
     currency: Generated<string>;   // M43a
     max_discount_pct: Numeric;
     human_required_above_pct: Numeric;

@@ -1,6 +1,7 @@
 import { currencyOf } from '../../db/currency.js';
 import { sql } from 'kysely';
 import { type Money, type Currency, isBelow, moneyFromRow } from '../../core/types/money.js';
+import { decimal } from '../../core/types/decimal.js';
 import type { Db, Tx } from '../../db/client.js';
 import { withTenantTx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
@@ -18,6 +19,11 @@ import {
 } from '../../core/commerce/priceRules.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
+import { profileOf, type SellingProfile } from '../../core/owner/sellingStyle.js';
+import { derivedFloor, readDiscount } from '../../core/onboard/importReview.js';
+
+/** Jury fix D13 (E2) — the one Prices page, in the Assistant area. `/app/products/price-limits` moved here. */
+export const PRICES_PATH = '/app/assistant/prices';
 
 /**
  * M29 — reading and writing the owner's price rules.
@@ -66,6 +72,17 @@ export type PriceRulesView = {
   readonly volume: readonly VolumeDiscount[];
   /** CUR — the workspace's one currency: the floors are in it, and its code is on the box. */
   readonly currency: Currency;
+  /**
+   * D13 (0254) — a shop's answer for everything: the most that may come off, as a percentage alone (0 = never
+   * discount). null when the business-wide row has a floor (a wholesaler's three answers) or there is no row.
+   */
+  readonly shopPct?: number | null;
+  /** D13 — shops and brands see the one switch; wholesale kinds the three-number table (`profileOf`). */
+  readonly profile?: SellingProfile;
+  /** K5 — every price question goes to the owner. */
+  readonly pricesToOwner?: boolean;
+  /** How you sell, question 1 — ask how many before a price (wholesale kinds only). */
+  readonly quantityFirst?: boolean;
 };
 
 /** "From 10,000 pieces, 8% off" — one row of `negotiation_rules`, in her words. */
@@ -83,9 +100,9 @@ export type VolumeDiscount = {
 // M43a — the currency comes from the ROW, and a policy this build cannot price
 // reads as no policy rather than as a dollar floor.
 const toRules = (
-  r: { floor: string; max: string; ask: string; currency?: string } | undefined,
+  r: { floor: string | null; max: string; ask: string; currency?: string } | undefined,
 ): PriceRules | null => {
-  if (!r) return null;
+  if (!r || r.floor === null) return null;
   const floor = moneyFromRow(r.floor, r.currency ?? 'USD');
   return floor === null ? null : { floor, maxDiscountPct: Number(r.max), askAbovePct: Number(r.ask) };
 };
@@ -125,6 +142,8 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
     `.execute(tx)).rows;
 
     const businessRow = rows.find((r) => r.product_id === null);
+    // D13 (0254) — a business-wide row with no floor is a shop's rule: a percentage alone.
+    const shopPct = businessRow && businessRow.floor === null && businessRow.max !== null ? Number(businessRow.max) : null;
     const businessDefault = businessRow?.floor
       ? toRules({ floor: businessRow.floor, max: businessRow.max!, ask: businessRow.ask!, currency: businessRow.currency ?? 'USD' })
       : null;
@@ -141,7 +160,7 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
         // every floor was read back as dollars whatever it was stored as.
         listPrice: r.list_price === null ? null : moneyFromRow(r.list_price, r.list_currency ?? 'USD'),
         own: r.floor ? toRules({ floor: r.floor, max: r.max!, ask: r.ask!, currency: r.currency ?? 'USD' }) : null,
-        inheritsDefault: r.floor === null && businessDefault !== null,
+        inheritsDefault: r.floor === null && (businessDefault !== null || shopPct !== null),
         isActive: r.is_active ?? false,
         photoToken: r.photo_token,
       }));
@@ -189,6 +208,12 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
       unanswered: products.filter((p) => p.listPrice !== null && p.own === null && !p.inheritsDefault).length,
       volume,
       currency: await currencyOf(tx, bid.value),
+      shopPct,
+      ...await (async () => {
+        const b = (await sql<{ kind: string | null; prices_to_owner: boolean | null; quantity_first: boolean | null }>`
+          select kind, prices_to_owner, quantity_first from businesses where id = ${bid.value}`.execute(tx)).rows[0];
+        return { profile: profileOf(b?.kind), pricesToOwner: b?.prices_to_owner ?? false, quantityFirst: b?.quantity_first ?? false };
+      })(),
     };
   });
 }
@@ -261,7 +286,7 @@ export async function savePriceRulesTx(
     });
     if (!v.ok) return v;
 
-    const before = (await sql<{ floor: string; max: string; ask: string; currency: string }>`
+    const before = (await sql<{ floor: string | null; max: string; ask: string; currency: string }>`
       select floor_price_usd as floor, max_discount_pct as max, human_required_above_pct as ask, currency
         from pricing_policy
        where business_id = ${bid.value}
@@ -273,14 +298,16 @@ export async function savePriceRulesTx(
         (business_id, product_id, floor_price_usd, currency, max_discount_pct, human_required_above_pct)
       values (${bid.value}, ${input.productId}, ${v.value.floor.amount}, ${v.value.floor.currency},
               ${v.value.maxDiscountPct}, ${v.value.askAbovePct})
-      on conflict (business_id, product_id) do update
+      -- 0254 — the business-wide row (no product) is one row: its own index, since two NULLs never conflict.
+      ${input.productId ? sql`on conflict (business_id, product_id)` : sql`on conflict (business_id) where product_id is null`} do update
         set floor_price_usd = excluded.floor_price_usd,
             currency = excluded.currency,
             max_discount_pct = excluded.max_discount_pct,
             human_required_above_pct = excluded.human_required_above_pct
     `.execute(tx);
 
-    const changes = priceRuleChanges(toRules(before), v.value);
+    // D13 (0254) — a shop's rule before this one had no floor: it is not three answers to compare against.
+    const changes = priceRuleChanges(before?.floor ? toRules(before) : null, v.value);
 
     // A priced product with a stated floor is sellable. This is the ONLY place
     // that turns one on, and it is an owner action, never an inference.
@@ -329,6 +356,101 @@ export async function savePriceRulesTx(
 
     return { ok: true, changed: Object.keys(changes) as PriceRuleField[], activated, activatedCount };
   }
+}
+
+export type ShopRuleResult =
+  | { readonly ok: true; readonly pct: number; readonly changed: boolean; readonly activatedCount: number; readonly aligned: number }
+  | { readonly ok: false; readonly error: 'pct_out_of_range' };
+
+/**
+ * Jury fix D13 (SELLER-35, AGENT-27) — a shop's one answer: "never discount" (0) or "allow up to N% off".
+ *
+ * Written as the business-wide row with no floor (0254): N% off the listed price is the least the shop accepts,
+ * product by product, so a money floor would be a second way of saying the same thing (the jury's "two floors and two
+ * percentages for one idea"). The most that may come off and the line above which the owner is asked are the same
+ * N: inside it nothing waits, and the quote engine clamps anything beyond it to N.
+ *
+ * Like the answer for everything (D1), it switches on the priced products she has not decided about. `alignIds`
+ * are products with an answer of their own that she chose to bring under this rule: each is written as K2's store
+ * import writes one (floor = the listed price less N%, max = ask = N), through the one audited save.
+ */
+export async function saveShopRule(
+  db: Db, businessIdRaw: string, actor: string,
+  input: { readonly mode: string | undefined; readonly pct: string | undefined; readonly alignIds?: readonly string[] },
+): Promise<ShopRuleResult> {
+  const bid = parseBusinessId(businessIdRaw);
+  if (!bid.ok) return { ok: false, error: 'pct_out_of_range' };
+  let pct = 0;
+  if (input.mode === 'upTo') {
+    const read = readDiscount(input.pct ?? '');
+    if (read === null || read === 'invalid' || read <= 0) return { ok: false, error: 'pct_out_of_range' };
+    pct = read;
+  }
+  return withTenantTx(db, bid.value, async (tx) => {
+    const currency = await currencyOf(tx, bid.value);
+    const before = (await sql<{ floor: string | null; max: string }>`
+      select floor_price_usd as floor, max_discount_pct as max from pricing_policy
+       where business_id = ${bid.value} and product_id is null`.execute(tx)).rows[0];
+    await sql`
+      insert into pricing_policy (business_id, product_id, floor_price_usd, currency, max_discount_pct, human_required_above_pct)
+      values (${bid.value}, null, null, ${currency}, ${pct}, ${pct})
+      on conflict (business_id) where product_id is null do update
+        set floor_price_usd = null, currency = excluded.currency,
+            max_discount_pct = excluded.max_discount_pct, human_required_above_pct = excluded.human_required_above_pct
+    `.execute(tx);
+    const changed = !before || before.floor !== null || Number(before.max) !== pct;
+    // D1, for a shop — every priced product she has not decided about, in the workspace's currency.
+    const on = await sql`
+      update products p set is_active = true, updated_at = now()
+       where p.business_id = ${bid.value} and not p.is_active
+         and p.price_usd_per_unit is not null and p.updated_at = p.created_at and p.currency = ${currency}
+         and not exists (select 1 from pricing_policy own where own.business_id = p.business_id and own.product_id = p.id)`.execute(tx);
+    const activatedCount = Number(on.numAffectedRows ?? 0);
+    await sql`
+      insert into channel_audit (business_id, channel_id, action, actor, detail)
+      values (${bid.value}, null, 'price_rules_set', ${actor},
+              ${JSON.stringify({
+                productId: null, scope: 'business_default', kind: 'shop_rule',
+                changes: changed ? { maxDiscountPct: { from: before ? Number(before.max) : null, to: pct } } : {},
+                activated: activatedCount > 0, activatedCount,
+              })}::jsonb)`.execute(tx);
+    let aligned = 0;
+    for (const id of input.alignIds ?? []) {
+      if (!PRODUCT_ID.test(id)) continue;
+      const p = (await sql<{ price: string | null; currency: string }>`
+        select price_usd_per_unit as price, currency from products
+         where business_id = ${bid.value} and id = ${id} and price_usd_per_unit is not null`.execute(tx)).rows[0];
+      if (!p || p.currency !== currency) continue;
+      const r = await savePriceRulesTx(tx, bid.value, actor, {
+        productId: id, floor: String(derivedFloor(decimal(p.price!), pct)), maxDiscountPct: String(pct), askAbovePct: String(pct),
+      });
+      if (r.ok) aligned++;
+    }
+    return { ok: true, pct, changed, activatedCount, aligned };
+  });
+}
+
+/**
+ * D13 — one product's own answer, for a shop: the most that may come off it. Written as K2 writes it (floor = the
+ * listed price less N%, max = ask = N) through the one audited save, so the floor is never a second number she types.
+ */
+export async function saveShopProductRule(
+  db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined },
+): Promise<SaveRulesResult> {
+  const bid = parseBusinessId(businessIdRaw);
+  if (!bid.ok || !PRODUCT_ID.test(input.productId)) return { ok: false, errors: { maxDiscountPct: 'missing' } };
+  const read = readDiscount(input.pct ?? '');
+  if (read === null) return { ok: false, errors: { maxDiscountPct: 'missing' } };
+  if (read === 'invalid') return { ok: false, errors: { maxDiscountPct: 'pct_out_of_range' } };
+  return withTenantTx(db, bid.value, async (tx) => {
+    const p = (await sql<{ price: string | null }>`
+      select price_usd_per_unit as price from products where business_id = ${bid.value} and id = ${input.productId}`.execute(tx)).rows[0];
+    if (!p || p.price === null) return { ok: false, errors: { maxDiscountPct: 'missing' } } as const;
+    return savePriceRulesTx(tx, bid.value, actor, {
+      productId: input.productId, floor: String(derivedFloor(decimal(p.price), read)),
+      maxDiscountPct: String(read), askAbovePct: String(read),
+    });
+  });
 }
 
 /** ── Renderer (pure, mobile-first, localized, escaped) ────────────────────── */
@@ -453,7 +575,10 @@ export function renderPriceRules(
   draft: { productId?: string | null; values?: Partial<Record<PriceRuleField, string>> } = {},
   volumeErrors: Partial<Record<VolumeField, VolumeError>> = {},
   volumeDraft: Partial<Record<VolumeField | 'productId', string>> = {},
+  shopError: { readonly pct?: string; readonly productId?: string } | null = null,
 ): string {
+  // D13 — shops and brands answer one switch; the three-number table stays for wholesale kinds.
+  if (v.profile === 'retail') return renderShopPrices(v, locale, flash, draft.productId ?? null, shopError, volumeErrors, volumeDraft);
   const name = assistantName(locale);
   // B21 — a refusal belongs to the ONE form that was sent (the product's, or the answer for everything): it was
   // said under the same field of every form on the page, the form itself could be folded shut, and the page opened
@@ -530,7 +655,7 @@ export function renderPriceRules(
     const open = draft.productId === p.productId;
     const anchor = `p-${p.productId}`;
     // Phase 9 (missed-13) — opening a product lands on its own form, and the form can be closed again.
-    const close = open ? `<a class="deeper" href="/app/products/price-limits#${esc(anchor)}">${esc(t(locale, 'prices.close'))}</a>` : '';
+    const close = open ? `<a class="deeper" href="${PRICES_PATH}#${esc(anchor)}">${esc(t(locale, 'prices.close'))}</a>` : '';
     const rules = p.own ?? (isCovered(p) ? v.businessDefault : null);
     const formOpen = open || (p.own === null && !isCovered(p));
     const thumb = p.photoToken
@@ -539,7 +664,7 @@ export function renderPriceRules(
     // Phase 9 (V1-352) — the product's name is what a row is read by: in ink, at the page's size.
     const act = formOpen ? ''
       // Phase 9 (V1-353) — a door, like every other page's, that lands on the product's own row.
-      : `<a class="deeper pr-door" href="/app/products/price-limits?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, p.own ? 'prices.change' : 'prices.inherited.own'))}${GO}</a>`;
+      : `<a class="deeper pr-door" href="${PRICES_PATH}?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, p.own ? 'prices.change' : 'prices.inherited.own'))}${GO}</a>`;
     const nameCell = `<th scope="row" class="pr-name"><div class="pr-who">${thumb}<span class="pr-id"><b><bdi>${esc(label)}</bdi></b>${/* CC-31 — hers only */ ''}${ownSku(p.sku) ? `<span class="muted"><bdi>${esc(ownSku(p.sku)!)}</bdi></span>` : ''}${act}</span></div></th>`;
     const pct = (n: number): string => `<bdi>${esc(show.percent(locale, n))}</bdi>`;
     // Phase 9 — a discount comes only from one she wrote; where none reaches this product, its row says so.
@@ -565,10 +690,11 @@ export function renderPriceRules(
   const everything = form(null, v.businessDefault, '', t(locale, 'prices.default.sub', { name }), opened === null, 'h2');
 
   // Phase 9 (V1-353) — the way back is at the top, as on every other page.
-  return `<section class="product-limits">${back('/app/products', t(locale, 'product.detail.back'))}
-    <h1 class="page">${esc(t(locale, 'prices.title'))}</h1>
+  return `<section class="product-limits">${back('/app/assistant', t(locale, 'assistantArea.overview'))}
+    <h1 class="page">${esc(t(locale, 'prices.d13.title'))}</h1>
     ${flashBanner(flash)}
     <p class="lede">${esc(t(locale, 'prices.lede', { name }))}</p>
+    ${quantityFirstLine(v, locale)}
 
     <section class="fblock pr-block" id="everything">
       <h2>${esc(t(locale, 'prices.default.title'))}</h2>
@@ -592,6 +718,120 @@ export function renderPriceRules(
     </section>` : ''}
 
     ${volumeSection(v, locale, volumeErrors, volumeDraft)}
+    ${renderPricesToMe(locale, v.pricesToOwner ?? false, true)}
+    ${deeper('/app/settings/data/price-rules', t(locale, 'prices.copy'), '', 'download')}
+    </section>`;
+}
+
+/** D13 (E2) — "ask how many first" is a wholesaler's question; its answer is shown here, changed on its step. */
+function quantityFirstLine(v: PriceRulesView, locale: Locale): string {
+  const name = assistantName(locale);
+  return `<p class="pr-rule" id="quantity-first">${esc(t(locale, v.quantityFirst ? 'prices.d13.qtyFirst.yes' : 'prices.d13.qtyFirst.no', { name }))}
+    <a class="deeper" href="/app/settings/business/selling/price">${esc(t(locale, 'prices.d13.change'))}</a></p>`;
+}
+
+/**
+ * K5 — the fallback for an owner with no list (services, agencies, a shop that prices only in private messages):
+ * every price question comes to her. Its own form: one press either way. D13 — it lives on the Prices page now
+ * (`onPrices` brings the owner back there); Add products keeps its copy for a business with no list.
+ *
+ * Phase 9 (V1-326) — the button says what pressing it does, and turning it on asks first.
+ */
+export function renderPricesToMe(locale: Locale, on: boolean, onPrices = false): string {
+  const name = assistantName(locale);
+  return `<div class="block" id="prices-to-me">
+      <h2>${esc(t(locale, 'product.pricesToMe.title'))}</h2>
+      <p>${esc(t(locale, on ? 'product.pricesToMe.on' : 'product.pricesToMe.intro', { name }))}</p>
+      <form method="post" action="/app/products/prices-to-me">
+        <input type="hidden" name="on" value="${on ? '0' : '1'}" />${onPrices ? '<input type="hidden" name="from" value="prices" />' : ''}
+        <button class="btn" type="submit"${on ? '' : ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.pricesToMe.confirmOn', { name }))}"`}>${esc(t(locale, on ? 'product.pricesToMe.turnOff' : 'product.pricesToMe.turnOn', { name }))}</button>
+      </form>
+    </div>`;
+}
+
+/**
+ * Jury fix D13 (SELLER-35, IA-7, DESIGN-13, AGENT-27) — the Prices page for shops and brands.
+ *
+ * One switch, "Never discount" (the default) or "Allow up to N%", and the rule in force said as a sentence above it.
+ * Below it only the products that differ from the rule, each as a sentence with Change; a product's own answer is
+ * one percentage, never a floor typed beside it. Volume discounts appear once a discount is allowed or one exists:
+ * a discount comes only from one she wrote (G22), so "up to N%" with none written says so.
+ */
+function renderShopPrices(
+  v: PriceRulesView, locale: Locale, flash: Flash | null, opened: string | null,
+  shopError: { readonly pct?: string; readonly productId?: string } | null,
+  volumeErrors: Partial<Record<VolumeField, VolumeError>>, volumeDraft: Partial<Record<VolumeField | 'productId', string>>,
+): string {
+  const name = assistantName(locale);
+  const pct = (n: number): string => show.percent(locale, n);
+  // The rule in force: the shop's own percentage, else a wholesaler's three answers written before, else none yet.
+  const rulePct = v.shopPct ?? v.businessDefault?.maxDiscountPct ?? null;
+  const effective = rulePct ?? 0;
+  const sentence = v.shopPct !== null && v.shopPct !== undefined
+    ? (v.shopPct === 0 ? t(locale, 'prices.d13.rule.never', { name })
+      : t(locale, v.volume.length ? 'prices.d13.rule.upTo' : 'prices.d13.rule.upToNone', { name, pct: pct(v.shopPct) }))
+    : v.businessDefault
+      ? t(locale, 'prices.d13.rule.three', { name, max: pct(v.businessDefault.maxDiscountPct),
+        floor: show.money(locale, v.businessDefault.floor), ask: pct(v.businessDefault.askAbovePct) })
+      : t(locale, 'prices.d13.rule.none', { name });
+  const upTo = rulePct !== null && rulePct > 0;
+  const typedPct = shopError && !shopError.productId ? shopError.pct ?? '' : upTo ? String(rulePct) : '';
+  const pctBad = shopError !== null && !shopError.productId;
+
+  const differ = v.products.filter((p) => p.own !== null
+    && !(p.own.maxDiscountPct === effective && p.own.askAbovePct === effective));
+  const productSentence = (p: ProductRules): string => p.own!.maxDiscountPct === 0
+    ? t(locale, 'prices.d13.differ.never')
+    : t(locale, 'prices.d13.differ.upTo', { pct: pct(p.own!.maxDiscountPct), floor: show.money(locale, p.own!.floor) });
+  const ruleFields = `<input type="hidden" name="mode" value="${effective > 0 ? 'upTo' : 'never'}" /><input type="hidden" name="pct" value="${esc(String(effective))}" />`;
+  const differRow = (p: ProductRules): string => {
+    const label = productName(locale, { name: p.name, nameZh: p.nameZh }) ?? p.sku;
+    const anchor = `p-${p.productId}`;
+    const open = opened === p.productId;
+    const bad = shopError?.productId === p.productId;
+    const form = open ? `<form method="post" action="${PRICES_PATH}/product" class="pform pr-own">
+        <input type="hidden" name="productId" value="${esc(p.productId)}" />
+        <label class="pq"><span>${esc(t(locale, 'prices.d13.differ.q'))}</span>
+          <input name="pct" inputmode="decimal" required value="${esc(bad ? shopError!.pct ?? '' : String(p.own!.maxDiscountPct))}"${bad ? ' aria-invalid="true" aria-describedby="pr-own-err" autofocus' : ''} />
+          ${bad ? `<p class="perr" role="alert" id="pr-own-err">${esc(t(locale, 'prices.d13.error.pctProduct'))}</p>` : ''}</label>
+        <div class="acts"><button class="btn send" type="submit">${esc(t(locale, 'prices.save'))}</button>
+          <a class="deeper" href="${PRICES_PATH}#${esc(anchor)}">${esc(t(locale, 'prices.close'))}</a></div>
+      </form>
+      <form method="post" action="${PRICES_PATH}/shop" class="pr-align">${ruleFields}<input type="hidden" name="align" value="${esc(p.productId)}" />
+        <button class="btn" type="submit">${esc(t(locale, 'prices.d13.differ.useRule'))}</button></form>` : '';
+    return `<li class="row lines pr-differ" id="${esc(anchor)}">
+      <div class="pr-name"><b><bdi>${esc(label)}</bdi></b>${p.listPrice ? ` <span class="muted"><bdi>${esc(show.money(locale, p.listPrice))}</bdi></span>` : ''}</div>
+      <p class="fdesc">${esc(productSentence(p))}</p>
+      ${open ? form : `<a class="deeper pr-door" href="${PRICES_PATH}?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, 'prices.d13.change'))}${GO}</a>`}
+    </li>`;
+  };
+
+  return `<section class="product-limits shop-prices">${back('/app/assistant', t(locale, 'assistantArea.overview'))}
+    <h1 class="page">${esc(t(locale, 'prices.d13.title'))}</h1>
+    ${flashBanner(flash)}
+    <section class="fblock pr-block" id="everything">
+      <h2>${esc(t(locale, 'prices.d13.discounts'))}</h2>
+      <p class="pr-rule">${esc(sentence)}</p>
+      <form method="post" action="${PRICES_PATH}/shop" class="pform pr-switch">
+        <fieldset class="pr-choices"><legend class="sr">${esc(t(locale, 'prices.d13.discounts'))}</legend>
+          <label class="pr-choice"><input type="radio" name="mode" value="never"${upTo || pctBad ? '' : ' checked'} /> <span>${esc(t(locale, 'prices.d13.never'))}</span></label>
+          <label class="pr-choice"><input type="radio" name="mode" value="upTo"${upTo || pctBad ? ' checked' : ''} /> <span>${esc(t(locale, 'prices.d13.upTo'))}</span></label>
+          <label class="pq pr-pct"><span>${esc(t(locale, 'prices.d13.pct'))}</span>
+            <input name="pct" inputmode="decimal" value="${esc(typedPct)}"${pctBad ? ' aria-invalid="true" aria-describedby="pr-pct-err" autofocus' : ''} />
+            ${pctBad ? `<p class="perr" role="alert" id="pr-pct-err">${esc(t(locale, 'prices.d13.error.pct'))}</p>` : ''}</label>
+        </fieldset>
+        <div class="acts"><button class="btn send" type="submit">${esc(t(locale, 'prices.save'))}</button></div>
+      </form>
+    </section>
+    ${differ.length > 0 ? `<section class="fblock pr-block" id="differ">
+      <h2>${esc(t(locale, 'prices.d13.differ.title'))}</h2>
+      <p class="fdesc">${esc(t(locale, 'prices.d13.differ.sub'))}</p>
+      <ul class="rows">${differ.map(differRow).join('')}</ul>
+      <form method="post" action="${PRICES_PATH}/shop">${ruleFields}${differ.map((p) => `<input type="hidden" name="align:${esc(p.productId)}" value="1" />`).join('')}
+        <button class="btn" type="submit">${esc(t(locale, 'prices.d13.differ.alignAll'))}</button></form>
+    </section>` : ''}
+    ${upTo || v.volume.length > 0 ? volumeSection(v, locale, volumeErrors, volumeDraft) : ''}
+    ${renderPricesToMe(locale, v.pricesToOwner ?? false, true)}
     ${deeper('/app/settings/data/price-rules', t(locale, 'prices.copy'), '', 'download')}
     </section>`;
 }

@@ -61,10 +61,10 @@ d('Area 4 complete Products catalogue and command return context',()=>{
   const page=await get('/app/products?page=5');expect(page.body).toContain('Catalogue 207');expect(page.body).not.toContain('Catalogue 001');
   expect((await get('/app/products',staff)).statusCode).toBe(200);expect((await get('/app/products/'+ids[0],staff)).statusCode).toBe(200);
   expect((await get('/app/products/'+foreignProduct)).statusCode).toBe(404);
-  const limits=await get('/app/products/price-limits');expect(limits.statusCode).toBe(200);expect(limits.body).toMatch(/href="\/app\/products"[^>]*aria-current="page"/);
-  expect((await get('/app/products/price-limits',staff)).body).not.toContain('name="floor"');
-  expect((await get('/app/products',accountant)).statusCode).toBe(302);expect((await get('/app/products/price-limits',accountant)).body).not.toContain('name="floor"');
-  expect((await get('/app/business/prices?product='+ids[0])).headers['location']).toBe('/app/products/price-limits?product='+ids[0]);expect(calls).toBe(0);
+  const limits=await get('/app/assistant/prices');expect(limits.statusCode).toBe(200);expect(limits.body).toMatch(/href="\/app\/products"[^>]*aria-current="page"/);
+  expect((await get('/app/assistant/prices',staff)).body).not.toContain('name="floor"');
+  expect((await get('/app/products',accountant)).statusCode).toBe(302);expect((await get('/app/assistant/prices',accountant)).body).not.toContain('name="floor"');
+  expect((await get('/app/business/prices?product='+ids[0])).headers['location']).toBe('/app/assistant/prices?product='+ids[0]);expect(calls).toBe(0);
  });
  it('preserves safe list filters/page/row through edit, rejected edits, name removal and photo removal',async()=>{
   const from='/app/products?q=Catalogue&page=5#p-'+ids[206],base='/app/products/'+ids[206],encoded=encodeURIComponent(from);
@@ -98,10 +98,10 @@ d('Area 4 complete Products catalogue and command return context',()=>{
  it('price-limit commands retain old POST contracts and return to their canonical section',async()=>{
   const productId=ids[0]!;
   const r=await post('/app/business/prices','productId='+productId+'&floor=5&maxDiscountPct=10&askAbovePct=5');
-  expect(r.statusCode).toBe(302);expect(r.headers['location']).toBe('/app/products/price-limits?product='+productId+'#p-'+productId);
+  expect(r.statusCode).toBe(302);expect(r.headers['location']).toBe('/app/assistant/prices?product='+productId+'#p-'+productId);
   const invalid=await post('/app/business/prices','productId='+productId+'&floor=invalid&maxDiscountPct=10&askAbovePct=5');
   expect(invalid.statusCode).toBe(400);expect(invalid.body).toContain('value="invalid"');expect(invalid.body).toMatch(/href="\/app\/products"[^>]*aria-current="page"/);
-  const volume=await post('/app/business/prices/volume','productId='+productId+'&minQty=20&discountPct=2');expect(volume.statusCode).toBe(302);expect(volume.headers['location']).toBe('/app/products/price-limits?product='+productId+'#volume');
+  const volume=await post('/app/business/prices/volume','productId='+productId+'&minQty=20&discountPct=2');expect(volume.statusCode).toBe(302);expect(volume.headers['location']).toBe('/app/assistant/prices?product='+productId+'#volume');
  });
 
 });

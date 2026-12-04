@@ -195,7 +195,7 @@ import type { MetaReview } from '../../core/channel/metaReview.js';
 import { APP_ICONS, FAVICON_ICO } from './appIcons.js';
 import { loadPhoneAlerts, addPhone, removePhone, testPhones, renderPhoneAlerts, loadAlertWays, chooseAlertWay, alertWayNow, alertsFrom, NOTIFICATIONS_SAVE, type AlertsKept, type PushOut } from './phoneAlerts.js';
 import {
-  loadPriceRules, savePriceRules, renderPriceRules, countUnauthoredPriceRules,
+  loadPriceRules, savePriceRules, renderPriceRules, countUnauthoredPriceRules, saveShopRule, saveShopProductRule, PRICES_PATH,
   saveVolumeDiscount, archiveVolumeDiscount,
 } from './priceRules.js';
 import { loadOrder, recordOrderUpdate, renderOrder, proformaText, proformaFileName, orderTitle } from './orders.js';
@@ -6823,7 +6823,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const on = String(((req.body ?? {}) as Record<string, string | undefined>)['on'] ?? '') === '1';
     facts.evict(s.businessId);   // D — it completes Setup's products step
     await setPricesGoToOwner(deps.db, s.businessId, personOf(s).id, on);
-    return flashTo(reply, '/app/products/add', on ? 'product.pricesToMe.flash.on' : 'product.pricesToMe.flash.off');
+    // D13 — the switch lives on the Prices page; Add products keeps its copy for a business with no list.
+    const from = String(((req.body ?? {}) as Record<string, string | undefined>)['from'] ?? '');
+    return flashTo(reply, from === 'prices' ? `${PRICES_PATH}#prices-to-me` : '/app/products/add', on ? 'product.pricesToMe.flash.on' : 'product.pricesToMe.flash.off');
   });
   app.get('/app/products/:id', authed('products', async (s, req, locale, reply) => {
     const id = (req.params as { id: string }).id;
@@ -7366,20 +7368,62 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // ── M29 Price limits: the three questions, reached from My factory ────────
   // G9a — OWNER ONLY as a page: her floor is what a buyer must never learn,
   // and a sales assistant has no need to know it to negotiate inside it.
-  app.get('/app/products/price-limits', ownerPage('price_rules', 'products', '/app/products', async (s, req, reply, locale) => {
+  // Jury fix D13 (E2) — the one Prices page, in the Assistant area; the old address is a permanent move.
+  const pricesPage = (req: FastifyRequest, locale: Locale, bodyHtml: string) =>
+    page(req, { title: t(locale, 'prices.d13.title'), active: 'assistant', bodyHtml });
+  app.get(PRICES_PATH, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', '/app/assistant');
+    if (!s) return reply;
+    const locale = localeOf(req);
     const q = req.query as { product?: string };
-    return productArea(renderPriceRules(
+    return reply.type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
       await loadPriceRules(deps.db, s.businessId), locale,
       takeFlash(req, reply), {},
       typeof q.product === 'string' ? { productId: q.product } : {},
-    ), locale, 'limits', personOf(s));
-  }));
+    )));
+  });
+  app.get('/app/products/price-limits', movedPage(PRICES_PATH));
   const priceLimitsBack = (req: FastifyRequest, volume = false): string => {
     const product = ((req.body ?? {}) as Record<string, unknown>)['productId'];
     const id = typeof product === 'string' && UUID.test(product) ? product : null;
-    return '/app/products/price-limits' + (id ? `?product=${encodeURIComponent(id)}` : '')
+    return PRICES_PATH + (id ? `?product=${encodeURIComponent(id)}` : '')
       + (volume ? '#volume' : id ? `#p-${id}` : '#everything');
   };
+  // D13 — a shop's one switch, and the products she brings under it (`align` one, or `align:<id>` each).
+  app.post(`${PRICES_PATH}/shop`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', `${PRICES_PATH}#everything`);
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const b = (req.body ?? {}) as Record<string, string | undefined>;
+    const alignIds = [
+      ...(typeof b['align'] === 'string' ? [b['align']] : []),
+      ...Object.keys(b).filter((k) => k.startsWith('align:') && b[k] === '1').map((k) => k.slice('align:'.length)),
+    ];
+    const r = await saveShopRule(deps.db, s.businessId, personOf(s).id, { mode: b['mode'], pct: b['pct'], alignIds });
+    if (!r.ok) {
+      return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
+        await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, {}, {}, { pct: b['pct'] ?? '' })));
+    }
+    return flashTo(reply, alignIds.length ? `${PRICES_PATH}#differ` : `${PRICES_PATH}#everything`,
+      r.aligned > 0 ? 'prices.d13.flash.aligned'
+        : r.activatedCount > 0 ? 'prices.flash.savedActivated'
+        : r.changed ? 'prices.flash.saved' : 'prices.flash.unchanged',
+      { n: r.activatedCount });
+  });
+  app.post(`${PRICES_PATH}/product`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', priceLimitsBack(req));
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const b = (req.body ?? {}) as Record<string, string | undefined>;
+    const productId = (b['productId'] ?? '').trim();
+    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'] });
+    if (!r.ok) {
+      return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
+        await loadPriceRules(deps.db, s.businessId), locale, null, {}, { productId }, {}, {}, { pct: b['pct'] ?? '', productId })));
+    }
+    return flashTo(reply, `${PRICES_PATH}#p-${productId}`,
+      r.activated ? 'prices.flash.savedAndLive' : r.changed.length ? 'prices.flash.saved' : 'prices.flash.unchanged');
+  });
   app.post('/app/business/prices', async (req, reply) => {
     // OWNER ONLY: the floor, the discount authority, the ask-above threshold.
     // Staff negotiate INSIDE her rules; they do not move them.
@@ -7397,9 +7441,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!r.ok) {
       // F-07: a rejected answer re-renders WITH what she typed, never blank.
       return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'prices.title'), active: 'products',
-        bodyHtml: productArea(renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null,
-          r.errors, { productId, values: { floor: b['floor'] ?? '', maxDiscountPct: b['maxDiscountPct'] ?? '', askAbovePct: b['askAbovePct'] ?? '' } }), locale, 'limits', personOf(s)),
+        title: t(locale, 'prices.d13.title'), active: 'assistant',
+        bodyHtml: renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null,
+          r.errors, { productId, values: { floor: b['floor'] ?? '', maxDiscountPct: b['maxDiscountPct'] ?? '', askAbovePct: b['askAbovePct'] ?? '' } }),
       }));
     }
     return flashTo(reply, priceLimitsBack(req),
@@ -7423,9 +7467,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     });
     if (!r.ok) {
       return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'prices.title'), active: 'products',
-        bodyHtml: productArea(renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, r.errors,
-          { productId: b['productId'] ?? '', minQty: b['minQty'] ?? '', discountPct: b['discountPct'] ?? '' }), locale, 'limits', personOf(s)),
+        title: t(locale, 'prices.d13.title'), active: 'assistant',
+        bodyHtml: renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, r.errors,
+          { productId: b['productId'] ?? '', minQty: b['minQty'] ?? '', discountPct: b['discountPct'] ?? '' }),
       }));
     }
     return flashTo(reply, priceLimitsBack(req, true), 'prices.flash.volumeAdded');
@@ -7960,7 +8004,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, customerActionHref(req, `/app/conversations/${encodeURIComponent(conversationId)}`), key, { buyer: t(locale, 'common.buyer') });
   });
 
-  app.get('/app/business/prices', movedPage('/app/products/price-limits'));
+  app.get('/app/business/prices', movedPage(PRICES_PATH));
   for(const [old,destination] of Object.entries(SETTINGS_MOVES)) app.get(old,movedPage(destination));
   for(const suffix of ['', '/confirm'])app.get('/app/business/selling/:q'+suffix,(req,reply)=>movedPage('/app/settings/business/selling/'+encodeURIComponent(String((req.params as {q:string}).q).replaceAll('_','-'))+suffix)(req,reply));
   app.get('/app/replies', movedPage('/app/inbox/replies'));
