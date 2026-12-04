@@ -134,6 +134,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The jury fixes (S4): Team's invite form and its table of roles, and Business profile's two parts, are sub-pages.
   { hub: '/app/settings/team', routes: ['/app/settings/team/invite', '/app/settings/team/roles'] },
   { hub: '/app/settings/business/profile', routes: ['/app/settings/business/profile/details', '/app/settings/business/profile/contact'] },
+  { hub: '/app/settings/business/hours', routes: ['/app/settings/business/hours/holiday'] },
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
@@ -3801,6 +3802,7 @@ export function signupPage(input: SignupPageInput): string {
       <label for="su-currency">${esc(t(locale, 'signup.currency'))}</label>
       <select id="su-currency" name="currency" required${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
         option(c, currencyLabel(locale, c), v.currency)).join('')}</select>
+      <div class="hint">${esc(t(locale, 'currency.locks'))}</div>
       ${fieldErr('currency')}` : ''}
       <label for="su-website">${esc(t(locale, 'signup.website'))}</label>
       <input id="su-website" type="text" name="website" value="${esc(v.website ?? '')}" maxlength="200"

@@ -1,3 +1,4 @@
+import { WEEK_DAYS, DEFAULT_WEEK, parseWeek, dayName, type Week, type WeekDay } from '../../core/owner/week.js';
 import { settingsHref } from './settingsNavigation.js';
 import { zoneChoices, zoneLabel, zoneLabelsAmong, zonePlace, zoneKept, zoneCity, zonesKeptApart, countryOfZone, regionOf, isZone, ALL_ZONES, SHOP_ZONES, ZONE_GROUPS } from '../../core/owner/zones.js';
 import { sql } from 'kysely';
@@ -515,7 +516,8 @@ function zoneRow(c: ZoneChoice, locale: Locale): string {
   // Block 1 #9 (2026-11-06) — the 59 workspaces made before sign-up asked (0151) kept Shanghai's clock; a zone that is not
   // one its country keeps is flagged here, so the owner sees the question sign-up never put to them.
   const unconfirmed = c.country && own.length > 0 && own !== ALL_ZONES && !own.includes(c.zone);
-  const desc = unconfirmed ? `${t(locale, 'settings.zone.why')} ${t(locale, 'settings.zone.unconfirmed')}` : t(locale, 'settings.zone.why');
+  // Jury fix S4 (2026-12-04): said only when true, in plain words.
+  const desc = unconfirmed ? `${t(locale, 'settings.zone.why')} ${t(locale, 'zone.notCountry')}` : t(locale, 'settings.zone.why');
   const row = (control: string) => fieldRow({ label: t(locale, 'settings.zone.label'), forId: 'pf-zone', desc, control });
   // A country narrows the list to its own zones, told apart by their places.
   if (own.length > 0 && own !== ALL_ZONES) {
@@ -949,9 +951,10 @@ export function renderCurrency(v: RateView, c: CurrencyChoice | null, locale: Lo
     `${esc(t(locale, 'rate.current', { rate: r.rate, from: r.from, to: r.to }))} <span class="muted">· ${esc(t(locale, 'rate.setOn', { date: show.date(locale, r.statedAt) }))}</span>`;
   const selling = c ? setSection({ id: 'currency', title: t(locale, 'biz.now.currency'), rows: [currencyRow(c, locale, viewer)] }) : '';
   // Phase 9 (V1-529, V1-531, V1-532, new-06) — nothing to convert is a state, drawn as one: the currency by its name.
+  // Jury fix S4 (2026-12-04): the section is named plainly ("Exchange rate"), never "the rate you will honour".
   const rate = !v.pair
-    ? setSection({ id: 'rate', title: t(locale, 'rate.title'), rows: `<div class="empty notset" role="status">${esc(t(locale, 'rate.none', { from: currencyInLine(locale, v.currency) }))}</div>` })
-    : setSection({ id: 'rate', title: t(locale, 'rate.title'), rows: [
+    ? setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: `<div class="empty notset" role="status">${esc(t(locale, 'rate.none', { from: currencyInLine(locale, v.currency) }))}</div>` })
+    : setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: [
       setNotice({ text: t(locale, 'rate.intro', { name, from: v.pair.from, to: v.pair.to }) }),
       v.current ? `<p class="stated-now"><bdi>${stated(v.current)}</bdi></p>`
         : `<div class="empty notset">${esc(t(locale, 'rate.empty', { to: v.pair.to }))}</div>`,
@@ -962,7 +965,7 @@ export function renderCurrency(v: RateView, c: CurrencyChoice | null, locale: Lo
   const history = v.previous.length
     ? setSection({ title: t(locale, 'rate.history.title'), rows: `<ul class="rate-hist">${v.previous.map((r) => `<li><bdi>${stated(r)}</bdi></li>`).join('')}</ul>` })
     : '';
-  return `${pageHead(t(locale, 'settingsArea.currency'), t(locale, 'settingsArea.currencyHint'))}
+  return `${pageHead(t(locale, 'settingsArea.currency'), t(locale, 'currency.hint'))}
     ${flashBanner(flash)}
     ${fields ? saveForm(CURRENCY_PAGE, `${selling}${rate}${saveActs(locale)}`, { id: 'currency-form' })
       : `${selling}${rate}${viewer.isOwner || !v.pair ? '' : ownerDecides(locale)}`}
@@ -1100,6 +1103,8 @@ function dateParts(locale: Locale, name: 'from' | 'to', label: string, kept: Kep
 
 /** Where Hours and closures is drawn, and where its one Save is sent (rule 104). */
 export const HOURS_PAGE = '/app/settings/business/hours';
+/** Jury fix S5 (2026-12-04): "Add a holiday" is a page of its own, so the week stays within a phone screen of its Save. */
+export const HOLIDAY_PAGE = '/app/settings/business/hours/holiday';
 export type HoursView = { readonly workingHours: string | null; readonly zone: ZoneChoice | null; readonly closures: readonly ClosureRow[] };
 
 /**
@@ -1111,7 +1116,8 @@ export type HoursView = { readonly workingHours: string | null; readonly zone: Z
  */
 export function renderHours(
   v: HoursView, locale: Locale, flash: Flash | null, kept: Kept | null = null,
-  hours: { readonly typed: string; readonly error?: string | undefined } | null = null,
+  hours: { readonly typed?: string; readonly week?: Week; readonly error?: string | undefined } | null = null,
+  part: 'main' | 'holiday' = 'main',
 ): string {
   const name = assistantName(locale);
   const range = (c: FactoryClosure) =>
@@ -1127,33 +1133,48 @@ export function renderHours(
           <span><bdi>${esc(c.label)}</bdi> <span class="muted">${esc(range(c))}</span></span>
           ${rowAction({ action: `/app/settings/closures/${c.id}/remove`, label: t(locale, 'closures.remove'), danger: true,
             confirm: t(locale, 'ws.hours.removeAsk', { label: c.label }), ariaLabel: `${t(locale, 'closures.remove')} ${c.label}` })}</li>`).join('')}</ul>`;
-  const closed = setSection({ id: 'closures', title: t(locale, 'closures.title'), rows: [
-    setNotice({ text: t(locale, 'ws.hours.closedNote', { name }) }),
-    // Read-only detail may fold (rule 104): what a customer is told, in the words the reply is given.
-    `<details class="note-fold closure-said"><summary>${esc(t(locale, 'closures.example.sum'))}</summary><p class="measure-prose">${esc(example)}</p></details>`,
-    `<h3 class="sgroup-h">${esc(t(locale, 'biz.closures.now'))}</h3>${closureList}`,
-  ] });
-  const add = `<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">${setSection({ title: t(locale, 'biz.closures.add'), rows: [
+  // Jury fix S4 (2026-12-04): "Add a holiday" with one date and a count of days; then what is recorded.
+  const add = `<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">${setSection({ id: 'closures', title: t(locale, 'hours.holiday.add'), help: t(locale, 'ws.hours.closedNote', { name }), rows: [
       fieldRow({ label: t(locale, 'closures.add.label'), forId: 'cl-label', desc: t(locale, 'closures.add.shown'), error: keptError(kept, 'label', 'cl-label-err'),
         control: `<input id="cl-label" name="label" required maxlength="80" placeholder="${esc(t(locale, 'closures.add.placeholder'))}" value="${keptValue(kept, 'label')}"${keptInvalid(kept, 'label', 'cl-label-err')} />` }),
-      // The warmth run, phase 9 (V1-008) — each date in the owner's language: day, month by name, year.
-      fieldRow({ label: t(locale, 'closures.add.from'), error: keptError(kept, 'from', 'cl-from-err'),
-        control: dateParts(locale, 'from', t(locale, 'closures.add.from'), kept, 'cl-from-err') }),
-      fieldRow({ label: t(locale, 'closures.add.to'), error: keptError(kept, 'to', 'cl-to-err'),
-        control: dateParts(locale, 'to', t(locale, 'closures.add.to'), kept, 'cl-to-err') }),
-      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`),
+      // The warmth run, phase 9 (V1-008) — the date in the owner's language: day, month by name, year.
+      fieldRow({ label: t(locale, 'hours.holiday.day'), error: keptError(kept, 'from', 'cl-from-err'),
+        control: dateParts(locale, 'from', t(locale, 'hours.holiday.day'), kept, 'cl-from-err') }),
+      fieldRow({ label: t(locale, 'hours.holiday.days'), forId: 'cl-days', error: keptError(kept, 'to', 'cl-to-err'),
+        control: `<input id="cl-days" name="days" type="number" inputmode="numeric" min="1" max="366" required value="${keptValue(kept, 'days') || '1'}"${keptInvalid(kept, 'to', 'cl-to-err')} />` }),
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'hours.holiday.add'))}</button>`),
     ] })}</form>`;
-  const hoursErr = hours?.error ? `<span class="fielderr" role="alert" id="pf-working_hours-err">${esc(hours.error)}</span>` : undefined;
-  const when = setSection({ id: 'hours', title: t(locale, 'biz.now.hours'), rows: [
-    fieldRow({ label: t(locale, 'settings.field.workingHours'), forId: 'pf-working_hours', error: hoursErr,
-      control: `<input id="pf-working_hours" name="working_hours" value="${esc(hours ? hours.typed : v.workingHours ?? '')}" placeholder="${esc(t(locale, 'settings.workingHours.ph'))}"${hoursErr ? ' aria-invalid="true" aria-describedby="pf-working_hours-err"' : ''} />` }),
+  if (part === 'holiday') {
+    return `<div class="dhead">${back(HOURS_PAGE, t(locale, 'settingsArea.hours'))}</div>${pageHead(t(locale, 'hours.holiday.add'), '')}
+    ${flashBanner(flash)}
+    ${add}`;
+  }
+  const recorded = setSection({ id: 'closures-now', title: t(locale, 'closures.title'), help: t(locale, 'ws.hours.closedNote', { name }), rows: [
+    closureList,
+    `<div class="doors">${deeper(HOLIDAY_PAGE, t(locale, 'hours.holiday.add'))}</div>`,
+    // Read-only detail may fold (rule 104): what a customer is told, in the words the reply is given.
+    `<details class="note-fold closure-said"><summary>${esc(t(locale, 'closures.example.sum'))}</summary><p class="measure-prose">${esc(example)}</p></details>`,
+  ] });
+  // Jury fix S4 (2026-12-04): the week first, day by day. A line typed before the week is shown as it was.
+  const stored = parseWeek(v.workingHours);
+  const week = hours?.week ?? stored ?? DEFAULT_WEEK;
+  const before = !hours?.week && !stored && v.workingHours?.trim() ? setNotice({ text: t(locale, 'hours.before', { text: v.workingHours.trim() }) }) : '';
+  const hoursErr = hours?.error ? `<span class="fielderr" role="alert" id="wk-err">${esc(hours.error)}</span>` : '';
+  const day = (d: WeekDay): string => {
+    const n = dayName(locale, d);
+    const h = week[d];
+    // One line a day, on a phone too (S5): the tick is the day's own label; the times follow.
+    return `<div class="setrow wk-day"><div class="fr-l"><label class="wk-open"><input type="checkbox" name="open_${d}" value="1"${h.open ? ' checked' : ''} aria-label="${esc(`${n}: ${t(locale, 'hours.open')}`)}" /> <abbr title="${esc(n)}">${esc(dayName(locale, d, 'short'))}</abbr></label></div><div class="fr-c wk-c">
+      <input type="time" name="from_${d}" value="${esc(h.from)}" aria-label="${esc(t(locale, 'hours.opens', { day: n }))}" /><span class="wk-to">–</span><input type="time" name="to_${d}" value="${esc(h.to)}" aria-label="${esc(t(locale, 'hours.closes', { day: n }))}" /></div></div>`;
+  };
+  const when = setSection({ id: 'hours', title: t(locale, 'hours.week'), help: t(locale, 'hours.week.help'), rows: [
+    before, hoursErr, ...WEEK_DAYS.map(day),
     ...(v.zone ? [zoneRow(v.zone, locale)] : []),
   ] });
   return `${pageHead(t(locale, 'settingsArea.hours'), t(locale, 'settingsArea.hoursHint'))}
     ${flashBanner(flash)}
-    ${closed}
-    ${add}
-    ${saveForm(HOURS_PAGE, `${when}${saveActs(locale)}`, { id: 'hours-form' })}`;
+    ${saveForm(HOURS_PAGE, `<input type="hidden" name="week" value="1" />${when}${saveActs(locale)}`, { id: 'hours-form' })}
+    ${recorded}`;
 }
 
 /* ── M45 · samples ───────────────────────────────────────────────────────── */
