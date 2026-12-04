@@ -382,6 +382,19 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     expect(refused.statusCode).toBe(422);
     expect(refused.body).toContain(t('en', 'account.flash.wrong'));
     expect(refused.body).not.toContain('a-brand-new-password');
+    // Jury fix S4 — the person's own name on the same Save: a refused password changes nothing, the name included.
+    const before = (await get('/app/settings/personal/account', cookieB)).body.match(/id="acc-name" name="name"[^>]*value="([^"]*)"/)?.[1] ?? '';
+    expect(before).not.toBe('');
+    const refusedName = await form('/app/settings/personal/account', { name: 'Renamed Person', current: 'not-it', next: 'a-brand-new-password', language: 'en' }, cookieB);
+    expect(refusedName.statusCode).toBe(422);
+    expect((await get('/app/settings/personal/account', cookieB)).body).toContain(`value="${before}"`);
+    // A name saved alone re-issues the session with it (the page's frame reads the name from the session).
+    const renamed = await form('/app/settings/personal/account', { name: 'Renamed Person', language: 'en' }, cookieB);
+    expect(renamed.statusCode).toBe(302);
+    const withName = cookieOf(renamed);
+    expect(withName, 'the session is re-issued with the new name').not.toBe('');
+    expect((await get('/app/settings/personal/account', withName)).body).toContain('value="Renamed Person"');
+    expect((await form('/app/settings/personal/account', { name: before, language: 'en' }, withName)).statusCode).toBe(302);
     const changed = await form('/app/settings/personal/account', { current: B.password, next: 'a-brand-new-password', language: 'en' }, cookieB);
     expect(flash(changed)).toBe(t('en', 'account.flash.changed'));
     const reissued = cookieOf(changed);

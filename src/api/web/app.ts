@@ -5114,11 +5114,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         ...(named.name !== undefined ? { name: b.name ?? named.name, ...(errors.name ? { nameError: errors.name } : {}) } : {}) }, locale, null),
     }));
     let changed = false;
-    // Jury fix S4 (2026-12-04): the person's own name, saved with the page's one Save.
-    if (named.name !== undefined && typeof b.name === 'string' && b.name.trim() !== named.name.trim()) {
-      const r = await renamePerson(deps.db, s.businessId, personOf(s).id, b.name);
-      if (r.code !== 'renamed') return sentBack({ name: t(locale, `people.flash.${r.code}` as MessageKey) });
-      facts.evict(s.businessId);
+    // Jury fix S4 (2026-12-04): the person's own name, saved with the page's one Save. Checked before anything is
+    // written, and written only after the password: a refused Save changes nothing.
+    const renaming = named.name !== undefined && typeof b.name === 'string' && b.name.trim() !== named.name.trim();
+    if (renaming) {
+      const v = validatePerson(b.name);
+      if (!v.ok) return sentBack({ name: t(locale, `people.flash.${v.error}` as MessageKey) });
     }
     if (current !== '' || next !== '') {
       if (current === '') return sentBack({ current: t(locale, 'set.account.pw.both') });
@@ -5127,6 +5128,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (r.field) return sentBack({ [r.field]: t(locale, r.key, { n: PASSWORD_MIN }) });
       if (r.key !== 'account.flash.changed') return flashTo(reply, ACCOUNT_SAVE, r.key, { n: PASSWORD_MIN });
       changed = true;
+    }
+    if (renaming) {
+      const r = await renamePerson(deps.db, s.businessId, personOf(s).id, b.name ?? null);
+      if (r.code !== 'renamed') return sentBack({ name: t(locale, `people.flash.${r.code}` as MessageKey) });
+      facts.evict(s.businessId);
+      // The session carries the person's name (the page's frame reads it): re-issued with the new one.
+      const pv = await passwordVersionOf(s.businessId, personOf(s).id);
+      setCookie(reply, codec.sign({ businessId: s.businessId, exp: Date.now() + SESSION_TTL_MS, person: { ...personOf(s), name: r.name },
+        ...(pv === undefined ? {} : { pv }) }), Math.floor(SESSION_TTL_MS / 1000));
     }
     if (language && language !== locale) await applyLocale(req, reply, language);
     return flashTo(reply, ACCOUNT_SAVE, changed ? 'account.flash.changed' : 'set.flash.saved');
