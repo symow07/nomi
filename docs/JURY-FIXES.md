@@ -379,7 +379,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
   it; Instagram comments no longer sends a seller to Meta's app dashboard. 7 new strings and 5 changed in five
   languages, queued in NATIVE-REVIEW-UI.md. The pink board stays (the owner's own design, rule 110); DESIGN-38's
   "use the shared list" is answered by one word per state and the reason in words, not by dropping the board.
-- Built, PR 4b (rule 120): WhatsApp's requirements say "Done", "Waiting for Meta" or "Do this" with the step beside
+- Built, PR 4b (rule 120): WhatsApp's requirements say "Done" or "Do this" with the step beside
   it; the opening warning about closed accounts is gone; what the number must be is said before Connect; "What Meta
   charges" says the reply fees Meta started on 1 October 2026 (1,000 replies a month per number free; read on
   Meta's pricing pages, 2026-12-04) and that a payment method is needed in WhatsApp Manager. E-mail: the sending

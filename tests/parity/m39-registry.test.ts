@@ -185,7 +185,7 @@ describe('M39 · what she reads', () => {
     // one done; the two this page cannot see say so (w4-business-assistant-08), never "Not yet"
     expect(whatsapp.split(t('en', 'reach.req.ready')).length - 1).toBe(1);
     expect(whatsapp.split(`class="pill stop">${t('en', 'reach.req.unseen')}`).length - 1).toBe(2);
-    // Rule 120: "Do this" for both; "Waiting for Meta" only while a template Meta has not answered is pending.
+    // Rule 120: "Do this" for both, never "Waiting for Meta" (no first-message review is recorded).
     expect(whatsapp).not.toContain(`class="pill warn">${t('en', 'chs.waitingMeta')}`);
   });
 
