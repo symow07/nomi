@@ -3,6 +3,7 @@ import {
   validateProfile, renderProfile as renderPart, renderHours, type ProfileInput, type BusinessProfile,
 } from '../../src/api/web/settings.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { DEFAULT_WEEK } from '../../src/core/owner/week.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { withoutIsolates } from './isolates.js';
 
@@ -145,9 +146,12 @@ describe('M20.4 · F-07 · a rejected save loses nothing and says which field', 
     for (const v of ['义乌宏发保温杯厂', '不锈钢保温杯、饭盒、竹砧板。', '浙江义乌',
                      'sales@hongfa.example', '8657985001234'])
       expect(html, v).toContain(v);
-    // Rule 104 — working hours are a field of Hours and closures now; what was typed there comes back there.
-    expect(withoutIsolates(renderHours({ workingHours: 'OLD HOURS', zone: null, closures: [] }, 'zh', null, null, { typed: '周一至周六 9:00-18:00', error: 'tooLong' })))
-      .toContain('value="周一至周六 9:00-18:00"');
+    // Rule 104 — working hours are a field of Hours and closures now; jury fix S4: a week, and what was sent comes back.
+    const week = { ...DEFAULT_WEEK, sat: { open: true, from: '10:30', to: '14:00' } };
+    const back = withoutIsolates(renderHours({ workingHours: 'OLD HOURS', zone: null, closures: [] }, 'zh', null, null, { week, error: 'x' }));
+    expect(back).toContain('name="from_sat" value="10:30"');
+    expect(back).toMatch(/<input type="checkbox" name="open_sat" value="1" checked /);
+    expect(back).not.toContain('OLD HOURS');
     // UI Block 9 (F10): each part now reads first — its summary lists what is STORED (the refused save changed nothing,
     // and says so). The submission still wins in every form: no field of any form carries the stored row.
     const forms = [...html.matchAll(/<form\b[\s\S]*?<\/form>/g)].map((m) => m[0]).join('');

@@ -28,7 +28,7 @@ const err = (id: string, text: string | undefined) => (text ? `<span class="fiel
 /** A stored rate ("8.2500") as the owner typed it ("8.25%"): the text itself, never a float (A1). */
 const rateOf = (locale: Locale, rate: string) => show.isolate(locale, `${rate.includes('.') ? rate.replace(/0+$/, '').replace(/\.$/, '') : rate}%`);
 
-export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly { readonly state: string; readonly rate: string }[], today: string): string {
+export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly { readonly state: string; readonly rate: string }[], today: string, currencyFixed = false): string {
   const chosen = form?.values['country'] ?? v.country;
   const pack = isBooksCountry(chosen) ? COUNTRY_PACKS[chosen] : null;
   const name = (c: string) => countryName(locale, c) ?? c;
@@ -46,8 +46,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     fieldRow({ label: t(locale, 'books.country.country'), forId: 'bc-country', desc: t(locale, 'books.country.countryWhy'),
       control: `<select id="bc-country" name="country">${options}</select>${notYet}` }),
     fieldRow({ label: t(locale, 'books.country.currency'), desc: t(locale, 'books.country.currencyWhy'),
+      // Jury fix S4 (2026-12-04): no "Change the currency" once it can no longer change.
       control: value(v.currency ? `<bdi dir="ltr">${esc(v.currency)}</bdi>` : muted(t(locale, 'books.country.none'))) +
-        ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>` }),
+        (currencyFixed ? '' : ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>`) }),
     v.start
       ? fieldRow({ label: t(locale, 'books.country.period'), desc: t(locale, 'books.country.periodWhy'),
         control: value(esc(t(locale, 'books.country.periodStarted', { length: periodLabel(v.start.length), day: day(locale, v.start.day) }))) })

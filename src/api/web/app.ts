@@ -1,3 +1,5 @@
+import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
+import { asciiDigits } from '../../core/safety/numerals.js';
 import { renderResultsTabs } from './resultsNavigation.js';
 import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
 import { boardToolFacts } from '../../db/boardTools.js';
@@ -264,7 +266,7 @@ import { markPromiseKept } from '../../db/promisedDates.js';
 import { saveIdentifiers, loadBusinessProfile, renderSetup, renderSettingsHome, renderProfile, saveBusinessProfile, loadZoneChoice, saveZone, loadCurrencyChoice, saveCurrency, loadForbidden, addForbidden, removeForbidden, restoreForbidden, forbiddenSection, loadRates, setRate, renderCurrency, loadClosures, addClosure, removeClosure, restoreClosure, renderHours, closureDateField,
   loadSamples, saveSamplePolicy, saveSampleAddress, markSampleHandled, renderSampleRequests,
   loadTerms, saveTerms, sellingTermsSections, sellingAnswers, validateProfile,
-  PROFILE_PAGE, PROFILE_DETAILS_PAGE, PROFILE_CONTACT_PAGE, PROFILE_PART_PAGE, type ProfilePart, HOURS_PAGE, CURRENCY_PAGE, SELLING_PAGE } from './settings.js';
+  PROFILE_PAGE, PROFILE_DETAILS_PAGE, PROFILE_CONTACT_PAGE, PROFILE_PART_PAGE, type ProfilePart, HOURS_PAGE, HOLIDAY_PAGE, CURRENCY_PAGE, SELLING_PAGE } from './settings.js';
 import { validateIdentifiers } from '../../core/books/identifiers.js';
 import { isZone } from '../../core/owner/zones.js';
 import { validateTradeTerms } from '../../core/commerce/terms.js';
@@ -1470,7 +1472,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     'forbidden.flash.empty': 'term', 'forbidden.flash.duplicate': 'term',
     'rate.flash.missing': 'rate', 'rate.flash.not_a_number': 'rate', 'rate.flash.ambiguous': 'rate', 'rate.flash.not_positive': 'rate', 'rate.flash.same_currency': 'rate',
     'closures.flash.label_missing': 'label', 'closures.flash.from_missing': 'from', 'closures.flash.not_a_date': 'from',
-    'closures.flash.to_missing': 'to', 'closures.flash.ends_before_starts': 'to',
+    'closures.flash.to_missing': 'to', 'closures.flash.ends_before_starts': 'to', 'hours.holiday.daysBad': 'to',
     'business.kind.bad.kind': 'kind', 'business.kind.bad.country': 'country', 'business.kind.bad.website': 'website',
     'terms.flash.payment_missing': 'payment', 'terms.flash.payment_too_long': 'payment', 'terms.flash.incoterm_invalid': 'incoterm',
     'samples.flash.price_missing': 'price', 'samples.flash.not_a_number': 'price', 'samples.flash.ambiguous': 'price', 'samples.flash.negative': 'price',
@@ -2747,12 +2749,19 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     });
   }
 
+  /** Jury fix S4: the signed-in person's own name, read fresh (a sign-in without a person row has none to change). */
+  const accountName = async (s: OwnerSession): Promise<{ readonly name?: string }> => {
+    const id = personOf(s).id; const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return {};
+    const r = await withTenantTx(deps.db, bid.value, (tx) => sql<{ name: string }>`select name from people where id = ${id}::uuid and archived_at is null`.execute(tx));
+    return r.rows[0] ? { name: r.rows[0].name } : {};
+  };
   app.get('/app/settings/personal/account', authed('settings', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     const mine = bid.ok ? await loginOfPerson(deps.db, bid.value, personOf(s).id).catch(() => null) : null;
     const flash = takeFlash(req, reply);
     const accountant = personOf(s).kind === 'accountant';
-    return renderAccount({ email: mine?.email ?? null, passwordMin: PASSWORD_MIN, recovery: recoveryOn, accountant }, locale, flash);
+    return renderAccount({ email: mine?.email ?? null, passwordMin: PASSWORD_MIN, recovery: recoveryOn, accountant, ...await accountName(s) }, locale, flash);
   }));
 
   /**
@@ -4363,7 +4372,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       confirmed: await sql<{system:string;code:string;label:string;day:string}>`select d.system,d.code,coalesce((select t.label from tax_codes t where t.business_id=d.business_id and t.code=d.code order by valid_from desc limit 1),d.code) as label,d.valid_from::text as day from tax_start_dates d where d.business_id=${bid}::uuid and d.system in ('odoo','xero') order by d.system,d.code`.execute(tx).then(r=>r.rows) }));
     const forms=(['odoo','xero'] as const).map(system=>{const rows=v.confirmed.filter(r=>r.system===system);return rows.length?taxStartForm(locale,system,rows,Object.fromEntries(rows.map(r=>[r.code,r.day])),'tax-start-'+system):'';}).join('');
     return reply.code(status).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.country.title'), active: 'settings', booksPath: '/app/settings/books/country',
-      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksCountry(locale, v.view, form, v.states, booksToday()) + renderTaxSection(locale, forms) }));
+      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksCountry(locale, v.view, form, v.states, booksToday(), (await loadCurrencyChoice(deps.db, bid))?.fixed ?? false) + renderTaxSection(locale, forms) }));
   };
   app.get('/app/settings/books/country', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -5092,17 +5101,26 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const b = (req.body ?? {}) as { current?: string; next?: string; language?: string };
+    const b = (req.body ?? {}) as { current?: string; next?: string; language?: string; name?: string };
     const current = String(b.current ?? ''), next = String(b.next ?? '');
     const language = parseLocale(b.language);
     const bid = parseBusinessId(s.businessId);
     const mine = bid.ok ? await loginOfPerson(deps.db, bid.value, personOf(s).id).catch(() => null) : null;
-    const sentBack = (errors: { current?: string; next?: string }) => reply.code(422).type('text/html; charset=utf-8').send(page(req, {
+    const named = await accountName(s);
+    const sentBack = (errors: { current?: string; next?: string; name?: string }) => reply.code(422).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'settingsArea.account'), active: 'settings',
       bodyHtml: renderAccount({ email: mine?.email ?? null, passwordMin: PASSWORD_MIN, recovery: recoveryOn, accountant: personOf(s).kind === 'accountant',
-        errors, ...(language ? { keptLanguage: language } : {}) }, locale, null),
+        errors, ...(language ? { keptLanguage: language } : {}),
+        ...(named.name !== undefined ? { name: b.name ?? named.name, ...(errors.name ? { nameError: errors.name } : {}) } : {}) }, locale, null),
     }));
     let changed = false;
+    // Jury fix S4 (2026-12-04): the person's own name, saved with the page's one Save. Checked before anything is
+    // written, and written only after the password: a refused Save changes nothing.
+    const renaming = named.name !== undefined && typeof b.name === 'string' && b.name.trim() !== named.name.trim();
+    if (renaming) {
+      const v = validatePerson(b.name);
+      if (!v.ok) return sentBack({ name: t(locale, `people.flash.${v.error}` as MessageKey) });
+    }
     if (current !== '' || next !== '') {
       if (current === '') return sentBack({ current: t(locale, 'set.account.pw.both') });
       if (next === '') return sentBack({ next: t(locale, 'set.account.pw.both') });
@@ -5110,6 +5128,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (r.field) return sentBack({ [r.field]: t(locale, r.key, { n: PASSWORD_MIN }) });
       if (r.key !== 'account.flash.changed') return flashTo(reply, ACCOUNT_SAVE, r.key, { n: PASSWORD_MIN });
       changed = true;
+    }
+    if (renaming) {
+      const r = await renamePerson(deps.db, s.businessId, personOf(s).id, b.name ?? null);
+      if (r.code !== 'renamed') return sentBack({ name: t(locale, `people.flash.${r.code}` as MessageKey) });
+      facts.evict(s.businessId);
+      // The session carries the person's name (the page's frame reads it): re-issued with the new one.
+      const pv = await passwordVersionOf(s.businessId, personOf(s).id);
+      setCookie(reply, codec.sign({ businessId: s.businessId, exp: Date.now() + SESSION_TTL_MS, person: { ...personOf(s), name: r.name },
+        ...(pv === undefined ? {} : { pv }) }), Math.floor(SESSION_TTL_MS / 1000));
     }
     if (language && language !== locale) await applyLocale(req, reply, language);
     return flashTo(reply, ACCOUNT_SAVE, changed ? 'account.flash.changed' : 'set.flash.saved');
@@ -8133,7 +8160,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const back = monthBack(b['month']);
+    // Jury fix S4 (2026-12-04): the switch is on Notifications now; it answers back there.
+    const back = b['from'] === 'notifications' ? `${NOTIFICATIONS_SAVE}#monthly` : monthBack(b['month']);
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !personOf(s).isOwner) return flashTo(reply, back, 'monthMail.flash.ownerOnly');
     const mail = b['mail'];
@@ -8457,7 +8485,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     } catch { return null; }
   };
   const settingsIndexBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale): Promise<string> =>
-    renderSettingsIndex(locale, takeFlash(req, reply), personOf(s), await settingsMenuFacts(s));
+    renderSettingsIndex(locale, takeFlash(req, reply), personOf(s), await settingsMenuFacts(s),
+      String((req.query as { q?: unknown } | undefined)?.q ?? ''));
   app.get('/app/settings', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -8487,7 +8516,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const notificationsBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale,
     kept?: AlertsKept & { readonly phone?: string; readonly phoneBad?: boolean }): Promise<string> => {
     const number = await loadChannels(deps.db, s.businessId, whatsappConfigured, deps.templateState ?? 'none', hostChannels(s.businessId).number);
-    return renderPhoneAlerts(await notificationsView(s), locale, takeFlash(req, reply), {
+    const view = await notificationsView(s);
+    // Jury fix S4 (2026-12-04): the monthly e-mail's switch lives here now (the owner's).
+    const bidM = parseBusinessId(s.businessId);
+    const monthMail = personOf(s).isOwner && bidM.ok ? { on: (await withTenantTx(deps.db, bidM.value, (tx) => sql<{ off: boolean }>`
+      select month_report_mail_off_at is not null as off from businesses where id = ${bidM.value}::uuid`.execute(tx))).rows[0]?.off !== true,
+      email: view.ways?.email ?? null } : undefined;
+    return renderPhoneAlerts(view, locale, takeFlash(req, reply), { ...(monthMail ? { monthMail } : {}),
       numberHtml: notificationNumberSection(number, locale, personOf(s), kept?.phone === undefined ? undefined : { phone: kept.phone, invalid: kept.phoneBad === true }),
       numberIsField: personOf(s).isOwner, ...(kept ? { kept } : {}),
     });
@@ -8753,11 +8788,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // M44 — the days her factory is shut. She states them; nothing is assumed.
   /** Rule 104 — Hours and closures as it is drawn: the closed days, then the working hours and the time zone. */
   const hoursBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null,
-    hours: Parameters<typeof renderHours>[4] = null): Promise<string> =>
+    hours: Parameters<typeof renderHours>[4] = null, part: Parameters<typeof renderHours>[5] = 'main'): Promise<string> =>
     renderHours({ workingHours: (await loadBusinessProfile(deps.db, s.businessId)).workingHours, zone: await loadZoneChoice(deps.db, s.businessId),
-      closures: (await loadClosures(deps.db, s.businessId)).closures }, locale, flash, kept, hours);
+      closures: (await loadClosures(deps.db, s.businessId)).closures }, locale, flash, kept, hours, part);
   app.get(HOURS_PAGE, authed('settings', async (sess, req, locale, reply) => ({
     title: t(locale, 'settingsArea.hours'), bodyHtml: await hoursBody(sess, locale, takeFlash(req, reply)) })));
+  // Jury fix S5 (2026-12-04): "Add a holiday", a page of its own.
+  app.get(HOLIDAY_PAGE, authed('settings', async (sess, req, locale, reply) => ({
+    title: t(locale, 'hours.holiday.add'), bodyHtml: await hoursBody(sess, locale, takeFlash(req, reply), null, null, 'holiday') })));
   /**
    * Rule 104 — the page's ONE Save: the working hours and the time zone, which have their one home here. Both are
    * checked first; then the working hours are saved with the profile's own save (the rest of the profile as it is
@@ -8769,7 +8807,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const p = await loadBusinessProfile(deps.db, s.businessId);
-    const typed = String(b['working_hours'] ?? '');
+    // Jury fix S4 (2026-12-04): the week, day by day, written as the one line the assistant reads (core/owner/week.ts).
+    // A tab opened before the week may still send the line as typed.
+    let typed = String(b['working_hours'] ?? '');
+    if (b['week'] !== undefined) {
+      const w = weekFromForm(b);
+      if (!w.ok) {
+        return sentBack(req, reply, 'settings', await hoursBody(s, locale, null, null,
+          { error: t(locale, 'hours.bad', { day: dayName(locale, w.day) }) }));
+      }
+      typed = weekText(w.week);
+    }
     const input = {
       name: p.name, description: p.description ?? '', location: p.location ?? '', workingHours: typed,
       contactEmail: p.contactEmail ?? '', contactPhone: p.contactPhone ?? '', languagesServed: p.languagesServed,
@@ -8795,12 +8843,25 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     // The warmth run, phase 9 (V1-008) — each date arrives as day, month and year; put together, validated as before.
-    const r = await addClosure(deps.db, s.businessId, {
-      label: b['label'] ?? null, from: closureDateField(b, 'from'), to: closureDateField(b, 'to'),
-    });
+    // Jury fix S4 (2026-12-04): "Add a holiday" sends one date and a count of days; the last day is counted from them.
+    const from = closureDateField(b, 'from');
+    const days = Number(asciiDigits(String(b['days'] ?? '')).trim());
+    if (b['days'] !== undefined && (!Number.isInteger(days) || days < 1 || days > 366)) {
+      const kept = keptFrom(locale, 'hours.holiday.daysBad', b);
+      if (kept) return sentBack(req, reply, 'settings', await hoursBody(s, locale, null, kept, null, 'holiday'));
+    }
+    const lastDay = (): string | null => {
+      if (b['days'] === undefined) return closureDateField(b, 'to');
+      if (!from || from === 'not-a-date') return from;
+      const d = new Date(`${from}T00:00:00Z`);
+      if (Number.isNaN(d.getTime())) return 'not-a-date';
+      d.setUTCDate(d.getUTCDate() + days - 1);
+      return d.toISOString().slice(0, 10);
+    };
+    const r = await addClosure(deps.db, s.businessId, { label: b['label'] ?? null, from, to: lastDay() });
     if (r.code === 'added') return flashTo(reply, '/app/settings/closures', 'closures.flash.added', { label: r.label });
     const kept = keptFrom(locale, `closures.flash.${r.code}`, b);
-    if (kept) return sentBack(req, reply, 'settings', await hoursBody(s, locale, null, kept));
+    if (kept) return sentBack(req, reply, 'settings', await hoursBody(s, locale, null, kept, null, 'holiday'));
     return flashTo(reply, '/app/settings/closures', `closures.flash.${r.code}` as MessageKey);
   });
 

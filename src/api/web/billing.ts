@@ -39,16 +39,20 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   // The settings overhaul (rule 104) — the one template: the title is the menu's, one line under it, then sections.
   const head = `${pageHead(t(locale, 'settingsArea.billing'), t(locale, 'ws.billing.lede'))}
     ${flashBanner(flash)}`;
-  // Phase 9 (settings-a-new-05, -06) — the plan and what is charged, as the settings pages' rows.
-  const none = setSection({ id: 'plan', title: t(locale, 'billing.row.plan'), rows: [
+  // Phase 9 (settings-a-new-05, -06) — the plan and what is charged, as the settings pages' rows. Jury fix S4
+  // (2026-12-04): until a price is set, ONE sentence says there is no charge yet and when there will be, and this
+  // month's use is shown all the same.
+  const none = `${setSection({ id: 'plan', title: t(locale, 'billing.row.plan'), rows: [
     fieldRow({ label: t(locale, 'billing.row.plan'), control: `<span class="fr-value">${esc(t(locale, 'billing.value.noPlan'))}</span>` }),
-    fieldRow({ label: t(locale, 'billing.row.charged'), control: `<span class="fr-value">${esc(t(locale, 'billing.value.nothing'))}</span>` }),
-  ] });
-  // F47 — not offered on this installation: said ON the page in one line (payments are not switched on), and as a
-  // state of its own with its one next step; the plan and the charge still shown as none.
+    fieldRow({ label: t(locale, 'billing.row.charged'), desc: t(locale, 'billing.noChargeUntil'), control: `<span class="fr-value">${esc(t(locale, 'billing.value.nothing'))}</span>` }),
+  ] })}${setSection({ id: 'usage', title: t(locale, 'billing.usage.title'), rows: [
+    fieldRow({ label: t(locale, 'billing.usage.answered'), control: `<span class="fr-value">${esc(show.isolate(locale, String(v.state.customersThisMonth)))}</span>` }),
+    fieldRow({ label: t(locale, 'billing.usage.people'), control: `<span class="fr-value">${esc(show.isolate(locale, String(v.people)))}</span>` }),
+  ] })}`;
+  // F47 kept in part: why there is no plan, said ON the page in one line (payments are not switched on, or this
+  // workspace is not billed); the state block with its next step is gone with the jury fix (one sentence, no detour).
   if (!v.configured) return `${head}
     ${setNotice({ id: 'billing-closed', text: t(locale, 'billing.notConfigured') })}
-    ${stateBlock('unavailable', { heading: t(locale, 'state.billing.h'), body: t(locale, 'state.billing.p'), nextHtml: stateNext('/app/assistant/go-live', t(locale, 'state.billing.next')) })}
     ${none}`;
   if (!v.state.billed) return `${head}
     ${setNotice({ text: t(locale, 'billing.notBilled') })}
