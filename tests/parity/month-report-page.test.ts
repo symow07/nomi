@@ -107,15 +107,12 @@ describe('Block 4.3 · the month report page', () => {
     expect(draw({ ...FIXTURE_MONTH_REPORT, estimate: null }, 'ar', { canSetMinutes: false })).not.toContain('month-estimate');
   });
 
-  it('posts the opposite mail state and preserves the selected month', () => {
+  // Jury fix S4 (2026-12-04): the switch moved to Settings › Notifications; the report says the state and leads there.
+  it('says whether the monthly e-mail is on, with the door to its switch in Notifications', () => {
     for (const off of [false, true]) {
       const html = draw({ ...FIXTURE_MONTH_REPORT, mailOff: off });
-      const mail = form(html, '/app/results/month/mail');
-      expect(mail).toContain('method="post"');
-      expect(mail).toMatch(/name="month" value="2026-10"/);
-      expect(mail).toContain(`name="mail" value="${off ? 'on' : 'off'}"`);
-      expect(plain(mail)).toContain(off ? 'E-mail me each month' : 'Stop the monthly e-mail');
-      expect(mail.match(/<button\b/g)).toHaveLength(1);
+      expect(form(html, '/app/results/month/mail')).toBe('');
+      expect(html).toContain('href="/app/settings/personal/notifications#monthly"');
       expect(html.lastIndexOf('month-mail')).toBeGreaterThan(html.lastIndexOf('/minutes'));
     }
   });

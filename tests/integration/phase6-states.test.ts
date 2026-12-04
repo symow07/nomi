@@ -84,14 +84,20 @@ d('phase 6 · states (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   const get = (url: string) => prod.app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie } });
 
   it('A CLOSURE WITH ITS DAYS BACK TO FRONT: the same page, 400, the reason under the last day, everything typed still there', async () => {
+    // An older form's last day before its first: refused on "Add a holiday", the reason under its count of days.
     const r = await form('/app/settings/closures', { label: 'Eid', from: '2026-12-04', to: '2026-12-01' }, cookie);
     expect(r.statusCode).toBe(400);
     expect(r.body).toContain('action="/app/settings/closures"');
     expect(r.body).toContain('value="Eid"');
     expect(r.body).toContain(`<span class="fielderr" role="alert" id="cl-to-err">${t('en', 'closures.flash.ends_before_starts')}</span>`);
-    // The warmth run, phase 9 (V1-008) — a date posted whole comes back in its three parts, the wrong one marked.
-    expect(r.body).toContain('name="to_d" inputmode="numeric" autocomplete="off" required maxlength="2" value="01" aria-invalid="true"');
+    // The warmth run, phase 9 (V1-008) — a date posted whole comes back in its three parts.
     expect(r.body).toContain('<option value="12" selected>');
+    // Jury fix S4 (rule 117): "Add a holiday" sends one date and a count of days; a count that is not one is refused there.
+    const d = await form('/app/settings/closures', { label: 'Eid', from: '2026-12-04', days: '0' }, cookie);
+    expect(d.statusCode).toBe(400);
+    expect(d.body).toContain('value="Eid"');
+    expect(d.body).toContain(`<span class="fielderr" role="alert" id="cl-to-err">${t('en', 'hours.holiday.daysBad')}</span>`);
+    expect(d.body).toMatch(/id="cl-days" name="days"[^>]*value="0"[^>]*aria-invalid="true"/);
     expect((await one<{ n: number }>(`select count(*)::int as n from factory_closures where business_id = $1`, [bid])).n).toBe(0);
   });
 

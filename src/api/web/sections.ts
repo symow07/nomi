@@ -368,3 +368,7 @@ export function settingsMenu(locale: Locale, states: Readonly<Record<string, Set
   return section('needs-you', 'panel.act.waiting', groups.flatMap((g) => g.items.filter(needs)))
     + groups.map((g) => section(g.id, g.bare ? null : g.label ?? AREA_TITLE.settings, g.items.filter((i) => !needs(i)))).join('');
 }
+
+/** Jury fix S2 (2026-12-04): the Settings menu's rows this viewer sees, which is what Settings search may point into. */
+export const settingsRowsShown = (): ReadonlySet<string> =>
+  new Set(visible('settings').flatMap((g) => g.items.map((i) => i.href)));

@@ -363,6 +363,14 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - The phone checks (A3) now fail the build for Business, Team and Your data too.
 - Next: Hours, Currency, Notifications, Account, Billing; then S2 search; then the channel pages.
 - New strings: 17 (`src/core/owner/i18n/settingsPages.ts`), queued in NATIVE-REVIEW-UI.md.
+- Built next, held for PR 2 (after PR 520 merges): Hours as a week, day by day, and "Add a holiday" on its own
+  page (one date and a count of days); Currency without "the rate you will honour" and with no "Change the currency"
+  once it is fixed, and sign-up's currency question says it locks; Notifications: an undeliverable morning summary
+  is unticked and says why, and the monthly e-mail's switch moved here; Account: the person's own name; Billing: one
+  sentence until a price is set, and this month's use (rule 117).
+- Built next, held for PR 3: Settings search (S2, rule 118). One field at the top of Settings finds every page,
+  field and option by its name or another word for it ("opening times" → Hours, "logo" → Business profile), in all
+  five languages plus English, and goes straight to the field. 61 new strings, queued in NATIVE-REVIEW-UI.md.
 
 ### 2026-12-02 · thread L
 
@@ -445,28 +453,28 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
 | SELLER-7 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
 | SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
-| SELLER-13 | S4 | P1 | open | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
+| SELLER-13 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | open | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
 | SELLER-19 | S4 | P1 | open | E-mail asks for DNS work and threatens me |  | 1-seller:308 |
 | SELLER-27 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three detour boxes, and contact details it says it won't use |  | 1-seller:401 |
-| SELLER-29 | S4 | P1 | open | Hours and closures leads with the rare case |  | 1-seller:425 |
+| SELLER-29 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Hours and closures leads with the rare case |  | 1-seller:425 |
 | SELLER-30 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Data and privacy: Copilot history in two places, with riddles |  | 1-seller:438 |
-| SELLER-31 | S4 | P1 | open | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
+| SELLER-31 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Billing tells me nothing, not even a price | data from J3 | 1-seller:449 |
 | SELLER-33 | S1 | P1 | done (#504) | Look-alike menu names |  | 1-seller:466 |
 | SELLER-37 | S4 | P1 | open | WhatsApp page statuses that mean nothing |  | 1-seller:498 |
 | SELLER-38 |  | — | parked: Telegram through the seller's own bot (§4); S4 says so on the page | Telegram goes through Nomi's account, not mine |  | 1-seller:506 |
-| SELLER-M3 | S1 | P1 | in part (#504: lines and marks; search is S2) | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
+| SELLER-M3 | S1 | P1 | built (#504 lines and marks; search built in PR 3, rule 118) | Descriptions, status marks and search on the Settings list. | search is S2 | 1-seller:603 |
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
 | SELLER-M5 |  | — | parked: one-click Shopify, Gmail/Outlook (§4) | One-click Shopify install; Gmail / Outlook connect where it isn't offered. |  | 1-seller:605 |
-| SELLER-M8 | S4 | P1 | open | Working hours set per day of the week. |  | 1-seller:609 |
-| SELLER-M9 | S4 | P1 | open | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
+| SELLER-M8 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Working hours set per day of the week. |  | 1-seller:609 |
+| SELLER-M9 | S4 | P1 | in part (PR 2: usage and the no-charge sentence; price and trial end wait on the owner's price) | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
 | IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
 | IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
 | IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
 | DESIGN-6 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
 | DESIGN-32 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
 | DESIGN-35 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
-| DESIGN-36 | S4 | P1 | open | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
+| DESIGN-36 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
 | DESIGN-38 | S4 | P1 | open | Channels is a one-off visual design, and its two "off" states are unexplained |  | 5-design:684 |
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | open | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |

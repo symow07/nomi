@@ -118,13 +118,13 @@ describe('V1-008 · a closure\'s dates are drawn in the owner\'s language, not t
   it('ar and zh: no browser date control; the parts in the order the language writes a date; the months by their names', async () => {
     // Rule 104 — the closures are a section of Hours and closures.
     const { renderHours } = await import('../../src/api/web/settings.js');
-    const renderClosures = (v: { closures: Parameters<typeof renderHours>[0]['closures'] }, l: 'en' | 'zh' | 'ar', _f: null) => renderHours({ workingHours: null, zone: null, closures: v.closures }, l, null);
+    const renderClosures = (v: { closures: Parameters<typeof renderHours>[0]['closures'] }, l: 'en' | 'zh' | 'ar', _f: null) => (['main', 'holiday'] as const).map((part) => renderHours({ workingHours: null, zone: null, closures: v.closures }, l, null, null, null, part)).join('');
     const { t } = await import('../../src/core/owner/i18n/messages.js');
     const ar = renderClosures(view, 'ar', null);
     const zh = renderClosures(view, 'zh', null);
     for (const [l, html] of [['ar', ar], ['zh', zh]] as const) {
       expect(html, l).not.toContain('type="date"');
-      expect(html, l).toContain(`<div class="dparts" role="group" aria-label="${t(l, 'closures.add.from')}">`);
+      expect(html, l).toContain(`<div class="dparts" role="group" aria-label="${t(l, 'hours.holiday.day')}">`);
       expect(html, l).toContain(`<span class="dpart-n">${t(l, 'closures.date.day')}</span>`);
       expect(html, l).toContain(`<span class="dpart-n">${t(l, 'closures.date.year')}</span>`);
     }
@@ -150,11 +150,15 @@ describe('V1-008 · a closure\'s dates are drawn in the owner\'s language, not t
     const ok = await a.inject({ method: 'POST', url: '/app/settings/closures', headers: { ...HTML, ...FORM, cookie: cookieFor(PILOT) },
       payload: 'label=Eid&from_d=5&from_m=02&from_y=2027&to_d=21&to_m=02&to_y=2027' });
     expect(ok.statusCode).toBe(302);
+    // Jury fix S4 (2026-12-04): "Add a holiday" sends one date and how many days.
+    const days = await a.inject({ method: 'POST', url: '/app/settings/closures', headers: { ...HTML, ...FORM, cookie: cookieFor(PILOT) },
+      payload: 'label=Eid&from_d=5&from_m=02&from_y=2027&days=3' });
+    expect(days.statusCode).toBe(302);
     const back = await a.inject({ method: 'POST', url: '/app/settings/closures', headers: { ...HTML, ...FORM, cookie: cookieFor(PILOT) },
-      payload: 'label=Eid&from_d=21&from_m=02&from_y=2027&to_d=5&to_m=02&to_y=2027' });
+      payload: 'label=Eid&from_d=21&from_m=02&from_y=2027&days=0' });
     expect(back.statusCode).toBe(400);
     expect(back.body).toContain('id="cl-to-err"');
-    expect(back.body).toContain('name="to_d" inputmode="numeric" autocomplete="off" required maxlength="2" value="5"');
+    expect(back.body).toContain('name="from_d" inputmode="numeric" autocomplete="off" required maxlength="2" value="21"');
     expect(back.body).toContain('<option value="02" selected>');
   });
 });

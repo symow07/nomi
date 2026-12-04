@@ -7,7 +7,7 @@ import { t } from './say.js';
 import { esc } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import { fieldRow } from './rows.js';
-import { pageHead, setSection, setRow, saveForm, saveActs, rowAction } from './settingsPage.js';
+import { pageHead, setSection, setRow, saveForm, saveActs, rowAction, rowSwitch } from './settingsPage.js';
 import * as show from './values.js';
 import {
   ALERT_CHANNELS, alertChannelFor, defaultAlertChannel, ownerWhatsAppDefault, ownerWhatsAppReachable, parseAlertChannel, storedAlertChoice,
@@ -244,8 +244,9 @@ const wayToChoose = (w: AlertWaysView, v: PhoneAlertsView): boolean => {
  * Phase 2a (0150) — the owner's morning summary: one switch and the quiet hours, in the business's own zone. The
  * summary goes the way chosen above; this says only whether, and when not.
  */
-function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | undefined): string {
-  const on = kept?.morningOn ?? m.on;
+function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | undefined, reaches = true): string {
+  // Jury fix S4 (2026-12-04): a summary that cannot be delivered is never shown ticked; the row says why.
+  const on = reaches && (kept?.morningOn ?? m.on);
   const from = kept?.quietFrom ?? (m.quietFrom === null ? '' : String(m.quietFrom));
   const until = kept?.quietUntil ?? (m.quietUntil === null ? '' : String(m.quietUntil));
   const hours = (name: string, id: string, value: string) => `<select id="${id}" name="${name}"${kept?.quietBad ? ' aria-invalid="true"' : ''}>
@@ -254,8 +255,8 @@ function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | un
   // `morning` tells the page's one Save that these fields were on the form (an unticked box sends nothing).
   // UI Block 7 (F37) — From and Until side by side, each label over its own control.
   return `<input type="hidden" name="morning" value="1" />${setSection({ id: 'morning', title: t(locale, 'alerts.morning.title'), help: t(locale, 'alerts.morning.lede'), rows: [
-    setRow(locale, { label: t(locale, 'alerts.morning.on'), forId: 'morning-on',
-      control: `<input id="morning-on" type="checkbox" name="on" value="1"${on ? ' checked' : ''} />` }),
+    setRow(locale, { label: t(locale, 'alerts.morning.on'), forId: 'morning-on', ...(reaches ? {} : { desc: t(locale, 'alerts.cannotDeliver') }),
+      control: `<input id="morning-on" type="checkbox" name="on" value="1"${on ? ' checked' : ''}${reaches ? '' : ' disabled'} />` }),
     setRow(locale, { label: t(locale, 'alerts.morning.quiet'), desc: t(locale, 'alerts.morning.quietHint'),
       control: `<div class="quiet-pair">
             <span class="quiet-one"><label for="quiet-from">${esc(t(locale, 'alerts.morning.from'))}</label> ${hours('quietFrom', 'quiet-from', from)}</span>
@@ -279,7 +280,9 @@ export const NOTIFICATIONS_SAVE = '/app/settings/personal/notifications';
 export function renderPhoneAlerts(
   v: PhoneAlertsView, locale: Locale, flash: Flash | null,
   /** Rule 104 — the owner's notification number as a section (channels.ts), a field of this page's Save for the owner. */
-  o: { readonly numberHtml?: string; readonly numberIsField?: boolean; readonly kept?: AlertsKept } = {},
+  o: { readonly numberHtml?: string; readonly numberIsField?: boolean; readonly kept?: AlertsKept;
+    /** Jury fix S4: the monthly e-mail's switch (the owner's), moved here from the month's report. */
+    readonly monthMail?: { readonly on: boolean; readonly email: string | null } } = {},
 ): string {
   // Phase 9 (settings-a-new-06) — the phones as the settings pages' rows; (settings-a-new-04) none yet says where to
   // turn them on. Rule 104: Remove acts at once in its own small form and asks first; Test is a button by its verb.
@@ -313,9 +316,17 @@ export function renderPhoneAlerts(
   const fields = `${waysDrawn}
     <p class="ways-sub ways-after">${esc(t(locale, 'alerts.rest'))}</p>
     ${also}
-    ${v.ways?.morning ? morningSection(v.ways.morning, locale, o.kept) : ''}
+    ${v.ways?.morning ? morningSection(v.ways.morning, locale, o.kept, v.ways ? alertWayNow(v.ways, v) !== null : true) : ''}
     ${o.numberHtml ?? ''}`;
   const savable = (v.ways ? wayToChoose(v.ways, v) : false) || Boolean(v.ways?.morning) || o.numberIsField === true;
+  // Jury fix S4 (2026-12-04): the monthly e-mail, an instant switch outside the Save's form (S5). Without an address
+  // it cannot be delivered: shown off, and the row says why.
+  const mm = o.monthMail;
+  const monthly = mm ? setSection({ id: 'monthly', title: t(locale, 'alerts.monthly'), rows: [fieldRow({
+    label: t(locale, 'alerts.monthly.label'),
+    desc: mm.email ? t(locale, 'alerts.monthly.to', { email: mm.email }) : t(locale, 'alerts.monthly.noEmail'),
+    control: rowSwitch(locale, { action: '/app/results/month/mail', name: 'mail', values: ['on', 'off'], on: mm.on && mm.email !== null,
+      label: t(locale, 'alerts.monthly.label'), hidden: { from: 'notifications' }, disabled: mm.email === null }) })] }) : '';
   return `${pageHead(t(locale, 'alerts.title'), t(locale, 'alerts.lede'))}
     ${flashBanner(flash)}
     <ul class="two-ways">
@@ -323,5 +334,6 @@ export function renderPhoneAlerts(
       <li>${esc(t(locale, 'alerts.two.handover'))}</li>
     </ul>
     ${savable ? saveForm(NOTIFICATIONS_SAVE, `${fields}${saveActs(locale)}`) : fields}
+    ${monthly}
     ${devices}`;
 }

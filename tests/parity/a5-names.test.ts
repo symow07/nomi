@@ -118,7 +118,8 @@ describe('A5.2 · remembered for a minute, forgotten on a rename', () => {
     // Hours and closures' Save (working hours, time zone), and Currency's Save. One more: an older tab's post of the
     // time zone alone to /app/settings, which saves the zone (the clock every page reads).
     // Jury fix D15 — one more: the Name page's Save, when it confirms the name (nameAssistant, as Getting ready's did).
-    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(34);
+    // Jury fix S4 (2026-12-04) — one more: Account's Save, when it changes the person's own name.
+    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(35);
   });
 });
 
