@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { lockNewCustomers } from './channels.js';
+import { phoneVariants } from '../core/channel/phone.js';
 import {
   CONTACT_IMPORT_COLUMNS, type ContactImportColumns, type ContactImportConfirmResult, type ContactImportMapping,
   type ContactImportPreview,
@@ -126,8 +127,11 @@ export async function saveContactSelection(tx: Tx, businessId: BusinessId, id: s
 export async function contactMatches(tx: Tx, businessId: BusinessId, phones: readonly string[]): Promise<ReadonlyMap<string, readonly ExistingCustomer[]>> {
   const out = new Map<string, ExistingCustomer[]>();
   if (phones.length === 0) return out;
+  // Each number in both its WhatsApp forms (`phoneVariants`): a Mexican or Brazilian customer who wrote is stored
+  // under the id WhatsApp gave, which the file's number need not be. A hit is filed under the number as the file has it.
+  const asked = phones.flatMap((p) => phoneVariants(p).map((v) => [v, p] as const));
   const rows = (await sql<{ phone: string; id: string; name: string | null }>`
-    with wanted as (select distinct unnest(${[...phones]}::text[]) as phone),
+    with wanted as (select distinct w.variant, w.phone from unnest(${asked.map(([v]) => v)}::text[], ${asked.map(([, p]) => p)}::text[]) as w(variant, phone)),
     known as (
       select cl.id, regexp_replace(regexp_replace(cl.phone, '\\D', '', 'g'), '^00', '') as phone
         from clients cl
@@ -137,11 +141,11 @@ export async function contactMatches(tx: Tx, businessId: BusinessId, phones: rea
         from client_channels cc
        where cc.business_id = ${businessId}::uuid and cc.channel = 'whatsapp'
     )
-    select distinct k.phone, cl.id::text as id, cl.display_name as name
+    select distinct w.phone, cl.id::text as id, cl.display_name as name
       from known k
-      join wanted w on w.phone = k.phone
+      join wanted w on w.variant = k.phone
       join clients cl on cl.id = k.id and cl.business_id = ${businessId}::uuid
-     order by k.phone, id`.execute(tx)).rows;
+     order by w.phone, id`.execute(tx)).rows;
   for (const r of rows) out.set(r.phone, [...(out.get(r.phone) ?? []), { id: r.id, name: r.name }]);
   return out;
 }
