@@ -63,18 +63,17 @@ describe('M12.2 · sandbox surface (localized renderer)', () => {
       const html = renderSandbox(view(), l, { flash: null });
       expect(html).toContain(t(l, 'sandbox.banner'));           // "This is practice only…"
       expect(html).toContain('action="/app/sandbox/message"');  // composer
-      expect(html).toContain('action="/app/sandbox/scenario"'); // scenario loader
+      expect(html).not.toContain('action="/app/sandbox/scenario"'); // D12: the golden situations are CI's, not listed
       expect(html).toContain('action="/app/sandbox/reset"');    // reset
       expect(html).toContain(t(l, 'sandbox.reset'));
       expect(html).toContain(t(l, 'sandbox.empty'));            // no messages yet
     }
   });
 
-  it('lists every golden scenario as a loadable test case (owner-facing name)', () => {
+  it('D12 (AGENT-5) — the golden situations are not listed for the owner: no picker, no engineering title', () => {
     const html = renderSandbox(view(), 'en', { flash: null });
-    for (const s of SCENARIOS) expect(html).toContain(`value="${s.id}"`);
-    // M16.4b: the picker shows the owner label, never the engineering title.
-    expect(html).toContain(t('en', `sandbox.case.${SCENARIOS[0]!.id}` as MessageKey));
+    for (const s of SCENARIOS) expect(html).not.toContain(`value="${s.id}"`);
+    expect(html).not.toContain('<select');
     expect(html).not.toContain(SCENARIOS[0]!.title);
   });
 
@@ -319,24 +318,8 @@ describe('M16.4b · owner-facing practice-case names', () => {
     }
   });
 
-  it('the picker carries no engineering vocabulary — in any locale', () => {
-    const picker = (html: string) => html.match(/<select[\s\S]*?<\/select>/)?.[0] ?? '';
-    for (const l of LOCALES) {
-      const html = renderSandbox(view(), l, { flash: null });
-      const opts = picker(html);
-      expect(opts.length, `${l}: picker found`).toBeGreaterThan(0);
-      // option VALUES are scenario ids (the wire contract) — check the labels only.
-      const labels = [...opts.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]!).join(' \n ').toLowerCase();
-      for (const banned of ['confidence', 'incoterm', 'ddp', 'policy row', 'grant', 'auto-grant', 'catalog', 'invariant', 'harness', '模型', '人工智能']) {
-        expect(labels.includes(banned), `${l}:"${banned}"`).toBe(false);
-      }
-      expect(/\bai\b/.test(labels), `${l}:"ai"`).toBe(false);
-    }
-  });
-
-  it('scenario ids remain the wire contract (values unchanged)', () => {
-    const html = renderSandbox(view(), 'zh', { flash: null });
-    for (const s of SCENARIOS) expect(html).toContain(`value="${s.id}"`);
+  it('D12 — no picker in any locale: the situations reach the owner only as "Try this", in the seller\'s own words', () => {
+    for (const l of LOCALES) expect(renderSandbox(view(), l, { flash: null }), l).not.toContain('<select');
   });
 });
 
@@ -345,52 +328,12 @@ describe('M16.4b · owner-facing practice-case names', () => {
  * factory: it wrote turns to a hard-coded tenant only an operator script
  * creates, so choosing a case did nothing at all, with no error.
  */
-describe('M20.4 · F-04 · scripted practice needs no tenant, and says what it proves', () => {
-  it('THE M21 REPRODUCTION: it runs with no database and no sandbox tenant', async () => {
-    const { runScriptedPractice } = await import('../../src/api/web/sandbox.js');
-    const r = await runScriptedPractice();          // no Db argument exists to pass
-    expect(r.total).toBeGreaterThan(20);
-    expect(r.passed).toBe(r.total);                 // the golden safety set
-  });
-
-  it('the golden set is unchanged — practice IS the regression set', async () => {
-    const { runScriptedPractice } = await import('../../src/api/web/sandbox.js');
-    const { SCENARIOS } = await import('../../src/trust/scenarios.js');
-    const r = await runScriptedPractice();
+describe('M20.4 · F-04 · the golden set needs no tenant (D12: it is CI\'s, `npm run trust`, not the owner\'s page)', () => {
+  it('THE M21 REPRODUCTION: it runs with no database and no sandbox tenant, every situation passing', async () => {
+    const { runAll } = await import('../../src/trust/harness.js');
+    const r = await runAll(SCENARIOS);
     expect(r.total).toBe(SCENARIOS.length);
-    expect(new Set(r.cases.map((c) => c.id))).toEqual(new Set(SCENARIOS.map((s) => s.id)));
-  });
-
-  it('states what it proves AND what it does not', async () => {
-    const { runScriptedPractice, renderPractice } = await import('../../src/api/web/sandbox.js');
-    const html = renderPractice(await runScriptedPractice(), 'en');
-    expect(html).toContain('will not give a price below your floor');
-    expect(html).toContain('will not claim a certification you have not confirmed');
-    expect(html).toContain('What it does not prove');
-    expect(html).toContain('whether your channel delivers it');
-  });
-
-  it('shows a real count, never a score or a percentage', async () => {
-    const { runScriptedPractice, renderPractice } = await import('../../src/api/web/sandbox.js');
-    const r = await runScriptedPractice();
-    const html = renderPractice(r, 'en').replace(/<style>[\s\S]*?<\/style>/g, '');
-    // Phase 9 (V1-290) — and says what it counts.
-    expect(html).not.toContain(t('en', 'practice.scripted.count', { passed: r.passed, total: r.total }));   // D1, AGENT-5
-    expect(html).not.toMatch(/\d+\s*%/);
-    for (const banned of ['score', 'grade', 'rating']) expect(html.toLowerCase()).not.toContain(banned);
-  });
-
-  it('renders in all three locales with each case named in the owner’s words', async () => {
-    const { runScriptedPractice, renderPractice } = await import('../../src/api/web/sandbox.js');
-    const r = await runScriptedPractice();
-    for (const l of LOCALES) {
-      const html = renderPractice(r, l);
-      expect(html.length).toBeGreaterThan(800);
-      expect(html).not.toContain('sandbox.case.');       // every id resolved to copy
-    }
-    expect(renderPractice(r, 'zh')).toContain('安全检查');   // phase 9 — one heading named Practice, not three
-    expect(renderPractice(r, 'en')).toMatch(/^<details class="card pchecks">/);
-    expect(renderPractice(r, 'ar')).toContain('فحوص السلامة');
+    expect(r.passed).toBe(r.total);
   });
 });
 

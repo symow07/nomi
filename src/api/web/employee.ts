@@ -806,7 +806,9 @@ export const FOLLOW_UPS_PAGE = `${ASSISTANT_HOME}/follow-ups`;
 /** Jury fix D6 — the follow-up rule, on its own page, with its own Save. */
 export function renderFollowUpsPage(locale: Locale, flash: Flash | null, rule: FollowUpRule, viewer: Viewer = OWNER_VIEW, error: FollowUpRuleError | null = null): string {
   const rows = `<div class="set-rows">${followUpRows(locale, rule, viewer.isOwner, error)}${viewer.isOwner ? `<p class="set-help">${wordsHtml(locale, 'followUp.future')}</p>` : ''}</div>`;
+  // Jury fix D18 — the rule's page and the people it is for are one door apart.
   return `${back(ASSISTANT_HOME, t(locale, 'settingsArea.permissions'))}${pageHead(t(locale, 'perm.d6.followUps'), t(locale, 'followUp.intro'))}${flashBanner(flash)}
+    <div class="doors">${deeper('/app/inbox?filter=quiet', t(locale, 'followUp.d18.seeQuiet'))}</div>
     ${viewer.isOwner ? saveForm(FOLLOW_UPS_PAGE, `<section class="set-sec" id="follow-ups">${rows}</section>${saveActs(locale)}`) : `<section class="set-sec" id="follow-ups">${rows}</section>`}`;
 }
 
