@@ -578,7 +578,9 @@ export function renderPriceRules(
   shopError: { readonly pct?: string; readonly productId?: string } | null = null,
 ): string {
   // D13 — shops and brands answer one switch; the three-number table stays for wholesale kinds.
-  if (v.profile === 'retail') return renderShopPrices(v, locale, flash, draft.productId ?? null, shopError, volumeErrors, volumeDraft);
+  // A shop's three-number form refused (an old address, or the store import's way) comes back as that form, with what
+  // was typed: the shop view has no such form to show the reason on.
+  if (v.profile === 'retail' && Object.keys(errors).length === 0) return renderShopPrices(v, locale, flash, draft.productId ?? null, shopError, volumeErrors, volumeDraft);
   const name = assistantName(locale);
   // B21 — a refusal belongs to the ONE form that was sent (the product's, or the answer for everything): it was
   // said under the same field of every form on the page, the form itself could be folded shut, and the page opened

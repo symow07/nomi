@@ -388,7 +388,7 @@ export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale
         : t(locale, x.agreed ? 'practice.total.agreed' : 'practice.total.differs',
             { expected: money(x.expected, x.currency), quoted: money(x.quoted, x.currency) }))}</span></li>`).join('');
   return `<div id="checklist" class="card sbx-checklist">
-    <h2>${esc(t(locale, shownAbove.length ? 'practice.d12.alsoCheck' : 'practice.checklist.title'))}</h2>
+    <h2>${esc(t(locale, 'practice.checklist.title'))}</h2>
     ${rows ? `<ul class="checks">${rows}</ul>` : ''}
     ${totals ? `<h3>${esc(t(locale, 'practice.total.title'))}</h3><ul class="checks">${totals}</ul>` : ''}
   </div>`;
