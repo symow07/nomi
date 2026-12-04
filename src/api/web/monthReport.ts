@@ -152,8 +152,8 @@ export function renderMonthReport(report: MonthReport, locale: Locale, options: 
       <button class="btn send" type="submit">${words(say('monthReport.estimate.save'))}</button></form></details>` : '';
   const mail = options.canSetMinutes ? section('mail', say('monthReport.section.mail'),
     paragraph(report.mailOff ? 'monthReport.mail.off' : 'monthReport.mail.on')
-    + `<form method="post" action="${BASE}/mail">${hiddenMonth}<button class="btn" type="submit" name="mail" value="${report.mailOff ? 'on' : 'off'}">${
-      words(say(report.mailOff ? 'monthReport.mail.start' : 'monthReport.mail.stop'))}</button></form>`) : '';
+    // Jury fix S4 (2026-12-04): the switch moved to Settings › Notifications; this is the door to it.
+    + `<p><a class="deeper" href="/app/settings/personal/notifications#monthly">${words(say('alerts.monthly'))}</a></p>`) : '';
 
   return `<div class="results-page month-report">${head}${figures}${savedTime}${minutes}${mail}</div>`;
 }

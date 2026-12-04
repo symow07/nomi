@@ -360,6 +360,8 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 111. **The Settings menu by the seller's jobs** — `docs/team/rules.md`
 115. **The homepage, V9** — `docs/team/rules.md`
 116. **Settings pages redrawn: Team, Business profile, Your data** — `docs/team/rules.md`
+117. **Settings pages redrawn: Hours, Currency, Notifications, Account, Billing** — `docs/team/rules.md`
+118. **Settings search** — `docs/team/rules.md`
 
 ## 6 · What's next
 
