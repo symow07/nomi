@@ -389,6 +389,12 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Not done: screenshots of Shopify's own admin (needs a Shopify account; never created by us). STRAT-17's site and
   onboarding halves are other threads'.
 - Next: S5's remaining pages, then the old D follow-ups.
+- Built, S5 (no page changed): the phone checks (A3, `settings-length.test.ts`) now walk every settings page that is
+  not a menu entry too (each Channels place, Shopify, the parts split off Team, Business profile and Hours) and fail
+  the build for them, and a third check fails the build anywhere: no switch that acts at once is drawn between a Save
+  form's first field and its Save. Every thread-S page passes. Left for thread D (reported, not failed): How you sell
+  (`/app/settings/business/selling`, "payment" 1.1 phone screens above its Save) and the assistant's promises page
+  (3.8 phone screens).
 
 ### 2026-12-02 · thread L
 
@@ -469,7 +475,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-4 | S4 | P1 | partly built (rule 120: said up front; coexistence parked) | WhatsApp wants a number that is NOT on my WhatsApp | coexistence parked (§4) | 1-seller:103 |
 | SELLER-5 | S4 | P1 | partly built (rule 120: steps in a fold; screenshots open) | Shopify asks for developer credentials | one-click install parked (§4) | 1-seller:116 |
 | SELLER-6 | S1 | P1 | done (#504) | The Settings list is 23 bare rows, shown twice on desktop, with no hint of what matters |  | 1-seller:129 |
-| SELLER-7 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
+| SELLER-7 | S5 | P1 | built for thread S's pages (the phone checks fail the build); How you sell and the promises page are thread D's | Two ways of saving, mixed on the same pages |  | 1-seller:143 |
 | SELLER-12 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same fact lives in two or three places |  | 1-seller:212 |
 | SELLER-13 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Currency: "can no longer change", and a link that says "Change the currency" |  | 1-seller:231 |
 | SELLER-18 | S4 | P1 | built (PR 4a, rule 119; waiting on the owner's look) | Channels: three statuses I can't tell apart, and 7 of 15 tiles that go nowhere |  | 1-seller:294 |
@@ -489,7 +495,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
 | IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
 | IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
-| DESIGN-6 | S5 | P1 | in part (Team, Business profile, Your data; the rest with S4's next PRs) | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
+| DESIGN-6 | S5 | P1 | built for thread S's pages (the phone checks fail the build); How you sell and the promises page are thread D's | Save is far from what it saves, and three commit models share one page |  | 5-design:156 |
 | DESIGN-32 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Business profile: three notices before any field, a different label layout, and help that points to itself |  | 5-design:606 |
 | DESIGN-35 | S4 | P1 | built (PR 1 of S4/S5, waiting on the owner's look) | Team: the add form comes before the people, and the roles matrix floods the phone |  | 5-design:646 |
 | DESIGN-36 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Notifications: every delivery route unavailable, yet "Send the morning summary" is ticked |  | 5-design:659 |
