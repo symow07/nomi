@@ -8642,7 +8642,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!profile.ok || (ids !== null && !ids.ok) || kindProblem) {
       // A refusal comes back on the part that holds the field that was wrong (an older form sent every field at once).
       const e = profile.ok ? {} : profile.errors;
-      const refusedPart: ProfilePart = kindProblem || (ids !== null && !ids.ok) || e.name ? 'details'
+      // The country is asked on the main part; the kind and website on the details part.
+      const refusedPart: ProfilePart = kindProblem === 'country' ? 'main' : kindProblem || (ids !== null && !ids.ok) || e.name ? 'details'
         : e.description || e.location ? 'main' : e.contactEmail || e.contactPhone || e.postalAddress ? 'contact' : part;
       return sentBack(req, reply, 'settings', await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), {
         draft: {
