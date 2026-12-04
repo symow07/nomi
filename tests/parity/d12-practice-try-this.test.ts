@@ -4,7 +4,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { renderSandbox, renderTryThis, tryItemsFor, trySays, renderPracticeChecklist, TRY_ITEMS, type SandboxView } from '../../src/api/web/sandbox.js';
 import { checklistFor } from '../../src/db/practiceChecklist.js';
 import { asksAboutBeingAi } from '../../src/core/safety/identity.js';
-import { t } from '../../src/core/owner/i18n/messages.js';
+import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 
 /**
  * Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11) — Practice as a rehearsal, not a test console:
@@ -53,7 +53,16 @@ describe('D12 · "Try this"', () => {
     const items = checklistFor('retail');
     const html = renderPracticeChecklist({ items, seen: new Set(), totals: [] }, 'en', tryItemsFor(items));
     expect(html).toContain(t('en', 'practice.checklist.title'));
-    expect(html).not.toContain(t('en', 'practice.check.bot_answered' as never, { name: 'Your assistant' }));
+    expect(html).not.toContain(t('en', 'practice.check.bot_answered' as MessageKey, { name: 'Your assistant' }));
+  });
+
+  it('a check with no button of its own stays on the checklist (a shop is asked its price, so "found by name" stays)', () => {
+    const items = checklistFor('retail');
+    const html = renderSandbox(view, 'en', { flash: null, tryThis: { items, seen: new Set(), left: 50, limit: 50 },
+      checklist: { items, seen: new Set(), totals: [] } });
+    const card = html.slice(html.indexOf('id="checklist"'));
+    expect(card).toContain(t('en', 'practice.check.found_by_name' as MessageKey, { name: 'Your assistant' }));
+    expect(card).not.toContain(t('en', 'practice.check.retail_price' as MessageKey, { name: 'Your assistant' }));
   });
 
   it('no picker of the fixed situations, and no count of them, on the owner\'s page; the route asks for the item it offers', () => {

@@ -798,7 +798,7 @@ export function renderFactory(
   // products still have no limit she stated. Never a score. G9a — the page is
   // the owner's: a sales assistant reads where it stands, with no door to a refusal.
   const pr = f.prices;
-  const noLimits = pr.businessDefault === null && pr.products.every((x) => x.own === null);
+  const noLimits = pr.businessDefault === null && (pr.shopPct ?? null) === null && pr.products.every((x) => x.own === null);
   const prices = menuRow({ href: viewer.isOwner ? '/app/assistant/prices' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
     desc: noLimits ? t(locale, 'factory.prices.none', { name }) : null,
     value: noLimits ? t(locale, 'setup.value.notSetUp') : pr.unanswered > 0 ? tn(locale, 'business.value.withoutLimit', pr.unanswered) : t(locale, 'business.value.allSet'),

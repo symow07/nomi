@@ -103,7 +103,8 @@ export async function readSitePages(
 ): Promise<{ readonly read: number; readonly already: number; readonly failed: number; readonly stopped: PageFactsRefusal | null }> {
   let read = 0; let already = 0; let failed = 0; let stopped: PageFactsRefusal | null = null;
   const queue = [...new Set(urls.map((u) => pageAddress(u)).filter((u): u is string => u !== null))].slice(0, SITE_READ_AT_ONCE);
-  // Three at a time: a page is a fetch and a reading, and the whole press must end within a request.
+  // One at a time: each reading checks the day's allowance after the one before it is on the ledger, so a press of
+  // five can never spend past the day's cap (two readings side by side would both pass on the same, older count).
   const worker = async (): Promise<void> => {
     for (let url = queue.shift(); url && stopped === null; url = queue.shift()) {
       const out = await startPageFacts(db, businessIdRaw, actor, deps, { address: url, text: '' });
@@ -112,7 +113,7 @@ export async function readSitePages(
       else failed++;
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await worker();
   return { read, already, failed, stopped };
 }
 
