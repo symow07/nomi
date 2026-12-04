@@ -299,7 +299,7 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       repos.catalog.claimsPolicy(),
       // Every rule the guard could reach, not just the fallback. A per-product
       // row wins, so when any exists the business-wide row is never consulted.
-      sql<{ floor: string; ceiling: string; ask: string; product_id: string | null; currency: string }>`
+      sql<{ floor: string | null; ceiling: string; ask: string; product_id: string | null; currency: string }>`
         select floor_price_usd as floor, max_discount_pct as ceiling,
                human_required_above_pct as ask, product_id, currency
           from pricing_policy where business_id = ${bid.value}
@@ -317,7 +317,8 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       * currency; otherwise she is told nothing here rather than told a mixture.
       */
      const byCurrency = new Map<string, Decimal[]>();
-     for (const r of applies) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
+     // D13 (0254) — a shop's rule is a percentage alone: it adds no floor to the span.
+     for (const r of applies) if (r.floor !== null) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
      const onlyCurrency = byCurrency.size === 1 ? [...byCurrency.keys()][0]! : null;
      const floors = onlyCurrency ? byCurrency.get(onlyCurrency)! : [];
     const ceilings = [...new Set(applies.map((r) => Number(r.ceiling)))];
@@ -378,12 +379,12 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
           -- The policy the QUOTE ENGINE would use: the per-product row wins, and
           -- the business-wide row is the fallback (repos.pricingPolicy, M9.5).
           coalesce(
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
               where pp.business_id = ${bid.value} and pp.product_id = k.id),
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
@@ -761,7 +762,7 @@ export function renderFactory(
   // the owner's: a sales assistant reads where it stands, with no door to a refusal.
   const pr = f.prices;
   const noLimits = pr.businessDefault === null && pr.products.every((x) => x.own === null);
-  const prices = menuRow({ href: viewer.isOwner ? '/app/products/price-limits' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
+  const prices = menuRow({ href: viewer.isOwner ? '/app/assistant/prices' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
     desc: noLimits ? t(locale, 'factory.prices.none', { name }) : null,
     value: noLimits ? t(locale, 'setup.value.notSetUp') : pr.unanswered > 0 ? tn(locale, 'business.value.withoutLimit', pr.unanswered) : t(locale, 'business.value.allSet'),
     tone: noLimits || pr.unanswered > 0 ? undefined : 'ok' });

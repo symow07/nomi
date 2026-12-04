@@ -139,7 +139,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
 describe('who sees what', () => {
   it('a team member sees no owner-only door', () => {
     const team = (area: AreaId, path: string) => as({ viewerRole: 'team' }, () => hrefs(sectionSidebar('en', area, path)));
-    for (const h of ['/app/products/add', '/app/products/price-limits', '/app/payments/stripe', '/app/settings/business/shopify']) expect(team('products', '/app/products')).not.toContain(h);
+    for (const h of ['/app/products/add', '/app/assistant/prices', '/app/payments/stripe', '/app/settings/business/shopify']) expect(team('products', '/app/products')).not.toContain(h);
     expect(team('customers', '/app/customers')).not.toContain('/app/customers/import');
     expect(team('books', '/app/books').filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
     expect(team('reports', '/app/results')).not.toContain('/app/books/reports');
