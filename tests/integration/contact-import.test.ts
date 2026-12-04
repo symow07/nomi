@@ -352,11 +352,12 @@ d('4.4 · customers from a file (requires DATABASE_URL)', () => {
 
   it('STAFF are told the owner decides, and nothing is read or written', async () => {
     const id = await paste('name,phone\nKept,+971501110160');
-    for (const res of [await get(staff, '/app/customers/import'), await get(staff, `/app/customers/import/${id}`),
-      await post(staff, '/app/customers/import', fields({ text: 'name,phone\nX,+971501110161' })),
-      await post(staff, `/app/customers/import/${id}/confirm`, 'rows=2'), await post(staff, `/app/customers/import/${id}/discard`, 'go=1')]) {
+    // Rule 121 — a page only opened says whose it is; a form sent says the action is the owner's.
+    for (const [res, key] of [[await get(staff, '/app/customers/import'), 'staff.pageIsOwners'], [await get(staff, `/app/customers/import/${id}`), 'staff.pageIsOwners'],
+      [await post(staff, '/app/customers/import', fields({ text: 'name,phone\nX,+971501110161' })), 'staff.notAllowed'],
+      [await post(staff, `/app/customers/import/${id}/confirm`, 'rows=2'), 'staff.notAllowed'], [await post(staff, `/app/customers/import/${id}/discard`, 'go=1'), 'staff.notAllowed']] as const) {
       expect(res.statusCode).toBe(302);
-      expect(flashSaid(res, SECRET)).toBe(t('en', 'staff.notAllowed'));
+      expect(flashSaid(res, SECRET)).toBe(t('en', key));
     }
     expect(await kept(id)).toBe(1);
     expect(await byPhone('971501110160')).toEqual([]);
@@ -379,7 +380,7 @@ d('4.4 · customers from a file (requires DATABASE_URL)', () => {
 
       const landed = await app.inject({ method: 'GET', url: '/app/customers', headers: { cookie: `${staff}; ${notice}`, ...lang } });
       expect(landed.statusCode, landed.body.slice(0, 300)).toBe(200);
-      const words = esc(t(locale, 'staff.notAllowed'));
+      const words = esc(t(locale, 'staff.pageIsOwners'));
       expect(landed.body.split(words).length - 1, locale).toBe(1);
       // Read once: the page clears the cookie it drew.
       expect(cookies(landed).find((c) => c.startsWith(`${FLASH_COOKIE}=`)), locale).toMatch(new RegExp(`^${FLASH_COOKIE}=;.*Max-Age=0`));

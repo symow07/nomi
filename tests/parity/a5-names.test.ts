@@ -60,15 +60,16 @@ describe('A5.2 · the name in force', () => {
     withAssistantName('Sara', () => expect(t('en', 'people.issued.title', { name: 'Xiao Chen' })).toContain('Xiao Chen'));
   });
 
-  it('uses the sentence language for an unchosen name in every English-only catalogue', () => {
-    expect(t('ar', 'monthReport.intro')).toContain('who your assistant answered');
-    expect(plainT('ar', 'monthReport.intro')).toContain('who your assistant answered');
-    expect(t('ar', 'monthReport.def.asWritten')).toContain('Your assistant drafted');
-    expect(tn('ar', 'monthReport.median.from', 3)).toContain('customers.');
-    expect(t('ar', 'booksSpending.preview')).toBe('Preview of your assistant');
+  it('uses the sentence language for an unchosen name: the redesign, translated (rule 122), says it in Arabic', () => {
+    expect(t('ar', 'monthReport.intro')).toContain(`من أجاب ${ASSISTANT_FALLBACK.ar}`);
+    expect(plainT('ar', 'monthReport.intro')).toContain(`من أجاب ${ASSISTANT_FALLBACK.ar}`);
+    expect(t('ar', 'monthReport.def.asWritten')).toContain(`صاغها ${ASSISTANT_FALLBACK.ar}`);
+    // Arabic's "few" was never written: the sentence answers with its "other", never the raw key.
+    expect(tn('ar', 'monthReport.median.from', 3).replace(/[\u2066-\u2069]/g, '')).toBe('محسوب على 3 من العملاء.');
+    expect(t('ar', 'booksSpending.preview')).toBe(`معاينة ${ASSISTANT_FALLBACK.ar}`);
     expect(t('ar', 'nav.employee')).toBe(ASSISTANT_FALLBACK.ar);
     for (const name of ['Lily', 'ليلى', ASSISTANT_FALLBACK.ar]) {
-      expect(withAssistantName(name, () => t('ar', 'monthReport.intro'))).toContain(`who ${name} answered`);
+      expect(withAssistantName(name, () => t('ar', 'monthReport.intro'))).toContain(`من أجاب ${name}`);
     }
   });
 });

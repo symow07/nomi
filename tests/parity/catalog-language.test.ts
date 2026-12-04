@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { messages, t, ASSISTANT_FALLBACK, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { REDESIGN_EN } from '../../src/core/owner/i18n/redesign.js';
 import { withoutShopifyScreenLabels } from './shopify-screen-labels.js';
 
 /**
@@ -97,7 +96,7 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
     // it) is the error this rule exists to prevent, pointed the other way.
     // A5 (Phase 5) — the same reason for the two lines said TO an accountant, about the owner's part.
     // D2 — the refusal a non-owner meets if a route ever let them try to lock, reopen or close the books.
-    const toAccountant = new Set(['books.home.accountant', 'books.flash.postIsOwners', 'books.close.refused.not_owner']);
+    const toAccountant = new Set(['books.home.accountant', 'books.flash.postIsOwners', 'books.close.refused.not_owner', 'books.flash.accountantPage']);
     const hits = entries('zh')
       .filter(([k, s]) => !k.startsWith('login.') && !k.startsWith('staff.') && !toAccountant.has(k) && /老板/.test(s))
       .map(([k, s]) => `${k}: ${s}`);
@@ -182,14 +181,29 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
       // Rule 104 — Shopify's own name, the Settings menu's label for its page, in every script.
       'side.shopify',
       // The conversation redrawn (the owner, 2026-11-29): the helper is "Copilot" in every language, a name.
-      'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
+      'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor',
+      // Rule 121 — the redesign's French: Total, Date, Conversations, Note(s), Description, Catalogue, E-mail, Assistant.
+      'ownerReport.total', 'ownerReport.col.date', 'customers.conversations', 'copilot.total', 'conv.note.kind',
+      'contactImport.columns.notes', 'waCatalog.description', 'side.catalogue', 'side.ch.email', 'nav.assistant',
+      'area1.results.assistant']),
     // The advisor's history (2026-10-07) — and the Spanish one (§9.4 of docs/ADVISOR-MEMORY.md).
     es: new Set(['legal.privacy.cookies.title', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.entry.total', 'books.pack.col.base',
-      'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
+      'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor',
+      // Rule 121 — the redesign's Spanish: Total and Emoji are Spanish words too.
+      'ownerReport.total', 'copilot.total', 'composer.emoji']),
     // B4 — Odoo is the product's own name, in every script.
     zh: new Set(['books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
     ar: new Set(['books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
   };
+  /**
+   * Rule 121 (2026-12-04) — the redesign's words are translated (redesignZh/Ar/Es/Fr.ts); what stays English in every
+   * language is named here, by key: the help request's mail to Nomi (read by Nomi, not the workspace), the Copilot's
+   * offer sentence (the reply's words, checked in English before the writer sends them), and Shopify's own field names.
+   */
+  const ENGLISH_BY_DESIGN = (k: string): boolean => k.startsWith('help.mail.') || k.startsWith('help.role.')
+    || k === 'copilot.replyText' || k === 'storeToken.token' || k === 'storeToken.clientId' || k === 'storeToken.clientSecret'
+    // The places an ad runs and the Settings menu's WhatsApp: the platforms' own names, in every script.
+    || k.startsWith('adSpend.place.') || k === 'side.ch.whatsapp';
   it('the words French shares with English are still shared (else the list is stale)', () => {
     for (const [l, keys] of Object.entries(SAME_WORD) as [Locale, ReadonlySet<string>][])
       for (const k of keys) expect(messages[l][k as MessageKey], `${l}/${k}`).toBe(messages.en[k as MessageKey]);
@@ -206,7 +220,7 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
         .filter(([k, s]) => messages.en[k] === s && /[a-zA-Z]{4}/.test(s.replace(/\{\w+\}/g, '')))
         .filter(([k, v]) => !k.startsWith('claim.') && !k.startsWith('country.')
           && !k.includes('unit') && !isOperator(k) && !isPlatformName(k) && !isExample(k) && k !== 'nav.channels'
-          && !SAME_WORD[l]?.has(k) && !Object.hasOwn(REDESIGN_EN, k))
+          && !SAME_WORD[l]?.has(k) && !ENGLISH_BY_DESIGN(k))
         .map(([k, s]) => `${l}/${k}: ${s}`);
       expect(untranslated, untranslated.join('\n')).toEqual([]);
     }

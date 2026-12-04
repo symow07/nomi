@@ -4,6 +4,7 @@ import pg from 'pg';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { flashSaid } from './tenant.js';
+import { t } from '../../src/core/owner/i18n/messages.js';
 
 /**
  * S1 (Phase 5, item 18) — the done-criterion (PHASE-5.md §4): "Insert, edit and send go through every owner-reply
@@ -149,6 +150,10 @@ d('S1 · saved replies, through every owner-reply guard (requires DATABASE_URL +
     expect(refused.headers.location).toBe('/app/replies?new=1#new-reply');
     const accountantPage = await app.inject({ method: 'GET', url: '/app/inbox/replies?new=1', headers: { cookie: accountant } });
     expect(accountantPage.headers.location).toBe('/app/books');
+    // Rule 121 — the accountant is told why the books opened instead: never a silent redirect.
+    expect(flashSaid(accountantPage, SECRET)).toBe(t('en', 'books.flash.accountantPage'));
+    const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: accountant } });
+    expect([home.headers.location, flashSaid(home, SECRET)]).toEqual(['/app/books', '']);
     const stranger = await app.inject({ method: 'GET', url: '/app/inbox/replies?new=1' });
     expect(stranger.headers.location).toBe('/login');
     expect(await count()).toBe(before);

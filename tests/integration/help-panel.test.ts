@@ -5,6 +5,7 @@ import pg from 'pg';
 import type { AdvisorModel } from '../../src/llm/ports.js';
 import type { Db } from '../../src/db/client.js';
 import { t } from '../../src/api/web/say.js';
+import type { Locale } from '../../src/core/owner/i18n/locale.js';
 import { esc } from '../../src/api/web/layout.js';
 import { flashSaid } from './tenant.js';
 import { withoutIsolates } from '../parity/isolates.js';
@@ -164,7 +165,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
         const r = await post(owner, '/app/help/ask', { q: 'What else can practice do?', from: '/app/assistant/practice' }, lang);
         expect(r.statusCode).toBe(200);
         if (withoutIsolates(r.body).includes(esc(text))) reached.push(text);
-        expect(answerOf(r.body), text).toContain(esc(t('en', 'help.g.practice.2')));
+        expect(withoutIsolates(answerOf(r.body)), text).toContain(withoutIsolates(esc(t(lang as Locale, 'help.g.practice.2'))));
       }
       expect(reached).toEqual([]);
       // A guide line the model quotes is shown, as the guide words it, in every owner language; one word changed is not.
@@ -172,13 +173,13 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
       for (const lang of ['en', 'ar', 'zh', 'es']) {
         said = line.toLowerCase().replace(/\./g, '');
         const r = await post(owner, '/app/help/ask', { q: 'How many practice messages?', from: '/app/assistant/practice' }, lang);
-        const answer = answerOf(r.body);
-        expect(answer, lang).toContain(esc(line));
-        expect(answer, lang).not.toContain(esc(t('en', 'help.g.practice.1')));
+        const answer = withoutIsolates(answerOf(r.body));
+        expect(answer, lang).toContain(withoutIsolates(esc(t(lang as Locale, 'help.g.practice.2'))));
+        expect(answer, lang).not.toContain(withoutIsolates(esc(t(lang as Locale, 'help.g.practice.1'))));
         said = line.replace('50', '60');
         const changed = await post(owner, '/app/help/ask', { q: 'How many practice messages?', from: '/app/assistant/practice' }, lang);
         expect(withoutIsolates(changed.body), lang).not.toContain('60 messages');
-        expect(answerOf(changed.body), lang).toContain(esc(t('en', 'help.g.practice.1')));
+        expect(withoutIsolates(answerOf(changed.body)), lang).toContain(withoutIsolates(esc(t(lang as Locale, 'help.g.practice.1'))));
       }
     } finally { said = null; }
     calls.length = 0;

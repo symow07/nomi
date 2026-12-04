@@ -9,6 +9,7 @@ import { FOLLOW_UPS_EN } from '../../src/core/owner/i18n/followUps.js';
 import { readFileSync } from 'node:fs';
 import { renderMonthReport } from '../../src/api/web/monthReport.js';
 import { FIXTURE_MONTH_REPORT } from '../../src/core/report/month.js';
+import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 const now = new Date('2031-05-03T09:00:00Z');
 const run: FollowUpRun = {
   id: '00000000-0000-4000-8000-000000000001', business_id: 'b', client_id: 'c', conversation_id: 'conversation',
@@ -24,6 +25,8 @@ describe('Follow-up owner states', () => {
     for (const [key, text] of Object.entries(FOLLOW_UPS_EN)) expect(doc).toContain(`| \`${key}\` | ${text} |`);
   });
   for (const locale of ['en', 'ar'] as const) {
+    // Rule 121: the Arabic page says these in Arabic. A sentence's words as written, the part around a placeholder.
+    const said = (k: MessageKey, part = 0): string => messages[locale][k].split(/\{\w+\}/)[part]!.trim();
     it(`${locale}: the off rule has labelled controls, exact preview, and no grant promise`, () => {
       const html = renderFollowUpRule(locale, { enabled: false, delayDays: 2, wording: 'My <exact> words' }, true);
       // Jury fix D6 — the rule is a page of its own, inside that page's one form, which its own Save sends; Reply
@@ -42,12 +45,11 @@ describe('Follow-up owner states', () => {
       expect(html).toContain('for="follow-up-delay"');
       // The words exactly as saved, in the field that holds them: escaped, nothing added.
       expect(html).toContain('dir="auto" aria-describedby="follow-up-words-help">My &lt;exact&gt; words</textarea>');
-      expect(html).toContain('You choose Send');
-      expect(html).toContain('Nothing goes on its own');
-      expect(html).toContain('Follow-ups already planned keep their words and date');
+      expect(html).toContain(said('followUp.intro'));
+      expect(html).toContain(said('followUp.future'));
       expect(html).not.toContain('checked');
-      // English is marked as English only on a page in another language (layout.ts `wordsHtml`).
-      expect(html.includes('<bdi lang="en" dir="ltr">')).toBe(locale !== 'en');
+      // Nothing on the page is still English, so nothing is marked as English (layout.ts `fallbackHtml`).
+      expect(html.includes('<bdi lang="en" dir="ltr">')).toBe(false);
       expect(html.match(/<button[^>]*type="submit"[^>]*>/g)).toHaveLength(1);   // the page's Save (the template's), and no other
       expect(buttonsAndDoors(whole)).toEqual([]);
     });
@@ -55,25 +57,25 @@ describe('Follow-up owner states', () => {
       const html = renderFollowUpRule(locale, { enabled: true, delayDays: 2, wording: 'My words' }, false)
         + renderFollowUps(locale, [run], false, now);
       expect(html).toContain('My words');
-      expect(html).toContain('Follow-up');
+      expect(html).toContain(said('followUp.run'));
       expect(html).not.toMatch(/<form|<button/);
     });
     it(`${locale}: due, closed and canceled states say what happened; skip is a button`, () => {
       const html = renderFollowUps(locale, [{ ...run, state: 'window_closed', reason: 'window_closed' }], true, now);
-      expect(html).toContain('until the customer writes');
+      expect(html).toContain(said('followUp.closed', 1));
       expect(html).toContain('method="post"');
       expect(html).toContain('type="submit"');
       expect(html).not.toMatch(/<span[^>]*dir="auto"[^>]*>\s*<bdi/);
       expect(renderFollowUps(locale, [{ ...run, state: 'canceled', reason: 'customer_answered' }], true, now))
-        .toContain('The customer answered');
+        .toContain(said('followUp.answered'));
       expect(buttonsAndDoors(html)).toEqual([]);
     });
     it(`${locale}: the monthly subset says zero honestly and adds no second estimate`, () => {
       const html = renderMonthReport({ ...FIXTURE_MONTH_REPORT, followUpsSent: 0 }, locale, {
         canSetMinutes: true, months: ['2026-10'], flash: null, now, startedAt: now, setupDone: true,
       });
-      expect(html).toMatch(/Follow-ups you sent: [\u2068\u2069]*0/);
-      expect(html.match(/Follow-ups you sent:/g)).toHaveLength(1);
+      expect(html).toMatch(new RegExp(`${said('followUp.month')} [\u2068\u2069]*0`));
+      expect(html.split(said('followUp.month'))).toHaveLength(2);
     });
   }
 });

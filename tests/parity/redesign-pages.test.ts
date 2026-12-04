@@ -62,11 +62,11 @@ describe('Area 1 working page controls', () => {
     } };
     const html = renderSplitToday(snapshot, 'ar', NOTHING_TODAY(NOW), '', data, NOW);
     expect(html).not.toContain('class="sp-val"');
-    expect(html).toContain('quote in another currency');
-    expect(html).toContain('orders in other currencies');
+    // Rule 121: the counts are said in Arabic, each figure in its own isolate.
+    expect(html).toContain('\u20681\u2069 عرض سعر بعملة أخرى');
+    expect(html).toContain('\u20682\u2069 طلبات بعملات أخرى');
     expect(html).not.toContain('area1.sales.');
-    expect(html).toContain('\u20681\u2069 quote');
-    expect(html).toContain('\u20682\u2069 orders');
+    expect(html).not.toContain('lang="en"');
   });
 
   it('date selection needs no script, retains its filters, and can move outside the current month', () => {

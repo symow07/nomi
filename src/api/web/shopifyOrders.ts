@@ -1,4 +1,4 @@
-import { esc, deeper, conversationUrl, signalMark } from './layout.js';
+import { esc, deeper, conversationUrl, signalMark, labelLang } from './layout.js';
 import { t } from './say.js';
 import * as show from './values.js';
 import { fieldRow } from './rows.js';
@@ -65,7 +65,7 @@ export function renderShopifyOrdersPage(locale: Locale, view: {
     // A sentence, so the page's state line, never a pill: a pill does not wrap, and ran 862 px wide on a 390 px phone.
     : c.apiVersionSeen !== SHOPIFY_API_VERSION ? `<p class="stateline" role="status">${signalMark('waiting')} ${text('shopifyOrders.version.other', { version: c.apiVersionSeen })}</p>` : '';
   const state = `<p>${text('shopifyOrders.connected', { shop: c.shop.replace(/^https:\/\//, ''), date: show.date(locale, c.connectedAt) })}</p>
-    <p class="caption"><bdi lang="en" dir="ltr">${text('shopifyOrders.scopes', { scopes: c.scopes.length ? c.scopes.join(', ') : '—' })}</bdi></p>
+    <p class="caption"><bdi>${text('shopifyOrders.scopes', { scopes: c.scopes.length ? c.scopes.join(', ') : '—' })}</bdi></p>
     ${readsAllOrders ? '' : `<p class="caption">${text('shopifyOrders.scopes.recent')}</p>`}
     ${writes ? `<p class="caption">${text('shopifyOrders.scopes.write')}</p>` : ''}${version}`;
   const on = c.answerOrders;
@@ -104,7 +104,7 @@ function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRef
   // Jury fix (S4): the token steps sit behind one clear fold that says what it needs — the seller's own Shopify
   // admin — numbered, with Shopify's own two pages; open when a try was refused, so the reason shows at once.
   const steps = (['s1', 's2', 's3', 's4', 's5'] as const).map((k) => `<li>${text(`chs.shop.${k}`)}</li>`).join('');
-  const shopifyDoc = (href: string, key: MessageKey) => `<p>${deeper(href, t('en', key), '', 'target="_blank" rel="noopener noreferrer"', 'en')}</p>`;
+  const shopifyDoc = (href: string, key: MessageKey) => `<p>${deeper(href, t(locale, key), '', 'target="_blank" rel="noopener noreferrer"', labelLang(locale, key))}</p>`;
   return `<section class="set-sec" id="connect"><h2 class="set-h">${text('shopifyOrders.connect.title')}</h2>
     ${refused ? `<p class="perr" role="alert">${text(REFUSAL_WORDS[refused.code])}</p>` : ''}
     <details class="sa-subject ch-fold shop-admin" id="admin"${refused ? ' open' : ''}><summary><span class="sa-sum"><span class="sa-sname">${text('chs.shop.fold')}</span><span class="sa-now">${text('chs.shop.fold.now')}</span></span></summary>

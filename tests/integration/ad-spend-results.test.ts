@@ -163,7 +163,8 @@ d('0238 · ad spend on Results, and recorded as a cost (requires DATABASE_URL)',
       expect(lastLine(c)).not.toBe(''); expect(lastLine(c)).not.toContain('Today');
       expect(c).toMatch(/A read started Today [0-9]{2}:[0-9]{2} and has not finished; nothing from it is shown\. The next read is due [^.]+\./);
       const ar = /<section class="results-section" id="ad-spend"[\s\S]*?<\/section>/.exec((await app.inject({ method: 'GET', url: `/app/results?month=${month}`, headers: { cookie: `${owner}; yf_locale=ar` } })).body)?.[0] ?? '';
-      expect(withoutIsolates(ar)).toMatch(/A read started \S.* and has not finished; nothing from it is shown\. The next read is due /);
+      // Rule 121: the Arabic card says it in Arabic.
+      expect(withoutIsolates(ar)).toMatch(/بدأت قراءة \S.* ولم تنتهِ؛ لا يُعرض شيء منها\. القراءة التالية موعدها /);
       expect(unisolatedFigures(ar)).toEqual([]);
       // Once it finishes, it is the last read, and nothing is said of an open one.
       await admin.query(`update ad_spend_reads set finished_at = now(), outcome = 'ok' where id = $1`, [open]);

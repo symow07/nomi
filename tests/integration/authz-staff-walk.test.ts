@@ -343,7 +343,9 @@ d('Authorization audit · staff and the accountant on every route (requires DATA
       const url = path.replace(/:(\w+)/g, () => ids[0]!);
       const res = await app.inject({ method: method as 'POST', url, ...(method === 'POST' ? { payload: 'confirm=yes&asked=1', headers: { cookie: cookies.team, 'content-type': 'application/x-www-form-urlencoded' } } : { headers: { cookie: cookies.team } }) });
       const said = flashSaid(res, SECRET);
-      if (res.statusCode !== 302 || said !== notice) answered.push(`${r}: ${res.statusCode} ${String(res.headers['location'] ?? '')} ${said}`);
+      // Rule 121 — a page only opened says whose it is; a form sent, that the action is the owner's.
+      const expected = method === 'GET' ? t('en', 'staff.pageIsOwners') : notice;
+      if (res.statusCode !== 302 || said !== expected) answered.push(`${r}: ${res.statusCode} ${String(res.headers['location'] ?? '')} ${said}`);
     }
     expect(answered, `owner-only routes that did not refuse staff with the owner's notice:\n${answered.join('\n')}`).toEqual([]);
   });

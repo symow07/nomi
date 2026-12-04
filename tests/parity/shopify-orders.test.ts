@@ -453,35 +453,34 @@ describe('5.5 · a code from the order is shown as written; the English lines ar
       const c = card(locale);
       expect(c).toContain('<bdi>TRK4455667788</bdi>');
       expect(c).not.toContain('4,455,667,788');
-      expect(c).toContain(esc(t('en', 'card.source.order', { order: ORDER.name })));
+      expect(c).toContain(esc(t(locale, 'card.source.order', { order: ORDER.name })));
       expect(c).toMatch(/1,250\.00/);
     });
   }
 
-  it('ar · the card\'s English lines stand in a left-to-right isolate, each sentence whole inside it, its full stop last', () => {
+  it('ar · the card\'s lines are Arabic now (rule 122): each sentence whole, nothing set apart as English', () => {
     const c = card('ar');
-    const held = esc(t('en', 'inbox.draft.held.order_facts'));
-    expect(held.endsWith('.')).toBe(true);
-    expect(c).toContain(`<bdi lang="en" dir="ltr">${held}</bdi>`);
-    expect(c).toContain(`<bdi lang="en" dir="ltr">${esc(t('en', 'card.source.order', { order: ORDER.name }))}</bdi>`);
-    // English pages are drawn as before: nothing set apart.
+    const held = esc(t('ar', 'inbox.draft.held.order_facts'));
+    expect(c).toContain(held);
+    expect(c).toContain(esc(t('ar', 'card.source.order', { order: ORDER.name })));
+    expect(c).not.toContain('<bdi lang="en" dir="ltr">');
     expect(card('en')).not.toContain('<bdi lang="en" dir="ltr">');
     // The whole page too.
-    expect(withoutIsolates(renderConversationDetail(detail, 'ar', NOW, null))).toContain(`<bdi lang="en" dir="ltr">${held}</bdi>`);
+    expect(withoutIsolates(renderConversationDetail(detail, 'ar', NOW, null))).toContain(held);
   });
 
-  it('ar · the Shopify page\'s English lines are set apart the same way: the version line keeps its full stop on its own side', () => {
+  it('ar · the Shopify page is Arabic now (rule 122): nothing set apart as English, and the confirm stays plain text', () => {
     const view = {
       owner: true, lookups: [], flash: null,
       connection: { shop: 'https://atlas-mode.myshopify.com', scopes: ['read_orders'], apiVersionSeen: '2026-07', answerOrders: true, connectedAt: NOW },
     } as unknown as Parameters<typeof renderShopifyOrdersPage>[1];
     const ar = withoutIsolates(renderShopifyOrdersPage('ar', view));
-    const version = esc(t('en', 'shopifyOrders.version.other', { version: '2026-07' }));
-    expect(version.endsWith('.')).toBe(true);
-    expect(ar).toContain(`<bdi lang="en" dir="ltr">${version}</bdi>`);
-    expect(ar).toContain(`<bdi lang="en" dir="ltr">${esc(t('en', 'shopifyOrders.lede'))}</bdi>`);
+    const version = esc(t('ar', 'shopifyOrders.version.other', { version: '2026-07' }));
+    expect(ar).toContain(version);
+    expect(ar).toContain(esc(t('ar', 'shopifyOrders.lede')));
+    expect(ar).not.toContain('<bdi lang="en" dir="ltr">');
     // Never inside an attribute: the disconnect question stays plain text there.
-    expect(ar).toContain(`data-confirm="${esc(t('en', 'shopifyOrders.disconnectAsk'))}"`);
+    expect(ar).toContain(`data-confirm="${esc(t('ar', 'shopifyOrders.disconnectAsk'))}"`);
     expect(withoutIsolates(renderShopifyOrdersPage('en', view))).not.toContain(`<bdi lang="en" dir="ltr">${version}`);
   });
 });
@@ -591,7 +590,7 @@ describe('5.5 · each order figure knows what it is', async () => {
   }) as unknown as import('../../src/api/web/inbox.js').ConversationDetail;
   const cardOf = (detail: ReturnType<typeof detailFor>, locale: 'en' | 'ar') =>
     withoutIsolates(approvalCard(detail, locale, NOW, { act: '/app/inbox/x/act', handTo: '/app/inbox/x/takeover' }));
-  const orderLines = (c: string) => c.split(esc(t('en', 'card.source.order', { order: '#T55-4401' }))).length - 1;
+  const orderLines = (c: string, locale: 'en' | 'ar') => c.split(esc(t(locale, 'card.source.order', { order: '#T55-4401' }))).length - 1;
 
   for (const locale of ['en', 'ar'] as const) {
     it(`${locale} · the card: the UPS code one line as written, no "1"; 889900 as a tracking number as written`, () => {
@@ -599,7 +598,7 @@ describe('5.5 · each order figure knows what it is', async () => {
       expect(ups).toContain(`<bdi>${UPS}</bdi>`);
       expect(ups).toContain('<bdi>T55-4401</bdi>');
       for (const part of ['>1<', '>999<', '>10123456784<', '10,123,456,784']) expect(ups, part).not.toContain(part);
-      expect(orderLines(ups)).toBe(2);
+      expect(orderLines(ups, locale)).toBe(2);
       // On the Arabic page the reply is in a language the owner may not read: its figures list (G10) names the code whole.
       if (locale === 'ar') expect(ups).toContain(`<bdi dir="ltr">T55-4401</bdi>, <bdi dir="ltr">${UPS}</bdi></p>`);
       const reply = 'Your order #T55-4401 is on its way: tracking number 889900.';

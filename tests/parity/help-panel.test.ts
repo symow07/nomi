@@ -296,8 +296,8 @@ describe('Block 6.1 · the help question: grounded on the guides, never inventin
       expect(completes!.includes(WORD[c]!), `${c} named as completing`).toBe(counts);
       expect(notThese.includes(WORD[c]!), `${c} named as not completing`).toBe(!counts);
     }
-    // Only English has the line; a translation added later must be held here too.
-    for (const l of LOCALES) expect(t(l, 'help.g.channels.2'), l).toBe(t('en', 'help.g.channels.2'));
+    // Rule 121: each translation names the same four channels as completing, and Telegram and TikTok as not.
+    for (const l of LOCALES) for (const w of ['WhatsApp', 'Instagram', 'Messenger', 'Telegram', 'TikTok']) expect(t(l, 'help.g.channels.2'), l).toContain(w);
   });
 });
 

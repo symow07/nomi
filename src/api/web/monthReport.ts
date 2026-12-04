@@ -11,8 +11,9 @@ import { flashBanner } from './flash.js';
 const BASE = '/app/results/month';
 const href = (month: string): string => `${BASE}?month=${encodeURIComponent(month)}`;
 
-/** New copy is English; the surrounding rows still follow the page's direction. */
-const words = (text: string): string => `<bdi lang="en" dir="ltr">${esc(text)}</bdi>`;
+/** Rule 121 — the page's words are in its own language now (redesignZh/Ar/Es/Fr); each sentence stays isolated so a
+ * figure or a name inside it never reorders the row around it. */
+const words = (text: string): string => `<bdi>${esc(text)}</bdi>`;
 type CountKey = 'monthReport.median.from' | 'monthReport.median.waiting';
 
 /** The fallback's nouns are English (two forms), even on a page with Arabic number formatting. */
@@ -138,7 +139,7 @@ export function renderMonthReport(report: MonthReport, locale: Locale, options: 
   const estimate = report.estimate;
   const savedTime = estimate ? section('estimate', say('monthReport.section.estimate'),
     (estimate.replies === 0 ? paragraph('monthReport.estimate.nothing')
-      : `<p class="mr-formula" lang="en" dir="ltr">${esc(say('monthReport.estimate.formula', {
+      : `<p class="mr-formula">${esc(say('monthReport.estimate.formula', {
         replies: show.count(locale, estimate.replies), minutes: show.count(locale, estimate.minutesPerReply),
         hours: show.count(locale, Math.round(estimate.minutes / 6) / 10),
       }))}</p>`)

@@ -136,7 +136,7 @@ d('0238 · turning ad spend on (requires DATABASE_URL)', { timeout: 120_000 }, (
     for (const [method, url] of [['GET', '/app/connect/meta-ads/start'], ['GET', '/app/connect/meta-ads/callback?code=CODE_OK&state=x'],
       ['POST', '/app/connect/meta-ads/choose'], ['POST', '/app/connect/meta-ads/disconnect']] as const) {
       const r = method === 'GET' ? await get(app, staff, url) : await post(app, staff, url, { state: 'x', account_id: '111222333' });
-      expect(flashSaid(r, SECRET)).toBe(t('en', 'staff.notAllowed'));
+      expect(flashSaid(r, SECRET)).toBe(t('en', method === 'GET' ? 'staff.pageIsOwners' : 'staff.notAllowed'));
     }
     expect(calls.length - before).toBe(0);
     const results = await get(app, staff, '/app/results');

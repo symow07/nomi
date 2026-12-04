@@ -15,6 +15,10 @@ import { withAssistantName } from '../../src/api/web/say.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 import { unisolatedFigures, withoutIsolates } from './isolates.js';
 import { linkedCss } from './linked-css.js';
+import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js';
+
+// Rule 121: these pages are in Arabic now. A sentence's words as written, up to its first placeholder.
+const AR = (k: string): string => messages.ar[k as MessageKey].split(/\{\w+\}/)[0]!.trim();
 
 const plain = (html: string) => withoutIsolates(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const forms = (html: string) => [...html.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/g)].map(m => m[0]);
@@ -135,7 +139,7 @@ describe('Block 4.4 · setup views', () => {
       const html = renderContactImportCheck({ ...preview, counts: { ...preview.counts, selected } }, 'ar');
       const confirm = forms(html).find(form => form.includes(`action="${base}/confirm"`)) ?? '';
       const add = confirm.match(/<button class="btn send"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
-      expect(plain(add)).toBe('Add the ticked customers');
+      expect(plain(add)).toBe(messages.ar['contactImport.add']);
     }
   });
 
@@ -162,8 +166,10 @@ describe('Block 4.4 · setup views', () => {
     expect(rule).toContain('text-align:match-parent');
     // Chromium needs the same opposite-direction fallback as the shared cut names.
     expect(css).toContain('[dir="rtl"].contact-importsummary>bdi:dir(ltr),[dir="ltr"].contact-importsummary>bdi:dir(rtl),[dir="rtl"].store-token>summary>bdi,[dir="rtl"].store-tokenform>p:last-child>bdi{text-align:end}');
-    expect(html).toMatch(/<summary><bdi lang="en" dir="ltr">/);
-    expect(html).toMatch(/<p class="caption muted"><bdi lang="en" dir="ltr">Used once/);
+    // The words are Arabic now, so they follow the page's own direction and are not set apart as English.
+    expect(html).toContain(`<summary>${messages.ar['storeToken.open']}</summary>`);
+    // Only Shopify's own three field labels stay English, as Shopify's screen shows them.
+    expect(html.match(/lang="en"/g)).toHaveLength(3);
     // The preview ellipsis belongs to the same isolate as the customer's words.
     expect(renderContactImportCheck(preview, 'ar')).toMatch(/<summary><bdi dir="auto">[^<]+…<\/bdi><\/summary>/);
   });
@@ -171,7 +177,8 @@ describe('Block 4.4 · setup views', () => {
   it('keeps Shopify steps in page order while their decimal markers read left to right', () => {
     const html = renderShopifyCredentials('ar', 'USD', { form: shopify });
     const list = html.match(/<ol>[\s\S]*?<\/ol>/)?.[0] ?? '';
-    expect(list.match(/<li><bdi lang="en" dir="ltr">/g)).toHaveLength(3);
+    expect(list.match(/<li>/g)).toHaveLength(3);
+    expect(list).not.toContain('lang="en"');
     expect(list).not.toMatch(/<(?:ol|li)[^>]*dir=/);
     const css = linkedCss(shell({ title: 'Import', active: 'products', locale: 'ar', path: '/app/products/add', bodyHtml: html })).replace(/\s+/g, '');
     const marker = css.match(/\.store-tokenol>li::marker\{([^}]+)\}/)?.[1] ?? '';
@@ -182,7 +189,9 @@ describe('Block 4.4 · setup views', () => {
 
   it('aligns the Shopify currency tick words with the page on their own isolate', () => {
     const html = renderShopifyCredentials('ar', 'USD', { form: shopify });
-    expect(html).toMatch(/<label class="st-check"><input[^>]+><bdi lang="en" dir="ltr">/);
+    expect(html).toMatch(/<label class="st-check"><input[^>]+>[^<]/);
+    // Only Shopify's own three field labels stay English, as Shopify's screen shows them.
+    expect(html.match(/lang="en"/g)).toHaveLength(3);
     const css = linkedCss(shell({ title: 'Import', active: 'products', locale: 'ar', path: '/app/products/add', bodyHtml: html })).replace(/\s+/g, '');
     const rule = css.match(/\.store-token\.st-check>bdi\{([^}]+)\}/)?.[1] ?? '';
     expect(rule).toContain('text-align:match-parent');
@@ -198,7 +207,7 @@ describe('Block 4.4 · setup views', () => {
       expect(html).toContain('<details class="store-token" open>');
       const credentials = forms(html).find(form => form.includes('action="/app/products/add/shopify"')) ?? '';
       expect(credentials).toContain('role="alert" id="shopify-result-error"');
-      expect(plain(credentials)).toContain('Shopify did not accept this “Admin API access token”.');
+      expect(plain(credentials)).toContain(messages[locale]['storeToken.refused.rejected']);
       expect(credentials).toContain(`value="${shopify.address}"`);
       expect(credentials).toContain('name="currency" value="on" checked');
       for (const name of ['token', 'client_id', 'client_secret']) {
@@ -232,7 +241,7 @@ describe('Block 4.4 · setup views', () => {
       expect(store).toContain('role="alert"');
       expect(store.indexOf('name="address"')).toBeLessThan(store.indexOf('role="alert"'));
       expect(store.indexOf('role="alert"')).toBeLessThan(store.indexOf('<button'));
-      expect(plain(store)).toContain('This Shopify store is password-protected');
+      expect(plain(store)).toContain(AR('import.store.refused.password_protected').split(/[،,]/)[0]!);
       expect(html).toContain('<details class="store-token" open>');
       expect(forms(html).find(form => form.includes('action="/app/products/add/shopify"'))).not.toContain('role="alert"');
     }
@@ -253,8 +262,8 @@ describe('Block 4.4 · setup views', () => {
       }
       expect(plain(html)).not.toMatch(/storeToken\.|import\.store\./);
       expect(unisolatedFigures(html)).toEqual([]);
-      if (code === 'application_cannot_be_found') expect(plain(html)).toContain("the store's organization");
-      if (code === 'exchange_401') expect(plain(html)).toContain("the app's Settings");
+      if (code === 'application_cannot_be_found') expect(plain(html)).toContain(AR('storeToken.refused.app_not_found'));
+      if (code === 'exchange_401') expect(plain(html)).toContain(AR('storeToken.refused.client_rejected'));
     });
   }
 
@@ -277,9 +286,9 @@ describe('Block 4.4 · setup views', () => {
 
   it('shows operator dates without a clock, staff without owner doors, and isolates Arabic figures', () => {
     const html = renderSetupMilestones(operator, 'ar', { now, canManage: false });
-    expect(plain(html)).toContain('Done on');
-    expect(plain(html)).not.toContain('since you signed up');
-    expect(plain(html)).toContain('The owner does this');
+    expect(plain(html)).toContain(AR('setupClock.doneOn'));
+    expect(plain(html)).not.toContain(messages.ar['setupClock.running'].split('{elapsed}')[1]!.trim());
+    expect(plain(html)).toContain(AR('setupClock.ownerDoes'));
     expect(html).not.toContain('<a');
     expect(html).not.toMatch(/<script|setInterval|Date\.now/);
     expect(unisolatedFigures(html)).toEqual([]);

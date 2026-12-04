@@ -1,12 +1,12 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { FollowUpRun } from '../../db/followUps.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { esc } from './layout.js';
+import { esc, fallbackHtml } from './layout.js';
 import { t } from './say.js';
 import * as show from './values.js';
 
-const words = (s: string): string => `<bdi lang="en" dir="ltr">${esc(s)}</bdi>`;
-const say = (l: Locale, k: MessageKey, p?: Record<string, string | number>): string => words(t(l, k, p));
+/** Rule 121 — in the page's language, marked English only while a key still falls back to it. */
+const say = (l: Locale, k: MessageKey, p?: Record<string, string | number>): string => fallbackHtml(l, k, esc(t(l, k, p)));
 const exact = (s: string): string => `<blockquote class="follow-up-words" dir="auto">${esc(s)}</blockquote>`;
 
 /* The rule's own fields (on or off, the days, the words) are a section of Settings › Assistant › Reply permissions,

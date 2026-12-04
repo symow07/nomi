@@ -255,10 +255,17 @@ export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A catalogue sentence in HTML: keep English fallback separate from the page's direction. */
-export const wordsHtml = (locale: Locale, key: MessageKey, params?: Record<string, string | number>): string => {
-  const text = esc(t(locale, key, params));
-  return locale !== 'en' && messageLocale(locale, key) === 'en' ? `<bdi lang="en" dir="ltr">${text}</bdi>` : text;
-};
+export const wordsHtml = (locale: Locale, key: MessageKey, params?: Record<string, string | number>): string =>
+  fallbackHtml(locale, key, esc(t(locale, key, params)));
+
+/** Rule 121 — escaped HTML of the words under `key`, isolated as English only while this locale still falls back to
+ * English for that key. A page never marks its own language's words `lang="en"`. */
+export const fallbackHtml = (locale: Locale, key: MessageKey, html: string): string =>
+  locale !== 'en' && messageLocale(locale, key) === 'en' ? `<bdi lang="en" dir="ltr">${html}</bdi>` : html;
+
+/** The `labelLanguage` of `deeper` / `back` for the words under `key`: 'en' only while they fall back to English. */
+export const labelLang = (locale: Locale, key: MessageKey): 'en' | undefined =>
+  locale !== 'en' && messageLocale(locale, key) === 'en' ? 'en' : undefined;
 
 /** The EN·中文·العربية switcher — links to the public /locale route, returns to `path`. */
 export function switcher(locale: Locale, path: string): string {

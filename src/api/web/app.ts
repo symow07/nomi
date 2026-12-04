@@ -883,7 +883,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req);
     if (!s) { await reply.redirect('/login'); return null; }
     if (!mayDo(personOf(s), action)) {
-      await flashTo(reply, `${back}`, 'staff.notAllowed');
+      // Rule 121 — a page only opened is not an action refused: say whose the page is.
+      await flashTo(reply, `${back}`, req.method === 'GET' || req.method === 'HEAD' ? 'staff.pageIsOwners' : 'staff.notAllowed');
       return null;
     }
     return s;
@@ -1213,7 +1214,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         who.kind === 'accountant' ? 'books.flash.postIsOwners' : 'staff.booksNotYours');
     }
     if (who.kind !== 'accountant' || ACCOUNTANT_ALSO.has(`${req.method} ${route}`)) return;
-    if (req.method === 'GET' || req.method === 'HEAD') return reply.redirect('/app/books');
+    // Rule 121 — the accountant is told why they are on the books instead of the page they opened. The home link
+    // (`/app`) refuses nothing: the books are their home, so it goes there without a word.
+    if (req.method === 'HEAD' || (req.method === 'GET' && req.url.split('?')[0] === '/app')) return reply.redirect('/app/books');
+    if (req.method === 'GET') return flashTo(reply, '/app/books', 'books.flash.accountantPage');
     return flashTo(reply, '/app/books', 'books.flash.onlyBooks');
   });
 
@@ -5175,7 +5179,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // The landing page now renders the M16.2a operations snapshot: the read model
   // is the boundary, so this route composes loadOperationsSnapshot +
   // renderOperationsHome and queries nothing else. Counts only; no new metrics.
-  app.get('/app', authed('home', async (s, _req, locale) => {
+  app.get('/app', authed('home', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     const decisionRevision = bid.ok ? await todayDecisionRevision(deps.db, bid.value) : undefined;
     // Phase B: Today composes two EXISTING read models — the operations snapshot
@@ -5199,7 +5203,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
-        bodyHtml: renderSplitToday(snapshot, locale, today, renderInsights(insights, locale, { bare: true }), data, now),
+        // The notice a refusal sent here (a team member who opened the books, rule 122) is drawn, not dropped.
+        bodyHtml: flashBanner(takeFlash(req, reply)) + renderSplitToday(snapshot, locale, today, renderInsights(insights, locale, { bare: true }), data, now),
         live: liveRegion(locale, todayWatch(todayMark(snapshot.attention, snapshot.providerRefusing === true, decisionRevision), data.decision !== null)),
       };
     }
@@ -11052,7 +11057,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     db:deps.db,provider:deps.stripeConnect,publicBaseUrl:deps.publicBaseUrl,
     owner:async(req,reply)=>{
       const s=sessionOf(req);if(!s){await reply.redirect('/login');return null;}
-      if(!booksMay(personOf(s),'post')){await flashTo(reply,'/app','staff.notAllowed');return null;}
+      if(!booksMay(personOf(s),'post')){await flashTo(reply,'/app',req.method==='GET'||req.method==='HEAD'?'staff.pageIsOwners':'staff.notAllowed');return null;}
       const businessId=bidOf(s);if(!businessId){await reply.callNotFound();return null;}
       return {businessId,actor:personOf(s).id,session:parseCookies(req.headers.cookie)[COOKIE]??''};
     },locale:localeOf,flash:takeFlash,
