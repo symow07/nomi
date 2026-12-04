@@ -8,6 +8,7 @@ import pg from 'pg';
 import { demoSeedSql } from '../../src/demo/factory.js';
 import { ensureQueueSchema } from './tenant.js';
 import { purgeBusinesses } from './books-db.js';
+import { SITE_SLUGS } from '../../src/api/site/shell.js';
 import { heldBy, sealedColumnsIn, sealedShapedIn, SEALED_COLUMNS, type Held, type Sealed, type SealKeys } from './authzHeld.js';
 // @ts-expect-error — a tool helper, plain JS on purpose (the integration job runs tools without a build).
 import * as sealedTool from '../../tools/lib/sealed.mjs';
@@ -1088,7 +1089,10 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
 
   it('every route, B\'s ids alone and among A\'s own, as a form, JSON, multipart and A\'s real forms: B untouched, A holds nothing of B\'s, nothing points across, nothing of B shown, no 5xx; and every route reached', async () => {
     const skip = /^\/(logout|login|signup|verify|hooks|webhooks|u$|p\/|pi\/|inv\/|media\/|chat\/|catalogue-media\/|assets|favicon|sw\.js|manifest)/;
-    const walk = routes.filter((r) => !skip.test(r.url) && !r.url.includes('*') && r.method !== 'HEAD' && r.method !== 'OPTIONS');
+    // The site's pages at the root (`/inbox` …) exist only on a site host; this walk calls the app host, where they are
+    // no page. They read nothing of any workspace; tests/integration/site.test.ts walks them on both hosts.
+    const siteOnly = new Set(SITE_SLUGS.map((s) => `/${s}`));
+    const walk = routes.filter((r) => !skip.test(r.url) && !siteOnly.has(r.url) && !r.url.includes('*') && r.method !== 'HEAD' && r.method !== 'OPTIONS');
     const allB = ids.map((i) => i.id);
     const bOf = (tables: readonly string[] | undefined): string[] => tables ? [...new Set(tables.flatMap((t) => bByTable.get(t) ?? []))] : allB;
     const ownOf = (s: WS, field: string, copy = 0): string | undefined => {
