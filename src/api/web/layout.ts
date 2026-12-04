@@ -131,6 +131,9 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
+  // The jury fixes (S4): Team's invite form and its table of roles, and Business profile's two parts, are sub-pages.
+  { hub: '/app/settings/team', routes: ['/app/settings/team/invite', '/app/settings/team/roles'] },
+  { hub: '/app/settings/business/profile', routes: ['/app/settings/business/profile/details', '/app/settings/business/profile/contact'] },
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.

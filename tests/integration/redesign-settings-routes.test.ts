@@ -50,9 +50,10 @@ d('Grouped Settings preserve command and permission ownership',()=>{
   for(const who of [undefined,accountant]){const moved=await get('/app/settings/personal/language',who);expect([moved.statusCode,moved.headers.location]).toEqual([302,'/app/settings/personal/account#language']);}
   expect((await get('/app/settings/personal/account',accountant)).body).toContain('<select id="acc-language" name="language">');
   expect((await get('/app/settings/business/profile',accountant)).headers.location).toBe('/app/books');
-  // Rule 104 — one form and one Save a page: the profile with the kind of business in it; the hours and the zone on Hours and closures.
-  const profile=await get('/app/settings/business/profile');expect(profile.body.match(/data-save/g)?.length).toBe(1);expect(profile.body).toContain('action="/app/settings/business/profile" class="set-form" data-save');
-  expect(profile.body).toContain('name="kind"');expect(profile.body).toContain('name="postal_address"');expect(profile.body).not.toContain('name="working_hours"');
+  // Rule 104 — one form and one Save a page; jury fix S5: the profile in three pages, the kind of business on "details",
+  // the address on "contact"; the hours and the zone on Hours and closures.
+  for(const part of ['/app/settings/business/profile','/app/settings/business/profile/details','/app/settings/business/profile/contact']){const one=await get(part);expect(one.statusCode,part).toBe(200);expect(one.body.match(/data-save/g)?.length,part).toBe(1);expect(one.body,part).toContain('action="/app/settings/business/profile" class="set-form" data-save');expect(one.body,part).not.toContain('name="working_hours"');}
+  expect((await get('/app/settings/business/profile/details')).body).toContain('name="kind"');expect((await get('/app/settings/business/profile/contact')).body).toContain('name="postal_address"');
   const hours=await get('/app/settings/business/hours');expect(hours.body).toContain('action="/app/settings/business/hours" class="set-form" data-save');expect(hours.body).toContain('name="working_hours"');expect(hours.body).toContain('name="zone"');
   const team=await get('/app/settings/team');expect(team.body).not.toContain('action="/app/settings/people/assistants"');
   const identity=await get('/app/settings/assistant/name');expect(identity.body).toContain('action="/app/settings/people/assistants"');
@@ -66,10 +67,13 @@ d('Grouped Settings preserve command and permission ownership',()=>{
  });
  it('keeps invalid profile and business fields, and sends a new access code only to the canonical Team cookie',async()=>{
   const invalid=await post('/app/settings',{name:'Kept business',description:'Keep exact details',location:'Local',working_hours:'Weekdays',contact_email:'bad email',contact_phone:'',postal_address:'Kept address',zone:'UTC',currency:'USD'});
-  expect(invalid.statusCode).toBe(200);expect(invalid.body).toContain('Keep exact details');expect(invalid.body).toContain('Kept address');
+  // Jury fix S5: sent back on the part that holds the wrong field (the e-mail: contact), everything typed there kept.
+  expect(invalid.statusCode).toBe(200);expect(invalid.body).toContain('Kept address');expect(invalid.body).toContain('value="bad email"');
   // Rule 104 — and the page's own Save: refused whole, everything typed kept, the kind of business too.
   const own=await post('/app/settings/business/profile',{name:'Kept business',description:'Keep exact details',location:'Local',contact_email:'bad email',contact_phone:'',postal_address:'Kept address',kind:'agency',country:'US',website:'https://kept.example'});
-  expect(own.statusCode).toBe(400);expect(own.body).toContain('Keep exact details');expect(own.body).toContain('Kept address');expect(own.body).toContain('value="https://kept.example"');
+  expect(own.statusCode).toBe(400);expect(own.body).toContain('Kept address');expect(own.body).toContain('value="bad email"');
+  const ownKind=await post('/app/settings/business/profile',{part:'details',name:'Kept business',kind:'agency',country:'US',website:'not a url'});expect(ownKind.statusCode).toBe(400);expect(ownKind.body).toContain('value="Kept business"');expect(ownKind.body).toContain('value="not a url"');
+  const ownMain=await post('/app/settings/business/profile',{part:'main',description:'x'.repeat(5000),location:'Local'});expect(ownMain.statusCode).toBe(400);expect(ownMain.body).toContain('value="Local"');
   const kind=await post('/app/settings/business',{kind:'agency',country:'US',website:'not a url'});expect(kind.statusCode).toBe(400);expect(kind.body).toContain('value="not a url"');
   const added=await post('/app/settings/people',{name:'New local teammate'});expect(added.statusCode).toBe(302);const cookie=String(added.headers['set-cookie']);expect(cookie).toContain('Path=/app/settings/team');expect(String(added.headers.location)).not.toContain('code=');
  });

@@ -407,7 +407,8 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
   });
 
   it('the people page names what is now the owner’s', async () => {
-    const page = (await get(ownerCookie, '/app/settings/team')).body;
+    // Jury fix S4: the matrix behind "See exactly what each role can do".
+    const page = (await get(ownerCookie, '/app/settings/team/roles')).body;
     expect(page).toContain('Change prices, products, price limits and terms');
     expect(page).toContain('Get ready to go live');
   });

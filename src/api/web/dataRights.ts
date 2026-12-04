@@ -12,7 +12,8 @@ import { back, deeper, esc } from './layout.js';
 import { icon } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { fieldRow, rowsCard, cardActs } from './rows.js';
-import { pageHead, setSection, setNotice, dangerZone } from './settingsPage.js';
+import { pageHead, setSection, setNotice, dangerZone, dangerRow } from './settingsPage.js';
+import { fold } from './patterns.js';
 import { historyWorkspaceRows, historyDangerRows } from './advisorHistory.js';
 import type { Viewer } from '../../core/conversation/people.js';
 import { waitingAsks, type WaitingAsk } from '../../db/deletionAsks.js';
@@ -94,6 +95,8 @@ export type DataRightsView = {
    * the workspace allows history, and the team whose history the owner may delete unread. Absent: not drawn.
    */
   readonly history?: { readonly workspaceOn: boolean; readonly team: readonly { readonly id: string; readonly name: string }[] } | null;
+  /** Jury fix S4 — the outreach list's own file is offered only where the outreach area is on (one customers file). */
+  readonly outreach?: boolean;
 };
 
 type RequestRow = {
@@ -333,20 +336,30 @@ export function renderDataRights(
 
   // 0130 — the advisor's history: the owner's own conversations only (D4; never anyone else's, D2), and the
   // page with the switches and the team.
-  const advisor = setSection({ id: 'advisor-history', title: t(locale, 'advisor.history.title'), rows: [
-    ...(v.history && viewer.isOwner ? historyWorkspaceRows(locale, v.history.workspaceOn) : []),
-    ...(v.history && viewer.isOwner && v.history.team.length === 0 ? [setNotice({ text: t(locale, 'advisor.history.noTeam') })] : []),
+  // Jury fix S4 (2026-12-04) — Copilot history in one place, explained in one sentence; deleting a team member's
+  // history is folded here, beside the switch it belongs to (the danger zone holds only closing the workspace).
+  const teamHistory = v.history && viewer.isOwner && v.history.team.length > 0
+    ? fold(t(locale, 'data.history.team'), `<div class="set-danger">${historyDangerRows(locale, v.history.team).map(dangerRow).join('')}</div>`) : '';
+  const advisor = setSection({ id: 'advisor-history', title: t(locale, 'advisor.history.title'), help: t(locale, 'data.history.one'), rows: [
+    ...(v.history && viewer.isOwner ? historyWorkspaceRows(locale, v.history.workspaceOn).slice(0, 1) : []),
+    teamHistory,
     `<ul class="scard dl-files"><li class="row">
       <span>${esc(t(locale, 'advisor.history.mine'))}</span>
       <a class="dl-get" href="/app/settings/advisor-history/history.csv" download>${icon('download')}<span>${esc(t(locale, 'data.export.download'))}</span></a>
     </li></ul>
     <div class="doors">${deeper('/app/settings/advisor-history', t(locale, 'advisor.history.manage'))}</div>`,
   ] });
-  const files = `${setSection({ id: 'copy', title: t(locale, 'data.export.title'), help: t(locale, 'data.export.lead'), rows: links(record) })}
-  ${setSection({ id: 'config', title: t(locale, 'data.export.configTitle'), help: t(locale, 'data.export.configLead'), rows: `${links(CONFIG)}
+  // Jury fix S4 (2026-12-04) — "Download everything" first: one archive of every file. Each file alone is folded
+  // under it; the outreach list's file only where that area is on, so a seller sees ONE customers file.
+  const shown = (list: readonly ExportSubject[]) => list.filter((x) => x !== 'contacts' || v.outreach === true);
+  const files = setSection({ id: 'copy', title: t(locale, 'data.export.title'), help: t(locale, 'data.everything.lede'), rows: [
+    `<ul class="scard dl-files"><li class="row"><span>${esc(t(locale, 'data.everything'))}</span>
+      <a class="dl-get" href="/app/settings/data/everything.zip" download>${icon('download')}<span>${esc(t(locale, 'data.export.download'))}</span></a></li></ul>`,
+    fold(t(locale, 'data.oneByOne'), `${links(shown(record))}${links(CONFIG)}
     ${/* Phase 9 (V1-500, V1-496) — the limit as a figure is written, and who "us" is, where an address is known. */ ''}<p class="muted">${esc(v.contact
       ? both(t(locale, 'data.export.limit', { n: show.count(locale, EXPORT_MAX_ROWS) }), t(locale, 'data.export.limitWrite', { email: v.contact }))
-      : t(locale, 'data.export.limit', { n: show.count(locale, EXPORT_MAX_ROWS) }))}</p>` })}`;
+      : t(locale, 'data.export.limit', { n: show.count(locale, EXPORT_MAX_ROWS) }))}</p>`),
+  ] });
 
   // G9a's rule, applied here: a page that refuses on submit is worse than a
   // page that says whose decision it is. Staff see the history; they are not
@@ -404,19 +417,10 @@ export function renderDataRights(
     </li>`).join('')}</ul>
   </section>`;
 
-  // UI Block 7 (F37) — one page, its subjects named at the top: what is routine (a copy) apart from what is
-  // consequential (a customer's deletion, what the law keeps, closing). Each a door to its own section.
   const books = booksSection(v.books ?? null, locale, viewer);
   const papers = papersSection(v.papers ?? null, locale, viewer);
-  const subjects: readonly (readonly [string, MessageKey])[] = [
-    ['copy', 'data.export.title'], ['advisor-history', 'advisor.history.title'], ['buyers', 'data.buyers.title'],
-    ...(books ? [['books', 'data.books.title'] as const] : []), ...(papers ? [['papers', 'data.papers.title'] as const] : []),
-    ['close', 'data.deletion.title']];
-  const index = `<nav class="dr-index" aria-labelledby="dr-index-h"><p class="dr-index-h" id="dr-index-h">${esc(t(locale, 'data.index'))}</p><ul>${subjects.map(([id, k]) =>
-    `<li><a href="#${id}">${esc(t(locale, k))}</a></li>`).join('')}</ul></nav>`;
   return `${pageHead(t(locale, 'settingsArea.data'), t(locale, 'ws.data.lede'))}
     ${flashBanner(flash)}
-    ${index}
     ${files}
     ${advisor}
     ${buyerRequests(v.buyers ?? [], locale, viewer, v.asks ?? [], both, v.photos)}
@@ -424,7 +428,7 @@ export function renderDataRights(
     ${papers}
     ${history}
     ${deeper('/privacy', t(locale, 'legal.privacyLink'))}
-    ${dangerZone(locale, [...(v.history && viewer.isOwner ? historyDangerRows(locale, v.history.team) : []), closeRow])}
+    ${dangerZone(locale, [closeRow])}
     `;
 }
 

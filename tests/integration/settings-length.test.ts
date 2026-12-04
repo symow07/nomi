@@ -22,8 +22,9 @@ const SCREEN = { width: 390, height: 844 } as const;
 type Check = 'length' | 'save';
 /** The Settings menu's groups where each check fails the build today (thread S and thread I clear theirs). */
 export const ON: Readonly<Record<Check, readonly string[]>> = {
-  length: ['connections', 'books', 'you'],
-  save: ['connections', 'assistant', 'books', 'you'],
+  // Thread S switched its groups on with S4 and S5 (2026-12-04): business, reach, team, plan.
+  length: ['connections', 'books', 'you', 'business', 'reach', 'team', 'plan'],
+  save: ['connections', 'assistant', 'books', 'you', 'business', 'reach', 'team', 'plan'],
 };
 
 describe('A3 · settings pages fit a phone, and every field is near its Save', () => {
