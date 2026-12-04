@@ -570,8 +570,6 @@ export function renderReach(
    * page, never folded; e-mail's fields and the day's ceiling are then the page's ONE Save, drawn by the page.
    */
   fold: boolean | 'page' = false,
-  /** Jury fix S4 — a first-message wording was sent to WhatsApp and waits for its answer. */
-  o: { readonly templatePending?: boolean } = {},
 ): string {
   const onPage = fold === 'page';
   const shown = only ? OUTREACH_CHANNELS.filter((c) => only.includes(c)) : OUTREACH_CHANNELS;
@@ -596,16 +594,15 @@ export function renderReach(
     // can show is never marked "Not yet" here: the pill says it is not seen
     // here. (w4-business-assistant-10) — the e-mail records are listed once a
     // domain is saved; before that, the line says to save it first.
-    // Jury fix S4 (SELLER-37) — each requirement says one of three things: "Done", "Waiting for Meta" (a wording sent
-    // to WhatsApp and not answered yet), or "Do this" with the step itself beside it, never "Not shown here".
+    // Jury fix S4 (SELLER-37) — each requirement says "Done", or "Do this" with the step itself beside it, never "Not
+    // shown here". "Waiting for Meta" is not said here: no first-message wording's review is recorded (TemplateState
+    // has no pending state; the reopen template's status is another template's).
     const reqs = cap.requires.length === 0 ? '' : `<ul class="reqs">${cap.requires.map((r) => {
       const done = satisfied.has(r);
-      const waiting = !done && r === 'approved_template' && o.templatePending === true;
       const how: MessageKey = r === 'verified_sending_domain' && domain === null
         ? 'reach.req.verified_sending_domain.howNone' : `reach.req.${r}.how` as MessageKey;
-      return `<li><span class="pill ${done ? 'ok' : waiting ? 'warn' : 'stop'}">${esc(t(locale,
-        done ? 'reach.req.ready' : waiting ? 'chs.waitingMeta' : 'reach.req.waiting'))}</span><span class="req-t">${
-        esc(t(locale, `reach.req.${r}` as MessageKey))}${done || waiting ? '' : `<span class="req-how">${esc(t(locale, how))}</span>`}</span></li>`;
+      return `<li><span class="pill ${done ? 'ok' : 'stop'}">${esc(t(locale, done ? 'reach.req.ready' : 'reach.req.waiting'))}</span><span class="req-t">${
+        esc(t(locale, `reach.req.${r}` as MessageKey))}${done ? '' : `<span class="req-how">${esc(t(locale, how))}</span>`}</span></li>`;
     }).join('')}</ul>`;
 
     const instead = cap.instead.length === 0 ? '' : `
@@ -1058,8 +1055,7 @@ export function renderChannelScreen(
   const head = `${pageHead(channelScreenTitle(locale, screen), lede ? t(locale, lede) : null)}${flashBanner(flash)}`;
   const satisfied = satisfiedRequirements(data.templateState, data.domain, new Date());
   const reach = (c: OutreachChannel) => renderReach(locale, satisfied,
-    data.outreach, data.domain, viewer, data.outreachCaps, parts.inbound ?? new Map(), true, [c], 'page',
-    { templatePending: (data.waTemplates ?? []).some((r) => r.status === 'PENDING') });
+    data.outreach, data.domain, viewer, data.outreachCaps, parts.inbound ?? new Map(), true, [c], 'page');
   const body = (html: string) => `${head}<div class="ch-screen">${html}</div>`;
   switch (screen) {
     case 'whatsapp': {
