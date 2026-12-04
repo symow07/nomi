@@ -1,0 +1,106 @@
+/**
+ * Jury fixes, thread S, S4 and S5 (2026-12-04; docs/JURY-FIXES.md) — the words of the Settings pages redrawn page by
+ * page: Team's people first with an Invite door, Business profile's three questions first and its two sub-pages,
+ * Your data's one download. Every line here is queued for a native read (docs/NATIVE-REVIEW-UI.md).
+ */
+export const SETTINGS_PAGES_EN = {
+  'team.invite': 'Invite someone',
+  'team.invite.lede': 'They get a code to sign in with. It is shown once, here; hand it to them yourself.',
+  'team.roles.lines': 'Roles',
+  'team.roles.owner': 'Owner: everything, including the plan, the team and closing the workspace',
+  'team.roles.team': 'Team member: answers customers, takes conversations over, records orders',
+  'team.roles.accountant': 'Accountant: sees and downloads the books, nothing else',
+  'team.roles.see': 'See exactly what each role can do',
+  'profile.more': 'More about your business',
+  'profile.details': 'Name, kind of business and website',
+  'profile.contact': 'Address and contact details',
+  'profile.where': 'Town or city',
+  'profile.postal.forEmail': 'Needed for e-mail',
+  'data.everything': 'Everything, in one file',
+  'data.everything.lede': 'A .zip of spreadsheets: customers, messages, products, orders, prices you gave, and what you set up.',
+  'data.oneByOne': 'One file at a time',
+  'data.history.one': 'When this is on, each person may keep their Copilot conversations; nobody can read anyone else\'s.',
+  'data.history.team': 'Delete a team member\'s Copilot history',
+} as const;
+
+type Key = keyof typeof SETTINGS_PAGES_EN;
+
+export const SETTINGS_PAGES_ZH: Record<Key, string> = {
+  'team.invite': '邀请一个人',
+  'team.invite.lede': '对方会得到一个登录码，只在这里显示一次，请你亲手交给对方。',
+  'team.roles.lines': '角色',
+  'team.roles.owner': '所有者：所有事情，包括套餐、团队和关闭工作台',
+  'team.roles.team': '团队成员：回复客户、接手对话、记录订单',
+  'team.roles.accountant': '会计：只能查看和下载账簿',
+  'team.roles.see': '查看每个角色具体能做什么',
+  'profile.more': '更多关于你的生意',
+  'profile.details': '名称、生意类型和网站',
+  'profile.contact': '地址和联系方式',
+  'profile.where': '城镇或城市',
+  'profile.postal.forEmail': '发邮件需要',
+  'data.everything': '全部内容，一个文件',
+  'data.everything.lede': '一个 .zip 压缩包，里面是表格：客户、消息、商品、订单、你给过的价格，以及你的设置。',
+  'data.oneByOne': '一次下载一个文件',
+  'data.history.one': '开启后，每个人可以保留自己的 Copilot 对话；任何人都看不到别人的。',
+  'data.history.team': '删除团队成员的 Copilot 记录',
+};
+
+export const SETTINGS_PAGES_AR: Record<Key, string> = {
+  'team.invite': 'دعوة شخص',
+  'team.invite.lede': 'يحصل الشخص على رمز لتسجيل الدخول، يظهر هنا مرة واحدة؛ سلِّمه إليه بنفسك.',
+  'team.roles.lines': 'الأدوار',
+  'team.roles.owner': 'المالك: كل شيء، بما في ذلك الخطة والفريق وإغلاق مساحة العمل',
+  'team.roles.team': 'فرد من الفريق: الرد على العملاء، وتولّي المحادثات، وتسجيل الطلبات',
+  'team.roles.accountant': 'المحاسب: الاطلاع على الدفاتر وتنزيلها فقط',
+  'team.roles.see': 'عرض ما يتاح لكل دور بالتفصيل',
+  'profile.more': 'المزيد عن نشاطك التجاري',
+  'profile.details': 'الاسم ونوع النشاط والموقع الإلكتروني',
+  'profile.contact': 'العنوان وبيانات التواصل',
+  'profile.where': 'البلدة أو المدينة',
+  'profile.postal.forEmail': 'مطلوب للبريد الإلكتروني',
+  'data.everything': 'كل شيء في ملف واحد',
+  'data.everything.lede': 'ملف zip يضم جداول: العملاء والرسائل والمنتجات والطلبات والأسعار المقدَّمة وما ضبطته من إعدادات.',
+  'data.oneByOne': 'ملف واحد في كل مرة',
+  'data.history.one': 'عند التشغيل، يمكن لكل شخص الاحتفاظ بمحادثاته مع Copilot؛ ولا يمكن لأحد قراءة محادثات غيره.',
+  'data.history.team': 'حذف سجل Copilot لأحد أعضاء الفريق',
+};
+
+export const SETTINGS_PAGES_ES: Record<Key, string> = {
+  'team.invite': 'Invitar a alguien',
+  'team.invite.lede': 'Recibe un código para entrar. Se muestra una sola vez, aquí; entrégaselo tú.',
+  'team.roles.lines': 'Los roles',
+  'team.roles.owner': 'Propietario: todo, incluidos el plan, el equipo y cerrar el espacio de trabajo',
+  'team.roles.team': 'Miembro del equipo: responde a clientes, toma conversaciones, registra pedidos',
+  'team.roles.accountant': 'Contable: ve y descarga la contabilidad, nada más',
+  'team.roles.see': 'Ver exactamente qué puede hacer cada rol',
+  'profile.more': 'Más sobre tu negocio',
+  'profile.details': 'Nombre, tipo de negocio y sitio web',
+  'profile.contact': 'Dirección y datos de contacto',
+  'profile.where': 'Pueblo o ciudad',
+  'profile.postal.forEmail': 'Necesaria para el correo',
+  'data.everything': 'Todo, en un archivo',
+  'data.everything.lede': 'Un .zip de hojas de cálculo: clientes, mensajes, productos, pedidos, precios que diste y lo que configuraste.',
+  'data.oneByOne': 'Un archivo cada vez',
+  'data.history.one': 'Si está activado, cada persona puede guardar sus conversaciones con Copilot; nadie puede leer las de otra.',
+  'data.history.team': 'Borrar el historial de Copilot de alguien del equipo',
+};
+
+export const SETTINGS_PAGES_FR: Record<Key, string> = {
+  'team.invite': 'Inviter quelqu\'un',
+  'team.invite.lede': 'La personne reçoit un code pour se connecter. Le code s\'affiche une seule fois, ici ; remettez-le vous-même.',
+  'team.roles.lines': 'Les rôles',
+  'team.roles.owner': 'Propriétaire : tout, y compris l\'offre, l\'équipe et la fermeture de l\'espace de travail',
+  'team.roles.team': 'Membre de l\'équipe : répond aux clients, reprend des conversations, enregistre des commandes',
+  'team.roles.accountant': 'Comptable : consulte et télécharge la comptabilité, rien d\'autre',
+  'team.roles.see': 'Voir exactement ce que chaque rôle peut faire',
+  'profile.more': 'Plus sur votre activité',
+  'profile.details': 'Nom, type d\'activité et site web',
+  'profile.contact': 'Adresse et coordonnées',
+  'profile.where': 'Ville ou village',
+  'profile.postal.forEmail': 'Nécessaire pour l\'e-mail',
+  'data.everything': 'Tout, en un seul fichier',
+  'data.everything.lede': 'Un .zip de tableaux : clients, messages, produits, commandes, prix donnés et ce que vous avez réglé.',
+  'data.oneByOne': 'Un fichier à la fois',
+  'data.history.one': 'Activé, chaque personne peut garder ses conversations avec Copilot ; personne ne peut lire celles des autres.',
+  'data.history.team': 'Supprimer l\'historique Copilot d\'un membre de l\'équipe',
+};

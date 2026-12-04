@@ -89,7 +89,7 @@ function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryB
   if (country === 'MA') {
     return [fieldRow({ label: t(locale, 'books.country.ids'),
       control: value(esc(t(locale, v.moroccanIds ? 'books.country.idsGiven' : 'books.country.idsMissing'))) +
-        ` <a class="deeper" href="/app/settings/business/profile#identifiers">${esc(t(locale, 'books.country.idsDoor'))}</a>` })];
+        ` <a class="deeper" href="/app/settings/business/profile/details#identifiers">${esc(t(locale, 'books.country.idsDoor'))}</a>` })];
   }
   return [];
 }

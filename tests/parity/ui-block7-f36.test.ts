@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderPeople, type PeopleView, type TeamMember } from '../../src/api/web/people.js';
+import { renderPeople, type PeopleView, type TeamMember, type TeamPart } from '../../src/api/web/people.js';
 import { SETTINGS_AREA_CSS } from '../../src/api/web/settingsAreaStyle.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, withWorkspace } from '../../src/api/web/say.js';
@@ -28,10 +28,10 @@ const view: PeopleView = {
     { id: 'p-d', name: 'Dana Whitfield', inRotation: false, awayUntil: null, lastGivenAt: null, accountant: true }] },
 };
 const SCOPE = { name: null, several: false, outreach: false, setup: null, business: 'Juniper Skin' };
-const draw = (l: Locale, v: PeopleView = view, books = true) => withWorkspace({ ...SCOPE, books }, () => renderPeople(v, l, null, NOW));
+const draw = (l: Locale, v: PeopleView = view, books = true, part: TeamPart = 'main') => withWorkspace({ ...SCOPE, books }, () => renderPeople(v, l, null, NOW, part));
 const named = (l: Locale, k: MessageKey, who: string) => esc(t(l, k, { who: '\u0001' })).replace('\u0001', `<bdi>${esc(who)}</bdi>`);
 
-// The people's section ends where the page's Save form begins (the workspace's own switch is drawn before the people).
+// The people's section ends where the page's Save form begins (jury fix S4: the people first, the switch after the Save).
 const people = (html: string) => html.slice(html.indexOf('<section class="set-sec" id="people">'), html.indexOf('<form method="post" action="/app/settings/team"'));
 const SAVE_ACTS = (l: Locale) => `<div class="set-save"><button class="btn send" type="submit">${esc(t(l, 'autonomy.save'))}</button><button class="btn" type="reset">${esc(t(l, 'common.cancel'))}</button></div>`;
 
@@ -46,8 +46,8 @@ describe('F36 · a concise member table; removing someone is in the danger zone'
       expect(html.match(/<tr class="tm">/g)?.length, l).toBe(3);
       expect(html.match(/<th scope="row">/g)?.length, l).toBe(3);
       for (const k of ['team.role.owner', 'team.role.team', 'people.kind.accountant'] as MessageKey[]) expect(html, `${l} ${k}`).toContain(esc(t(l, k)));
-      // a role is chosen when someone is added, and stays: said under the table, not offered as a control
-      expect(html, l).toContain(esc(t(l, 'ws.team.roleStays')));
+      // Jury fix S4 — inviting someone is a door right under the people, to its own page
+      expect(html, l).toContain('href="/app/settings/team/invite"');
     }
   });
   it('Remove is a row of the danger zone, the LAST section; it names them; the confirmation and route are as before', () => {
@@ -80,10 +80,12 @@ describe('F36 · a concise member table; removing someone is in the danger zone'
 describe('F36 · adding someone is a task of its own; the role is a choice beside its label', () => {
   it('a section headed "Add someone to the team", its own form with its own button; the code is shown once and nothing sends it', () => {
     for (const l of LOCALES) {
-      const html = draw(l);
-      const add = html.slice(html.indexOf('<section class="set-sec" id="add">'), html.indexOf('<section class="set-sec" id="people">'));
+      // Jury fix S4 — its own page, Team › Invite someone; the code's one sentence is the page's line under its title.
+      const html = draw(l, view, true, 'invite');
+      const add = html.slice(html.indexOf('<section class="set-sec" id="add">'));
+      expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'team.invite'))}</h1>`);
+      expect(html, l).toContain(esc(t(l, 'team.invite.lede')));
       expect(add, l).toContain(`<h2 class="set-h">${esc(t(l, 'people.add.title'))}</h2>`);
-      expect(add, l).toContain(`<p class="set-note"><span>${esc(t(l, 'people.add.hint'))}</span></p>`);
       expect(add, l).toContain('<form method="post" action="/app/settings/people" class="sform">');
       expect(add, l).toContain(`<button class="btn" type="submit">${esc(t(l, 'verb.add'))}</button>`);
       expect(add, l).not.toContain('data-save');
@@ -91,20 +93,24 @@ describe('F36 · adding someone is a task of its own; the role is a choice besid
   });
   it('where the books are on, the role is two choices with their labels attached, a team member by default; the route reads the same field', () => {
     for (const l of LOCALES) {
-      const html = draw(l);
+      const html = draw(l, view, true, 'invite');
       expect(html, l).toContain(`<label class="tm-choice" for="pp-add-team"><input id="pp-add-team" type="radio" name="accountant" value="off" checked /> <span>${esc(t(l, 'team.add.asTeam'))}</span></label>`);
       expect(html, l).toContain(`<label class="tm-choice" for="pp-add-accountant"><input id="pp-add-accountant" type="radio" name="accountant" value="on" /> <span>${esc(t(l, 'people.add.accountant'))}</span></label>`);
     }
     // A6 kept: no books, no accountant to choose.
-    expect(draw('en', view, false)).not.toContain('name="accountant"');
+    expect(draw('en', view, false, 'invite')).not.toContain('name="accountant"');
   });
 });
 
 describe('F36 · roles are one table to read; a person\'s place in the turn is in their own row', () => {
   it('the roles table holds every owner-only ability, the team member and — where the books are on — the accountant', () => {
     for (const l of LOCALES) {
-      const html = draw(l);
-      const roles = html.slice(html.indexOf('<section class="set-sec" id="roles">'), html.indexOf('id="danger-zone"'));
+      // Jury fix S4 — Team shows the three roles in a line each and a door; the whole table is its own page.
+      const main = draw(l);
+      for (const k of ['team.roles.owner', 'team.roles.team', 'team.roles.accountant'] as MessageKey[]) expect(main, `${l} ${k}`).toContain(esc(t(l, k)));
+      expect(main, l).toContain('href="/app/settings/team/roles"');
+      expect(main, l).not.toContain('<table class="team-table role-table">');
+      const roles = draw(l, view, true, 'roles');
       expect(roles, l).toContain(`<h2 class="set-h">${esc(t(l, 'team.roles.title'))}</h2>`);
       expect(roles.match(/<table\b/g)?.length, l).toBe(1);
       for (const k of ['ws.team.can.col', 'team.role.owner', 'team.role.team', 'people.kind.accountant'] as MessageKey[]) expect(roles, `${l} ${k}`).toContain(`<th scope="col">${esc(t(l, k))}</th>`);
@@ -120,7 +126,7 @@ describe('F36 · roles are one table to read; a person\'s place in the turn is i
       // no control in it: it is read, not set
       expect(roles, l).not.toMatch(/<(form|input|button|select)\b/);
       // without the books there is no accountant column
-      expect(draw(l, view, false), l).not.toContain(`<th scope="col">${esc(t(l, 'people.kind.accountant'))}</th>`);
+      expect(draw(l, view, false, 'roles'), l).not.toContain(`<th scope="col">${esc(t(l, 'people.kind.accountant'))}</th>`);
     }
   });
   it('each turn control is named for its person; the accountant is never offered one', () => {
@@ -130,17 +136,17 @@ describe('F36 · roles are one table to read; a person\'s place in the turn is i
     expect(html).not.toContain('/app/settings/people/p-d/in-turn');
     expect(html).not.toContain('name="away_p-d"');
     // the workspace's own switch, in its section, sent at once
-    const turn = html.slice(html.indexOf('<section class="set-sec" id="turn">'), html.indexOf('<section class="set-sec" id="people">'));
+    const turn = html.slice(html.indexOf('<section class="set-sec" id="turn">'), html.indexOf('<section class="set-sec" id="roles">'));
     expect(turn).toContain('<form method="post" action="/app/settings/people/turn" class="set-act"><input type="hidden" name="on" value="1" /><button class="set-switch" type="submit" role="switch" aria-checked="false"');
   });
-  it('the workspace\'s switch acts at once, so it is never drawn just above the Save: it comes before the people, whose dates the Save sends', () => {
+  it('the workspace\'s switch acts at once, so it is never drawn just above the Save: the people first, their Save, then the switch', () => {
     for (const l of LOCALES) {
       const html = draw(l);
       const at = { turn: html.indexOf('<section class="set-sec" id="turn">'), people: html.indexOf('<section class="set-sec" id="people">'),
         save: html.indexOf('<form method="post" action="/app/settings/team" class="set-form" data-save id="team-save">') };
       expect(at.turn, l).toBeGreaterThan(-1);
-      expect(at.turn, l).toBeLessThan(at.people);
       expect(at.people, l).toBeLessThan(at.save);
+      expect(at.save, l).toBeLessThan(at.turn);
       // between the people and the Save: no act that goes at once
       expect(html.slice(at.people, at.save), l).not.toContain('/app/settings/people/turn"');
     }

@@ -140,7 +140,7 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     // the template marked the CGNC's 514 and 516 families
     expect(await moneyMarks('MA', ['5141', '5161', '51611', '3421', '5115'])).toEqual({ '5141': true, '5161': true, '51611': true, '3421': false, '5115': false });
     const page = (await get('MA', '/app/settings/books/country')).body;
-    expect(page).toContain('href="/app/settings/business/profile#identifiers"');
+    expect(page).toContain('href="/app/settings/business/profile/details#identifiers"');
     expect(page).toContain('Not given yet');
     expect(page).toContain('10 years after the end');
     expect(page).toContain('Months, since');

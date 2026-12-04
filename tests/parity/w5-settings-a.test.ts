@@ -179,9 +179,11 @@ describe('w4-settings-a-22 · Your sign-in says what to do when the code or the 
 
 describe('w4-settings-a-11 · a refused business answer is sent back with all three kept, the wrong one marked', () => {
   for (const [what, payload, field, keep] of [
-    ['a website that is not one', 'kind=manufacturer&country=CN&website=my%20shop', 'website', ['<option value="manufacturer" selected>', '<option value="CN" selected>', 'value="my shop"']],
-    ['no kind chosen', 'kind=&country=CN&website=example.com', 'kind', ['<option value="CN" selected>', 'value="example.com"']],
-    ['no country chosen', 'kind=retail&country=&website=', 'country', ['<option value="retail" selected>']],
+    ['a website that is not one', 'kind=manufacturer&country=CN&website=my%20shop', 'website', ['<option value="manufacturer" selected>', 'value="my shop"']],
+    ['no kind chosen', 'kind=&country=CN&website=example.com', 'kind', ['value="example.com"']],
+    // Jury fix S5: the country is asked on the profile's first page, the kind and the website on their own part; each
+    // refusal is sent back on the part that holds its field.
+    ['no country chosen', 'kind=retail&country=&website=', 'country', []],
   ] as const) {
     it(`${what}: 400, the field's own sentence under it, the cursor there, the rest as typed`, async () => {
       const { t } = await import('../../src/core/owner/i18n/messages.js');
