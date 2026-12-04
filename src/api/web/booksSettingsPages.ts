@@ -187,7 +187,7 @@ export function renderInvoicesOutPage(locale: Locale, on: boolean, mayChange: bo
  */
 export function renderTaxSection(locale: Locale, forms: string): string {
   return setSection({ id: 'tax', title: t(locale, 'booksArea.taxDates'), help: t(locale, 'setBooks.tax.help'), rows:
-    setNotice({ text: t(locale, 'setBooks.tax.details'), door: { href: '/app/settings/business/profile#identifiers', label: t(locale, 'setBooks.tax.detailsDoor') } })
+    setNotice({ text: t(locale, 'setBooks.tax.details'), door: { href: '/app/settings/business/profile/details#identifiers', label: t(locale, 'setBooks.tax.detailsDoor') } })
     + setNotice({ text: t(locale, 'setBooks.tax.rules'), door: { href: '/app/settings/books/connections', label: t(locale, 'booksArea.connections') } })
     + '<span id="tax-start"></span>' + (forms || `<p class="muted">${esc(t(locale, 'setBooks.tax.none'))}</p>`) });
 }
