@@ -65,6 +65,7 @@ import {
   type FactoryFixture, type FactoryProduct, type FindingReason, type RehearsalReport,
 } from '../../trust/factoryRehearsal.js';
 import * as show from './values.js';
+import { GO } from './icons.js';
 
 /**
  * What the factory still needs. Phase F: there is now exactly ONE derivation of
@@ -201,6 +202,11 @@ export type FactoryView = {
      * on a Chinese page. Absent: the names as they are.
      */
     readonly namesZh?: Readonly<Record<string, string>>;
+    /**
+     * Jury fix D17 — each product on offer by its name: its id (for a door to what the assistant knows about it) and
+     * how many conversations were about it, so the rehearsal can name the most asked about first. Absent: no doors.
+     */
+    readonly asked?: Readonly<Record<string, { readonly id: string; readonly conversations: number }>>;
   };
   readonly promises: FactoryPromises;
   readonly connection: {
@@ -494,6 +500,13 @@ export async function loadFactory(
     bid.ok ? withTenantTx(db, bid.value, (tx) => connectedChannels(tx, bid.value)) : null,
   ]);
   const sold = products.filter((p) => p.isActive);
+  // D17 — how many conversations were about each product (Practice's copies are not customers).
+  const askedRows = bid.ok && o.rehearse !== false ? await withTenantTx(db, bid.value, (tx) => sql<{ id: string; n: number }>`
+    select cs.identified_product_id::text as id, count(distinct cs.conversation_id)::int as n
+      from conversation_state cs join conversations c on c.id = cs.conversation_id
+     where c.business_id = ${bid.value} and not c.owner_testing and cs.identified_product_id is not null
+     group by 1`.execute(tx)).then((r) => r.rows) : [];
+  const askedOf = new Map(askedRows.map((r) => [r.id, Number(r.n)]));
   return {
     profile,
     products: {
@@ -503,6 +516,7 @@ export async function loadFactory(
       needPrice: sold.filter((p) => !p.learned).length,
       names: sold.slice(0, 4).map((p) => ({ name: p.name, nameZh: p.nameZh })),
       namesZh: Object.fromEntries(sold.filter((p) => p.name && p.nameZh).map((p) => [p.name, p.nameZh!])),
+      asked: Object.fromEntries(sold.filter((p) => p.name).map((p) => [p.name, { id: p.id, conversations: askedOf.get(p.id) ?? 0 }])),
     },
     promises,
     connection: {
@@ -617,7 +631,10 @@ const nameList = (names: readonly string[], more = false): string =>
  * An empty list says exactly what was checked and nothing more — a factory that
  * has taught her nothing still gets findings, so silence here is earned.
  */
-function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {}): string {
+function rehearsalBlock(
+  r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {},
+  asked: FactoryView['products']['asked'] = undefined,
+): string {
   if (r.productsChecked === 0) return '';
   // Phase 9 — under a list of gaps, "Checked all 12 of your products" told the
   // owner nothing; it is said where it qualifies something: beside "nothing
@@ -642,7 +659,9 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     ? `<p class="fok">${esc(t(locale, 'factory.rehearsal.none', { name }))}</p>`
     // Phase 9 — the sentence is text, not an underlined link set larger than
     // the heading above it; the way to close the gap is its own door.
-    : [...groups].map(([reason, names]) => `<div class="fgap">
+    : [...groups].map(([reason, names]) => reason === 'nothing_taught' && asked && names.length > 0
+      ? onlyPriced(names, locale, asked, shownName)
+      : `<div class="fgap">
         <p class="fgap-s">${esc(t(locale, `factory.rehearsal.${reason}` as MessageKey, { name }))}</p>
         ${names.length ? `<p class="fnames">${nameList(names.map(shownName))}</p>` : ''}
         ${deeper(FINDING_FIX[reason], t(locale, FINDING_DOOR[reason], { name }))}
@@ -652,6 +671,24 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     <p class="fdesc">${esc(t(locale, 'factory.rehearsal.lede', { name }))}</p>
     <div class="rehear">${body}</div>
     ${scope ? `<p class="fdesc muted">${esc(scope)}</p>` : ''}`;
+}
+
+/**
+ * Jury fix D17 (SELLER-39) — the products the assistant knows only the price of, as ONE line: how many, then the
+ * three most asked about, each a door to what the assistant knows about it. A shop with 200 products got a wall of
+ * names. With nobody having asked yet, it says "start with these" rather than claim they are the most asked about.
+ */
+function onlyPriced(
+  names: readonly string[], locale: Locale,
+  asked: NonNullable<FactoryView['products']['asked']>, shownName: (n: string) => string,
+): string {
+  const known = names.flatMap((n) => (asked[n] ? [{ name: n, ...asked[n]! }] : []));
+  const first = [...known].sort((a, b) => b.conversations - a.conversations || a.name.localeCompare(b.name)).slice(0, 3);
+  const lead = names.length <= 3 ? 'goLive.d17.teachThem' : first.some((p) => p.conversations > 0) ? 'goLive.d17.teachFirst' : 'goLive.d17.teachAny';
+  return `<div class="fgap fgap-d17">
+        <p class="fgap-s">${esc(tn(locale, 'goLive.d17.onlyPrice', names.length))} ${esc(t(locale, lead as MessageKey))}</p>
+        <ul class="d17-first">${first.map((p) => `<li><a class="deeper" href="/app/assistant/knowledge/products/${encodeURIComponent(p.id)}"><bdi>${esc(shownName(p.name))}</bdi>${GO}</a></li>`).join('')}</ul>
+      </div>`;
 }
 
 /** Phase 9 — a count's noun in the form its language gives that count ("12 منتجًا", "1 product"). */
@@ -1105,7 +1142,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
   // are things the assistant cannot answer yet; none is a reason to stay off.
-  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh) : '';
+  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh, f.products.asked) : '';
 
   // Phase 9 — the heading asks a question; this line answers it. D1/D3 — no count of its own: the list says what is left.
   const answer = s.held
