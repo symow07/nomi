@@ -23,6 +23,9 @@ const FIELD = ':is(input:where(:not([type=checkbox], [type=radio], [type=file], 
 const LINE = 'input:where(:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], '
   + '[type=submit], [type=button], [type=reset], [type=image])):not(.bare), select:not(.bare)';
 const BUTTON = ':is(.btn, .sp-btn)';
+/** Doors drawn smaller than a fingertip: under a finger their pressable area grows to 44 px round them (below). */
+const HIT = ['.face-link', '.sp-name', '.who-door', '.cp-back', '.ca-conversations li > div > a', '.ba-fig dd > a',
+  '.cp-composer .btn.cp-send:not([aria-busy="true"])'].join(', ');
 /** A box drawn by a frame round a frameless field: the frame takes the focus look, the field inside draws none. */
 const FRAMED = '.replyform *, .adv-box *, .sect-search *';
 /** The Copilot ask box keeps its own glow (the owner, 2026-11-30). */
@@ -239,6 +242,30 @@ ${AT} .find-quiet.find-quiet { min-block-size:0; min-inline-size:0; }
   ${AT} textarea:not(.bare) { min-block-size:calc(2 * var(--control-touch)); }
   .owner-shell ${BUTTON}, ${AT} ${BUTTON}:not(.find-quiet) { min-block-size:var(--control-touch); }
   .owner-shell :is(.il-views .si-tab, :is(.sa-nav, .aa-nav, .ba-nav) a:not(.sa-index)) { min-block-size:var(--control-touch); }
+}
+/* The small doors under a finger (2026-12-04, the owner's open item "tap targets under 44 px"): a face, a name that opens
+   a record, the way back from Copilot, a conversation in a customer's list, a Books figure's "Choose accounts", Copilot's
+   Ask. What is drawn keeps its size; what a finger can press grows round it to 44 px, from
+   the middle, so nothing on the page moves. Rows, list buttons and ticks that have room simply grow to 44 px. */
+@media (max-width: 720px), (pointer: coarse) {
+  .owner-shell :is(${HIT}):not(.cp-send) { position:relative; }
+  .owner-shell :is(${HIT})::after { content:""; position:absolute; z-index:1; inset-block:min(0px, calc((100% - var(--control-touch)) / 2));
+    inset-inline:min(0px, calc((100% - var(--control-touch)) / 2)); }
+  .owner-shell .copilot-panel :is(.cp-prompts, .cp-follow .cp-prompts) .btn.cp-prompt, .owner-shell .layout .ask-history a { min-block-size:var(--control-touch); }
+  .owner-shell .tk-btn { inline-size:var(--control-touch); block-size:var(--control-touch); }
+  /* Done and Snooze, one pill in the conversation's head: the pill itself is 44 px under a finger, and it is drawn over
+     the name's grown area beside it, so each keeps what it shows. */
+  .owner-shell .layout .conversation-workspace .conv-setaside { position:relative; z-index:2; block-size:var(--control-touch); }
+  .owner-shell .layout .conversation-workspace :is(.conv-snooze, .conv-snooze > summary, .conv-setaside .btn.conv-done) { block-size:calc(var(--control-touch) - 2px); }
+  .owner-shell .layout .conversation-workspace .conv-snooze > summary { inline-size:var(--control-touch); }
+  .owner-shell .layout .conversation-workspace .conv-note > summary { min-block-size:var(--control-touch); }
+  .owner-shell :is(label.check, .replyform > .handback) { display:flex; align-items:center; min-block-size:var(--control-touch); }
+  .owner-shell .fr-c > :is(input[type=checkbox], input[type=radio]) { inline-size:24px; block-size:24px; margin:var(--space-8); }
+}
+/* A short screen (a phone on its side, a desk page zoomed to 200 %): the Copilot and question boxes stay where the page
+   puts them instead of riding over it, so the answer above them has the window. */
+@media (max-height: 519px) {
+  .owner-shell :is(.copilot-panel .cp-ask, .ask-page .ask-form) { position:relative; inset:auto; }
 }
 
 /* The second test (2026-11-26) - a search box narrower than its hint ends the hint with an ellipsis, not mid-letter. */
