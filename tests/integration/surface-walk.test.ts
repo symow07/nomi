@@ -1,6 +1,7 @@
 import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Fastify from 'fastify';
+import { SITE_SLUGS } from '../../src/api/site/shell.js';
 import { sql } from 'kysely';
 import { seedRunTenant, RUN_BIZ, RUN_NS } from './tenant.js';
 import { buttonsAndDoors } from '../parity/buttons-and-doors.js';
@@ -561,9 +562,10 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
               && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+")\/>)+\s*$/.test(body)
               && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
           // The public site (rule 115) draws its own paper, not icons: its ink filters (an empty drawing of definitions)
-          // and the switchboard's wires (paths only, stretched to their box). Its mark passes above, as everywhere.
-          if (target === '/site' && (/^ class="defs" width="0" height="0" aria-hidden="true" focusable="false"$/.test(attrs)
-            || (/^ viewBox="0 0 100 \d+" preserveAspectRatio="none" focusable="false"$/.test(attrs) && /^(<path d="[^"]+"\/>)+$/.test(body)))) continue;
+          // and the switchboard's wires (paths only, stretched to their box). Its mark passes above, as everywhere. Since
+          // 2026-12-04 the site is pages (`/site/inbox` …), drawn the same way.
+          if ((target === '/site' || target.startsWith('/site/')) && (/^ class="defs" width="0" height="0" aria-hidden="true" focusable="false"$/.test(attrs)
+            || (/^ viewBox="0 0 100 \d+" preserveAspectRatio="none" focusable="false"$/.test(attrs) && /^(<path( pathLength="1")? d="[^"]+"\/>)+$/.test(body)))) continue;
           const solar = /\bsl\b/.test(/class="([^"]*)"/.exec(attrs)?.[1] ?? '') && /viewBox="0 0 24 24"/.test(attrs) && / fill="none"/.test(attrs) && solarDrawings.has(body);
           if (!solar) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
           if (/data-mark="agent"/.test(attrs) && body !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot drawn by something else`);
@@ -652,8 +654,9 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       // Skipped because this walk cannot mint the credential they carry in the
       // URL, or because they are a redirect by design. Both are covered
       // elsewhere: the proof page by the test directly above, `/u` by
-      // contacts.test.ts with a real signed token.
-      if (url === '/p/:token' || url === '/u' || url === '/') continue;
+      // contacts.test.ts with a real signed token. The site's pages at the root (`/inbox` …) are pages only on a site
+      // host, and this walk calls the app host: site.test.ts walks them on both.
+      if (url === '/p/:token' || url === '/u' || url === '/' || (SITE_SLUGS as readonly string[]).includes(url.slice(1))) continue;
       let target = url; let skip = false;
       for (const m of url.matchAll(/:([A-Za-z]+)/g)) {
         const v = tokenParams(url)[m[1]!];

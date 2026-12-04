@@ -287,10 +287,11 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
   });
 
   it('THE SITE: the plan row, only — none on offer, or payments not set up, and there is no section', async () => {
-    const site = (a: typeof app) => a.inject({ method: 'GET', url: '/site', headers: { 'accept-language': 'en' } });
+    const site = (a: typeof app) => a.inject({ method: 'GET', url: '/site/pricing', headers: { 'accept-language': 'en' } });
     await flagOff();
     const html = (await site(app)).body;
-    // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free days.
+    // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free
+    // days. Since the site became pages (2026-12-04) the price is on Pricing.
     expect(html).toContain('id="price"');
     expect(html).toContain('<p class="amt">$49<small>a month</small></p>');
     expect(html).toContain('<li>300 customers included</li>');

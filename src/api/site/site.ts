@@ -1,7 +1,12 @@
 import { markDetail, faviconDataUri } from '../../core/owner/brand.js';
-import { esc } from '../web/layout.js';
+import { esc, SITE_JS } from '../web/layout.js';
+import { siteBar, siteEnd, hrefOf, PRODUCT_PAGES, SITE_PAGES, type Chrome, type SiteBase, type SitePageSlug } from './shell.js';
+import { screenSale, screenBooks } from './screens.js';
+import { pageBody, pageContent } from './pages.js';
+import { PAGES_CSS } from './pagesStyle.js';
+import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
+export { SITE_SALE, sitePrice, languagesAlone, listed, startOf };
 import { SITE_FACES_CSS } from '../web/type.js';
-import { DISCLOSURE_LOCALES, DISCLOSURE_NATIVE_REVIEW } from '../../core/conversation/disclosure.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { SitePricing } from '../../db/billing.js';
 
@@ -90,26 +95,6 @@ export type SiteInput = {
   readonly pricing?: SitePricing | null;
 };
 
-/** The example sale, the same on every object of the page and in the demo shop (`tools/site-demo.ts`). */
-export const SITE_SALE = { asked: 50, lowest: 56, offered: 63, list: 70, qty: 2, total: 126 } as const;
-
-/** A whole price without its cents ("$49"), a price with cents as it is ("$49.50"). */
-export function sitePrice(amountMinor: number, currency: string): string {
-  const cur = currency.toUpperCase();
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits ?? 2;
-  const value = amountMinor / 10 ** digits;
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(value) ? 0 : digits })
-    .format(value);
-}
-
-const LANGUAGE_NAME: Record<(typeof DISCLOSURE_LOCALES)[number], string> = {
-  en: 'English', zh: 'Chinese', ar: 'Arabic', es: 'Spanish', fr: 'French', pt: 'Portuguese',
-};
-/** The languages a reply may go out in without the owner's tap: those whose disclosure a native reader signed off. */
-export const languagesAlone = (): string[] => DISCLOSURE_LOCALES.filter((l) => DISCLOSURE_NATIVE_REVIEW[l]).map((l) => LANGUAGE_NAME[l]);
-const listed = (xs: readonly string[]): string =>
-  xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
-
 /** What the main button says and where it goes, from the sign-up mode and the trial. */
 export function siteButton(v: Pick<SiteInput, 'signUp' | 'request' | 'pricing'>): { readonly href: string; readonly label: string; readonly short: string } {
   const days = v.pricing?.trialDays ?? null;
@@ -120,54 +105,41 @@ export function siteButton(v: Pick<SiteInput, 'signUp' | 'request' | 'pricing'>)
 const mark = (): string => markDetail(200, null);
 const FILTERS = `<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="ink2" x="-4" y="-4" width="108" height="108" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="4" result="big"/><feColorMatrix in="big" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.1" result="worn"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9" result="fine"/><feColorMatrix in="fine" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.25" result="grain"/><feComposite in="SourceGraphic" in2="worn" operator="in" result="a"/><feComposite in="a" in2="grain" operator="in" result="b"/><feDisplacementMap in="b" in2="fine" scale="1.3"/></filter><filter id="ink3"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="9" result="fine"/><feColorMatrix in="fine" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 2.25" result="grain"/><feComposite in="SourceGraphic" in2="grain" operator="in" result="b"/><feDisplacementMap in="b" in2="fine" scale="1.8"/></filter></svg>`;
 
-/** The switchboard's wires, drawn once: the lists' rows have a fixed height (`.sw li`), so the curves are known. */
-const ROW = 68, HEAD = 33, ROWS = 7, H = HEAD + ROW * ROWS;
-const wires = (side: 'l' | 'r'): string => {
-  const hub = H / 2;
-  let d = '';
-  for (let i = 0; i < ROWS; i++) {
-    const y = HEAD + ROW * i + 21;
-    const at = hub + (i - (ROWS - 1) / 2) * 9;
-    d += side === 'l' ? `<path d="M0 ${y}C50 ${y} 50 ${at} 100 ${at}"/>` : `<path d="M0 ${at}C50 ${at} 50 ${y} 100 ${y}"/>`;
-  }
-  return `<div class="wire w${side}" aria-hidden="true"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" focusable="false">${d}</svg></div>`;
-};
+
+/** The page's frame: where it lives, which page it is, the bar's button. */
+export function chromeOf(v: SiteInput, current: SitePageSlug | null): Chrome {
+  const base: SiteBase = v.path === '/' ? '' : '/site';
+  return { base, current, signIn: v.signIn, go: siteButton(v), contact: v.contact };
+}
+
+/** One of the site's pages other than Home (`/inbox`, `/site/inbox`, …). */
+export function renderSitePage(slug: SitePageSlug, v: SiteInput): string {
+  const c = chromeOf(v, slug);
+  const p = pageContent(slug, v, mark());
+  return siteDocument({
+    title: `${SITE_PAGES.find((x) => x.slug === slug)!.name} · Nomi`, description: p.description, noindex: v.noindex,
+    css: ALL_CSS, body: `${FILTERS}${pageBody(c, slug, p)}`,
+  });
+}
 
 export function renderSite(v: SiteInput): string {
-  const go = siteButton(v);
-  const signIn = esc(v.signIn);
+  const c = chromeOf(v, null);
+  const go = c.go;
   const plan = v.pricing?.plans[0] ?? null;
   const days = v.pricing?.trialDays ?? null;
-  const card = v.pricing?.cardFirst === true;
-  const year = new Date().getUTCFullYear();
-  const inv = `F-${year}-0001`;
   const S = SITE_SALE;
-  const $ = (n: number, cents = false) => `$${cents ? n.toFixed(2) : n}`;
+  const $ = (n: number) => `$${n}`;
   const btn = (cls: string) => `<a class="btn${cls}" href="${esc(go.href)}">${esc(go.label)}</a>`;
-  const alone = listed(languagesAlone());
+  const to = (slug: SitePageSlug) => esc(hrefOf(c.base, slug));
+  const TILE: Record<string, string> = {
+    inbox: '<span class="mini rows"><i></i><i></i><i></i></span>',
+    replies: `<span class="mini bub2">for two I can do ${$(S.offered)} each</span>`,
+    control: '<span class="mini dots3"><i class="on"></i><i></i><i></i></span>',
+    orders: '<span class="mini stamp2">Paid</span>',
+    copilot: '<span class="mini ask2">Who is waiting for me?</span>',
+  };
 
-  // How a workspace starts, as it is today: the steps are the app's, in its order.
-  const steps = [
-    ...(v.signUp ? [] : ['Request an invitation here. We answer within one working day.']),
-    'Create your account and accept the terms.',
-    ...(card ? ['Save a card.'] : []),
-    'Connect your first channel.',
-  ];
-  const startLine = days
-    ? `The ${days} days start when your first channel is connected, and nothing is charged before they end.`
-    : 'Nothing is charged before your first channel is connected.';
-
-  const priceSection = plan ? `
-<section class="price" id="price" aria-labelledby="price-h"><div class="wrap"><div class="cols">
-<div class="l"><h2 class="h2" id="price-h">What it costs.</h2><p class="amt">${esc(sitePrice(plan.amountMinor, plan.currency))}<small>a month</small></p>
-<ul class="terms"><li>${plan.customersAMonth} customers included</li>${days ? `<li>${days} days free</li>` : ''}</ul></div>
-<div class="r"><h3>How you start</h3><ol class="path">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="note">${esc(startLine)}</p><div class="acts">${btn('')}</div></div>
-</div></div></section>` : '';
-
-  const body = `<a class="skip" href="#content">Skip to content</a>
-${FILTERS}
-<header class="nav wrap"><a class="brand" href="#top" aria-label="Nomi, back to the top">${mark()}<span>Nomi</span></a>
-<nav class="r" aria-label="Main"><a href="#sale">How it works</a><a href="#alone">Your setting</a>${plan ? '<a href="#price">Price</a>' : ''}<a href="#questions">Questions</a><a class="login" href="${signIn}">Log in</a><a class="btn w s" href="${esc(go.href)}">${esc(go.short)}</a></nav></header>
+  const body = `${FILTERS}${siteBar(c)}
 <main id="content" tabindex="-1">
 <section class="hero field" id="top" aria-labelledby="hero-h"><div class="wrap hg">
 <div class="hl"><p class="for">For businesses that sell over social media</p><h1 id="hero-h"><span>Every message <br><u>answered.</u></span> <span>Every sale <br>in the books.</span></h1></div>
@@ -179,103 +151,44 @@ ${FILTERS}
 <p class="draft">I can’t go as low as ${$(S.asked)}, but for two I can do ${$(S.offered)} each, so ${$(S.total)} for both. Does that work for you?</p>
 <div class="scale" role="img" aria-label="They asked for ${$(S.asked)}. Your lowest price is ${$(S.lowest)}. The reply offers ${$(S.offered)}, your price for two. Your list price is ${$(S.list)}."><i class="no"></i><i class="ok"></i><span class="t a"><b>${$(S.asked)}</b>asked</span><span class="t f"><b>${$(S.lowest)}</b>lowest</span><span class="t o"><b>${$(S.offered)}</b>offered</span><span class="t li"><b>${$(S.list)}</b>list price</span></div>
 <div class="act"><div class="txt"><div class="wait"><b>This reply waits for your word.</b><span class="hint">Tap the seal</span></div>
-<div class="after"><p class="yes bub">Perfect, two please!</p><p class="nxt">The order waits for your tap too. <a href="#sale">See the rest of this sale</a></p></div></div>
+<div class="after"><p class="yes bub">Perfect, two please!</p><p class="nxt">The order waits for your tap too. <a href="#watch">Watch the rest of this sale</a></p></div></div>
 <label class="sealb" for="seal"><span class="tg"></span><span class="mk">${mark()}</span></label></div>
 </div></div>
 <div class="hs"><p class="sub">Your assistant writes the replies. You decide which kinds may go out without you, and anything that needs a decision always comes to you.</p>
 <div class="acts">${btn(' w')}</div></div>
 </div></section>
 
-<section class="sale" id="sale" aria-labelledby="sale-h"><div class="wrap">
-<div class="top"><h2 class="h2" id="sale-h">One sale, start to finish.</h2><p class="lead">The same Emma, the same ${$(S.total)}, from the first message to your Books.</p></div>
-<ol class="papers">
-<li class="po p1"><div class="paper msg"><p class="ph"><b>Emma</b> · Instagram</p><p class="bub">I’d like two. Could you do ${$(S.asked)} each?</p><p class="rep">…for two I can do ${$(S.offered)} each, so ${$(S.total)} for both.</p><p class="bub">Perfect, two please!</p></div>
-<div class="pc"><small>1</small><b>Sent</b><p>You tap the seal, the reply leaves as written, and Emma says yes.</p></div></li>
-<li class="po p2"><div class="paper ord"><p class="pt">Order</p><p class="row"><span>Emma</span><span>Instagram</span></p><p class="row"><span>Linen shirt, sand</span><span>${S.qty} × ${$(S.offered, true)}</span></p><p class="sum"><span>Total</span><b>${$(S.total, true)}</b></p><p class="chip">Confirmed by you</p></div>
-<div class="pc"><small>2</small><b>Ordered</b><p>Emma’s yes becomes an order, ready for your tap.</p></div></li>
-<li class="po p3"><div class="paper inv"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>${$(S.total, true)}</b></p></div>
-<div class="pc"><small>3</small><b>Invoiced</b><p>Confirming drafts the invoice in Books. You check it, then issue it.</p></div></li>
-<li class="po p4"><div class="paper inv paid"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span></div>
-<div class="pc"><small>4</small><b>Paid</b><p>When the ${$(S.total)} arrives, you record it and the invoice turns to Paid.</p></div></li>
-<li class="po p5"><div class="paper led"><p class="lh">Received this month</p><p class="lr"><span>Today</span><span>Emma · ${inv}</span><b>+${$(S.total, true)}</b></p></div>
-<div class="pc"><small>5</small><b>In the books</b><p>Books counts it in what you received this month.</p></div></li>
-</ol></div></section>
-
-<section class="rules" id="alone" aria-labelledby="alone-h"><div class="wrap">
-<div class="rh"><h2 class="h2" id="alone-h">How much should it do alone?</h2><p class="lead">You choose, and you can change it at any time. Try it here.</p></div>
-<div class="dial">
-<fieldset><legend>How much your assistant does alone</legend><div class="ch"><label><input type="radio" name="lv" value="1" checked><span><b>Everything waits for me</b></span></label><label><input type="radio" name="lv" value="2"><span><b>Your assistant talks without me; prices wait for me</b></span></label><label><input type="radio" name="lv" value="3"><span><b>Your assistant also handles prices without me</b><i>The first price for each product still waits for you.</i></span></label></div></fieldset>
-<div class="out"><h3>Then, when a customer writes</h3><ul>
-<li class="k1"><q>Is the linen shirt in sand?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone</b></span></li>
-<li class="k2"><q>How much for two?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone, after that product’s first price</b></span></li>
-<li><q>Perfect, two please!</q><span class="st"><b class="x">Waits for your tap, on every setting</b></span></li>
-<li><q>Can I talk to a person?</q><span class="st"><b class="x">Comes to you, on every setting</b></span></li></ul></div>
-<p class="cap">Every new workspace starts at the first choice. The other two open once enough of your replies have gone out exactly as written. No setting confirms an order.</p></div>
-<h3 class="r4">Four things no setting changes</h3>
-<ol><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Your customers are told.</h4><p>The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
+<section class="watch" id="watch" aria-labelledby="watch-h"><div class="wrap">
+<div class="top"><h2 class="h2" id="watch-h">Watch one sale go through.</h2><p class="lead">This is Nomi: the Inbox, a reply written for you, your Send, and the order that waits for your tap.</p></div>
+<div class="wv rv">${screenSale()}</div>
 </div></section>
 
-<section class="morning field" id="morning" aria-labelledby="morning-h"><div class="wrap mg">
-<div class="mt"><p class="for">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
-<div class="paper today" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Maya the price. Send Noor this reply. Sofia asked for a person. Liam’s order of three linen shirts waits for your tap.">
-<div class="th"><b>Today</b><span>8:00</span></div>
-<p class="tw"><b>4 waiting for you</b><span>longest 9 h</span></p>
-<p class="tc"><span>Instagram 2</span><span>WhatsApp 1</span><span>E‑mail 1</span></p>
-<ul class="tl"><li><span class="q">Send Maya the price?</span><span class="m">written 23:12</span></li><li><span class="q">Send Noor this reply?</span><span class="m">written 01:40</span></li><li><span class="q">Sofia asked for a person</span><span class="m x">needs you</span></li><li><span class="q">Liam: 3 linen shirts</span><span class="m o">order to confirm</span></li></ul>
-</div></div></section>
-
-<section class="rest" aria-labelledby="rest-h"><div class="wrap">
-<h2 class="h2" id="rest-h">What else customers write.</h2>
-<ul class="say">
-<li><q lang="zh">这件有大码吗？</q><p><b>In Chinese.</b> Your assistant replies in Chinese. A message in a language it does not yet write in comes to you, with nothing sent.</p></li>
-<li><q>Price?</q><p><b>Under your post.</b> A comment asking the price comes to you with its post and product. You send the reply.</p></li>
-<li><q>Where is my order #1042?</q><p><b>After the sale.</b> With your Shopify store connected, it is answered from the order itself, once the customer’s e‑mail matches it.</p></li>
-<li><q>Is it still in stock?</q><p><b>On the shelf.</b> A question about stock comes to you. Only you know what is on the shelf.</p></li>
-</ul></div></section>
-
-<section class="where" aria-labelledby="where-h"><div class="wrap">
-<div class="hd"><p class="tag">Where it works</p><h2 class="h2" id="where-h">It joins what you already use.</h2></div>
-<div class="sw">
-<div class="l"><h3>Where your customers write</h3><ul><li><b>WhatsApp</b><br><span>text, voice notes, photos</span></li><li><b>Instagram</b><br><span>direct messages</span></li><li><b>Messenger</b><br><span>through your Facebook Page</span></li><li><b>TikTok</b><br><span>direct messages</span></li><li><b>Telegram</b><br><span>your own start link</span></li><li><b>E‑mail</b><br><span>from your own mailbox</span></li><li><b>Chat on your site</b><br><span>a widget for your website</span></li></ul></div>
-${wires('l')}<div class="hub">${mark()}</div>${wires('r')}
-<div class="r"><h3>Where you sell and keep the books</h3><ul><li><b>Shopify</b><br><span>your products, read in</span></li><li><b>WhatsApp catalogue</b><br><span>your products, shown there</span></li><li><b>Stripe</b><br><span>payments, on your own account</span></li><li><b>Xero</b><br><span>books read in and written back</span></li><li><b>QuickBooks</b><br><span>books read in and written back</span></li><li><b>Odoo</b><br><span>books read in and written back</span></li><li><b>Google Sheets</b><br><span>your books kept in a sheet</span></li></ul></div></div>
+<section class="tiles" aria-labelledby="tiles-h"><div class="wrap">
+<h2 class="h2" id="tiles-h">What it does for you.</h2>
+<ul class="tg5 rv">${PRODUCT_PAGES.map((p) => `<li><a href="${to(p.slug)}">${TILE[p.slug] ?? ''}<b>${esc(p.name)}</b><span>${esc(p.line)}.</span><i>Learn more</i></a></li>`).join('')}</ul>
 </div></section>
 
-<section class="books" id="books" aria-labelledby="books-h"><div class="wrap">
-<div class="top"><h2 class="h2" id="books-h">What Books keeps for you.</h2><p class="lead">Emma’s invoice is one line in these pages, with the money it brought in.</p></div>
-<ul class="kept">
-<li><b>Invoices</b><span>Numbered, issued, and marked paid when you record the money. Credit notes too.</span></li>
-<li><b>Cash, owed, profit</b><span>One page, current to today. Receipts and bank statements feed it.</span></li>
-<li><b>Reports in plain words</b><span>What you made, money in and out, tax you owe. Each opens as a page or a spreadsheet.</span></li>
-<li><b>The month, by e‑mail</b><span>A summary of the month arrives in your inbox.</span></li>
-<li><b>Ad spend beside sales</b><span>What you spent on ads each month, next to what you sold.</span></li>
-<li><b>Your accountant</b><span>Their own sign-in. Reads and downloads the books, never posts.</span></li>
-</ul></div></section>
-${priceSection}
-<section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap"><h2 class="h2" id="faq-h">Questions</h2><div class="q2"><div>
-<details><summary>Which languages does it answer in?</summary><p>Your assistant writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.</p></details>
-<details><summary>Where do my customers’ messages go?</summary><p>They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.</p></details>
-<details><summary>Which countries are the books for?</summary><p>The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.</p></details></div><div>
-<details><summary>Can I try it where nobody is reached?</summary><p>Yes. Practice is a copy of your workspace that can send to no one. Try anything there first.</p></details>
-<details><summary>Can I get my data out?</summary><p>Yes. Download everything as spreadsheets at any time, delete any one customer’s data, or close the workspace.</p></details>
-<details><summary>How do I start?</summary><p>${steps.map(esc).join(' ')} ${esc(startLine)}${days && card ? ' A sign-up our checks cannot confirm starts without the free days, and is told so before the card is saved.' : ''}</p></details></div></div></div></section>
-
-<section class="end field" aria-labelledby="end-h"><div class="wrap"><div class="cols">
-<div><h2 id="end-h">The last word<br>is <em>yours.</em></h2><div class="acts">${btn(' w')}<a class="lnk" href="${signIn}">Log in</a></div></div>
-<div class="big">${mark()}</div></div>
-<footer class="foot"><span>Nomi. Answers your customers. Keeps your books.</span><nav class="links" aria-label="Nomi"><a href="#questions">Help</a>${v.contact ? `<a href="mailto:${esc(v.contact)}">Contact</a>` : ''}<a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a><a href="/refunds">Refunds</a><a href="/data-deletion">Your data</a></nav></footer>
+<section class="bkband" aria-labelledby="bk-h"><div class="wrap bkg">
+<div class="bt"><p class="tag">Books</p><h2 class="h2" id="bk-h">The same sale, in your books.</h2><p class="lead">A confirmed order drafts its invoice. Payments, the bank and reports in plain words, for Morocco, the United Kingdom and the United States.</p><div class="acts"><a class="lnk" href="${to('books')}">Learn more about Books</a></div></div>
+<div class="bs rv">${screenBooks()}</div>
 </div></section>
+
+<section class="chrow"><div class="wrap"><p class="tag">Where it works</p><p class="chl"><span>WhatsApp</span><span>Instagram</span><span>Messenger</span><span>TikTok</span><span>Telegram</span><span>E‑mail</span><span>Chat on your site</span></p><a class="lnk" href="${to('channels')}">See every channel</a></div></section>
+${plan ? `<section class="pline"><div class="wrap"><p><b>${esc(sitePrice(plan.amountMinor, plan.currency))}</b> a month. ${plan.customersAMonth} customers included.${days ? ` ${days} days free.` : ''}</p><a class="lnk" href="${to('pricing')}">See pricing</a></div></section>` : ''}
+${siteEnd(c, null)}
 </main>`;
 
   return siteDocument({
     title: 'Nomi. Every message answered, every sale in the books.',
     description: 'Nomi answers your customers on social media and keeps the books for every sale. You choose what goes out without you.',
-    noindex: v.noindex, css: SITE_CSS, body,
+    noindex: v.noindex, css: ALL_CSS, body,
   });
 }
 
-/** The one writer of a site page: everything inside it but the three font files; no script. */
-export function siteDocument(d: { readonly title: string; readonly description?: string; readonly noindex: boolean; readonly css: string; readonly body: string }): string {
+/** The one writer of a site page: everything inside it but the three font files and the one deferred script. `script`
+ * (the site's own, `siteScript.ts`) is for the pages that play; the request pages, which hold a form and nothing that
+ * moves, leave it out. */
+export function siteDocument(d: { readonly title: string; readonly description?: string; readonly noindex: boolean; readonly css: string; readonly body: string; readonly script?: boolean }): string {
   return `<!doctype html>
 <html lang="en" dir="ltr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -284,7 +197,7 @@ ${d.description ? `<meta name="description" content="${esc(d.description)}">\n` 
 <link rel="icon" href="${faviconDataUri()}">
 <style>${SITE_FACES_CSS}
 ${d.css}</style>
-</head><body data-surface="site">${d.body}</body></html>`;
+${d.script === false ? '' : `<script src="${SITE_JS}" defer></script>\n`}</head><body data-surface="site">${d.body}</body></html>`;
 }
 
 /** The field's grain: an SVG noise, as base64 (a percent-encoded URI would put "%" in the page). */
@@ -340,7 +253,7 @@ main:focus{outline:none}
 /* the bar */
 .nav{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;height:80px;color:#fff}
 .brand{display:flex;align-items:center;gap:11px;min-height:44px;font:500 22px/1 HK,sans-serif;letter-spacing:-.02em}.brand svg{width:30px;height:30px;--color-brand:#fff;--color-coin:#fff}
-.nav .r{margin-left:auto;display:flex;gap:30px;align-items:center;font-size:16px}.nav .r a:not(.btn){display:inline-flex;align-items:center;min-height:44px;opacity:.92}.nav .r a:not(.btn):hover{opacity:1}
+.nav .r{margin-left:auto;display:flex;gap:30px;align-items:center;font-size:16px}.nav .r>a:not(.btn){display:inline-flex;align-items:center;min-height:44px;opacity:.92}.nav .r>a:not(.btn):hover{opacity:1}
 /* the first screen */
 .hero{padding-top:80px}
 .hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"hl st" "hs st";column-gap:clamp(40px,6vw,96px);align-content:center;min-height:calc(100svh - 80px);padding-top:clamp(28px,5vh,60px);padding-bottom:clamp(64px,10vh,110px)}
@@ -407,7 +320,7 @@ main:focus{outline:none}
 .p2{margin-top:36px}.p3{margin-top:12px}.p4{margin-top:48px}.p5{margin-top:96px}
 .paper{position:relative;background:#fff;color:var(--ink);border-radius:4px;padding:18px 18px 20px;font-size:14px;line-height:1.4;box-shadow:0 0 0 1px rgba(60,10,40,.07),0 2px 4px rgba(60,10,40,.05),0 30px 60px -34px rgba(90,10,55,.5)}
 .p1 .paper{transform:rotate(-1.4deg)}.p2 .paper{transform:rotate(1.1deg)}.p3 .paper{transform:rotate(-.6deg)}.p4 .paper{transform:rotate(1.6deg)}.p5 .paper{transform:rotate(-.8deg)}
-.paper .ph{font-size:14px;color:var(--ink3);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}.paper .ph b{color:var(--ink);font-weight:500}
+.paper .ph2{font-size:14px;color:var(--ink3);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}.paper .ph2 b{color:var(--ink);font-weight:500}
 .paper .bub{font-size:14px;padding:8px 12px}
 .paper .rep{font:400 16px/1.25 NR,Georgia,serif;margin:10px 0}
 .pt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:400 22px/1.1 NR,Georgia,serif;letter-spacing:-.02em;padding-bottom:10px;border-bottom:1px solid var(--ink);margin-bottom:10px}
@@ -532,7 +445,7 @@ main:focus{outline:none}
 @media (max-width:1020px) and (max-height:480px){.nav{height:56px}.hero{padding-top:56px}.hg{padding-top:6px}.hero h1{font-size:36px}.pile{margin-top:18px}}
 @media (max-width:700px){
  :root{--pad:20px}
- .nav{height:54px}.nav .r{gap:14px}.nav .r a:not(.btn):not(.login){display:none}.brand{font-size:22px}.brand svg{width:27px;height:27px}.nav .btn.s{min-height:44px;padding:0 16px}
+ .nav{height:54px}.nav .r{gap:14px}.nav .r>a:not(.btn):not(.login){display:none}.brand{font-size:22px}.brand svg{width:27px;height:27px}.nav .btn.s{min-height:44px;padding:0 16px}
  .hero{padding-top:54px}
  .hg{padding-top:2px;padding-bottom:40px}
  .field .for{display:none}
@@ -573,3 +486,6 @@ main:focus{outline:none}
 @media (max-width:380px){.nav .login{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sealb .mk,.hint:after{animation:none}.yes,.nxt,.wait,.after{transition:none}}
 `;
+
+/** V9's rules, then the multi-page site's. */
+const ALL_CSS = `${SITE_CSS}\n${PAGES_CSS}`;
