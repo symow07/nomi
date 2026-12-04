@@ -113,7 +113,9 @@ describe('5.4 · on an Arabic page every English sentence and every figure is se
     const html = page({}, {});
     expect(html).not.toContain('lang="en"');
     const ar = renderInstagramComments('ar', { comments: [base], enabled: true, configured: true, connected: true, owner: true, now });
-    expect(ar).toMatch(/<bdi lang="en" dir="ltr">Hours left to reply: \u2068[0-9]+\u2069<\/bdi>/);
+    // Rule 121: the line is Arabic now, so nothing on the page is marked as English.
+    expect(ar).not.toContain('lang="en"');
+    expect(ar).not.toContain('Hours left to reply');
   });
   it('the reader catches the fault it exists for: an English sentence and its figure bare on an Arabic page', () => {
     expect(unisolatedLatin('<p>Hours left to reply: \u2068163\u2069</p>')).toHaveLength(1);
@@ -124,8 +126,11 @@ describe('5.4 · on an Arabic page every English sentence and every figure is se
 
 describe('5.4 · the notice and the hours on the Comments page', () => {
   it('an English notice is set apart as English on an Arabic page; an English page and a translated notice are unchanged', () => {
-    const queued = commentFlashBanner('ar', { text: 'Your private reply is on its way.', bad: false });
-    expect(queued).toContain('<bdi lang="en" dir="ltr">Your private reply is on its way.</bdi></div>');
+    // Rule 121: the page's own notices are Arabic now; a line still English (the help mail's) stands for any that is.
+    const english = t('en', 'help.mail.answer');
+    const queued = commentFlashBanner('ar', { text: english, bad: false });
+    expect(queued).toContain(`<bdi lang="en" dir="ltr">${english}</bdi></div>`);
+    expect(commentFlashBanner('ar', { text: t('ar', 'igComments.flash.replyQueued'), bad: false })).not.toContain('lang="en"');
     expect(unisolatedLatin(queued)).toEqual([]);
     // Every notice this page can show, worded as the page receives it (`t`, figures isolated: "(1,000 characters)").
     for (const key of Object.keys(INSTAGRAM_COMMENTS_EN).filter((k) => k.startsWith('igComments.flash.')) as MessageKey[]) {

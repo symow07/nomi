@@ -364,6 +364,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 118. **Settings search** — `docs/team/rules.md`
 119. **Channels says one word per place; Nomi and Meta in three states** — `docs/team/rules.md`
 120. **WhatsApp, E-mail and Shopify say what to do; who pays Meta** — `docs/team/rules.md`
+121. **Every owner page in the owner's language; a page that sends someone away says why** — `docs/team/rules.md`
 
 ## 6 · What's next
 
