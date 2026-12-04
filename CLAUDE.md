@@ -365,6 +365,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 119. **Channels says one word per place; Nomi and Meta in three states** — `docs/team/rules.md`
 120. **WhatsApp, E-mail and Shopify say what to do; who pays Meta** — `docs/team/rules.md`
 121. **A WhatsApp number in both its forms; a minus before the sign** — `docs/team/rules.md`
+122. **The assistant in the team's own staff groups, on Telegram** — `docs/team/rules.md`
 
 ## 6 · What's next
 

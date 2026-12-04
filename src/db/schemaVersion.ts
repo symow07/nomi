@@ -522,7 +522,9 @@ import type { Db } from './client.js';
 //       customers write), written only by `keep_site_request`, dropped after 180 days (0253; homepage V9).
 // 254 = the business-wide price rule may have no floor: a shop's "never discount" / "up to N% off" is a percentage
 //       alone (0254; jury fix D13, the Prices page). A product's own row keeps its floor.
-export const REQUIRED_SCHEMA_VERSION = 254;
+// 255 = the assistant in the business's own staff groups (0255; Block G): linked Telegram groups, their members,
+//       notes sessions that keep the recap only, and writes that wait for a team member's yes.
+export const REQUIRED_SCHEMA_VERSION = 255;
 
 export type SchemaState = {
   readonly required: number;
