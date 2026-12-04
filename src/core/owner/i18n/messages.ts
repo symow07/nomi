@@ -15,6 +15,10 @@ import { SETTINGS_JURY_EN, SETTINGS_JURY_ZH, SETTINGS_JURY_AR, SETTINGS_JURY_ES,
 import { SETTINGS_PAGES_EN, SETTINGS_PAGES_ZH, SETTINGS_PAGES_AR, SETTINGS_PAGES_ES, SETTINGS_PAGES_FR } from './settingsPages.js';
 import { SETTINGS_SEARCH_EN, SETTINGS_SEARCH_ZH, SETTINGS_SEARCH_AR, SETTINGS_SEARCH_ES, SETTINGS_SEARCH_FR } from './settingsSearch.js';
 import { SETTINGS_CHANNELS_EN, SETTINGS_CHANNELS_ZH, SETTINGS_CHANNELS_AR, SETTINGS_CHANNELS_ES, SETTINGS_CHANNELS_FR } from './settingsChannels.js';
+import { REDESIGN_ZH } from './redesignZh.js';
+import { REDESIGN_AR } from './redesignAr.js';
+import { REDESIGN_ES } from './redesignEs.js';
+import { REDESIGN_FR } from './redesignFr.js';
 
 /**
  * ADR-0008 — The owner-surface message catalog. English is the SOURCE OF TRUTH:
@@ -1233,6 +1237,8 @@ const EN = {
   'books.flash.postIsOwners': "Only the owner can save changes to the books. You can read the records and download a copy.",
   'staff.booksNotYours': "The books are the owner's and the accountant's.",
   'books.flash.onlyBooks': "As the accountant, you have the books, and nothing else here.",
+  'staff.pageIsOwners': 'Only the owner can open that page.',
+  'books.flash.accountantPage': "That page is the owner's. As the accountant, you see the books.",
   'books.off.title': 'The books are switched off',
   'books.off.body': '{business} has switched its books off, so there is nothing here to open for now. The owner can switch them on again; your sign-in stays as it is.',
   'books.workbook.title': "The Nomi workbook",
@@ -7216,6 +7222,8 @@ const ZH: Record<MessageKey, string> = {
   'books.flash.postIsOwners': "记账由老板来做。你可以查看和下载账簿。",
   'staff.booksNotYours': "账簿只有老板和会计可以查看。",
   'books.flash.onlyBooks': "作为会计，你只能使用账簿，这里的其他内容都不开放。",
+  'staff.pageIsOwners': '那个页面只有老板能打开。',
+  'books.flash.accountantPage': '那个页面只有老板能用。作为会计，你在这里看账簿。',
   'books.off.title': '账簿已关闭',
   'books.off.body': '{business}已关闭账簿，这里暂时没有可以打开的内容。账簿重新开启后即可使用；你的登录保持不变。',
   'books.workbook.title': "Nomi 工作簿",
@@ -12027,6 +12035,8 @@ const ZH: Record<MessageKey, string> = {
   'conv.notCustomer.undo': '撤销',
   'conv.notCustomer.flash.marked': '好了。这个发件人已移到「非客户」，不再为其起草回复。',
   'conv.notCustomer.flash.back': '这个发件人重新算作客户，下一条消息照常回复。',
+  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  ...REDESIGN_ZH,
 };
 
 const AR: Record<MessageKey, string> = {
@@ -13229,6 +13239,8 @@ const AR: Record<MessageKey, string> = {
   'books.flash.postIsOwners': "تسجيل القيود للمالك. يمكن الاطلاع على الدفاتر وتنزيلها.",
   'staff.booksNotYours': "الدفاتر للمالك والمحاسب فقط.",
   'books.flash.onlyBooks': "صلاحية المحاسب هنا تقتصر على الدفاتر.",
+  'staff.pageIsOwners': 'هذه الصفحة لا يفتحها إلا مالك الحساب.',
+  'books.flash.accountantPage': 'تلك الصفحة لمالك الحساب. بصفتك المحاسب، تطّلع هنا على الدفاتر.',
   'books.off.title': 'الدفاتر متوقفة',
   'books.off.body': 'أُوقفت الدفاتر لدى {business}، فلا يوجد هنا ما يمكن فتحه حاليًا. يمكن لمالك الحساب إعادة تشغيلها، ويبقى تسجيل الدخول دون تغيير.',
   'books.workbook.title': "مصنّف Nomi",
@@ -18038,6 +18050,8 @@ const AR: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'تراجع',
   'conv.notCustomer.flash.marked': 'تم. هذا المرسِل في «ليسوا عملاء» الآن، ولا تُكتب له مسودات.',
   'conv.notCustomer.flash.back': 'عاد هذا المرسِل عميلًا. يُردّ على رسالته التالية كالمعتاد.',
+  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  ...REDESIGN_AR,
 };
 
 /**
@@ -19238,6 +19252,8 @@ const ES: Record<MessageKey, string> = {
   'books.flash.postIsOwners': "Registrar asientos le corresponde al propietario. Puedes ver la contabilidad y descargarla.",
   'staff.booksNotYours': "La contabilidad es del propietario y del contable.",
   'books.flash.onlyBooks': "Como contable, aquí tienes la contabilidad y nada más.",
+  'staff.pageIsOwners': 'Solo quien dirige el negocio puede abrir esa página.',
+  'books.flash.accountantPage': 'Esa página es de quien dirige el negocio. Como contable, aquí ves la contabilidad.',
   'books.off.title': 'La contabilidad está desactivada',
   'books.off.body': '{business} ha desactivado su contabilidad, así que por ahora aquí no hay nada que abrir. Quien dirige el negocio puede activarla de nuevo; tu acceso sigue igual.',
   'books.workbook.title': "La hoja de cálculo de Nomi",
@@ -23990,6 +24006,8 @@ const ES: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'Deshacer',
   'conv.notCustomer.flash.marked': 'Hecho. Este remitente está ahora en No son clientes y no se le redacta nada.',
   'conv.notCustomer.flash.back': 'Este remitente vuelve a ser cliente. Su próximo mensaje se responde como siempre.',
+  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  ...REDESIGN_ES,
 };
 
 
@@ -25196,6 +25214,8 @@ const FR: Record<MessageKey, string> = {
   'books.flash.postIsOwners': "Passer des écritures revient au propriétaire. Vous pouvez consulter la comptabilité et la télécharger.",
   'staff.booksNotYours': "La comptabilité est celle du propriétaire et du comptable.",
   'books.flash.onlyBooks': "En tant que comptable, vous avez ici la comptabilité, et rien d’autre.",
+  'staff.pageIsOwners': 'Cette page est réservée à la direction.',
+  'books.flash.accountantPage': 'Cette page est réservée à la direction. En tant que comptable, vous voyez ici la comptabilité.',
   'books.off.title': 'La comptabilité est désactivée',
   'books.off.body': '{business} a désactivé sa comptabilité : il n’y a rien à ouvrir ici pour l’instant. La direction peut la réactiver ; votre accès reste tel quel.',
   'books.workbook.title': "Le classeur Nomi",
@@ -29948,6 +29968,8 @@ const FR: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'Annuler',
   'conv.notCustomer.flash.marked': 'C’est fait. Cet expéditeur est maintenant dans Pas des clients, et rien n’est rédigé à son intention.',
   'conv.notCustomer.flash.back': 'Cet expéditeur est de nouveau un client. Son prochain message reçoit une réponse comme d’habitude.',
+  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  ...REDESIGN_FR,
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en: EN, zh: ZH, ar: AR, es: ES, fr: FR };
@@ -30037,7 +30059,11 @@ export function t(locale: Locale, key: MessageKey, params?: Record<string, strin
  */
 export function tn(locale: Locale, base: string, n: number, params?: Record<string, string | number>): string {
   const form = new Intl.PluralRules(messageLocale(locale, `${base}.other` as MessageKey)).select(n);
-  return t(locale, `${base}.${form}` as MessageKey, { ...params, n: new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n) });
+  // Rule 121: a sentence written with only `one` and `other` (the redesign's, translated) answers a form it lacks
+  // (Arabic's few, French's many) with its `other`, never with the raw key.
+  const own = `${base}.${form}`;
+  const key = (Object.hasOwn(messages[locale], own) ? own : `${base}.other`) as MessageKey;
+  return t(locale, key, { ...params, n: new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n) });
 }
 
 /** Owner-facing name for a country code, localized; the raw code if unknown. */
