@@ -2518,9 +2518,12 @@ d('production deployment mode (requires DATABASE_URL)', () => {
           const destination = moved[route];
           // Existing hub links may use their stable alias while that area migrates.
           // Rule 119: a place this installation cannot connect is no door on Channels' board; it is named under
-          // it as "Coming soon" (this fixture has no Meta login, so Instagram and Messenger's page is such a place).
-          const soon = route === '/app/settings/channels/meta' && !page.body.includes(`href="${route}"`)
-            && /Coming soon: .*Instagram/.test(page.body.replace(/<[^>]+>/g, ''));
+          // it as "Coming soon" (this fixture has no Meta login and no mailbox client, so Instagram and Messenger's
+          // page and E-mail's are such places). The page itself is still routed (checked below).
+          const SOON_NAME: Readonly<Record<string, string>> = { '/app/settings/channels/meta': 'Instagram', '/app/settings/channels/email': 'E-mail' };
+          const name = SOON_NAME[route];
+          const soon = name !== undefined && !page.body.includes(`href="${route}"`)
+            && new RegExp(`Coming soon: .*${name}`).test(page.body.replace(/<[^>]+>/g, ''));
           expect(soon || page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
           const r = await prod.app.inject({ method: 'GET', url: settingsHref(route), headers: { cookie } });
           if (destination) {
