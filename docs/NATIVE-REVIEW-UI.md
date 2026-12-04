@@ -17250,6 +17250,18 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     place the search cannot find. English is always searched too, so the lists need not repeat English words.
   - `ss.none` quotes the seller's words in each language's own marks: “ ” in en and zh, « » in ar, es and fr.
 
+## Channels: one word per place, and Nomi and Meta (jury fixes, thread S, S4, 2026-12-04)
+
+- Seven new lines in `src/core/owner/i18n/settingsChannels.ts` (`chs.*`): the status word "Waiting for Meta", the
+  reasons under a place on the board (`chs.why.*`, at most two short lines), "Not submitted yet" and its sentence on
+  Instagram and Messenger's page, and Go live's wait (`chs.golive.notAsked`, a clause after "Nomi's team —").
+- Five changed lines in every language: `board.out` ("Where you sell"), `channel.soon.note` ("Coming soon: …"),
+  `connect.state.notHere` ("Coming soon"), `meta.rules.media` (written messages, and a shared post or story reply
+  whose caption names a product), and in English only `igComments.help`. To read first:
+  - Arabic `meta.rules.media` was rewritten so the assistant is not gendered ("تشمل ردود {name} …"); a native reader
+    may find a smoother ungendered form.
+  - `chs.why.notAsked` names "Nomi" as the one who has not asked Meta; it is the product, not the assistant.
+
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 
 - `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's

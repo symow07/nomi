@@ -6723,7 +6723,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return { title: BUSINESS_SCREEN_TITLE[screen](locale),
         bodyHtml: renderBusinessScreen(screen, menu ? { ...view, menu } : view, locale, flash, personOf(s),
           { ...(approval ? { approvalHtml: renderApprovalCard(approval, locale, personOf(s), deps.legalContact ?? null) } : {}),
-            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}), ...(goLive ? { goLive } : {}) }) };
+            ...(technical ? { technicalHtml: technical } : {}), ...(tools ? { tools } : {}), ...(goLive ? { goLive } : {}),
+            ...(screen === 'channels' ? { metaReview: deps.metaReview ?? null } : {}) }) };
     }));
   }
 
@@ -8284,6 +8285,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       approvalWaiting: approval !== null && approval.needed && approval.ask?.decision !== 'approved',
       // Meta's review is the installation's; the page says it only to a workspace that sells on Instagram or Messenger.
       metaReviewing: deps.metaReview != null && deps.metaReview.state !== 'approved',
+      metaNotAsked: deps.metaReview?.state === 'not_submitted',
       contact: deps.legalContact ?? null,
     };
   }

@@ -362,6 +362,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 116. **Settings pages redrawn: Team, Business profile, Your data** — `docs/team/rules.md`
 117. **Settings pages redrawn: Hours, Currency, Notifications, Account, Billing** — `docs/team/rules.md`
 118. **Settings search** — `docs/team/rules.md`
+119. **Channels says one word per place; Nomi and Meta in three states** — `docs/team/rules.md`
 
 ## 6 · What's next
 
