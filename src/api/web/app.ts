@@ -294,9 +294,9 @@ import { loadKnowledgeOps, loadUsageFacts, renderKnowledgeOps, renderKnowledgePe
 import { renderComponents } from './components.js';
 import {
   loadPracticeView, renderSandbox, sayInPractice, sayMediaInPractice, parseTotal,
-  runScriptedPractice, renderPractice, renderPracticeChecklist, practiceUrl,
+  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays,
 } from './sandbox.js';
-import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT } from '../../db/practice.js';
+import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName } from '../../db/practice.js';
 import { observeChecklist, settleTotals } from '../../db/practiceChecklist.js';
 import { loadReadiness } from '../../db/readiness.js';
 import { SCENARIOS } from '../../trust/scenarios.js';
@@ -10699,9 +10699,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const from = typeof (req.query as { from?: unknown }).from === 'string' ? (req.query as { from: string }).from : null;
       const asked = from ? askAboutThree(locale, await importedProducts(deps.db, s.businessId, from)) : [];
       const prefill = typeof q.ask === 'string' ? q.ask : asked[0] ?? '';
-      // M20.4 (F-04) — the safety checks run IN MEMORY, so a workspace made
-      // one minute ago can practise. Nothing there writes or sends.
-      const practice = await runScriptedPractice();
+      // Jury fix D12 (AGENT-5) — the 41 golden situations are CI's (`npm run trust`): not run or shown for an owner.
       const live = liveOf(s);
       const copy = live.ok ? await practiceCopyOf(deps.db, live.value) : null;
       // CC-26 — the mark is read BEFORE the page, so a reply that lands in between is news once more, never lost.
@@ -10722,6 +10720,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         ...await loadReadiness(deps.db, live.value),
         currency: await workspaceCurrency(deps.db, live.value),
       } : null;
+      // Jury fix D12 — "Try this": five of the checklist's items, each a button, and the tries left today.
+      const tryThis = checklist && live.ok ? { items: checklist.items, seen: checklist.seen, limit: PRACTICE_DAILY_LIMIT,
+        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)) } : null;
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.sandbox'), active: 'sandbox',
         // Phase 9 (V1-286) — the conversation first; the safety checks folded under it.
@@ -10730,11 +10731,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           + (shopifyHere ? `<p class="caption" id="shopify-practice">${esc(t(locale, 'shopifyOrders.practice'))}</p>` : '')
           + (from ? renderAskedQuestions(locale, from, asked) : '')
           + (deps.enqueueInbound
-            ? renderSandbox(view, locale, { flash, prefill, now, working, practice, ...(settings ? { settings } : {}), ...(checklist ? { checklist } : {}) })
+            ? renderSandbox(view, locale, { flash, prefill, now, working, ...(tryThis ? { tryThis } : {}), ...(settings ? { settings } : {}), ...(checklist ? { checklist } : {}) })
             : `<div class="block"><p class="muted">${esc(t(locale, 'practice.live.unavailable'))}</p></div>`+(checklist?renderPracticeChecklist(checklist,locale):''))
           + (live.ok?renderReady(await loadReady(deps.db,live.value),locale,{embedded:true}):'')
-          // UI Block 6 · F38 — where the box is, the safety checks are in the trust disclosure beside it.
-          + (deps.enqueueInbound ? '' : renderPractice(practice, locale))+'</div>',
+          + '</div>',
         ...(mark ? { live: liveRegion(locale, practiceWatch(mark, working && view.ownership === 'AI')) } : {}),
       }));
     });
@@ -10800,7 +10800,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return said(reply, outcome);
     });
 
-    // A situation from the golden set: its customer's words, answered live.
+    /**
+     * Jury fix D12 — "TRY THIS": the customer's words for one checklist item, naming the seller's own product, sent
+     * as any practice line is (the day's fifty, the allowance). The item must be one this workspace is offered.
+     */
+    app.post('/app/sandbox/try', async (req, reply) => {
+      const s0 = sessionOf(req);
+      if (!s0) return reply.redirect('/login');
+      const live = liveOf(s0);
+      if (!live.ok) return said(reply, 'empty');
+      const item = String(((req.body ?? {}) as { item?: unknown }).item ?? '');
+      const offered = tryItemsFor((await loadReadiness(deps.db, live.value)).items);
+      const chosen = offered.find((i) => i === item);
+      if (!chosen) return said(reply, 'empty');
+      return said(reply, await say(s0, trySays(localeOf(req), chosen, await practiceProductName(deps.db, live.value))));
+    });
+
+    // A situation from the golden set: its customer's words, answered live. Jury fix D12 — no longer offered on the
+    // page; kept for the pilot's own runbook and its tests.
     app.post('/app/sandbox/scenario', async (req, reply) => {
       const s0 = sessionOf(req);
       if (!s0) return reply.redirect('/login');

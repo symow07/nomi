@@ -63,18 +63,17 @@ describe('M12.2 · sandbox surface (localized renderer)', () => {
       const html = renderSandbox(view(), l, { flash: null });
       expect(html).toContain(t(l, 'sandbox.banner'));           // "This is practice only…"
       expect(html).toContain('action="/app/sandbox/message"');  // composer
-      expect(html).toContain('action="/app/sandbox/scenario"'); // scenario loader
+      expect(html).not.toContain('action="/app/sandbox/scenario"'); // D12: the golden situations are CI's, not listed
       expect(html).toContain('action="/app/sandbox/reset"');    // reset
       expect(html).toContain(t(l, 'sandbox.reset'));
       expect(html).toContain(t(l, 'sandbox.empty'));            // no messages yet
     }
   });
 
-  it('lists every golden scenario as a loadable test case (owner-facing name)', () => {
+  it('D12 (AGENT-5) — the golden situations are not listed for the owner: no picker, no engineering title', () => {
     const html = renderSandbox(view(), 'en', { flash: null });
-    for (const s of SCENARIOS) expect(html).toContain(`value="${s.id}"`);
-    // M16.4b: the picker shows the owner label, never the engineering title.
-    expect(html).toContain(t('en', `sandbox.case.${SCENARIOS[0]!.id}` as MessageKey));
+    for (const s of SCENARIOS) expect(html).not.toContain(`value="${s.id}"`);
+    expect(html).not.toContain('<select');
     expect(html).not.toContain(SCENARIOS[0]!.title);
   });
 
@@ -319,24 +318,8 @@ describe('M16.4b · owner-facing practice-case names', () => {
     }
   });
 
-  it('the picker carries no engineering vocabulary — in any locale', () => {
-    const picker = (html: string) => html.match(/<select[\s\S]*?<\/select>/)?.[0] ?? '';
-    for (const l of LOCALES) {
-      const html = renderSandbox(view(), l, { flash: null });
-      const opts = picker(html);
-      expect(opts.length, `${l}: picker found`).toBeGreaterThan(0);
-      // option VALUES are scenario ids (the wire contract) — check the labels only.
-      const labels = [...opts.matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]!).join(' \n ').toLowerCase();
-      for (const banned of ['confidence', 'incoterm', 'ddp', 'policy row', 'grant', 'auto-grant', 'catalog', 'invariant', 'harness', '模型', '人工智能']) {
-        expect(labels.includes(banned), `${l}:"${banned}"`).toBe(false);
-      }
-      expect(/\bai\b/.test(labels), `${l}:"ai"`).toBe(false);
-    }
-  });
-
-  it('scenario ids remain the wire contract (values unchanged)', () => {
-    const html = renderSandbox(view(), 'zh', { flash: null });
-    for (const s of SCENARIOS) expect(html).toContain(`value="${s.id}"`);
+  it('D12 — no picker in any locale: the situations reach the owner only as "Try this", in the seller\'s own words', () => {
+    for (const l of LOCALES) expect(renderSandbox(view(), l, { flash: null }), l).not.toContain('<select');
   });
 });
 
