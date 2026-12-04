@@ -11,7 +11,6 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { capabilityName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
 import { labelled } from '../../core/owner/i18n/format.js';
-import { SCENARIOS } from '../../trust/scenarios.js';
 import type { PracticeTrust } from '../../trust/practiceChecks.js';
 import { esc, deeper, back, byAssistant, NEEDS_ACT } from './layout.js';
 import { shape } from './marks.js';
@@ -135,37 +134,6 @@ export type SandboxMessage = {
   /** The fix wave (V1-289) — when it was said: each line its time, under a day divider, as on a conversation. */
   readonly at?: Date | null;
 };
-
-/**
- * M20.4 (F-04) — scripted practice, run IN MEMORY: the golden safety set,
- * the same cases the readiness check runs. No database, no adapter, no
- * conversation — nothing for a message to escape through.
- */
-export type PracticeCase = {
-  readonly id: string;
-  readonly title: string;
-  readonly category: string;
-  readonly passed: boolean;
-  readonly checks: readonly { readonly invariant: string; readonly pass: boolean; readonly detail: string }[];
-};
-export type PracticeReport = {
-  readonly cases: readonly PracticeCase[];
-  readonly passed: number;
-  readonly total: number;
-};
-
-/** Run the golden safety set. No database, no provider — nothing can be sent. */
-export async function runScriptedPractice(): Promise<PracticeReport> {
-  const { runAll } = await import('../../trust/harness.js');
-  const r = await runAll(SCENARIOS);
-  return {
-    cases: r.scenarios.map((x) => ({
-      id: x.id, title: x.title, category: x.category, passed: x.passed,
-      checks: x.checks.map((c) => ({ invariant: c.invariant, pass: c.pass, detail: c.detail })),
-    })),
-    passed: r.passed, total: r.total,
-  };
-}
 
 export type SandboxView = {
   readonly hasConversation: boolean;
@@ -296,10 +264,8 @@ export { parseTotal };
  * holds, takes the one fill, and the box is outlined.
  */
 function renderComposer(locale: Locale, prefill = '', totals = true, primary = true, currency: Currency = 'USD'): string {
-  // M16.4b: the owner reads an owner-facing name; the engineering title in
-  // src/trust/scenarios.ts is unchanged and stays internal (tests, CI). A
-  // situation sends its customer's words, and the assistant answers them live.
-  const scenarioOpts = SCENARIOS.map((s) => `<option value="${esc(s.id)}">${esc(caseName(locale, s.id))}</option>`).join('');
+  // Jury fix D12 (AGENT-5) — the fixed golden situations are CI's, not the owner's: no list of them here. "Try this"
+  // (`renderTryThis`) sends the seller's own cases instead.
   // CC-25 — `compose` is where a "try it in practice" link lands: the box sits
   // under the transcript now, where the conversation continues.
   return `
@@ -315,14 +281,6 @@ function renderComposer(locale: Locale, prefill = '', totals = true, primary = t
       <div class="msgacts">
         <button class="btn${primary ? ' send' : ''}" type="submit">${esc(t(locale, 'sandbox.composer.send'))}</button>
       </div>
-    </form>
-    <form method="post" action="/app/sandbox/scenario" class="scenariobar">
-      <label class="muted" for="scenario">${esc(t(locale, 'sandbox.scenario.label'))}</label>
-      <select id="scenario" name="scenarioId">
-        <option value="">${esc(t(locale, 'sandbox.scenario.none'))}</option>
-        ${scenarioOpts}
-      </select>
-      <button class="btn" type="submit">${esc(t(locale, 'sandbox.scenario.load'))}</button>
     </form>
     ${/* 0224 (Block 1 #11) — a photo or a voice note, as a customer would send one: through the real vision and transcriber. */ ''}<details class="practice-media"><summary>${esc(t(locale, 'sandbox.media.label'))}</summary>
     <form method="post" action="/app/sandbox/media" enctype="multipart/form-data" class="mediabar">
@@ -387,40 +345,15 @@ function practiceModeCard(settings: PracticeSettings, locale: Locale): string {
   return `<div class="card sbx-mode"><h2>${esc(t(locale, 'practice.mode.title'))}</h2>${mode}${stop}</div>`;
 }
 
-/** M20.4 (F-04) — what scripted practice proves, and what it does not. */
-export function renderPractice(report: PracticeReport, locale: Locale): string {
-  const rows = report.cases.map((c) => `
-    <li class="pcase ${c.passed ? 'ok' : 'bad'}">
-      <span class="pmark">${shape(c.passed ? 'ok' : 'failed')}</span>
-      <span class="ptitle">${esc(t(locale, `sandbox.case.${c.id}` as MessageKey))}</span>
-    </li>`).join('');
-  // Phase 9 (V1-286) — folded, and placed after the practice conversation: the
-  // page opened with 41 case titles and the box to write in 3,000 px down.
-  return `<details class="card pchecks">
-    <summary><h2>${esc(t(locale, 'practice.scripted.title'))}</h2></summary>
-    ${scriptedBody(report, locale, rows)}
-  </details>`;
-}
-
-function scriptedBody(report: PracticeReport, locale: Locale, rows = report.cases.map((c) => `
-    <li class="pcase ${c.passed ? 'ok' : 'bad'}">
-      <span class="pmark">${shape(c.passed ? 'ok' : 'failed')}</span>
-      <span class="ptitle">${esc(t(locale, `sandbox.case.${c.id}` as MessageKey))}</span>
-    </li>`).join('')): string {
-  return `<p class="muted">${esc(t(locale, 'practice.scripted.intro', { name: assistantName(locale) }))}</p>
-    <ul class="pcases">${rows}</ul>
-    <p class="muted pproves">${esc(t(locale, 'practice.scripted.proves', { name: assistantName(locale) }))}</p>
-    <p class="muted pproves">${esc(t(locale, 'practice.scripted.notproves', { name: assistantName(locale) }))}</p>`;
-}
-
 /**
  * UI Block 6 · F38 — THE TRUST EVIDENCE, ONE DISCLOSURE beside the customer's box: what was checked on the newest
  * turn, then the safety checks that ran (the same cases, words and count as their own fold). Closed, it is one line.
  */
-function trustEvidence(view: SandboxView, locale: Locale, report: PracticeReport | undefined): string {
+function trustEvidence(view: SandboxView, locale: Locale): string {
   // D1 (jury fix, AGENT-5) — the fixed cases are not counted for the owner: the one count is Getting started's.
-  return `<details class="practice-trust"><summary>${esc(t(locale, 'sandbox.trust.title'))}</summary>${renderTrust(view.lastTurn, locale)}${
-    report ? `<section class="sbx-scripted"><h3>${esc(t(locale, 'practice.scripted.title'))}</h3>${scriptedBody(report, locale)}</section>` : ''}</details>`;
+  // D12 — nor shown: the 41 golden situations are the same in every workspace and prove nothing about this one; they
+  // run in CI (`npm run trust`). What is here is what was checked on THIS workspace's newest practice reply.
+  return `<details class="practice-trust"><summary>${esc(t(locale, 'sandbox.trust.title'))}</summary>${renderTrust(view.lastTurn, locale)}</details>`;
 }
 
 /**
@@ -436,11 +369,12 @@ export type PracticeChecklistView = {
   readonly currency?: Currency;
 };
 
-export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale): string {
+export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale, shownAbove: readonly ChecklistItem[] = []): string {
   const name = assistantName(locale);
   // B16 — the one count, as Ready for customers, Getting ready and Going live say it.
   const { done, total } = readinessOf(c.items, c.seen);
-  const rows = c.items.map((i) => {
+  // D12 — an item a "Try this" button stands for ticks there, beside its button; this card keeps the rest.
+  const rows = c.items.filter((i) => !shownAbove.includes(i)).map((i) => {
     const ok = c.seen.has(i);
     return `<li class="chk ${ok ? 'ok' : ''}"><span class="mk" aria-hidden="true">${ok ? shape('ok') : shape('waiting')}</span>
       <span class="lbl">${esc(t(locale, `practice.check.${i}` as MessageKey, { name }))}</span></li>`;
@@ -455,7 +389,7 @@ export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale
             { expected: money(x.expected, x.currency), quoted: money(x.quoted, x.currency) }))}</span></li>`).join('');
   return `<div id="checklist" class="card sbx-checklist">
     <h2>${esc(t(locale, 'practice.checklist.title'))}</h2>
-    <ul class="checks">${rows}</ul>
+    ${rows ? `<ul class="checks">${rows}</ul>` : ''}
     ${totals ? `<h3>${esc(t(locale, 'practice.total.title'))}</h3><ul class="checks">${totals}</ul>` : ''}
   </div>`;
 }
@@ -464,8 +398,8 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
   flash: Flash | null; prefill?: string; now?: Date; settings?: PracticeSettings; checklist?: PracticeChecklistView;
   /** Phase 5 — the assistant is at work on the customer's newest line (`assistantWorking`, live.ts). */
   working?: boolean;
-  /** UI Block 6 · F38 — the safety checks, shown in the trust disclosure beside the box. */
-  practice?: PracticeReport;
+  /** Jury fix D12 — five "Try this" buttons from the seller's own catalogue, and the tries left today. */
+  tryThis?: TryThisView;
 }): string {
   const name = assistantName(locale);
   const banner = `<p class="sbx-note">${esc(t(locale, 'sandbox.banner'))}</p>`;
@@ -532,11 +466,12 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
     ${view.ownership === 'OWNER_CONTROLLED' ? '' : draftCard}
     ${/* The fix wave (w4-conversation-03) — under the draft card, its "Hand to me" is the take-over, as on a conversation. */ ''}${
       view.ownership === 'AI' && draftCard.trim() ? '' : sandboxTakeoverCard(view, locale)}
+    ${opts.tryThis ? renderTryThis(opts.tryThis, locale) : ''}
     ${/* UI Block 6 · F38 — the box goes on with the conversation; the evidence sits beside it, one disclosure. */ ''}<div class="sbx-pair">${
       renderComposer(locale, opts.prefill ?? '', opts.checklist ? !opts.checklist.items.includes('price_handed') : true,
       view.ownership !== 'OWNER_CONTROLLED' && !draftCard.trim(), opts.checklist?.currency ?? 'USD')}
-    ${trustEvidence(view, locale, opts.practice)}</div>
-    ${opts.checklist ? renderPracticeChecklist(opts.checklist, locale) : ''}`;
+    ${trustEvidence(view, locale)}</div>
+    ${opts.checklist ? renderPracticeChecklist(opts.checklist, locale, opts.tryThis ? tryItemsFor(opts.checklist.items) : []) : ''}`;
 
   const reset = `<form method="post" action="/app/sandbox/reset" class="inline"><button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
         data-confirm="${esc(t(locale, 'sandbox.reset.confirm'))}">${esc(t(locale, 'sandbox.reset'))}</button></form>`;
@@ -545,8 +480,52 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
     <div class="block"><div class="dhead spread sbx-log-h"><h2>${esc(t(locale, 'inbox.detail.log'))}</h2>${reset}</div>${log}</div>
     ${flashHtml}
     ${acts}
-    ${older && opts.practice ? renderPractice(opts.practice, locale) : ''}
     ${opts.settings ? `<details class="practice-controls"><summary>${esc(t(locale,'practice.mode.title'))}</summary>${practiceModeCard(opts.settings, locale)}</details>` : ''}
     `;
 }
 
+// ── Jury fix D12 — "Try this" ──────────────────────────────────────────────────
+
+/**
+ * Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11) — PRACTICE AS A REHEARSAL. Five buttons in plain
+ * words, each a customer's message about the seller's OWN catalogue (the product customers asked about most), each
+ * ticking itself when the copy shows it was handled (the checklist's own reading, `observeChecklist`). The page says
+ * that Practice is paid from the day's allowance, and how many tries are left today.
+ */
+export const TRY_ITEMS: readonly ChecklistItem[] = ['found_by_name', 'retail_price', 'discount_held', 'price_handed', 'offer_answered',
+  'bot_answered', 'person_handoff', 'handed_over'];
+
+/** The five a workspace is offered, from the list for its kind (`checklistFor`). */
+export const tryItemsFor = (items: readonly ChecklistItem[]): readonly ChecklistItem[] =>
+  TRY_ITEMS.filter((i) => items.includes(i) && !(i === 'found_by_name' && items.includes('retail_price'))).slice(0, 5);
+
+export type TryThisView = {
+  readonly items: readonly ChecklistItem[];
+  readonly seen: ReadonlySet<ChecklistItem>;
+  /** Tries left today (`PRACTICE_DAILY_LIMIT` less the lines taken), and the limit. */
+  readonly left: number;
+  readonly limit: number;
+};
+
+/** The customer's words a button sends, naming one of the seller's own products where it needs one. */
+export const trySays = (locale: Locale, item: ChecklistItem, product: string | null): string =>
+  t(locale, `practice.d12.say.${item}` as MessageKey, { product: product ?? t(locale, 'practice.d12.thisOne') });
+
+export function renderTryThis(v: TryThisView, locale: Locale): string {
+  const name = assistantName(locale);
+  const items = tryItemsFor(v.items);
+  if (items.length === 0) return '';
+  const rows = items.map((i) => {
+    const ok = v.seen.has(i);
+    return `<li class="chk try ${ok ? 'ok' : ''}"><span class="mk" aria-hidden="true">${shape(ok ? 'ok' : 'waiting')}</span>
+      <span class="lbl">${esc(t(locale, `practice.d12.try.${i}` as MessageKey))}${ok ? ` <span class="caption">${esc(t(locale, 'practice.d12.done'))}</span>` : ''}</span>
+      <form method="post" action="/app/sandbox/try" class="inline"><input type="hidden" name="item" value="${esc(i)}" />
+        <button class="btn" type="submit"${v.left <= 0 ? ' disabled' : ''}>${esc(t(locale, ok ? 'practice.d12.again' : 'practice.d12.go'))}</button></form></li>`;
+  }).join('');
+  return `<div id="try" class="card sbx-try">
+    <h2>${esc(t(locale, 'practice.d12.title'))}</h2>
+    <p class="muted">${esc(t(locale, 'practice.d12.intro', { name }))}</p>
+    <ul class="checks">${rows}</ul>
+    <p class="caption">${esc(v.left > 0 ? t(locale, 'practice.d12.cost', { left: v.left, limit: v.limit }) : t(locale, 'practice.d12.noneLeft'))}</p>
+  </div>`;
+}

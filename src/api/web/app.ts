@@ -197,7 +197,7 @@ import type { MetaReview } from '../../core/channel/metaReview.js';
 import { APP_ICONS, FAVICON_ICO } from './appIcons.js';
 import { loadPhoneAlerts, addPhone, removePhone, testPhones, renderPhoneAlerts, loadAlertWays, chooseAlertWay, alertWayNow, alertsFrom, NOTIFICATIONS_SAVE, type AlertsKept, type PushOut } from './phoneAlerts.js';
 import {
-  loadPriceRules, savePriceRules, renderPriceRules, countUnauthoredPriceRules,
+  loadPriceRules, savePriceRules, renderPriceRules, countUnauthoredPriceRules, saveShopRule, saveShopProductRule, PRICES_PATH,
   saveVolumeDiscount, archiveVolumeDiscount,
 } from './priceRules.js';
 import { loadOrder, recordOrderUpdate, renderOrder, proformaText, proformaFileName, orderTitle } from './orders.js';
@@ -296,9 +296,9 @@ import { loadKnowledgeOps, loadUsageFacts, renderKnowledgeOps, renderKnowledgePe
 import { renderComponents } from './components.js';
 import {
   loadPracticeView, renderSandbox, sayInPractice, sayMediaInPractice, parseTotal,
-  runScriptedPractice, renderPractice, renderPracticeChecklist, practiceUrl,
+  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays,
 } from './sandbox.js';
-import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT } from '../../db/practice.js';
+import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName } from '../../db/practice.js';
 import { observeChecklist, settleTotals } from '../../db/practiceChecklist.js';
 import { loadReadiness } from '../../db/readiness.js';
 import { SCENARIOS } from '../../trust/scenarios.js';
@@ -317,7 +317,8 @@ import { saveProductPhoto, removeProductPhoto, servedProductPhoto } from '../../
 import { servedReplyFile } from '../../db/replyFiles.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import type { PageTranscriber, DocumentReader, DraftTranslator, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
-import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept } from './pageFacts.js';
+import { discoverSite, readSitePages, readDocument, renderIntakeForms, renderSitePages, SITE_PAGES_AT_MOST, type DocumentRefusal } from './knowledgeIntake.js';
+import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept, type PageFactsRefusal } from './pageFacts.js';
 import { advisorRoutes, ownName, type AdvisorIO } from './advisor.js';
 import { helpRoutes } from './helpPanel.js';
 import { conversationAdvisorRoutes } from './conversationAdvisor.js';
@@ -6876,7 +6877,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const on = String(((req.body ?? {}) as Record<string, string | undefined>)['on'] ?? '') === '1';
     facts.evict(s.businessId);   // D — it completes Setup's products step
     await setPricesGoToOwner(deps.db, s.businessId, personOf(s).id, on);
-    return flashTo(reply, '/app/products/add', on ? 'product.pricesToMe.flash.on' : 'product.pricesToMe.flash.off');
+    // D13 — the switch lives on the Prices page; Add products keeps its copy for a business with no list.
+    const from = String(((req.body ?? {}) as Record<string, string | undefined>)['from'] ?? '');
+    return flashTo(reply, from === 'prices' ? `${PRICES_PATH}#prices-to-me` : '/app/products/add', on ? 'product.pricesToMe.flash.on' : 'product.pricesToMe.flash.off');
   });
   app.get('/app/products/:id', authed('products', async (s, req, locale, reply) => {
     const id = (req.params as { id: string }).id;
@@ -7419,20 +7422,62 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // ── M29 Price limits: the three questions, reached from My factory ────────
   // G9a — OWNER ONLY as a page: her floor is what a buyer must never learn,
   // and a sales assistant has no need to know it to negotiate inside it.
-  app.get('/app/products/price-limits', ownerPage('price_rules', 'products', '/app/products', async (s, req, reply, locale) => {
+  // Jury fix D13 (E2) — the one Prices page, in the Assistant area; the old address is a permanent move.
+  const pricesPage = (req: FastifyRequest, locale: Locale, bodyHtml: string) =>
+    page(req, { title: t(locale, 'prices.d13.title'), active: 'assistant', bodyHtml });
+  app.get(PRICES_PATH, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', '/app/assistant');
+    if (!s) return reply;
+    const locale = localeOf(req);
     const q = req.query as { product?: string };
-    return productArea(renderPriceRules(
+    return reply.type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
       await loadPriceRules(deps.db, s.businessId), locale,
       takeFlash(req, reply), {},
       typeof q.product === 'string' ? { productId: q.product } : {},
-    ), locale, 'limits', personOf(s));
-  }));
+    )));
+  });
+  app.get('/app/products/price-limits', movedPage(PRICES_PATH));
   const priceLimitsBack = (req: FastifyRequest, volume = false): string => {
     const product = ((req.body ?? {}) as Record<string, unknown>)['productId'];
     const id = typeof product === 'string' && UUID.test(product) ? product : null;
-    return '/app/products/price-limits' + (id ? `?product=${encodeURIComponent(id)}` : '')
+    return PRICES_PATH + (id ? `?product=${encodeURIComponent(id)}` : '')
       + (volume ? '#volume' : id ? `#p-${id}` : '#everything');
   };
+  // D13 — a shop's one switch, and the products she brings under it (`align` one, or `align:<id>` each).
+  app.post(`${PRICES_PATH}/shop`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', `${PRICES_PATH}#everything`);
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const b = (req.body ?? {}) as Record<string, string | undefined>;
+    const alignIds = [
+      ...(typeof b['align'] === 'string' ? [b['align']] : []),
+      ...Object.keys(b).filter((k) => k.startsWith('align:') && b[k] === '1').map((k) => k.slice('align:'.length)),
+    ];
+    const r = await saveShopRule(deps.db, s.businessId, personOf(s).id, { mode: b['mode'], pct: b['pct'], alignIds });
+    if (!r.ok) {
+      return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
+        await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, {}, {}, { pct: b['pct'] ?? '' })));
+    }
+    return flashTo(reply, alignIds.length ? `${PRICES_PATH}#differ` : `${PRICES_PATH}#everything`,
+      r.aligned > 0 ? 'prices.d13.flash.aligned'
+        : r.activatedCount > 0 ? 'prices.flash.savedActivated'
+        : r.changed ? 'prices.flash.saved' : 'prices.flash.unchanged',
+      { n: r.activatedCount });
+  });
+  app.post(`${PRICES_PATH}/product`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', priceLimitsBack(req));
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const b = (req.body ?? {}) as Record<string, string | undefined>;
+    const productId = (b['productId'] ?? '').trim();
+    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'] });
+    if (!r.ok) {
+      return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
+        await loadPriceRules(deps.db, s.businessId), locale, null, {}, { productId }, {}, {}, { pct: b['pct'] ?? '', productId })));
+    }
+    return flashTo(reply, `${PRICES_PATH}#p-${productId}`,
+      r.activated ? 'prices.flash.savedAndLive' : r.changed.length ? 'prices.flash.saved' : 'prices.flash.unchanged');
+  });
   app.post('/app/business/prices', async (req, reply) => {
     // OWNER ONLY: the floor, the discount authority, the ask-above threshold.
     // Staff negotiate INSIDE her rules; they do not move them.
@@ -7450,9 +7495,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!r.ok) {
       // F-07: a rejected answer re-renders WITH what she typed, never blank.
       return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'prices.title'), active: 'products',
-        bodyHtml: productArea(renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null,
-          r.errors, { productId, values: { floor: b['floor'] ?? '', maxDiscountPct: b['maxDiscountPct'] ?? '', askAbovePct: b['askAbovePct'] ?? '' } }), locale, 'limits', personOf(s)),
+        title: t(locale, 'prices.d13.title'), active: 'assistant',
+        bodyHtml: renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null,
+          r.errors, { productId, values: { floor: b['floor'] ?? '', maxDiscountPct: b['maxDiscountPct'] ?? '', askAbovePct: b['askAbovePct'] ?? '' } }),
       }));
     }
     return flashTo(reply, priceLimitsBack(req),
@@ -7476,9 +7521,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     });
     if (!r.ok) {
       return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
-        title: t(locale, 'prices.title'), active: 'products',
-        bodyHtml: productArea(renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, r.errors,
-          { productId: b['productId'] ?? '', minQty: b['minQty'] ?? '', discountPct: b['discountPct'] ?? '' }), locale, 'limits', personOf(s)),
+        title: t(locale, 'prices.d13.title'), active: 'assistant',
+        bodyHtml: renderPriceRules(await loadPriceRules(deps.db, s.businessId), locale, null, {}, {}, r.errors,
+          { productId: b['productId'] ?? '', minQty: b['minQty'] ?? '', discountPct: b['discountPct'] ?? '' }),
       }));
     }
     return flashTo(reply, priceLimitsBack(req, true), 'prices.flash.volumeAdded');
@@ -8013,7 +8058,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, customerActionHref(req, `/app/conversations/${encodeURIComponent(conversationId)}`), key, { buyer: t(locale, 'common.buyer') });
   });
 
-  app.get('/app/business/prices', movedPage('/app/products/price-limits'));
+  app.get('/app/business/prices', movedPage(PRICES_PATH));
   for(const [old,destination] of Object.entries(SETTINGS_MOVES)) app.get(old,movedPage(destination));
   for(const suffix of ['', '/confirm'])app.get('/app/business/selling/:q'+suffix,(req,reply)=>movedPage('/app/settings/business/selling/'+encodeURIComponent(String((req.params as {q:string}).q).replaceAll('_','-'))+suffix)(req,reply));
   app.get('/app/replies', movedPage('/app/inbox/replies'));
@@ -10332,7 +10377,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/knowledge/:id',(req,reply)=>movedPage('/app/assistant/knowledge/products/'+encodeURIComponent((req.params as {id:string}).id))(req,reply));
   const knowledgeFrom=(req:FastifyRequest,fallback='/app/assistant/knowledge?view=facts')=>assistantReturnHref(((req.method==='POST'?req.body:req.query) as {from?:unknown}|undefined)?.from,fallback);
   const readingReturn=(req:FastifyRequest,id:string)=>{const from=knowledgeFrom(req,'');return '/app/assistant/knowledge/readings/'+encodeURIComponent(id)+(from?'?from='+encodeURIComponent(from):'');};
-  const knowledgeBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale, kept: PageFactsKept | null = null) => {
+  const knowledgeBody = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale, kept: PageFactsKept | null = null,
+    intake: { readonly fileError?: DocumentRefusal | PageFactsRefusal | null; readonly siteError?: PageFactsRefusal | null; readonly site?: string } | null = null) => {
     const query=(req.query??{}) as {range?:unknown;teach?:unknown;view?:unknown;q?:unknown;state?:unknown;page?:unknown;open?:unknown};
     const range=parseKnowledgeRange(typeof query.range==='string'?query.range:undefined);
     const prefill=typeof query.teach==='string'?query.teach:'';
@@ -10352,9 +10398,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
-    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null,flash:kept?null:takeFlash(req,reply),
+    return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),
       gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
-      readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
+      readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept)+renderIntakeForms(locale,{pdf:Boolean(deps.pdfReadable&&deps.pageTranscriber),...intake}):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };
   app.get('/app/assistant/knowledge', authed('knowledge', async (s, req, locale, reply) => {
@@ -10383,6 +10429,66 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       title: t(locale, 'nav.knowledge'), active: 'knowledge',
       bodyHtml: await knowledgeBody(s, req, reply, locale, { address: String(b.address ?? ''), text: String(b.text ?? ''), reason: out.reason }),
     }));
+  });
+  /**
+   * Jury fix D11 (AGENT-12, AGENT-M1) — THE WHOLE SITE. The GET lists the site's pages (its home page fetched, no model
+   * asked: free); the POST reads the ones she ticked, each as one page always was. Everyone's work, as a page is.
+   */
+  const sitePage = (req: FastifyRequest, locale: Locale, bodyHtml: string) => page(req, { title: t(locale, 'd11.site.title'), active: 'knowledge', bodyHtml });
+  app.get('/app/assistant/knowledge/site', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const address = String((req.query as { address?: unknown } | undefined)?.address ?? '').slice(0, 500);
+    if (!deps.pageFactsReader) return reply.redirect('/app/assistant/knowledge?view=readings');
+    const out = await discoverSite(deps.db, s.businessId, deps.storeFetcher ?? publicFetcher, address, await rereadCharge(deps.db, s.businessId));
+    if (!out.ok) return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'nav.knowledge'), active: 'knowledge',
+      bodyHtml: await knowledgeBody(s, req, reply, locale, null, { siteError: out.reason, site: address }),
+    }));
+    return reply.type('text/html; charset=utf-8').send(sitePage(req, locale, renderSitePages(locale, out.view, takeFlash(req, reply))));
+  });
+  app.post('/app/knowledge/from-site/read', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const address = String(b['address'] ?? '').slice(0, 500);
+    const back = `/app/assistant/knowledge/site?address=${encodeURIComponent(address)}`;
+    const urls = Object.keys(b).filter((k) => /^page:\d+$/.test(k)).slice(0, SITE_PAGES_AT_MOST).map((k) => String(b[k] ?? ''));
+    if (urls.length === 0) return flashTo(reply, back, 'd11.site.flash.none');
+    const out = await readSitePages(deps.db, s.businessId, personOf(s).name, {
+      fetcher: deps.storeFetcher ?? publicFetcher, reader: deps.pageFactsReader,
+      spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+    }, urls);
+    if (out.stopped && out.read === 0) return flashTo(reply, back, `pageFacts.refused.${out.stopped}` as MessageKey);
+    return out.failed > 0 ? flashTo(reply, back, 'd11.site.flash.failed', { n: out.read + out.already, failed: out.failed })
+      : flashTo(reply, back, 'd11.site.flash.read', { n: out.read + out.already });
+  });
+  /**
+   * Jury fix D11 — A DOCUMENT as knowledge: a Word document, a spreadsheet or a text file opened here (free), a PDF
+   * transcribed first (paid, within the allowance, only where the provider reads PDFs). Its lines wait for her ticks.
+   */
+  app.post('/app/knowledge/from-file', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const refuse = async (why: DocumentRefusal | PageFactsRefusal) => reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'nav.knowledge'), active: 'knowledge',
+      bodyHtml: deps.pageFactsReader ? await knowledgeBody(s, req, reply, locale, null, { fileError: why })
+        : `<p role="alert">${esc(t(locale, 'pageFacts.refused.not_configured'))}</p>`,
+    }));
+    if (!deps.pageFactsReader) return refuse('not_configured');
+    let got: { bytes: Buffer; name: string } | null = null;
+    try { const f = await req.file(); if (f) got = { bytes: await f.toBuffer(), name: f.filename || 'document' }; }
+    catch (err) { return refuse((err as { code?: unknown } | null)?.code === 'FST_REQ_FILE_TOO_LARGE' ? 'too_large' : 'upload_failed'); }
+    if (!got || got.bytes.length === 0) return refuse('upload_failed');
+    const out = await readDocument(deps.db, s.businessId, personOf(s).name, {
+      fetcher: deps.storeFetcher ?? publicFetcher, reader: deps.pageFactsReader,
+      spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+      transcriber: deps.pageTranscriber, pdfReadable: deps.pdfReadable === true,
+      transcribed: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),
+    }, got);
+    if (out.ok) return out.again === 'waiting' ? flashTo(reply, `/app/assistant/knowledge/readings/${out.id}`, 'pageFacts.flash.again')
+      : out.again === 'approved' ? flashTo(reply, `/app/assistant/knowledge/readings/${out.id}`, 'pageFacts.flash.readBefore')
+      : reply.redirect(`/app/assistant/knowledge/readings/${out.id}`, 303);
+    return refuse(out.reason);
   });
   app.get('/app/assistant/knowledge/readings/:id', authed('knowledge', async (s, req, locale, reply) => {
     const p = await loadProposal(deps.db, s.businessId, (req.params as { id: string }).id);
@@ -10706,9 +10812,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const from = typeof (req.query as { from?: unknown }).from === 'string' ? (req.query as { from: string }).from : null;
       const asked = from ? askAboutThree(locale, await importedProducts(deps.db, s.businessId, from)) : [];
       const prefill = typeof q.ask === 'string' ? q.ask : asked[0] ?? '';
-      // M20.4 (F-04) — the safety checks run IN MEMORY, so a workspace made
-      // one minute ago can practise. Nothing there writes or sends.
-      const practice = await runScriptedPractice();
+      // Jury fix D12 (AGENT-5) — the 41 golden situations are CI's (`npm run trust`): not run or shown for an owner.
       const live = liveOf(s);
       const copy = live.ok ? await practiceCopyOf(deps.db, live.value) : null;
       // CC-26 — the mark is read BEFORE the page, so a reply that lands in between is news once more, never lost.
@@ -10729,6 +10833,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         ...await loadReadiness(deps.db, live.value),
         currency: await workspaceCurrency(deps.db, live.value),
       } : null;
+      // Jury fix D12 — "Try this": five of the checklist's items, each a button, and the tries left today.
+      const tryThis = checklist && live.ok ? { items: checklist.items, seen: checklist.seen, limit: PRACTICE_DAILY_LIMIT,
+        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)) } : null;
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.sandbox'), active: 'sandbox',
         // Phase 9 (V1-286) — the conversation first; the safety checks folded under it.
@@ -10737,11 +10844,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           + (shopifyHere ? `<p class="caption" id="shopify-practice">${esc(t(locale, 'shopifyOrders.practice'))}</p>` : '')
           + (from ? renderAskedQuestions(locale, from, asked) : '')
           + (deps.enqueueInbound
-            ? renderSandbox(view, locale, { flash, prefill, now, working, practice, ...(settings ? { settings } : {}), ...(checklist ? { checklist } : {}) })
+            ? renderSandbox(view, locale, { flash, prefill, now, working, ...(tryThis ? { tryThis } : {}), ...(settings ? { settings } : {}), ...(checklist ? { checklist } : {}) })
             : `<div class="block"><p class="muted">${esc(t(locale, 'practice.live.unavailable'))}</p></div>`+(checklist?renderPracticeChecklist(checklist,locale):''))
           + (live.ok?renderReady(await loadReady(deps.db,live.value),locale,{embedded:true}):'')
-          // UI Block 6 · F38 — where the box is, the safety checks are in the trust disclosure beside it.
-          + (deps.enqueueInbound ? '' : renderPractice(practice, locale))+'</div>',
+          + '</div>',
         ...(mark ? { live: liveRegion(locale, practiceWatch(mark, working && view.ownership === 'AI')) } : {}),
       }));
     });
@@ -10807,7 +10913,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return said(reply, outcome);
     });
 
-    // A situation from the golden set: its customer's words, answered live.
+    /**
+     * Jury fix D12 — "TRY THIS": the customer's words for one checklist item, naming the seller's own product, sent
+     * as any practice line is (the day's fifty, the allowance). The item must be one this workspace is offered.
+     */
+    app.post('/app/sandbox/try', async (req, reply) => {
+      const s0 = sessionOf(req);
+      if (!s0) return reply.redirect('/login');
+      const live = liveOf(s0);
+      if (!live.ok) return said(reply, 'empty');
+      const item = String(((req.body ?? {}) as { item?: unknown }).item ?? '');
+      const offered = tryItemsFor((await loadReadiness(deps.db, live.value)).items);
+      const chosen = offered.find((i) => i === item);
+      if (!chosen) return said(reply, 'empty');
+      return said(reply, await say(s0, trySays(localeOf(req), chosen, await practiceProductName(deps.db, live.value))));
+    });
+
+    // A situation from the golden set: its customer's words, answered live. Jury fix D12 — no longer offered on the
+    // page; kept for the pilot's own runbook and its tests.
     app.post('/app/sandbox/scenario', async (req, reply) => {
       const s0 = sessionOf(req);
       if (!s0) return reply.redirect('/login');

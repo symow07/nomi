@@ -14,7 +14,8 @@ import { diffAgainstCatalogue, type CatalogueEntry } from '../../core/onboard/ca
 import { rowsFromParsed, asExtracted, liveRows, type ImportRow } from '../../core/onboard/importReview.js';
 import { defaultUnitFor, sellsByQuantity } from '../../core/owner/sellingStyle.js';
 import { renderStoreForms, filePick, type StoreFormRefusal, type ShopifyFormProps } from './storeImport.js';
-import { savePriceRulesTx } from './priceRules.js';
+import { savePriceRulesTx, renderPricesToMe, PRICES_PATH } from './priceRules.js';
+export { renderPricesToMe };
 import { mayLoad } from './thirdParty.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
@@ -368,6 +369,7 @@ async function floorOf(tx: Tx, bid: BusinessId, productId: string): Promise<{ pr
   const r = (await sql<{ floor: string; currency: string; own: boolean }>`
     select floor_price_usd as floor, currency, product_id is not null as own from pricing_policy
      where business_id = ${bid} and (product_id = ${productId} or product_id is null)
+       and floor_price_usd is not null
      order by product_id nulls last limit 1`.execute(tx)).rows[0];
   const price = r ? moneyFromRow(r.floor, r.currency) : null;
   return r && price ? { price, own: r.own } : null;
@@ -487,12 +489,13 @@ export async function writeImportRows(
   // D1 — has she already answered FOR EVERYTHING? Then a priced line her floor
   // does not exceed arrives sellable: M29's rule is that a human states the
   // floor, and she has. Without that answer nothing changes — still off.
-  const general = (await sql<{ floor: string; currency: string }>`
+  const general = (await sql<{ floor: string | null; currency: string }>`
     select floor_price_usd as floor, currency from pricing_policy
      where business_id = ${bid} and product_id is null limit 1`.execute(tx)).rows[0];
   const coveredByGeneral = (price: Money | null): boolean =>
     price !== null && general !== undefined && price.currency === general.currency
-      && compareDecimal(price.amount, decimal(general.floor)) >= 0;
+      // D13 (0254) — a shop's answer is a percentage alone: every priced line in its currency is covered.
+      && (general.floor === null || compareDecimal(price.amount, decimal(general.floor)) >= 0);
   for (let i = 0; i < diff.added.length; i++) {
     const p = diff.added[i]!;
     const row = byLine.get(p)!;
@@ -654,7 +657,7 @@ export function renderProductList(
   const head = `<section class="products-page"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1></div>
     ${flashBanner(flash)}${search}
     ${waiting > 0 ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.needLimits', { n: waiting, name }))}
-      ${viewer.isOwner ? `<a class="blink" href="/app/products/price-limits">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
+      ${viewer.isOwner ? `<a class="blink" href="${PRICES_PATH}">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
     ${wanted.length ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.namesWanted', {
       mark: t(locale, 'product.list.noNameMark'), languages: formatList(locale, wanted.map((l) => languageCalled(locale, l))) }))}</p></div>` : ''}
     ${suggested.length ? `<div class="block measure-prose"><p class="caption muted">${esc(t(locale, 'product.list.namesSuggested', {
@@ -921,7 +924,7 @@ export function renderProductDetail(
   </header>`;
 
   // Phase 9 (V1-315, V1-376) — the product's other pages, one door each.
-  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`/app/products/price-limits?product=${pid}#p-${pid}`, t(locale, 'product.detail.limitsDoor'))}</div>` : '';
+  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`${PRICES_PATH}?product=${pid}#p-${pid}`, t(locale, 'product.detail.limitsDoor'))}</div>` : '';
   const knowledgeDoor = `<div class="doors">${deeper(`/app/assistant/knowledge/products/${pid}`, t(locale, 'product.detail.knowledgeDoor', { name }))}</div>`;
   const ownerNote = viewer.isOwner ? '' : ownerDecides(locale);
 
@@ -1035,26 +1038,6 @@ export function renderAddForm(
     ${renderStoreForms(locale, currency, refused && 'store' in refused ? refused.store : null, refused && 'shopify' in refused ? refused.shopify : undefined, opened)}
     </div>
     ${renderPricesToMe(locale, pricesToOwner)}</section>`;
-}
-
-/**
- * K5 — the fallback for an owner with no list (services, agencies, a shop that
- * prices only in private messages): nothing is priced, and every price
- * question comes to her. Its own form: one press either way.
- *
- * Phase 9 (V1-326) — the button says what pressing it does, and turning it on
- * asks first: it sends every price question to the owner.
- */
-export function renderPricesToMe(locale: Locale, on: boolean): string {
-  const name = assistantName(locale);
-  return `<div class="block" id="prices-to-me">
-      <h2>${esc(t(locale, 'product.pricesToMe.title'))}</h2>
-      <p>${esc(t(locale, on ? 'product.pricesToMe.on' : 'product.pricesToMe.intro', { name }))}</p>
-      <form method="post" action="/app/products/prices-to-me">
-        <input type="hidden" name="on" value="${on ? '0' : '1'}" />
-        <button class="btn" type="submit"${on ? '' : ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.pricesToMe.confirmOn', { name }))}"`}>${esc(t(locale, on ? 'product.pricesToMe.turnOff' : 'product.pricesToMe.turnOn', { name }))}</button>
-      </form>
-    </div>`;
 }
 
 /**
