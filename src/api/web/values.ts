@@ -1,7 +1,7 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { Money } from '../../core/types/money.js';
 import * as f from '../../core/owner/i18n/format.js';
-import { currencySymbol } from '../../core/types/money.js';
+import { currencySymbol, signBeforeFigure } from '../../core/types/money.js';
 import { formatDecimal, formatDecimalToParts, roundDecimal, type Decimal } from '../../core/types/decimal.js';
 import { workspaceZone, workspaceCountry, countryUnknown } from './zone.js';
 import { RFC4180, type CsvDialect } from '../../core/owner/csv.js';
@@ -139,7 +139,7 @@ const localMoney = (locale: Exclude<Locale, 'ar'>, m: Money, fraction: number): 
   const figure = parts.filter((p) => ['minusSign', 'integer', 'group', 'decimal', 'fraction'].includes(p.type)).map((p) => p.value).join('');
   const first = parts.findIndex((p) => p.type === 'integer');
   const sign = currencySymbol(m.currency);
-  return at !== -1 && at > first ? `${figure}\u00a0${sign.trim()}` : `${sign}${figure}`;
+  return at !== -1 && at > first ? `${figure}\u00a0${sign.trim()}` : signBeforeFigure(sign, figure);
 };
 
 /** Money: "$1.95" in English and Chinese, "1,95 $" in Spanish in Spain, "1.95 US$" (the locale's own form) in Arabic. */
@@ -157,7 +157,7 @@ export const exactMoney = (locale: Locale, m: Money, most = 4): string => {
   const stored = placesOf(m.amount);
   const places = stored < 2 ? 2 : stored > most ? most : stored;
   if (locale === 'ar') return isolate(locale, arabicMoney(m, places));
-  return isolate(locale, localMoney(locale, m, places) ?? `${currencySymbol(m.currency)}${formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }), m.amount)}`);
+  return isolate(locale, localMoney(locale, m, places) ?? signBeforeFigure(currencySymbol(m.currency), formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }), m.amount)));
 };
 
 /** F19 — an invoice line's quantity exactly as stored, grouped ("1,500", "1.2345"): never 万-shortened or rounded. */
