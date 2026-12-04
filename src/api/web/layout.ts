@@ -1861,7 +1861,8 @@ const STYLE_PAGES = `
   .pr-rule { margin:var(--space-8) 0 var(--space-12); color:var(--color-ink); max-width:var(--measure-prose); }
   .pr-choices { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); }
   .pr-choice { display:flex; align-items:center; gap:var(--space-8); min-height:44px; font-size:var(--font-size-small); color:var(--color-ink); }
-  .pr-pct { margin-inline-start:var(--space-32); max-width:12rem; }
+  .pr-pct { margin-inline-start:var(--space-32); }
+  .pr-pct input { inline-size:8ch; }
   .pr-differ .fdesc { margin:var(--space-4) 0 0; }
   .pr-align { margin-top:var(--space-8); }
   /* Jury fix D17 — the products with only a price: one sentence, then three doors. */
