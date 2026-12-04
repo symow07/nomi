@@ -6,6 +6,7 @@ import { seedRunTenant, RUN_BIZ, RUN_NS } from './tenant.js';
 import { buttonsAndDoors } from '../parity/buttons-and-doors.js';
 import { unisolatedFigures, unisolatedLatin } from '../parity/isolates.js';
 import { thirdPartyIn, pageRequests, cssRequests, scriptRequests, offList } from '../parity/third-party.js';
+import { messages } from '../../src/core/owner/i18n/messages.js';
 
 /**
  * M36.0 — EVERY SURFACE, AGAINST A TENANT THAT HAS ROWS IN IT.
@@ -466,7 +467,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
       // English sentence runs right to left. The other English-only areas and the navigation's labels are not held yet.
       if (target.startsWith('/app/channels/instagram/comments')) {
         const main = /<div class="sa-content">([\s\S]*)<\/main>/.exec(res.body)?.[1] ?? '';
-        commentsDrawn ||= main.includes('Hours left to reply');
+        commentsDrawn ||= main.includes((messages.ar['igComments.hours'].split('{')[0] ?? '').trim());
         for (const hit of unisolatedLatin(main)) english.push(`${target}: «${hit}»`);
       }
     }

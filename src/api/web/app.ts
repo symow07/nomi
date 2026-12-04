@@ -11057,7 +11057,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     db:deps.db,provider:deps.stripeConnect,publicBaseUrl:deps.publicBaseUrl,
     owner:async(req,reply)=>{
       const s=sessionOf(req);if(!s){await reply.redirect('/login');return null;}
-      if(!booksMay(personOf(s),'post')){await flashTo(reply,'/app','staff.notAllowed');return null;}
+      if(!booksMay(personOf(s),'post')){await flashTo(reply,'/app',req.method==='GET'||req.method==='HEAD'?'staff.pageIsOwners':'staff.notAllowed');return null;}
       const businessId=bidOf(s);if(!businessId){await reply.callNotFound();return null;}
       return {businessId,actor:personOf(s).id,session:parseCookies(req.headers.cookie)[COOKIE]??''};
     },locale:localeOf,flash:takeFlash,
