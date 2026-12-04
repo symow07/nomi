@@ -67,6 +67,11 @@ export type ReadCtx = {
   readonly locale: Locale;
   readonly now: Date;
   readonly params: Params;
+  /**
+   * Block G (0255) — a staff group without money on: no amount is put in a line (a customer's spend, an order's total,
+   * an order waiting's value). The entries that are all money are never asked there (src/teamGroups/access.ts).
+   */
+  readonly withoutMoney?: boolean;
 };
 
 export type Door = { readonly href: string; readonly label: MessageKey };
@@ -350,7 +355,7 @@ async function customerAbout(ctx: ReadCtx): Promise<Sheet> {
       ...(card.channels.length ? [L(ctx, 'advisor.k.card.channels', { list: card.channels.join(', ') })] : []),
       ...(card.lastWrote ? [L(ctx, 'advisor.k.card.lastWrote', { when: when(ctx, card.lastWrote) })] : []),
       ...(card.value.orders > 0 ? [L(ctx, 'advisor.k.card.orders', { n: count(ctx, card.value.orders) })] : []),
-      ...(card.value.spent ? [L(ctx, 'advisor.k.card.spent', { amount: money(ctx, card.value.spent) })] : []),
+      ...(card.value.spent && !ctx.withoutMoney ? [L(ctx, 'advisor.k.card.spent', { amount: money(ctx, card.value.spent) })] : []),
       ...(card.value.regular ? [L(ctx, 'advisor.k.card.regular')] : []),
       ...(card.bought.length ? [L(ctx, 'advisor.k.card.bought', { list: card.bought.map(product).filter(Boolean).join(', ') })] : []),
       ...(card.askedAbout.length ? [L(ctx, 'advisor.k.card.asked', { list: card.askedAbout.map(product).filter(Boolean).join(', ') })] : []),
@@ -770,7 +775,7 @@ async function ordersWaiting(ctx: ReadCtx): Promise<Sheet> {
      where op.state = 'pending' order by op.created_at`.execute(tx)).rows);
   if (rows.length === 0) return nothing('advisor.none.ordersWaiting', undefined, WAITING);
   const amountOf = (r: typeof rows[number]): string | null => {
-    const m = r.total !== null && r.currency ? moneyFromRow(r.total, r.currency) : null;
+    const m = r.total !== null && r.currency && !ctx.withoutMoney ? moneyFromRow(r.total, r.currency) : null;
     return m ? money(ctx, m) : null;
   };
   return sheet(rows.map((r) => {
@@ -914,7 +919,7 @@ async function orderByReference(ctx: ReadCtx): Promise<Sheet> {
     if (!o) return nothing('advisor.none.noSuchOrder', { ref });
     const steps = (await sql<{ state: string; at: Date }>`
       select state, at from order_updates where order_id = ${o.id}::uuid order by at`.execute(tx)).rows;
-    const total = o.total !== null ? moneyOr(ctx, o.total, o.currency) : null;
+    const total = o.total !== null && !ctx.withoutMoney ? moneyOr(ctx, o.total, o.currency) : null;
     return sheet([
       L(ctx, 'advisor.k.order', { ref, state: orderStatusName(ctx.locale, o.status), name: nameOf(ctx, o.name) }),
       ...(o.product ? [L(ctx, 'advisor.k.orderWhat', { quantity: o.quantity === null ? '' : show.count(ctx.locale, o.quantity), unit: o.unit ?? '', product: o.product })] : []),

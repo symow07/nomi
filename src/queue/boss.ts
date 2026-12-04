@@ -188,6 +188,11 @@ export const QUEUES = {
    * an exact phone or e-mail proves are the same person, and suggestions for the rest (src/db/persons.ts).
    */
   samePerson: 'ops.same_person',
+  /** Block G (0255) — one job per message to the bot in a team's own group (src/teamGroups/handle.ts). Never retried: a
+   *  group's question answered twice is worse than one that waits for being asked again. */
+  teamGroups: 'team.groups',
+  /** Block G — every minute: notes sessions past their three hours recapped, reminders whose time came said. */
+  teamGroupsSweep: 'team.groups_sweep',
   /**
    * BILLING RESILIENCE (0128) — every five minutes: while the model provider
    * refuses for billing, one small call asks whether it answers again, the

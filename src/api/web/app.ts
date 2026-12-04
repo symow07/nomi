@@ -364,6 +364,8 @@ import { renderFields } from './booksFields.js';
 import { renderSavedReplies, renderSavedReply } from './savedReplies.js';
 import { renderLabels } from './labels.js';
 import { rotationOf, setPersonTurn, setRotationOn } from '../../db/rotation.js';
+import { renderTeamGroups, TEAM_GROUPS_PAGE } from './teamGroups.js';
+import { groupsView, teamPeople, makeCode, setGroup, matchMember, setTrusted, unlinkGroup } from '../../db/teamGroups.js';
 import { answerSuggestions, dismissSuggestion, teachSuggestion } from '../../db/answerSuggestions.js';
 import { renderAnswerSuggestions } from './answerSuggestions.js';
 import { latestSurveyAnswers, setSurveysOn, surveyFacts } from '../../db/surveys.js';
@@ -584,6 +586,8 @@ export type WebDeps = {
   readonly chatIngest?: WebChatDeps['ingest'];
   /** S7 — Nomi's Telegram bot, where this host has it (its public name, for each business's start link). */
   readonly telegramBot?: { readonly username: string };
+  /** Block G (0255) — Nomi's Telegram bot for the team's own groups, wherever this host has the bot (its public name). */
+  readonly teamGroupsBot?: { readonly username: string };
   /**
    * The EXISTING outbound path (main.ts: boss.send(QUEUES.outbound, …)).
    * 0080 — `asks`: the question the reply asks, stamped when it leaves.
@@ -9132,6 +9136,92 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'invite')));
   app.get(TEAM_ROLES_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (_sess, req, reply, locale) =>
     renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'roles')));
+
+  /**
+   * Block G (0255) — Settings → Team groups: the team's own Telegram groups, the owner's (`people`, as Team is). A code
+   * made here is drawn on the page this POST answers with: never in an address, kept only as its hash.
+   */
+  const isUuid = (x: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+  const teamGroupsPage = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale,
+    code: { purpose: 'group' | 'member'; code: string; who?: string } | null) => {
+    const bid = teamBid(s.businessId)!;
+    const v = await withTenantTx(deps.db, bid, async (tx) => ({ groups: await groupsView(tx, bid), people: await teamPeople(tx, bid) }));
+    const body = renderTeamGroups({ bot: deps.teamGroupsBot ?? null, ...v, code, now: new Date() }, locale, takeFlash(req, reply));
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'tgPage.title'), active: 'people', bodyHtml: body }));
+  };
+  app.get(TEAM_GROUPS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', '/app/settings/setup');
+    if (!s || !teamBid(s.businessId)) return reply;
+    return teamGroupsPage(s, req, reply, localeOf(req), null);
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/code`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid || !deps.teamGroupsBot) return reply.redirect(TEAM_GROUPS_PAGE);
+    const code = await withTenantTx(deps.db, bid, (tx) => makeCode(tx, bid, 'group', null, personOf(s).id));
+    return teamGroupsPage(s, req, reply, localeOf(req), { purpose: 'group', code });
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/member-code`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid || !deps.teamGroupsBot) return reply.redirect(TEAM_GROUPS_PAGE);
+    const person = String((req.body as { person?: unknown } | undefined)?.person ?? '');
+    const made = await withTenantTx(deps.db, bid, async (tx) => {
+      const who = (await teamPeople(tx, bid)).find((p) => p.id === person && !p.accountant);
+      return who ? { code: await makeCode(tx, bid, 'member', who.id, personOf(s).id), who: who.name } : null;
+    });
+    if (!made) return flashTo(reply, TEAM_GROUPS_PAGE, 'tgPage.flash.notSaved');
+    return teamGroupsPage(s, req, reply, localeOf(req), { purpose: 'member', code: made.code, who: made.who });
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/:id/access`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect(TEAM_GROUPS_PAGE);
+    const access = (req.body as { access?: unknown } | undefined)?.access;
+    const id = (req.params as { id: string }).id;
+    const done = (access === 'public' || access === 'team') && isUuid(id)
+      && await withTenantTx(deps.db, bid, (tx) => setGroup(tx, bid, id, { access }, personOf(s).id));
+    return flashTo(reply, `${TEAM_GROUPS_PAGE}#group-${id}`, done ? 'tgPage.flash.saved' : 'tgPage.flash.notSaved');
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/:id/money`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect(TEAM_GROUPS_PAGE);
+    const id = (req.params as { id: string }).id;
+    const on = (req.body as { on?: unknown } | undefined)?.on === '1';
+    const done = isUuid(id) && await withTenantTx(deps.db, bid, (tx) => setGroup(tx, bid, id, { money: on }, personOf(s).id));
+    return flashTo(reply, `${TEAM_GROUPS_PAGE}#group-${id}`, done ? 'tgPage.flash.saved' : 'tgPage.flash.notSaved');
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/:id/unlink`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect(TEAM_GROUPS_PAGE);
+    const id = (req.params as { id: string }).id;
+    const done = isUuid(id) && await withTenantTx(deps.db, bid, (tx) => unlinkGroup(tx, bid, id, personOf(s).id));
+    return flashTo(reply, TEAM_GROUPS_PAGE, done ? 'tgPage.flash.unlinked' : 'tgPage.flash.notSaved');
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/members/:id/match`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect(TEAM_GROUPS_PAGE);
+    const id = (req.params as { id: string }).id;
+    const person = String((req.body as { person?: unknown } | undefined)?.person ?? '');
+    const done = isUuid(id) && (person === '' || isUuid(person)) && await withTenantTx(deps.db, bid, async (tx) => {
+      // An accountant is never a group's team member: matched, they would see what only the team sees.
+      if (person !== '' && !(await teamPeople(tx, bid)).some((p) => p.id === person && !p.accountant)) return false;
+      return matchMember(tx, bid, id, person === '' ? null : person, personOf(s).id);
+    });
+    return flashTo(reply, TEAM_GROUPS_PAGE, done ? 'tgPage.flash.saved' : 'tgPage.flash.notSaved');
+  });
+  app.post(`${TEAM_GROUPS_PAGE}/members/:id/trusted`, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', TEAM_GROUPS_PAGE);
+    if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect(TEAM_GROUPS_PAGE);
+    const id = (req.params as { id: string }).id;
+    const on = (req.body as { on?: unknown } | undefined)?.on === '1';
+    const done = isUuid(id) && await withTenantTx(deps.db, bid, (tx) => setTrusted(tx, bid, id, on, personOf(s).id));
+    return flashTo(reply, TEAM_GROUPS_PAGE, done ? 'tgPage.flash.saved' : 'tgPage.flash.notSaved');
+  });
 
   /** S3 (0198) — hand-offs in turn, on or off, and one person's place in it: the owner's (`people`). */
   app.post('/app/settings/people/turn', async (req, reply) => {

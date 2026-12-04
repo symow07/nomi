@@ -4,7 +4,7 @@ import type { Speaker } from '../core/owner/assistants.js';
 import { readFileSync } from 'node:fs';
 import { readWriterOutput } from '../core/safety/rawOutput.js';
 import { ANALYSIS_SCHEMA, WRITER_SCHEMA } from './outputSchemas.js';
-import type { ModelUsage, Analyzer, ReplyWriter, VisionDescriber, PageTranscriber, DraftTranslator, PageFactsReader, AdvisorModel, DocumentReader } from './ports.js';
+import type { ModelUsage, Analyzer, ReplyWriter, VisionDescriber, PageTranscriber, DraftTranslator, PageFactsReader, AdvisorModel, DocumentReader, TeamGroupModel } from './ports.js';
 import { parseFactsAnswer, PAGE_FACTS_OUTPUT_MAX } from '../core/owner/pageFacts.js';
 import type { CatalogExtractor } from '../core/onboard/catalogImport.js';
 import { parseExtractorAnswer } from '../core/onboard/extract.js';
@@ -544,6 +544,78 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
       const out = block?.type === 'text' ? block.text.trim() : '';
       if (!out || res.stop_reason === 'max_tokens') return { text: null, usage };
       return { text: out.slice(0, 1500), usage };
+    },
+  };
+}
+
+/**
+ * Block G (0255) — THE ASSISTANT IN A STAFF GROUP: two calls, temperature 0, each bounded like the advisor's. The first
+ * reads a write asked in someone's own words into its parts (never writes it: the group is asked for a yes first); the
+ * second recaps a notes session from its lines alone, and is checked against them before it is kept.
+ */
+export function anthropicTeamGroupModel(client: Anthropic, model: string = MODEL, extra: RequestExtras = {}): TeamGroupModel {
+  const YMD = /^\d{4}-\d{2}-\d{2}$/; const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  return {
+    async understand({ text, today, weekday }) {
+      const res = await client.messages.create({
+        model,
+        ...extra,
+        max_tokens: 300,
+        temperature: 0,
+        system:
+          'A member of a business\'s team wrote a message in their staff group. The message may be in any language. Say which ONE of these it asks for:\n' +
+          '- "calendar": put something on the business\'s calendar (a call, a meeting, a delivery, a shoot).\n' +
+          '- "reminder": remind the group of something at a time.\n' +
+          '- "draft": write a message to one named customer of the business.\n' +
+          '- "none": anything else (a question, a remark).\n' +
+          `Today is ${weekday} ${today} in the business's own time. ` +
+          'For calendar and reminder, give "title" (a few words, in the message\'s language, copied from it), "day" as YYYY-MM-DD, and "from"/"to" as HH:MM in 24 hours, or null when the message gives no time. ' +
+          'Resolve "tomorrow", "Tuesday", "next Friday" from today; never invent a day or a time the message does not give — a reminder with no time is "09:00". ' +
+          'For draft, give "customer" (the customer\'s name exactly as written) and "message": the words to send that customer, short and polite, in the language the message is written in, saying only what the message asks to tell them. ' +
+          'Never add a promise, a price, a date or a fact the message does not give. ' +
+          'Reply with JSON only, on one line: {"kind":"calendar","title":"...","day":"...","from":null,"to":null} or {"kind":"draft","customer":"...","message":"..."} or {"kind":"none"}',
+        messages: [{ role: 'user', content: text.slice(0, 1000) }],
+      }, ADVISOR_REQUEST);
+      const usage = usageOf(res.usage);
+      const block = firstText(res.content);
+      const json = /\{[\s\S]*\}/.exec(block?.type === 'text' ? block.text : '')?.[0];
+      if (!json) return { write: null, usage };
+      try {
+        const v = JSON.parse(json) as Record<string, unknown>;
+        const str = (x: unknown, max: number): string | null => (typeof x === 'string' && x.trim() !== '' && x.trim().toLowerCase() !== 'null' ? x.trim().slice(0, max) : null);
+        const kind = str(v['kind'], 20);
+        if (kind === 'calendar' || kind === 'reminder') {
+          const title = str(v['title'], 80); const day = str(v['day'], 10);
+          const from = str(v['from'], 5); const to = str(v['to'], 5);
+          if (!title || !day || !YMD.test(day) || (from !== null && !HM.test(from)) || (to !== null && !HM.test(to))) return { write: null, usage };
+          return { write: { kind, title, day, from: kind === 'reminder' ? from ?? '09:00' : from, to: kind === 'reminder' ? null : to }, usage };
+        }
+        if (kind === 'draft') {
+          const customer = str(v['customer'], 120); const message = str(v['message'], 1000);
+          return { write: customer && message ? { kind, customer, message } : null, usage };
+        }
+        return { write: null, usage };
+      } catch { return { write: null, usage }; }
+    },
+    async recap({ language, lines }) {
+      const res = await client.messages.create({
+        model,
+        ...extra,
+        max_tokens: 700,
+        temperature: 0,
+        system:
+          `You write a short recap, in ${language}, of a business team's notes session, from the LINES below and nothing else. ` +
+          'Each line is "name: what they said". Give what was decided, what each person will do, and the dates said, as at most eight short bullet lines starting with "- ". ' +
+          'Use only names, figures, amounts and dates that appear in the LINES, copied exactly as written. Never add, compute or guess anything. ' +
+          'Never call yourself an AI, a bot or a model. Never give anyone a pronoun or a gender: repeat the name instead. ' +
+          'Output only the recap.',
+        messages: [{ role: 'user', content: `LINES:\n${lines.map((l) => l.slice(0, 500)).join('\n').slice(0, 24_000)}` }],
+      }, ADVISOR_REQUEST);
+      const usage = usageOf(res.usage);
+      const block = firstText(res.content);
+      const out = block?.type === 'text' ? block.text.trim() : '';
+      if (!out || res.stop_reason === 'max_tokens') return { text: null, usage };
+      return { text: out.slice(0, 3500), usage };
     },
   };
 }

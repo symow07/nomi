@@ -203,6 +203,27 @@ export interface AdvisorModel {
   phrase(input: { question: string; language: string; facts: readonly string[]; opinion: boolean }): Promise<{ readonly text: string | null; readonly usage: AdvisorCallUsage }>;
 }
 
+/**
+ * Block G (0255) — the assistant in a staff group: what a write asked in someone's own words is (a calendar entry, a
+ * reminder, or words for a customer), and a notes session's recap. Neither writes anything: a write is PROPOSED in
+ * the group and waits for a team member's yes; a recap is checked against the session's lines before it is kept.
+ */
+export interface TeamGroupModel {
+  /**
+   * The write a message asks for, its parts copied from the message: `day` 'YYYY-MM-DD' and `from`/`to` 'HH:MM' in the
+   * business's own time (`today` is its date there), `customer` a name as written. Null: not a write, or unreadable.
+   */
+  understand(input: { text: string; today: string; weekday: string }): Promise<{
+    readonly write:
+      | { readonly kind: 'calendar' | 'reminder'; readonly title: string; readonly day: string; readonly from: string | null; readonly to: string | null }
+      | { readonly kind: 'draft'; readonly customer: string; readonly message: string }
+      | null;
+    readonly usage: ModelUsage;
+  }>;
+  /** A short recap in `language` of what the lines say, and nothing else. `text` null: nothing usable came back. */
+  recap(input: { language: string; lines: readonly string[] }): Promise<{ readonly text: string | null; readonly usage: ModelUsage }>;
+}
+
 /** A4 — one advisor call's tokens, as the provider counted them. */
 export type AdvisorCallUsage = ModelUsage;
 

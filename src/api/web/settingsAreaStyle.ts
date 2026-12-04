@@ -70,6 +70,8 @@ export const SETTINGS_AREA_CSS=`
 .set-note>a{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;}
 .set-save{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-block:var(--space-32) 0;padding-block-start:var(--space-16);border-block-start:1px solid var(--color-border);}
 .set-act{display:inline-flex;margin:0;}
+.tg-pick{gap:var(--space-8);align-items:center;flex-wrap:nowrap;}.tg-pick .btn{white-space:nowrap;flex:none;}.tg-pick select{min-inline-size:0;}
+.tg-recap-text{margin-block:var(--space-8) 0;}
 .set-switch{display:inline-flex;align-items:center;gap:var(--space-8);min-block-size:var(--control-button);padding:0;border:0;background:transparent;color:var(--color-ink);font:inherit;font-size:var(--font-size-small);cursor:pointer;}
 .set-switch:disabled{cursor:default;opacity:.5;}
 .set-track{position:relative;flex:none;inline-size:40px;block-size:24px;border-radius:var(--radius-chip);background:var(--color-control-line);}

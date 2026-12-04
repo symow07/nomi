@@ -16,7 +16,11 @@ import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
 import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/site/site.js';
-import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter } from './llm/anthropic.js';
+import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter, anthropicTeamGroupModel } from './llm/anthropic.js';
+import { parseGroupUpdate, type GroupUpdate } from './teamGroups/telegramGroup.js';
+import { observeGroupUpdate, handleGroupUpdate, sweepGroups, type GroupPorts } from './teamGroups/handle.js';
+import { allowanceUsedFor } from './db/allowance.js';
+import { recordSpendAlone } from './db/usage.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
@@ -587,6 +591,8 @@ export async function buildProduction(
     draftTranslator?: import('./llm/ports.js').DraftTranslator;
     /** The advisor batch — tests only: the advisor's model, instead of the provider. */
     advisorModel?: import('./llm/ports.js').AdvisorModel;
+    /** Block G — tests only: the staff groups' model. */
+    teamGroupModel?: import('./llm/ports.js').TeamGroupModel;
     /**
      * The pre-pilot walkthrough only: as if the AI disclosure had passed native
      * review. Production never passes it — there is no environment variable
@@ -970,6 +976,8 @@ export async function buildProduction(
   // and its own small pool, read-only at the server, the only database it is given.
   const advisorModel = overrides?.advisorModel ?? anthropicAdvisorModel(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   const advisorDb = createReadOnlyDb(cfg.DATABASE_URL);
+  // Block G (0255) — the assistant in the team's own Telegram groups: a write read into its parts, a notes recap.
+  const teamGroupModel = overrides?.teamGroupModel ?? anthropicTeamGroupModel(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // Block 3 PR 4 — "Suggest a reply": the turn's own analyser and writer, asked for the person holding a conversation, in a
   // transaction that is rolled back (src/pipeline/suggestReply.ts). The words are handed back; nothing is sent.
   const suggestModels = {
@@ -1014,6 +1022,7 @@ export async function buildProduction(
       pageTranscriber,
       ...(ingestWebChat ? { chatIngest: ingestWebChat } : {}),
       ...(telegramBot && ingestWebChat ? { telegramBot: { username: telegramBot.username } } : {}),
+      ...(telegramBot ? { teamGroupsBot: { username: telegramBot.username } } : {}),
       documentReader,
       // EXT — a PDF is offered only where the provider reads documents (Anthropic's does;
       // this installation's custom provider answered one with nothing, 2026-10-01).
@@ -2041,6 +2050,30 @@ export async function buildProduction(
    * phone or e-mail proves (the owner's decision, 2026-11-29: "auto-link with Undo"); a hint becomes a suggestion.
    * Nothing moves when rows are linked, so a run that is late or skipped costs nothing but the wait.
    */
+  /**
+   * Block G (0255) — the assistant in the team's own Telegram groups: each message to the bot, and the minute's sweep
+   * (sessions past their three hours, reminders due). Only where this host has Nomi's Telegram bot.
+   */
+  if (telegramBot) {
+    const groupPorts: GroupPorts = {
+      db, advisorDb, advisorModel, model: teamGroupModel, api: telegramBot.groupApi,
+      bot: { id: telegramBot.botId, username: telegramBot.username },
+      allowanceUsed: (businessId) => allowanceUsedFor(db, businessId),
+      spent: (businessId, u) => recordSpendAlone(db, businessId, u, { turn: false }),
+    };
+    await boss.work<{ update: GroupUpdate }>(QUEUES.teamGroups, async ([job]: { data: { update: GroupUpdate } }[]) => {
+      if (!job) return;
+      const u = job.data.update;
+      // A date travels as text in a job.
+      await handleGroupUpdate(groupPorts, u.kind === 'message' ? { ...u, at: new Date(u.at) } : u);
+    });
+    await boss.schedule(QUEUES.teamGroupsSweep, '* * * * *', {});
+    await boss.work(QUEUES.teamGroupsSweep, async () => {
+      const r = await sweepGroups(groupPorts);
+      if (r.sessions > 0 || r.reminders > 0) console.warn(`[team groups] recapped ${r.sessions}, reminded ${r.reminders}`);
+    });
+  }
+
   await boss.schedule(QUEUES.samePerson, '*/5 * * * *', {});
   await boss.work(QUEUES.samePerson, async () => {
     const r = await autoLinkDue(db, 200);
@@ -2345,7 +2378,13 @@ export async function buildProduction(
       ...(socialIngress.instagram ? [{ path: '/webhook/instagram', adapter: socialIngress.instagram }] : []),
       ...(socialIngress.messenger ? [{ path: '/webhook/messenger', adapter: socialIngress.messenger }] : []),
       // S7 — Telegram signs with the secret its webhook was set with, in its own header.
-      ...(telegramBot ? [{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token' }] : []),
+      // Block G (0255) — the same delivery may be a staff group's: read by the group path before the customer path (which
+      // takes private chats only). Untagged and outside a notes session, it is dropped here, never stored.
+      ...(telegramBot ? [{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token',
+        observe: async (payload: unknown) => {
+          const u = parseGroupUpdate(payload, { id: telegramBot.botId, username: telegramBot.username });
+          if (u) await observeGroupUpdate(db, u, async (g) => { await boss.send(QUEUES.teamGroups, { update: g }, { retryLimit: 0 }); });
+        } }] : []),
       // 0215 — TikTok signs with the app's secret (`Tiktok-Signature`); each delivery also names the account's own
       // username, and a message from the EEA, Switzerland or the UK carries nothing but that it came: both noted on
       // the account (`tiktok_note_delivery`, definer: no tenant is known yet).
