@@ -9,7 +9,7 @@ export const INSTAGRAM_COMMENTS_EN = {
   'igComments.disable':'Turn off',
   'igComments.unavailable':'Comments are not available on this installation yet.',
   'igComments.connect':'Connect your Instagram account first.',
-  'igComments.help':'In Meta’s app dashboard, enable the comments field. Then allow comments here so Nomi can read them for this connected account. Live comments are not supported.',
+  'igComments.help':'Allow comments here so Nomi can read them for this connected account. Comments on a live video are not read.',
   'igComments.partA':'Comments appear here. Nothing is sent to the person who commented unless you send it.',
   'igComments.reply':'Your private reply',
   'igComments.replyHelp':'Instagram allows one private reply to a comment, within seven days of it. No price is added unless you type one.',

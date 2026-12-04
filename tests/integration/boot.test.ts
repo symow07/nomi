@@ -529,7 +529,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     const res = await prod.app.inject({ method: 'GET', url: '/app/settings/channels', headers: { cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('WhatsApp');        // English default
-    expect(res.body).toContain('Not available yet');
+    // Rule 119: this installation cannot connect a Page, so Instagram is named once under the board, "Coming soon".
+    expect(res.body).toContain('Coming soon');
     expect(res.body).toContain('Instagram');
     for (const secret of ['DEMO_PNID', 'SIM_PNID', 'demo-no-secret', 'access_token', '360dialog']) {
       expect(res.body).not.toContain(secret);
@@ -2516,7 +2517,14 @@ d('production deployment mode (requires DATABASE_URL)', () => {
         for (const route of routes) {
           const destination = moved[route];
           // Existing hub links may use their stable alias while that area migrates.
-          expect(page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
+          // Rule 119: a place this installation cannot connect is no door on Channels' board; it is named under
+          // it as "Coming soon" (this fixture has no Meta login and no mailbox client, so Instagram and Messenger's
+          // page and E-mail's are such places). The page itself is still routed (checked below).
+          const SOON_NAME: Readonly<Record<string, string>> = { '/app/settings/channels/meta': 'Instagram', '/app/settings/channels/email': 'E-mail' };
+          const name = SOON_NAME[route];
+          const soon = name !== undefined && !page.body.includes(`href="${route}"`)
+            && new RegExp(`Coming soon: .*${name}`).test(page.body.replace(/<[^>]+>/g, ''));
+          expect(soon || page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
           const r = await prod.app.inject({ method: 'GET', url: settingsHref(route), headers: { cookie } });
           if (destination) {
             expect([r.statusCode, r.headers['location']], route).toEqual([302, destination]);
