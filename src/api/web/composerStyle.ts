@@ -67,7 +67,7 @@ ${WS} .replyform .tk-tray .btn[data-tk-send] { background:var(--color-ink); bord
   ${SHOWN} .answer > .tk, ${SHOWN} > .reply-tools, ${SHOWN} .answer > .btn { grid-row:5; }
 }
 /* A phone's band: the words, what waits, then the marks and Send on one row. */
-@media (max-width:720px) and (min-height:400px) {
+@media (max-width:720px) and (min-height:520px) {
   ${BAND}:has(> .tk) { display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); align-items:center; gap:var(--space-8); }
   ${BAND}:has(> .tk) > textarea, ${BAND} > .tk-trays { grid-column:1 / -1; }
   ${BAND}:has(> .tk) > textarea { align-self:stretch; }
@@ -141,7 +141,7 @@ html:not(.tk-on) .reply-more { display:block; position:static; }
 html:not(.tk-on) .reply-more > .rm-open { display:none; }
 html:not(.tk-on) .reply-more > .rm-menu { display:grid; position:static; gap:var(--space-4); inline-size:auto; margin-block-start:var(--space-8); border:0; box-shadow:none; background:none; }
 @media (max-width:720px) { .reply-more { inset-block-start:var(--space-8); inset-inline-end:0; } }
-@media (max-width:720px) and (min-height:400px) {
+@media (max-width:720px) and (min-height:520px) {
   .tk-on ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--control-touch) + var(--space-12)); }
   .tk-on.tk-listens ${BOX}:has(> .tk-ask) textarea:not(.bare) { padding-inline-start:calc(var(--control-touch) + var(--control-touch) + var(--space-16)); }
 }
