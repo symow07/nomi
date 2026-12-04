@@ -30,11 +30,12 @@ type Guarded = { readonly lines: readonly MessageKey[]; readonly answers?: Answe
 export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // ── Settings › Workspace (the seven pages) ──
   // The postal address: what it is for, and that no first e-mail or follow-up leaves while it is empty.
-  '/app/settings/business/profile': { lines: ['ws.profile.postal'] },
+  // Jury fix S5: on the profile's part "Address and contact details".
+  '/app/settings/business/profile/contact': { lines: ['ws.profile.postal'] },
   // No customer is promised a date through a closed day, and none is invented.
   '/app/settings/business/hours': { lines: ['ws.hours.closedNote'] },
-  // A new person's code is shown once, and nothing here sends it to anyone.
-  '/app/settings/team': { lines: ['people.add.hint'] },
+  // A new person's code is shown once, and the owner hands it over (jury fix S4: on Team › Invite someone).
+  '/app/settings/team/invite': { lines: ['team.invite.lede'] },
   // Billing is not open: the page says so, and that nothing is charged.
   '/app/settings/billing': { lines: ['billing.notConfigured', 'state.billing.h'] },
   // A customer's deletion is at once and for good, and Nomi does not write to them; closing erases everything, for

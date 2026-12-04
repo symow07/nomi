@@ -8,10 +8,11 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, booksShown } from './say.js';
 
-import { esc } from './layout.js';
+import { esc, back, deeper } from './layout.js';
 import { fieldRow, cardActs } from './rows.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs, rowSwitch, dangerZone } from './settingsPage.js';
 import { flashBanner, type Flash } from './flash.js';
+import { plainRows } from './patterns.js';
 import type { Assistant } from '../../core/owner/assistants.js';
 import * as show from './values.js';
 import type { RotationView } from '../../db/rotation.js';
@@ -267,19 +268,23 @@ export const TEAM_PAGE = '/app/settings/team';
 export const awayDay = (awayUntil: Date | null, now: Date): string =>
   awayUntil !== null && awayUntil.getTime() > now.getTime() ? awayUntil.toISOString().slice(0, 10) : '';
 
+/** Team's two sub-pages (jury fix S4): the invite form, and the whole table of what each role can do. */
+export const TEAM_INVITE_PAGE = '/app/settings/team/invite';
+export const TEAM_ROLES_PAGE = '/app/settings/team/roles';
+export type TeamPart = 'main' | 'invite' | 'roles';
+
 /**
- * THE SETTINGS OVERHAUL (rule 104) — Team in the one template.
+ * THE SETTINGS OVERHAUL (rule 104) — Team in the one template; jury fixes S4 and S5 (2026-12-04): the people first.
  *
- *   · Add someone: the list's own Add, first on the page; the code is shown once and nothing here sends it.
- *   · People: ONE table. "In turn" is a switch in the row and acts at once (the one saving rule); "Away until" is a
- *     date, a FIELD, so every person's date waits for the page's one Save (the fields belong to the Save form by
- *     their `form` attribute: a table row cannot sit inside a form that holds other forms).
- *   · Hand-offs in turn: the workspace's switch, at once — drawn BEFORE the people, never just above the Save, so it
- *     cannot read as a field the Save sends.
- *   · Roles: ONE table of what each role can do, the nine owner-only abilities among them.
+ *   · People: ONE table, first. "In turn" is a switch in the row and acts at once (the one saving rule); "Away until"
+ *     is a date, a FIELD, saved by the Save right under the table (their own Save, never an unrelated section's).
+ *   · Invite someone: a door to its own page (`TEAM_INVITE_PAGE`), where the role is chosen; the code is shown once,
+ *     back here, and nothing sends it.
+ *   · Hand-offs in turn: the workspace's switch, at once, after the Save so it cannot read as a field the Save sends.
+ *   · Roles: three one-line descriptions; the whole table is its own page (`TEAM_ROLES_PAGE`).
  *   · Danger zone, last: removing a person, each row saying what it does, asking first.
  */
-export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null, now: Date = new Date()): string {
+export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null, now: Date = new Date(), part: TeamPart = 'main'): string {
   // A4 — who is here. Said in words, never by colour alone.
   const online = v.people.filter((p) => isOnline(p, now)).length;
   // Phase 9 (V1-517) — the one state here is a pill with its hairline; bare, it read as a stray bold word.
@@ -322,7 +327,8 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
         ${/* The warmth run (-01) — where they are is a line of its own, never led by a dot. */ ''}${cell('team.col.here', `<span class="caption">${presence(p)}</span>`)}
         ${turnCells(p)}
       </tr>`).join('')}</tbody></table>`;
-  const people = setSection({ id: 'people', title: t(locale, 'ws.team.people'), rows: [table, setNotice({ text: t(locale, 'ws.team.roleStays') })] });
+  const people = setSection({ id: 'people', title: t(locale, 'ws.team.people'), rows: [table,
+    `<div class="doors">${deeper(TEAM_INVITE_PAGE, t(locale, 'team.invite'))}</div>`] });
 
   // F36 — the role is a choice with its label beside its control, only where the books are on (A6).
   const roleChoice = booksShown() ? `<fieldset class="tm-roles"><legend>${esc(t(locale, 'team.col.role'))}</legend>
@@ -331,7 +337,6 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     </fieldset>` : '';
   // Adding someone is the list's own Add: its form and its button, apart from the page's Save.
   const add = setSection({ id: 'add', title: t(locale, 'people.add.title'), rows: [
-    setNotice({ text: t(locale, 'people.add.hint') }),
     `<form method="post" action="/app/settings/people" class="sform">${
       fieldRow({ label: t(locale, 'people.add.label'), forId: 'pp-add-name',
         control: `<input id="pp-add-name" name="name" required maxlength="60"
@@ -361,6 +366,11 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
   const no = `<span class="muted">${esc(t(locale, 'ws.team.no'))}</span>`;
   const can = (label: string, owner: string, team: string, accountant: string): string =>
     `<tr class="tm"><th scope="row">${esc(label)}</th>${cell('team.role.owner', owner)}${cell('team.role.team', team)}${books ? cell('people.kind.accountant', accountant) : ''}</tr>`;
+  const roleLines = setSection({ id: 'roles', title: t(locale, 'team.roles.lines'), rows: [
+    plainRows((['team.roles.owner', 'team.roles.team', ...(books ? ['team.roles.accountant' as const] : [])] as const)
+      .map((k) => esc(t(locale, k)))),
+    `<div class="doors">${deeper(TEAM_ROLES_PAGE, t(locale, 'team.roles.see'))}</div>`,
+  ] });
   const roles = setSection({ id: 'roles', title: t(locale, 'team.roles.title'), rows: [
     `<table class="team-table role-table">
       <thead><tr>${head('ws.team.can.col')}${head('team.role.owner')}${head('team.role.team')}${books ? head('people.kind.accountant') : ''}</tr></thead>
@@ -378,13 +388,18 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
   })));
 
   const summary = v.people.length < 2 ? '' : ` ${t(locale, 'people.summary', { people: tn(locale, 'setup.state.people', v.people.length), online: show.count(locale, online) })}`;
+  const up = `<div class="dhead">${back(TEAM_PAGE, t(locale, 'settingsArea.team'))}</div>`;
+  if (part === 'invite') return `${up}${pageHead(t(locale, 'team.invite'), t(locale, 'team.invite.lede'))}
+    ${flashBanner(flash)}
+    ${add}`;
+  if (part === 'roles') return `${up}${pageHead(t(locale, 'team.roles.title'))}
+    ${roles}`;
   return `${pageHead(t(locale, 'settingsArea.team'), `${t(locale, 'ws.team.lede')}${summary}`)}
     ${flashBanner(flash)}
     ${issued}
-    ${add}
-    ${handoffs}
     ${people}
     ${save}
-    ${roles}
+    ${handoffs}
+    ${roleLines}
     ${danger}`;
 }

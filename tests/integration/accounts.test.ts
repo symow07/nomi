@@ -164,9 +164,10 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
   });
 
   it('A2 · SHE CAN CHANGE WHAT KIND OF BUSINESS IT IS — and a workspace that was never asked can answer for the first time', async () => {
-    const page = await get('/app/settings/business/profile', cookieB);
+    // Jury fix S5: the kind on the profile's "details" page; the country is one of its first page's three questions.
+    const page = await get('/app/settings/business/profile/details', cookieB);
     expect(page.body).toContain('<option value="agency" selected>');
-    expect(page.body).toContain('<option value="AE" selected>');
+    expect((await get('/app/settings/business/profile', cookieB)).body).toContain('<option value="AE" selected>');
 
     const saved = await form('/app/settings/business', { kind: 'services', country: 'sa', website: 'WWW.Bolt.Example/' }, cookieB);
     expect(flashSaid(saved, WEB_SECRET)).toBe(t('en', 'business.kind.saved'));
@@ -177,12 +178,12 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     const bad = await form('/app/settings/business', { kind: 'pyramid', country: 'SA', website: '' }, cookieB);
     expect(bad.statusCode).toBe(400);
     expect(bad.body).toContain(t('en', 'business.kind.bad.kind'));
-    expect(bad.body).toContain('<option value="SA" selected>');
+    expect(bad.body).toContain('id="bk-kind"');   // sent back on the kind's own page (jury fix S5)
     expect((await admin.query(`select kind from businesses where name = $1`, [B.factory])).rows[0].kind, 'a refused answer changes nothing').toBe('services');
 
     // The environment's business was made long before sign-up asked anything.
     const pilot = cookieOf(await form('/login', { code: prod.ownerAccessCode }));
-    const never = await get('/app/settings/business/profile', pilot);
+    const never = await get('/app/settings/business/profile/details', pilot);
     expect(never.statusCode).toBe(200);
     expect(never.body.match(/<select[^>]+name="kind"[^>]*>([\s\S]*?)<\/select>/)?.[1]).not.toContain(' selected>');
   });

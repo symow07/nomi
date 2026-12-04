@@ -182,7 +182,7 @@ describe('the page, drawn for each country', () => {
     expect(us).not.toContain('<option value="CA">');   // a state with a rate is not offered again
     expect(us).toContain('<option value="NY">');
     const ma = draw(view({ country: 'MA', currency: 'MAD' }));
-    expect(ma).toContain('href="/app/settings/business/profile#identifiers"');
+    expect(ma).toContain('href="/app/settings/business/profile/details#identifiers"');
     expect(ma).toContain('TVA at 20%, 14%, 10% and 7%');
     expect(ma).toContain('10 years after the end');
   });

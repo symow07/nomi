@@ -17220,6 +17220,17 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
   check the Arabic «قول هذا عنه» and the French «le dire de lui».
 
+## Settings pages redrawn: Team, Business profile, Your data (jury fixes, thread S, S4/S5, 2026-12-04)
+
+- 17 lines in `src/core/owner/i18n/settingsPages.ts`, zh, ar, es and fr: Team's `team.invite(.lede)`, `team.roles.*`;
+  the profile's `profile.more`, `profile.details`, `profile.contact`, `profile.where`, `profile.postal.forEmail`; Your
+  data's `data.everything(.lede)`, `data.oneByOne`, `data.history.one`, `data.history.team`. To read first:
+  - `team.invite.lede` speaks of the person invited without a pronoun: ar «يحصل الشخص», fr «La personne… Le code
+    s'affiche» (rule 6). The roles lines put the role first, then a colon, then what it may do.
+  - `profile.where` is "Town or city" (城镇或城市, البلدة أو المدينة, Pueblo o ciudad, Ville ou village): it replaced
+    "Location" as one of the three questions; it must not read as a postal address.
+  - `data.everything.lede` lists what the .zip holds; the ar drops the dot before "zip" to keep the line clean in RTL.
+
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 
 - `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's

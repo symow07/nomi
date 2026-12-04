@@ -200,7 +200,7 @@ import {
 } from './priceRules.js';
 import { loadOrder, recordOrderUpdate, renderOrder, proformaText, proformaFileName, orderTitle } from './orders.js';
 import {
-  loadPeople, addPerson, removePerson, renamePerson, renderPeople, personForCode, ownerPerson, hashCode, TEAM_PAGE, awayDay,
+  loadPeople, addPerson, removePerson, renamePerson, renderPeople, personForCode, ownerPerson, hashCode, TEAM_PAGE, TEAM_INVITE_PAGE, TEAM_ROLES_PAGE, awayDay,
   mintIssuedCode, readIssuedCode, ISSUED_COOKIE, ISSUED_PATH, ISSUED_TTL_MS,
 } from './people.js';
 import {
@@ -264,7 +264,7 @@ import { markPromiseKept } from '../../db/promisedDates.js';
 import { saveIdentifiers, loadBusinessProfile, renderSetup, renderSettingsHome, renderProfile, saveBusinessProfile, loadZoneChoice, saveZone, loadCurrencyChoice, saveCurrency, loadForbidden, addForbidden, removeForbidden, restoreForbidden, forbiddenSection, loadRates, setRate, renderCurrency, loadClosures, addClosure, removeClosure, restoreClosure, renderHours, closureDateField,
   loadSamples, saveSamplePolicy, saveSampleAddress, markSampleHandled, renderSampleRequests,
   loadTerms, saveTerms, sellingTermsSections, sellingAnswers, validateProfile,
-  PROFILE_PAGE, HOURS_PAGE, CURRENCY_PAGE, SELLING_PAGE } from './settings.js';
+  PROFILE_PAGE, PROFILE_DETAILS_PAGE, PROFILE_CONTACT_PAGE, PROFILE_PART_PAGE, type ProfilePart, HOURS_PAGE, CURRENCY_PAGE, SELLING_PAGE } from './settings.js';
 import { validateIdentifiers } from '../../core/books/identifiers.js';
 import { isZone } from '../../core/owner/zones.js';
 import { validateTradeTerms } from '../../core/commerce/terms.js';
@@ -339,7 +339,8 @@ import { tradesForExport } from '../../core/owner/sellingStyle.js';
 import { keepsMoroccanBooks } from '../../core/books/identifiers.js';
 import { makeThrottle, callerKey } from './throttle.js';
 import { csvFile, csvFilename } from '../../core/owner/csv.js';
-import { exportSubjectOf, downloadName, loadExport, recordExport } from './dataExport.js';
+import { exportSubjectOf, downloadName, loadExport, recordExport, EXPORT_SUBJECTS } from './dataExport.js';
+import { zipWrite } from '../../net/zip.js';
 import { makeBooksFile, booksHoldingTx } from '../../db/booksExport.js';
 import { taxStartForm, renderBooksOff, ACCOUNTANT_ALSO, booksRouteOf, renderBooksConnections, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy } from './books.js';
 import { qboAuthorizeUrl, qboConnector, type QboCall, type QboClient } from '../../books/connectors/quickbooks.js';
@@ -2775,7 +2776,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return renderDataRights(
         { ...await loadDataRights(deps.db, s.businessId), contact: deps.legalContact ?? null, history,
           // 0126 — the installation's own workspace (the one the access code opens) is never closed from inside it.
-          closable: s.businessId !== deps.businessId && personOf(s).id !== 'owner' },
+          closable: s.businessId !== deps.businessId && personOf(s).id !== 'owner', outreach: outreachShown() },
         locale, takeFlash(req, reply), personOf(s));
     }));
 
@@ -2791,6 +2792,31 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const exportThrottle = makeThrottle({ max: 30, windowMs: 10 * 60_000 });
   /** A request id as the form carries it; anything else never reaches the query. */
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /**
+   * Jury fix S4 (2026-12-04) — "Download everything": every file of the page in one archive, as each is downloaded
+   * alone (the same loaders, the same dialect, each recorded on the business's own trail). One pass of the throttle.
+   */
+  app.get('/app/settings/data/everything.zip', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/settings/setup');
+    if (!s) return reply;
+    if (!exportThrottle.allow(`export:${s.businessId}`, Date.now())) {
+      return flashTo(reply, '/app/settings/data', 'data.export.flash.tooMany');
+    }
+    const locale = localeOf(req), now = new Date();
+    const files: { name: string; data: Buffer }[] = [];
+    for (const subject of EXPORT_SUBJECTS) {
+      if (subject === 'contacts' && !outreachShown()) continue;
+      const sheet = await loadExport(deps.db, s.businessId, subject, locale);
+      await recordExport(deps.db, s.businessId, subject, sheet.rows.length, personOf(s).id);
+      files.push({ name: csvFilename(downloadName(subject, locale), now), data: Buffer.from(csvFile(sheet.header, sheet.rows, show.csvDialectFor(locale)), 'utf8') });
+    }
+    return reply
+      .type('application/zip')
+      .header('content-disposition', `attachment; filename="nomi-${now.toISOString().slice(0, 10)}.zip"`)
+      .header('cache-control', 'no-store')
+      .send(zipWrite(files));
+  });
 
   // A2.4 (0172) — the owner's copy of their books: every posted line, never cut off, with its receipt — what
   // closing waits for. Its own route: a generic subject stops at EXPORT_MAX_ROWS, and a statutory copy may not.
@@ -8561,12 +8587,21 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const profileBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, o: {
     readonly draft?: Parameters<typeof renderProfile>[3]; readonly errors?: Parameters<typeof renderProfile>[4];
     readonly ids?: Parameters<typeof renderProfile>[8]; readonly kind?: { readonly view: BusinessKindView; readonly kept: Kept | null };
-  } = {}): Promise<string> =>
+  } = {}, part: ProfilePart = 'main'): Promise<string> =>
     renderProfile(await loadBusinessProfile(deps.db, s.businessId), locale, flash, o.draft ?? {}, o.errors ?? {}, null, null, personOf(s), o.ids ?? {},
-      o.kind ?? { view: await loadBusinessKind(deps.db, s.businessId) });
+      o.kind ?? { view: await loadBusinessKind(deps.db, s.businessId) }, part);
   app.get(PROFILE_PAGE, authed('settings', async (s, req, locale, reply) => ({
     title: t(locale, 'settingsArea.profile'),
     bodyHtml: await profileBody(s, locale, takeFlash(req, reply)),
+  })));
+  // Jury fix S5 (2026-12-04) — the profile's two later parts, each with its own Save (sent to the same POST).
+  app.get(PROFILE_DETAILS_PAGE, authed('settings', async (s, req, locale, reply) => ({
+    title: t(locale, 'profile.details'),
+    bodyHtml: await profileBody(s, locale, takeFlash(req, reply), {}, 'details'),
+  })));
+  app.get(PROFILE_CONTACT_PAGE, authed('settings', async (s, req, locale, reply) => ({
+    title: t(locale, 'profile.contact'),
+    bodyHtml: await profileBody(s, locale, takeFlash(req, reply), {}, 'contact'),
   })));
   /**
    * Rule 104 — the page's ONE Save: the profile, the legal identifiers (the owner's, where they are asked) and the
@@ -8580,11 +8615,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const stored = await loadBusinessProfile(deps.db, s.businessId);
+    // Jury fix S5 — the profile is drawn in three parts, each a form of its own: a field a part does not carry is
+    // left as it is stored, never cleared by omission. The languages travel with the main part.
+    const part: ProfilePart = b['part'] === 'details' || b['part'] === 'contact' ? b['part'] : 'main';
+    const sent = (k: string, was: string | null): string => (typeof b[k] === 'string' ? String(b[k]) : was ?? '');
     const input = {
-      name: String(b['name'] ?? ''), description: String(b['description'] ?? ''),
-      location: String(b['location'] ?? ''), workingHours: stored.workingHours ?? '',
-      contactEmail: String(b['contact_email'] ?? ''), contactPhone: String(b['contact_phone'] ?? ''),
-      languagesServed: SERVED_LANGUAGES.filter((l) => b[`lang_${l}`] !== undefined),
+      name: sent('name', stored.name), description: sent('description', stored.description),
+      location: sent('location', stored.location), workingHours: stored.workingHours ?? '',
+      contactEmail: sent('contact_email', stored.contactEmail), contactPhone: sent('contact_phone', stored.contactPhone),
+      languagesServed: part === 'main' ? SERVED_LANGUAGES.filter((l) => b[`lang_${l}`] !== undefined) : stored.languagesServed,
       // 0133 — only when the form carries it: a form without the field leaves the address as it is.
       ...(typeof b['postal_address'] === 'string' ? { postalAddress: b['postal_address'] } : {}),
     };
@@ -8594,13 +8633,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // The kind, country and website: an answer to save only when one of the three was changed.
     const kindNow = await loadBusinessKind(deps.db, s.businessId);
     const kindSent = typeof b['kind'] === 'string' || typeof b['country'] === 'string' || typeof b['website'] === 'string';
-    const typedKind = { kind: String(b['kind'] ?? ''), country: String(b['country'] ?? ''), website: String(b['website'] ?? '') };
+    const typedKind = { kind: sent('kind', kindNow.kind), country: sent('country', kindNow.country), website: sent('website', kindNow.website) };
     const kindChanged = kindSent && !businessKindUnchanged(kindNow, typedKind);
 
     const profile = validateProfile(input);
     const ids = idsSent ? validateIdentifiers(idsInput) : null;
     const kindProblem = kindChanged ? businessKindProblem(typedKind) : null;
     if (!profile.ok || (ids !== null && !ids.ok) || kindProblem) {
+      // A refusal comes back on the part that holds the field that was wrong (an older form sent every field at once).
+      const e = profile.ok ? {} : profile.errors;
+      // The country is asked on the main part; the kind and website on the details part.
+      const refusedPart: ProfilePart = kindProblem === 'country' ? 'main' : kindProblem || (ids !== null && !ids.ok) || e.name ? 'details'
+        : e.description || e.location ? 'main' : e.contactEmail || e.contactPhone || e.postalAddress ? 'contact' : part;
       return sentBack(req, reply, 'settings', await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), {
         draft: {
           name: input.name, description: input.description, location: input.location,
@@ -8613,13 +8657,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           view: kindSent ? { kind: typedKind.kind || null, country: typedKind.country || null, website: typedKind.website } : kindNow,
           kept: kindProblem ? keptFrom(locale, `business.kind.bad.${kindProblem}`, typedKind) : null,
         },
-      }));
+      }, refusedPart));
     }
     const saved = await saveBusinessProfile(deps.db, s.businessId, input, personOf(s).id);
     if (idsSent) await saveIdentifiers(deps.db, s.businessId, idsInput, personOf(s).id);
     if (kindChanged) await saveBusinessKind(deps.db, s.businessId, typedKind, personOf(s).id);
     facts.evict(s.businessId);   // D — a complete profile is a setup step done; the country decides how an amount is written
-    return flashTo(reply, PROFILE_PAGE, saved.code === 'saved' ? 'settings.flash.profileSaved' : 'settings.flash.profileFix');
+    return flashTo(reply, PROFILE_PART_PAGE[part], saved.code === 'saved' ? 'settings.flash.profileSaved' : 'settings.flash.profileFix');
   });
   // ── A2 · what kind of business this is ────────────────────────────────────
   // Sign-up asks once; this is where she changes it, and where a workspace made
@@ -8635,11 +8679,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const kept = problem ? keptFrom(localeOf(req), `business.kind.bad.${problem}`, typed) : null;
     if (kept) {
       return sentBack(req, reply, 'settings', await profileBody(s, localeOf(req), null,
-        { kind: { view: { kind: typed.kind || null, country: typed.country || null, website: typed.website }, kept } }));
+        { kind: { view: { kind: typed.kind || null, country: typed.country || null, website: typed.website }, kept } },
+        // Jury fix S5: the country is one of the profile's three questions; the kind and the website are on "details".
+        problem === 'country' ? 'main' : 'details'));
     }
     const r = await saveBusinessKind(deps.db, s.businessId, typed, personOf(s).id);
     facts.evict(s.businessId);   // Phase 9 (V1-009) — the country decides how an amount is written on every page
-    return flashTo(reply, '/app/settings/business/profile#business-kind', r === 'saved' ? 'business.kind.saved' : 'business.kind.invalid');
+    return flashTo(reply, PROFILE_DETAILS_PAGE, r === 'saved' ? 'business.kind.saved' : 'business.kind.invalid');
   });
 
   // ── M37.5 · the words she may never say ───────────────────────────────────
@@ -8973,6 +9019,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       takeFlash(req, reply));
   }));
 
+  // Jury fix S4 (2026-12-04) — Team's two sub-pages: inviting someone, and the whole table of what each role can do.
+  app.get(TEAM_INVITE_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (sess, req, reply, locale) =>
+    renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'invite')));
+  app.get(TEAM_ROLES_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (_sess, req, reply, locale) =>
+    renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'roles')));
+
   /** S3 (0198) — hand-offs in turn, on or off, and one person's place in it: the owner's (`people`). */
   app.post('/app/settings/people/turn', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people#turn');
@@ -9048,10 +9100,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const body = (req.body as { name?: string; accountant?: string } | undefined) ?? {};
     const name = String(body.name ?? '');
     // A6 — an accountant only where the books are on (the box is not drawn elsewhere; a forged one is refused).
-    if (body.accountant === 'on' && !booksShown()) return flashTo(reply, '/app/settings/people', 'people.flash.failed');
+    if (body.accountant === 'on' && !booksShown()) return flashTo(reply, TEAM_INVITE_PAGE, 'people.flash.failed');
     const r = await addPerson(deps.db, s.businessId, deps.sessionSecret, name, body.accountant === 'on' ? 'accountant' : 'team');
     if (r.code !== 'added') {
-      return flashTo(reply, '/app/settings/people', `people.flash.${r.code}` as MessageKey);
+      return flashTo(reply, TEAM_INVITE_PAGE, `people.flash.${r.code}` as MessageKey);
     }
     writeCookie(reply, ISSUED_COOKIE, mintIssuedCode(deps.sessionSecret, { name: r.name, code: r.accessCode }, Date.now()),
       { path: ISSUED_PATH, maxAgeSec: Math.floor(ISSUED_TTL_MS / 1000) });
@@ -10186,7 +10238,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         workingHours: input.workingHours, contactEmail: input.contactEmail,
         contactPhone: input.contactPhone, languagesServed: input.languagesServed,
         ...(input.postalAddress !== undefined ? { postalAddress: input.postalAddress } : {}),
-      }, errors: r.errors }),
+      }, errors: r.errors }, r.errors.name ? 'details' : r.errors.description || r.errors.location ? 'main' : 'contact'),
     }));
   });
 
@@ -10201,10 +10253,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const input = { ice: String(b['ice'] ?? ''), taxId: String(b['tax_id'] ?? ''), rc: String(b['rc'] ?? ''), rcCourt: String(b['rc_court'] ?? '') };
     const r = await saveIdentifiers(deps.db, s.businessId, input, personOf(s).id);
-    if (r.code === 'saved') return flashTo(reply, '/app/settings/profile#identifiers', 'settings.flash.identifiersSaved');
+    if (r.code === 'saved') return flashTo(reply, `${PROFILE_DETAILS_PAGE}#identifiers`, 'settings.flash.identifiersSaved');
     return reply.code(422).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'settingsArea.profile'), active: 'settings',
-      bodyHtml: await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), { ids: { draft: input, errors: r.errors } }),
+      bodyHtml: await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), { ids: { draft: input, errors: r.errors } }, 'details'),
     }));
   });
 
