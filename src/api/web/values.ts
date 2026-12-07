@@ -264,7 +264,7 @@ export const month = (locale: Locale, ymd: string): string => isolate(locale, f.
 export const phone = (locale: Locale, p: string): string => isolate(locale, p);
 
 /**
- * An order's number or reference: "PO-2231", "LND-7". Jury fix G3 (0259) — a running number is shown "#1001"; a
+ * An order's number or reference: "PO-2231", "LND-7". Jury fix G3 (0259) — a running number is shown with a number sign before it; a
  * reference with letters or a year ("2026-0001", "VB-1007") is shown as it was issued.
  */
 export const orderNumber = (locale: Locale, ref: string): string => isolate(locale, /^\d+$/.test(ref) ? `#${ref}` : ref);

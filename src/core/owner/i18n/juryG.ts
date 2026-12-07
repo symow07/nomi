@@ -237,7 +237,7 @@ export const JURY_G_FR: Record<JuryGKey, string> = {
   'juryG.product.priceSection': 'Prix et disponibilité',
   'juryG.product.saveHint': 'Un seul Enregistrer garde tous les changements de ce formulaire.',
   'juryG.order.items': 'Articles',
-  'juryG.order.option': 'Option',
+  'juryG.order.option': 'Variante',
   'juryG.order.lineTotal': 'Total de la ligne',
   'juryG.order.addLine': 'Ajouter une ligne',
   'juryG.order.addLine.product': 'Produit',
