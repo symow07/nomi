@@ -74,8 +74,8 @@ export async function provisionAccount(db: Db, input: {
   readonly invite: string | null; readonly inviteRequired: boolean;
   /** A2 — what sign-up asked about the business. Checked again by the columns of 0056. */
   readonly profile: {
-    readonly kind: string; readonly sells: string; readonly country: string;
-    readonly website: string | null; readonly teamSize: string; readonly channels: readonly string[];
+    readonly kind: string; readonly sells: string | null; readonly country: string;
+    readonly website: string | null; readonly teamSize: string | null; readonly channels: readonly string[];
     /** TZ — the workspace's own zone; a pending sign-up from before TZ has none, and gets UTC (0100). */
     readonly zone?: string;
     /** CUR — the workspace's one currency; a pending sign-up from before CUR has none, and keeps the column's (USD). */
@@ -83,7 +83,7 @@ export async function provisionAccount(db: Db, input: {
   };
   /** G1 — the terms she agreed to (their digest); a pending sign-up from before G1 has none. */
   readonly termsVersion?: string | null;
-  /** AGE — the one who signed up gave an age of at least MIN_AGE; a pending sign-up from before AGE did not say. */
+  /** AGE — the one who signed up ticked "18 or older" (J1); a pending sign-up from before AGE did not say. */
   readonly adultConfirmed?: boolean;
   /** G1 — how many self-serve workspaces may exist; null: no cap. Counted under one lock. */
   readonly cap?: number | null;

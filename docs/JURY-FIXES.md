@@ -718,22 +718,22 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-16 | J1 | P1 | open | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address |  | 1-seller:271 |
-| SELLER-17 | J1 | P1 | open | Barred in the EU and UK, while the UI is in French and Spanish and Books has a UK pack |  | 1-seller:284 |
+| SELLER-16 | J1 | P1 | in review (PR J1) | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address | six things and two ticks; "18 or older" tick; invitation asked on /request, not privacy@ (rule 125) | 1-seller:271 |
+| SELLER-17 | J1 | P1 | open | Barred in the EU and UK, while the UI is in French and Spanish and Books has a UK pack | sign-up keeps the line under the country (owner, 2026-10-30); the site's first screen waits for PR 519 (J6) | 1-seller:284 |
 | SELLER-21 | J2 | P1 | open | Team members get a code I must hand over myself |  | 1-seller:334 |
 | SELLER-36 | J2 | P1 | open | Two sign-in systems |  | 1-seller:489 |
 | SELLER-40 | J6 | P2 | open | The site sells an invitation, not a product |  | 1-seller:521 |
 | SELLER-M6 | J2 | P1 | open | E-mail or link invitations for team members. |  | 1-seller:606 |
-| SELLER-M11 | J1 | P1 | open | A preview of what changes when I pick "kind of business" at sign-up. |  | 1-seller:612 |
+| SELLER-M11 | J1 | P1 | in review (PR J1) | A preview of what changes when I pick "kind of business" at sign-up. | one line under the kind says what it changes (rule 125) | 1-seller:612 |
 | DESK-24 | J7 | P2 | open | Roles cannot change, there is no team-lead role, and teammates are invited by a code you hand over | J2 invites | 3-desk:349 |
 | DESK-M20 | J7 | P2 | open | Editable roles, a team-lead role, e-mail invites for staff. |  | 3-desk:611 |
 | BOOKS-35 | J2 | P1 | open | Accountant onboarding is a code handed over by hand, one workspace at a time |  | 4-books:669 |
-| DESIGN-48 | J5 | P1 | open | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | J6 | 5-design:849 |
-| STRAT-8 | J5 | P1 | open | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | governing law, entity and DPA blocked: company | 7-strategy:164 |
+| DESIGN-48 | J5 | P1 | in part (PR J1) | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | privacy: Copilot and Team by today's names; login doors (J2) and the two-step sign-up still open | 5-design:849 |
+| STRAT-8 | J5 | P1 | in part (PR J1) | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | Books section in the terms (rule 125); governing law, entity and DPA blocked: company | 7-strategy:164 |
 | STRAT-14 | J3 | P1 | open | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
 | STRAT-18 | J8 | P2 | open | "Self-serve" is operator-gated in at least six places; at 20 workspaces the founder is the queue |  | 7-strategy:338 |
 | STRAT-28 | J4 | P1 | open | No free entry point, a card at connect, and an invitation code first |  | 7-strategy:460 |
-| STRAT-29 | J1 | P1 | open | Sign-up asks twelve questions, including the owner's age, before showing anything |  | 7-strategy:470 |
+| STRAT-29 | J1 | P1 | in review (PR J1) | Sign-up asks twelve questions, including the owner's age, before showing anything | no age number, no sells/website/team/channels/name at sign-up (rule 125) | 7-strategy:470 |
 | STRAT-35 | J6 | P2 | open | The public site sells half the product and proves none of it |  | 7-strategy:533 |
 | STRAT-M5 | J6 | P2 | open | Any distribution channel: a public domain with sign-up, an app-store listing, a referral scheme, an agency | a public domain with sign-up waits on the company | 7-strategy:669 |
 | STRAT-M6 | J4 | P1 | open | A free entry point that shows value from the seller's own messages before a card or a Meta connection. |  | 7-strategy:671 |

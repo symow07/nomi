@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loginPage, signupPage, setPasswordPage, errorPage, esc, inviteMailto, gapAfter, FACE_CSS } from '../../src/api/web/layout.js';
+import { loginPage, signupPage, setPasswordPage, errorPage, esc, gapAfter, FACE_CSS } from '../../src/api/web/layout.js';
 import { renderSite, SITE_CSS } from '../../src/api/site/site.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms } from '../../src/api/web/legal.js';
 import { notFoundPage } from '../../src/api/web/proof.js';
@@ -44,7 +44,7 @@ describe('w4-public-05, -06 · no space after a full-width stop or question mark
     for (const s of ['Already have a workspace?', 'لديك مساحة عمل بالفعل؟', 'Vous avez déjà un espace de travail ?']) expect(gapAfter(s), s).toBe(' ');
   });
   it('zh: the sign-up hint; en keeps its space', () => {
-    const ask = (l: Locale) => esc(t(l, 'signup.inviteAsk', { email: '\u0000' })).split('\u0000')[0]!;
+    const ask = (l: Locale) => `<a href="/request">${esc(t(l, 'signup.inviteAsk.link'))}`;
     const hint = (l: Locale) => signupPage({ locale: l, path: '/signup', mode: 'invite', passwordMin: 10, contact: 'hello@example.test' });
     expect(hint('zh')).toContain(`${esc(t('zh', 'signup.inviteHint'))}${ask('zh')}`);
     expect(hint('en')).toContain(`${esc(t('en', 'signup.inviteHint'))} ${ask('en')}`);
@@ -76,13 +76,12 @@ describe('w4-public-12 · ar: no «لـ» left before a Latin name', () => {
   });
 });
 
-describe('w4-public-13 · sign-up asks for an invitation with the same prepared mail as the site', () => {
-  it('the same subject and questions, in every locale', () => {
+describe('w4-public-13, superseded by jury fix J1 · sign-up asks for an invitation on the site\'s request form', () => {
+  it('a link to /request in every locale, and no mail to the installation\'s address', () => {
     for (const l of LOCALES) {
-      const href = `href="${esc(inviteMailto(l, 'hello@example.test'))}"`;
-      expect(href, l).toContain('?subject=');
-      expect(href, l).toContain('&amp;body=');
-      expect(signupPage({ locale: l, path: '/signup', mode: 'invite', passwordMin: 10, contact: 'hello@example.test' }), l).toContain(href);
+      const page = signupPage({ locale: l, path: '/signup', mode: 'invite', passwordMin: 10, contact: 'hello@example.test' });
+      expect(page, l).toContain('href="/request"');
+      expect(page, l).not.toContain('mailto:hello@example.test');
     }
   });
 });

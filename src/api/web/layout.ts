@@ -3579,12 +3579,6 @@ type DoorOptions = { readonly site?: string; readonly state?: 'error' | 'unavail
  */
 export const gapAfter = (sentence: string): string => (/[\u3002\uFF1F\uFF01\uFF1A]$/.test(sentence) ? '' : ' ');
 
-/**
- * w4-public-13 — the mail that asks for an invitation, prepared the same way wherever it is
- * offered (the site, sign-up): its subject and the three questions to answer. Unescaped.
- */
-export const inviteMailto = (l: Locale, contact: string): string =>
-  `mailto:${contact}?subject=${encodeURIComponent(t(l, 'site.invite.subject'))}&body=${encodeURIComponent(t(l, 'site.invite.mailBody'))}`;
 const doorFrame = (locale: Locale, path: string, title: string, card: string, other: string, o: DoorOptions = {}): string => withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3691,14 +3685,12 @@ export type SignupPageInput = {
     readonly factory?: string; readonly name?: string; readonly email?: string; readonly invite?: string;
     readonly kind?: string; readonly sells?: string; readonly country?: string; readonly website?: string;
     readonly teamSize?: string; readonly channels?: readonly string[]; readonly zone?: string;
-    readonly currency?: string; readonly terms?: boolean; readonly age?: string;
+    readonly currency?: string; readonly terms?: boolean; readonly adult?: boolean;
   };
   /** Sentences, already chosen by the route: one per field, plus one for the whole form. */
   readonly problems?: Partial<Record<'factory' | 'name' | 'email' | 'password' | 'invite'
-    | 'kind' | 'sells' | 'country' | 'website' | 'teamSize' | 'zone' | 'currency' | 'terms' | 'age', string>>;
+    | 'kind' | 'country' | 'zone' | 'currency' | 'terms' | 'adult', string>>;
   readonly error?: string | null;
-  /** AGE — the age given was under the minimum: the page says the minimum, and there is no form to answer again. */
-  readonly ageRefused?: boolean;
   /**
    * Phase 1 (0148) — the sign-up scored high: refused, said plainly, and the way to a person who can open the
    * workspace by hand. Never a silent block, and never which mark it was.
@@ -3718,10 +3710,6 @@ export function signupPage(input: SignupPageInput): string {
   const v = input.values ?? {};
   const p = input.problems ?? {};
   const other = `<p class="other"><a href="/login">${esc(t(locale, 'signup.toLogin'))}</a></p>`;
-  if (input.ageRefused) {
-    return doorFrame(locale, input.path, t(locale, 'signup.title'),
-      `<h1>${esc(t(locale, 'signup.title'))}</h1><p class="lead" role="alert">${esc(t(locale, 'signup.problem.age_under'))}</p>`, other);
-  }
   if (input.riskRefused) {
     const contact = input.contact
       ? `<p class="lead">${esc(t(locale, 'signup.riskRefused.contact', { email: '\u0000' })).replace('\u0000',
@@ -3746,17 +3734,22 @@ export function signupPage(input: SignupPageInput): string {
   // its edge and tied to its sentence; the first one refused takes the cursor,
   // and a line at the top lists each, as a door to it.
   const FIELD_ID: Readonly<Record<keyof typeof p, string>> = {
-    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', sells: 'su-sells', country: 'su-country',
-    zone: 'su-zone', currency: 'su-currency', website: 'su-website', teamSize: 'su-team', name: 'su-name',
-    email: 'su-email', password: 'su-password', terms: 'su-terms', age: 'su-age',
+    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', country: 'su-country',
+    zone: 'su-zone', currency: 'su-currency', name: 'su-name',
+    email: 'su-email', password: 'su-password', terms: 'su-terms', adult: 'su-adult',
   };
   const FIELD_LABEL: Readonly<Record<keyof typeof p, MessageKey>> = {
-    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', sells: 'signup.sells', country: 'signup.country',
-    zone: 'signup.zone', currency: 'signup.currency', website: 'signup.website', teamSize: 'signup.teamSize', name: 'signup.name',
-    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', age: 'signup.age',
+    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', country: 'signup.country',
+    zone: 'signup.zone', currency: 'signup.currency', name: 'signup.name',
+    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', adult: 'signup.adult',
   };
+  // Jury fix J1 (2026-12-07; SELLER-16, STRAT-29) — six things and two ticks, nothing else: the business's name, its
+  // kind (which says what it changes), its country (which sets the time zone and the currency, asked only where the
+  // country leaves them open, and holds the EU and the UK), an e-mail, a password, "18 or older" and the terms. What
+  // it sells, its website, its team and its channels are asked in context later (Business profile); the owner's own
+  // name where people see it (Team).
   const ORDER: readonly (keyof typeof p)[] = [...(input.mode === 'invite' ? ['invite' as const] : []),
-    'factory', 'kind', 'sells', 'country', 'zone', 'currency', 'website', 'teamSize', 'name', 'age', 'email', 'password', 'terms'];
+    'factory', 'kind', 'country', 'zone', 'currency', 'email', 'password', 'adult', 'terms'];
   const refused = ORDER.filter((k) => p[k]);
   const cameBack = refused.length > 0 || Boolean(input.error);
   // Where the cursor starts: the first refusal; else the invitation while it is empty; else the business's name.
@@ -3766,33 +3759,27 @@ export function signupPage(input: SignupPageInput): string {
   const fieldErr = (k: keyof typeof p): string => (p[k] ? `<div class="fld-err" id="${FIELD_ID[k]}-err" role="alert">${esc(p[k]!)}</div>` : '');
   const summary = refused.length ? `<div class="err" role="alert">${esc(t(locale, 'signup.problem.summary'))}<ul>${refused.map((k) =>
     `<li><a href="#${FIELD_ID[k]}">${esc(t(locale, FIELD_LABEL[k]))}</a></li>`).join('')}</ul></div>` : '';
-  // w4-public-13 — the mail opens prepared, like the site's: a subject and the questions.
-  const mailTo = (key: MessageKey): string => (input.contact
-    ? esc(t(locale, key, { email: '\u0000' })).replace('\u0000', `<a href="${esc(inviteMailto(locale, input.contact))}">${esc(input.contact)}</a>`) : '');
+  // J1 (SELLER-16) — an invitation is asked for on the site's request form, never by writing to the privacy address.
+  const askForInvite = `<a href="/request">${esc(t(locale, 'signup.inviteAsk.link'))}</a>`;
   // Phase 9 (V1-047) — in invite mode the code comes first: nothing else can be
   // sent without it. It says where it is, and how to ask for one.
   const invite = input.mode === 'invite' ? `
       <label for="su-invite">${esc(t(locale, 'signup.invite'))}</label>
       <input id="su-invite" type="text" name="invite" value="${esc(v.invite ?? '')}" required autocomplete="off" autocapitalize="none" spellcheck="false"${at('invite')} />
-      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${input.contact ? `${gapAfter(t(locale, 'signup.inviteHint'))}${mailTo('signup.inviteAsk')}` : ''}</div>`}` : '';
+      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${gapAfter(t(locale, 'signup.inviteHint'))}${askForInvite}</div>`}` : '';
   // A2 — about the business. Every answer but two is a choice from a list.
   const option = (value: string, label: string, chosen: string | undefined): string =>
     `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(label)}</option>`;
   const pick = `<option value="">${esc(t(locale, 'signup.pick'))}</option>`;
-  const used = new Set(v.channels ?? []);
   const about = `
-      <h2>${esc(t(locale, 'signup.about'))}</h2>
       <label for="su-factory">${esc(t(locale, 'signup.factory'))}</label>
       <input id="su-factory" type="text" name="factory" value="${esc(v.factory ?? '')}" required maxlength="120" autocomplete="organization"${at('factory')} />
       ${fieldErr('factory')}
       <label for="su-kind">${esc(t(locale, 'signup.kind'))}</label>
-      <select id="su-kind" name="kind" required${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
+      <select id="su-kind" name="kind" required${p.kind ? '' : ' aria-describedby="su-kind-hint"'}${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
         option(k, t(locale, `business.kind.${k}` as MessageKey), v.kind)).join('')}</select>
-      ${fieldErr('kind')}
-      <label for="su-sells">${esc(t(locale, 'signup.sells'))}</label>
-      <input id="su-sells" type="text" name="sells" value="${esc(v.sells ?? '')}" required maxlength="300"${at('sells')} />
-      ${/* V1-048 — the example is a line under the field: a placeholder was cut at every width. */
-        fieldErr('sells') || `<div class="hint">${esc(t(locale, 'signup.sells.hint'))}</div>`}
+      ${/* J1 (SELLER-M11) — what the choice changes, said before it is made. */
+        fieldErr('kind')}<div class="hint" id="su-kind-hint">${esc(t(locale, 'signup.kind.hint'))}</div>
       <label for="su-country">${esc(t(locale, 'signup.country'))}</label>
       <select id="su-country" name="country" required autocomplete="country"${at('country')}>${pick}${countryOptions(locale).map((c) =>
         option(c.code, c.name, v.country)).join('')}</select>
@@ -3810,19 +3797,7 @@ export function signupPage(input: SignupPageInput): string {
       <select id="su-currency" name="currency" required${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
         option(c, currencyLabel(locale, c), v.currency)).join('')}</select>
       <div class="hint">${esc(t(locale, 'currency.locks'))}</div>
-      ${fieldErr('currency')}` : ''}
-      <label for="su-website">${esc(t(locale, 'signup.website'))}</label>
-      <input id="su-website" type="text" name="website" value="${esc(v.website ?? '')}" maxlength="200"
-        inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="url" placeholder="${esc(t(locale, 'signup.website.placeholder'))}"${at('website')} />
-      ${fieldErr('website')}
-      <label for="su-team">${esc(t(locale, 'signup.teamSize'))}</label>
-      <select id="su-team" name="teamSize" required${at('teamSize')}>${pick}${TEAM_SIZES.map((s) =>
-        option(s, t(locale, `business.team.${s}` as MessageKey), v.teamSize)).join('')}</select>
-      ${fieldErr('teamSize')}
-      <fieldset class="checks"><legend>${esc(t(locale, 'signup.channels'))}</legend>
-        ${CHANNELS_USED.map((c) => `<label class="check"><input type="checkbox" name="channel_${c}"${used.has(c) ? ' checked' : ''} />
-          <span>${esc(t(locale, `business.channel.${c}` as MessageKey))}</span></label>`).join('')}
-      </fieldset>`;
+      ${fieldErr('currency')}` : ''}`;
   const card = `
     <h1>${esc(t(locale, 'signup.title'))}</h1>
     <p class="lead">${esc(t(locale, 'signup.lead'))}</p>
@@ -3831,14 +3806,6 @@ export function signupPage(input: SignupPageInput): string {
     <form method="post" action="/signup">
       ${invite}
       ${about}
-      <h2>${esc(t(locale, 'signup.you'))}</h2>
-      <label for="su-name">${esc(t(locale, 'signup.name'))}</label>
-      <input id="su-name" type="text" name="name" value="${esc(v.name ?? '')}" required maxlength="80" autocomplete="name"${at('name')} />
-      ${fieldErr('name')}
-      <label for="su-age">${esc(t(locale, 'signup.age'))}</label>
-      <input id="su-age" type="number" name="age" value="${esc(v.age ?? '')}" required min="1" max="130" step="1" inputmode="numeric"
-        autocomplete="off"${at('age')} />
-      ${fieldErr('age')}
       <label for="su-email">${esc(t(locale, 'signup.email'))}</label>
       <input id="su-email" type="email" name="email" value="${esc(v.email ?? '')}" required maxlength="254"
         autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"${at('email')} />
@@ -3847,6 +3814,9 @@ export function signupPage(input: SignupPageInput): string {
       <input id="su-password" type="password" name="password" required minlength="${input.passwordMin}" autocomplete="new-password"${at('password')} />
       ${/* A typed password is never sent back; a page that came back says so (public-missed-12). */
         fieldErr('password') || `<div class="hint">${esc(t(locale, 'signup.passwordHint', { n: input.passwordMin }))}${cameBack ? ` ${esc(t(locale, 'signup.passwordAgain'))}` : ''}</div>`}
+      <label class="check terms"><input id="su-adult" type="checkbox" name="adult" required${v.adult ? ' checked' : ''}${at('adult')} />
+        <span>${esc(t(locale, 'signup.adult'))}</span></label>
+      ${fieldErr('adult')}
       <label class="check terms"><input id="su-terms" type="checkbox" name="terms" required${v.terms ? ' checked' : ''}${at('terms')} />
         <span>${esc(t(locale, 'signup.terms', { terms: '\u0000' })).replace('\u0000', `<a href="/terms" target="_blank" rel="noopener">${esc(t(locale, 'signup.termsLink'))}</a>`)}</span></label>
       ${fieldErr('terms')}
