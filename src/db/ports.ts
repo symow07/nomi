@@ -64,6 +64,10 @@ export interface Tenant {
   readonly proofs: ProofRepo;
   /** TZ — the workspace's own time zone; night-shift windows and "today" resolve in it. */
   zone(): Promise<string>;
+  /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
+  hours(): Promise<string | null>;
+  /** B12 (0256) — after how many days an order's stage is too old to tell a customer alone (`businesses.order_stale_days`). */
+  orderStaleDays(): Promise<number>;
 }
 
 /**
@@ -300,6 +304,8 @@ export interface CatalogRepo {
    */
   productWords(): Promise<readonly ProductWords[]>;
   priceTiers(productId: string): Promise<PriceTier[]>;
+  /** B3 (jury fix) — every unit price on the price list today, of every active product: what a taught price must match. */
+  livePrices(): Promise<readonly Money[]>;
   /** VAR (0111) — the product's options (a practice copy's from its live product); none when it has none. */
   productOptions(productId: string): Promise<readonly ProductOption[]>;
   pricingPolicy(productId: string | null): Promise<PricingPolicy | null>;

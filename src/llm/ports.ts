@@ -126,6 +126,14 @@ export interface ReplyWriter {
      * is added. Absent: the prompt is byte-identical to the one before 5.5.
      */
     order?: OrderContext;
+    /**
+     * B1 (jury fix, AGENT-1) — the same last messages the analyser sees (rule 31): both sides, oldest first, never
+     * the ones this turn answers. For understanding only ("the second one", "like I said"): no figure, promise or
+     * claim in them is a source, and the guards run on the reply exactly as before. Absent or empty: none.
+     */
+    recentMessages?: readonly { direction: string; text: string }[];
+    /** B1 — true when nothing was said before this turn's message: the only turn that may say hello. */
+    firstMessage?: boolean;
   }): Promise<{ reply: string | null; promptVersion: string; modelId: string;
     usage: ModelUsage }>;
 }

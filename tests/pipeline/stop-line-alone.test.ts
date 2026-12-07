@@ -161,12 +161,13 @@ describe('D2 · the exception: what she is cannot be said', () => {
 });
 
 describe('D2 · only the line', () => {
-  it('"let me talk to a person": the hand-off sentence still waits for the owner', async () => {
+  it('"let me talk to a person": the hand-off sentence goes alone too (B4, jury fix, the owner 2026-12-07)', async () => {
     const p = ports();
     const { r, fx } = await run(p, 'Let me talk to a person');
     expect(r.notice).toBe('handoff');
-    expect(fx.outbound).toBeNull();
-    expect(p.tenant.draftsCreated.map((d) => d.draftText)).toEqual([HANDOFF_REPLIES.en]);
+    // No hours written: the sentence it always was.
+    expect(fx.outbound?.reply).toContain(HANDOFF_REPLIES.en);
+    expect(p.tenant.draftsCreated).toEqual([]);
   });
 
   it('an ordinary message: her reply still waits for the owner', async () => {

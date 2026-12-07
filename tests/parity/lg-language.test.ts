@@ -157,7 +157,8 @@ describe('LG · the turn reads it, and nothing else', () => {
     expect(turn).toContain('detected: r.gateLanguage,');
     // D2 (2026-10-11) — the first five are about her writing; the line that answers a stop is fixed.
     // `released` binds it all the same: an unsigned language drafts it.
-    expect(turn).toContain('const proven = !speaksAlone || !released || stopLine || await tenant.autonomy.languageProven(languageHead(language));');
+    // B4 (jury fix) — the hand-off line is fixed too (`fixedLine`).
+    expect(turn).toContain('const proven = !speaksAlone || !released || fixedLine || await tenant.autonomy.languageProven(languageHead(language));');
   });
   it('every draft records the language the gate read, so the first five can be counted', () => {
     expect(turn).toContain('gate: language,');
