@@ -90,7 +90,7 @@ describe('E13 · near-empty pages fold into their parent', () => {
     ]));
     expect(html).toContain('href="/app/customers/labels"');
     expect(html).not.toContain('same-person');
-    expect(html).toMatch(/href="\/app\/customers\/samples"><span>[^<]+<\/span><span class="pill muted">3<\/span>/);
+    expect(html).toMatch(/href="\/app\/customers\/samples"><span>[^<]+<\/span><span class="pill muted">3<\/span><span class="go"/);
     expect(asOwner({}, () => foldDoors('en', [{ href: '/x', label: 'samePerson.nav', count: 0 }]))).toBe('');
   });
 });
@@ -125,7 +125,7 @@ describe('E15 · one sending status', () => {
   it('shown on Today, the Inbox, a conversation and the Assistant overview', () => {
     const src = (p: string) => readFileSync(p, 'utf8');
     for (const p of ['src/api/web/splitToday.ts', 'src/api/web/splitInbox.ts', 'src/api/web/inbox.ts']) expect(src(p), p).toContain('sendingMarkHere(locale)');
-    expect(src('src/api/web/assistantOverview.ts')).toContain('sendingMark(sendingStateOf(now),locale)');
+    expect(src('src/api/web/assistantOverview.ts')).toContain('sendingMark(sending,locale)');
     for (const u of ['/app', '/app?x=1', '/app/inbox', '/app/inbox?filter=pending', '/app/inbox/0b6a2f1e-1111-4111-8111-111111111111',
       '/app/customers/0b6a2f1e-1111-4111-8111-111111111111?conversation=x']) expect(SENDING_PAGES.test(u), u).toBe(true);
     for (const u of ['/app/customers', '/app/settings', '/app/inboxes', '/app/customers/orders']) expect(SENDING_PAGES.test(u), u).toBe(false);
