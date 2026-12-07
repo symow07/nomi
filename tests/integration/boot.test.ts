@@ -821,13 +821,12 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
   it('M9.8 analytics: renders the business review (real counts, no fake charts)', async () => {
     const cookie = await login();
-    const res = await prod.app.inject({ method: 'GET', url: '/app/results?range=month', headers: { cookie } });
+    // Jury K1 — the one Reports page; an old ?range= bookmark is sent on to its period.
+    const old = await prod.app.inject({ method: 'GET', url: '/app/results?range=month', headers: { cookie } });
+    expect([old.statusCode, old.headers['location']]).toEqual([302, '/app/results']);
+    const res = await prod.app.inject({ method: 'GET', url: '/app/results', headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('Sales results');   // English default
-    expect(res.body).toContain('Overview');
-    expect(res.body).toMatch(/new customers?</);   // Phase 9 (V1-209) — the count's words agree with it
-    expect(res.body).toContain('Activity');
-    expect(res.body).toContain(esc(t('en', 'analytics.section.employee')));
+    expect(res.body).toContain('<h1 class="page"><bdi>Reports</bdi></h1>');   // English default
     // No fabricated chart. Scoped to <main> because the shell's own header
     // inlines the brand mark as an <svg>: this assertion read the WHOLE page
     // and silently became false the moment the real logo landed, which nobody
@@ -836,8 +835,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // CC-20 — main is the skip link's target now: <main id="main">.
     const main = res.body.slice(res.body.indexOf('<main'), res.body.indexOf('</main>'));
     expect(main.length).toBeGreaterThan(0);
-    // The icons run — the only drawings in it are the doors' carets (Phosphor's), never a chart.
-    expect(main.match(/<svg class="(?!gi sl")[^"]*"/g) ?? []).toEqual([]);
+    // The icons run — the only drawings in it are the doors' carets (Phosphor's) and, since jury K3 (Q13), the one
+    // approved line chart; never a picture standing in for one.
+    expect(main.match(/<svg class="(?!gi sl"|ap-chart")[^"]*"/g) ?? []).toEqual([]);
     expect(res.body).not.toContain('<table');  // mobile: no wide tables
     // Visible content (styles + hrefs stripped) carries no rate/score vocabulary.
     // A percentage rate reads as <digit>% — URL-encoded %2F in the locale switcher
@@ -2510,9 +2510,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const moved: Readonly<Record<string, string>> = {
         '/app/conversations': '/app/customers',
         '/app/guide': '/app/assistant/go-live', '/app/onboarding': '/app/assistant/go-live',
-        '/app/analytics': '/app/results', '/app/assistant/permissions/month': '/app/results?view=assistant',
+        '/app/analytics': '/app/results', '/app/assistant/permissions/month': '/app/results#assistant', '/app/results/month': '/app/results',
         '/app/ready':'/app/assistant/practice#readiness','/app/onboarding/practice':'/app/assistant/practice#checklist',
-      '/app/onboarding/activity': '/app/results?view=setup', '/app/replies': '/app/inbox/replies',
+      '/app/onboarding/activity': '/app/results', '/app/replies': '/app/inbox/replies',
       };
       for (const { hub, routes } of CONTEXTUAL_ROUTES_BY_HUB) {
         const page = await prod.app.inject({ method: 'GET', url: settingsHref(moved[hub] ?? hub), headers: { cookie } });

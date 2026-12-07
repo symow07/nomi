@@ -100,9 +100,9 @@ d('D · the outreach area exists only where it is switched on (requires DATABASE
     const moved: Readonly<Record<string, string>> = {
       '/app/replies': '/app/inbox/replies',
       '/app/guide': '/app/assistant/go-live', '/app/onboarding': '/app/assistant/go-live',
-      '/app/analytics': '/app/results', '/app/assistant/permissions/month': '/app/results?view=assistant',
+      '/app/analytics': '/app/results', '/app/assistant/permissions/month': '/app/results#assistant',
       '/app/ready':'/app/assistant/practice#readiness','/app/onboarding/practice':'/app/assistant/practice#checklist',
-      '/app/onboarding/activity': '/app/results?view=setup',
+      '/app/onboarding/activity': '/app/results', '/app/results/month': '/app/results',
     };
     let checked = 0;
     for (const url of pages) {
