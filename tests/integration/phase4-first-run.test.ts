@@ -215,7 +215,7 @@ d('Phase 4b · first run without WhatsApp (requires DATABASE_URL)', () => {
     const staff = await get(ig, igStaff, '/app/onboarding/technical');
     expect(staff.statusCode).toBe(302);
     expect(staff.headers['location']).toBe('/app/assistant/go-live');
-    expect(flashSaid(staff, SECRET)).toBe(t('en', 'staff.notAllowed'));
+    expect(flashSaid(staff, SECRET)).toBe(t('en', 'staff.pageIsOwners'));
     expect(staff.body).not.toContain(t('en', 'meta.cred.appSecret'));
     const staffChannels = await ig.inject({ method: 'GET', url: '/app/settings/channels', headers: { cookie: igStaff } });
     expect(staffChannels.body).not.toContain('id="technical"');

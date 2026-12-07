@@ -1,4 +1,5 @@
 import {ensureConversation} from '../../src/db/channels.js';
+import { messages } from '../../src/core/owner/i18n/messages.js';
 import {setInvoiceSending} from '../../src/db/invoiceSending.js';
 import {draftInvoiceFromOrder} from '../../src/db/booksOrders.js';
 import {recordOptOut} from '../../src/db/optOuts.js';
@@ -48,7 +49,7 @@ d('payment links · owner routes and signed receipt boundary',{timeout:120_000},
   afterAll(async()=>{await app?.close();await db?.destroy();await admin?.end();});
   it('opens the owner page in both languages; unsigned readers go to sign-in',async()=>{
     expect((await get(BASE,'')).statusCode).toBe(302);
-    for(const locale of ['en','ar']){const r=await get(BASE,owner+`; yf_locale=${locale}`);expect(r.statusCode).toBe(200);expect(r.body).toContain(`<html lang="${locale}"`);expect(r.body).toContain('Connect your Stripe account');expect(unisolatedFigures(r.body)).toEqual([]);expect(buttonsAndDoors(r.body)).toEqual([]);}
+    for(const locale of ['en','ar']){const r=await get(BASE,owner+`; yf_locale=${locale}`);expect(r.statusCode).toBe(200);expect(r.body).toContain(`<html lang="${locale}"`);expect(r.body).toContain(messages[locale as 'en'|'ar']['paymentLinks.connect']);expect(unisolatedFigures(r.body)).toEqual([]);expect(buttonsAndDoors(r.body)).toEqual([]);}
   });
   it('binds only a matching one-use owner state, never a replay',async()=>{
     const start=await form(`${BASE}/connect`);expect(start.statusCode).toBe(302);

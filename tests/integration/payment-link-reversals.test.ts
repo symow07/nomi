@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { messages } from '../../src/core/owner/i18n/messages.js';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { sql } from 'kysely';
@@ -77,13 +78,13 @@ d('payment links · immutable failure reversals', () => {
     expect(b.rows.find(r => r.code === '5020')!.closing).toEqual({ debit: '3', credit: '0' });
     const view=(await f.tx(t=>loadInvoice(t,f.bid,f.invoice,'2026-10-05')))!;
     expect(view.status).toBe('refund_due');expect(view.payments.find(p=>p.paidOn==='2026-10-05')).toMatchObject({refund:false,refundReversal:true});
-    for(const locale of ['en','ar'] as const)expect(renderInvoice(locale,{id:'owner',isOwner:true},view,{accounts:[],journals:[]},'2026-10-05')).toContain('<bdi lang="en" dir="ltr">Refund returned to your Stripe balance</bdi>');
+    for(const locale of ['en','ar'] as const)expect(renderInvoice(locale,{id:'owner',isOwner:true},view,{accounts:[],journals:[]},'2026-10-05')).toContain(messages[locale]['paymentLinks.kind.refund_reversal']);
     const report=await f.tx(t=>unpaidReport(t,f.bid,'2026-10-05'));
     expect(report.rows).toEqual([]);expect(report.total).toBe('0');
     const overview=await f.tx(t=>readBooksOverview(t,f.bid,{today:'2026-10-05'}));
     expect(overview.customerOwed.byCurrency.find(r=>r.currency==='GBP')?.refundDue).toBe(amount);
     const page=await f.tx(t=>readStripePage(t,f.bid,true,false));
-    expect(renderStripePayments(page,'ar',null)).toContain('Refund returned to your Stripe balance');
+    expect(renderStripePayments(page,'ar',null)).toContain(messages.ar['paymentLinks.kind.refund_reversal']);
   });
   it('keeps a closed refund failure date outstanding, then posts only after an explicit owner reopening', async () => {
     const f = await fixture(), r = await refund(f);
@@ -114,7 +115,7 @@ d('payment links · immutable failure reversals', () => {
     expect(b.rows.find(r => r.code === '1040')!.closing).toEqual({ debit: '0', credit: '0' });
     const page=await f.tx(t=>readStripePage(t,f.bid,true,false));
     expect(page.payouts[0]).toMatchObject({reversalId:expect.any(String),failureDate:'2026-10-05'});
-    const html=renderStripePayments(page,'ar',null);expect(html).toContain('Payout returned to your Stripe balance');expect(html).toContain('/app/books/advanced/entries/'+page.payouts[0]!.reversalId);
+    const html=renderStripePayments(page,'ar',null);expect(html).toContain(messages.ar['paymentLinks.payoutReturned']);expect(html).toContain('/app/books/advanced/entries/'+page.payouts[0]!.reversalId);
   });
   it('holds a payout to a changed bank destination without remapping the owner bank', async () => {
     const f = await fixture();

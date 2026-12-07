@@ -12,7 +12,7 @@ import { StoreFetchError, type StoreFetcher } from '../../net/publicFetch.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t } from './say.js';
-import { esc, back, deeper } from './layout.js';
+import { esc, back, deeper, fallbackHtml, labelLang } from './layout.js';
 import { importSteps } from './importSteps.js';
 import { shape } from './marks.js';
 import type { ShopifyForm, ShopifyRefusal } from '../../core/onboard/setupMinutes.js';
@@ -267,7 +267,9 @@ const safeShopifyAddress = (address: string): string =>
 /** POST /app/products/add/shopify: address, token, client_id, client_secret, currency=on. */
 export function renderShopifyCredentials(locale: Locale, currency: string, props: ShopifyFormProps): string {
   const words = (key: MessageKey, params?: Record<string, string | number>) =>
-    `<bdi lang="en" dir="ltr">${esc(show.isolateFigures(locale, t('en', key, params)))}</bdi>`;
+    fallbackHtml(locale, key, esc(show.isolateFigures(locale, t(locale, key, params))));
+  const doc = (href: string, key: MessageKey) =>
+    deeper(href, t(locale, key), '', 'target="_blank" rel="noopener noreferrer"', labelLang(locale, key));
   const reasons: Record<ShopifyRefusal, MessageKey> = {
     password_protected: 'import.store.refused.password_protected', shop_not_permitted: 'storeToken.refused.shop_not_permitted',
     application_cannot_be_found: 'storeToken.refused.app_not_found', exchange_401: 'storeToken.refused.client_rejected',
@@ -294,10 +296,10 @@ export function renderShopifyCredentials(locale: Locale, currency: string, props
       <p class="st-or">${words('storeToken.or')}</p><fieldset><legend>${words('storeToken.dev.legend')}</legend>
         ${secret('client_id', 'storeToken.clientId')}${secret('client_secret', 'storeToken.clientSecret')}
         <ol>${(['step1', 'step2', 'step4'] as const).map(step => `<li>${words(`storeToken.dev.${step}`)}</li>`).join('')}</ol>
-        <p>${deeper('https://shopify.dev/docs/apps/build/authentication-authorization/client-secrets', t('en', 'storeToken.dev.helpSecrets'), '', 'target="_blank" rel="noopener noreferrer"', 'en')}</p>
-        <p>${deeper('https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant', t('en', 'storeToken.dev.helpGrant'), '', 'target="_blank" rel="noopener noreferrer"', 'en')}</p>
+        <p>${doc('https://shopify.dev/docs/apps/build/authentication-authorization/client-secrets', 'storeToken.dev.helpSecrets')}</p>
+        <p>${doc('https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant', 'storeToken.dev.helpGrant')}</p>
       </fieldset>
-      <label class="st-check"><input type="checkbox" name="currency" value="on"${props.currencyConfirmed ? ' checked' : ''}>${words('import.store.currency', { currency: currencyWords('en', currency) })}</label>
+      <label class="st-check"><input type="checkbox" name="currency" value="on"${props.currencyConfirmed ? ' checked' : ''}>${words('import.store.currency', { currency: currencyWords(locale, currency) })}</label>
       <button class="btn" type="submit">${words('storeToken.read')}</button>${refusal}<p class="caption muted">${words('storeToken.kept')}</p>
     </form></details>`;
 }
@@ -341,5 +343,5 @@ export function renderStoreForms(locale: Locale, currency: string, refused: Stor
 /** A store or a file that came to nothing: why, under the field it concerns (phase 6). */
 export function renderStoreRefusal(locale: Locale, reason: StoreRefusal | 'password_protected', stated?: string, id = 'store-err'): string {
   const text = esc(t(locale, `import.store.refused.${reason}` as MessageKey, { stated: stated ?? '' }));
-  return `<p class="perr" role="alert" id="${esc(id)}">${reason === 'password_protected' ? `<bdi lang="en" dir="ltr">${text}</bdi>` : text}</p>`;
+  return `<p class="perr" role="alert" id="${esc(id)}">${fallbackHtml(locale, `import.store.refused.${reason}` as MessageKey, text)}</p>`;
 }

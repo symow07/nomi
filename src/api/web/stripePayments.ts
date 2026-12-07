@@ -1,4 +1,4 @@
-import {esc} from './layout.js';
+import {esc,fallbackHtml} from './layout.js';
 import {t} from './say.js';
 import {flashBanner,type Flash} from './flash.js';
 import type {Locale} from '../../core/owner/i18n/locale.js';
@@ -11,13 +11,15 @@ import {moneyFromRow} from '../../core/types/money.js';
 import * as show from './values.js';
 
 const BASE='/app/payments/stripe';
-const text=(locale:Locale,key:keyof typeof PAYMENT_LINKS_EN)=>`<bdi lang="en" dir="ltr">${esc(t(locale,key))}</bdi>`;
+/** Rule 121 — in the page's language, marked English only while a key still falls back to it. */
+const text=(locale:Locale,key:keyof typeof PAYMENT_LINKS_EN)=>`<bdi>${fallbackHtml(locale,key,esc(t(locale,key)))}</bdi>`;
 const value=(v:string)=>`<bdi dir="auto">${esc(v)}</bdi>`;
 const money=(locale:Locale,n:string,c:string)=>{const m=moneyFromRow(n,c);return value(m?show.money(locale,m):`${n} ${c}`);};
 export function paymentReason(locale:Locale,reason:string):string{
   const key=`paymentLinks.reason.${reason}`;return t(locale,(key in PAYMENT_LINKS_EN?key:'paymentLinks.reason.other') as MessageKey);
 }
-const reason=(locale:Locale,r:string)=>`<p class="muted"><bdi lang="en" dir="ltr">${esc(paymentReason(locale,r))}</bdi></p>`;
+const reasonKey=(r:string):MessageKey=>(`paymentLinks.reason.${r}` in PAYMENT_LINKS_EN?`paymentLinks.reason.${r}`:'paymentLinks.reason.other') as MessageKey;
+const reason=(locale:Locale,r:string)=>`<p class="muted"><bdi>${fallbackHtml(locale,reasonKey(r),esc(paymentReason(locale,r)))}</bdi></p>`;
 const form=(action:string,label:string,fields='',main=false)=>`<form method="post" action="${esc(action)}" class="pform">${fields}<button class="btn${main?' send':''}" type="submit">${label}</button></form>`;
 const select=(locale:Locale,name:string,label:keyof typeof PAYMENT_LINKS_EN,rows:readonly{id:string;code:string;name:string}[])=>`<label class="pq">${text(locale,label)}<select name="${name}" dir="auto"><option value="" selected>${esc(t(locale,'paymentLinks.choose'))}</option>${rows.map(r=>`<option value="${esc(r.id)}" dir="auto">${esc(show.isolate(locale,`${r.code} · ${r.name}`))}</option>`).join('')}</select></label>`;
 

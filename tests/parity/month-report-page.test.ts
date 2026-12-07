@@ -9,6 +9,13 @@ import { unisolatedFigures, withoutIsolates } from './isolates.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 import { saidFlash, flashBanner, mintFlash, readFlash } from '../../src/api/web/flash.js';
 import type { Locale } from '../../src/core/owner/i18n/locale.js';
+import { t, tn } from '../../src/api/web/say.js';
+import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
+
+// Rule 121: the Arabic page is in Arabic. A sentence as the page says it, with Lily's name and no isolates.
+const bare = (s: string) => s.replace(/[\u2066-\u2069]/g, '');
+const L = (locale: Locale, k: string, p?: Record<string, string | number>) => bare(withAssistantName('Lily', () => t(locale, k as MessageKey, p)));
+const LN = (locale: Locale, k: string, n: number) => bare(withAssistantName('Lily', () => tn(locale, k, n)));
 
 const options: MonthPageOptions = {
   canSetMinutes: true, months: ['2026-11', '2026-10', '2026-09'], flash: null,
@@ -40,13 +47,10 @@ describe('Block 4.3 · the month report page', () => {
         expect(section(html, `month-${name}`)).not.toBe('');
       }
       const words = plain(html);
-      expect(words).toContain('Customers answered 42');
-      expect(words).toContain('Replies Lily sent alone 61');
-      expect(words).toContain('Drafts you sent as written 29');
-      expect(words).toContain('Drafts you edited, then sent 8');
-      expect(words).toContain('Drafts not sent 5');
-      expect(words).toContain('Measured on 40 customers.');
-      expect(words).toContain('3 customers who wrote this month are still waiting');
+      for (const [k, n] of [['monthReport.n.answered', 42], ['monthReport.n.alone', 61], ['monthReport.n.asWritten', 29], ['monthReport.n.edited', 8], ['monthReport.replies.notSent', 5]] as const)
+        expect(words).toContain(`${L(locale, k)} ${n}`);
+      expect(words).toContain(LN(locale, 'monthReport.median.from', 40));
+      expect(words).toContain(LN(locale, 'monthReport.median.waiting', 3));
       expect(words).not.toMatch(/(?:monthReport|monthMail|takeover)\.[a-z]/);
       expect(words).not.toMatch(/\{(?:name|n|month|minutes|hours)\}/);
       expect(buttonsAndDoors(html)).toEqual([]);
@@ -90,7 +94,7 @@ describe('Block 4.3 · the month report page', () => {
     expect(plain(html)).toContain('Edited drafts are not counted.');
     expect(form(html, '/app/results/month/minutes')).toMatch(/name="minutes"[^>]*value="5"/);
     const ar = draw({ ...FIXTURE_MONTH_REPORT, replies, estimate: estimateOf(5, replies) }, 'ar');
-    expect(ar).toMatch(/<p[^>]*dir="ltr"[^>]*>[\s\S]*?18[\s\S]*?×[\s\S]*?5[\s\S]*?1.5/);
+    expect(ar).toMatch(/<p[^>]*>[\s\S]*?18[\s\S]*?×[\s\S]*?5[\s\S]*?1.5/);
     expect(unisolatedFigures(ar)).toEqual([]);
   });
 
@@ -137,7 +141,7 @@ describe('Block 4.3 · the month report page', () => {
       const totals = [moneyOf('1240', 'USD'), moneyOf('300', 'AED')];
       const html = draw({ ...FIXTURE_MONTH_REPORT, orders: { confirmed: 2, totals },
         invoicesPaid: { count: 2, totals, booksStarted: true } }, locale);
-      for (const [id, label] of [['orders', 'Value of confirmed orders'], ['invoices', 'Value of invoices paid']] as const) {
+      for (const [id, label] of [['orders', L(locale, 'monthReport.orders.value')], ['invoices', L(locale, 'monthReport.invoices.value')]] as const) {
         const body = section(html, `month-${id}`);
         expect(plain(body).split(label)).toHaveLength(2);
         const values = body.match(/<dd class="mr-amounts">([\s\S]*?)<\/dd>/)?.[1] ?? '';
@@ -153,11 +157,12 @@ describe('Block 4.3 · the month report page', () => {
       const speed = section(draw(undefined, locale), 'month-speed');
       // The text pass (2026-11-26): the definition is kept word for word, folded under the figure's own name.
       const folded = speed.match(/<dt><details class="mr-def"><summary>[\s\S]*?<\/summary><p>([\s\S]*?)<\/p><\/details><\/dt>/)?.[1] ?? '';
-      expect(plainOpen(folded)).toContain('Clock time, nights and weekends included');
+      const clock = L(locale, 'monthReport.def.median').slice(0, 30);
+      expect(plainOpen(folded)).toContain(clock);
       const definition = speed.match(/<dd class="mr-definition caption muted">([\s\S]*?)<\/dd>/)?.[1] ?? '';
-      expect(plain(definition)).not.toContain('Clock time');
-      expect(plain(definition)).toContain('Measured on 40 customers.');
-      expect(plain(definition)).toContain('3 customers who wrote this month are still waiting');
+      expect(plain(definition)).not.toContain(clock);
+      expect(plain(definition)).toContain(LN(locale, 'monthReport.median.from', 40));
+      expect(plain(definition)).toContain(LN(locale, 'monthReport.median.waiting', 3));
       const afterRows = speed.slice(speed.indexOf('</dl>') + 5);
       expect(plain(afterRows)).toBe('');
     });
@@ -218,12 +223,14 @@ describe('Block 4.3 · the month report page', () => {
   });
 
   it('marks English fallback flash words without changing the direction of Arabic flashes', () => {
-    const flash = saidFlash('ar', 'monthMail.flash.minutesSaved', { minutes: 5 });
-    expect(draw(undefined, 'ar', { flash })).toContain('<bdi lang="en" dir="ltr">Saved.');
+    // Rule 121: the month's notices are Arabic now; the help mail's line is one still English, and stands for any.
+    const flash = saidFlash('ar', 'help.mail.answer');
+    expect(draw(undefined, 'ar', { flash })).toContain('<bdi lang="en" dir="ltr">Promised:');
+    expect(draw(undefined, 'ar', { flash: saidFlash('ar', 'monthMail.flash.minutesSaved', { minutes: 5 }) })).not.toContain('lang="en"');
     const mixed = readFlash('test-secret', mintFlash('test-secret', [
-      { key: 'monthMail.flash.minutesSaved', params: { minutes: 5 } }, { key: 'common.undo' },
+      { key: 'help.mail.answer' }, { key: 'common.undo' },
     ], 100), 'ar', 100);
-    expect(flashBanner(mixed)).toContain('<bdi lang="en" dir="ltr">Saved.');
+    expect(flashBanner(mixed)).toContain('<bdi lang="en" dir="ltr">Promised:');
     expect(flashBanner({ text: 'Nomi جاهز.', bad: false })).toBe('<div class="flash" role="status">Nomi جاهز.</div>');
     expect(flashBanner(flash)).not.toContain('dir="auto"');
   });
