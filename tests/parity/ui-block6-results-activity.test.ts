@@ -4,10 +4,10 @@
 // its conversation — with filters, and the pages above the list as well as below it; a page keeps its filter.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { usd } from '../../src/core/types/money.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { FIXTURE_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderAssistantActivity } from '../../src/api/web/assistantActivity.js';
 import type { AssistantActivityRow } from '../../src/db/assistantActivity.js';
 import type { AssistantPage } from '../../src/db/assistantKnowledge.js';
@@ -19,27 +19,18 @@ import { factRow, type KItem } from '../../src/api/web/knowledge.js';
 const area = readFileSync(new URL('../../src/api/web/assistantAreaStyle.ts', import.meta.url), 'utf8');
 const split = readFileSync(new URL('../../src/api/web/splitStyle.ts', import.meta.url), 'utf8');
 const at = (h: string, s: string) => h.indexOf(s);
-const DATA: AnalyticsData = {
-  range: 'week', hasActivity: true, since: new Date('2026-11-23T00:00:00Z'),
-  summary: { newClients: 6, activeConvos: 5, quotes: 2, orders: 1 },
-  activity: { inbound: 6, replied: 3, waiting: 4 },
-  commerce: { quotes: 2, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('4600')] },
-  employee: { handled: 8, waiting: 4, edits: 2 },
-};
 
 describe('UI Block 6 · F39 — Results: one report header', () => {
   it('the period (tabs and its start) sits under the title; what is counted is the rows\' own labels (the tester\'s pass, 2026-11-26)', () => {
     for (const l of LOCALES) {
-      const html = renderAnalytics(DATA, l);
+      // Jury K1 — the one Reports page: the period's three tabs and the earlier-month picker under the title.
+      const html = renderReport(FIXTURE_REPORT, l, REPORT_OPTIONS);
       const header = html.slice(at(html, '<header class="results-header">'), at(html, '</header>'));
-      expect(header, l).toMatch(/<div class="tabs">.*<\/div><p class="caption muted an-since">[^<]*<\/p>$/s);
-      // the scope no longer stands between the title and the period
-      expect(header, l).not.toContain('<p class="muted">');
-      expect(html.match(/class="tab /g), l).toHaveLength(3);
+      expect(header, l).toContain('<div class="tabs"');
+      expect(header, l).toContain('mr-month-form');
+      expect(html.match(/class="tab[ "]/g), l).toHaveLength(3);
       expect(html, l).not.toContain('results-scope');
     }
-    expect(split).toContain('.results-page .results-header > .an-since { display:inline; margin:0; }');
-    expect(split).toContain('.results-page .results-header > .tabs { flex-wrap:wrap; }');
   });
 });
 
@@ -119,7 +110,7 @@ describe('UI Block 6 — targets 44 px both ways, and figures isolated, on the a
     expect(split).toContain('.area-nav a { display:flex; align-items:center; justify-content:center; min-block-size:44px; min-inline-size:44px;');
     expect(src('followUpStyle.ts')).toContain('.follow-up-settings .follow-up-check{display:flex;gap:var(--space-8);align-items:center;min-block-size:44px}');
     expect(area).toContain('.aa-go{display:inline-flex;align-items:center;gap:var(--space-4);min-block-size:44px;min-inline-size:44px;}');
-    expect(src('assistantOverview.ts')).toContain('<a class="aa-go" href="/app/results?view=assistant">');
+    expect(src('assistantOverview.ts')).toContain('<a class="aa-go" href="/app/results#assistant">');
     expect(src('assistantOverview.ts')).toContain(' ${status}</p><a class="aa-go" href="/app/settings/assistant">');
     expect(src('assistantKnowledge.ts')).toContain('<a class="aa-go" href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">');
   });

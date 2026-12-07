@@ -149,16 +149,14 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
   { hub: '/app/products', routes: ['/app/products/add', '/app/products/whatsapp', '/app/payments/stripe'] },
-  // Jury fix D3 — Getting started is Going live now; what it led to is reached from there (Practice is the list's step,
-  // How it is going its last door). '/app/ready' and '/app/onboarding/practice' answer with Practice itself.
-  { hub: '/app/assistant/go-live', routes: ['/app/onboarding/activity'] },
   // C4.b — follow-ups are written for the people on her list, so they are
   // reached from it.
   // Writing and suppression remain per-contact workflows requiring an identity, not bare hub doors.
   // Their canonical and legacy route guards are covered by outreach-area and command integration tests.
   { hub: '/app/customers/outreach', routes: ['/app/customers/outreach/sequences', '/app/customers/outreach/find'], outreach: true },
   // The navigation block: Reports is its own area; the older address of its first page is still reached from it.
-  { hub: '/app/results', routes: ['/app/analytics', '/app/results/month'] },
+  // Jury K1 — "How it is going" (D3 left it as Going live's last door) left for Reports: its address opens Reports.
+  { hub: '/app/results', routes: ['/app/analytics', '/app/results/month', '/app/onboarding/activity'] },
 ];
 
 /**

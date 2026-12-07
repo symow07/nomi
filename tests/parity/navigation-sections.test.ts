@@ -107,7 +107,9 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       expect(currentItem('books', path)?.href, path).toBe(home);
     // Reports is its own area, and the books' reports appear there too.
     const reports = as({}, () => hrefs(sectionSidebar('en', 'reports', '/app/results')));
-    for (const h of ['/app/results', '/app/results?view=assistant', '/app/results/month', '/app/results#ad-spend', '/app/books/reports']) expect(reports).toContain(h);
+    // Jury K1 — one Reports page; its sections are anchors of it, the old views and the month page gone.
+    for (const h of ['/app/results', '/app/results#assistant', '/app/results#desk', '/app/results#sales', '/app/results#ad-spend', '/app/books/reports']) expect(reports).toContain(h);
+    for (const h of ['/app/results?view=assistant', '/app/results/month']) expect(reports).not.toContain(h);
     // Payment links sit under Products, with the shortcut to Shopify's page (Settings › Connections).
     const products = as({}, () => hrefs(sectionSidebar('en', 'products', '/app/products')));
     for (const h of ['/app/payments/stripe', '/app/settings/business/shopify', '/app/products/whatsapp']) expect(products).toContain(h);
@@ -181,9 +183,9 @@ describe('who sees what', () => {
 describe('you are here', () => {
   it('the longest address wins; a view named by a query wins where the page carries it; an anchor never', () => {
     expect(currentItem('reports', '/app/results')?.href).toBe('/app/results');
-    expect(currentItem('reports', '/app/results?view=assistant')?.href).toBe('/app/results?view=assistant');
-    expect(currentItem('reports', '/app/results?view=setup')?.href).toBe('/app/results?view=setup');
-    expect(currentItem('reports', '/app/results?view=other')?.href).toBe('/app/results');
+    // Jury K1 — a period in the address still lights Reports; the old month page is one of its addresses.
+    expect(currentItem('reports', '/app/results?period=week')?.href).toBe('/app/results');
+    expect(currentItem('reports', '/app/results/month')?.href).toBe('/app/results');
     expect(currentItem('settings', '/app/settings/channels/technical')?.href).toBe('/app/settings/channels');
     expect(currentItem('reports', '/app/analytics')?.href).toBe('/app/results');
     expect(currentItem('assistant', '/app/assistant/knowledge/procedures')?.href).toBe('/app/assistant/knowledge/procedures');

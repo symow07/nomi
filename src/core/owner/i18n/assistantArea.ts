@@ -57,7 +57,7 @@ export const ASSISTANT_AREA_EN = {
  'assistantArea.teach':'Teach an answer',
  'assistantArea.results':'See this month’s work',
  'assistantArea.noFacts':'Start with the information customers ask for most.',
- 'assistantArea.activityIntro':'Changes in what your assistant may do, reply checks and edits you made.',
+ 'assistantArea.activityIntro':'What your assistant sent alone, held for you or handed to you, each with its reason; changes in what goes alone, reply checks and your edits.',
  'assistantArea.activityEmpty':'There is no activity to show yet.',
  'assistantArea.conversation':'Open conversation',
  'assistantArea.range':'{from}–{to} of {total}',

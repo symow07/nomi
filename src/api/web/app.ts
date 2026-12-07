@@ -2,7 +2,6 @@ import { renderAskBox, renderTopicsPage, isTopic, TOPIC_STEP, ASK_PATH, TOPICS_P
 import { askedQuestion, QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
-import { renderResultsTabs } from './resultsNavigation.js';
 import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
 import { boardToolFacts } from '../../db/boardTools.js';
 import type { BoardState, BoardTools } from './switchboard.js';
@@ -253,10 +252,10 @@ import { type Person, type OwnerOnlyAction, mayDo, heldByName, booksMay, validat
 import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
 import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
-import { loadAnalytics, renderAnalytics, parseRange } from './analytics.js';
-import { renderMonthReport } from './monthReport.js';
-import { loadMonthReport, monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
-import { isMonth, type MonthPageOptions } from '../../core/report/month.js';
+import { renderReport } from './reports.js';
+import { loadReport, parsePeriod, type ReportPeriod } from '../../db/reports.js';
+import { monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
+import { isMonth } from '../../core/report/month.js';
 import { renderCalendar, parseCalendarQuery, legacyCalendarAddress } from './calendar.js';
 import { renderListPane, renderPanes, paneRowOf, labelsBlock, customerFacts } from './panes.js';
 import { loadCustomerPanel } from '../../db/customerPanel.js';
@@ -286,7 +285,6 @@ import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import { aloneNow } from '../../core/conversation/aloneNow.js';
 import {
   loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
-  renderPilotScreen,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
 import { checkMetaReadiness } from '../../core/channel/metaReadiness.js';
@@ -8094,8 +8092,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/analytics', movedPage('/app/results'));
   app.get('/app/guide', movedPage(GO_LIVE_PATH));
   app.get('/app/onboarding', movedPage(GO_LIVE_PATH));
-  app.get('/app/onboarding/activity', movedPage('/app/results?view=setup'));
-  app.get(screenHref('month'), movedPage('/app/results?view=assistant'));
+  app.get('/app/onboarding/activity', movedPage('/app/results'));
+  app.get(screenHref('month'), movedPage('/app/results#assistant'));
 
   for (const [old, current] of [
     ['/app/labels', '/app/customers/labels'], ['/app/surveys', '/app/customers/feedback'],
@@ -8145,78 +8143,57 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return {title:t(locale,'assistantArea.activity'),bodyHtml:renderAssistantActivity(events,locale,only)};
   }));
 
-  // ── M9.8 Business Performance: plain counts over existing business rows ────
-  /** The Results tabs, drawn once for the three views and (Block 4.3) the month page: the fourth, a door to it. */
-  app.get('/app/results', authed('analytics', async (s, req, locale, reply) => {
-    const query = req.query as { range?: string; view?: string };
-    const view = query.view === 'assistant' || query.view === 'setup' ? query.view : 'sales';
-    const views = renderResultsTabs(locale, view);
-    let body: string;
-    if (view === 'assistant') {
-      const [employee, context] = await Promise.all([loadEmployee(deps.db, s.businessId), herContext(s.businessId)]);
-      body = renderEmployeeScreen('month', employee, locale, takeFlash(req, reply), context, personOf(s));
-    } else if (view === 'setup') {
-      const bid = parseBusinessId(s.businessId);
-      const [runbook, feedback] = await Promise.all([
-        loadPilotRunbook(deps.db, s.businessId, {
-          practiceBusinessId: bid.ok ? await practiceCopyOf(deps.db, bid.value) : null, provider: deps.provider,
-          range: 'month', // the same span as the assistant's view beside it, and as the feedback below
-        }),
-        loadPilotFeedback(deps.db, s.businessId, 'month'),
-      ]);
-      body = renderPilotScreen('activity', runbook, locale, feedback);
-    } else {
-      body = renderAnalytics(await loadAnalytics(deps.db, s.businessId, parseRange(query.range)), locale)
-        + await adSpendCard(s, locale, (req.query as { month?: unknown }).month);
-    }
-    return { title: t(locale, 'area1.results.title'), bodyHtml: views + body };
-  }));
-
-  /**
-   * Block 4.3 — WHAT NOMI DID FOR YOU: one month of the workspace, counted from its own rows (src/db/monthReport.ts)
-   * and drawn by the month page (src/api/web/monthReport.ts). The month in the address is the workspace's, in its
-   * zone (the design spec §1.2): absent, the current month and no redirect; malformed or after the current month, 302
-   * to the current one; before the workspace's first month, 302 to the first. A colleague sees the month without the
-   * invoices — the books' figures are never handed to their page — and without the owner's two forms; an accountant
-   * is sent to the books by the roles hook, as from every sales page.
-   */
-  const monthHref = (month: string) => `/app/results/month?month=${month}`;
-  /** Where the month page's forms land: back on the month they were posted from, else the current one. */
-  const monthBack = (raw: unknown) => isMonth(raw) ? monthHref(raw) : '/app/results/month';
-  app.get('/app/results/month', async (req, reply) => {
+  // ── Jury fixes K1–K4 (2026-12-07): ONE Reports page, one period, four sections (src/db/reports.ts, web/reports.ts) ──
+  // The old views answer with their place on it: Sales (`range`), the assistant's "This month" (`view=assistant`),
+  // "Getting started" (`view=setup`: it left Reports, its figures are these) and the Monthly report (its month).
+  const reportsHref = (period: string, hash = '') => `${period === 'month' ? '/app/results' : `/app/results?period=${encodeURIComponent(period)}`}${hash}`;
+  app.get('/app/results', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
+    const query = req.query as { range?: unknown; period?: unknown; view?: unknown; month?: unknown };
+    if (query.view === 'assistant' || query.view === 'setup') {
+      const period = parsePeriod(query);
+      return reply.redirect(reportsHref(period === 'bad' ? 'month' : period, query.view === 'assistant' ? '#assistant' : ''), 302);
+    }
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return reply.callNotFound();
-    const raw = (req.query as Record<string, unknown>)['month'];
-    const owner = personOf(s).isOwner;
+    const asked = parsePeriod(query);
     const now = new Date();
     const read = await withTenantTx(deps.db, bid.value, async (tx) => {
       const frame = await monthFrame(tx, bid.value, now);
-      const month = raw === undefined || !isMonth(raw) ? frame.current
-        : raw < frame.first ? frame.first : raw > frame.current ? frame.current : raw;
-      if (raw !== undefined && month !== raw) return { redirect: month } as const;
-      return { frame, report: await loadMonthReport(tx, bid.value, month, now) } as const;
+      // A month after the current one, before the workspace began, or not a period at all: the nearest one there is.
+      const period: ReportPeriod = asked === 'bad' ? 'month' : asked === frame.current ? 'month'
+        : isMonth(asked) && asked > frame.current ? 'month' : isMonth(asked) && asked < frame.first ? frame.first as ReportPeriod : asked;
+      if (period !== asked || (query.range !== undefined && query.period === undefined)) return { redirect: period } as const;
+      return { report: await loadReport(tx, bid.value, period, now) } as const;
     });
-    if ('redirect' in read) return reply.redirect(monthHref(read.redirect), 302);
-    const report = owner ? read.report : { ...read.report, invoicesPaid: { count: 0, totals: [], booksStarted: false } };
-    const options: MonthPageOptions = {
-      canSetMinutes: owner, months: read.frame.months, flash: takeFlash(req, reply), now,
-      startedAt: read.frame.startedAt, setupDone: (setupState()?.next ?? null) === null,
-    };
+    if ('redirect' in read) return reply.redirect(reportsHref(read.redirect), 302);
+    const report = read.report;
+    const owner = personOf(s).isOwner;
+    // The ad spend card keeps its own months, in the ad account's zone; an earlier month asks it for the same month.
+    const adMonth = query.month ?? (isMonth(report.frame.period) ? report.frame.period : undefined);
+    const bodyHtml = renderReport(report, locale, {
+      owner, flash: takeFlash(req, reply), setupDone: (setupState()?.next ?? null) === null,
+      adSpend: await adSpendCard(s, locale, adMonth),
+    });
     reply.header('cache-control', 'private, no-store');
-    return reply.type('text/html; charset=utf-8').send(page(req, {
-      title: t(locale, 'monthMail.tab'), active: 'analytics',
-      bodyHtml: renderResultsTabs(locale, 'month') + renderMonthReport(report, locale, options),
-    }));
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'nav.reports'), active: 'analytics', bodyHtml }));
+  });
+
+  /** Block 4.3's month page is a period of Reports now: its address (the monthly e-mail's link) answers with it. */
+  const monthBack = (raw: unknown) => reportsHref(isMonth(raw) ? raw : 'month');
+  app.get('/app/results/month', async (req, reply) => {
+    const raw = (req.query as Record<string, unknown>)['month'];
+    return reply.redirect(reportsHref(isMonth(raw) ? raw : 'month'), 302);
   });
   /** The owner's minutes per reply (the design spec §2.1): 1–60, or empty to show no estimate. A refusal changes nothing. */
   app.post('/app/results/month/minutes', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const back = monthBack(b['month']);
+    const period = parsePeriod({ period: b['period'] });
+    const back = reportsHref(period === 'bad' ? 'month' : period, '#assistant');
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !personOf(s).isOwner) return flashTo(reply, back, 'monthMail.flash.ownerOnly');
     const typed = readMinutesPerReply(b['minutes']);
@@ -8351,7 +8328,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return {
       listHtml: renderGoLiveList({ list, viewer: personOf(s), names: progress?.names ?? [],
         milestones: { milestones, now: new Date(), canManage: personOf(s).isOwner } }, locale, assistantName(locale))
-        + deeper('/app/results?view=setup', t(locale, 'runbook.during.title')),
+        + deeper('/app/results', t(locale, 'runbook.during.title')),
       listComplete: list.next === null,
       // Rule 73 — the operator approves each workspace's first connection: waiting while it is needed and not decided.
       approvalWaiting: approval !== null && approval.needed && approval.ask?.decision !== 'approved',
