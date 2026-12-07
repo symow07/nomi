@@ -69,8 +69,8 @@ import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.
 import { allowanceOf, allowanceUsed, copilotAllowanceFor, copilotAllowanceOf, PHOTO_READS_A_DAY } from '../../db/allowance.js';
 import { connectionGate, approvalState, askApproval } from '../../db/connectionApproval.js';
 import { verifyStripeEvent, type StripeClient } from '../../billing/stripe.js';
-import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
-import { renderBilling } from './billing.js';
+import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, setExtraCeiling, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
+import { renderBilling, BILLING_CEILING_ACTION } from './billing.js';
 import { handleStripeEvent } from '../../pipeline/billing.js';
 import { ownerLoginEmail } from '../../db/backups.js';
 import { whereSeenFrom } from '../../core/owner/whereSeen.js';
@@ -2724,6 +2724,22 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   }));
 
   /** The plan, then Stripe's page to save a card — or, with one saved, only the plan. */
+  // J3 (0263) — the owner's ceiling on the month's further customers: a whole number, or empty for none. No Stripe
+  // call: the ceiling is Nomi's own rule, read by the turn's gate and the count's trigger.
+  app.post(BILLING_CEILING_ACTION, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'billing', '/app/settings/billing');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return flashTo(reply, '/app/settings/billing', 'billing.flash.notBilled');
+    const raw = String((req.body as { ceiling?: unknown } | undefined)?.ceiling ?? '').trim();
+    if (raw !== '' && !/^[0-9]{1,7}$/.test(raw)) return flashTo(reply, '/app/settings/billing', 'j3.flash.ceilingBad');
+    const ceiling = raw === '' ? null : Number(raw);
+    if (ceiling !== null && ceiling > 1_000_000) return flashTo(reply, '/app/settings/billing', 'j3.flash.ceilingBad');
+    const ok = await withTenantTx(deps.db, bid.value, (tx) => setExtraCeiling(tx, ceiling, `owner:${personOf(s).id}`)).catch(() => null);
+    if (ok === null) return flashTo(reply, '/app/settings/billing', 'billing.flash.failed');
+    return flashTo(reply, '/app/settings/billing', ok ? 'j3.flash.ceilingSaved' : 'billing.flash.notBilled');
+  });
+
   app.post('/app/settings/billing/card', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'billing', '/app/settings/billing');
     if (!s) return reply;

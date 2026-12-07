@@ -137,7 +137,7 @@ import { startHeartbeat } from './worker/heartbeat.js';
 import { requestLogger } from './api/requestLog.js';
 import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
-import { billingHeld } from './db/billing.js';
+import { billingHeld, recordMetaOpen } from './db/billing.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
 import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
@@ -685,6 +685,10 @@ export async function buildProduction(
   // when the send path touched a column that was not there yet. Ahead is fine
   // (migrations are additive, ADR-0007) — that is what keeps rollback safe.
   await assertSchemaCurrent(db, { production: process.env['NODE_ENV'] === 'production' });
+
+  // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
+  // app, which the database learns here from the operator's one variable.
+  { const review = metaReviewFrom(process.env); await recordMetaOpen(db, review.state === 'approved' ? review.on : null); }
 
   // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
   // owner surface reads, and it defaults to the DEMO id, which exists only in a

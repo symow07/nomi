@@ -44,7 +44,7 @@ export const SETTINGS_PAGES_EN = {
   'account.you': 'You',
   'account.name': 'Your name',
   'billing.noChargeUntil': 'There is no charge yet. Before anything is charged, the price is shown here and a card is asked for.',
-  'billing.usage.answered': 'Customers answered this month',
+  'billing.usage.answered': 'Customers sent a reply this month',
   'billing.usage.people': 'People on the team',
 } as const;
 
