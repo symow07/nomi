@@ -95,6 +95,7 @@ import { prepareConversationOutbound, finishConversationOutbound, callProvider, 
 import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
 import { askAsCustomer } from './pipeline/askAsCustomer.js';
+import { firstLook } from './pipeline/firstLook.js';
 import { QUEUES, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
@@ -1193,6 +1194,12 @@ export async function buildProduction(
         const b = parseBusinessId(businessId);
         return b.ok ? askAsCustomer({ db, businessId: b.value, question, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
           : Promise.resolve({ ok: false as const, question, reason: 'unavailable' as const });
+      },
+      // Jury fix J4 — the free first look: the same models, every turn and the pasted products rolled back.
+      firstLook: (businessId, input) => {
+        const b = parseBusinessId(businessId);
+        return b.ok ? firstLook({ db, businessId: b.value, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null }, input)
+          : Promise.resolve({ ok: false as const, reason: 'unavailable' as const });
       },
       kickDrive: async (businessId, conversationId) => {
         await boss.send(QUEUES.outbound, { businessId, conversationId },

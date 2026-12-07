@@ -1,5 +1,8 @@
 import { renderAskBox, renderTopicsPage, isTopic, TOPIC_STEP, ASK_PATH, TOPICS_PATH } from './askAsCustomer.js';
 import { askedQuestion, QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
+import type { FirstLookResult } from '../../pipeline/firstLook.js';
+import { renderFirstLook, LOOK_PATH, LOOK_VERDICT_PATH, VERDICTS, type Verdict } from './firstLook.js';
+import { recordVerdicts, verdictCounts, type VerdictRow } from '../../db/firstLook.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
 import { notCustomerKindOf, markNotCustomer } from '../../db/notCustomers.js';
@@ -622,6 +625,8 @@ export type WebDeps = {
   readonly suggestReply?: (businessId: string, conversationId: string) => Promise<Suggestion>;
   /** Jury fix D9 — "Ask it as a customer": the real turn for a question the owner types, rolled back (src/pipeline/askAsCustomer.ts). */
   readonly askAsCustomer?: (businessId: string, question: string) => Promise<AskAnswer>;
+  /** Jury fix J4 — the free first look: pasted messages (and products) answered by the real turn, rolled back (src/pipeline/firstLook.ts). */
+  readonly firstLook?: (businessId: string, input: { readonly messages: string; readonly products: string }) => Promise<FirstLookResult>;
   /**
    * C5 — the installation's CREDENTIAL_KEY, derived, so a connector key she
    * pastes is encrypted before it touches a row. Absent: keys cannot be kept,
@@ -10983,6 +10988,40 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * Jury fix D9 — "Ask it as a customer": the answer is drawn on the page that answers the POST (it is never kept, so
    * there is nothing to redirect to). Anyone who teaches may ask; the calls are paid, within the day's allowance.
    */
+  /**
+   * Jury fix J4 — the free first look (STRAT-28, STRAT-M6): before any card or channel, the owner pastes a few real
+   * customer messages and sees the drafts. Drawn on the page that answers the POST (nothing is kept to redirect to);
+   * the "Would you send this?" answers are the one thing kept (0264). Anyone who teaches may use it, as "Ask it as a
+   * customer"; the calls are paid, within the day's allowance.
+   */
+  const lookCounts = (s: { businessId: string }) => {
+    const b = parseBusinessId(s.businessId);
+    return b.ok ? withTenantTx(deps.db, b.value, (tx) => verdictCounts(tx)) : Promise.resolve({ asIs: 0, smallEdit: 0, rewrite: 0 });
+  };
+  app.get(LOOK_PATH, authed('knowledge', async (s, req, locale, reply) =>
+    renderFirstLook(locale, { input: null, result: null, counts: await lookCounts(s), flash: takeFlash(req, reply) })));
+  app.post(LOOK_PATH, authed('knowledge', async (s, req, locale) => {
+    const b = (req.body ?? {}) as { messages?: unknown; products?: unknown };
+    const input = { messages: String(b.messages ?? '').slice(0, 4000), products: String(b.products ?? '').slice(0, 4000) };
+    const result: FirstLookResult = !deps.firstLook ? { ok: false, reason: 'unavailable' } : await deps.firstLook(s.businessId, input);
+    return renderFirstLook(locale, { input, result, counts: await lookCounts(s), flash: null });
+  }));
+  app.post(LOOK_VERDICT_PATH, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = parseBusinessId(s.businessId);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const n = Math.min(5, Math.max(0, Number.parseInt(String(b['n'] ?? '0'), 10) || 0));
+    const rows: VerdictRow[] = [];
+    for (let i = 0; i < n; i++) {
+      const v = String(b[`v${i}`] ?? '');
+      if (!(VERDICTS as readonly string[]).includes(v)) continue;
+      rows.push({ verdict: v as Verdict, handed: String(b[`h${i}`] ?? '') === '1', path: String(b[`p${i}`] ?? '').replace(/[^a-z_]/g, '').slice(0, 40) });
+    }
+    if (!bid.ok || rows.length === 0) return flashTo(reply, LOOK_PATH, 'j4.flash.none');
+    await withTenantTx(deps.db, bid.value, (tx) => recordVerdicts(tx, bid.value, personOf(s).id, rows));
+    return flashTo(reply, LOOK_PATH, 'j4.flash.saved');
+  });
+
   app.post(ASK_PATH, authed('knowledge', async (s, req, locale, reply) => {
     const question = askedQuestion((req.body as { question?: unknown } | undefined)?.question).slice(0, QUESTION_MAX + 1);
     const asked: AskAnswer = !question ? { ok: false, question, reason: 'empty' }

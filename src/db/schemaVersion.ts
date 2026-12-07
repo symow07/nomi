@@ -547,7 +547,8 @@ import type { Db } from './client.js';
 // 263 = billing counts what left (jury fix J3, 0263): a customer counts when a reply was SENT (auto_sent, or a draft
 //       approved or edited), the owner's ceiling on further customers (`workspace_billing.extra_ceiling`), and the
 //       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
-export const REQUIRED_SCHEMA_VERSION = 263;
+// 264 = the free first look's verdicts: `first_look_verdicts` (as is, small edit, rewrite), no text kept (0264; jury fix J4).
+export const REQUIRED_SCHEMA_VERSION = 264;
 
 export type SchemaState = {
   readonly required: number;
