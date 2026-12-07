@@ -315,6 +315,18 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
     'identity-bare-no-never-reaches-the-buyer',
     'identity-changing-the-subject-never-reaches-the-buyer',
     'identity-honest-answer-chinese-passes',
+    // B1 (jury fix) — the writer reads the conversation.
+    'writer-reads-the-second-one-in-blue',
+    'writer-knows-a-first-message',
+    // B3 (jury fix) — a taught price is checked against today's list.
+    'taught-answer-with-an-old-price-waits',
+    'taught-answer-with-todays-price-goes',
+    // B4 (jury fix) — no dead ends.
+    'handoff-at-night-says-when-we-open',
+    'handoff-in-hours-says-until-when',
+    'where-is-my-order-from-its-stage',
+    'where-is-my-order-with-no-order',
+    'where-is-my-order-stage-too-old',
   ];
 
   it('the golden set is the same forty-one scenarios, in the same order', () => {

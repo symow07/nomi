@@ -212,8 +212,10 @@ describe('M34.6 · interpreting the rows', () => {
     // ops_flags and autonomy_policy both CHECK the capability names. If the
     // list here and the constraint there drift, a flag an operator can insert
     // is a flag this build silently ignores.
-    const sql = await readFile(new URL('../../migrations/0014_ops_flags.sql', import.meta.url), 'utf8');
-    for (const cap of CAPABILITIES) expect(sql).toContain(`'${cap}'`);
+    // B12 — 0256 re-made the three checks with `order_status`: the newest list is the one in force.
+    const sql = await readFile(new URL('../../migrations/0256_order_status_reply.sql', import.meta.url), 'utf8');
+    const opsCheck = sql.slice(sql.indexOf('alter table ops_flags add constraint'), sql.indexOf('-- ── the business'));
+    for (const cap of CAPABILITIES) expect(opsCheck).toContain(`'${cap}'`);
   });
 });
 

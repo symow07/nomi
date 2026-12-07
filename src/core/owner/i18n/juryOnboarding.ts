@@ -136,6 +136,13 @@ export const JURY_ONBOARDING_EN = {
   'pr.d16.delivery': "Delivery and shipping",
   'pr.d16.inWords': "In your words",
   'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
+  // Jury fix B12 — after how many days an order's stage is too old for the assistant to tell.
+  'pr.b12.orders': "Orders",
+  'pr.b12.staleDays': "Days an order's stage stays current",
+  'pr.b12.staleDays.hint': "When a customer asks where an order is, {name} answers from the stage you set. After this many days with no change, you answer instead.",
+  'pr.b12.flash.badDays': "Not saved: the days must be a whole number from 1 to 90.",
+  'pr.b12.door': "A person answers “where is my order?” once its stage has not changed for {n} days.",
+  'pr.b12.door.link': "Order questions: a person after {n} days",
   // Jury fix D7 — factory certifications are a factory's; "None of these" answers the step.
   'd7.certs.none': "None of these",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
@@ -405,6 +412,12 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "配送和运费",
   'pr.d16.inWords': "用你的话说明",
   'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
+  'pr.b12.orders': "订单",
+  'pr.b12.staleDays': "订单进度保持有效的天数",
+  'pr.b12.staleDays.hint': "客户问订单到哪了时，{name}按你设置的进度回答。超过这个天数没有更新，就由你来回答。",
+  'pr.b12.flash.badDays': "没有保存：天数必须是1到90之间的整数。",
+  'pr.b12.door': "订单进度超过 {n} 天没有更新时，由你来回答“订单到哪了？”。",
+  'pr.b12.door.link': "订单问题：{n} 天后由你来回答",
   // Jury fix D7
   'd7.certs.none': "这些都没有",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
@@ -674,6 +687,12 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "التوصيل والشحن",
   'pr.d16.inWords': "بكلماتك",
   'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
+  'pr.b12.orders': "الطلبات",
+  'pr.b12.staleDays': "عدد الأيام التي تبقى فيها مرحلة الطلب سارية",
+  'pr.b12.staleDays.hint': "عند سؤال العميل عن مكان طلبه، يجيب {name} من المرحلة المسجّلة. وبعد هذا العدد من الأيام دون تغيير، تكون الإجابة لك.",
+  'pr.b12.flash.badDays': "لم يُحفَظ: عدد الأيام عدد صحيح من 1 إلى 90.",
+  'pr.b12.door': "يجيب شخص عن «أين طلبي؟» إذا لم تتغيّر مرحلة الطلب منذ {n} يوم.",
+  'pr.b12.door.link': "أسئلة الطلبات: يجيب شخص بعد {n} يوم",
   // Jury fix D7
   'd7.certs.none': "لا شيء من هذه",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
@@ -943,6 +962,12 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Entrega y envío",
   'pr.d16.inWords': "Con tus palabras",
   'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
+  'pr.b12.orders': "Pedidos",
+  'pr.b12.staleDays': "Días que la etapa de un pedido sigue vigente",
+  'pr.b12.staleDays.hint': "Cuando un cliente pregunta dónde está un pedido, {name} responde con la etapa que marcaste. Pasados estos días sin cambios, respondes tú.",
+  'pr.b12.flash.badDays': "No se guardó: los días deben ser un número entero del 1 al 90.",
+  'pr.b12.door': "Una persona responde «¿Dónde está mi pedido?» cuando la etapa lleva {n} días sin cambiar.",
+  'pr.b12.door.link': "Preguntas de pedidos: una persona tras {n} días",
   // Jury fix D7
   'd7.certs.none': "Ninguna de estas",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
@@ -1212,6 +1237,12 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Livraison et expédition",
   'pr.d16.inWords': "Avec vos mots",
   'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
+  'pr.b12.orders': "Commandes",
+  'pr.b12.staleDays': "Jours pendant lesquels l’étape d’une commande reste valable",
+  'pr.b12.staleDays.hint': "Quand un client demande où en est une commande, {name} répond d’après l’étape que vous avez indiquée. Après ce nombre de jours sans changement, c’est vous qui répondez.",
+  'pr.b12.flash.badDays': "Non enregistré : le nombre de jours doit être un entier de 1 à 90.",
+  'pr.b12.door': "Une personne répond à « Où est ma commande ? » quand l’étape n’a pas changé depuis {n} jours.",
+  'pr.b12.door.link': "Questions de commande : une personne après {n} jours",
   // Jury fix D7
   'd7.certs.none': "Aucune de celles-ci",
   // Jury fix D (S5 phone check) — Words to avoid: the add form opens from one button.
