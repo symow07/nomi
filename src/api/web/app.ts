@@ -214,7 +214,7 @@ import {
 } from './priceRules.js';
 import { loadOrder, recordOrderUpdate, renderOrder, proformaText, proformaFileName, orderTitle } from './orders.js';
 import {
-  loadPeople, addPerson, removePerson, renamePerson, renderPeople, personForCode, ownerPerson, hashCode, TEAM_PAGE, TEAM_INVITE_PAGE, TEAM_ROLES_PAGE, awayDay,
+  loadPeople, addPerson, removePerson, renamePerson, setPersonRole, renderPeople, personForCode, ownerPerson, hashCode, TEAM_PAGE, TEAM_INVITE_PAGE, TEAM_ROLES_PAGE, awayDay,
   mintIssuedCode, readIssuedCode, ISSUED_COOKIE, ISSUED_PATH, ISSUED_TTL_MS, INVITE_DAYS, TEAM_LINK_ACTION,
 } from './people.js';
 import {
@@ -259,7 +259,7 @@ import {
   confirmFollowUpById, loadSequenceDetail, loadSequenceList, renderSequenceDetail, renderSequenceList, stopEnrollmentById,
   updateStepFrom,
 } from './sequences.js';
-import { type Person, type OwnerOnlyAction, mayDo, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
+import { type Person, type OwnerOnlyAction, mayDo, LEAD_MAY, seesTeamReport, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
 import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
 import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
@@ -907,12 +907,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * of them forgot. It refuses with a redirect and a sentence rather than a
    * 403, because a sales assistant who taps the wrong thing is not an attacker.
    */
+  /**
+   * J7 (rule 138) — may this session do it NOW? The owner, or a team lead on one of the lead's three things. The
+   * lead is read from the person's own row each time, never from the cookie: a role the owner changes on Team holds
+   * at the next tap, both ways, without anyone signing in again.
+   */
+  const mayNow = async (s: OwnerSession, action: OwnerOnlyAction): Promise<boolean> => {
+    const p = personOf(s);
+    if (p.isOwner) return true;
+    if (!(LEAD_MAY as readonly string[]).includes(action)) return false;
+    return mayDo({ ...p, kind: await personKindOf(s.businessId, p.id) }, action);
+  };
+  /** J7 — reads the whole team's report: the owner, or a team lead (read live, as `mayNow`). */
+  const seesTeamNow = async (s: OwnerSession): Promise<boolean> => {
+    const p = personOf(s);
+    return p.isOwner || seesTeamReport({ isOwner: false, kind: await personKindOf(s.businessId, p.id) });
+  };
   const ownerOnly = async (
     req: FastifyRequest, reply: FastifyReply, action: OwnerOnlyAction, back: string,
   ): Promise<OwnerSession | null> => {
     const s = sessionOf(req);
     if (!s) { await reply.redirect('/login'); return null; }
-    if (!mayDo(personOf(s), action)) {
+    if (!(await mayNow(s, action))) {
       // Rule 121 — a page only opened is not an action refused: say whose the page is.
       await flashTo(reply, `${back}`, req.method === 'GET' || req.method === 'HEAD' ? 'staff.pageIsOwners' : 'staff.notAllowed');
       return null;
@@ -2072,10 +2088,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       Math.floor(SESSION_TTL_MS / 1000));
     return reply.redirect(kind === 'accountant' ? '/app/books' : next);
   };
-  const personKindOf = async (businessId: string, personId: string): Promise<'team' | 'accountant'> => {
+  const personKindOf = async (businessId: string, personId: string): Promise<'team' | 'lead' | 'accountant'> => {
     const bid = parseBusinessId(businessId);
     if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(personId)) return 'team';
-    return withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ kind: 'team' | 'accountant' }>`
+    return withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ kind: 'team' | 'lead' | 'accountant' }>`
       select kind from people where id = ${personId}::uuid`.execute(tx)).rows[0]?.kind ?? 'team');
   };
 
@@ -5406,6 +5422,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const v = await ownerSendVerdict(bid.value, conversationId, { notice });
       return v === 'window_closed' || v === 'not_allowlisted' || v === 'opted_out' ? v : null;
     })().catch(() => null) : null;
+    // J7 — a team lead is shown the choice of assistant (read from their row, so a role change holds at once).
+    const leadHere = await mayNow(s, 'assign_assistant');
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: detail.buyer ?? t(locale, 'common.buyer'), active: 'inbox', wide: true,
       // A5.2 — this page is about ONE conversation, so it says its assistant's name.
@@ -5414,7 +5432,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         renderListPane(list, locale, now, conversationId, people,
           list.conversations.find((c) => c.conversationId === conversationId)
             ?? { ...paneRowOf(detail), ...(customer ? { clientId: customer.clientId } : {}) }),
-        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff, viewers }, locale, now, flash, personOf(s), { returnHref })
+        renderConversationDetail({ ...withProof, catchUp, providerRefusing: refusing, sendOff, viewers }, locale, now, flash, { ...personOf(s), lead: leadHere }, { returnHref })
           + renderFollowUps(locale, followUps, personOf(s).isOwner, now),
         '', { conversationId, locale })),
       // CC-26 — and its line names the same assistant.
@@ -5699,7 +5717,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Jury fix D10 (AGENT-26, AGENT-M14) — "Also save this as the answer": once the reply has gone (or been approved
     // before going live), the words that went become the taught answer to this customer's question, as Knowledge's
     // "Answers you gave" would keep them. The owner's alone; a question already decided is left as it is, and said so.
-    if (body.teach === '1' && (r.outcome === 'sent' || r.outcome === 'edited_sent') && mayDo(personOf(s), 'answers_given')) {
+    if (body.teach === '1' && (r.outcome === 'sent' || r.outcome === 'edited_sent') && await mayNow(s, 'answers_given')) {
       const taught = await withTenantTx(deps.db, bid.value, async (tx) => {
         const q = (await sql<{ question: string | null; words: string | null }>`
           select t.input->>'text' as question, coalesce(d.sent_text, d.draft_text) as words
@@ -5868,7 +5886,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/inbox/:conversationId/assistant', async (req, reply) => {
     const cid = (req.params as { conversationId: string }).conversationId;
     const back = conversationUrl(cid);
-    const s = await ownerOnly(req, reply, 'people', back);
+    const s = await ownerOnly(req, reply, 'assign_assistant', back);
     if (!s) return reply;
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return reply.redirect('/app/inbox');
@@ -8527,7 +8545,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // The ad spend card keeps its own months, in the ad account's zone; an earlier month asks it for the same month.
     const adMonth = query.month ?? (isMonth(report.frame.period) ? report.frame.period : undefined);
     const bodyHtml = renderReport(report, locale, {
-      owner, flash: takeFlash(req, reply), setupDone: (setupState()?.next ?? null) === null,
+      owner, team: await seesTeamNow(s), flash: takeFlash(req, reply), setupDone: (setupState()?.next ?? null) === null,
       adSpend: await adSpendCard(s, locale, adMonth),
     });
     reply.header('cache-control', 'private, no-store');
@@ -9674,6 +9692,16 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * Rule 104 — "In turn" is a switch in a person's row: it acts at once, and leaves the day they are away until as
    * it is (the older route above sets both, for a form that carries both).
    */
+  /** J7 (rule 138) — the owner makes a member of the team a team lead, or a lead a member of the team again. */
+  app.post('/app/settings/people/:id/role', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', `${TEAM_PAGE}#people`);
+    if (!s) return reply;
+    const id = (req.params as { id: string }).id;
+    const role = (req.body as { role?: unknown } | undefined)?.role;
+    if (role !== 'team' && role !== 'lead') return flashTo(reply, `${TEAM_PAGE}#people`, 'people.flash.failed');
+    const r = await setPersonRole(deps.db, s.businessId, id, role);
+    return flashTo(reply, `${TEAM_PAGE}#people`, r === 'failed' ? 'people.flash.failed' : r === 'same' ? 'j7.flash.same' : 'j7.flash.changed');
+  });
   app.post('/app/settings/people/:id/in-turn', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people#turn');
     if (!s) return reply;
@@ -10977,7 +11005,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,ask:renderAskBox(locale,asked),open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),
-      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,personOf(s),new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
+      gaps:renderKnowledgeOps(ops,locale,new Date(),null,{embedded:true}),starter:renderStarterPack(pages.starter,locale),suggestions:renderAnswerSuggestions(locale,given,{...personOf(s),isOwner:await mayNow(s,'answers_given')},new Date()),period:renderKnowledgePeriod(ops,locale,new Date()),
       readingForm:deps.pageFactsReader?renderPageFactsForm(locale,kept)+renderIntakeForms(locale,{pdf:Boolean(deps.pdfReadable&&deps.pageTranscriber),...intake}):(kept?`<p role="alert">${esc(t(locale,`pageFacts.refused.${kept.reason}` as MessageKey))}</p>`:'')+`<p>${esc(t(locale,'assistantKnowledge.readerUnavailable'))}</p><a href="/app/assistant/knowledge?view=facts&amp;open=teach#teach">${esc(t(locale,'assistantArea.teach'))}</a>`,
     });
   };
@@ -11345,10 +11373,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
-    return { title: t(locale, 'd9.topics.title'), bodyHtml: renderTopicsPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter(isTopic), takeFlash(req, reply)) };
+    return { title: t(locale, 'd9.topics.title'), bodyHtml: renderTopicsPage(locale, await mayNow(s, 'teach_rules'), rows.filter(isTopic), takeFlash(req, reply)) };
   }));
   app.post(TOPICS_PATH, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', TOPICS_PATH); if (!s) return reply;
+    const s = await ownerOnly(req, reply, 'teach_rules', TOPICS_PATH); if (!s) return reply;
     const title = String((req.body as { title?: unknown } | undefined)?.title ?? '');
     const v = validateProcedure({ title, steps: TOPIC_STEP });
     if (!v.ok) return flashTo(reply, `${TOPICS_PATH}#new-topic`, `procedures.flash.refused.${v.problem}` as MessageKey, { step: v.step ?? 0 });
@@ -11359,7 +11387,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, TOPICS_PATH, 'd9.topics.flash.added');
   });
   app.post(`${TOPICS_PATH}/:id/remove`, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', TOPICS_PATH); if (!s) return reply;
+    const s = await ownerOnly(req, reply, 'teach_rules', TOPICS_PATH); if (!s) return reply;
     const id = (req.params as { id: string }).id;
     const bid = parseBusinessId(s.businessId); if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(id)) return flashTo(reply, TOPICS_PATH, 'people.flash.failed');
     const done = await withTenantTx(deps.db, bid.value, (tx) => archiveProcedure(tx, bid.value, personOf(s).id, id));
@@ -11375,10 +11403,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
     // Jury fix B9 — "Start from an example" fills the form; nothing is saved until the owner saves it.
     const example = exampleOf((req.query as { example?: unknown } | undefined)?.example);
-    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply), example);
+    return renderProceduresPage(locale, await mayNow(s, 'teach_rules'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply), example);
   }));
   app.post(PROCEDURES, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', PROCEDURES); if (!s) return reply;
+    const s = await ownerOnly(req, reply, 'teach_rules', PROCEDURES); if (!s) return reply;
     const f = (req.body ?? {}) as Record<string, unknown>;
     const v = validateProcedure({ title: String(f['title'] ?? ''), steps: String(f['steps'] ?? '') });
     if (!v.ok) return flashTo(reply, `${PROCEDURES}#new-procedure`, `procedures.flash.refused.${v.problem}` as MessageKey, { step: v.step ?? 0 });
@@ -11389,7 +11417,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, PROCEDURES, 'procedures.flash.added');
   });
   app.post(`${PROCEDURES}/:id/archive`, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'capability_grant', PROCEDURES); if (!s) return reply;
+    const s = await ownerOnly(req, reply, 'teach_rules', PROCEDURES); if (!s) return reply;
     const id = (req.params as { id: string }).id;
     const bid = parseBusinessId(s.businessId); if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(id)) return flashTo(reply, PROCEDURES, 'people.flash.failed');
     const done = await withTenantTx(deps.db, bid.value, (tx) => archiveProcedure(tx, bid.value, personOf(s).id, id));

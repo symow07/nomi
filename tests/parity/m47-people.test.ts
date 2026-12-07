@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  OWNER_ONLY, mayDo, heldByName, validatePerson, type Person,
+  OWNER_ONLY, LEAD_MAY, mayDo, heldByName, validatePerson, type Person,
 } from '../../src/core/conversation/people.js';
 import {
   ownershipOf, aiMaySpeak, canTransition, WAITING_HUMAN_AGENT, OWNER_AGENT,
@@ -78,6 +78,8 @@ describe('M47 · one distinction, and it is named in code', () => {
       'answers_given',
       // E2 (0206) — the business's ICE, IF and RC.
       'business_identifiers',
+      // J7 (0265) — a team lead may do these two (and answers_given) as well: LEAD_MAY.
+      'assign_assistant', 'teach_rules',
     ]);
   });
 
@@ -86,6 +88,12 @@ describe('M47 · one distinction, and it is named in code', () => {
       expect(mayDo(owner, action), action).toBe(true);
       expect(mayDo(staff, action), action).toBe(false);
     }
+  });
+
+  it('J7 · a team lead may do the lead\'s three, and nothing else of the owner\'s', () => {
+    const lead = { ...staff, kind: 'lead' as const };
+    for (const action of OWNER_ONLY) expect(mayDo(lead, action), action).toBe((LEAD_MAY as readonly string[]).includes(action));
+    expect([...LEAD_MAY]).toEqual(['answers_given', 'assign_assistant', 'teach_rules']);
   });
 
   // G9a — "every owner-only route calls the gate" and "a sales assistant can
@@ -222,9 +230,11 @@ describe('M47 · the page', () => {
       // Jury fix S4 — the whole table is Team's sub-page "See exactly what each role can do".
       const html = renderPeople(view, locale, null, new Date(), 'roles');
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
-      for (const a of OWNER_ONLY) {
+      // J7 — the team lead's three things are one row of their own; every other owner-only thing is named.
+      for (const a of OWNER_ONLY.filter((x) => !(LEAD_MAY as readonly string[]).includes(x))) {
         expect(visible, `${locale} ${a}`).toContain(t(locale, `people.ownerOnly.${a}` as MessageKey));
       }
+      expect(visible, locale).toContain(t(locale, 'j7.can.teamReport'));
       // Rule 104 — "everything else, anyone here can do" is the table's first row: what everyone does.
       expect(visible, locale).toContain(t(locale, 'ws.team.can.everyday'));
     }

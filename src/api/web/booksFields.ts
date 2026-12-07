@@ -13,7 +13,7 @@ import { pageHead, setSection, setRow, setNotice, rowAction, searchList, listRow
  * field retired and used again — the owner's. And the pieces the forms share: one input per field, and the values
  * shown where they are.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const owner = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const word = (locale: Locale, k: string) => t(locale, k as MessageKey);
 

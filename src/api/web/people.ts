@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import { planLimits } from '../../db/billing.js';
 import { parseBusinessId } from '../../core/types/ids.js';
-import { type Person, type PersonError, validatePerson, OWNER_ONLY } from '../../core/conversation/people.js';
+import { type Person, type PersonError, validatePerson, OWNER_ONLY, LEAD_MAY } from '../../core/conversation/people.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, booksShown } from './say.js';
@@ -164,7 +164,7 @@ export async function loadPeople(db: Db, businessIdRaw: string): Promise<readonl
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return [];
   return withTenantTx(db, bid.value, async (tx) => {
-    const r = await sql<{ id: string; name: string; is_owner: boolean; kind: 'team' | 'accountant'; created_at: Date; last_seen_at: Date | null; has_login: boolean }>`
+    const r = await sql<{ id: string; name: string; is_owner: boolean; kind: 'team' | 'lead' | 'accountant'; created_at: Date; last_seen_at: Date | null; has_login: boolean }>`
       select p.id::text as id, p.name, p.is_owner, p.kind, p.created_at, p.last_seen_at,
              exists (select 1 from logins l where l.person_id = p.id and l.archived_at is null) as has_login
         from people p
@@ -231,7 +231,7 @@ export async function ownerPerson(db: Db, businessIdRaw: string): Promise<Person
 }
 
 export async function addPerson(
-  db: Db, businessIdRaw: string, secret: string, name: string | null, kind: 'team' | 'accountant' = 'team',
+  db: Db, businessIdRaw: string, secret: string, name: string | null, kind: 'team' | 'lead' | 'accountant' = 'team',
 ): Promise<{ code: 'added'; id: string; name: string; accessCode: string } | { code: PersonError | 'failed' | 'seat_limit' }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { code: 'failed' };
@@ -273,6 +273,27 @@ export async function removePerson(
     return { code: r.rows[0] ? 'removed' as const : 'failed' as const };
   });
 }
+
+/**
+ * J7 (0265, rule 138) — the owner changes a member of the team into a team lead, or back. Never the owner, never an
+ * accountant (the trigger refuses those too); someone removed is not found. 'same' when nothing changes.
+ */
+export async function setPersonRole(
+  db: Db, businessIdRaw: string, id: string, kind: 'team' | 'lead',
+): Promise<'changed' | 'same' | 'failed'> {
+  const bid = parseBusinessId(businessIdRaw);
+  if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(id)) return 'failed';
+  return withTenantTx(db, bid.value, async (tx) => {
+    const was = (await sql<{ kind: string }>`select kind from people
+       where id = ${id}::uuid and business_id = ${bid.value}::uuid and archived_at is null and not is_owner
+         and kind in ('team', 'lead')`.execute(tx)).rows[0];
+    if (!was) return 'failed';
+    if (was.kind === kind) return 'same';
+    await sql`update people set kind = ${kind} where id = ${id}::uuid and business_id = ${bid.value}::uuid`.execute(tx);
+    return 'changed';
+  });
+}
+export const roleAction = (id: string): string => `/app/settings/people/${id}/role`;
 
 /** Where Team is drawn, and where its one Save is sent (rule 104). */
 export const TEAM_PAGE = '/app/settings/team';
@@ -319,7 +340,17 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
         <p class="muted">${esc(t(locale, 'invite.issued.once', { days: show.count(locale, INVITE_DAYS) }))}</p>
       </div>`;
   })() : '';
-  const roleOf = (p: TeamMember): string => t(locale, p.isOwner ? 'team.role.owner' : p.kind === 'accountant' ? 'people.kind.accountant' : 'team.role.team');
+  const roleOf = (p: TeamMember): string => t(locale, p.isOwner ? 'team.role.owner' : p.kind === 'accountant' ? 'people.kind.accountant'
+    : p.kind === 'lead' ? 'team.role.lead' : 'team.role.team');
+  // J7 — a member of the team or a team lead: the role is a choice the owner changes here, at once.
+  const roleCell = (p: TeamMember): string => {
+    if (p.isOwner || (p.kind !== 'team' && p.kind !== 'lead' && p.kind !== undefined)) return esc(roleOf(p));
+    const id = esc(p.id);
+    const opt = (k: 'team' | 'lead') => `<option value="${k}"${(p.kind ?? 'team') === k ? ' selected' : ''}>${esc(t(locale, `team.role.${k}`))}</option>`;
+    return `<form method="post" action="${esc(roleAction(p.id))}" class="inline tm-role">
+        <select id="tm-role-${id}" name="role" aria-label="${esc(`${t(locale, 'team.col.role')}: ${p.name}`)}">${opt('team')}${opt('lead')}</select>
+        <button class="btn ghost" type="submit">${esc(t(locale, 'j7.role.change'))}</button></form>`;
+  };
   const turnOf = (p: TeamMember) => v.rotation?.people.find((r) => r.id === p.id) ?? null;
   const SAVE_FORM = 'team-save';
 
@@ -341,7 +372,7 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
       <tbody>${v.people.map((p) => `<tr class="tm">
         <th scope="row"><span class="person"><span><bdi>${esc(p.name)}</bdi>${p.isOwner ? ` <span class="muted">· ${esc(t(locale, 'people.owner'))}</span>` : ''}</span>
           <span class="caption muted">${esc(t(locale, 'people.added', { date: show.date(locale, p.addedAt) }))}</span></span></th>
-        ${cell('team.col.role', esc(roleOf(p)))}
+        ${cell('team.col.role', roleCell(p))}
         ${cell('team.col.signIn', esc(t(locale, p.signsInWithEmail ? 'people.via.email' : 'people.via.code')))}
         ${/* The warmth run (-01) — where they are is a line of its own, never led by a dot. */ ''}${cell('team.col.here', `<span class="caption">${presence(p)}</span>`)}
         ${turnCells(p)}
@@ -387,18 +418,20 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
   const books = booksShown();
   const yes = `<span>${esc(t(locale, 'ws.team.yes'))}</span>`;
   const no = `<span class="muted">${esc(t(locale, 'ws.team.no'))}</span>`;
-  const can = (label: string, owner: string, team: string, accountant: string): string =>
-    `<tr class="tm"><th scope="row">${esc(label)}</th>${cell('team.role.owner', owner)}${cell('team.role.team', team)}${books ? cell('people.kind.accountant', accountant) : ''}</tr>`;
+  const can = (label: string, owner: string, team: string, accountant: string, lead: string = team): string =>
+    `<tr class="tm"><th scope="row">${esc(label)}</th>${cell('team.role.owner', owner)}${cell('team.role.lead', lead)}${cell('team.role.team', team)}${books ? cell('people.kind.accountant', accountant) : ''}</tr>`;
   const roleLines = setSection({ id: 'roles', title: t(locale, 'team.roles.lines'), rows: [
-    plainRows((['team.roles.owner', 'team.roles.team', ...(books ? ['team.roles.accountant' as const] : [])] as const)
+    plainRows((['team.roles.owner', 'team.roles.lead', 'team.roles.team', ...(books ? ['team.roles.accountant' as const] : [])] as const)
       .map((k) => esc(t(locale, k)))),
     `<div class="doors">${deeper(TEAM_ROLES_PAGE, t(locale, 'team.roles.see'))}</div>`,
   ] });
   const roles = setSection({ id: 'roles', title: t(locale, 'team.roles.title'), rows: [
     `<table class="team-table role-table">
-      <thead><tr>${head('ws.team.can.col')}${head('team.role.owner')}${head('team.role.team')}${books ? head('people.kind.accountant') : ''}</tr></thead>
+      <thead><tr>${head('ws.team.can.col')}${head('team.role.owner')}${head('team.role.lead')}${head('team.role.team')}${books ? head('people.kind.accountant') : ''}</tr></thead>
       <tbody>${can(t(locale, 'ws.team.can.everyday'), yes, yes, no)}${books ? can(t(locale, 'ws.team.can.books'), yes, no, yes) : ''}${
-        OWNER_ONLY.map((a) => can(t(locale, `people.ownerOnly.${a}` as MessageKey), yes, no, no)).join('')}${
+        /* J7 — the lead's three things are one row, so the table still fits a phone; the rest stay the owner's alone. */
+        OWNER_ONLY.filter((a) => !(LEAD_MAY as readonly string[]).includes(a)).map((a) => can(t(locale, `people.ownerOnly.${a}` as MessageKey), yes, no, no)).join('')}${
+        can(t(locale, 'j7.can.teamReport'), yes, no, no, yes)}${
         can(t(locale, 'ws.team.can.turn'), yes, yes, `<span class="muted">${esc(t(locale, 'ws.team.never'))}</span>`)}</tbody></table>`,
     ...(books ? [setNotice({ text: `${t(locale, 'people.kind.accountant')}: ${t(locale, 'team.role.accountantWhat')}` })] : []),
   ] });
