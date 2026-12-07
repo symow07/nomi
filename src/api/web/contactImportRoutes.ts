@@ -101,10 +101,9 @@ async function readUpload(req: FastifyRequest): Promise<ContactRead> {
 }
 
 function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
-  const title = (key: MessageKey): string => t('en', key);
   const send = (req: FastifyRequest, reply: FastifyReply, key: MessageKey, bodyHtml: string, status = 200) =>
     reply.code(status).header('cache-control', 'no-store').type('text/html; charset=utf-8')
-      .send(io.page(req, { title: title(key), active: 'customers', bodyHtml }));
+      .send(io.page(req, { title: t(io.locale(req), key), active: 'customers', bodyHtml }));
   /** The owner, their workspace parsed; null when the request has been answered. */
   const owner = async (req: FastifyRequest, reply: FastifyReply): Promise<{ readonly bid: BusinessId; readonly actor: string } | null> => {
     const o = await io.owner(req, reply);
