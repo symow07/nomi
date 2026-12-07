@@ -39,7 +39,7 @@ import { CONVERSATION_CSS } from './conversationStyle.js';
 import { CUSTOMERS_CSS } from './customersStyle.js';
 import { CUSTOMER_TOOLS_CSS } from './customerToolsStyle.js';
 import { shapeMask, SHAPE_BOX, SHAPE_CSS } from './marks.js';
-import { icon, iconMask, railIcon, type RailIcon, GO, BACK } from './icons.js';
+import { icon, iconMask, railIcon, solarSvg, type RailIcon, GO, BACK } from './icons.js';
 import { agentMark } from './agentMark.js';
 import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
@@ -66,11 +66,16 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app', id: 'home' },
   { href: '/app/inbox', id: 'inbox' },
   { href: '/app/customers', id: 'customers' },
-  { href: '/app/products', id: 'products' },
+  // Jury fix E4 (Q2): the assistant before Products, so the phone bar reads Today, Inbox, Assistant, Products, More.
   { href: '/app/assistant', id: 'assistant' },
+  { href: '/app/products', id: 'products' },
   { href: '/app/books', id: 'books' },
   // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
+  // Jury fix E5–E7: the rail's foot holds Search, Alerts and Help, then Copilot and Settings.
+  { href: '/app/search', id: 'search' },
+  { href: '/app/alerts', id: 'alerts' },
+  { href: '/app/help', id: 'help' },
   { href: '/app/assistant/ask', id: 'ask' },
   { href: '/app/settings', id: 'settings' },
 ];
@@ -100,7 +105,8 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   // The advisor run — the owner's choice: Solar's round chat bubble; since 2026-10-09 without its three dots; since
   // 2026-10-11 unlit, a plain rail icon like the others.
   advisor: 'chat-round', assistant: 'chat-round', customers: 'users-group-rounded', products: 'box', books: 'notebook-minimalistic',
-  reports: 'chart-2', ask: 'chat-square-line',
+  // Jury fix E1: Copilot is its sparkle, so it cannot be taken for the assistant's bubble.
+  reports: 'chart-2', ask: 'stars-minimalistic', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
 
 /**
@@ -1496,6 +1502,13 @@ const STYLE_PAGES = `
      a closed last resort. The rows share one tile in the app's one lift; the open row carries the brand bar at its start. */
   .help { display:flex; flex-direction:column; gap:var(--space-16); inline-size:100%; max-inline-size:560px; margin-inline:auto; box-sizing:border-box; }
   @media (min-width:721px) { dialog.sheet:has(.help) { inline-size:min(520px, calc(100vw - var(--space-32))); max-width:none; } }
+  /* Jury fix E6 (DESIGN-39): on a desktop the help is a panel at the window's end, the page it explains still in view
+     beside it, under no dark veil. */
+  @media (min-width:961px) {
+    dialog.sheet:has(.help) { position:fixed; inset-block:var(--space-8); inset-inline:auto var(--space-8); margin:0; inline-size:420px; max-block-size:none; block-size:auto; }
+    dialog.sheet:has(.help)::backdrop { opacity:0; }
+    dialog.sheet:has(.help) .help { max-block-size:calc(100vh - var(--space-16)); block-size:calc(100vh - var(--space-16)); }
+  }
   .help > * { flex:none; }
   dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior:contain;
     padding:0 var(--space-24) var(--space-24); background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); }
@@ -3181,6 +3194,8 @@ export function hubFor(path: string, active: string): string {
     ['customers', ['/app/customers', '/app/conversations', '/app/orders', '/app/contacts', '/app/prospects', '/app/sequences', '/app/labels', '/app/surveys']],
     ['products', ['/app/products', '/app/business/prices', '/app/payments/stripe']],
     ['ask', ['/app/assistant/ask', '/app/advisor']],
+    // Jury fix E5–E7: the rail's three utilities.
+    ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
     // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
@@ -3279,7 +3294,9 @@ const wayBack = (locale: Locale, path: string, body: string): string => {
  */
 export const notFoundInside = (locale: Locale): string =>
   // Phase 9 (w4-today-setup-30) — a calm line and its door, not the dashed box the run retired.
-  `<section class="state" data-state="unavailable"><h1 class="page state-h">${esc(t(locale, 'error.notfound.title'))}</h1><p class="state-p">${esc(t(locale, 'error.notfound.body'))}</p><p class="state-next">${deeper('/app', t(locale, 'error.home'))}</p></section>`;
+  // Jury fix E6 (DESIGN-40): the door names the area it opens, Today, and the page offers the workspace's search.
+  `<section class="state" data-state="unavailable"><h1 class="page state-h">${esc(t(locale, 'error.notfound.title'))}</h1><p class="state-p">${esc(t(locale, 'error.notfound.body'))}</p><p class="state-next">${deeper('/app', t(locale, 'error.today'))}</p>`
+  + `<form class="search-form" method="get" action="/app/search" role="search"><label for="nf-q">${esc(t(locale, 'error.search'))}</label><div class="search-row"><span class="search-field">${solarSvg('search-ic', 'magnifier', 20)}<input id="nf-q" name="q" type="search" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" /></span><button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form></section>`;
 
 /**
  * D4 (the owner's decision, 2026-10-12) — FROZEN ON LAPSE, said on every page:
@@ -3337,12 +3354,14 @@ export function shell(input: {
   }
   const visible = NAV.filter((n) => n.id !== 'books' || (role === 'owner' && booksShown()));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;
-  // The navigation block: on a phone the bar keeps Today, Inbox, Customers and Books (where shown); the rest is under More.
-  const behindMore = ['products', 'assistant', 'reports', 'ask', 'settings'];
-  const foot = ['ask', 'settings'];
+  // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Assistant and Products; the rest is under More, which ends
+  // with the person's own entry (their account), since the face at the rail's foot is not drawn on a phone.
+  const behindMore = ['customers', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
+  const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
   const draw = (n: typeof NAV[number]) => entry(n.id, n.href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '');
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}</div></details>`;
+  const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
   return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter((n) => foot.includes(n.id)).map(draw).join('')}${input.me ?? input.split?.me ?? ''}</div>${more}`);
 
 }

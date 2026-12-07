@@ -16,7 +16,7 @@ describe('approved owner navigation', () => {
     for (const path of ['/app', '/app/books', '/app/products', '/app/settings']) {
       for (const split of [false, true]) {
         // The navigation block (2026-11-25): Reports is its own area, and Ask Nomi has its own slot at the foot.
-        expect(destinations(page(path, {}, split))).toEqual(['home', 'inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings', 'more']);
+        expect(destinations(page(path, {}, split))).toEqual(['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings', 'more']);
       }
     }
   });

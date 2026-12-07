@@ -302,7 +302,8 @@ const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): stri
  */
 const SEARCH_AREAS: ReadonlySet<AreaId> = new Set<AreaId>(['home', 'inbox']);
 const search = (locale: Locale, area: AreaId): string => SEARCH_AREAS.has(area) && notAccountant()
-  ? `<form class="sect-search" method="get" action="/app/inbox" role="search"><input type="hidden" name="filter" value="all" />`
+  // Jury fix E14 (Q7): a search for a customer opens Customers, the list of people; the Inbox lists conversations.
+  ? `<form class="sect-search" method="get" action="/app/customers" role="search">`
     + `<label>${solarSvg('sect-ic', 'magnifier', 20)}<span class="sr">${esc(t(locale, 'buyers.search.label'))}</span>`
     + `<input class="bare" type="search" name="q" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" /></label></form>`
   : '';
@@ -318,11 +319,11 @@ export const hasSections = (area: AreaId, path: string): boolean =>
 export function sectionSidebar(locale: Locale, area: AreaId, path: string): string {
   if (!hasSections(area, path)) return '';
   const here = currentItem(area, path);
-  // A group with no name of its own (an area's first, its overview) is headed by the area's name: the rail's icons
-  // carry no words, so the sidebar says where you are.
+  // Jury fix E1: every sidebar is headed by its area's name, once, at its top; a group with no name of its own (an
+  // area's first, its overview) has no second heading under it.
   const groups = visible(area).map((g) =>
-    `<div class="sect-group">${g.bare ? '' : `<p class="sect-head">${wordsHtml(locale, g.label ?? AREA_TITLE[area])}</p>`}${g.items.map((i) => link(locale, area, i, here)).join('')}</div>`).join('');
-  return `<aside class="sect" aria-label="${esc(t(locale, 'side.label'))}">${search(locale, area)}`
+    `<div class="sect-group">${g.bare || !g.label ? '' : `<p class="sect-head">${wordsHtml(locale, g.label)}</p>`}${g.items.map((i) => link(locale, area, i, here)).join('')}</div>`).join('');
+  return `<aside class="sect" aria-label="${esc(t(locale, 'side.label'))}"><p class="sect-title">${wordsHtml(locale, AREA_TITLE[area])}</p>${search(locale, area)}`
     + `<nav aria-label="${esc(t(locale, AREA_TITLE[area]))}">${groups}</nav></aside>`;
 }
 

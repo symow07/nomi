@@ -356,7 +356,7 @@ describe('CC-20 · a keyboard and a screen reader find their way', () => {
   it('where you are is said, not only shown: the nav, and every row of tabs', () => {
     for (const l of LOCALES) {
       // The warmth run: products are My business's, a row of Settings — Settings is lit.
-      expect(shelled(l, '/app/products'), l).toMatch(/href="\/app\/products" class="navlink nav-desktop active" data-nav="products" aria-current="page"/);
+      expect(shelled(l, '/app/products'), l).toMatch(/href="\/app\/products" class="navlink active" data-nav="products" aria-current="page"/);
       // Phase 9 (V1-358) — the period's tabs sit with its counts at the foot of the page, and keep it there.
       expect(withoutIsolates(renderKnowledgePeriod(ops(), l, NOW)), l).toContain('class="tab on" aria-current="page" href="/app/assistant/knowledge?range=week#period"');
     }
