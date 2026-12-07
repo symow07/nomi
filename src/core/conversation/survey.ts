@@ -126,3 +126,24 @@ export const surveyThanksText = (l: SurveyLocale): string => THANKS[l];
 /** The thank-you in the language the question was asked in, or null: not signed there. */
 export const surveyThanksFor = (language: string | null | undefined, business: string, signed: SurveySigned = SURVEY_THANKS_SIGNED) =>
   surveyFor(language, business, signed);
+
+/**
+ * Jury fix K4 (0260) — the question after a conversation is CLOSED: no order, so it asks about the help, not the
+ * purchase. Held exactly as the order's question: sent in a language only once a reader signed THIS sentence here.
+ * None is signed yet (2026-12-07): the switch can be on and nobody is asked until the owner signs the wording.
+ */
+const CLOSED_TEXT: Readonly<Record<SurveyLocale, string>> = {
+  en: 'Thank you for writing to {business}. How did we do? Reply with a number from 1 (poor) to 5 (excellent).',
+  zh: '感谢您联系{business}。您对这次的服务满意吗？请回复 1（很差）到 5（很好）之间的数字。',
+  // No gender for the customer (rule 6): a noun phrase and «يكفي», never an imperative.
+  ar: 'شكرًا على التواصل مع {business}. ما تقييم التجربة معنا؟ يكفي الرد برقم من 1 (ضعيف) إلى 5 (ممتاز).',
+  es: 'Gracias por escribir a {business}. ¿Qué tal lo hicimos? Responde con un número del 1 (mal) al 5 (excelente).',
+  fr: 'Merci d’avoir écrit à {business}. Votre avis nous intéresse : répondez par un chiffre de 1 (mauvais) à 5 (excellent).',
+};
+const CLOSED_SIGNED: Readonly<Partial<Record<SurveyLocale, { readonly text: string; readonly by: string }>>> = {};
+export const SURVEY_CLOSED_SIGNED: SurveySigned = Object.freeze(Object.fromEntries(
+  SURVEY_LOCALES.flatMap((l) => (CLOSED_SIGNED[l]?.text === CLOSED_TEXT[l] ? [[l, CLOSED_TEXT[l]]] : []))) as SurveySigned);
+/** The closed conversation's question as written, for its reader (and the tests). */
+export const surveyClosedText = (l: SurveyLocale): string => CLOSED_TEXT[l];
+/** A customer is asked after a closed conversation at most once in this long, whatever was closed since. */
+export const SURVEY_CLOSED_EVERY_MS = 30 * 86_400_000;

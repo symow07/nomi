@@ -47,6 +47,7 @@ export const FIXTURE_REPORT: Report = {
     byChannel: [{ channel: 'whatsapp', n: 31, medianSeconds: 60 }, { channel: 'instagram', n: 12, medianSeconds: 240 }],
     byHour: Array.from({ length: 24 }, (_, h) => ({ n: h >= 9 && h <= 21 ? h % 4 + 1 : 0, medianSeconds: h >= 9 && h <= 21 ? 60 * h : null })),
     resolutionByChannel: [{ channel: 'whatsapp', n: 7, medianSeconds: 5000 }, { channel: 'instagram', n: 2, medianSeconds: 9000 }],
+    satisfaction: { now: { asked: 12, answered: 7, average: 4.3 }, then: { asked: 9, answered: 4, average: 3.8 } },
   },
   estimate: { minutesPerReply: 3, replies: 90, minutes: 270 },
 };
@@ -60,7 +61,8 @@ export const EMPTY_REPORT: Report = (() => {
     wrote: 0, alone: 0, talked: 0, newCustomers: 0, pricesGiven: 0, held: [], resolution: { n: 0, medianSeconds: null },
   };
   return { ...FIXTURE_REPORT, now: none, before: none, assistant: { channels: [], languages: [], gaps: [] },
-    desk: { byWho: [], byChannel: [], byHour: Array.from({ length: 24 }, () => ({ n: 0, medianSeconds: null })), resolutionByChannel: [] }, estimate: null };
+    desk: { byWho: [], byChannel: [], byHour: Array.from({ length: 24 }, () => ({ n: 0, medianSeconds: null })), resolutionByChannel: [],
+      satisfaction: { now: { asked: 0, answered: 0, average: null }, then: { asked: 0, answered: 0, average: null } } }, estimate: null };
 })();
 
 /** A report whose orders are in two currencies. */

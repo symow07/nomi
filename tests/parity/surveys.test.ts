@@ -52,7 +52,7 @@ describe('S6 · asked only in a signed sentence, only where free', () => {
 });
 
 describe('S6 · the page, and where it is wired', () => {
-  const facts = { on: true, business: 'Atlas Bags', asked: 4, answered: 3, average: 4.3 };
+  const facts = { on: true, afterClose: false, business: 'Atlas Bags', asked: 4, answered: 3, average: 4.3 };
   const answers = [{ conversationId: '00000000-0000-4000-8000-000000000001', buyer: 'Amal', score: 5, answeredAt: at(9) }];
   it('in every language: the owner\'s switch, the languages none of which is ready, the answers; staff see, never switch', () => {
     for (const l of LOCALES) {
@@ -82,5 +82,28 @@ describe('S6 · the page, and where it is wired', () => {
     expect(heard).toBeGreaterThan(answer);
     // what the sweep queues is automated: the send gate's follow-up rules hold it (never a template, never while stopped)
     expect(src('db/channels.ts')).toMatch(/exists \(select 1 from survey_asks sa where sa\.outbound_id = outbound_messages\.id\)\) as automated/);
+  });
+});
+
+describe('K4 · asked after a conversation is closed: built in every language, off until the owner signs its words', () => {
+  it('no closed-conversation sentence is signed yet, so nobody is asked; the English sentence names the business', async () => {
+    const { SURVEY_CLOSED_SIGNED, surveyClosedText } = await import('../../src/core/conversation/survey.js');
+    expect(SURVEY_CLOSED_SIGNED).toEqual({});
+    for (const l of SURVEY_LOCALES) expect(surveyClosedText(l), l).toContain('{business}');
+  });
+  it('the page: the owner\'s own switch posting to its route, the "none signed" line; staff see the state, never a form', () => {
+    const facts = { on: false, afterClose: false, business: 'Atlas Bags', asked: 0, answered: 0, average: null };
+    for (const l of LOCALES) {
+      const own = renderSurveys(l, facts, [], { isOwner: true }, at(12));
+      expect(own, l).toContain('action="/app/surveys/after-close"');
+      const theirs = renderSurveys(l, facts, [], { isOwner: false }, at(12));
+      expect(theirs, l).not.toContain('/app/surveys/after-close');
+    }
+  });
+  it('the switch is the owner\'s; closing a conversation notes the ask in the same transaction', () => {
+    const app = src('api/web/app.ts');
+    const route = app.slice(app.indexOf("app.post('/app/surveys/after-close'"));
+    expect(route.slice(0, 200)).toContain("ownerOnly(req, reply, 'messaging_activation'");
+    expect(src('db/conversationShelf.ts')).toContain('noteSurveyAfterClose(');
   });
 });

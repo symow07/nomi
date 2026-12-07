@@ -1,6 +1,7 @@
 import { sql, type RawBuilder } from 'kysely';
 import { withTenantTx, type Db } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
+import { noteSurveyAfterClose } from './surveyAsks.js';
 
 /**
  * A CONVERSATION SET ASIDE (0245; the owner, 2026-12-01). "Snooze" keeps it out of the Inbox until a time; "Done"
@@ -40,8 +41,13 @@ const own = (bid: BusinessId, id: string): RawBuilder<boolean> => sql<boolean>`i
 export const snoozeConversation = (db: Db, bid: BusinessId, id: string, until: Date): Promise<unknown> =>
   withTenantTx(db, bid, (tx) => sql`update conversations set snoozed_at = now(), snoozed_until = ${until}, done_at = null where ${own(bid, id)}`.execute(tx));
 
-export const markConversationDone = (db: Db, bid: BusinessId, id: string): Promise<unknown> =>
-  withTenantTx(db, bid, (tx) => sql`update conversations set done_at = now(), snoozed_at = null, snoozed_until = null where ${own(bid, id)}`.execute(tx));
+export const markConversationDone = (db: Db, bid: BusinessId, id: string, now: Date = new Date()): Promise<unknown> =>
+  withTenantTx(db, bid, async (tx) => {
+    const r = await sql`update conversations set done_at = now(), snoozed_at = null, snoozed_until = null where ${own(bid, id)}`.execute(tx);
+    // Jury fix K4 — closed: "how did we do?" is due, where the owner switched it on (0260).
+    if ((r.numAffectedRows ?? 0n) > 0n) await noteSurveyAfterClose(tx, bid, id, now);
+    return r;
+  });
 
 export const bringConversationBack = (db: Db, bid: BusinessId, id: string): Promise<unknown> =>
   withTenantTx(db, bid, (tx) => sql`update conversations set done_at = null, snoozed_at = null, snoozed_until = null where ${own(bid, id)}`.execute(tx));

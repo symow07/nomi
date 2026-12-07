@@ -368,7 +368,7 @@ import { renderTeamGroups, TEAM_GROUPS_PAGE } from './teamGroups.js';
 import { groupsView, teamPeople, makeCode, setGroup, matchMember, setTrusted, unlinkGroup } from '../../db/teamGroups.js';
 import { answerSuggestions, dismissSuggestion, teachSuggestion } from '../../db/answerSuggestions.js';
 import { renderAnswerSuggestions } from './answerSuggestions.js';
-import { latestSurveyAnswers, setSurveysOn, surveyFacts } from '../../db/surveys.js';
+import { latestSurveyAnswers, setSurveysAfterClose, setSurveysOn, surveyFacts } from '../../db/surveys.js';
 import { renderSurveys } from './surveys.js';
 import { mountWebChat, type WebChatDeps } from './webChat.js';
 import { makePapersArchive } from '../../db/papersCopy.js';
@@ -5958,6 +5958,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const on = (req.body as { on?: unknown } | undefined)?.on === '1';
     await withTenantTx(deps.db, bid.value, (tx) => setSurveysOn(tx, bid.value, on));
     return flashTo(reply, '/app/surveys', on ? 'surveys.flash.on' : 'surveys.flash.off');
+  });
+  // Jury fix K4 (0260) — the after-close switch: the owner's, like the order's (rule 11).
+  app.post('/app/surveys/after-close', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/surveys'); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app/surveys');
+    const on = (req.body as { on?: unknown } | undefined)?.on === '1';
+    await withTenantTx(deps.db, bid.value, (tx) => setSurveysAfterClose(tx, bid.value, on));
+    return flashTo(reply, '/app/surveys', on ? 'surveys.flash.closedOn' : 'surveys.flash.closedOff');
   });
   app.get('/app/customers/labels', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');

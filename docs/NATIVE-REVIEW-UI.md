@@ -17376,3 +17376,10 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - Arabic: definitions avoid gendered agreement (`reports.def.orders` is a noun phrase); French avoids il/elle
     (`reports.empty`, `reports.def.orders`).
 
+### Satisfaction after a conversation is closed (K PR 2) — sent to customers, so it GATES
+
+- `CLOSED_TEXT` in `src/core/conversation/survey.ts` (en, zh, ar, es, fr): "Thank you for writing to {business}. How
+  did we do? Reply with a number from 1 (poor) to 5 (excellent)." Nothing is sent in a language until its reader signs
+  it into `CLOSED_SIGNED` in that file (empty today, English included: the owner signs the English too).
+- Owner lines: `surveys.closed.*`, `surveys.flash.closedOn/Off`, `reports.section.satisfaction`, `reports.n.rated`,
+  `reports.n.average`, `reports.average`, `reports.satisfaction.none` (`src/core/owner/i18n/reports.ts`).

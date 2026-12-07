@@ -1,3 +1,4 @@
+import { satisfactionBetween, type Satisfaction } from './surveyAsks.js';
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
@@ -89,6 +90,8 @@ export type Report = {
     /** Customers who first wrote in each hour of the day (0–23, the workspace's clock), and the median wait then. */
     readonly byHour: readonly Timed[];
     readonly resolutionByChannel: readonly (Timed & { readonly channel: string })[];
+    /** "How did we do?" asked in the span (after an order or a closed conversation), answered, the average (K4). */
+    readonly satisfaction: { readonly now: Satisfaction; readonly then: Satisfaction };
   };
   /** The owner's time-saved formula over the span (only once they typed their minutes per reply). */
   readonly estimate: MonthReport['estimate'];
@@ -319,7 +322,8 @@ export async function loadReport(tx: Tx, businessId: BusinessId, period: ReportP
     trend: { now: series.wrote, then: beforeSeries.wrote },
     backlog: { now: series.waiting, then: beforeSeries.waiting },
     assistant: { channels, languages, gaps },
-    desk: { byWho, byChannel, byHour, resolutionByChannel },
+    desk: { byWho, byChannel, byHour, resolutionByChannel,
+      satisfaction: { now: await satisfactionBetween(tx, B, from, to), then: await satisfactionBetween(tx, B, before.from, before.to) } },
     estimate: estimateOf(minutes, nowFigures.replies),
   };
 }

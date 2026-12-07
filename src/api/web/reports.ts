@@ -2,6 +2,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import { messages, languageDisplay, type MessageKey } from '../../core/owner/i18n/messages.js';
 import type { Money } from '../../core/types/money.js';
 import type { Report, ReportPeriod, Figures, ReplyWho, Timed } from '../../db/reports.js';
+import type { Satisfaction } from '../../db/surveyAsks.js';
 import { esc, deeper } from './layout.js';
 import { t, assistantName } from './say.js';
 import * as show from './values.js';
@@ -201,6 +202,12 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     : list(row(say('reports.n.done'), time(n.resolution.medianSeconds), time(b.resolution.medianSeconds), {
       definition: say('reports.def.done'), captions: [plural(locale, 'reports.done.from', n.resolution.n)],
     }));
+  // K4 — "How did we do?" (after an order, or after a closed conversation): answered as "X of Y", and the average.
+  const sat = r.desk.satisfaction;
+  const rated = (x: Satisfaction) => say('reports.alone.of', { alone: count(x.answered), wrote: count(x.asked) });
+  const average = (x: Satisfaction) => x.average === null ? '—' : say('reports.average', { n: show.count(locale, x.average) });
+  const satisfaction = sat.now.asked + sat.then.asked === 0 ? para(say('reports.satisfaction.none'))
+    : list(row(say('reports.n.rated'), rated(sat.now), rated(sat.then)) + row(say('reports.n.average'), average(sat.now), average(sat.then)));
   const desk = section('desk', say('reports.section.desk'),
     chart(say('reports.chart.waiting'), r.backlog.now, r.backlog.then,
       [count(r.backlog.now.at(-1) ?? 0), count(r.backlog.then.at(-1) ?? 0)], say('reports.def.waiting'))
@@ -209,6 +216,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     + sub(say('reports.section.byChannel'), timedRows(r.desk.byChannel.map((x) => ({ ...x, label: channelName(locale, x.channel) }))))
     + sub(say('reports.section.byHour'), hourRows + hourChart)
     + sub(say('reports.section.doneByChannel'), timedRows(r.desk.resolutionByChannel.map((x) => ({ ...x, label: channelName(locale, x.channel) })), 'reports.doneTimed'))
+    + sub(say('reports.section.satisfaction'), satisfaction)
     + `<p>${deeper('/app/customers/feedback', say('reports.feedback'))}</p>`);
 
   // ── sales ───────────────────────────────────────────────────────────────────────────────────────────────────────

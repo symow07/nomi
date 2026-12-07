@@ -77,7 +77,7 @@ describe('Customers tools canonical GET navigation and preserved commands', () =
     expect(h).toContain(`/app/inbox?filter=all&amp;label=${ID}`);
     expect(h).toContain(`action="/app/labels/${ID}/archive"`);
     expect(h).toContain('data-confirm=');
-    const f = { on: false, business: 'Example', asked: 0, answered: 0, average: null };
+    const f = { on: false, afterClose: false, business: 'Example', asked: 0, answered: 0, average: null };
     expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).toContain('<h1 class="page">Feedback</h1>');
     expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).toContain('action="/app/surveys"');
     expect(renderSurveys('en', f, [], { isOwner: false }, NOW)).not.toContain('<form');

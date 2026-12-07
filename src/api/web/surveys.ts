@@ -1,7 +1,7 @@
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { formatList } from '../../core/owner/i18n/format.js';
 import type { Viewer } from '../../core/conversation/people.js';
-import { SURVEY_LOCALES, SURVEY_SIGNED, surveyText, surveyThanksText, withBusiness, type SurveyLocale } from '../../core/conversation/survey.js';
+import { SURVEY_CLOSED_SIGNED, SURVEY_LOCALES, SURVEY_SIGNED, surveyClosedText, surveyText, surveyThanksText, withBusiness, type SurveyLocale } from '../../core/conversation/survey.js';
 import type { SurveyAnswer, SurveyFacts } from '../../db/surveys.js';
 import { t, tn } from './say.js';
 import { conversationUrl, esc } from './layout.js';
@@ -30,6 +30,21 @@ export function renderSurveys(locale: Locale, f: SurveyFacts, answers: readonly 
     : `<ul class="rows"><li class="row"><span>${esc(t(locale, 'surveys.asked'))}</span><span>${esc(show.count(locale, f.asked))}</span></li>
         <li class="row"><span>${esc(t(locale, 'surveys.answered'))}</span><span>${esc(show.count(locale, f.answered))}</span></li>
         ${f.average === null ? '' : `<li class="row"><span>${esc(t(locale, 'surveys.average'))}</span><span>${esc(show.count(locale, f.average))} / 5</span></li>`}</ul>`;
+  // Jury fix K4 (0260) — the same kind of question after a conversation is closed: its own switch and its own sentence,
+  // asked in a language only once a reader signed it there.
+  const closedReady = SURVEY_LOCALES.filter((l) => SURVEY_CLOSED_SIGNED[l] !== undefined);
+  const closedWaiting = SURVEY_LOCALES.filter((l) => SURVEY_CLOSED_SIGNED[l] === undefined);
+  const closedLanguages = closedReady.length === 0 ? t(locale, 'surveys.closed.unsigned')
+    : closedWaiting.length === 0 ? t(locale, 'surveys.languages.all', { ready: names(closedReady) })
+    : t(locale, 'surveys.languages.some', { ready: names(closedReady), waiting: names(closedWaiting) });
+  const closedState = viewer.isOwner
+    ? `<p class="fb-switch">${rowSwitch(locale, { action: '/app/surveys/after-close', on: f.afterClose, label: t(locale, 'surveys.closed.label'), words: [t(locale, 'surveys.on'), t(locale, 'surveys.off')] })}</p>`
+    : `<p><span class="pill${f.afterClose ? ' ok' : ''}">${esc(t(locale, f.afterClose ? 'surveys.on' : 'surveys.off'))}</span></p>`;
+  const afterClose = `<div class="block"><h2>${esc(t(locale, 'surveys.closed.title'))}</h2>
+      <p class="fdesc">${esc(t(locale, 'surveys.closed.lede'))}</p>${closedState}
+      <p class="fdesc">${esc(closedLanguages)}</p>
+      <p class="caption">${esc(t(locale, 'surveys.asWritten'))}</p>
+      <blockquote dir="auto">${esc(withBusiness(surveyClosedText(own), f.business || '…'))}</blockquote></div>`;
   const latest = answers.length === 0 ? '' : `<h2>${esc(t(locale, 'surveys.latest'))}</h2>
     <ul class="rows">${answers.map((a) => `<li class="row"><a href="${esc(conversationUrl(a.conversationId))}"><bdi>${esc(a.buyer ?? t(locale, 'common.buyer'))}</bdi></a>
       <span>${esc(tn(locale, 'surveys.score', a.score))} <span class="muted">${esc(show.when(locale, a.answeredAt, now))}</span></span></li>`).join('')}</ul>`;
@@ -41,5 +56,6 @@ export function renderSurveys(locale: Locale, f: SurveyFacts, answers: readonly 
       <blockquote dir="auto">${esc(withBusiness(surveyText(own), f.business || '…'))}</blockquote>
       <p class="caption">${esc(t(locale, 'surveys.thanksWritten'))}</p>
       <blockquote dir="auto">${esc(withBusiness(surveyThanksText(own), f.business || '…'))}</blockquote></div>
+    ${afterClose}
     <div class="block"><h2>${esc(t(locale, 'surveys.lastNinety'))}</h2>${counts}${latest}</div></div></section>`;
 }
