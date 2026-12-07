@@ -98,6 +98,13 @@ Answer any time; work goes on with the other items meanwhile.
   own acts (Send, Approve, Stop, Teach, Connect) keep one job each. The table is `docs/UI-PATTERNS.md` §13.
   Recommended: yes, as written. **Answered 2026-12-03: yes, as written.**
 
+- **Q-B1 · A taught answer with an amount that is not a list price (thread B, B3).** "Free shipping over $50" names
+  $50, which is no product's price, so that taught answer now always waits for you. Recommended: keep it (a stale
+  price is worse than a draft); if it bothers you, a later item can let you mark one figure in a taught answer as
+  "not a product price".
+- **Answered 2026-12-07 (decision card, thread B): the "a person will reply" line goes out alone** even when replies
+  wait for you, like the stop line (rule 126).
+
 ### Answered (2026-12-02, in the project chat)
 
 - **Follow-ups and invoice reminders do not count as customers past the plan's 300** (the owner: "no"). Built in
@@ -427,6 +434,16 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Questions: Q-A1 to Q-A3 (above). Work goes on with the recommended answers.
 - Next: A5 to A8 (P2).
 
+### 2026-12-07 · thread B
+
+- Built (draft PR from `claude/project-thread-7xb8t0`, no migration, rule 126): **B1** (the writer reads the last six
+  messages and knows a first message), **B3** (a taught price must be on today's list; word-for-word threshold 0.30 →
+  0.45, measured), **B4** in part (every hand-off in a turn says when the business is open, and the line goes alone,
+  the owner's choice). None is `done` until a live model check passes (OpenAI unfunded).
+- Not yet: B4's allowance-used case; B12 (migration 0256 reserved), B5, B2.
+- New questions: Q-B1. New strings: 29 (sandbox labels and the held-draft lines; hand-off sentences are fixed text in
+  six languages and need a native read).
+
 ## Findings
 
 
@@ -648,18 +665,18 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| AGENT-1 | B1 | P1 | open | The reply writer never sees the conversation |  | 6-assistant:23 |
+| AGENT-1 | B1 | P1 | built (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
 | AGENT-2 | B2 | P1 | open | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
 | AGENT-3 | B6 | P2 | open | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
 | AGENT-4 | B12 | P1 | open | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5) | 6-assistant:77 |
-| AGENT-11 | B3 | P1 | open | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
+| AGENT-11 | B3 | P1 | built (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
 | AGENT-17 | B9 | P2 | open | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
-| AGENT-19 | B4 | P1 | open | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
+| AGENT-19 | B4 | P1 | partly built (rule 126: every hand-off in a turn says when, and goes alone); not yet: the day's allowance used | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
 | AGENT-30 | B8 | P2 | open | One product per conversation and no cart |  | 6-assistant:434 |
 | AGENT-M2 |  | — | parked: live Shopify sync (§4) | Continuous Shopify sync of products, prices, stock and policies by OAuth (today: a one-time read, and an API token |  | 6-assistant:528 |
 | AGENT-M3 |  | — | parked: Shopify order actions (§4) | Order actions: cancel, change address, exchange, refund within limits, reship. |  | 6-assistant:530 |
 | AGENT-M4 |  | — | won't fix: rule 69 kept for stock in this run (Q5); stock sync parked | Stock answers of any kind. |  | 6-assistant:531 |
-| AGENT-M9 | B4 | P1 | open | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
+| AGENT-M9 | B4 | P1 | partly built (rule 126); not yet: the day's allowance used | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
 | AGENT-M12 | B8 | P2 | open | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). |  | 6-assistant:541 |
 | AGENT-M15 | B9 | P2 | open | Templates for procedures and facts. |  | 6-assistant:544 |
 | STRAT-16 | B11 | P2 | open | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |

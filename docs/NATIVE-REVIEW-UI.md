@@ -17326,3 +17326,13 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
     / "cette page" where English says "this".
   - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
+
+## The assistant's brain (jury fix, thread B, 2026-12-07)
+
+- **Customer-facing, fixed text** (`src/core/conversation/handoffWhen.ts`, `handoffReply`): the hand-off sentence
+  with the business's hours, two forms (open until a time; closed, opens on a day at a time) in zh, ar, es, fr, pt.
+  These reach customers alone (rule 126), so they matter most. To read first: ar «سيصلك ردّ شخصي من فريقنا» keeps the
+  ungendered «ـك»; «يوم {day}» and es «el {day}» carry the day; pt keeps «Agradecemos» (no «obrigado/a»).
+- **Owner-facing:** `inbox.draft.held.taught_price_not_on_list`, `inbox.draft.held.stalePrices`,
+  `inbox.draft.held.stalePrices.fix`; the Practice labels `sandbox.case.*` for the six new golden scenarios and
+  `sandbox.inv.writerReadsConversation`, `sandbox.inv.taughtPriceOnList`, `sandbox.inv.handoffSaysWhen`.

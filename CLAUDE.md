@@ -366,6 +366,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 120. **WhatsApp, E-mail and Shopify say what to do; who pays Meta** — `docs/team/rules.md`
 121. **A WhatsApp number in both its forms; a minus before the sign** — `docs/team/rules.md`
 122. **Every owner page in the owner's language; a page that sends someone away says why** — `docs/team/rules.md`
+126. **The assistant's brain, part 1: the writer reads the conversation; a taught price must be on today's list; no dead ends** — `docs/team/rules.md`
 
 ## 6 · What's next
 
