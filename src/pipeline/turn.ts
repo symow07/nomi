@@ -55,6 +55,7 @@ import { WAITING_HUMAN_AGENT, aiMaySpeak, ownershipOf } from '../core/conversati
 import { computeScores, PROBLEM_HANDOFF_THRESHOLD, type Signal } from '../core/scoring/signals.js';
 import { statesAPrice } from '../core/safety/statesPrice.js';
 import { computeQuote, selectTier, startingQuantity } from '../core/commerce/quote.js';
+import { buildBasket, basketContext, basketFigures, orderParts, BASKET_MAX_LINES, type Basket } from '../core/commerce/basket.js';
 import { closureNote, withheldOf } from '../core/commerce/closures.js';
 import { toConfirmableOrder } from '../core/commerce/confirmable.js';
 import { ORDER_LOOKUP_REFUSAL, orderFactNumbers, readOrderAsk, saysDelivered, type OrderContext } from '../core/commerce/shopifyOrders.js';
@@ -381,6 +382,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   }));
 
   let retrieved: readonly RetrievedProduct[] = [];
+  /** B8 — products a part of the message names that the whole did not find: candidates too, never a close call. */
+  const alsoNamed: RetrievedProduct[] = [];
   let analysis: Analysis | null = null;
   let promptVersion: string | null = null;
   let modelId: string | null = null;
@@ -391,12 +394,17 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   if (!gated) {
     const tr = Date.now();
     retrieved = await retriever.byText(req.text, 20);
+    for (const part of orderParts(req.text)) {
+      for (const r of await retriever.byText(part, 3)) {
+        if (!retrieved.some((x) => x.productId === r.productId) && !alsoNamed.some((x) => x.productId === r.productId)) alsoNamed.push(r);
+      }
+    }
     timings.retrievalMs = Date.now() - tr;
     const ta = Date.now();
     const a = await analyzer.analyze({
       text: req.text,
       state,
-      candidates: retrieved,
+      candidates: [...retrieved, ...alsoNamed],
       // Q1 — what was said before, both sides, as the prompt promises.
       recentMessages: await history(),
       ...(selling.quantityFirst ? {} : { priceFirst: true }),
@@ -428,6 +436,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     if (
       c &&
       !retrieved.some((r) => r.productId === c.productId) &&
+      !alsoNamed.some((r) => r.productId === c.productId) &&
       state.product?.productId !== c.productId
     ) {
       analysis = {
@@ -624,6 +633,32 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // a price at it, the turn goes on as it did before RT, with no quote.
       else if (decision.quantity) quoteRefusal = q.error;
     }
+  }
+
+  /**
+   * B8 (jury fix) — SEVERAL PRODUCTS, PRICED AS ONE ORDER. The analyser heard two or more different products of the
+   * catalogue together, each with its quantity; every one that retrieval found is priced by the same engine (its
+   * minimum, floor, rules and history as for one product, at the quantity heard or its smallest), and the lines and
+   * their sum go to the writer together. Any line that cannot be priced, or a second currency, and there is no basket:
+   * the turn goes on as for one product. A business whose prices go to the owner is quoted nothing (K5).
+   */
+  let basket: Basket | null = null;
+  const asked = (analysis?.orderLines ?? []).filter((l, i, all) => all.findIndex((x) => x.productId === l.productId) === i);
+  if (asked.length >= 2 && !selling.pricesToOwner && asked.every((l) => [...retrieved, ...alsoNamed].some((r) => r.productId === l.productId))) {
+    const [rules, closures] = await Promise.all([tenant.catalog.negotiationRules(), tenant.catalog.factoryClosures()]);
+    const priced: { name: string; quote: Quote }[] = [];
+    for (const l of asked.slice(0, BASKET_MAX_LINES)) {
+      const p = await tenant.catalog.product(l.productId);
+      if (!p) break;
+      const [tiers, policy] = await Promise.all([tenant.catalog.priceTiers(p.id), tenant.catalog.pricingPolicy(p.id)]);
+      const q = computeQuote({
+        product: p, tiers, policy, rules, quantity: l.quantity ?? startingQuantity(p, tiers),
+        priorQuotes: await tenant.audit.priorQuotesForClient(state.clientId, p.id), closures, now: ports.now(),
+      });
+      if (!q.ok) break;
+      priced.push({ name: p.name, quote: q.value });
+    }
+    basket = priced.length === asked.slice(0, BASKET_MAX_LINES).length ? buildBasket(priced) : null;
   }
 
   // ── New state (what commitTurn will persist). ──────────────────────────────
@@ -884,6 +919,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         ...(sampleCtx?.ok ? sampleCtx.allow : []),
         ...(closureCtx?.allow ?? []),
         ...nameNumbers,
+        // B8 — every line's quantity, unit price and line total, and the total.
+        ...(basket ? basketFigures(basket) : []),
       ];
 
       /*
@@ -1040,6 +1077,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           ...(procedureNow && procedureNow.step.kind === 'do' ? { procedure: procedureContext(procedureNow) } : {}),
           // 5.5 — the verified order's facts. Absent when no lookup verified one: the prompt is then today's, byte for byte.
           ...(orderCtx ? { order: orderCtx } : {}),
+          // B8 — several products priced as one order. Absent for one product: the prompt is then today's, byte for byte.
+          ...(basket ? { basket: basketContext(basket) } : {}),
           // B1 (jury fix) — the writer reads the conversation the analyser read, and knows whether to say hello.
           recentMessages: earlierSaid,
           firstMessage: earlierSaid.length === 0,
@@ -1339,6 +1378,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     provenance: req.provenance ?? 'typed', quote, turnText: req.text, guardsFailedTwice: guardsFailedTwice || identityHeld,
     // B3 — only while the taught answer is still the reply.
     taughtPriceStale: answerPath === 'taught_answer' && taughtPriceStale.length > 0,
+    // B8 — a written reply about several products priced together waits for the owner.
+    severalProducts: basket !== null && answerPath === 'model' && reply !== null,
     identity: identityViolation?.kind ?? null,
     // 0080 — an order this customer said yes to waits for the owner.
     orderWaiting: await tenant.orderProposals.waiting(req.conversationId),

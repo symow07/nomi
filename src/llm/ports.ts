@@ -1,3 +1,4 @@
+import type { BasketContext } from '../core/commerce/basket.js';
 import type { ProcedureContext } from '../core/owner/procedures.js';
 import type { ProductOption } from '../core/commerce/options.js';
 import type { Analysis } from '../core/conversation/decide.js';
@@ -125,6 +126,8 @@ export interface ReplyWriter {
      * repeat and never a source of facts: the guards run on the reply as before. Absent when no procedure applies.
      */
     procedure?: ProcedureContext;
+    /** B8 — several products priced as one order (src/core/commerce/basket.ts). Absent for one product. */
+    basket?: BasketContext;
     /**
      * 5.5 — one Shopify order's verified facts (no e-mail, address, phone or name; never the order's id). Present
      * only when the customer's order number and e-mail matched it; then, and only then, the prompt's ORDER section

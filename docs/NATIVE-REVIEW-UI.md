@@ -17369,6 +17369,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   fr. "Engine" stands for the model (the owner's pages never say model: 引擎, المحرك, motor, moteur), "units read /
   written" for tokens. ar uses nouns, never an imperative; fr «Photos lues» and «Questions à Copilot» differ from the
   English on purpose.
+- **B8, owner-facing:** `inbox.draft.held.several_products` (a reply that prices several products together, with
+  their total, waits for the owner) in zh, ar, es, fr. ar uses the noun «مراجعة», not an imperative.
 
 ## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
 

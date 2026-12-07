@@ -28,6 +28,7 @@ OUTPUT SCHEMA:
   "wants_deletion": true or false,
   "procedure_started": "the id from PROCEDURES whose situation the client's latest message clearly is, or null",
   "procedure_choice": "the number from PROCEDURE CHOICES whose condition the client's latest message clearly makes true, or null",
+  "order_lines": [{ "product_id": "uuid from catalog", "quantity": integer or null }],
   "language": {
     "detected": "the ISO-639-1 code of the language they wrote in (en, ar, zh, es, fr, de, ja, …), or unknown",
     "confidence": 0.0 to 1.0,
@@ -99,6 +100,8 @@ wants_deletion: is the client asking the BUSINESS to delete, erase, remove or fo
 procedure_started: when PROCEDURES are given, the id of the one whose situation the client's latest message clearly is — a request for a sample when one is "for a sample request", a return when one is "for a return" — else null. null when none fits, when it is not clear, or when no PROCEDURES were given. Never an id that is not in the list. Always a string or null, never an object.
 
 procedure_choice: when PROCEDURE CHOICES are given, the number of the one condition the client's latest message clearly makes true — 2 for "2|they want an exchange" when they say they would rather swap it for another size — else null. null when none is clearly true, when two could be, or when no PROCEDURE CHOICES were given. Judge only from what the client said; never assume. Always a whole number or null.
+
+order_lines: when the client's latest message asks about TWO OR MORE DIFFERENT products of the catalog together — "2 lipsticks in rose and 1 blush", "the tote and the wallet, how much for both?" — one entry per product: its id from the catalog and the quantity they said for it (null when they said none). Otherwise an empty array: one product, a product not in the catalog, or not clearly together. Never an id that is not in the catalog, never the same product twice, at most 5.
 
 product_candidates: Rank by confidence descending. Include at most 3. If no match from catalog, return empty array. Do not invent products not in the catalog.
 

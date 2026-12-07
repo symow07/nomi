@@ -338,6 +338,8 @@ export const JURY_ONBOARDING_EN = {
   "procedures.example.exchange.steps": "Ask which item they want to exchange.\nAsk which size they want instead.\nHand to me to confirm the exchange.",
   "procedures.example.late.title": "A late delivery",
   "procedures.example.late.steps": "Ask for their order number or the name the order is under.\nSay sorry that it is taking longer than expected.\nHand to me to look into the delivery.",
+  // Jury fix B8 — a reply that prices several products together waits for the owner.
+  "inbox.draft.held.several_products": "Several products are priced together in this reply, with their total: check each line and the total before it goes.",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -675,6 +677,8 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "procedures.example.exchange.steps": "问客户想换哪件商品。\n问客户想换成哪个尺码。\n转给我确认换货。",
   "procedures.example.late.title": "发货延迟",
   "procedures.example.late.steps": "问客户的订单号，或下单用的名字。\n为比预期慢向客户道歉。\n转给我查看配送情况。",
+  // Jury fix B8 — a reply that prices several products together waits for the owner.
+  "inbox.draft.held.several_products": "这条回复把几件商品一起报了价，并给出总价：发出前请核对每一行和总价。",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -1012,6 +1016,8 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "procedures.example.exchange.steps": "السؤال عن القطعة المراد استبدالها.\nالسؤال عن المقاس المطلوب بدلًا منها.\nحوّلها إلي لتأكيد الاستبدال.",
   "procedures.example.late.title": "تأخر التوصيل",
   "procedures.example.late.steps": "السؤال عن رقم الطلب أو الاسم المسجّل عليه.\nالاعتذار عن التأخر أكثر من المتوقع.\nحوّلها إلي لمتابعة التوصيل.",
+  // Jury fix B8 — a reply that prices several products together waits for the owner.
+  "inbox.draft.held.several_products": "يسعّر هذا الردّ عدة منتجات معًا مع مجموعها: مراجعة كل سطر والمجموع قبل الإرسال.",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -1349,6 +1355,8 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "procedures.example.exchange.steps": "Pregunta qué artículo quieren cambiar.\nPregunta qué talla quieren en su lugar.\nPásamelo para confirmar el cambio.",
   "procedures.example.late.title": "Una entrega con retraso",
   "procedures.example.late.steps": "Pide el número de pedido o el nombre con el que se hizo.\nDiscúlpate porque está tardando más de lo previsto.\nPásamelo para revisar la entrega.",
+  // Jury fix B8 — a reply that prices several products together waits for the owner.
+  "inbox.draft.held.several_products": "Esta respuesta da el precio de varios productos juntos, con su total: revisa cada línea y el total antes de que salga.",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -1686,4 +1694,6 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   "procedures.example.exchange.steps": "Demander quel article le client veut échanger.\nDemander quelle taille à la place.\nPasse-le-moi pour confirmer l’échange.",
   "procedures.example.late.title": "Une livraison en retard",
   "procedures.example.late.steps": "Demander le numéro de commande ou le nom donné à la commande.\nS’excuser du retard.\nPasse-le-moi pour suivre la livraison.",
+  // Jury fix B8 — a reply that prices several products together waits for the owner.
+  "inbox.draft.held.several_products": "Cette réponse donne le prix de plusieurs produits ensemble, avec leur total : vérifiez chaque ligne et le total avant l’envoi.",
 };

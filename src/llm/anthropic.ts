@@ -268,6 +268,16 @@ function parseAnalysis(j: Record<string, unknown>, currentPhase: Phase): Analysi
     procedureStarted: typeof j['procedure_started'] === 'string' && j['procedure_started'].trim() !== '' ? j['procedure_started'].trim() : null,
     // B9 — only a whole number is a choice; the turn checks it against the run's conditions.
     procedureChoice: typeof j['procedure_choice'] === 'number' && Number.isInteger(j['procedure_choice']) && j['procedure_choice'] >= 1 ? j['procedure_choice'] : null,
+    // B8 — several products together: a product id and a whole positive quantity (or none) each; the turn checks
+    // every id against what retrieval found.
+    orderLines: Array.isArray(j['order_lines'])
+      ? (j['order_lines'] as unknown[]).flatMap((l) => {
+        const o = (typeof l === 'object' && l !== null ? l : {}) as Record<string, unknown>;
+        const id = typeof o['product_id'] === 'string' ? o['product_id'].trim() : '';
+        const q = o['quantity'];
+        return id ? [{ productId: id, quantity: typeof q === 'number' && Number.isInteger(q) && q > 0 ? q : null }] : [];
+      }).slice(0, 5)
+      : [],
   };
 }
 
@@ -301,9 +311,11 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
   const prompt = loadPrompt('response.txt');
   // 5.5 — read once, used only for a turn that carries CONTEXT.order.
   const orderSection = loadPrompt('response-order.txt');
+  // B8 — read once, used only for a turn that carries CONTEXT.basket.
+  const basketSection = loadPrompt('response-basket.txt');
 
   return {
-    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, recentMessages, firstMessage }) {
+    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage }) {
       const context = {
         phase: state.phase,
         // B1 — whether this is the customer's first message: the only one that may say hello.
@@ -342,6 +354,8 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         ...(procedure ? { procedure } : {}),
         // 5.5 — the verified order, last, and only when there is one.
         ...(order ? { order } : {}),
+        // B8 — several products priced as one order, only when there are.
+        ...(basket ? { basket } : {}),
       };
 
       const guard = violation === 'unkept_promise'
@@ -361,7 +375,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         max_tokens: 600,
         temperature: 0.3,
         output_config: { format: { type: 'json_schema', schema: WRITER_SCHEMA } },
-        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + guard,
+        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + (basket ? `\n\n${basketSection.text}` : '') + guard,
         messages: [{
           role: 'user',
           // B1 — the conversation so far, as the analyser reads it (rule 31). Absent when there is none.
@@ -374,7 +388,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
       // Null when there are no words to send: a refusal, an empty answer, one cut
       // short. The turn hands it to a person; nothing stands in for an answer.
       const reply = readWriterOutput(block?.type === 'text' ? block.text : null, res.stop_reason);
-      return { reply, promptVersion: order ? `${prompt.version}+${orderSection.version}` : prompt.version, modelId: modelOf(res, model),
+      return { reply, promptVersion: `${prompt.version}${order ? `+${orderSection.version}` : ''}${basket ? `+${basketSection.version}` : ''}`, modelId: modelOf(res, model),
         usage: usageOf(res.usage) };
     },
   };
