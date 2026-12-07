@@ -368,6 +368,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 122. **Every owner page in the owner's language; a page that sends someone away says why** — `docs/team/rules.md`
 126. **The assistant's brain, part 1: the writer reads the conversation; a taught price must be on today's list; no dead ends** — `docs/team/rules.md`
 127. **The assistant's brain, part 2: "where is my order?" is its own kind of reply** — `docs/team/rules.md`
+123. **Ask it as a customer; topics that come to you; "Did my change break anything?"** — `docs/team/rules.md`
 
 ## 6 · What's next
 
