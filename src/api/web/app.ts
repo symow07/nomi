@@ -2095,7 +2095,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       factory: String(b['factory'] ?? ''), name: String(b['name'] ?? ''), email: String(b['email'] ?? ''),
       password: String(b['password'] ?? ''), invite: String(b['invite'] ?? ''),
       kind: String(b['kind'] ?? ''), sells: String(b['sells'] ?? ''), country: String(b['country'] ?? ''),
-      website: String(b['website'] ?? ''), teamSize: String(b['teamSize'] ?? ''), zone: String(b['zone'] ?? ''),
+      website: String(b['website'] ?? ''), teamSize: String(b['teamSize'] ?? ''),
+      // The zone box of the country chosen (zone_<country>, layout.ts FOLLOW_CSS); `zone` from an older page.
+      zone: String(b[`zone_${String(b['country'] ?? '').trim().toUpperCase()}`] || b['zone'] || ''),
       currency: String(b['currency'] ?? ''), terms: String(b['terms'] ?? ''), adult: String(b['adult'] ?? ''),
       channels: Object.keys(b).filter((k) => k.startsWith('channel_') && b[k] !== undefined).map((k) => k.slice('channel_'.length)).slice(0, 12),
     };

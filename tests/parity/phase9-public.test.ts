@@ -126,7 +126,9 @@ describe('sign-up: the invitation first, examples that are not cut, refusals tha
       expect(html).toMatch(/id="su-kind"[^>]*aria-describedby="su-kind-hint"/);
       // J1 (SELLER-16, STRAT-29) — nothing else about the business, and no age: asked later, in context.
       for (const gone of ['name="sells"', 'name="website"', 'name="teamSize"', 'name="channel_', 'name="name"', 'name="age"']) expect(html, gone).not.toContain(gone);
-      const inputs = (html.match(/<(input|select)\b/g) ?? []).length;
+      // The zone and currency follow-ups are drawn hidden on every page (FOLLOW_CSS); they are not questions until a
+      // country needs them.
+      const inputs = (html.match(/<(input|select)\b(?![^>]*name="(?:zone_[A-Z]{2}|currency)")/g) ?? []).length;
       // invitation, name, kind, country, e-mail, password, two ticks
       expect(inputs).toBe(8);
     });
