@@ -80,7 +80,7 @@ wants_person: is the client asking to reach a PERSON on the BUSINESS's side? Alw
 - true when the latest message says yes to an offer, in the conversation history, of a person on the business's side calling or talking to them: after "Would you like our manager to call you?", "Yes please" is true
 - false when the person is on the CLIENT's own side, or nothing is being asked for:
   - their own colleagues, manager, boss, team, customer or company: "my manager approved it", "I'll speak to someone in my team and get back to you", "a real person from our team will pick up the order", "我们经理会确认价格", "我问一下经理再回复你", "مديري وافق على السعر", "أحتاج التحدث مع شخص في شركتي أولاً"
-  - a name, or how to address them: "you can call me Ahmed", "叫我小王就行", "اسمي أحمد"
+  - a name, or how to address them: "you can call me Ahmed", "叫我小王就行", "اسمي أحمد", "Appelez-moi Marie", "Llámame Ana", "Pode me chamar de Ana". "Call me" followed by a name, in any language, tells you their name; it does not ask to be phoned ("Appelez-moi svp", with no name, is true)
   - a product, a material or another meaning of the word: "human hair wigs", "这款有没有人工香精？" (artificial fragrance), "这道工序需要人工" (done by hand), "اريد احدث موديل" (the newest model), "أريد أحد هذه الموديلات" (one of these models)
   - a question about what they are talking to, on its own: "are you a bot?", "am I talking to a real person?", "你是机器人吗？", "هل أنت إنسان؟" — false, unless they also ask for a person ("are you a bot? I want a real person" is true)
   - a greeting that opens a chat by asking whether the shop, its customer service or anyone is there: "客服在吗", "老板在吗", "有人吗", "Is anyone there?", "فيه أحد؟" — that part asks for nobody; judge the rest of the message ("客服在吗？这个包多少钱" is false, "客服在吗？我要跟真人说" is true)
