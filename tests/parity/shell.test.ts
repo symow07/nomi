@@ -22,7 +22,8 @@ describe('Phase F · five destinations, and nothing else competing', () => {
   // THE ADVISOR RUN (2026-10-06) — the assistant's slot is the advisor's.
   it('the nav is exactly Home, Inbox, Calendar, the advisor, Settings', () => {
     // The navigation block (2026-11-25, the owner's decision): Reports is its own area; Ask Nomi has its own slot.
-    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/assistant', '/app/books', '/app/results', '/app/assistant/ask', '/app/settings']);
+    // Jury fixes E4 (the assistant before Products, Q2) and E5–E7 (Search, Alerts and Help at the rail's foot).
+    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/assistant', '/app/products', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
   });
 
   it('names them in the owner’s language, in every locale', () => {
