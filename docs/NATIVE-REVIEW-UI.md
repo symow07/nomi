@@ -17365,6 +17365,17 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
     "Réglages › Alertes".
 
+## Reports (jury fixes K1–K5, thread K, 2026-12-07)
+
+- About 76 lines per language in `src/core/owner/i18n/reports.ts` (`reports.*`) and 9 in Activity (`aaActivity.*`).
+  To read first:
+  - `reports.period.today` keeps "so far" (it must not read as a second "Today", the page's name).
+  - `reports.compare.*` and `reports.before` ("Before: 12"): check the span before reads as "by this time", not a
+    whole earlier period.
+  - `reports.held.*` and the hand-off reasons: each must say a rule or a reason, never blame the customer.
+  - Arabic: definitions avoid gendered agreement (`reports.def.orders` is a noun phrase); French avoids il/elle
+    (`reports.empty`, `reports.def.orders`).
+
 ## Copilot (jury fix, thread H, 2026-12-07)
 
 - **Owner-facing, new** (`src/core/owner/i18n/copilotJury.ts`): `advisor.none.knowledgeAbout`, `advisor.none.toldBefore`,

@@ -5,6 +5,7 @@ import { UI_FINISH_ZH, UI_FINISH_AR, UI_FINISH_ES, UI_FINISH_FR } from './uiFini
 import { NAVIGATION_ZH, NAVIGATION_AR, NAVIGATION_ES, NAVIGATION_FR } from './navigation.js';
 import { ASK_PICTURE_EN, ASK_PICTURE_ZH, ASK_PICTURE_AR, ASK_PICTURE_ES, ASK_PICTURE_FR } from './askPicture.js';
 import { UI_PATTERNS_EN, UI_PATTERNS_ZH, UI_PATTERNS_AR, UI_PATTERNS_ES, UI_PATTERNS_FR } from './uiPatterns.js';
+import { REPORTS_EN, REPORTS_ZH, REPORTS_AR, REPORTS_ES, REPORTS_FR } from './reports.js';
 import { SETTINGS_OVERHAUL_EN, SETTINGS_OVERHAUL_ZH, SETTINGS_OVERHAUL_AR, SETTINGS_OVERHAUL_ES, SETTINGS_OVERHAUL_FR } from './settingsOverhaul.js';
 import { SETTINGS_WORKSPACE_EN, SETTINGS_WORKSPACE_ZH, SETTINGS_WORKSPACE_AR, SETTINGS_WORKSPACE_ES, SETTINGS_WORKSPACE_FR } from './settingsWorkspace.js';
 import { SETTINGS_CONNECTIONS_EN, SETTINGS_CONNECTIONS_ZH, SETTINGS_CONNECTIONS_AR, SETTINGS_CONNECTIONS_ES, SETTINGS_CONNECTIONS_FR } from './settingsConnections.js';
@@ -37,6 +38,7 @@ const EN = {
   ...REDESIGN_EN,
   ...ASK_PICTURE_EN,
   ...UI_PATTERNS_EN,
+  ...REPORTS_EN,
   ...SETTINGS_OVERHAUL_EN,
   ...SETTINGS_WORKSPACE_EN,
   ...SETTINGS_CONNECTIONS_EN,
@@ -6051,6 +6053,7 @@ const ZH: Record<MessageKey, string> = {
   ...NAVIGATION_ZH,
   ...ASK_PICTURE_ZH,
   ...UI_PATTERNS_ZH,
+  ...REPORTS_ZH,
   ...SETTINGS_OVERHAUL_ZH,
   ...SETTINGS_WORKSPACE_ZH,
   ...SETTINGS_CONNECTIONS_ZH,
@@ -7361,7 +7364,7 @@ const ZH: Record<MessageKey, string> = {
   'assistantArea.teach': '教一个回答',
   'assistantArea.results': '查看本月的工作',
   'assistantArea.noFacts': '从客户问得最多的信息开始。',
-  'assistantArea.activityIntro': '助手可做之事的变化、回复检查，以及你做的修改。',
+  'assistantArea.activityIntro': '助手独自发出、留给你或转给你的每件事及其原因；助手可做之事的变化、回复检查，以及你做的修改。',
   'assistantArea.activityEmpty': '还没有可显示的动态。',
   'assistantArea.conversation': '打开对话',
   'assistantArea.range': '第 {from}–{to} 条，共 {total} 条',
@@ -12092,6 +12095,7 @@ const AR: Record<MessageKey, string> = {
   ...NAVIGATION_AR,
   ...ASK_PICTURE_AR,
   ...UI_PATTERNS_AR,
+  ...REPORTS_AR,
   ...SETTINGS_OVERHAUL_AR,
   ...SETTINGS_WORKSPACE_AR,
   ...SETTINGS_CONNECTIONS_AR,
@@ -13400,7 +13404,7 @@ const AR: Record<MessageKey, string> = {
   'assistantArea.teach': 'تعليم إجابة',
   'assistantArea.results': 'عرض عمل هذا الشهر',
   'assistantArea.noFacts': 'البدء بالمعلومات التي يسأل عنها العملاء أكثر من غيرها.',
-  'assistantArea.activityIntro': 'التغييرات فيما يُسمح لمساعدك بفعله، وفحص الردود، وتصحيحاتك.',
+  'assistantArea.activityIntro': 'ما أرسله مساعدك وحده أو أبقاه لك أو حوّله إليك، مع السبب؛ والتغييرات فيما يُرسَل وحده، وفحص الردود، وتصحيحاتك.',
   'assistantArea.activityEmpty': 'لا يوجد نشاط لعرضه بعد.',
   'assistantArea.conversation': 'فتح المحادثة',
   'assistantArea.range': '{from} إلى {to} من {total}',
@@ -18135,6 +18139,7 @@ const ES: Record<MessageKey, string> = {
   ...NAVIGATION_ES,
   ...ASK_PICTURE_ES,
   ...UI_PATTERNS_ES,
+  ...REPORTS_ES,
   ...SETTINGS_OVERHAUL_ES,
   ...SETTINGS_WORKSPACE_ES,
   ...SETTINGS_CONNECTIONS_ES,
@@ -19435,7 +19440,7 @@ const ES: Record<MessageKey, string> = {
   'assistantArea.teach': 'Enseñar una respuesta',
   'assistantArea.results': 'Ver el trabajo de este mes',
   'assistantArea.noFacts': 'Empieza por la información que más piden los clientes.',
-  'assistantArea.activityIntro': 'Cambios en lo que puede hacer tu asistente, revisiones de respuestas y tus correcciones.',
+  'assistantArea.activityIntro': 'Lo que tu asistente envió solo, te dejó o te pasó, con su motivo; cambios en lo que puede hacer, revisiones de respuestas y tus correcciones.',
   'assistantArea.activityEmpty': 'Aún no hay actividad que mostrar.',
   'assistantArea.conversation': 'Abrir la conversación',
   'assistantArea.range': '{from}–{to} de {total}',
@@ -24118,6 +24123,7 @@ const FR: Record<MessageKey, string> = {
   ...NAVIGATION_FR,
   ...ASK_PICTURE_FR,
   ...UI_PATTERNS_FR,
+  ...REPORTS_FR,
   ...SETTINGS_OVERHAUL_FR,
   ...SETTINGS_WORKSPACE_FR,
   ...SETTINGS_CONNECTIONS_FR,
@@ -25419,7 +25425,7 @@ const FR: Record<MessageKey, string> = {
   'assistantArea.teach': 'Apprendre une réponse',
   'assistantArea.results': 'Voir le travail de ce mois-ci',
   'assistantArea.noFacts': 'Commencez par les informations que les clients demandent le plus.',
-  'assistantArea.activityIntro': 'Les changements de ce que votre assistant peut faire, les vérifications de réponses et vos corrections.',
+  'assistantArea.activityIntro': 'Ce que votre assistant a envoyé seul, vous a laissé ou transmis, avec la raison ; les changements de ce qui part seul, les vérifications de réponses et vos corrections.',
   'assistantArea.activityEmpty': 'Il n’y a encore aucune activité à afficher.',
   'assistantArea.conversation': 'Ouvrir la conversation',
   'assistantArea.range': '{from}–{to} sur {total}',
