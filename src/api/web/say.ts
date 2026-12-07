@@ -69,6 +69,8 @@ export type RequestScope = {
    * "Not set up here yet". The same facts the channel screens read (`served`).
    */
   readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean };
+  /** Jury fix E11: payment links are listed only where they run live (Stripe Connect in live mode). */
+  readonly paymentLinks?: boolean;
 };
 
 const scope = new AsyncLocalStorage<RequestScope>();
@@ -127,6 +129,8 @@ export const outreachShown = (): boolean => scope.getStore()?.outreach ?? false;
 export const webChatConnectable = (): boolean => scope.getStore()?.channelsHere?.chat ?? false;
 export const telegramConnectable = (): boolean => scope.getStore()?.channelsHere?.telegram ?? false;
 export const tiktokConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktok ?? false;
+/** Jury fix E11 — a page whose whole content is "not yet" is not listed: payment links appear once they run live. */
+export const paymentLinksShown = (): boolean => scope.getStore()?.paymentLinks ?? false;
 
 /** CC-14 — the business's name for this request, or null outside a workspace. Never blank. */
 export const businessName = (): string | null => {

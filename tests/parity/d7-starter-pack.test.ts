@@ -27,7 +27,7 @@ describe('D7b — each question opens the teach form, already written, and leave
         expect(html, `${l} ${q}`).toContain(`>${esc(said)}</a></li>`);
         expect(html).toContain(esc(new URLSearchParams({ view: 'facts', teach: said }).toString()));
       }
-      expect(html).toContain('href="/app/settings/business/selling/product-claims"');
+      expect(html).toContain('href="/app/assistant/selling/product-claims"');
       const first = t(l, 'd7.q.beauty.shades');
       const taught = renderStarterPack({ pack: 'beauty', taught: new Set([first.toLocaleLowerCase().replace(/[\s?？؟.!。]+$/u, '')]) }, l);
       expect(taught).not.toContain(`>${esc(first)}</a>`);

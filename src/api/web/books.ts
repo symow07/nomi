@@ -108,6 +108,9 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   // C1 — entries: the list and each one are the books' to see; drafting, posting, discarding, reversing the owner's.
   { method: 'GET', url: '/app/books/entries', action: 'see' },
   // D1b — credit notes and refunds: each one is the books' to see; making, issuing, discarding and refunding the owner's.
+  // Jury fixes E9, E10: the credit notes' list and the workbook's own page.
+  { method: 'GET', url: '/app/books/credit-notes', action: 'see' },
+  { method: 'GET', url: '/app/books/workbook', action: 'see' },
   { method: 'GET', url: '/app/books/credit-notes/:id', action: 'see' },
   { method: 'POST', url: '/app/books/credit-notes/:id/issue', action: 'post' },
   { method: 'POST', url: '/app/books/credit-notes/:id/discard', action: 'post' },
@@ -207,7 +210,7 @@ export type BooksSystems = {
 /** Focused destination for the existing import and connector controls. */
 export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'accountant'},systems:BooksSystems):string {
  const state=(x:{readonly offered:boolean;readonly connection:BooksConnection|null}|undefined):MethodState=>!x||!x.offered?'notHere':!x.connection||x.connection.state==='disconnected'?'not':x.connection.state==='connected'?'connected':'again';
- const methods:[string,MethodState|null][]=[[workbookBlock(locale,viewer),null]];
+ const methods:[string,MethodState|null][]=[];
  if(booksMay({id:viewer.id??'',name:'',...viewer},'post')){
   methods.push([sheetsBlock(locale,systems.sheets),state(systems.sheets)]);
   if(systems.odoo)methods.push([odooBlock(locale,systems.odoo),state(systems.odoo)]);
@@ -220,7 +223,6 @@ export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly k
  // every field in sight (no fold: a form's fields are never hidden on first paint). A source this installation cannot
  // connect keeps its honest row: "Not available here yet".
  const rows:Source[]=!owner?[]:[
-  {id:'workbook',name:t(locale,'books.workbook.title'),state:null,drawn:true},
   {id:'sheets',name:t(locale,'books.sheets.title'),state:state(systems.sheets),drawn:true},
   {id:'odoo',name:t(locale,'books.odoo.title'),state:state(systems.odoo),drawn:!!systems.odoo?.offered},
   {id:'xero',name:t(locale,'books.xero.title'),state:state(systems.xero),drawn:!!systems.xero},
@@ -383,7 +385,15 @@ function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
  * B2 — the Nomi workbook on the books' home: the copy for anyone who may export, and the way back in for whoever may
  * post. What comes back in arrives as drafts: the owner posts them, as every entry is posted.
  */
-function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }): string {
+/**
+ * Jury fix E9 (rule 134) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
+ * no longer a section of the connections settings.
+ */
+export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }): string {
+  return `<h1 class="page">${esc(t(locale, 'books.workbook.title'))}</h1>${workbookBlock(locale, viewer, false)}`;
+}
+
+function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }, heading = true): string {
   const back = booksMay({ id: viewer.id ?? '', name: '', ...viewer }, 'post') ? `
       <form method="post" action="/app/books/workbook" enctype="multipart/form-data" class="pform">
         <label class="pq"><span>${esc(t(locale, 'books.workbook.upload'))}</span>
@@ -393,7 +403,7 @@ function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team'
       <p class="caption muted">${esc(t(locale, 'books.workbook.asDrafts'))}</p>
       <p class="caption muted">${esc(t(locale, 'books.workbook.history'))}</p>` : '';
   return `<div class="block" id="workbook">
-      <h2>${esc(t(locale, 'books.workbook.title'))}</h2>
+      ${heading ? `<h2>${esc(t(locale, 'books.workbook.title'))}</h2>` : ''}
       <p>${esc(t(locale, 'books.workbook.explain'))}</p>
       <ul class="scard dl-files"><li class="row">
         <span>${esc(t(locale, 'books.workbook.file'))}</span>

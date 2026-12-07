@@ -57,7 +57,7 @@ export async function loadProductClaims(tx: Tx, bid: BusinessId, productId: stri
   };
 }
 
-export const WHAT_YOU_SELL = '/app/settings/business/selling/product-claims';
+export const WHAT_YOU_SELL = '/app/assistant/selling/product-claims';
 
 export function renderProductClaims(v: ProductClaimsView | undefined, productId: string, locale: Locale,
   viewer: Viewer = OWNER_VIEW, fromField = ''): string {

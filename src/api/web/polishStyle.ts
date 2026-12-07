@@ -88,6 +88,8 @@ body.owner-shell { overscroll-behavior:none; }
 .me-pop .mp-who b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .me-pop .mp-who bdi { font-size:var(--font-size-caption); color:var(--color-ink-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .me-pop .mp-rows { display:flex; flex-direction:column; padding-block:var(--space-4); border-block:1px solid var(--color-border); }
+.me-pop .mp-rows + .mp-rows { border-block-start:0; }
+.me-pop .mp-head { margin:0; padding:var(--space-8) var(--space-12) var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .me-pop .mp-out { margin:var(--space-4) 0 0; }
 .me-pop .mp-row { display:flex; align-items:center; gap:var(--space-12); inline-size:100%; min-block-size:44px; margin:0; padding:var(--space-8) var(--space-12);
   border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); text-align:start; text-decoration:none; cursor:pointer; }

@@ -2939,7 +2939,7 @@ export function renderConversationDetail(
         ${stateHead('bad', t(locale, 'herwords.title'))}
         ${d.herWords.map((w) => `<div class="rf">
           <div class="rf-y muted"><bdi>${esc(t(locale, `herwords.${w.path}` as MessageKey, { terms: quoted(locale, w.terms), name: assistantName(locale) }))}</bdi></div>
-          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/settings/assistant/words'}">${
+          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/assistant/words'}">${
             esc(t(locale, `herwords.action.${w.path}` as MessageKey))}</a></div>
         </div>`).join('')}
       </div>`

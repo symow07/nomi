@@ -590,7 +590,7 @@ export const BUSINESS_PRODUCTS_PATH = '/app/products';
 export type BusinessScreen = 'channels' | 'allowlist' | 'ready' | 'promises' | 'how';
 export const BUSINESS_SCREEN_PATH: Readonly<Record<BusinessScreen, string>> = {
   channels: '/app/settings/channels', allowlist: '/app/settings/channels/whatsapp/test-numbers', ready: '/app/assistant/go-live',
-  promises: '/app/settings/assistant/promises', how: '/app/settings/business/selling',
+  promises: '/app/assistant/promises', how: '/app/assistant/selling',
 };
 
 /**
@@ -603,7 +603,7 @@ const FINDING_FIX: Record<FindingReason, string> = {
   floor_above_price: '/app/products',
   nothing_taught: '/app/assistant/knowledge',
   answer_withheld: '/app/assistant/knowledge',
-  claim_not_authorised: '/app/settings/assistant/promises#certs',
+  claim_not_authorised: '/app/assistant/promises#certs',
 };
 
 /** Phase 9 — the door's words for each kind of gap: what the owner does there. */
@@ -1005,7 +1005,7 @@ export type GoLiveExtras = {
  */
 const BLOCKER_FIX: Readonly<Record<ActivationRefusal, string>> = {
   not_ready: '#list', schema_stale: '#waits', secrets_not_rotated: '#waits',
-  assistant_not_named: '/app/settings/assistant/name',
+  assistant_not_named: '/app/assistant/name',
   no_channel: channelScreenHref('whatsapp'),
   no_allowlist: '/app/settings/channels/whatsapp/test-numbers',
 };
@@ -1262,9 +1262,9 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const samples = m?.samples ?? null;
   // Audit B14 — terms and samples are the export trade's; a shop, a brand or an agency is not shown them.
   const exportRows = m !== null && !tradesForExport(m.kind) ? [] : [
-    menuRow({ href: '/app/settings/business/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
+    menuRow({ href: '/app/assistant/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
       value: m === null ? null : m.terms ? inLine([...(m.terms.incoterm ? [m.terms.incoterm] : []), m.terms.payment]) : t(locale, 'setup.value.notSetUp') }),
-    menuRow({ href: '/app/settings/business/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
+    menuRow({ href: '/app/assistant/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
       value: samples === null ? null : samples.waiting > 0 ? tn(locale, 'business.value.samplesWaiting', samples.waiting)
         : samples.price === null ? t(locale, 'setup.value.notSetUp')
         : isZero(samples.price) ? t(locale, 'business.value.free') : show.money(locale, samples.price),
