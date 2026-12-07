@@ -3,7 +3,7 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { addDays, dayKey, dayStart, formatWeekday } from '../../core/owner/i18n/format.js';
 import { t, assistantName, outreachShown } from './say.js';
-import { esc, deeper, back, conversationUrl, signalMark } from './layout.js';
+import { esc, deeper, back, conversationUrl, signalMark, labelLang } from './layout.js';
 import {
   CALENDAR_CATEGORIES, edgeOf, type CalendarCategory, type CalendarEntry, type CalendarView, type CalendarBuyer,
 } from '../../db/calendar.js';
@@ -407,7 +407,7 @@ function dateRow(locale: Locale, e: CalendarEntry, now: Date, today: string | nu
     : e.day === today ? `<span class="dl-on">${todayWord(locale)}</span>` : `<span class="dl-on">${esc(show.dayMonth(locale, e.day))}</span>`;
   const more = detailOf(locale, e);
   const body = `<span class="dl-body"><span class="dl-say">${marks}${sentence(locale, e)}</span>${
-    more ? `<span class="small"><bdi${e.detail.followUpRule ? ' lang="en" dir="ltr"' : ''}>${esc(more)}</bdi></span>` : ''}</span>`;
+    more ? `<span class="small"><bdi${e.detail.followUpRule && labelLang(locale, 'followUp.calendar') ? ' lang="en" dir="ltr"' : ''}>${esc(more)}</bdi></span>` : ''}</span>`;
   // Home (the home run) opens; it never removes: a date with no conversation or order behind it opens its day here.
   const to = doorOf(e) ?? (onHome ? href({ month: e.day, day: e.day }) : null);
   return `<li class="dl-row ${edgeOf(e)}${done ? ' done' : ''}" data-src="${esc(`${e.source.table}:${e.source.id}`)}" data-col="${esc(e.source.column)}" data-cat="${esc(e.category)}">
