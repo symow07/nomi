@@ -225,7 +225,9 @@ describe('Block 4.4 · setup views', () => {
         shopify: { form: FIXTURE_SHOPIFY_REFUSALS.token_401 },
       }, now)]) {
         expect(html.match(/<button class="btn send"/g)).toHaveLength(1);
-        expect(forms(html).find(form => form.includes('action="/app/products/add/review"'))).toContain('<button class="btn send"');
+        // Jury fix G1 — the page's one filled act is "Add product" (one product typed in); the paste is one of four cards.
+        expect(forms(html).find(form => form.includes('action="/app/products/add/one"'))).toContain('<button class="btn send"');
+        expect(forms(html).find(form => form.includes('action="/app/products/add/review"'))).toContain('<button class="btn" type="submit">');
         expect(forms(html).find(form => form.includes('action="/app/products/add/shopify"'))).toContain('<button class="btn" type="submit">');
       }
     }

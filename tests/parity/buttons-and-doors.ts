@@ -21,9 +21,14 @@
  * buttons may start New invoice, Add receipt and Read statement inside .ba-overview.
  * Their targets are fixed; the marker grants no exception anywhere else.
  *
+ * A LIST'S OWN ACT (jury fix G1, the owner's master prompt §3, 2026-12-01: "every list page has its main action as its
+ * first button"): one link marked `data-list-add` may be drawn as a button, and only to a list's fixed "add" page
+ * (`LIST_ADD_TARGETS`). One per page; the marker grants nothing anywhere else.
+ *
  * The components gallery (/app/settings/components) draws buttons as
  * specimens, outside any form, on purpose: callers skip it by name.
  */
+export const LIST_ADD_TARGETS: ReadonlySet<string> = new Set(['/app/products/add', '/app/customers/add']);
 export function buttonsAndDoors(html: string): string[] {
   const problems: string[] = [];
   const forms: { post: boolean; submit: boolean }[] = [];
@@ -31,6 +36,7 @@ export function buttonsAndDoors(html: string): string[] {
   const booksActions: string[] = [];
   const booksTargets = new Set(['/app/books/invoices/new','/app/books/spending#receipt-upload','/app/books/bank#read-statement']);
   let firstStep = 0;
+  let listAdds = 0;
   let filled = 0;
   for (const m of html.matchAll(/<(\/?)(form|button|a|input|div)\b([^>]*)>/gi)) {
     const close = m[1] === '/';
@@ -63,11 +69,13 @@ export function buttonsAndDoors(html: string): string[] {
       else {
         const href = /\bhref="([^"]*)"/i.exec(attrs)?.[1] ?? '(no href)';
         if (divs.at(-1) && /\sdata-books-action(?:[\s=]|$)/i.test(attrs) && booksTargets.has(href)) booksActions.push(href);
+        else if (/\sdata-list-add(?:[\s=]|$)/i.test(attrs) && LIST_ADD_TARGETS.has(href)) listAdds++;
         else problems.push(`a link drawn as a button: ${href}`);
       }
     }
   }
   if (booksActions.length && (booksActions.length !== 3 || new Set(booksActions).size !== 3)) problems.push('Books overview actions must contain the three approved destinations once each');
+  if (listAdds > 1) problems.push(`${listAdds} list "add" buttons on one page: the cap is one`);
   if (firstStep > 1) problems.push(`${firstStep} first-step buttons on one page: the cap is one`);
   if (firstStep === 1 && filled > 1) problems.push(`the first step's button is not the page's only filled button (${filled} filled)`);
   return problems;

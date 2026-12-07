@@ -170,6 +170,7 @@ import {
   renderAddForm, updateProduct, removeProductName, removeProductTier, renderPhotoRefusal, type PhotoRefusal,
   PRODUCT_EDIT_GROUPS, productEditGroup, type ProductEditField, addMethodOf,
 } from './products.js';
+import { addOneProduct } from './productAddOne.js';
 import {
   startPasteImport, startPhotoImport, loadReviewModel, saveReview, confirmWithFloors, rereadImport, dropStagedImport,
   stagedFlash, renderImportReview, renderFloors, openImportOf, importPhoto, notFoundImport, MAX_PHOTOS, type PhotoIn,
@@ -6952,6 +6953,39 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         await openImportOf(deps.db, s.businessId), null, await pricesGoToOwner(deps.db, s.businessId), deps.pdfReadable === true, refused), locale, 'add', personOf(s)),
     }));
   };
+  /** Jury fix G1 — one product typed in by the owner (productAddOne.ts): it opens on its own page once added. */
+  app.post('/app/products/add/one', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', '/app/products/add');
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const f: Record<string, string> = {};
+    let photo: Buffer | null = null;
+    try {
+      for await (const part of req.parts({ limits: { files: 1, parts: 8 } })) {
+        if (part.type === 'field') f[part.fieldname] = String(part.value ?? '');
+        else if (part.fieldname === 'photo') photo = await part.toBuffer();
+      }
+    } catch {
+      photo = null;   // a photo too large or cut short: the product is still added, and the flash says the photo is not
+    }
+    const draft = { name: f['name'] ?? '', price: f['price'] ?? '', options: f['options'] ?? '', customerNames: f['customerNames'] ?? '' };
+    facts.evict(s.businessId);   // D — a first product is a setup step done
+    const out = await addOneProduct(deps.db, s.businessId, personOf(s).id, { ...draft, photo });
+    if (out.ok) {
+      const parts: FlashPart[] = [{ key: 'juryG.add.flash.added', params: { product: draft.name.trim() } }];
+      if (out.photo === 'refused') parts.push({ key: 'product.photo.flash.not_a_photo' });
+      return flashTo(reply, `/app/products/${encodeURIComponent(out.id)}`, parts);
+    }
+    if ('exists' in out && out.exists) return flashTo(reply, `/app/products/${encodeURIComponent(out.exists)}`, 'juryG.add.flash.exists');
+    const error = 'error' in out ? out.error : 'name';
+    return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'product.teach'), active: 'products',
+      bodyHtml: productArea(renderAddForm(locale, personOf(s), await workspaceCurrency(deps.db, s.businessId),
+        await openImportOf(deps.db, s.businessId), 'options' in out ? { text: t(locale, 'product.edit.error.no_name'), bad: true } : null,
+        await pricesGoToOwner(deps.db, s.businessId), deps.pdfReadable === true, null, new Date(), null,
+        { ...draft, ...('options' in out ? {} : { error }) }), locale, 'add', personOf(s)),
+    }));
+  });
   /** K8 — her store's address: its public product list, read into a kept import. */
   app.post('/app/products/add/store', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
