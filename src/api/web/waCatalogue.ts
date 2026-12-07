@@ -2,13 +2,15 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { CatalogueRow,CatalogueReview } from '../../db/waCatalogue.js';
 import type { Flash } from './flash.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { esc } from './layout.js';
+import { esc, labelLang } from './layout.js';
 import { t } from './say.js';
 import { flashBanner } from './flash.js';
 import { moneyFromRow } from '../../core/types/money.js';
 import * as show from './values.js';
 import { WA_CATALOGUE_EN } from '../../core/owner/i18n/waCatalogue.js';
-const words=(locale:Locale,key:MessageKey)=>`<bdi lang="en" dir="ltr" class="wc-words">${esc(t(locale,key))}</bdi>`;
+/** Rule 121 — in the page's language; marked English only while a key still falls back to it. */
+const en=(locale:Locale,key:MessageKey)=>labelLang(locale,key)?' lang="en" dir="ltr"':'';
+const words=(locale:Locale,key:MessageKey)=>`<bdi${en(locale,key)} class="wc-words">${esc(t(locale,key))}</bdi>`;
 /** Each line its own field: the app's form reader keeps one value per name, so one shared name lost every tick but the last. */
 export const LINE='line:';
 /** The value a ticked box posts: the form draws it on every box, and only this value counts as a tick. */
@@ -28,7 +30,7 @@ const price=(locale:Locale,p:CatalogueRow)=>{const m=p.amount===null?null:moneyF
 const reasons=(locale:Locale,p:CatalogueRow)=>p.reasons.map(r=>`<li>${words(locale,`waCatalog.reason.${r}` as MessageKey)}</li>`).join('');
 /** The text audit (2026-11-26): what a product still needs is counted on its row and listed behind one tap. It was up to
  * six sentences under every product, the same six down the whole page. Nothing is dropped: the list is one tap away. */
-const missing=(locale:Locale,p:CatalogueRow,state:MessageKey)=>`<details class="wc-why"><summary>${words(locale,state)} · <bdi lang="en" dir="ltr" class="wc-words">${
+const missing=(locale:Locale,p:CatalogueRow,state:MessageKey)=>`<details class="wc-why"><summary>${words(locale,state)} · <bdi${en(locale,'waCatalog.toFix.other')} class="wc-words">${
   esc(t(locale,p.reasons.length===1?'waCatalog.toFix.one':'waCatalog.toFix.other',{n:p.reasons.length}))}</bdi></summary><ul>${reasons(locale,p)}</ul></details>`;
 const status=(p:CatalogueRow):MessageKey=>p.state==='pending'?'waCatalog.pending':p.state==='unknown'?'waCatalog.unknown':
   p.acceptedFingerprint&&p.reasons.length?'waCatalog.removal':p.acceptedFingerprint&&(p.fingerprint!==p.acceptedFingerprint||p.state!=='synced')?'waCatalog.changed':
@@ -46,10 +48,10 @@ export function renderCatalogue(locale:Locale,rows:CatalogueRow[],owner:boolean,
       ${editable?`<details><summary>${words(locale,'waCatalog.details')}</summary><form class="wc-form" method="post" action="/app/products/${esc(p.id)}/whatsapp">
         <label class="pq">${words(locale,'waCatalog.description')}<textarea name="description" rows="3" maxlength="5000" dir="auto">${esc(p.description)}</textarea></label>
         ${field(locale,'waCatalog.link','link',p.link,2000,'url')}${field(locale,'waCatalog.brand','brand',p.brand,100)}
-        <label class="pq">${words(locale,'waCatalog.availability')}<select name="availability" lang="en" dir="ltr">${[
+        <label class="pq">${words(locale,'waCatalog.availability')}<select name="availability"${en(locale,'waCatalog.choose')}>${[
           ['','waCatalog.choose'],['in stock','waCatalog.available'],['out of stock','waCatalog.unavailable'],['available for order','waCatalog.toOrder'],['discontinued','waCatalog.discontinued'],
         ].map(([value,key])=>`<option value="${value}"${p.availability===value?' selected':''}>${esc(t(locale,key as MessageKey))}</option>`).join('')}</select></label>
-        <label class="pq">${words(locale,'waCatalog.condition')}<select name="condition" lang="en" dir="ltr">${['new','refurbished','used'].map(value=>`<option value="${value}"${p.condition===value?' selected':''}>${esc(t(locale,`waCatalog.${value}` as MessageKey))}</option>`).join('')}</select></label>
+        <label class="pq">${words(locale,'waCatalog.condition')}<select name="condition"${en(locale,'waCatalog.new')}>${['new','refurbished','used'].map(value=>`<option value="${value}"${p.condition===value?' selected':''}>${esc(t(locale,`waCatalog.${value}` as MessageKey))}</option>`).join('')}</select></label>
         ${p.photoId?`${p.photoToken?`<img class="pa-thumb" src="/media/${esc(p.photoToken)}" alt="${esc(p.name)}" width="56" height="56">`:''}<label class="wc-check"><input type="checkbox" name="imageId" value="${esc(p.photoId)}"${p.imageId===p.photoId?' checked':''}>${words(locale,'waCatalog.photo')}</label>`:`<p>${words(locale,'waCatalog.photoNeeded')}</p>`}
         <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>`:''}</section>`).join('')}</div>`;
 }

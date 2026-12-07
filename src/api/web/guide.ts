@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { t } from './say.js';
-import { esc, deeper, todoMark, wordsHtml } from './layout.js';
+import { esc, deeper, todoMark, wordsHtml, fallbackHtml, labelLang } from './layout.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { SETUP_STEPS, type NamesWanted, type SetupStep } from '../../db/setup.js';
@@ -58,22 +58,24 @@ export type GuideOptions = { readonly embedded?: boolean } & (
   | { readonly milestones?: undefined; readonly now?: undefined; readonly canManage?: undefined }
 );
 
-/** Node 22 has no DurationFormat. These are static elapsed units, never a running timer. */
+/** Node 22 has no DurationFormat. These are static elapsed units, never a running timer, in the page's language. */
+const INTL_TAG: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar-u-nu-latn', es: 'es', fr: 'fr' };
 function setupElapsed(locale: Locale, milliseconds: number): string {
   const minutes = Math.max(0, Math.floor(milliseconds / 60_000));
   const hours = Math.floor(minutes / 60);
-  const unit = (n: number, kind: 'minute' | 'hour' | 'day') => new Intl.NumberFormat('en', {
+  const tag = INTL_TAG[locale];
+  const unit = (n: number, kind: 'minute' | 'hour' | 'day') => new Intl.NumberFormat(tag, {
     style: 'unit', unit: kind, unitDisplay: kind === 'day' ? 'long' : 'short',
-  }).formatToParts(n).map(part => part.type === 'unit' && kind === 'hour' ? 'h' : part.value).join('');
+  }).formatToParts(n).map(part => part.type === 'unit' && kind === 'hour' && locale === 'en' ? 'h' : part.value).join('');
   const parts = hours < 1 ? [unit(minutes, 'minute')] : hours < 48
     ? [unit(hours, 'hour'), unit(minutes % 60, 'minute')]
     : [unit(Math.floor(hours / 24), 'day'), unit(hours % 24, 'hour')];
-  return show.isolate(locale, new Intl.ListFormat('en', { type: 'unit', style: 'narrow' }).format(parts));
+  return show.isolate(locale, new Intl.ListFormat(tag, { type: 'unit', style: 'narrow' }).format(parts));
 }
 
 export function renderSetupMilestones(milestones: SetupMilestones, locale: Locale, options: SetupMilestonesOptions): string {
   const words = (key: MessageKey, params?: Record<string, string | number>) =>
-    `<bdi lang="en" dir="ltr">${esc(show.isolateFigures(locale, t('en', key, params)))}</bdi>`;
+    fallbackHtml(locale, key, esc(show.isolateFigures(locale, t(locale, key, params))));
   const labels: Record<SetupMilestoneKey, 'products' | 'contacts' | 'channel' | 'reply'> = {
     productsIn: 'products', contactsIn: 'contacts', channelConnected: 'channel', firstReply: 'reply',
   };
@@ -89,7 +91,7 @@ export function renderSetupMilestones(milestones: SetupMilestones, locale: Local
       ? words('setupClock.doneAt', { elapsed: setupElapsed(locale, when.getTime() - milestones.signedUpAt.getTime()) })
       : words('setupClock.doneOn', { date: show.dateYear(locale, when) })}` : words('setupClock.notYet');
     const next = when ? '' : key === 'firstReply' ? words('setupClock.reply.how') : !options.canManage ? words('setupClock.ownerDoes')
-      : deeper(doors[key], t('en', `setupClock.${labels[key]}.go` as MessageKey), '', '', 'en');
+      : deeper(doors[key], t(locale, `setupClock.${labels[key]}.go` as MessageKey), '', '', labelLang(locale, `setupClock.${labels[key]}.go` as MessageKey));
     return `<li data-milestone="${key}"><h3>${words(`setupClock.${labels[key]}` as MessageKey)}</h3><p class="sc-state">${state}</p>${next ? `<p>${next}</p>` : ''}</li>`;
   }).join('');
   return `<section class="setup-clock" aria-labelledby="setup-clock-title"><h2 id="setup-clock-title">${words('setupClock.title')}</h2>${clock}<ol>${rows}</ol></section>`;
