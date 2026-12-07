@@ -123,7 +123,8 @@ d('A4 · documents: sealed, kept to their date, where the residency says (requir
     await expect(tenant(HOME, (tx) => sql`update documents set name = 'other.pdf' where id = ${doc.id}::uuid`.execute(tx))).rejects.toThrow(/permission denied/);
     await expect(tenant(HOME, (tx) => sql`delete from documents where id = ${doc.id}::uuid`.execute(tx))).rejects.toThrow(/permission denied/);
     await expect(tenant(HOME, (tx) => sql`update document_blobs set sealed = '\\x00' where document_id = ${doc.id}::uuid`.execute(tx))).rejects.toThrow(/permission denied/);
-    await admin.query(`update document_blobs set sealed = overlay(sealed placing '\\x00'::bytea from 40 for 1) where document_id = $1`, [doc.id]);
+    // Flip every bit of one byte: writing a fixed 0x00 changed nothing when the random sealed byte was already 0x00 (1 in 256 runs; PR 534's CI).
+    await admin.query(`update document_blobs set sealed = set_byte(sealed, 39, get_byte(sealed, 39) # 255) where document_id = $1`, [doc.id]);
     await expect(tenant(HOME, (tx) => store.open(tx, doc.id))).rejects.toThrow();
   });
 
