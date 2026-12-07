@@ -95,7 +95,7 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     [...html.matchAll(/<a class="si-door" href="\/app\/inbox\/([0-9a-f-]{36})\?from=[^"]+#latest"/g)].map((m) => m[1]!);   // phase 4
   /** Where a pager door goes, as the browser would follow it. */
   const door = (html: string, cls: 'deeper' | 'back'): string | null => {
-    const pager = /<nav class="pager si-pager"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
+    const pager = /<nav class="pager list-pager si-pager"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
     const href = new RegExp(`<a class="${cls}" href="([^"]+)">`).exec(pager)?.[1];
     return href ? href.replace(/&amp;/g, '&') : null;
   };
@@ -186,7 +186,7 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     // A5: the tab carries its view's icon, then its word and its count.
     expect(withoutIsolates(r.body)).toMatch(/<a class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"><svg [^>]*>[\s\S]*?<\/svg><span class="si-tabw">Needs you<\/span><span class="si-tabn">4<\/span><\/a>/);
     expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
-    expect(r.body).not.toContain('class="pager si-pager"');
+    expect(r.body).not.toContain('class="pager list-pager si-pager"');
   });
 
   it('paging forward and back by the page\'s own doors: every buyer once, nobody twice', async () => {

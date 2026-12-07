@@ -107,7 +107,7 @@ describe('the Customers list (V1-165–V1-183, inbox-calendar-new-02/03/05, miss
 
   it('V1-177 · the pages either side are offered above the rows as well as under them', () => {
     const h = list('en');
-    const pagers = [...h.matchAll(/<nav class="pager si-pager"/g)].map((m) => m.index!);
+    const pagers = [...h.matchAll(/<nav class="pager list-pager si-pager"/g)].map((m) => m.index!);
     expect(pagers).toHaveLength(2);
     expect(pagers[0]).toBeLessThan(h.indexOf('class="si-group"'));
     expect(pagers[1]).toBeGreaterThan(h.lastIndexOf('class="si-group"'));
@@ -279,7 +279,7 @@ describe('the calendar', () => {
       // the same lede in the page's one fold, and the legend under the dates (phase 9 of the warmth run); no second way of moving at the foot of the list
       expect(h, `${l}/${v}`).toContain(`<div class="cal-key"><p class="muted cal-lede">${esc(t(l, 'calendar.lede'))}</p>`);
       expect(h, `${l}/${v}`).toContain('<p class="cal-legend small">');
-      expect(h, `${l}/${v}`).not.toContain('<nav class="pager si-pager"');
+      expect(h, `${l}/${v}`).not.toContain('<nav class="pager list-pager si-pager"');
     }
   });
 
