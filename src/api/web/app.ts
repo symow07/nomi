@@ -91,7 +91,8 @@ import { withTenantTx, lockConversation, type Db, type Tx } from '../../db/clien
 import { keptFace } from '../../db/faces.js';
 import { readCustomersPage, readCustomerSelection, customerFilters, customerFilterChoices, CUSTOMER_FILTER_KEYS } from '../../db/customers.js';
 import { addCustomer, readDetails, saveDetails, csvCell, type CustomerDetails, type DetailsError } from '../../db/customerEdits.js';
-import { renderCustomerAdd, renderCustomerDetails, renderAbout } from './customerAdd.js';
+import { renderCustomerAdd, renderCustomerDetails, renderAbout, renderCustomerFields, type CustomFields } from './customerAdd.js';
+import { listFields as listCustomerFields, addField as addCustomerField, removeField as removeCustomerField, readFieldValues, saveFieldValues, listSegments, saveSegment, removeSegment, segmentQuery } from '../../db/customerFields.js';
 import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { productArea } from './productArea.js';
 import { productReturnHref } from './productNavigation.js';
@@ -8151,14 +8152,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!bid.ok) { reply.code(404); return missingPage(locale, t(locale, 'inbox.notFound'), {href:'/app',label:t(locale,'nav.home')}); }
     const query = customerQuery(req);
     const filters = customerFilters(query);
-    const [data, labels, choices] = await withTenantTx(deps.db, bid.value, async (tx) => [
+    const [data, labels, choices, segments] = await withTenantTx(deps.db, bid.value, async (tx) => [
       await readCustomersPage(tx, {businessId:bid.value,viewerId:personOf(s).id,...query,filters}), await listLabels(tx,bid.value),
-      await customerFilterChoices(tx, bid.value),
+      await customerFilterChoices(tx, bid.value), await listSegments(tx, bid.value),
     ] as const);
     reply.header('cache-control','private, no-store');
     // Block 4.4 — the notice a route left on its way here (staff sent away from the customer import, "the owner
     // decides"): drawn above the list, as Labels and Feedback draw theirs, and cleared once read.
-    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,choices,owner:personOf(s).isOwner})}`,locale,'all')};
+    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,choices,owner:personOf(s).isOwner,segments})}`,locale,'all')};
   }));
   // Jury fix G4 (IA-27) — one customer typed in, by the owner (the customer list is theirs to grow, as the import is).
   app.get('/app/customers/add', async (req, reply) => {
@@ -8168,6 +8169,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: t(locale, 'juryG.customer.add.title'), active: 'customers', bodyHtml: customerArea(renderCustomerAdd(locale), locale, 'all') }));
   });
+  /** A field over its length rolls the whole save back, and the form comes back saying which. */
+  class FieldTooLong extends Error { constructor(readonly field: string, readonly fields: readonly { id: string; name: string }[]) { super('field too long'); } }
   const detailsOf = (req: FastifyRequest): CustomerDetails => {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const v = (k: string) => typeof b[k] === 'string' ? (b[k] as string).slice(0, 2000) : '';
@@ -8216,19 +8219,32 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .send(`\ufeff${lines.join('\r\n')}\r\n`);
   });
   // Jury fix G4 — the customer's own details, changed by the owner: a form of its own, opened from their page.
-  const detailsPage = (req: FastifyRequest, reply: FastifyReply, id: string, d: CustomerDetails, error: DetailsError | null) => {
+  const detailsPage = (req: FastifyRequest, reply: FastifyReply, id: string, d: CustomerDetails, error: DetailsError | null,
+    custom: CustomFields, bad = false) => {
     const locale = localeOf(req);
-    return reply.code(error ? 400 : 200).type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
-      title: t(locale, 'juryG.customer.details'), active: 'customers', bodyHtml: customerArea(renderCustomerDetails(locale, id, d, error), locale, 'all') }));
+    return reply.code(error || bad ? 400 : 200).type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
+      title: t(locale, 'juryG.customer.details'), active: 'customers', bodyHtml: customerArea(renderCustomerDetails(locale, id, d, error, custom), locale, 'all') }));
+  };
+  /** The typed values of the business's own fields: `field.<id>` → value. */
+  const fieldValuesOf = (req: FastifyRequest): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries((req.body ?? {}) as Record<string, unknown>)) {
+      const m = /^field\.([0-9a-f-]{36})$/i.exec(k);
+      if (m && typeof v === 'string') out[m[1]!.toLowerCase()] = v.slice(0, 2000);
+    }
+    return out;
   };
   app.get('/app/customers/:clientId/details', async (req, reply) => {
     const id = (req.params as { clientId: string }).clientId;
     const s = await ownerOnly(req, reply, 'data_rights', `/app/customers/${encodeURIComponent(id)}`);
     if (!s) return reply;
     const bid = parseBusinessId(s.businessId);
-    const d = bid.ok && UUID.test(id) ? await withTenantTx(deps.db, bid.value, (tx) => readDetails(tx, bid.value, id.toLowerCase())) : null;
-    if (!d) return reply.callNotFound();
-    return detailsPage(req, reply, id.toLowerCase(), d, null);
+    const got = bid.ok && UUID.test(id) ? await withTenantTx(deps.db, bid.value, async (tx) => {
+      const d = await readDetails(tx, bid.value, id.toLowerCase());
+      return d ? { d, fields: await listCustomerFields(tx, bid.value), values: await readFieldValues(tx, bid.value, id.toLowerCase()) } : null;
+    }) : null;
+    if (!got) return reply.callNotFound();
+    return detailsPage(req, reply, id.toLowerCase(), got.d, null, { fields: got.fields, values: Object.fromEntries(got.values.map((v) => [v.fieldId, v.value])) });
   });
   app.post('/app/customers/:clientId/details', async (req, reply) => {
     const id = (req.params as { clientId: string }).clientId;
@@ -8238,10 +8254,73 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !UUID.test(id)) return reply.callNotFound();
     const d = detailsOf(req);
-    const out = await withTenantTx(deps.db, bid.value, (tx) => saveDetails(tx, bid.value, id.toLowerCase(), d));
-    if (out.ok) return flashTo(reply, back, 'juryG.customer.flash.saved');
-    if (out.error === 'gone') return flashTo(reply, '/app/customers', 'juryG.customer.flash.gone');
-    return detailsPage(req, reply, id.toLowerCase(), d, out.error);
+    const typed = fieldValuesOf(req);
+    // The details and the business's own fields are one save: either both land or neither does.
+    const out = await withTenantTx(deps.db, bid.value, async (tx) => {
+      const fields = await listCustomerFields(tx, bid.value);
+      const saved = await saveDetails(tx, bid.value, id.toLowerCase(), d);
+      if (!saved.ok) return { saved, fields, tooLong: null };
+      const own = await saveFieldValues(tx, bid.value, id.toLowerCase(), typed);
+      if (!own.ok) throw new FieldTooLong(own.field, fields);
+      return { saved, fields, tooLong: null };
+    }).catch((e: unknown) => { if (e instanceof FieldTooLong) return { saved: { ok: true as const }, fields: e.fields, tooLong: e.field }; throw e; });
+    if (out.saved.ok && !out.tooLong) return flashTo(reply, back, 'juryG.customer.flash.saved');
+    if (!out.saved.ok && out.saved.error === 'gone') return flashTo(reply, '/app/customers', 'juryG.customer.flash.gone');
+    return detailsPage(req, reply, id.toLowerCase(), d, out.saved.ok || out.saved.error === 'gone' ? null : out.saved.error, { fields: out.fields, values: typed, tooLong: out.tooLong }, true);
+  });
+  // Jury fix G4 part 2 (0261, DESK-M17) — the business's own fields, named and taken off by the owner.
+  const fieldsPage = (req: FastifyRequest, reply: FastifyReply, fields: readonly { id: string; name: string }[], error: 'name' | 'exists' | 'limit' | null, typed: string) => {
+    const locale = localeOf(req);
+    return reply.code(error ? 400 : 200).type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
+      title: t(locale, 'juryG.fields.title'), active: 'customers', bodyHtml: customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomerFields(locale, fields, error, typed)}`, locale, 'all') }));
+  };
+  app.get('/app/customers/fields', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return reply.redirect('/app/customers');
+    return fieldsPage(req, reply, await withTenantTx(deps.db, bid.value, (tx) => listCustomerFields(tx, bid.value)), null, '');
+  });
+  app.post('/app/customers/fields', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers/fields');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return reply.redirect('/app/customers');
+    const raw = (req.body as Record<string, unknown> | undefined)?.['name'];
+    const name = typeof raw === 'string' ? raw.slice(0, 200) : '';
+    const out = await withTenantTx(deps.db, bid.value, async (tx) => ({ r: await addCustomerField(tx, bid.value, name, personOf(s).id), fields: await listCustomerFields(tx, bid.value) }));
+    if (out.r.ok) return flashTo(reply, '/app/customers/fields', 'juryG.fields.flash.added', { name: name.replace(/\s+/g, ' ').trim() });
+    return fieldsPage(req, reply, out.fields, out.r.reason, name);
+  });
+  app.post('/app/customers/fields/:id/remove', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers/fields');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const id = (req.params as { id: string }).id;
+    if (bid.ok && UUID.test(id)) await withTenantTx(deps.db, bid.value, (tx) => removeCustomerField(tx, bid.value, id, personOf(s).id));
+    return flashTo(reply, '/app/customers/fields', 'juryG.fields.flash.removed');
+  });
+  // Jury fix G4 part 2 (0261, DESK-M17) — a Customers list saved by name: its filters, as the list's own address.
+  app.post('/app/customers/segments', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return reply.redirect('/app/customers');
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const query = segmentQuery(Object.fromEntries(new URLSearchParams(typeof b['query'] === 'string' ? b['query'].slice(0, 2000) : '')));
+    const name = typeof b['name'] === 'string' ? b['name'].slice(0, 200) : '';
+    const out = await withTenantTx(deps.db, bid.value, (tx) => saveSegment(tx, bid.value, name, query, personOf(s).id));
+    const to = `/app/customers${query ? `?${query}` : ''}`;
+    return out.ok ? flashTo(reply, to, 'juryG.customers.saved.flash.saved', { name: name.replace(/\s+/g, ' ').trim() })
+      : flashTo(reply, to, 'juryG.customers.saved.flash.refused');
+  });
+  app.post('/app/customers/segments/:id/remove', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const id = (req.params as { id: string }).id;
+    if (bid.ok && UUID.test(id)) await withTenantTx(deps.db, bid.value, (tx) => removeSegment(tx, bid.value, id, personOf(s).id));
+    return flashTo(reply, '/app/customers', 'juryG.customers.saved.flash.removed');
   });
   // Jury fix E5 — one search for the whole workspace, at the rail's foot (globalSearch.ts). Invoices are searched for
   // the owner only, where Books is on (staff do not read Books; an accountant's routes are the books', ACCOUNTANT_ALSO).
@@ -9202,8 +9281,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const person = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => personView(tx, selection.card.clientId, typeof linkQ === 'string' ? linkQ : '')) : null;
     const personHtml = person ? renderPersonSection(person, selection.card.clientId, locale, now, `/app/customers/${selection.card.clientId}`) : '';
     // Jury fix G4 — their own details beside the timeline; the owner changes them on a page of its own.
-    const about = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => readDetails(tx, bid.value, selection.card.clientId)) : null;
-    const aboutHtml = about ? renderAbout(locale, selection.card.clientId, about, mayDo(personOf(s), 'data_rights')) : '';
+    const about = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => {
+      const d = await readDetails(tx, bid.value, selection.card.clientId);
+      return d ? { d, own: await readFieldValues(tx, bid.value, selection.card.clientId) } : null;
+    }) : null;
+    const aboutHtml = about ? renderAbout(locale, selection.card.clientId, about.d, mayDo(personOf(s), 'data_rights'), about.own) : '';
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
       bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),

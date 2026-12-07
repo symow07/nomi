@@ -145,6 +145,11 @@ export const RULES = Object.freeze({
   reply_files: { do: 'erase' },
   // 0250 — who on the team opened this customer's conversation, and when: theirs.
   conversation_readers: { do: 'erase' },
+  // 0261 — a customer's own values for the business's fields: theirs. The fields and the saved lists are the
+  // workspace's words.
+  customer_field_values: { do: 'erase' },
+  customer_fields: { do: 'unrelated' },
+  customer_segments: { do: 'unrelated' },
   escalation_events: { do: 'erase' },
   handoffs: { do: 'erase' },
   sample_requests: { do: 'erase' },
