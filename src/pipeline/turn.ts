@@ -49,7 +49,7 @@ const withheldBecause = (language: string | null | undefined): 'language_unknown
 /** The two letters a language is known by here ("pt-BR" → "pt"); English when none was read. */
 const languageHead = (language: string | null | undefined): string => (language ?? '').slice(0, 2).toLowerCase() || 'en';
 import { ANSWER_KINDS, type KnowledgeSnippet } from '../core/types/knowledge.js';
-import { stepNow, procedureContext } from '../core/owner/procedures.js';
+import { stepNow, procedureContext, choicesNow, isStep } from '../core/owner/procedures.js';
 import { detectSignals, personRequestLanguage, stockQuestionLanguage } from '../core/scoring/detect.js';
 import { WAITING_HUMAN_AGENT, aiMaySpeak, ownershipOf } from '../core/conversation/ownership.js';
 import { computeScores, PROBLEM_HANDOFF_THRESHOLD, type Signal } from '../core/scoring/signals.js';
@@ -401,6 +401,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       recentMessages: await history(),
       ...(selling.quantityFirst ? {} : { priceFirst: true }),
       ...(procedures.length ? { procedures: procedures.map((p) => ({ id: p.id, title: p.title })) } : {}),
+      // B9 — at a run of the owner's branches, their conditions: the analyser says which one this message makes true.
+      ...(choicesNow(procedures, state.procedure).length ? { procedureChoices: choicesNow(procedures, state.procedure) } : {}),
     });
     timings.analyzerMs = Date.now() - ta;
     usage.llmCalls++;
@@ -489,7 +491,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * message starts (an id from the live list, nothing else counts), the next on every message after, until the steps
    * run out. The step that hands to a person is a hand-off of its own kind, before anything is written.
    */
-  const procedureNow = gated ? null : stepNow(procedures, state.procedure, analysis?.procedureStarted);
+  const procedureAt = gated ? null : stepNow(procedures, state.procedure, analysis?.procedureStarted, analysis?.procedureChoice ?? null);
+  const procedureNow = isStep(procedureAt) ? procedureAt : null;
+  // B9 — a run of branches none of whose conditions this message makes true (and no "Otherwise"): the procedure keeps
+  // its place, and the message is answered as any other.
+  const procedureWaiting = procedureAt && !isStep(procedureAt) ? procedureAt : null;
   if (procedureNow?.step.kind === 'handoff') byKind.set('procedure_handoff', { kind: 'procedure_handoff' });
   /**
    * K5 · LAYER 1 — "PRICES GO TO ME". The business states no price; the
@@ -646,8 +652,10 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     // any other reason, or steps that ran out end the procedure; a gated turn (a bare yes, an injection) keeps its place.
     procedure: gated ? (state.procedure ?? null)
       : procedureNow && procedureNow.step.kind === 'do' && d.action.kind === 'generate_reply'
-        ? { id: procedureNow.procedure.id, step: procedureNow.index }
-        : null,
+        ? { id: procedureNow.procedure.id, step: procedureNow.last }
+        : procedureWaiting && d.action.kind === 'generate_reply'
+          ? { id: procedureWaiting.procedure.id, step: procedureWaiting.before }
+          : null,
   });
   let newState = stateAfter(decision);
 

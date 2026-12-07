@@ -8,6 +8,9 @@
 -- the report shows the difference as "not split" rather than guess.
 --
 -- Nothing in it is about a customer: counts and token sums only.
+--
+-- And, for jury fix B9, a procedure may hold twelve lines instead of eight: a question, its choices ("If they want a
+-- refund: hand to me") and what follows. The choices themselves are in the steps' own json, which 0229 already keeps.
 
 create table if not exists usage_calls (
   business_id uuid not null references businesses(id) on delete cascade,
@@ -87,6 +90,22 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function cost_workspaces_month(date) from public;
 grant execute on function cost_workspaces_month(date) to nomi_app;
+
+-- ── jury fix B9: a procedure may have twelve lines (a question, its choices and what follows) ──────────────────────
+-- 0229 made the check inline, so its name is Postgres's own; it is found by what it says.
+do $$
+declare r record;
+begin
+  for r in
+    select c.conname from pg_constraint c
+     where c.contype = 'c' and c.conrelid = 'procedures'::regclass
+       and pg_get_constraintdef(c.oid) like '%jsonb_array_length(steps)%'
+  loop
+    execute format('alter table procedures drop constraint %I', r.conname);
+  end loop;
+end $$;
+alter table procedures add constraint procedures_steps_check
+  check (jsonb_typeof(steps) = 'array' and jsonb_array_length(steps) between 1 and 12);
 
 insert into _migrations (version, name) values (262, 'usage_calls')
   on conflict (version) do nothing;

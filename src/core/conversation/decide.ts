@@ -58,6 +58,8 @@ export type Analysis = {
    * the live list before anything follows from it.
    */
   readonly procedureStarted?: string | null;
+  /** B9 — the number (1-based) of the procedure condition this message makes true, from PROCEDURE CHOICES; else null. */
+  readonly procedureChoice?: number | null;
 };
 
 export type TurnInput = {

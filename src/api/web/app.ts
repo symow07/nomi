@@ -38,7 +38,7 @@ import { casesFor, startCheck, listChecks, checkById, caseTexts, decideCheck } f
 import { renderChecksPage, renderCheckPage } from './cases.js';
 import { touchWords } from '../../core/owner/cases.js';
 import { applyChange, hasSavedCases, stagedChangeOf, wouldApply, type StagedChange } from '../../pipeline/caseChecks.js';
-import { renderProceduresPage } from './procedures.js';
+import { renderProceduresPage, exampleOf } from './procedures.js';
 import { renderShopifyOrdersPage, SHOPIFY_ORDERS_PAGE, type ShopifyConnectRefusal } from './shopifyOrders.js';
 import { readShopifyForm } from '../../core/onboard/shopifyGraphql.js';
 import { readStoreGrant } from '../../net/shopifyOrders.js';
@@ -10928,7 +10928,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
     // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
-    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply));
+    // Jury fix B9 — "Start from an example" fills the form; nothing is saved until the owner saves it.
+    const example = exampleOf((req.query as { example?: unknown } | undefined)?.example);
+    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply), example);
   }));
   app.post(PROCEDURES, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', PROCEDURES); if (!s) return reply;

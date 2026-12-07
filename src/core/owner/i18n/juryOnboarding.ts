@@ -327,6 +327,17 @@ export const JURY_ONBOARDING_EN = {
   'b11.kind.staff_group': "Staff groups",
   'b11.kind.transcription': "Voice notes",
   'b11.kind.other': "Other",
+  // Jury fix B9 — procedures with choices, and three examples to start from.
+  "procedures.field.steps.branches": "A step can be a choice: \"If they want a refund: hand to me\", then \"If they want an exchange: ask the size they want instead\", and \"Otherwise: …\" if you like. The assistant does the one that fits their answer.",
+  "procedures.flash.refused.branch_first": "Not saved: step {step} is a choice, and a procedure cannot start with one. Ask the question first, then write the choices.",
+  "procedures.flash.refused.otherwise_alone": "Not saved: step {step} says \"Otherwise\" with no \"If …\" right before it.",
+  "procedures.examples": "Start from an example:",
+  "procedures.example.return.title": "A return",
+  "procedures.example.return.steps": "Ask which item they want to return and why.\nAsk whether they want a refund or an exchange.\nIf they want a refund: hand to me.\nIf they want an exchange: ask which size or colour they want instead.\nOtherwise: hand to me.\nHand to me to confirm the exchange.",
+  "procedures.example.exchange.title": "A size exchange",
+  "procedures.example.exchange.steps": "Ask which item they want to exchange.\nAsk which size they want instead.\nHand to me to confirm the exchange.",
+  "procedures.example.late.title": "A late delivery",
+  "procedures.example.late.steps": "Ask for their order number or the name the order is under.\nSay sorry that it is taking longer than expected.\nHand to me to look into the delivery.",
 } as const;
 
 export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -653,6 +664,17 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.staff_group': "团队群组",
   'b11.kind.transcription': "语音消息",
   'b11.kind.other': "其他",
+  // Jury fix B9 — procedures with choices, and three examples to start from.
+  "procedures.field.steps.branches": "一步可以是选择：“如果客户要退款：转给我”，接着“如果客户要换货：问客户想换的尺码”，也可以加“否则：……”。助手按客户的回答做相应的那一步。",
+  "procedures.flash.refused.branch_first": "没有保存：第 {step} 步是一个选择，流程不能从选择开始。先问问题，再写选择。",
+  "procedures.flash.refused.otherwise_alone": "没有保存：第 {step} 步写了“否则”，但前面紧挨着没有“如果……”。",
+  "procedures.examples": "从示例开始：",
+  "procedures.example.return.title": "退货",
+  "procedures.example.return.steps": "问客户想退哪件商品，以及原因。\n问客户是否要退款还是换货。\n如果客户要退款：转给我。\n如果客户要换货：问客户想换哪个尺码或颜色。\n否则：转给我。\n转给我确认换货。",
+  "procedures.example.exchange.title": "换尺码",
+  "procedures.example.exchange.steps": "问客户想换哪件商品。\n问客户想换成哪个尺码。\n转给我确认换货。",
+  "procedures.example.late.title": "发货延迟",
+  "procedures.example.late.steps": "问客户的订单号，或下单用的名字。\n为比预期慢向客户道歉。\n转给我查看配送情况。",
 };
 
 export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -979,6 +1001,17 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.staff_group': "مجموعات الفريق",
   'b11.kind.transcription': "الرسائل الصوتية",
   'b11.kind.other': "أخرى",
+  // Jury fix B9 — procedures with choices, and three examples to start from.
+  "procedures.field.steps.branches": "يمكن أن تكون الخطوة اختيارًا: «إذا أراد العميل استرجاع المبلغ: حوّلها إلي»، ثم «إذا أراد العميل الاستبدال: السؤال عن المقاس المطلوب بدلًا منه»، و«وإلا: …» عند الحاجة. ينفّذ المساعد ما يناسب جواب العميل.",
+  "procedures.flash.refused.branch_first": "لم يُحفظ: الخطوة {step} اختيار، ولا يبدأ الإجراء باختيار. السؤال أولًا، ثم الاختيارات.",
+  "procedures.flash.refused.otherwise_alone": "لم يُحفظ: في الخطوة {step} كلمة «وإلا» بلا «إذا …» قبلها مباشرة.",
+  "procedures.examples": "البدء من مثال:",
+  "procedures.example.return.title": "إرجاع",
+  "procedures.example.return.steps": "السؤال عن القطعة المراد إرجاعها وسبب الإرجاع.\nالسؤال عن تفضيل العميل: استرجاع المبلغ أم الاستبدال.\nإذا أراد العميل استرجاع المبلغ: حوّلها إلي.\nإذا أراد العميل الاستبدال: السؤال عن المقاس أو اللون المطلوب بدلًا منها.\nوإلا: حوّلها إلي.\nحوّلها إلي لتأكيد الاستبدال.",
+  "procedures.example.exchange.title": "استبدال مقاس",
+  "procedures.example.exchange.steps": "السؤال عن القطعة المراد استبدالها.\nالسؤال عن المقاس المطلوب بدلًا منها.\nحوّلها إلي لتأكيد الاستبدال.",
+  "procedures.example.late.title": "تأخر التوصيل",
+  "procedures.example.late.steps": "السؤال عن رقم الطلب أو الاسم المسجّل عليه.\nالاعتذار عن التأخر أكثر من المتوقع.\nحوّلها إلي لمتابعة التوصيل.",
 };
 
 export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -1305,6 +1338,17 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.staff_group': "Grupos del equipo",
   'b11.kind.transcription': "Notas de voz",
   'b11.kind.other': "Otras",
+  // Jury fix B9 — procedures with choices, and three examples to start from.
+  "procedures.field.steps.branches": "Un paso puede ser una elección: «Si quieren un reembolso: pásamelo», luego «Si quieren un cambio: pregunta qué talla quieren», y «Si no: …» si quieres. El asistente hace la que encaja con su respuesta.",
+  "procedures.flash.refused.branch_first": "No se guardó: el paso {step} es una elección, y un procedimiento no puede empezar con una. Primero la pregunta, luego las elecciones.",
+  "procedures.flash.refused.otherwise_alone": "No se guardó: el paso {step} dice «Si no» sin un «Si …» justo antes.",
+  "procedures.examples": "Empezar con un ejemplo:",
+  "procedures.example.return.title": "Una devolución",
+  "procedures.example.return.steps": "Pregunta qué artículo quieren devolver y por qué.\nPregunta si prefieren un reembolso o un cambio.\nSi quieren un reembolso: pásamelo.\nSi quieren un cambio: pregunta qué talla o color quieren en su lugar.\nSi no: pásamelo.\nPásamelo para confirmar el cambio.",
+  "procedures.example.exchange.title": "Un cambio de talla",
+  "procedures.example.exchange.steps": "Pregunta qué artículo quieren cambiar.\nPregunta qué talla quieren en su lugar.\nPásamelo para confirmar el cambio.",
+  "procedures.example.late.title": "Una entrega con retraso",
+  "procedures.example.late.steps": "Pide el número de pedido o el nombre con el que se hizo.\nDiscúlpate porque está tardando más de lo previsto.\nPásamelo para revisar la entrega.",
 };
 
 export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN, string>> = {
@@ -1631,4 +1675,15 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.staff_group': "Groupes de l’équipe",
   'b11.kind.transcription': "Messages vocaux",
   'b11.kind.other': "Autres",
+  // Jury fix B9 — procedures with choices, and three examples to start from.
+  "procedures.field.steps.branches": "Une étape peut être un choix : « Si le client veut un remboursement : passe-le-moi », puis « Si le client veut un échange : demander quelle taille à la place », et « Sinon : … » au besoin. L’assistant fait celle qui correspond à la réponse.",
+  "procedures.flash.refused.branch_first": "Non enregistrée : l’étape {step} est un choix, et une procédure ne peut pas commencer par un choix. La question d’abord, puis les choix.",
+  "procedures.flash.refused.otherwise_alone": "Non enregistrée : l’étape {step} dit « Sinon » sans « Si … » juste avant.",
+  "procedures.examples": "Partir d’un exemple :",
+  "procedures.example.return.title": "Un retour",
+  "procedures.example.return.steps": "Demander quel article le client veut retourner, et pourquoi.\nDemander si le client préfère un remboursement ou un échange.\nSi le client veut un remboursement : passe-le-moi.\nSi le client veut un échange : demander quelle taille ou quelle couleur à la place.\nSinon : passe-le-moi.\nPasse-le-moi pour confirmer l’échange.",
+  "procedures.example.exchange.title": "Un échange de taille",
+  "procedures.example.exchange.steps": "Demander quel article le client veut échanger.\nDemander quelle taille à la place.\nPasse-le-moi pour confirmer l’échange.",
+  "procedures.example.late.title": "Une livraison en retard",
+  "procedures.example.late.steps": "Demander le numéro de commande ou le nom donné à la commande.\nS’excuser du retard.\nPasse-le-moi pour suivre la livraison.",
 };

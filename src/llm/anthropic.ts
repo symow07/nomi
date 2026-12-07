@@ -152,7 +152,7 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
   const prompt = loadPrompt('analysis.txt');
 
   return {
-    async analyze({ text, state, candidates, recentMessages, priceFirst, procedures }) {
+    async analyze({ text, state, candidates, recentMessages, priceFirst, procedures, procedureChoices }) {
       // RETRIEVAL, NOT THE CATALOG: only the top-k candidates enter the prompt.
       const catalog = candidates
         // 0081 — a product with no minimum says so; never "MOQ:null".
@@ -175,7 +175,9 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
             // RT — a shop or a brand gives its price first: no quantity is needed to reach it.
             (priceFirst ? '\n\nSELLING: price first' : '') +
             // 0229 — the owner's procedures, so the analyser can name the one this message starts.
-            (procedures?.length ? `\n\nPROCEDURES:\n${procedures.map((p) => `${p.id}|${p.title}`).join('\n')}` : ''),
+            (procedures?.length ? `\n\nPROCEDURES:\n${procedures.map((p) => `${p.id}|${p.title}`).join('\n')}` : '') +
+            // B9 — the conditions of the owner's branches the conversation stands before, numbered.
+            (procedureChoices?.length ? `\n\nPROCEDURE CHOICES:\n${procedureChoices.map((c, i) => `${i + 1}|${c}`).join('\n')}` : ''),
         }],
       }, ANALYSIS_REQUEST);
       noteCall('analyser', modelOf(res, model), usageOf(res.usage));
@@ -264,6 +266,8 @@ function parseAnalysis(j: Record<string, unknown>, currentPhase: Phase): Analysi
     wantsDeletion: typeof j['wants_deletion'] === 'boolean' ? j['wants_deletion'] : null,
     // 0229 — a string is a claim the turn checks against the live list; anything else is none.
     procedureStarted: typeof j['procedure_started'] === 'string' && j['procedure_started'].trim() !== '' ? j['procedure_started'].trim() : null,
+    // B9 — only a whole number is a choice; the turn checks it against the run's conditions.
+    procedureChoice: typeof j['procedure_choice'] === 'number' && Number.isInteger(j['procedure_choice']) && j['procedure_choice'] >= 1 ? j['procedure_choice'] : null,
   };
 }
 

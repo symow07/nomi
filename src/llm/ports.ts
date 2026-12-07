@@ -31,6 +31,11 @@ export interface Analyzer {
     priceFirst?: boolean;
     /** 0229 — the owner's procedures, by id and what each is for; the analyser names the one a message starts. */
     procedures?: readonly { readonly id: string; readonly title: string }[];
+    /**
+     * B9 — at a run of the owner's branches, their conditions in order ("they want a refund"); the analyser answers
+     * `procedure_choice`, the number of the one the latest message makes true. Absent when no run is next.
+     */
+    procedureChoices?: readonly string[];
   }): Promise<{
     analysis: Analysis;
     promptVersion: string;   // provenance for the turns table (ADR-0010 Q1)
