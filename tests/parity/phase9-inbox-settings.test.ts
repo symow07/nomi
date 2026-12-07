@@ -320,7 +320,7 @@ describe('the calendar', () => {
       for (const h of PLACES.map((v) => drawCal(l, v))) {
         expect(h, l).not.toContain('cal-tabs');
         expect(h, l).toContain(`<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>\n        <p class="cal-sub">${shown(l, 'calendar.filter.choose')}</p>`);
-        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures', 'conversations']);
+        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures']);   // jury fix G8: no log to choose
         // the owner's correction — no row of view pills at all
         expect(h, l).not.toMatch(/<nav class="tabs/);
       }

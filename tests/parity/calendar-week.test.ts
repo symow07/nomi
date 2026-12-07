@@ -200,7 +200,7 @@ describe('phase 7 · a chosen day as one list in time order', () => {
     const html = day(TODAY, mine);
     const cls = (id: string) => new RegExp(`<li class="([^"]+)" data-src="[a-z_]+:${id}"`).exec(html)?.[1];
     expect(cls('past')).toBe('dl-row solid done');
-    expect(cls('sent')).toBe('dl-row solid done');
+    expect(cls('sent')).toBeUndefined();                          // jury fix G8: a sample dealt with is a log, not a date
     expect(cls('later')).toBe('dl-row solid');
     expect(cls('owed')).toBe('dl-row solid');                     // four hours late, and still owed
     expect(html).toMatch(/data-src="handoffs:owed"[\s\S]*?<span class="dot bad shape s-failed" aria-hidden="true"><\/span>/);
@@ -232,7 +232,7 @@ describe('calendar names: the grid is capped; agenda names remain whole', () => 
   it('the add form comes back open, the reason under its field, what was typed kept', () => {
     const html = draw(week(), 'en', { ask: chosen(TODAY), now: NOW,
       kept: { values: { title: 'Kiln', day: TODAY, from: '15:00', to: '14:00' }, field: 'to', text: t('en', 'calendar.flash.order') } });
-    expect(html).toContain('<details class="cal-tools" open>');
+    expect(html).toContain('<details class="cal-tools cal-add-own" open>');
     expect(html).toContain('value="Kiln"');
     expect(html).toContain('name="to" value="14:00" aria-invalid="true" aria-describedby="ca-to-err" autofocus');
     expect(html).toContain(`<span class="fielderr" role="alert" id="ca-to-err">${t('en', 'calendar.flash.order')}</span>`);
