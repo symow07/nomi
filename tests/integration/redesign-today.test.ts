@@ -41,10 +41,14 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
     const old = await app.inject({ url: '/app/analytics?range=month', headers: { cookie } });
     expect(old.statusCode).toBe(302);
     expect(old.headers.location).toBe('/app/results?range=month');
-    const page = await app.inject({ url: old.headers.location!, headers: { cookie } });
+    // Jury K1 — the one Reports page sends the old range on to its period.
+    const next = await app.inject({ url: old.headers.location!, headers: { cookie } });
+    expect([next.statusCode, next.headers.location]).toEqual([302, '/app/results']);
+    const week = await app.inject({ url: '/app/results?range=week', headers: { cookie } });
+    expect(week.headers.location).toBe('/app/results?period=week');
+    const page = await app.inject({ url: week.headers.location!, headers: { cookie } });
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('Sales results');
-    expect(page.body).toContain('range=month');
+    expect(page.body).toContain('class="tab on" aria-current="page" href="/app/results?period=week"');
   });
 
   it('combines guide and readiness without losing the owner confirmations', async () => {
@@ -86,14 +90,14 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
     expect(page.body).not.toContain('data-nav="books"');
   });
 
-  it('moves assistant and setup results to explicit views without dropping queries', async () => {
-    for (const [oldPath, view] of [['/app/assistant/permissions/month', 'assistant'], ['/app/onboarding/activity', 'setup']]) {
-      const old = await app.inject({ url: `${oldPath}?range=month`, headers: { cookie } });
+  it('moves the assistant\'s month and "How it is going" to Reports without dropping queries (jury K1)', async () => {
+    for (const [oldPath, hash] of [['/app/assistant/permissions/month', '#assistant'], ['/app/onboarding/activity', '']]) {
+      const old = await app.inject({ url: `${oldPath}?period=week`, headers: { cookie } });
       expect(old.statusCode).toBe(302);
       const target = new URL(old.headers.location!, 'http://localhost');
       expect(target.pathname).toBe('/app/results');
-      expect(target.searchParams.get('view')).toBe(view);
-      expect(target.searchParams.get('range')).toBe('month');
+      expect(target.hash).toBe(hash);
+      expect(target.searchParams.get('period')).toBe('week');
       const page = await app.inject({ url: target.pathname + target.search, headers: { cookie } });
       expect(page.statusCode).toBe(200);
       expect((page.body.match(/<h1\b/g) ?? [])).toHaveLength(1);

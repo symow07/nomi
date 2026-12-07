@@ -887,7 +887,7 @@ out: ${esc(v.engine)}</pre>
  */
 export type PilotScreen = 'practice' | 'activity';
 export const PILOT_SCREEN_PATH: Readonly<Record<PilotScreen, string>> = {
-  practice: '/app/assistant/practice#checklist', activity: '/app/results?view=setup',
+  practice: '/app/assistant/practice#checklist', activity: '/app/results',
 };
 const SCREEN_TITLE: Readonly<Record<PilotScreen, MessageKey>> = {
   practice: 'runbook.practice.title', activity: 'runbook.during.title',
@@ -916,7 +916,8 @@ export function renderPilotRunbook(
   return renderPilotReadiness(rb.readiness, locale, flash, viewer, options)
     + menuGroup('more', null, [
       menuRow({ href: PILOT_SCREEN_PATH.practice, icon: 'practice', label: t(locale, SCREEN_TITLE.practice), value, tone }),
-      menuRow({ href: PILOT_SCREEN_PATH.activity, icon: 'history', label: t(locale, SCREEN_TITLE.activity) }),
+      // Jury K1 — "How it is going" is a period of Reports now: the row says the page it opens.
+      menuRow({ href: PILOT_SCREEN_PATH.activity, icon: 'history', label: t(locale, 'nav.reports') }),
     ]);
 }
 

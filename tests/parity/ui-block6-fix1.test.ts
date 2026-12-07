@@ -9,12 +9,12 @@ import { readFileSync } from 'node:fs';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { followUpSection as renderFollowUpRule } from './employee-screens.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { FIXTURE_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderAssistantActivity } from '../../src/api/web/assistantActivity.js';
 import type { AssistantActivityRow } from '../../src/db/assistantActivity.js';
 import type { AssistantPage } from '../../src/db/assistantKnowledge.js';
 import { withAssistantName } from '../../src/api/web/say.js';
-import { usd } from '../../src/core/types/money.js';
 import { withoutIsolates } from './isolates.js';
 
 const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -78,13 +78,6 @@ describe('UI Block 6 fix 1 · F32 — the Follow-ups summary in the page\'s lang
   });
 });
 
-const DATA: AnalyticsData = {
-  range: 'week', hasActivity: true, since: new Date('2026-11-23T00:00:00Z'),
-  summary: { newClients: 6, activeConvos: 5, quotes: 2, orders: 1 },
-  activity: { inbound: 6, replied: 3, waiting: 4 },
-  commerce: { quotes: 2, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('4600')] },
-  employee: { handled: 8, waiting: 4, edits: 2 },
-};
 const ROWS: AssistantActivityRow[] = [
   { id: 'check:4', kind: 'spotcheck_pass', capability: null, at: new Date('2026-11-23T08:12:00Z'), why: null, language: null, conversationId: '00000000-0000-4000-8000-000000000001' },
 ];
@@ -99,7 +92,7 @@ describe('UI Block 6 fix 1 · F39 — the Results scope, the assistant area and 
   });
   it('the report header is its title and its period: no sentence says what the rows under it already name', () => {
     for (const l of ['en', ...OTHER] as const) {
-      const html = renderAnalytics(DATA, l);
+      const html = renderReport(FIXTURE_REPORT, l, REPORT_OPTIONS);
       expect(html, l).not.toContain('results-scope');
       expect(html, l).toContain('class="results-header"');
     }
