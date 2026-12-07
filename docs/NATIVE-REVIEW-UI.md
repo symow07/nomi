@@ -17359,6 +17359,10 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   zh «我平时穿M码», es «Normalmente uso la M», fr «Je porte d’habitude du M». ar labels are nouns, not imperatives.
 - **B7, owner-facing:** `inbox.draft.held.language_latin_arabic` ("Arabic written in Latin letters (like Darija)")
   in zh, ar, es, fr: ar «كتب العميل بالعربية بحروف لاتينية (كالدارجة)», es «dariya», fr «darija».
+- **B11, operator-facing (one reader: the installation's owner):** `b11.*`, the cost report's 36 lines in zh, ar, es,
+  fr. "Engine" stands for the model (the owner's pages never say model: 引擎, المحرك, motor, moteur), "units read /
+  written" for tokens. ar uses nouns, never an imperative; fr «Photos lues» and «Questions à Copilot» differ from the
+  English on purpose.
 
 ## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
 

@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_MODEL, modelOf } from './provider.js';
+import { noteCall } from './meter.js';
 import type { Speaker } from '../core/owner/assistants.js';
 import { readFileSync } from 'node:fs';
 import { readWriterOutput } from '../core/safety/rawOutput.js';
@@ -177,6 +178,7 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
             (procedures?.length ? `\n\nPROCEDURES:\n${procedures.map((p) => `${p.id}|${p.title}`).join('\n')}` : ''),
         }],
       }, ANALYSIS_REQUEST);
+      noteCall('analyser', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? stripFences(block.text) : '{}';
@@ -362,6 +364,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
           content: `CONTEXT:\n${JSON.stringify(context, null, 2)}\n\n${historyBlock(recentMessages)}CLIENT MESSAGE:\n${text || '[media]'}`,
         }],
       }, REPLY_REQUEST);
+      noteCall('writer', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       // Null when there are no words to send: a refusal, an empty answer, one cut
@@ -392,6 +395,7 @@ export function anthropicVision(client: Anthropic, model: string = MODEL, extra:
           ],
         }],
       }, REPLY_REQUEST);
+      noteCall('vision', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? stripFences(block.text) : '{}';
@@ -462,6 +466,7 @@ export function anthropicPageTranscriber(client: Anthropic, model: string = MODE
           ],
         }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       const text = block?.type === 'text' ? block.text.trim() : '';
       return {
@@ -516,6 +521,7 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
             : ''),
         messages: [{ role: 'user', content: question.slice(0, 1000) }],
       }, ADVISOR_REQUEST);
+      noteCall('copilot', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? block.text : '';
@@ -550,6 +556,7 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
           'Output only the answer.',
         messages: [{ role: 'user', content: `QUESTION: ${question.slice(0, 1000)}\n\nFACTS:\n${facts.map((f) => `- ${f}`).join('\n')}` }],
       }, ADVISOR_REQUEST);
+      noteCall('copilot', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
@@ -587,6 +594,7 @@ export function anthropicTeamGroupModel(client: Anthropic, model: string = MODEL
           'Reply with JSON only, on one line: {"kind":"calendar","title":"...","day":"...","from":null,"to":null} or {"kind":"draft","customer":"...","message":"..."} or {"kind":"none"}',
         messages: [{ role: 'user', content: text.slice(0, 1000) }],
       }, ADVISOR_REQUEST);
+      noteCall('staff_group', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const json = /\{[\s\S]*\}/.exec(block?.type === 'text' ? block.text : '')?.[0];
@@ -622,6 +630,7 @@ export function anthropicTeamGroupModel(client: Anthropic, model: string = MODEL
           'Output only the recap.',
         messages: [{ role: 'user', content: `LINES:\n${lines.map((l) => l.slice(0, 500)).join('\n').slice(0, 24_000)}` }],
       }, ADVISOR_REQUEST);
+      noteCall('staff_group', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
@@ -646,6 +655,7 @@ export function anthropicDraftTranslator(client: Anthropic, model: string = MODE
           'Do not add, explain, soften or correct anything. Output only the translation.',
         messages: [{ role: 'user', content: text }],
       }, OWNER_READ_REQUEST);
+      noteCall('translation', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
       if (!out || res.stop_reason === 'max_tokens') return null;
@@ -681,6 +691,7 @@ export function anthropicCatalogExtractor(client: Anthropic, model: string = MOD
           '{"products":[{"line":"","name":"","price":"","unit":"","moq":null,"confidence":{"name":0,"price":0,"unit":0,"moq":0}}]}',
         messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify({ currency, lines }) }] }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         items: parseExtractorAnswer(block?.type === 'text' ? block.text : ''),
@@ -714,6 +725,7 @@ export function anthropicPageFactsReader(client: Anthropic, model: string = MODE
           'Reply with JSON only: {"facts":[{"fact":"","quote":""}]}',
         messages: [{ role: 'user', content: [{ type: 'text', text }] }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         facts: parseFactsAnswer(block?.type === 'text' ? block.text : ''),
@@ -754,6 +766,7 @@ export function anthropicDocumentReader(client: Anthropic, model: string = MODEL
           ],
         }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         answer: block?.type === 'text' ? block.text : '',

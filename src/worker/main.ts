@@ -23,6 +23,7 @@ import { computeTurn, commitTurn } from '../pipeline/turn.js';
 import { hearVoiceNote, recordVoiceMessage } from '../pipeline/voiceTurn.js';
 import { isPracticeMediaId, practiceMediaFetchers, practicePayerOf } from '../db/practiceMedia.js';
 import { recordSpendAlone } from '../db/usage.js';
+import { noteCall } from '../llm/meter.js';
 import { seeImage, recordImageMessage, productionImageDeps } from '../pipeline/imageIntake.js';
 import { mediaPortsFor, type MediaPorts } from './mediaPorts.js';
 import { inboundDisposition, unlistedDuringPilot } from '../core/conversation/inbound.js';
@@ -203,6 +204,7 @@ export async function startWorker(
       const res = await anthropic.messages.create({
         model: llm.model, ...extras, max_tokens: 8, messages: [{ role: 'user', content: 'Reply with the word OK.' }],
       }, { timeout: 20_000, maxRetries: 0 });
+      noteCall('other', llm.model, usageOf(res.usage));
       if (env.PILOT_BUSINESS_ID) {
         await recordSpendAlone(db, env.PILOT_BUSINESS_ID,
           { llmCalls: 1, ...usageOf(res.usage) }, { turn: false });

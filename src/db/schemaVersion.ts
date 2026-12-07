@@ -527,7 +527,10 @@ import type { Db } from './client.js';
 // 256 = "where is my order?" is its own kind of reply: `order_status` in the capability lists, the business's
 //       `order_stale_days` (7 by default, on its own page from Promises), and the hand-off's own reason
 //       `order_status_unknown` (0256; jury fix B12).
-export const REQUIRED_SCHEMA_VERSION = 256;
+// 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
+//       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0261 are held by other
+//       branches and may land after it).
+export const REQUIRED_SCHEMA_VERSION = 262;
 
 export type SchemaState = {
   readonly required: number;

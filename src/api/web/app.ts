@@ -289,6 +289,10 @@ import {
   renderPilotScreen,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
+import { metered } from '../../llm/meter.js';
+import { COSTS_PAGE, renderCostsPage } from './costReport.js';
+import { loadCostReport } from '../../db/costReport.js';
+import { monthStart } from '../../core/owner/costReport.js';
 import { checkMetaReadiness } from '../../core/channel/metaReadiness.js';
 import {
   loadKnowledgeIndex, loadProductKnowledge, renderProductKnowledge, renderKnowledgeRefusal,
@@ -1110,6 +1114,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * Callback-style and before the facts hook, for the reason above: the handler, and every hook after this one, run
    * inside it.
    */
+  /**
+   * B11 (0262) — the paid calls a page or a post makes are noted in a scope of its own, and written with the spend it
+   * records, split by kind of call and model (src/llm/meter.ts). Callback-style, first, for the reason above.
+   */
+  app.addHook('preHandler', (req, _reply, done) => {
+    if (!req.url.startsWith('/app')) return done();
+    metered(done);
+  });
   app.addHook('preHandler', (req, _reply, done) => {
     const s = req.url.startsWith('/app') ? sessionOf(req) : null;
     if (!s) return done();
@@ -8402,6 +8414,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     return reply.redirect(`${CHANNELS_HOME}?open=technical#technical`, 302);
+  });
+  // Jury fix B11 (0262) — what customers cost, every workspace, one UTC month: the technical details' reader only.
+  app.get(COSTS_PAGE, {
+    preHandler: async (req, reply) => {
+      const s = sessionOf(req);
+      if (s && s.businessId !== deps.businessId) return reply.callNotFound();
+    },
+  }, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
+    if (!s) return reply;
+    if (!technicalFor(s)) return reply.callNotFound();
+    const now = new Date();
+    const raw = (req.query as { month?: unknown } | undefined)?.month;
+    const start = monthStart(typeof raw === 'string' ? raw : null, now);
+    if (!start) return reply.redirect(COSTS_PAGE, 302);
+    const locale = localeOf(req);
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'b11.title'), active: 'settings',
+      bodyHtml: renderCostsPage(locale, start, await loadCostReport(deps.db, start), now) }));
   });
   /** Who the technical details are for: the owner of the installation's own workspace. */
   function technicalFor(s: OwnerSession): boolean {
