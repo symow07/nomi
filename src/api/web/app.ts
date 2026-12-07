@@ -6967,6 +6967,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       for await (const part of req.parts({ limits: { files: 1, parts: 8 } })) {
         if (part.type === 'field') f[part.fieldname] = String(part.value ?? '');
         else if (part.fieldname === 'photo') photo = await part.toBuffer();
+        // A file under any other name is read off and dropped: a stream left unread stalls the request for ever.
+        else part.file.resume();
       }
     } catch {
       photo = null;   // a photo too large or cut short: the product is still added, and the flash says the photo is not
