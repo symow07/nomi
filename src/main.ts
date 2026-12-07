@@ -90,6 +90,7 @@ import { channelStore, ensureConversation, enqueueOutboundRow, knownClientName }
 import { prepareConversationOutbound, finishConversationOutbound, callProvider, type AdapterFor, type DriveEffect, type MailEnvelope, type MailHeadersFor } from './outbound/worker.js';
 import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
+import { askAsCustomer } from './pipeline/askAsCustomer.js';
 import { QUEUES, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
@@ -1169,6 +1170,12 @@ export async function buildProduction(
         const b = parseBusinessId(businessId);
         return b.ok ? suggestReply({ db, businessId: b.value, conversationId, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
           : Promise.resolve({ ok: false as const, reason: 'not_found' as const });
+      },
+      // Jury fix D9 — "Ask it as a customer": the same models as Suggest a reply, the turn rolled back, nothing sent.
+      askAsCustomer: (businessId, question) => {
+        const b = parseBusinessId(businessId);
+        return b.ok ? askAsCustomer({ db, businessId: b.value, question, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
+          : Promise.resolve({ ok: false as const, question, reason: 'unavailable' as const });
       },
       kickDrive: async (businessId, conversationId) => {
         await boss.send(QUEUES.outbound, { businessId, conversationId },
