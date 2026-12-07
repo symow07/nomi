@@ -187,7 +187,7 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, KEPT_HOME, PROMISES_SAVE, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
+  HS_BASE, KEPT_HOME, PROMISES_SAVE, ORDERS_PAGE, loadOrderStaleDays, saveOrderStaleDays, ordersDoor, renderOrdersPage, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
 import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { vouchClaim } from '../../db/howYouSell.js';
@@ -377,7 +377,7 @@ import { makePapersArchive } from '../../db/papersCopy.js';
 import { chatPageKey, setChatPage } from '../../db/webChat.js';
 import { setTelegram, telegramCode } from '../../db/telegram.js';
 import { GREETING_LOCALES, greetingText, type GreetingLocale } from '../../core/conversation/greeting.js';
-import { FAQ_ANSWER_MIN_RELEVANCE } from '../../pipeline/turn.js';
+import { TAUGHT_KNOWN_MIN_RELEVANCE } from '../../pipeline/turn.js';
 import { labelsOf, listLabels, putLabel, renameLabel, setLabelArchived, takeOffLabel } from '../../db/labels.js';
 import { addSavedReply, buyerLanguageOf, listSavedReplies, savedReplyOf, setSavedReplyArchived, updateSavedReply } from '../../db/savedReplies.js';
 import { SAVED_REPLY_LANGUAGES, boxWithSaved, savedReplyFor, savedReplyTexts } from '../../core/owner/savedReplies.js';
@@ -6694,9 +6694,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const reviewed = bidP.ok ? await withTenantTx(deps.db, bidP.value, (tx) => sql<{ r: boolean }>`
       select claims_reviewed_at is not null as r from onboarding_state where business_id = ${bidP.value}`.execute(tx)).then((x) => x.rows[0]?.r ?? false) : false;
     return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
-      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}),
+      // B12 — the "stale order" days: a line and a door, for the owner.
+      ...(forms || personOf(s).isOwner ? { promisesHtml: `${forms ? renderPromiseForms(forms, locale) : ''}${personOf(s).isOwner
+        ? ordersDoor(locale, await loadOrderStaleDays(deps.db, s.businessId)) : ''}` } : {}),
       certs: { kind: (await loadBusinessKind(deps.db, s.businessId)).kind, reviewed } });
   };
+  // Jury fix B12 — after how many days an order's stage is too old for the assistant to tell: its own page.
+  app.get(ORDERS_PAGE, authed('factory', async (s, req, locale, reply) => {
+    return { title: t(locale, 'pr.b12.orders'), bodyHtml: renderOrdersPage(locale,
+      await loadOrderStaleDays(deps.db, s.businessId), takeFlash(req, reply), personOf(s).isOwner) };
+  }));
+  app.post(ORDERS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
+    if (!s) return reply;
+    const r = await saveOrderStaleDays(deps.db, s.businessId, ((req.body ?? {}) as Record<string, unknown>)['order_stale_days']);
+    return r === 'saved' ? flashTo(reply, `${BUSINESS_SCREEN_PATH.promises}#orders`, 'hs.flash.saved')
+      : r === 'bad_days' ? flashTo(reply, ORDERS_PAGE, 'pr.b12.flash.badDays') : reply.redirect(BUSINESS_SCREEN_PATH.promises);
+  });
   app.post(PROMISES_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
     if (!s) return reply;
@@ -10489,7 +10503,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         // Jury fix D7b — the questions customers of this kind usually ask.
         starter:await loadStarter(tx,bid.value),
       })),
-      withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
+      withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),TAUGHT_KNOWN_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,ask:renderAskBox(locale,asked),open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),

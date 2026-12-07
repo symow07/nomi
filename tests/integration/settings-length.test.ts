@@ -48,6 +48,8 @@ describe('A3 · settings pages fit a phone, and every field is near its Save', (
     const { chromium } = await import('playwright');
     const browser = await chromium.launch({ headless: true });
     const failures: { check: Check; group: string; page: string; what: string }[] = [];
+    // Every page's height, printed: CI's browser draws some pages a little taller than a local one does.
+    const heights: string[] = [];
     try {
       const context = await browser.newContext({ viewport: SCREEN, reducedMotion: 'reduce' });
       const session = makeSessionCodec(SECRET).sign({ businessId: 'de300000-0000-4000-8000-0000000000b1', exp: Date.now() + 3_600_000 });
@@ -77,6 +79,7 @@ describe('A3 · settings pages fit a phone, and every field is near its Save', (
           }),
         })`) as { height: number; far: { name: string; gap: number }[]; mixed: string[] };
         const screens = m.height / SCREEN.height;
+        heights.push(`${item.href} ${m.height}px (${screens.toFixed(2)})`);
         if (screens > 3) failures.push({ check: 'length', group: item.group, page: item.href, what: `${screens.toFixed(1)} phone screens` });
         for (const n of m.mixed) failures.push({ check: 'mixed', group: item.group, page: item.href, what: `the switch "${n}" sits inside a form that waits for Save` });
         for (const c of m.far) failures.push({ check: 'save', group: item.group, page: item.href, what: `"${c.name}" is ${(c.gap / SCREEN.height).toFixed(1)} screens above its Save` });
@@ -84,6 +87,8 @@ describe('A3 · settings pages fit a phone, and every field is near its Save', (
     } finally { await browser.close(); }
     // eslint-disable-next-line no-console
     console.log(`A3 length checks (reported, not failed, where not switched on):\n  ${failures.map((f) => `${f.check} ${f.page}: ${f.what}`).join('\n  ')}`);
+    // eslint-disable-next-line no-console
+    console.log(`A3 heights:\n  ${heights.join('\n  ')}`);
     const dir = process.env['REPORT_DIR'];
     if (dir) writeFileSync(join(dir, 'settings-length-report.json'), JSON.stringify(failures, null, 1));
     expect(failures.filter((f) => ON[f.check].includes(f.group)).map((f) => `${f.page}: ${f.what}`)).toEqual([]);

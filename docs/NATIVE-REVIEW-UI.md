@@ -17336,6 +17336,24 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     / "cette page" where English says "this".
   - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
 
+## The assistant's brain (jury fix, thread B, 2026-12-07)
+
+- **Customer-facing, fixed text** (`src/core/conversation/handoffWhen.ts`, `handoffReply`): the hand-off sentence
+  with the business's hours, two forms (open until a time; closed, opens on a day at a time) in zh, ar, es, fr, pt.
+  These reach customers alone (rule 126), so they matter most. To read first: ar «سيصلك ردّ شخصي من فريقنا» keeps the
+  ungendered «ـك»; «يوم {day}» and es «el {day}» carry the day; pt keeps «Agradecemos» (no «obrigado/a»).
+- **Owner-facing:** `inbox.draft.held.taught_price_not_on_list`, `inbox.draft.held.stalePrices`,
+  `inbox.draft.held.stalePrices.fix`; the Practice labels `sandbox.case.*` for the six new golden scenarios and
+  `sandbox.inv.writerReadsConversation`, `sandbox.inv.taughtPriceOnList`, `sandbox.inv.handoffSaysWhen`.
+- **B12, customer-facing, fixed text** (`src/core/commerce/orderState.ts`, `STATE_WORDS` and `STATUS_SENTENCE`): "where
+  is my order?" answered from the recorded stage, in zh, ar, es, fr, pt — the stage words (confirmed, being prepared,
+  shipped, cancelled, awaiting confirmation), the line with the order's reference and the date, and the tracking line.
+  Each is about the order, never the customer, so none takes a gender: ar «تم شحنه» agrees with «الطلب»; fr
+  «confirmée / expédiée» agree with «commande»; es and pt with «pedido». It can go alone once the owner lets the kind go.
+- **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
+  `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
+  three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
+
 ## Sign-up and the terms (jury fixes, thread J, J1 and J5, 2026-12-07)
 
 - Six lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `signup.adult`, `signup.problem.adult_missing`,
