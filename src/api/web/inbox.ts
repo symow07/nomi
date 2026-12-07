@@ -756,6 +756,8 @@ export type ConversationDetail = {
     contradicts?: DraftContradiction | null;
     /** G8 — the owner's words that kept stopping a reply she could not write. */
     forbidden?: readonly string[];
+    /** B3 — the taught answer's prices that are not on the price list today. */
+    stalePrices?: readonly string[];
     /**
      * The buyer has already had the AI disclosure, sent in place of this text
      * because he asked what he was talking to and this did not say. The card
@@ -1205,6 +1207,7 @@ export async function loadConversationDetail(
             heldBecause: isHoldReason(draft.pending?.['heldBecause']) ? draft.pending['heldBecause'] : null,
             contradicts: contradictionOf(draft.pending?.['contradicts']),
             forbidden: stringsOf(draft.pending?.['forbidden']),
+            stalePrices: stringsOf(draft.pending?.['stalePrices']),
             disclosureSent: draft.pending?.['disclosureSent'] === true,
             withheld: withheldOf(draft.pending?.['withheld']),
             ownerEdit: draft.owner_edit,
@@ -2239,6 +2242,8 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
         : t(locale, `inbox.draft.held.${p.withheld.reason}`, { name }), p.withheld.reason === 'owner_follow_up' && labelLang(locale, 'inbox.draft.held.owner_follow_up') !== undefined) : '',
     p.contradicts ? contradictionBlock(p.contradicts, locale) : '',
     p.forbidden?.length ? `<p class="held-why"><bdi>${esc(t(locale, 'inbox.draft.held.words', { terms: quoted(locale, p.forbidden) }))}</bdi></p>` : '',
+    // B3 — the figures themselves, and the one place that fixes them.
+    p.stalePrices?.length ? `<p class="held-why"><bdi>${esc(t(locale, 'inbox.draft.held.stalePrices', { figures: quoted(locale, p.stalePrices) }))}</bdi> <a href="/app/assistant/knowledge">${esc(t(locale, 'inbox.draft.held.stalePrices.fix'))}</a></p>` : '',
   ].join('');
 
   // 5.5 (t1r's ruling, 2026-11-10) — a code the order record names ("1Z999AA10123456784") is listed whole, as written,

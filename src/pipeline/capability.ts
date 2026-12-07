@@ -1,6 +1,6 @@
 import { clearRungFor } from '../db/ramp.js';
 import { sql } from 'kysely';
-import { modesFor, type AutonomyLevel } from '../core/conversation/autonomyLevel.js';
+import { isLevelCapability, modesFor, type AutonomyLevel } from '../core/conversation/autonomyLevel.js';
 import { withTenantTx, type Db, type Tx } from '../db/client.js';
 import { parseBusinessId } from '../core/types/ids.js';
 import type { Capability } from '../core/conversation/autonomy.js';
@@ -129,7 +129,8 @@ export async function chooseAutonomyLevel(
 ): Promise<{ ok: boolean; changed: number }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { ok: false, changed: 0 };
-  const want = modesFor(level);
+  // B12 — `order_status` is switched on its own: a level neither grants nor takes it.
+  const want = Object.fromEntries(Object.entries(modesFor(level)).filter(([c]) => isLevelCapability(c)));
   const changed = await withTenantTx(db, bid.value, async (tx) => {
     const rows = (await sql<{ capability: string; mode: string }>`
       select capability, mode from autonomy_policy where business_id = ${bid.value}`.execute(tx)).rows;

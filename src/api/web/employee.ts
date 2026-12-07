@@ -1,3 +1,4 @@
+import { CAPABILITIES } from '../../core/conversation/autonomy.js';
 import { settingsHref } from './settingsNavigation.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { dailyAssistantScreen } from './assistantArea.js';
@@ -164,14 +165,18 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
        where business_id = ${bid.value} and status = 'active'
          and source in ('owner_confirmed', 'owner_corrected')`.execute(tx)).rows[0]!.n;
 
-    const caps = (await sql<{ capability: string; mode: string }>`
+    const kept = (await sql<{ capability: string; mode: string }>`
       select capability, mode from autonomy_policy where business_id = ${bid.value} order by capability`.execute(tx)).rows;
+    // B12 (0256) — a kind with no row waits (resolveMode); it is still a kind of reply, so it is a row of the table.
+    // Its evidence is not read: a kind with no row is `order_status`, which the owner lets go when they choose (kindsSection).
+    const caps = [...kept, ...CAPABILITIES.filter((c) => !kept.some((k) => k.capability === c)).map((c) => ({ capability: c, mode: 'draft', unset: true }))]
+      .sort((a, b) => (a.capability < b.capability ? -1 : a.capability > b.capability ? 1 : 0));
 
     const capabilities: CapabilityRow[] = [];
     for (const c of caps) {
       const mode = c.mode === 'auto' ? 'auto' : 'draft';
       let promotable = false;
-      if (mode === 'draft' && !NON_PROMOTABLE.includes(c.capability)) {
+      if (mode === 'draft' && !NON_PROMOTABLE.includes(c.capability) && !('unset' in c)) {
         promotable = promotionDecision(await loadCapabilityEvidence(tx, c.capability)).eligible;
       }
       capabilities.push({ capability: c.capability, mode, promotable });
@@ -691,13 +696,15 @@ function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: Re
       return row(capName(c.capability), `<span class="pill long${goes ? ' ok' : ''}">${esc(t(locale, goes ? 'her.handles.alone' : 'perm.d6.row.held'))}</span>`, act('revoke', c.capability));
     }
     const earned = c.promotable;
+    // B12 — "where is my order?" is answered from the order's row, never written: the owner lets it go when they choose.
+    const ownChoice = c.capability === 'order_status';
     // Jury fix D6 (AGENT-10) — a kind still earning its way says how far it has come, in one line.
     const met = e.conditions.filter((x) => x.met).length;
-    const progress = !earned && e.conditions.length
+    const progress = !earned && !ownChoice && e.conditions.length
       ? ` <span class="as-earned">${esc(t(locale, 'perm.d6.row.progress', { done: show.count(locale, met), of: show.count(locale, e.conditions.length) }))}</span>` : '';
     return row(capName(c.capability),
       `<span class="pill long">${esc(t(locale, 'her.handles.waits'))}</span>${earned ? ` <span class="as-earned">${esc(t(locale, st.hold ? 'employee.actions.eligibleHeld' : 'employee.actions.eligible', { cap: capName(c.capability) }))}</span>` : progress}`,
-      earned && viewer.isOwner ? act('promote', c.capability) : locked('as.perm.earned'));
+      (earned || ownChoice) && viewer.isOwner ? act('promote', c.capability) : locked('as.perm.earned'));
   });
   const always = [capName('confirm_order'), ...NEVER_ALLOWED.map((key) => t(locale, key))]
     .map((kind) => row(kind, `<span class="pill long stop">${esc(t(locale, 'her.handles.always'))}</span>`, locked('as.perm.locked'), ' as-always'));

@@ -79,7 +79,8 @@ const ready = (over: Partial<ConversationState> = {}): ConversationState => empt
 const stateOf = async (p: Ports) => (await p.tenant.conversations.loadState(CONVERSATION))!;
 
 describe('T6 · every capability in draft: nothing reaches the customer until the owner acts', () => {
-  const CASES: readonly { name: string; text: string; state?: ConversationState; setup?: (p: Ports) => void }[] = [
+  /** B4 (jury fix, the owner's choice 2026-12-07): the fixed hand-off line is the one exception — `fixed` below. */
+  const CASES: readonly { name: string; text: string; state?: ConversationState; setup?: (p: Ports) => void; fixed?: true }[] = [
     { name: 'a greeting', text: 'hi there', setup: (p) => {
       p.analyzer.next = analysis({ primary: 'greeting' });
       p.replyWriter.replies = ['Hello! What are you looking for today?'];
@@ -88,7 +89,7 @@ describe('T6 · every capability in draft: nothing reaches the customer until th
       p.analyzer.next = analysis({ primary: 'price_inquiry' });
       p.replyWriter.replies = ['Happy to help — which size would you like?'];
     } },
-    { name: 'a person request', text: 'can I talk to a real person please?' },
+    { name: 'a person request', text: 'can I talk to a real person please?', fixed: true },
     { name: '"are you a bot?"', text: 'are you a bot?', setup: (p) => {
       p.analyzer.next = analysis({ primary: 'inquiry' });
       p.replyWriter.replies = ["I'm the shop's assistant — how can I help?", "I'm the shop's assistant — how can I help?"];
@@ -105,7 +106,9 @@ describe('T6 · every capability in draft: nothing reaches the customer until th
         p.tenant.seed(CONVERSATION, c.state ?? emptyState({ phase: 'qualification' }));
         c.setup?.(p);
         const { fx } = await run(p, c.text);
-        expect(fx.outbound, `${c.name}: sent without the owner`).toBeNull();
+        // B4 — only the fixed hand-off line goes alone; nothing the writer wrote does.
+        if (c.fixed) expect(fx.outbound?.reply, `${c.name}: the hand-off line`).toContain('someone from our team will reply to you personally');
+        else expect(fx.outbound, `${c.name}: sent without the owner`).toBeNull();
         expect(p.tenant.ordersCreated, `${c.name}: an order was made`).toHaveLength(0);
         expect(p.tenant.closed, `${c.name}: the conversation was closed`).not.toContain(CONVERSATION);
       });

@@ -218,19 +218,20 @@ d('"wants a person", two layers, through production (requires DATABASE_URL)', { 
     await until(async () => ((await alertsFor(conv, 'handoff')) > 0 ? true : undefined), 'the ordinary alert');
   });
 
-  it('an answer that cannot be read hands off as not_answered — nothing drafted, nothing sent; the ordinary alert', async () => {
+  // B4 (jury fix, rule 126) — no dead ends: an unreadable answer is still a hand-off as not_answered, and the customer
+  // is told a person will reply (the ordinary sentence; here a draft, like the hand-offs above). Only an unread
+  // "is this a deletion request?" stays silent (rule 18).
+  it('an answer that cannot be read hands off as not_answered — the ordinary sentence, nothing else; the ordinary alert', async () => {
+    const { HANDOFF_REPLIES } = await import('../../src/core/conversation/templates.js');
     const conv = await send(UNREADABLE);
     const s = await handedOver(conv);
     expect(analyzer.texts).toContain(UNREADABLE);
     expect(s.assigned).toBe('unclaimed');
     expect(s.signals).toEqual(['not_answered']);
-    expect(s.path).toBe('silent');
-    expect(s.drafts).toEqual([]);
+    expect(s.path).toBe('handoff');
+    expect(s.drafts).toEqual([HANDOFF_REPLIES.en]);
     expect(s.asks).toBe(0);
     await until(async () => ((await alertsFor(conv, 'handoff')) > 0 ? true : undefined), 'the ordinary alert');
-    const outbound = await q((tx) => sql<{ n: number }>`
-      select count(*)::int as n from outbound_messages where conversation_id = ${conv}::uuid`.execute(tx).then((r) => r.rows[0]!.n));
-    expect(outbound).toBe(0);
   });
 
   it('a turn that gave up — its job dead-lettered after the retries — goes to a person as not_answered, with the alert', async () => {

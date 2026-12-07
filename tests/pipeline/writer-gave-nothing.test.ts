@@ -1,3 +1,4 @@
+import { HANDOFF_REPLIES } from '../../src/core/conversation/templates.js';
 import { describe, it, expect } from 'vitest';
 import { computeTurn, commitTurn, UNCLAIMED_AGENT, type TurnPorts } from '../../src/pipeline/turn.js';
 import type { Analysis } from '../../src/core/conversation/decide.js';
@@ -43,18 +44,19 @@ const CASES: readonly [string, (string | null)[]][] = [
   ['a guard trip, then no words', ['We ship in 99 days.', null]],
 ];
 
-describe('no words from the writer: a person, in silence', () => {
+describe('no words from the writer: a person, and (B4, jury fix) the customer is told so', () => {
   for (const mode of ['auto', 'draft'] as const) {
     for (const [what, replies] of CASES) {
       it(`${mode}: ${what}`, async () => {
         const p = ports(mode, replies);
         const r = await computeTurn(p, req);
         const fx = await commitTurn(p, req, r, Date.now());
-        expect(r.reply).toBeNull();
-        expect(r.answerPath).toBe('silent');
+        // B4 — the fixed hand-off line, never the writer's words; it goes alone in either mode.
+        expect(r.reply).toBe(HANDOFF_REPLIES.en);
+        expect(r.answerPath).toBe('handoff');
         expect(r.decision.action).toEqual({ kind: 'handoff', notifyOnly: false });
         expect(r.newState.assignedTo).toBe(UNCLAIMED_AGENT);
-        expect(fx.outbound).toBeNull();
+        expect(fx.outbound).toEqual(expect.objectContaining({ reply: HANDOFF_REPLIES.en, notice: 'handoff' }));
         expect(fx.draftCreated).toBeNull();
         expect(fx.handoffAlert).toBe(true);
         expect((p.tenant.signalRows.get(CONVERSATION) ?? []).map((s) => s.kind)).toContain('not_answered');
@@ -67,8 +69,8 @@ describe('no words from the writer: a person, in silence', () => {
     p.analyzer.next = { ...analysis, intent: { ...analysis.intent, nextLogicalQuestion: 'Which one? "tone":"warm"' } };
     const r = await computeTurn(p, req);
     expect(p.replyWriter.calls).toBe(2);
-    expect(r.reply).toBeNull();
-    expect(r.answerPath).toBe('silent');
+    expect(r.reply).toBe(HANDOFF_REPLIES.en);
+    expect(r.answerPath).toBe('handoff');
   });
 
   it('words go out as usual', async () => {

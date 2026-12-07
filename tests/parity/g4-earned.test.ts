@@ -62,7 +62,9 @@ describe('G4 · the rule, where it is decided', () => {
   it('commitTurn asks it before it would send alone, and names it first', () => {
     const turn = src('src/pipeline/turn.ts');
     // D2 (2026-10-11) — the ramp is about her writing; the line that answers a stop is fixed.
-    expect(turn).toContain('const earned = !speaksAlone || stopLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);');
+    // B4 (jury fix, the owner's choice 2026-12-07) — and so is the line that hands a customer to a person.
+    expect(turn).toContain('const fixedLine = stopLine || handoffLine;');
+    expect(turn).toContain('const earned = !speaksAlone || fixedLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);');
     // R3 — and the product's first quote, beside it.
     // LG — and the language's first five, beside it.
     // 0163 — and not withdrawn in this language.

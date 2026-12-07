@@ -524,7 +524,10 @@ import type { Db } from './client.js';
 //       alone (0254; jury fix D13, the Prices page). A product's own row keeps its floor.
 // 255 = the assistant in the business's own staff groups (0255; Block G): linked Telegram groups, their members,
 //       notes sessions that keep the recap only, and writes that wait for a team member's yes.
-export const REQUIRED_SCHEMA_VERSION = 255;
+// 256 = "where is my order?" is its own kind of reply: `order_status` in the capability lists, the business's
+//       `order_stale_days` (7 by default, on its own page from Promises), and the hand-off's own reason
+//       `order_status_unknown` (0256; jury fix B12).
+export const REQUIRED_SCHEMA_VERSION = 256;
 
 export type SchemaState = {
   readonly required: number;

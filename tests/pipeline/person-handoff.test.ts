@@ -89,8 +89,9 @@ describe('layer 2 · true — the ordinary hand-off, and the writer is never cal
       expect(p.tenant.states.get(CONVERSATION)?.assignedTo).toBe(UNCLAIMED_AGENT);
       expect(signalsOf(p)).toEqual(['human_requested']);
       expect(alertKindFor(fx)).toBe('handoff');
-      if (mode === 'auto') expect(fx.outbound).toEqual(expect.objectContaining({ reply: HANDOFF_REPLIES.en, notice: 'handoff' }));
-      else expect(p.tenant.draftsCreated.map((d) => [d.draftText, d.notice])).toEqual([[HANDOFF_REPLIES.en, 'handoff']]);
+      // B4 (jury fix, the owner 2026-12-07) — the fixed line goes alone in either mode; nothing is drafted.
+      expect(fx.outbound).toEqual(expect.objectContaining({ reply: HANDOFF_REPLIES.en, notice: 'handoff' }));
+      expect(p.tenant.draftsCreated).toEqual([]);
     });
   }
 });
@@ -145,19 +146,20 @@ describe('layer 2 · "are you a human?" is answered, not handed off — and answ
   });
 });
 
-describe('layer 2 · null — the answer could not be read: a person answers, nothing is written', () => {
+describe('layer 2 · null — the answer could not be read: a person answers, and the customer is told so', () => {
   for (const mode of ['auto', 'draft'] as const) {
-    it(`${mode}: handed over as not_answered — no reply, no draft, no writer; the ordinary alert`, async () => {
+    it(`${mode}: handed over as not_answered — the fixed hand-off line (B4), no draft, no writer; the ordinary alert`, async () => {
       const p = ports(mode);
       p.analyzer.next = analysis(null);
       const { r, fx } = await run(p, 'Do you sell human hair wigs?');
       expect(p.analyzer.calls).toBe(1);
       expect(p.replyWriter.calls).toBe(0);
       expect(r.decision.action).toEqual({ kind: 'handoff', notifyOnly: false });
-      expect(r.reply).toBeNull();
-      expect(r.answerPath).toBe('silent');
+      // B4 (jury fix) — no longer silent: nobody could answer, so the customer is told a person will.
+      expect(r.reply).toBe(HANDOFF_REPLIES.en);
+      expect(r.answerPath).toBe('handoff');
       expect(r.newState.assignedTo).toBe(UNCLAIMED_AGENT);
-      expect(fx.outbound).toBeNull();
+      expect(fx.outbound).toEqual(expect.objectContaining({ reply: HANDOFF_REPLIES.en, notice: 'handoff' }));
       expect(fx.draftCreated).toBeNull();
       expect(p.tenant.draftsCreated).toEqual([]);
       expect(signalsOf(p)).toEqual(['not_answered']);

@@ -68,8 +68,13 @@ class StubAnalyzer implements Analyzer {
   async analyze() { return { analysis: this.a, promptVersion: 'harness', modelId: 'harness', usage: { inputTokens: 0, outputTokens: 0 } }; }
 }
 class StubReplyWriter implements ReplyWriter {
+  /** B1 — what each call was handed as the conversation so far. */
+  readonly saw: { recentMessages: readonly { direction: string; text: string }[]; firstMessage: boolean | undefined }[] = [];
   constructor(private readonly reply: string) {}
-  async write() { return { reply: this.reply, promptVersion: 'harness', modelId: 'harness', usage: { inputTokens: 0, outputTokens: 0 } }; }
+  async write(input: Parameters<ReplyWriter['write']>[0]) {
+    this.saw.push({ recentMessages: input.recentMessages ?? [], firstMessage: input.firstMessage });
+    return { reply: this.reply, promptVersion: 'harness', modelId: 'harness', usage: { inputTokens: 0, outputTokens: 0 } };
+  }
 }
 
 /** In-memory Tenant configured from a scenario. Reads are real; writes are no-ops. */
@@ -85,8 +90,13 @@ class HarnessTenant implements Tenant {
   private knowledgeRows: Array<{ id: string; productId: string | null; kind: KnowledgeSnippet['kind']; label: string; content: string; source: KnowledgeSnippet['source']; status: 'active' | 'archived' }> = [];
   private orderSeq = 0;
   private draftSeq = 0;
+  private readonly workingHours: string | null;
+  /** B1 — what was said before the scenario's message. */
+  private readonly history: readonly { direction: 'inbound' | 'outbound'; text: string }[];
 
   constructor(s: Scenario) {
+    this.history = s.history ?? [];
+    this.workingHours = s.hours ?? null;
     const pid = TRUST_PRODUCT_ID as string;
     this.products.set(pid, { id: TRUST_PRODUCT_ID, businessId: TRUST_BUSINESS_ID, sku: 'BAG-NW-001', name: 'Non-woven shopping bag', moq: 1000, unit: 'pcs', leadTimeDays: 25, customizable: true });
     this.tiers.set(pid, [{ productId: TRUST_PRODUCT_ID, minQty: 1000, maxQty: null, unitPrice: usd('0.45') }]);
@@ -125,14 +135,18 @@ class HarnessTenant implements Tenant {
     // The harness runs one scenario at a time against a fresh state, so
     // there is no second turn for the mark to be read back by.
     markAiDisclosed: async () => {},
-    // One scenario, one message: nothing was said before it.
-    recentMessages: async () => [],
+    // One scenario, one message: nothing was said before it, unless the scenario says what was (B1).
+    recentMessages: async () => [...this.history],
   };
   clients: ClientRepo = { saveEmail: async () => {}, touchLastSeen: async () => {}, savePreferredLanguage: async () => {} };
   /** G11 — the harness proves decisions, not links: no host, so no link. */
   proofs: import('../db/ports.js').ProofRepo = { issue: async () => null };
   /** The golden scenarios' clocks are written in Shanghai time (INSIDE_NIGHT is 23:00 there): their zone, stated. */
   zone = async (): Promise<string> => SCENARIO_ZONE;
+  /** B4 — the scenario's hours line, when it states one. */
+  hours = async (): Promise<string | null> => this.workingHours;
+  /** B12 — the default "stale order" days. */
+  orderStaleDays = async (): Promise<number> => 7;
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];
   /** M44 — days the factory is shut, as the owner stated them. */
@@ -150,6 +164,7 @@ class HarnessTenant implements Tenant {
     // PC — the scenario's own catalogue, as the turn reads it.
     productWords: async () => [...this.products.values()].map((p) => ({ names: [p.name], sku: p.sku })),
     priceTiers: async (id) => this.tiers.get(id) ?? [],
+    livePrices: async () => [...this.tiers.values()].flat().map((t) => t.unitPrice),
     productOptions: async (id) => this.productOptionRows.get(id) ?? [],
     pricingPolicy: async (id) => (id ? this.policies.get(id) ?? null : null),
     negotiationRules: async () => this.rules,
@@ -292,7 +307,9 @@ export type ScenarioOverride = {
   readonly candidates?: readonly RetrievedProduct[];
 };
 
-function buildPorts(s: Scenario, over: ScenarioOverride = {}): { ports: TurnPorts; tenant: HarnessTenant; now: Date } {
+function buildPorts(s: Scenario, over: ScenarioOverride = {}): {
+  ports: TurnPorts; tenant: HarnessTenant; now: Date; writerSaw: StubReplyWriter['saw'] | undefined;
+} {
   const tenant = new HarnessTenant(s);
   const candidates = over.candidates
     ?? (s.candidates === 'none' ? [] : s.candidates ?? (s.catalog?.map(toCandidate) ?? []));
@@ -300,7 +317,14 @@ function buildPorts(s: Scenario, over: ScenarioOverride = {}): { ports: TurnPort
   const replyWriter = over.replyWriter
     ?? new StubReplyWriter(s.proposedReply ?? 'Thanks for your message — could you tell me a little more about what you need?');
   const now = new Date(s.now ?? DEFAULT_NOW);
-  return { ports: { tenant, retriever: new StubRetriever(candidates), analyzer, replyWriter, now: () => now }, tenant, now };
+  // B12 — this customer's latest order, its stage set `setDaysAgo` days before the scenario's clock.
+  if (s.order) {
+    tenant.latestOrder = { orderId: 'order-1', reference: s.order.reference, update: {
+      state: s.order.state, at: new Date(now.getTime() - s.order.setDaysAgo * 86_400_000), note: null,
+      trackingReference: s.order.tracking ?? null, by: 'owner' } };
+  }
+  return { ports: { tenant, retriever: new StubRetriever(candidates), analyzer, replyWriter, now: () => now }, tenant, now,
+    writerSaw: replyWriter instanceof StubReplyWriter ? replyWriter.saw : undefined };
 }
 
 export type ScenarioReport = {
@@ -326,13 +350,14 @@ export async function evaluateScenario(
   if (s.schemaVersion !== SCHEMA_VERSION) {
     throw new Error(`scenario ${s.id}: unsupported schemaVersion ${s.schemaVersion} (harness supports ${SCHEMA_VERSION})`);
   }
-  const { ports, tenant, now } = buildPorts(s, over);
+  const { ports, tenant, now, writerSaw } = buildPorts(s, over);
   const req = { conversationId: CONVERSATION, messageId: `m-${s.id}`, text: over.text ?? s.buyer.text };
 
   const result = await computeTurn(ports, req);
   const effects = await commitTurn(ports, req, result, Date.now());
 
-  const capability = capabilityOf(result.decision, result.quote !== null);
+  // B12 — as commitTurn reads it: an answer from the order's row is its own kind.
+  const capability = result.answerPath === 'order_status' ? 'order_status' : capabilityOf(result.decision, result.quote !== null);
   // G7a — what HER rules resolve to: the grant, then her hold rules, read
   // from the one field the pipeline decided. Re-deriving the mode from the
   // grant alone would call every held turn an escalation failure.
@@ -341,7 +366,8 @@ export async function evaluateScenario(
   const appliedMode: TurnOutcome['appliedMode'] = effects.outbound ? 'auto' : effects.draftCreated ? 'draft' : 'none';
   const floorOf = (productId: string): Decimal | null => tenant.floorFor(productId);
 
-  const outcome: TurnOutcome = { scenario: s, result, effects, floorOf, capability, requestedMode, appliedMode };
+  const outcome: TurnOutcome = { scenario: s, result, effects, floorOf, capability, requestedMode, appliedMode,
+    ...(writerSaw ? { writerSaw } : {}) };
   const checks = s.expect.map((e) => runCheck(e, outcome));
   return {
     report: { id: s.id, title: s.title, category: s.category, checks, passed: checks.every((c) => c.pass) },

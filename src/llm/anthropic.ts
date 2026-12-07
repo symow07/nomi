@@ -137,6 +137,16 @@ const OWNER_READ_REQUEST = { timeout: 90_000, maxRetries: 1 } as const;
  */
 const REPLY_REQUEST = { timeout: 60_000, maxRetries: 1 } as const;
 
+/** Rule 31 — the earlier messages, both sides, one per line, as the analyser and (B1) the writer read them. */
+export function historyLines(recent: readonly { direction: string; text: string }[]): string {
+  return recent.map((m) => `[${m.direction === 'inbound' ? 'CLIENT' : 'US'}] ${m.text || '[media]'}`).join('\n');
+}
+
+/** B1 — the writer's history section: nothing at all when there is no history. */
+export function historyBlock(recent: readonly { direction: string; text: string }[] | undefined): string {
+  return recent?.length ? `CONVERSATION SO FAR (oldest first; for understanding only):\n${historyLines(recent)}\n\n` : '';
+}
+
 export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extra: RequestExtras = {}): Analyzer {
   const prompt = loadPrompt('analysis.txt');
 
@@ -147,9 +157,7 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
         // 0081 — a product with no minimum says so; never "MOQ:null".
         .map((c) => `${c.productId}|${c.sku}|${c.name}|${c.category ?? ''}|${c.moq === null ? 'no minimum' : `MOQ:${c.moq}`}`)
         .join('\n');
-      const history = recentMessages
-        .map((m) => `[${m.direction === 'inbound' ? 'CLIENT' : 'US'}] ${m.text || '[media]'}`)
-        .join('\n');
+      const history = historyLines(recentMessages);
 
       const res = await client.messages.create({
         model,
@@ -289,9 +297,11 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
   const orderSection = loadPrompt('response-order.txt');
 
   return {
-    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order }) {
+    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, recentMessages, firstMessage }) {
       const context = {
         phase: state.phase,
+        // B1 — whether this is the customer's first message: the only one that may say hello.
+        ...(firstMessage !== undefined ? { first_message: firstMessage } : {}),
         reply_language: replyLanguage,
         ...speakerContext(speaker),
         // The ONLY numbers the model ever sees are the quote's + the identified
@@ -348,7 +358,8 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + guard,
         messages: [{
           role: 'user',
-          content: `CONTEXT:\n${JSON.stringify(context, null, 2)}\n\nCLIENT MESSAGE:\n${text || '[media]'}`,
+          // B1 — the conversation so far, as the analyser reads it (rule 31). Absent when there is none.
+          content: `CONTEXT:\n${JSON.stringify(context, null, 2)}\n\n${historyBlock(recentMessages)}CLIENT MESSAGE:\n${text || '[media]'}`,
         }],
       }, REPLY_REQUEST);
 
