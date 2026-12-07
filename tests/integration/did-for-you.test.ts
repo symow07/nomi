@@ -332,7 +332,7 @@ d('Block 4.3 · the month page\'s routes (requires DATABASE_URL + MIGRATE_DATABA
     expect(results.body).toMatch(/<a href="\/app\/results" aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span>Reports<\/span><\/a>/); // the sidebar's item lit
     expect(results.body).not.toContain('href="/app/results/month"');
     for (const [old, to] of [['/app/results/month', '/app/results'], ['/app/results/month?month=2026-10', '/app/results?period=2026-10'],
-      ['/app/results?view=assistant', '/app/results#assistant'], ['/app/results?view=setup', '/app/results'], ['/app/results?range=week', '/app/results?period=week']]) {
+      ['/app/results?view=assistant', '/app/results#assistant'], ['/app/results?view=setup', '/app/results'], ['/app/results?range=week', '/app/results?period=week']] as const) {
       const r = await get(ownerCookie, old);
       expect([old, r.statusCode, r.headers['location']]).toEqual([old, 302, to]);
     }
