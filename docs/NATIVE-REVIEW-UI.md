@@ -17326,3 +17326,18 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
     / "cette page" where English says "this".
   - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
+
+## Sign-up and the terms (jury fixes, thread J, J1 and J5, 2026-12-07)
+
+- Six lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `signup.adult`, `signup.problem.adult_missing`,
+  `signup.kind.hint`, `signup.inviteAsk.link`, `legal.terms.books.title`, `legal.terms.books.body`. To read first:
+  - `signup.adult` is the owner speaking ("I am 18 or older"). The fr says "Je confirme avoir 18 ans ou plus"
+    because the catalogue test refuses the letters "ai" on their own (as in "J'ai"); the ar «عمري 18 عامًا أو أكثر»
+    has no gender.
+  - `legal.terms.books.body` is a legal sentence: the four promises are "prepared for you to check", "never files
+    anything with any authority", "not tax, legal or accounting advice", "you or your accountant check every figure".
+    A lawyer's read replaces it when the company exists.
+- The legal pages' "advisor" became "Copilot" (the product's name in every language) in the privacy, deletion and
+  terms keys (`legal.privacy.who.advisor`, `…advisorKept`, `legal.privacy.advisor.*`, `legal.privacy.owner.what/who`,
+  `legal.deletion.erased.advisor`, `legal.deletion.kept.advisorUnlinked`, `legal.terms.service.advisor`). To read
+  first: zh puts a space on each side of "Copilot"; ar uses "Copilot" in Latin letters, as the app does.

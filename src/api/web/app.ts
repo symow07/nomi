@@ -2042,17 +2042,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * could learn by trying to sign in anyway. The tenant is made by one definer
    * function (0055); this route cannot insert a business any other way.
    */
-  /**
-   * AGE (docs/PRE-LAUNCH.md item 1) — a browser that gave an age under MIN_AGE is told the minimum age, for a day,
-   * whatever it types next: the FTC's advice for an age screen is that an answer cannot simply be changed. Nothing
-   * it typed is kept; the cookie says only that this browser was told.
+  /*
+   * AGE — jury fix J1 (2026-12-07): the age is one tick, "I am 18 or older" (`adult`), refused by name when left
+   * empty. There is no number to change any more, so the day-long "told" cookie that held an under-age answer went
+   * with it (`yf_age_told`).
    */
-  const AGE_TOLD = 'yf_age_told';
-  const ageToldHere = (req: FastifyRequest): boolean => parseCookies(req.headers.cookie)[AGE_TOLD] === '1';
-  const ageRefusal = (reply: FastifyReply, locale: Locale, mode: SignupMode, first: boolean) => {
-    if (first) writeCookie(reply, AGE_TOLD, '1', { path: '/signup', maxAgeSec: 86400 });
-    return html(reply, 403, signupPage({ locale, path: '/signup', mode, passwordMin: PASSWORD_MIN, contact: deps.legalContact ?? null, ageRefused: true }));
-  };
   /**
    * Phase 1 (0148) — TRIAL-ABUSE SCORING. This browser's sign-up cookie: a random id, kept 180 days, sent only to
    * the sign-up form. It is how a second workspace from the same browser is seen; it is kept only as a one-way code.
@@ -2083,7 +2077,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (sessionOf(req)) return reply.redirect('/app');
     const signupMode = await signupModeNow();
     if (scoring && signupMode !== 'closed') keepSignupDevice(req, reply);
-    if (signupMode !== 'closed' && ageToldHere(req)) return ageRefusal(reply, localeOf(req), signupMode, false);
     const invite = String((req.query as { invite?: string }).invite ?? '').trim().slice(0, 64);
     return html(reply, 200, signupPage({
       locale: localeOf(req), path: req.url, mode: signupMode, passwordMin: PASSWORD_MIN,
@@ -2103,7 +2096,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       password: String(b['password'] ?? ''), invite: String(b['invite'] ?? ''),
       kind: String(b['kind'] ?? ''), sells: String(b['sells'] ?? ''), country: String(b['country'] ?? ''),
       website: String(b['website'] ?? ''), teamSize: String(b['teamSize'] ?? ''), zone: String(b['zone'] ?? ''),
-      currency: String(b['currency'] ?? ''), terms: String(b['terms'] ?? ''), age: String(b['age'] ?? ''),
+      currency: String(b['currency'] ?? ''), terms: String(b['terms'] ?? ''), adult: String(b['adult'] ?? ''),
       channels: Object.keys(b).filter((k) => k.startsWith('channel_') && b[k] !== undefined).map((k) => k.slice('channel_'.length)).slice(0, 12),
     };
     const again = (code: number, extra: { problems?: Partial<Record<SignupField, string>>; error?: string }) =>
@@ -2112,11 +2105,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         values: {
           factory: raw.factory, name: raw.name, email: raw.email, invite: raw.invite, kind: raw.kind, sells: raw.sells,
           country: raw.country.toUpperCase(), website: raw.website, teamSize: raw.teamSize, channels: raw.channels, zone: raw.zone,
-          currency: raw.currency, terms: raw.terms === 'on', age: raw.age,
+          currency: raw.currency, terms: raw.terms === 'on', adult: raw.adult === 'on',
         }, ...extra,
       }));
     if (signupMode === 'closed') return again(403, {});
-    if (ageToldHere(req)) return ageRefusal(reply, locale, signupMode, false);
     if (!signupThrottle.allow(callerOf(req), Date.now())) return again(429, { error: t(locale, 'signup.error.slow') });
     // BOT (0114) — the same limit in the database: it survives a deploy and is
     // shared by every process. A database that cannot count refuses the try.
@@ -2125,8 +2117,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
 
     const v = validateSignup(raw, { mode: signupMode, passwordMin: PASSWORD_MIN, passwordMax: PASSWORD_MAX });
-    // AGE — under the minimum refuses the sign-up itself, before anything else is said or spent, and keeps nothing.
-    if (!v.ok && v.problems.age === 'age_under') return ageRefusal(reply, locale, signupMode, true);
     // The EU, the EEA and the UK — held before anything is spent or sent, and before she is asked anything more
     // (a zone, a currency) for a workspace that cannot open.
     if (transferHeld(canonicalCountry(raw.country.trim().toUpperCase()))) return transferRefusal(reply, locale, signupMode);
@@ -2499,7 +2489,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     readonly profile: Parameters<typeof provisionAccount>[1]['profile'];
     /** G1 — the terms agreed on the form; absent on a sign-up pending from before G1. */
     readonly termsVersion?: string | null;
-    /** AGE — the age given passed MIN_AGE; absent on a sign-up pending from before AGE. */
+    /** AGE — "18 or older" was ticked (J1); absent on a sign-up pending from before AGE. */
     readonly adultConfirmed?: boolean;
     /** Phase 1 (0148) — the score and its marks, written when the workspace is made; absent from before it. */
     readonly risk?: (SignupCheck & { readonly vouched: boolean }) | null;

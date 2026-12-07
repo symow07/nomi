@@ -26,7 +26,7 @@ const good = {
   // CUR — Morocco's own money is not on the list, so the owner picks one.
   currency: 'usd',
   // G1 — the terms box, ticked.
-  terms: 'on', age: '34',
+  terms: 'on', adult: 'on',
 };
 // TZ — Morocco keeps one time zone, so sign-up gives it without asking.
 const profile = { kind: 'manufacturer', sells: 'Custom canvas bags', country: 'MA', website: 'https://atlas.example', teamSize: '2-5', channels: ['whatsapp', 'email'], zone: 'Africa/Casablanca', currency: 'USD' };
@@ -71,7 +71,9 @@ describe('A1 · who may create a workspace', () => {
 
   it('names the field that is wrong, one sentence each', () => {
     const v = validateSignup({ ...good, factory: ' ', name: '', email: 'not-an-address', password: 'short' }, opts('open'));
-    expect(v).toEqual({ ok: false, problems: { factory: 'factory_missing', name: 'name_missing', email: 'email_invalid', password: 'password_short' } });
+    // J1 — the owner's own name is no longer asked at sign-up (Team asks it), so an empty one is not a problem.
+    expect(v).toEqual({ ok: false, problems: { factory: 'factory_missing', email: 'email_invalid', password: 'password_short' } });
+    expect(validateSignup({ ...good, name: '' }, opts('open'))).toMatchObject({ ok: true, value: { name: 'Atlas Canvas' } });
     expect(validateSignup({ ...good, password: 'x'.repeat(PASSWORD_MAX + 1) }, opts('open'))).toMatchObject({ problems: { password: 'password_long' } });
     expect(validateSignup({ ...good, password: 'MEI@atlas.example' }, opts('open'))).toMatchObject({ problems: { password: 'password_is_email' } });
   });
