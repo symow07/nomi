@@ -219,7 +219,7 @@ describe('w4-customers-13 · w4-customers-20 · V1-201 · a price given, one rul
   it('w4-customers-14 · the marks are explained in the month context — only those the page shows — outside the fold', () => {
     for (const l of LOCALES) {
       const h = withAssistantName('Lily', () => draw(l, [price('q1', 'review', 'Aisha Bello')]));
-      const fold = /<details class="cal-tools"[\s\S]*?<\/details>/.exec(h)![0];
+      const fold = /<details class="cal-tools[^"]*"[\s\S]*?<\/details>/.exec(h)![0];
       expect(fold, l).not.toContain('cal-legend');
       const legend = /<p class="cal-legend small">([\s\S]*?)<\/p>/.exec(h)![1]!;
       // F40 keeps the existing mark key beside the month/date/filter context,
@@ -258,7 +258,8 @@ describe('w4-customers-13 · w4-customers-20 · V1-201 · a price given, one rul
     expect(CSS).toContain('.mo-more { padding-inline:var(--space-4); }');
     // the signal stays beside the face when the name folds away
     const h = withAssistantName('Lily', () => draw('en', [price('q1', 'review', 'Aisha Bello')], {}));
-    expect(h).toMatch(/<span class="mo-n"><bdi>Aisha Bello<\/bdi><\/span> <span class="dot warn shape s-waiting"/);
+    // jury fix G8: the cell says what the date is (the face says who)
+    expect(h).toMatch(/<span class="mo-n"><bdi>Price worked out<\/bdi><\/span> <span class="dot warn shape s-waiting"/);
   });
 });
 

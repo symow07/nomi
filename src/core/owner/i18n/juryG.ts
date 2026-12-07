@@ -146,6 +146,8 @@ export const JURY_G_EN = {
   'juryG.wa.flash.none': "Tick at least one product first.",
   'juryG.wa.flash.empty': "Fill in at least one field to apply.",
   'juryG.wa.tick': "Tick {name}",
+  'juryG.cal.by': "Who: {name}",
+  'juryG.cal.team': "the team",
 } as const;
 
 export type JuryGKey = keyof typeof JURY_G_EN;
@@ -294,6 +296,8 @@ export const JURY_G_ZH: Record<JuryGKey, string> = {
   'juryG.wa.flash.none': "请先勾选至少一个商品。",
   'juryG.wa.flash.empty': "请至少填写一项再应用。",
   'juryG.wa.tick': "勾选 {name}",
+  'juryG.cal.by': "负责：{name}",
+  'juryG.cal.team': "团队",
 };
 
 export const JURY_G_AR: Record<JuryGKey, string> = {
@@ -440,6 +444,8 @@ export const JURY_G_AR: Record<JuryGKey, string> = {
   'juryG.wa.flash.none': "يلزم تحديد منتج واحد على الأقل أولًا.",
   'juryG.wa.flash.empty': "يلزم ملء حقل واحد على الأقل للتطبيق.",
   'juryG.wa.tick': "تحديد {name}",
+  'juryG.cal.by': "المسؤول: {name}",
+  'juryG.cal.team': "الفريق",
 };
 
 export const JURY_G_ES: Record<JuryGKey, string> = {
@@ -586,6 +592,8 @@ export const JURY_G_ES: Record<JuryGKey, string> = {
   'juryG.wa.flash.none': "Marca al menos un producto primero.",
   'juryG.wa.flash.empty': "Rellena al menos un campo para aplicar.",
   'juryG.wa.tick': "Marcar {name}",
+  'juryG.cal.by': "Quién: {name}",
+  'juryG.cal.team': "el equipo",
 };
 
 export const JURY_G_FR: Record<JuryGKey, string> = {
@@ -732,4 +740,6 @@ export const JURY_G_FR: Record<JuryGKey, string> = {
   'juryG.wa.flash.none': "Cochez d’abord au moins un produit.",
   'juryG.wa.flash.empty': "Remplissez au moins un champ pour appliquer.",
   'juryG.wa.tick': "Cocher {name}",
+  'juryG.cal.by': "Qui : {name}",
+  'juryG.cal.team': "l’équipe",
 };
