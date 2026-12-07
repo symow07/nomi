@@ -726,7 +726,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-M12 | B8 | P2 | open | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). |  | 6-assistant:541 |
 | AGENT-M15 | B9 | P2 | open | Templates for procedures and facts. |  | 6-assistant:544 |
 | STRAT-16 | B11 | P2 | open | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
-| STRAT-21 | B7 | P2 | open | The repo's home market writes in the one script the product refuses to automate |  | 7-strategy:376 |
+| STRAT-21 | B7 | P2 | built in part (rule 126): Darija and Arabizi detected (`writesArabicInLatin`, Darija words added) and named on the card ("Arabic written in Latin letters") instead of "language unclear"; sending alone in it needs a sentence read by a native reader, as B6 | The repo's home market writes in the one script the product refuses to automate |  | 7-strategy:376 |
 | STRAT-M7 | B11 | P2 | open | A unit-economics sheet: cost per answered customer by model, with WhatsApp fees and Stripe fees. |  | 7-strategy:672 |
 
 ### E · Navigation, search, help (43)

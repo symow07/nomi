@@ -35,7 +35,7 @@ import { addressesInGender } from '../core/safety/address.js';
 import { promisesWhatNothingKeeps } from '../core/safety/unkeptPromise.js';
 import { disclosureFor, withDisclosure, withDisclosureFirst, disclosureStanding } from '../core/conversation/disclosure.js';
 import { onlySignedSentences, strictSetFor, type StrictSigned } from '../core/conversation/strict.js';
-import { fixedLanguage, gateLanguage, languageEvidence, UNDETERMINED } from '../core/conversation/gateLanguage.js';
+import { fixedLanguage, gateLanguage, languageEvidence, writesArabicInLatin, UNDETERMINED } from '../core/conversation/gateLanguage.js';
 import { OPT_OUT_REPLIES, asksOnlyOffAList, optOutLanguage } from '../core/safety/optOut.js';
 import type { Notice } from '../core/channel/sendGate.js';
 
@@ -1759,7 +1759,8 @@ export async function commitTurn(
     /** The language that held it: the customer's, or (G8) the reply's own. */
     const heldBy = language !== UNDETERMINED && tenant.autonomy.released(language) && replyDiffers ? replyIn! : language;
     const languageWithheld = !released
-      ? (withheldBecause(heldBy) === 'language_unknown' ? { reason: 'language_unknown' as const }
+      // B7 — Arabic in Latin letters (Darija, Arabizi) is still `und` to the gate, and named so on the card.
+      ? (withheldBecause(heldBy) === 'language_unknown' ? { reason: writesArabicInLatin(req.text) ? 'language_latin_arabic' as const : 'language_unknown' as const }
         : { reason: withheldBecause(heldBy), language: languageHead(heldBy) })
       : !proven ? { reason: 'language_new' as const, language: languageHead(language) }
       : withdrawnLanguage ? { reason: 'language_withdrawn' as const, language: withdrawnLanguage } : null;

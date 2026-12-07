@@ -17357,6 +17357,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   business (shade, sensitive skin, size, return if it does not fit, an appointment, how long it takes) in zh, ar, es,
   fr. Each `say` line is a customer's own words, so it should sound like a customer of that shop: ar «مقاسي عادةً M»,
   zh «我平时穿M码», es «Normalmente uso la M», fr «Je porte d’habitude du M». ar labels are nouns, not imperatives.
+- **B7, owner-facing:** `inbox.draft.held.language_latin_arabic` ("Arabic written in Latin letters (like Darija)")
+  in zh, ar, es, fr: ar «كتب العميل بالعربية بحروف لاتينية (كالدارجة)», es «dariya», fr «darija».
 
 ## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
 
