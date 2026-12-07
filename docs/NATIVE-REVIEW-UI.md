@@ -17378,3 +17378,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   address", "Record a stage" and its line, the five notices, and the list's "and {n} more". To read first: ar «مدفوع
   جزئيًا» / «مُسترد» describe the order, not a person; zh «另有 {n} 项»; fr «Payé en partie» agrees with «paiement»
   only by sense (the word stands alone as a mark).
+- **Owner-facing, Customers (G4)** (`juryG.customers.*`, `juryG.customer.*`): "Add customer"; the list's filters
+  (channel, country, language, orders, last contact, order by) and their choices; "Download this list"; the add and
+  "Edit details" forms (name, phone with its hint, e-mail, country, language, note "only your team reads it"), their
+  refusals and notices; "About them" beside the timeline. To read first: ar phone hint keeps the number isolated
+  (\u2066…\u2069); es «Se añadió a {name}» avoids an agreeing participle; fr «Note interne», «Adresse e-mail».

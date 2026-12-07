@@ -795,9 +795,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| IA-27 | G1 | P1 | built (#537: Add product; the Customers side comes with G4) | Adding one product needs an import wizard; adding one customer has no button |  | 2-ia:439 |
-| IA-M6 | G1 | P1 | built (#537: products; Customers with G4) | A single-product "Add" form, and "Add" buttons on the Products and Customers lists. |  | 2-ia:725 |
-| DESK-37 | G4 | P2 | open | Customers is a list, not a CRM |  | 3-desk:511 |
+| IA-27 | G1 | P1 | built (#537 products; Customers' Add with G4 part 1) | Adding one product needs an import wizard; adding one customer has no button |  | 2-ia:439 |
+| IA-M6 | G1 | P1 | built (#537 products; Customers with G4 part 1) | A single-product "Add" form, and "Add" buttons on the Products and Customers lists. |  | 2-ia:725 |
+| DESK-37 | G4 | P2 | built (G4 part 1: filters, sort, add, edit details, export; rule 134) | Customers is a list, not a CRM |  | 3-desk:511 |
 | DESK-38 | G5 | P2 | open | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
 | DESK-39 | G3 | P1 | built (#537, migration 0259) | Orders are one product and one quantity, built for proformas |  | 3-desk:533 |
 | DESK-44 | G8 | P3 | open | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
@@ -806,10 +806,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-10 | G2 | P1 | built (#537) | The product page splits editing into four folds, and the empty photo box does nothing |  | 5-design:251 |
 | DESIGN-11 | G1 | P1 | built (#537) | Adding products: four hidden import methods and no way to type in one product |  | 5-design:271 |
 | DESIGN-12 | G6 | P2 | open | The WhatsApp catalogue page is 3,700px of identical blocks, all forced into English and left-to-right |  | 5-design:286 |
-| DESIGN-15 | G4 | P2 | open | Customers on the phone: 7,561px of 140px cards that repeat empty labels |  | 5-design:344 |
+| DESIGN-15 | G4 | P2 | built (G4 part 1: one compact row on a phone) | Customers on the phone: 7,561px of 140px cards that repeat empty labels |  | 5-design:344 |
 | DESIGN-16 | G7 | P2 | open | Inbox and Customers disagree on dates and pagination for the same people |  | 5-design:354 |
 | DESIGN-28 | G8 | P3 | open | The Calendar shows who, not what, and November is a log |  | 5-design:540 |
-| DESIGN-41 | G4 | P2 | open | The customer profile is six folds with no conversation in sight |  | 5-design:723 |
+| DESIGN-41 | G4 | P2 | built (G4 part 1: timeline in the middle, facts beside it) | The customer profile is six folds with no conversation in sight |  | 5-design:723 |
 | DESIGN-42 | G3 | P1 | built (#537) | Orders expose internal IDs and draw status as plain text; the order page is all folds |  | 5-design:737 |
 | DESIGN-M4 | G1 | P1 | built (#537) | Product images in lists, and a single "Add product" form (findings 9 and 11). |  | 5-design:904 |
 

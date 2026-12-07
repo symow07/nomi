@@ -372,6 +372,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 124. **The assistant in the team's own staff groups, on Telegram** — `docs/team/rules.md`
 125. **The rail says its words; Search, Alerts and Help at its foot; one Stop** — `docs/team/rules.md`
 132. **A product is added in one form, and changed in one form** — `docs/team/rules.md`
+134. **Customers is a list the owner can sort, filter, grow and take away** — `docs/team/rules.md`
 
 ## 6 · What's next
 

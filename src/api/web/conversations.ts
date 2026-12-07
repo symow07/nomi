@@ -645,7 +645,7 @@ export function renderCustomerFile(
   if (opts.embedded) return `<p class="record-channel">${esc(channelName(locale, f.channel))}${f.address ? ` <bdi dir="ltr">${esc(f.channel === 'whatsapp' && /^\d+$/.test(f.address) ? `+${f.address}` : f.address)}</bdi>` : ''}</p>
     ${flashBanner(flash)}${/* The text audit (2026-11-26): the overview's own door already says a reply waits. */ opts.needSaid ? '' : actLink}
     <details class="record-section" id="record-profile"><summary>${esc(t(locale, 'record.profileEdit'))}</summary>${profile}</details>
-    <details class="record-section" id="record-activity"><summary>${esc(t(locale, 'record.activity'))}</summary><p class="ca-scope">${esc(t(locale,'customers.scope'))}</p><p class="ca-scope">${esc(t(locale,'customers.recentHistory'))}</p>${timeline}</details>
+    <details class="record-section" id="record-activity" open><summary>${esc(t(locale, 'record.activity'))}</summary><p class="ca-scope">${esc(t(locale,'customers.scope'))}</p><p class="ca-scope">${esc(t(locale,'customers.recentHistory'))}</p>${timeline}</details>
     ${context ? `<details class="record-section" id="record-prices"><summary>${esc(t(locale, 'conv.ctx.title'))}</summary>${context}</details>` : ''}
     <details class="record-section" id="record-privacy"${f.deletionAsk || f.deletion?.state === 'open' || f.optOut ? ' open' : ''}><summary>${esc(t(locale, 'record.privacy'))}</summary>${optOutSection(f, locale, viewer, opts.returnHref)}${copySection(f, locale, viewer)}${deletionSection(f, locale, viewer, now)}</details>`;
 

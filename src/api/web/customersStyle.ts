@@ -202,4 +202,27 @@ main:has(.customer-area){max-width:var(--measure-column);}
  .order-document>.doc{padding:var(--space-16);}
  .customer-orders .ca-order-facts{gap:var(--space-8) var(--space-16);}
 }
+/* Jury fix G4: the record's timeline in the middle, what is known about them beside it; the add and details forms. */
+.ca-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-32);margin-block-start:var(--space-24);}
+.ca-side{display:grid;gap:var(--space-24);align-content:start;min-width:0;}
+.ca-side>*{margin-block:0;}
+.ca-about h2{font-size:var(--font-size-base);font-weight:600;margin:0 0 var(--space-8);}
+.ca-about-rows{display:grid;gap:var(--space-8);margin:0 0 var(--space-12);}
+.ca-about-rows>div{display:grid;grid-template-columns:minmax(0,7rem) minmax(0,1fr);gap:var(--space-12);}
+.ca-about-rows dt{color:var(--color-ink-secondary);font-size:var(--font-size-small);}
+.ca-about-rows dd{margin:0;overflow-wrap:anywhere;}
+.ca-note{margin:0 0 var(--space-12);white-space:pre-line;overflow-wrap:anywhere;}
+.ca-filters .ca-export{align-self:end;}
+.ca-form{max-width:var(--measure-prose);}
+@media(min-width:1100px){
+ .customer-record{max-width:100%;}
+ .ca-body{grid-template-columns:minmax(0,1fr) minmax(0,20rem);align-items:start;gap:var(--space-48);}
+ .ca-side{border-inline-start:1px solid var(--color-border);padding-inline-start:var(--space-24);}
+}
+@media(max-width:720px){
+ .ca-conversations li{grid-template-columns:minmax(0,1fr);gap:var(--space-4);padding-block:var(--space-12);}
+ .ca-conversations li>p{margin:0;}
+ .ca-about-rows>div{grid-template-columns:minmax(0,1fr);gap:0;}
+}
+}
 `;
