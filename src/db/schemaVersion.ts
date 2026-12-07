@@ -544,7 +544,10 @@ import type { Db } from './client.js';
 //       branches and may land after it).
 // 257 = a teammate is invited by a link, not a code (jury fix J2): `invite_login()` makes the login and its one-time
 //       password link for a person the owner added; the link is e-mailed and may be shared on WhatsApp (0257).
-export const REQUIRED_SCHEMA_VERSION = 262;
+// 263 = billing counts what left (jury fix J3, 0263): a customer counts when a reply was SENT (auto_sent, or a draft
+//       approved or edited), the owner's ceiling on further customers (`workspace_billing.extra_ceiling`), and the
+//       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
+export const REQUIRED_SCHEMA_VERSION = 263;
 
 export type SchemaState = {
   readonly required: number;

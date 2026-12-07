@@ -29,6 +29,17 @@ export const JURY_DOOR_EN = {
   'invite.flash.taken': "That e-mail already signs in to Nomi. Use another address.",
   'invite.flash.signedIn': "They already sign in with an e-mail.",
   'invite.flash.otherEmail': "They already have another e-mail on record.",
+  "j3.trial.endsOn": "Your free trial ends on {date}.",
+  "j3.trial.waitsMeta": "Your free trial has not started yet. Instagram and Messenger reach only Meta's test accounts until Meta approves Nomi, so the trial starts when a channel can reach your customers.",
+  "j3.usage.rule": "Only customers a reply was sent to count. Spam, blocked senders and drafts you threw away never do.",
+  "j3.ceiling.title": "Further customers",
+  "j3.ceiling.label": "Most further customers a month",
+  "j3.ceiling.desc": "Past your plan's {limit} customers, each further one costs {price}. Leave it empty for no limit. At your limit, new customers that month come to you instead.",
+  "j3.ceiling.save": "Save",
+  "j3.flash.ceilingSaved": "Saved.",
+  "j3.flash.ceilingBad": "Enter a whole number, or leave it empty.",
+  "j3.extra.ceiling": "This month: {extra} of your limit of {n} further customers.",
+  "j3.row.price": "Price",
 } as const;
 
 export const JURY_DOOR_ZH = {
@@ -56,6 +67,17 @@ export const JURY_DOOR_ZH = {
   'invite.flash.taken': "这个邮箱已经在用 Nomi 登录。请换一个地址。",
   'invite.flash.signedIn': "对方已经用邮箱登录。",
   'invite.flash.otherEmail': "对方已经登记了另一个邮箱。",
+  "j3.trial.endsOn": "免费试用到 {date} 结束。",
+  "j3.trial.waitsMeta": "免费试用还没有开始。在 Meta 批准 Nomi 之前，Instagram 和 Messenger 只能收到 Meta 测试账号的消息；等有渠道能联系到你的客户时，试用才开始。",
+  "j3.usage.rule": "只有收到回复的客户才计数。垃圾消息、已屏蔽的发送者和你丢弃的草稿都不计数。",
+  "j3.ceiling.title": "额外客户",
+  "j3.ceiling.label": "每月额外客户上限",
+  "j3.ceiling.desc": "超过套餐的 {limit} 位客户后，每多一位收取 {price}。留空表示不设上限。达到上限后，当月的新客户会转给你处理。",
+  "j3.ceiling.save": "保存",
+  "j3.flash.ceilingSaved": "已保存。",
+  "j3.flash.ceilingBad": "请输入整数，或留空。",
+  "j3.extra.ceiling": "本月：额外客户 {extra} 位，上限 {n} 位。",
+  "j3.row.price": "价格",
 } as const;
 
 export const JURY_DOOR_AR = {
@@ -83,6 +105,17 @@ export const JURY_DOOR_AR = {
   'invite.flash.taken': "هذا البريد مستخدم للدخول إلى Nomi. يلزم عنوان آخر.",
   'invite.flash.signedIn': "الدخول بالبريد الإلكتروني مفعّل لهذا الشخص.",
   'invite.flash.otherEmail': "لهذا الشخص بريد إلكتروني آخر مسجّل.",
+  "j3.trial.endsOn": "تنتهي التجربة المجانية في {date}.",
+  "j3.trial.waitsMeta": "لم تبدأ التجربة المجانية بعد. قبل موافقة Meta على Nomi، لا يصل إلى Instagram وMessenger إلا حسابات الاختبار لدى Meta، لذا تبدأ التجربة حين تصل قناةٌ إلى عملائك.",
+  "j3.usage.rule": "لا يُحتسب إلا العملاء الذين أُرسل إليهم رد. الرسائل المزعجة والمرسلون المحظورون والمسودات المحذوفة لا تُحتسب أبدًا.",
+  "j3.ceiling.title": "العملاء الإضافيون",
+  "j3.ceiling.label": "الحد الأقصى للعملاء الإضافيين في الشهر",
+  "j3.ceiling.desc": "بعد {limit} من العملاء في خطتك، تكلفة كل عميل إضافي {price}. الحقل الفارغ يعني بلا حد. عند بلوغ الحد، يُحال العملاء الجدد في ذلك الشهر إليك.",
+  "j3.ceiling.save": "حفظ",
+  "j3.flash.ceilingSaved": "تم الحفظ.",
+  "j3.flash.ceilingBad": "المطلوب عدد صحيح، أو حقل فارغ.",
+  "j3.extra.ceiling": "هذا الشهر: {extra} من حدّك البالغ {n} من العملاء الإضافيين.",
+  "j3.row.price": "السعر",
 } as const;
 
 export const JURY_DOOR_ES = {
@@ -110,6 +143,17 @@ export const JURY_DOOR_ES = {
   'invite.flash.taken': "Ese correo ya entra en Nomi. Usa otra dirección.",
   'invite.flash.signedIn': "Esa persona ya entra con un correo.",
   'invite.flash.otherEmail': "Esa persona ya tiene otro correo registrado.",
+  "j3.trial.endsOn": "Tu prueba gratuita termina el {date}.",
+  "j3.trial.waitsMeta": "Tu prueba gratuita aún no ha empezado. Instagram y Messenger solo reciben mensajes de las cuentas de prueba de Meta hasta que Meta apruebe Nomi, así que la prueba empieza cuando un canal pueda llegar a tus clientes.",
+  "j3.usage.rule": "Solo cuentan los clientes a los que se envió una respuesta. El spam, los remitentes bloqueados y los borradores que descartaste nunca cuentan.",
+  "j3.ceiling.title": "Clientes adicionales",
+  "j3.ceiling.label": "Máximo de clientes adicionales al mes",
+  "j3.ceiling.desc": "Pasados los {limit} clientes de tu plan, cada cliente adicional cuesta {price}. Déjalo vacío para no poner límite. Al llegar al límite, los clientes nuevos de ese mes pasan a ti.",
+  "j3.ceiling.save": "Guardar",
+  "j3.flash.ceilingSaved": "Guardado.",
+  "j3.flash.ceilingBad": "Escribe un número entero o déjalo vacío.",
+  "j3.extra.ceiling": "Este mes: {extra} de tu límite de {n} clientes adicionales.",
+  "j3.row.price": "Precio",
 } as const;
 
 export const JURY_DOOR_FR = {
@@ -137,4 +181,15 @@ export const JURY_DOOR_FR = {
   'invite.flash.taken': "Cette adresse sert déjà à se connecter à Nomi. Choisissez-en une autre.",
   'invite.flash.signedIn': "Cette personne se connecte déjà par e-mail.",
   'invite.flash.otherEmail': "Cette personne a déjà une autre adresse enregistrée.",
+  "j3.trial.endsOn": "Votre essai gratuit se termine le {date}.",
+  "j3.trial.waitsMeta": "Votre essai gratuit n'a pas encore commencé. Avant que Meta approuve Nomi, Instagram et Messenger ne reçoivent que les comptes de test de Meta : l'essai commence quand un canal peut joindre vos clients.",
+  "j3.usage.rule": "Seuls comptent les clients à qui une réponse a été envoyée. Le spam, les expéditeurs bloqués et les brouillons écartés ne comptent jamais.",
+  "j3.ceiling.title": "Clients supplémentaires",
+  "j3.ceiling.label": "Nombre maximal de clients supplémentaires par mois",
+  "j3.ceiling.desc": "Au-delà des {limit} clients de votre forfait, chaque client supplémentaire coûte {price}. Laissez vide pour ne fixer aucune limite. Une fois la limite atteinte, les nouveaux clients du mois vous sont confiés.",
+  "j3.ceiling.save": "Enregistrer",
+  "j3.flash.ceilingSaved": "Enregistré.",
+  "j3.flash.ceilingBad": "Saisissez un nombre entier, ou laissez vide.",
+  "j3.extra.ceiling": "Ce mois-ci : {extra} sur votre limite de {n} clients supplémentaires.",
+  "j3.row.price": "Prix",
 } as const;

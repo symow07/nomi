@@ -619,7 +619,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
 | SELLER-M5 |  | — | parked: one-click Shopify, Gmail/Outlook (§4) | One-click Shopify install; Gmail / Outlook connect where it isn't offered. |  | 1-seller:605 |
 | SELLER-M8 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Working hours set per day of the week. |  | 1-seller:609 |
-| SELLER-M9 | S4 | P1 | in part (PR 2: usage and the no-charge sentence; price and trial end wait on the owner's price) | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
+| SELLER-M9 | S4 | P1 | in part (PR 2: usage and the no-charge sentence; PR J3, rule 136: the trial's end as a date and the plan's price from Stripe once set; the price itself waits on the owner) | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
 | IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
 | IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
 | IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
@@ -858,14 +858,14 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | BOOKS-35 | J2 | P1 | in part (PR J2, rule 130) | Accountant onboarding is a code handed over by hand, one workspace at a time | Invited by e-mail now; one address per workspace until a login can open several | 4-books:669 |
 | DESIGN-48 | J5 | P1 | in part (PR J1) | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | privacy: Copilot and Team by today's names; login doors (J2) and the two-step sign-up still open | 5-design:849 |
 | STRAT-8 | J5 | P1 | in part (PR 531) | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | Books section in the terms (rule 129); governing law, entity and DPA blocked: company | 7-strategy:164 |
-| STRAT-14 | J3 | P1 | open | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
+| STRAT-14 | J3 | P1 | in review (PR J3, rule 136) | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
 | STRAT-18 | J8 | P2 | open | "Self-serve" is operator-gated in at least six places; at 20 workspaces the founder is the queue |  | 7-strategy:338 |
 | STRAT-28 | J4 | P1 | open | No free entry point, a card at connect, and an invitation code first |  | 7-strategy:460 |
 | STRAT-29 | J1 | P1 | done (PR 531) | Sign-up asks twelve questions, including the owner's age, before showing anything | no age number, no sells/website/team/channels/name at sign-up (rule 129) | 7-strategy:470 |
 | STRAT-35 | J6 | P2 | open | The public site sells half the product and proves none of it |  | 7-strategy:533 |
 | STRAT-M5 | J6 | P2 | open | Any distribution channel: a public domain with sign-up, an app-store listing, a referral scheme, an agency | a public domain with sign-up waits on the company | 7-strategy:669 |
 | STRAT-M6 | J4 | P1 | open | A free entry point that shows value from the seller's own messages before a card or a Meta connection. |  | 7-strategy:671 |
-| STRAT-M8 | J3 | P1 | open | A pricing unit tied to delivered value (a reply sent, an order confirmed), and an owner-set overage cap. |  | 7-strategy:673 |
+| STRAT-M8 | J3 | P1 | in review (PR J3, rule 136; the ceiling is built and left unset) | A pricing unit tied to delivered value (a reply sent, an order confirmed), and an owner-set overage cap. |  | 7-strategy:673 |
 
 ### G · Customers, Products, Orders, Calendar (17)
 

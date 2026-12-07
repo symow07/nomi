@@ -112,6 +112,7 @@ const OWNER_ONLY_ROUTES = [
   // billing
   'POST /app/settings/billing/card',
   'POST /app/settings/billing/portal',
+  'POST /app/settings/billing/ceiling',
   // business_identifiers
   'POST /app/books/fec/filename',
   'POST /app/settings/identifiers',
