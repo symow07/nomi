@@ -158,6 +158,8 @@ export const PRACTICE_SKIP = [
   'stripe_event_inbox', 'stripe_movements', 'stripe_payouts', 'stripe_link_sends',
   // The live catalogue, its publication grants and customer cards never enter Practice.
   'wa_catalogue_items', 'wa_catalogue_batches', 'wa_catalogue_batch_items', 'wa_catalogue_images', 'wa_catalogue_sends',
+  // 0255 — the team's own staff groups: theirs, never copied into Practice.
+  'team_groups', 'team_group_codes', 'team_group_members', 'team_note_sessions', 'team_note_lines', 'team_group_writes', 'team_group_events',
 ] as const;
 
 export type PracticeTable = (typeof PRACTICE_COPY)[number] | (typeof PRACTICE_SKIP)[number];
