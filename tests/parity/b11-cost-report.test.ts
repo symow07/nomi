@@ -81,10 +81,11 @@ describe('B11 · the report', () => {
     expect(monthStart('2026-13', new Date())).toBeNull();
     expect(monthStart("2026-11'--", new Date())).toBeNull();
   });
-  it('the page says it in every language, escapes names, and offers no next month past this one', () => {
+  it('the page says it in every language, names only the viewer\'s own workspace, and offers no next month past this one', () => {
     for (const l of LOCALES) {
-      const html = renderCostsPage(l, '2026-12-01', r, new Date('2026-12-07T12:00:00Z'));
+      const html = renderCostsPage(l, '2026-12-01', r, new Date('2026-12-07T12:00:00Z'), 'a');
       expect(html).toContain('Rose &amp; Co');
+      expect(html.split('Rose &amp; Co').length, 'another workspace is never named').toBe(2);
       expect(html).toContain('gpt-6-luna');
       expect(html).toContain('?month=2026-11');
       expect(html).not.toContain('?month=2027-01');
@@ -92,7 +93,7 @@ describe('B11 · the report', () => {
     }
   });
   it('an empty month says so', () => {
-    const html = renderCostsPage('en', '2026-12-01', buildCostReport([], []), new Date('2026-12-07T12:00:00Z'));
+    const html = renderCostsPage('en', '2026-12-01', buildCostReport([], []), new Date('2026-12-07T12:00:00Z'), 'a');
     expect(html).toContain('No paid calls in this month.');
   });
 });

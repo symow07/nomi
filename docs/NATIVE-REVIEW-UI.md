@@ -17369,6 +17369,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   fr. "Engine" stands for the model (the owner's pages never say model: 引擎, المحرك, motor, moteur), "units read /
   written" for tokens. ar uses nouns, never an imperative; fr «Photos lues» and «Questions à Copilot» differ from the
   English on purpose.
+- **B11, `b11.otherWorkspace`:** another workspace is never named on the cost page, only numbered (工作区 {n},
+  مساحة العمل {n}, Espacio de trabajo {n}, Espace de travail {n}).
 - **B8, owner-facing:** `inbox.draft.held.several_products` and `reports.held.several_products` (a reply that prices several products together, with
   their total, waits for the owner) in zh, ar, es, fr. ar uses the noun «مراجعة», not an imperative.
 

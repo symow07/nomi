@@ -8408,7 +8408,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!start) return reply.redirect(COSTS_PAGE, 302);
     const locale = localeOf(req);
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'b11.title'), active: 'settings',
-      bodyHtml: renderCostsPage(locale, start, await loadCostReport(deps.db, start), now) }));
+      bodyHtml: renderCostsPage(locale, start, await loadCostReport(deps.db, start), now, deps.businessId) }));
   });
   /** Who the technical details are for: the owner of the installation's own workspace. */
   function technicalFor(s: OwnerSession): boolean {

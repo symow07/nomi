@@ -25,7 +25,7 @@ const shiftMonth = (ym: string, by: number): string => {
 export const costsDoor = (locale: Locale): string =>
   `<p>${deeper(COSTS_PAGE, t(locale, 'b11.door'))}</p>`;
 
-export function renderCostsPage(locale: Locale, monthStart: string, r: CostReport, now: Date): string {
+export function renderCostsPage(locale: Locale, monthStart: string, r: CostReport, now: Date, own: string): string {
   const ym = monthStart.slice(0, 7);
   const money = (m: Parameters<typeof show.exactMoney>[1] | null) => m ? show.exactMoney(locale, m, 4) : esc(t(locale, 'b11.noPrice'));
   const th = (k: MessageKey) => `<th scope="col">${esc(t(locale, k))}</th>`;
@@ -52,7 +52,7 @@ export function renderCostsPage(locale: Locale, monthStart: string, r: CostRepor
 
   const spaces = r.workspaces.length === 0 ? '' : `<section class="set-sec"><h2>${esc(t(locale, 'b11.byWorkspace'))}</h2>
     <table class="team-table cr-table"><thead><tr>${th('b11.col.workspace')}${th('b11.col.customers')}${th('b11.col.cost')}${th('b11.col.perCustomer')}${th('b11.col.notSplit')}</tr></thead>
-    <tbody>${r.workspaces.map((w) => `<tr class="tm"><th scope="row"><bdi>${esc(w.name)}</bdi>${w.practice ? ` <span class="muted">· ${esc(t(locale, 'b11.practice'))}</span>` : ''}</th>
+    <tbody>${r.workspaces.map((w, i) => `<tr class="tm"><th scope="row">${w.businessId === own ? `<bdi>${esc(w.name)}</bdi>` : esc(t(locale, 'b11.otherWorkspace', { n: show.count(locale, i + 1) }))}${w.practice ? ` <span class="muted">· ${esc(t(locale, 'b11.practice'))}</span>` : ''}</th>
       ${td('b11.col.customers', show.count(locale, w.customersAnswered))}${td('b11.col.cost', money(w.cost))}
       ${td('b11.col.perCustomer', w.perCustomer ? money(w.perCustomer) : '')}${td('b11.col.notSplit', w.notSplit > 0 ? show.count(locale, w.notSplit) : '')}</tr>`).join('')}</tbody></table></section>`;
 

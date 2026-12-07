@@ -300,5 +300,25 @@ begin
   return v_copy;
 end $$;
 
+-- ── Erasure: rename and wrap, as 0255 does ────────────────────────────────────────────────────────────────────────
+-- customer_erasure_contract is re-made from 0255 (renamed and wrapped). usage_calls counts a workspace's paid calls by
+-- day, kind and engine: no customer is named in it, like usage_ledger.
+do $$
+begin
+  if to_regprocedure('customer_erasure_contract_before_0262()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0262;
+  end if;
+end $$;
+
+create function customer_erasure_contract()
+returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
+language sql immutable set search_path = public as $$
+  select * from customer_erasure_contract_before_0262()
+  union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text
+    from unnest(array['usage_calls']) t
+$$;
+revoke all on function customer_erasure_contract() from public;
+revoke all on function customer_erasure_contract_before_0262() from public;
+
 insert into _migrations (version, name) values (262, 'usage_calls')
   on conflict (version) do nothing;
