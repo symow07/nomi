@@ -285,6 +285,19 @@ Instant switches were not counted in this first run (the shared switch is a `but
 
 ## Daily reports
 
+### 2026-12-07 · thread E
+
+- PR 1 (the shell, no migration, rule 125): E1 words under every rail icon and Copilot's own sparkle, every sidebar
+  headed with its area; E3 one Stop (Go live's), reached from the Assistant overview's status block, Reply
+  permissions links to it; E4 the phone bar Today, Inbox, Assistant, Products, More, with You at the end of More;
+  E5 `/app/search` (customers, conversations, products, orders, invoices, settings, help); E6 `/app/help` (search,
+  every guide, What's new), the "?" as a side panel on a desktop, the 404's "Back to Today" with search; E7 the
+  alerts list's place (`/app/alerts`, C4's three kinds read now); E14 in part: "Search customers" opens Customers.
+- Changed an owner decision, said here for Symow: Reply permissions' own Stop form (rule 104, "Stop at the top")
+  is now a door at the top to Go live's one control, as E3 asks ("every other mention links to it").
+- Next (PR 2): E2, E8–E13, E15 and the rest of E14. Overlaps checked: PR 530 (D9/D14) adds a sidebar item in the
+  Assistant area; PR 529 adds no navigation.
+
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
 ### 2026-12-01 · thread L
@@ -703,18 +716,18 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | SELLER-14 | E6 | P1 | open | The help button answers a different page |  | 1-seller:241 |
-| SELLER-26 | E1 | P1 | open | The desktop rail is icons only, and two of them are speech bubbles |  | 1-seller:393 |
-| SELLER-34 | E4 | P1 | open | The phone bar gives a slot to Books, not to Products or my assistant |  | 1-seller:474 |
+| SELLER-26 | E1 | P1 | built (thread E, PR 1) | The desktop rail is icons only, and two of them are speech bubbles |  | 1-seller:393 |
+| SELLER-34 | E4 | P1 | built (thread E, PR 1) | The phone bar gives a slot to Books, not to Products or my assistant |  | 1-seller:474 |
 | SELLER-M10 | E6 | P1 | open | Help written for each page; a way to ask a person in the app other than "Write to us". |  | 1-seller:611 |
-| IA-4 | E3 | P1 | open | The emergency Stop has three homes, none of them on Today, the rail or the phone bar |  | 2-ia:107 |
-| IA-5 | E1 | P1 | open | The rail is unlabeled icons, and two of the icons are speech bubbles |  | 2-ia:121 |
+| IA-4 | E3 | P1 | built (thread E, PR 1) | The emergency Stop has three homes, none of them on Today, the rail or the phone bar |  | 2-ia:107 |
+| IA-5 | E1 | P1 | built (thread E, PR 1) | The rail is unlabeled icons, and two of the icons are speech bubbles |  | 2-ia:121 |
 | IA-6 | E14 | P1 | open | Customers and Inbox are two lists of the same people with different totals, and "Search customers" lands in the Inbox |  | 2-ia:134 |
 | IA-8 | E2 | P1 | open | "What your assistant knows" is spread over five places, and every product has two product pages |  | 2-ia:161 |
 | IA-10 | E8 | P2 | open | Integrations are scattered over four areas; the "Channels" page lists accounting software |  | 2-ia:188 |
 | IA-11 | E12 | P2 | open | The "shortcut" items throw the owner out of the area they were in |  | 2-ia:205 |
 | IA-15 | E12 | P2 | open | "Check replies", "Reply to review" and "Ready for your attention" contradict each other |  | 2-ia:279 |
-| IA-16 | E4 | P1 | open | The phone bar spends a slot on Books and none on what the owner does daily |  | 2-ia:293 |
-| IA-17 | E5 | P1 | open | There is no search, no notification list and no help centre; the utility corner holds a full-page chat | E6, E7 | 2-ia:306 |
+| IA-16 | E4 | P1 | built (thread E, PR 1) | The phone bar spends a slot on Books and none on what the owner does daily |  | 2-ia:293 |
+| IA-17 | E5 | P1 | built (thread E, PR 1) | There is no search, no notification list and no help centre; the utility corner holds a full-page chat | E6, E7 | 2-ia:306 |
 | IA-18 | E12 | P2 | open | Sidebars never show where work waits; the rail has one badge |  | 2-ia:324 |
 | IA-20 | E9 | P2 | open | Real work buried in Settings |  | 2-ia:351 |
 | IA-21 | E9 | P2 | open | Settings hidden inside work areas |  | 2-ia:362 |
@@ -726,23 +739,23 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-32 | E12 | P2 | open | Today's "View all" doors lead somewhere other than their heading |  | 2-ia:493 |
 | IA-33 | E12 | P2 | open | The address bar contradicts the navigation |  | 2-ia:499 |
 | IA-35 | E13 | P3 | open | Near-empty pages occupy full menu slots |  | 2-ia:533 |
-| IA-M2 | E5 | P1 | open | Global search; notification centre; help centre; "What's new". |  | 2-ia:721 |
+| IA-M2 | E5 | P1 | built (thread E, PR 1) | Global search; notification centre; help centre; "What's new". |  | 2-ia:721 |
 | IA-M4 | E8 | P2 | open | A single integrations page. |  | 2-ia:723 |
 | IA-M5 | E10 | P2 | open | A list of credit notes. |  | 2-ia:724 |
 | IA-M7 | E12 | P2 | open | Counts in section sidebars. |  | 2-ia:726 |
-| IA-M8 | E4 | P1 | open | A phone profile/account entry; push notifications on phone or computer. | push is C0 | 2-ia:727 |
+| IA-M8 | E4 | P1 | built (thread E, PR 1) | A phone profile/account entry; push notifications on phone or computer. | push is C0 | 2-ia:727 |
 | DESK-43 | E12 | P2 | open | The Inbox sidebar leaves out "With your team"; the labels page points to a panel that no longer exists |  | 3-desk:572 |
 | DESK-M16 |  | — | parked: embeddable web chat widget (§4); E11 hides the page | An embeddable chat widget. The web chat is a hosted page at /chat/<key> that polls every 20 seconds |  | 3-desk:606 |
 | BOOKS-31 | E8 | P2 | open | Payment links, the way chat sellers actually get paid, are not under "Get paid" |  | 4-books:614 |
 | BOOKS-36 | E12 | P2 | open | Two different things are both called "Invoices" |  | 4-books:680 |
 | DESIGN-19 | E15 | P1 | open | Whether the assistant can send is stated three ways in three places |  | 5-design:399 |
-| DESIGN-21 | E4 | P1 | open | On the phone, Products is behind "More" while Books is in the tab bar |  | 5-design:427 |
+| DESIGN-21 | E4 | P1 | built (thread E, PR 1) | On the phone, Products is behind "More" while Books is in the tab bar |  | 5-design:427 |
 | DESIGN-37 | E11 | P2 | open | Settings has pages that say there is nothing here |  | 5-design:670 |
-| DESIGN-39 | E6 | P1 | open | The help panel covers what it explains, and the /app/help address is a 404 |  | 5-design:697 |
-| DESIGN-40 | E6 | P1 | open | The 404 says "Back to Home"; no area is called Home |  | 5-design:713 |
-| DESIGN-M8 | E5 | P1 | open | Search beyond customers. The only sidebar search box is "Search customers". Apart from it, the crawl found only |  | 5-design:908 |
-| DESIGN-M10 | E6 | P1 | open | A help home. `/app/help` is a 404, and the help panel has no search (finding 39). |  | 5-design:912 |
-| AGENT-23 | E3 | P1 | open | Stop is four to five taps from Today on a phone |  | 6-assistant:364 |
+| DESIGN-39 | E6 | P1 | built (thread E, PR 1) | The help panel covers what it explains, and the /app/help address is a 404 |  | 5-design:697 |
+| DESIGN-40 | E6 | P1 | built (thread E, PR 1) | The 404 says "Back to Home"; no area is called Home |  | 5-design:713 |
+| DESIGN-M8 | E5 | P1 | built (thread E, PR 1) | Search beyond customers. The only sidebar search box is "Search customers". Apart from it, the crawl found only |  | 5-design:908 |
+| DESIGN-M10 | E6 | P1 | built (thread E, PR 1) | A help home. `/app/help` is a 404, and the help panel has no search (finding 39). |  | 5-design:912 |
+| AGENT-23 | E3 | P1 | built (thread E, PR 1) | Stop is four to five taps from Today on a phone |  | 6-assistant:364 |
 | AGENT-33 | E13 | P3 | open | "Check your assistant's work" says nine words and nothing about how it works |  | 6-assistant:464 |
 | STRAT-37 | E11 | P2 | open | Block 5 (payment links, follow-ups, WhatsApp catalogue, Instagram comments, Shopify orders, ad spend) is built against fakes and presented as features |  | 7-strategy:551 |
 
@@ -750,22 +763,22 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-16 | J1 | P1 | in review (PR J1) | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address | six things and two ticks; "18 or older" tick; invitation asked on /request, not privacy@ (rule 125) | 1-seller:271 |
+| SELLER-16 | J1 | P1 | done (PR 531) | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address | six things and two ticks; "18 or older" tick; invitation asked on /request, not privacy@ (rule 128) | 1-seller:271 |
 | SELLER-17 | J1 | P1 | open | Barred in the EU and UK, while the UI is in French and Spanish and Books has a UK pack | sign-up keeps the line under the country (owner, 2026-10-30); the site's first screen waits for PR 519 (J6) | 1-seller:284 |
 | SELLER-21 | J2 | P1 | open | Team members get a code I must hand over myself |  | 1-seller:334 |
 | SELLER-36 | J2 | P1 | open | Two sign-in systems |  | 1-seller:489 |
 | SELLER-40 | J6 | P2 | open | The site sells an invitation, not a product |  | 1-seller:521 |
 | SELLER-M6 | J2 | P1 | open | E-mail or link invitations for team members. |  | 1-seller:606 |
-| SELLER-M11 | J1 | P1 | in review (PR J1) | A preview of what changes when I pick "kind of business" at sign-up. | one line under the kind says what it changes (rule 125) | 1-seller:612 |
+| SELLER-M11 | J1 | P1 | done (PR 531) | A preview of what changes when I pick "kind of business" at sign-up. | one line under the kind says what it changes (rule 128) | 1-seller:612 |
 | DESK-24 | J7 | P2 | open | Roles cannot change, there is no team-lead role, and teammates are invited by a code you hand over | J2 invites | 3-desk:349 |
 | DESK-M20 | J7 | P2 | open | Editable roles, a team-lead role, e-mail invites for staff. |  | 3-desk:611 |
 | BOOKS-35 | J2 | P1 | open | Accountant onboarding is a code handed over by hand, one workspace at a time |  | 4-books:669 |
 | DESIGN-48 | J5 | P1 | in part (PR J1) | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | privacy: Copilot and Team by today's names; login doors (J2) and the two-step sign-up still open | 5-design:849 |
-| STRAT-8 | J5 | P1 | in part (PR J1) | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | Books section in the terms (rule 125); governing law, entity and DPA blocked: company | 7-strategy:164 |
+| STRAT-8 | J5 | P1 | in part (PR 531) | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | Books section in the terms (rule 128); governing law, entity and DPA blocked: company | 7-strategy:164 |
 | STRAT-14 | J3 | P1 | open | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
 | STRAT-18 | J8 | P2 | open | "Self-serve" is operator-gated in at least six places; at 20 workspaces the founder is the queue |  | 7-strategy:338 |
 | STRAT-28 | J4 | P1 | open | No free entry point, a card at connect, and an invitation code first |  | 7-strategy:460 |
-| STRAT-29 | J1 | P1 | in review (PR J1) | Sign-up asks twelve questions, including the owner's age, before showing anything | no age number, no sells/website/team/channels/name at sign-up (rule 125) | 7-strategy:470 |
+| STRAT-29 | J1 | P1 | done (PR 531) | Sign-up asks twelve questions, including the owner's age, before showing anything | no age number, no sells/website/team/channels/name at sign-up (rule 128) | 7-strategy:470 |
 | STRAT-35 | J6 | P2 | open | The public site sells half the product and proves none of it |  | 7-strategy:533 |
 | STRAT-M5 | J6 | P2 | open | Any distribution channel: a public domain with sign-up, an app-store listing, a referral scheme, an agency | a public domain with sign-up waits on the company | 7-strategy:669 |
 | STRAT-M6 | J4 | P1 | open | A free entry point that shows value from the seller's own messages before a card or a Meta connection. |  | 7-strategy:671 |
