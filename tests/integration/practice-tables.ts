@@ -67,6 +67,8 @@ export const PRACTICE_SKIP = [
   'month_report_sends',
   // 0232 — a file of customers kept while the owner checks it: a practice copy keeps none (its trigger refuses).
   'contact_imports',
+  // 0261 — the business's own customer fields, their values and its saved lists: a practice copy keeps none.
+  'customer_fields', 'customer_field_values', 'customer_segments',
   // Follow-ups are live customer work; neither the rule nor its history is practised.
   'follow_up_rules', 'follow_up_observations', 'follow_up_runs', 'follow_up_approvals',
   // Who: customers, contacts and what was learned about them.
