@@ -63,6 +63,13 @@ d('jury fix G1/G2 — one product added by hand; the product page saves in one f
     expect(add.match(/class="pa-card-line"/g)).toHaveLength(4);
   });
 
+  it('a file under another name is read off and dropped, never left to stall the request', async () => {
+    const r = await addOne({ name: 'Stray File Balm', price: '' }, owner, { name: 'file', bytes: PNG, type: 'image/png' });
+    expect(r.statusCode).toBe(302);
+    const [p] = await product('Stray File Balm');
+    expect(p!.photos).toBe(0);
+  });
+
   it('adds one product: its name, price, options, customer names and photo; off until a lowest price covers it', async () => {
     const r = await addOne({ name: 'Rose Toner', price: '24.50', options: 'Size: 100 ml, 200 ml', customerNames: 'rose water' }, owner, { name: 'photo', bytes: PNG, type: 'image/png' });
     expect(r.statusCode).toBe(302);
