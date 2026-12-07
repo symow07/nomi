@@ -17362,3 +17362,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   "is added" and "already here" notices; the product page's photo box (change, upload) and the chip's "Take … off".
   To read first: ar uses verbal nouns, never an imperative («إضافة منتج», «اختيار صورة»); zh «去掉“{alias}”»;
   fr «Retirer « {alias} »» keeps the French spaces inside the guillemets.
+- **Owner-facing, Orders (G3)** (`juryG.order.*`): the order page's "Items", "Option", "Line total", "Add a line" and
+  its form, "Take this line off" and its question, the payment marks (not paid, partly paid, paid, refunded), "Shipping
+  address", "Record a stage" and its line, the five notices, and the list's "and {n} more". To read first: ar «مدفوع
+  جزئيًا» / «مُسترد» describe the order, not a person; zh «另有 {n} 项»; fr «Payé en partie» agrees with «paiement»
+  only by sense (the word stands alone as a mark).

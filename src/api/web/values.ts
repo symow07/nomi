@@ -263,8 +263,11 @@ export const month = (locale: Locale, ymd: string): string => isolate(locale, f.
 /** A phone number, as stored: "+971 50 123 4567" reads left to right on every page. */
 export const phone = (locale: Locale, p: string): string => isolate(locale, p);
 
-/** An order's number or reference: "PO-2231", "LND-7". */
-export const orderNumber = (locale: Locale, ref: string): string => isolate(locale, ref);
+/**
+ * An order's number or reference: "PO-2231", "LND-7". Jury fix G3 (0259) — a running number is shown "#1001"; a
+ * reference with letters or a year ("2026-0001", "VB-1007") is shown as it was issued.
+ */
+export const orderNumber = (locale: Locale, ref: string): string => isolate(locale, /^\d+$/.test(ref) ? `#${ref}` : ref);
 
 /** The rail's count, as the owner set it (2026-11-04): the figure, "9+" above nine. */
 export const railFigure = (locale: Locale, n: number): string => isolate(locale, n > 9 ? '9+' : String(n));
