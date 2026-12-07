@@ -8204,8 +8204,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   /** Block 4.3's month page is a period of Reports now: its address (the monthly e-mail's link) answers with it. */
   const monthBack = (raw: unknown) => reportsHref(isMonth(raw) ? raw : 'month');
   app.get('/app/results/month', async (req, reply) => {
-    const raw = (req.query as Record<string, unknown>)['month'];
-    return reply.redirect(reportsHref(isMonth(raw) ? raw : 'month'), 302);
+    if (!sessionOf(req)) return reply.redirect('/login');
+    return reply.redirect(monthBack((req.query as Record<string, unknown>)['month']), 302);
   });
   /** The owner's minutes per reply (the design spec §2.1): 1–60, or empty to show no estimate. A refusal changes nothing. */
   app.post('/app/results/month/minutes', async (req, reply) => {
