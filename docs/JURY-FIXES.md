@@ -104,6 +104,21 @@ Answer any time; work goes on with the other items meanwhile.
   "not a product price".
 - **Answered 2026-12-07 (decision card, thread B): the "a person will reply" line goes out alone** even when replies
   wait for you, like the stop line (rule 126).
+- **Q-B2 · Meaning-based search (B2, Q9): which way to make the meaning of a message? (thread B, 2026-12-07).** Today a
+  product or a taught fact is found by letter overlap only, so "rouge à lèvres" never finds "lipstick". Two ways, as
+  Q9 asked:
+  1. **The model provider already on /privacy (OpenAI, `text-embedding-3-small`)**: $0.02 per million tokens (pieces of words)
+     (OpenAI's own model page, read 2026-12-07). About 30 tokens a customer message and ten messages a customer: some
+     **$0.006 per 1,000 customers**, plus about $0.001 each time a 500-product catalogue is read again. No new
+     processor. It needs the OpenAI top-up, like the replies do, and every call goes on the ledger (rule 29).
+  2. **A small open model on Nomi's own server** (multilingual-e5-small, 384 numbers per text): no per-call cost and
+     nothing leaves the server, but the server holds the model in memory and does the work on its processor. **Not
+     measured**: this cloud session cannot download the model (the model host is blocked here). Published figures
+     for models of its size suggest roughly 120 MB on disk and a few hundred MB of memory; on Railway that is a few
+     dollars a month more, if the current plan has the room. It can be measured on your Mac or on a Railway test copy.
+  Recommended: **1**: the cost is tiny, nothing new appears on /privacy, and it can be switched on the day OpenAI is
+  topped up. Nothing is built that spends until you pick. The pick changes the database column's size (1,024 for 1,
+  384 for 2), so the switch is built after it.
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -467,7 +482,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - PR 532 merged 18:45 UTC and deployed (0256 applied, backup first). Then **B4's allowance case**: a customer held by
   the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). **B5**: Practice's "Try this" adds the questions
   a customer of this kind of business asks first (cosmetics: a shade, sensitive skin; clothing: a size, a return if it
-  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. Not yet: B2.
+  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. B2 waits on Q-B2 (which embeddings: the provider's, or a local model).
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
   customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
@@ -697,7 +712,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | AGENT-1 | B1 | P1 | built, merged #532 (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
-| AGENT-2 | B2 | P1 | open | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
+| AGENT-2 | B2 | P1 | waits on Q-B2 (measured: provider cost; the local model could not be measured from the cloud) | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
 | AGENT-3 | B6 | P2 | open | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
 | AGENT-4 | B12 | P1 | built, merged #532 and deployed 2026-12-07 (rule 127, migration 0256); done after a live model check | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
 | AGENT-11 | B3 | P1 | built, merged #532 (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
