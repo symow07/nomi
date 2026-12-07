@@ -97,7 +97,9 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
   // B18 — the accountant's own sign-in, on their rail (Setup's sign-in row draws the same).
   | 'key' | 'box' | 'list'
   // The navigation block — Reports and Copilot, each its own area on the rail.
-  | 'chart-2' | 'chat-round-dots' | 'chat-square-line';
+  | 'chart-2' | 'chat-round-dots' | 'chat-square-line'
+  // Jury fixes E1, E4–E7: Copilot's sparkle, the rail's three utilities, and the phone's own entry under More.
+  | 'stars-minimalistic' | 'magnifier' | 'bell' | 'question-circle' | 'user';
 export const railIcon = (name: RailIcon): string => solarSvg('ni', name, 28);
 
 /*
