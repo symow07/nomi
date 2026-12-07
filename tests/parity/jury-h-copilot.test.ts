@@ -74,7 +74,7 @@ describe('H2 (DESK-36) · the starting questions are answered from the records, 
 
   it('beside a conversation, a starting question typed in its words asks no model', async () => {
     const calls: string[] = [];
-    const c = { conversationId: 'c', customerId: 'k', customerName: 'Maya', revision: 'r', assistantName: null, pendingDraftId: null, assignedTo: null,
+    const c = { businessId: '00000000-0000-4000-8000-000000000001', conversationId: 'c', customerId: 'k', customerName: 'Maya', revision: 'r', assistantName: null, pendingDraftId: null, assignedTo: null,
       closed: false, messages: [], earlier: false, lastOrder: null, pricing: null } satisfies ConversationContext;
     const r = await answerConversation(c, t('en', 'advisor.example.3'), 'en', counting(calls), null,
       { db: untouchable, businessId: '00000000-0000-4000-8000-000000000001', viewerId: 'p1', now: new Date() });
