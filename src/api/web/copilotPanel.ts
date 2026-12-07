@@ -54,7 +54,8 @@ function sourceHref(href: string): string | null {
  */
 function workspaceParts(locale: Locale, a: NonNullable<CopilotPanelView['answer']>): string {
   const links = (a.sources ?? []).flatMap((s) => { const href = sourceHref(s.href); return href ? [`<li><a href="${esc(href)}"><bdi>${esc(s.label)}</bdi></a></li>`] : []; });
-  return `${a.lines?.length ? `<ul class="cp-lines">${a.lines.map((l) => `<li><bdi>${esc(l)}</bdi></li>`).join('')}</ul>` : ''}${
+  const lines = a.lines?.length ? `<ul class="cp-lines">${a.lines.map((l) => `<li><bdi>${esc(l)}</bdi></li>`).join('')}</ul>` : '';
+  return `${lines && a.folded ? `<details class="cp-fact"><summary>${esc(t(locale, 'assistantAsk.sources'))}</summary>${lines}</details>` : lines}${
     links.length ? `<section class="cp-from"><h3>${esc(t(locale, 'inbox.tools.answerSources'))}</h3><ul>${links.join('')}</ul></section>` : ''}${
     a.insert ? `<form class="cp-insert" data-copilot-insert><input type="hidden" name="text" value="${esc(a.insert)}" /><button class="btn" type="submit" data-use-reply hidden>${esc(t(locale, 'inbox.tools.addToReply'))}</button></form>` : ''}`;
 }

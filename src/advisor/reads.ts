@@ -1215,8 +1215,15 @@ const COMMON = new Set(('what when where which who whom whose why how does did d
 export function searchWords(question: string): string[] {
   const q = question.normalize('NFKC').toLowerCase();
   if (/[\u3400-\u9fff]/.test(q)) return [q.replace(/[\s\p{P}]+/gu, '').slice(0, 12)].filter((w) => w.length >= 2);
-  return [...new Set(q.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !COMMON.has(w)))].slice(0, 5);
+  return [...new Set(q.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !COMMON.has(w)).map(stem))].slice(0, 5);
 }
+
+/** A word's plain stem, so "returns" finds "returned" and "shipping" finds "shipped": a common ending is cut when four
+ *  letters or more are left. Nothing cleverer: the words are searched as parts of what was written. */
+const stem = (w: string): string => {
+  for (const end of ['ing', 'ed', 'es', 's']) if (w.endsWith(end) && w.length - end.length >= 4) return w.slice(0, -end.length);
+  return w;
+};
 
 /**
  * H1 (jury fix, DESK-7) — WHAT WAS TOLD CUSTOMERS BEFORE: the business's own replies (the assistant's and the team's)
@@ -1224,7 +1231,7 @@ export function searchWords(question: string): string[] {
  * own test conversations are left out. What a customer wrote is not read here: only what the business said.
  */
 async function toldBefore(ctx: ReadCtx): Promise<Sheet> {
-  const words = ctx.params.product ? [ctx.params.product.toLowerCase().slice(0, 60)] : searchWords(ctx.question ?? '');
+  const words = ctx.params.product ? [stem(ctx.params.product.toLowerCase().slice(0, 60))] : searchWords(ctx.question ?? '');
   if (words.length === 0) return nothing('advisor.none.toldBefore', undefined, { href: '/app/inbox', label: 'nav.inbox' });
   return ro(ctx, async (tx) => {
     const rows = (await sql<{ conversation_id: string; client_id: string | null; name: string | null; text: string; sent_at: Date }>`

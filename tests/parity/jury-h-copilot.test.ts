@@ -155,8 +155,9 @@ describe('H1 (DESK-7) · Copilot beside a conversation answers from the workspac
     expect(s).toContain("const ABOUT_ONE: ReadonlySet<string> = new Set(['A3', 'A4', 'E6']);");
   });
   it('past replies are searched by the question\'s own words, never by the common ones', () => {
-    expect(searchWords('What did we tell customers about returns?')).toEqual(['returns']);
-    expect(searchWords('¿Qué dijimos sobre el envío gratis?')).toEqual(['envío', 'gratis']);
+    expect(searchWords('What did we tell customers about returns?')).toEqual(['return']);
+    expect(searchWords('Did we promise free shipping?')).toEqual(['promise', 'free', 'shipp']);
+    expect(searchWords('¿Qué dijimos sobre el envío gratis?')).toEqual(['envío', 'grati']);
     expect(searchWords('who')).toEqual([]);
     expect(searchWords('退货政策是什么')).toEqual(['退货政策是什么']);
   });

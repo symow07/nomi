@@ -22,6 +22,8 @@ export type ConversationAnswer = {
   readonly reply: { readonly text: string; readonly revision: string } | null;
   /** H1 (jury fix) — a workspace answer's facts, as lines, and the records they came from (each a link in this workspace). */
   readonly lines?: readonly string[];
+  /** The lines stand behind words written from them: shown folded, so the answer is not said twice. */
+  readonly folded?: boolean;
   readonly sources?: readonly ConversationSource[];
   /** H1 — the words "Add to reply" puts in the reply box: the answer as read here. The person reads and sends them. */
   readonly insert?: string;
@@ -105,12 +107,12 @@ function fromWorkspace(a: AdvisorAnswer, locale: Locale): ConversationAnswer {
   switch (a.kind) {
     case 'fact': {
       const text = a.phrased ? a.text : t(locale, 'advisor.fallback.head');
-      return { kind: 'fact', text, facts: [], reply: null, lines: a.lines, sources: [...(a.sources ?? []), ...door(a.door)],
+      return { kind: 'fact', text, facts: [], reply: null, lines: a.lines, folded: a.phrased, sources: [...(a.sources ?? []), ...door(a.door)],
         insert: a.phrased ? a.text : a.lines.join('\n') };
     }
     case 'opinion':
       return { kind: 'fact', text: `${t(locale, 'advisor.opinion.label')} ${a.phrased || a.lines.length === 0 ? a.text : t(locale, 'advisor.opinion.unchecked')}`,
-        facts: [], reply: null, lines: a.lines, sources: [] };
+        facts: [], reply: null, lines: a.lines, folded: true, sources: [] };
     case 'none': return { kind: 'none', text: a.text, facts: [], reply: null, sources: door(a.door) };
     case 'notStored': return plain('none', a.text);
     case 'unknown': return plain('unknown', t(locale, 'copilot.unknown'));
