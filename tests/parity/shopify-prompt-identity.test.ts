@@ -65,10 +65,14 @@ const SCENARIOS: Record<string, { text: string; primary: 'price_request' | 'othe
   order_switch_off: { text: 'Where is my order #1001? My email is ana@example.test', primary: 'other', port: off },
 };
 
-/** sha256 of the system prompt and of the user message, per scenario, on 789972e7. */
+/**
+ * sha256 of the system prompt and of the user message, per scenario, on 789972e7 — re-recorded once for B1 (jury
+ * fix, 2026-12-07: the writer's prompt now reads the conversation and `first_message`). The property is unchanged: with
+ * the lookup off or absent, both match each other and the base; only a verified order changes them.
+ */
 const BASE: Record<string, { system: string; user: string }> = {
-  price_no_port: { system: '4332c75f1f5de9e1874ac0b12d1d5a4ae07da301a18c1da71a741f94458e1365', user: '6e693fbf8cfbd61dac6efdea1805525a50dc0e23fc1997c177f860510b76c685' },
-  order_no_port: { system: '4332c75f1f5de9e1874ac0b12d1d5a4ae07da301a18c1da71a741f94458e1365', user: '704baad8d56605eb08b04548b9cab02b7896ac14df93555d7f6f82895e3cbdff' },
+  price_no_port: { system: 'a7b73a594796b2fb8091defb9946f123a011abf3d960fe8348062b3ca2451e2c', user: '71a1d40056f36d4d3e3adfc790c5b23c8ccff28dc4dabd0671ad9ea55de4993e' },
+  order_no_port: { system: 'a7b73a594796b2fb8091defb9946f123a011abf3d960fe8348062b3ca2451e2c', user: '068846fb1daa08db267f97f979874f27dd1d1e8b00f9ef506c77f3adae944eaf' },
 };
 const BASE_OF: Record<string, string> = {
   price_no_port: 'price_no_port', price_switch_off: 'price_no_port',

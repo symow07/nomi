@@ -15,6 +15,7 @@ import { capabilityOf, resolveMode } from '../core/conversation/autonomy.js';
 import { effectiveMode } from '../core/ops/killSwitch.js';
 import type { TextProvenance } from '../core/safety/heardNumbers.js';
 import { holdReasonOf, type HoldReason } from '../core/conversation/hold.js';
+import { stalePrices, type StaleFigure } from '../core/safety/taughtFigures.js';
 import { detectFastPath } from '../core/conversation/fastpath.js';
 import { asksOrHolds, soundsLikeYes } from '../core/conversation/acceptance.js';
 import { closeCall, whichOne } from '../core/conversation/whichProduct.js';
@@ -84,7 +85,13 @@ import {
 export const UNCLAIMED_AGENT = WAITING_HUMAN_AGENT;
 
 /** A buyer question this close to a taught FAQ/answer ships that answer verbatim. */
-export const FAQ_ANSWER_MIN_RELEVANCE = 0.3;
+/**
+ * B3 (jury fix, AGENT-11) — raised from 0.30. Measured with pg_trgm's own similarity on the 26 question/answer pairs
+ * in `tests/fixtures/taught-answer-pairs.ts`: at 0.30 three wrong answers went word for word ("is the blush vegan?"
+ * got the lipsticks' answer); at 0.45 none did, and 8 of the 18 right ones still go word for word. Below it the
+ * writer answers from the same taught fact, guarded, so nothing is lost but the verbatim shortcut.
+ */
+export const FAQ_ANSWER_MIN_RELEVANCE = 0.45;
 
 export type TurnPorts = {
   tenant: Tenant;
@@ -242,6 +249,8 @@ export type TurnResult = {
    * stands.
    */
   forbiddenInHerText: readonly ForbiddenInHerText[];
+  /** B3 — the taught answer's prices the price list does not hold today, as written in it; empty otherwise. */
+  staleTaughtPrices: readonly string[];
   /**
    * 0229 — the step of the owner's procedure this turn did (a reply written for a 'do' step, or the hand-off step
    * reached), for the conversation's record and the card. Null when none applied.
@@ -640,6 +649,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   let forbiddenHits: readonly { readonly term: string; readonly source: 'floor' | 'owner' }[] = [];
   /** Why the identity guard stopped a reply, if it did. Owner-visible. */
   let identityViolation: IdentityViolation | null = null;
+  /** B3 — prices in the taught answer that the price list does not hold today. */
+  let taughtPriceStale: readonly StaleFigure[] = [];
   let genderedAddress: string | null = null;
   /** What the last attempt got wrong, so the next one is told which rule. */
   let lastViolation: 'gendered_address' | 'unkept_promise' | null = null;
@@ -951,12 +962,18 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           replyDeterministic = true;
           answerPath = 'taught_answer';
           knowledgeUsed = [faq.id];
+          // B3 (jury fix) — a price in it must be on the price list today (or this turn's quote): otherwise it is a
+          // draft for her, with the figure named, whatever her autonomy says (hold.ts).
+          const live = [...await tenant.catalog.livePrices(), ...(quote ? [quote.unitPrice, quote.total] : [])];
+          taughtPriceStale = stalePrices(faq.content, live);
         }
         // guards failed → fall through to the (also guarded) generative path;
         // the raw answer never ships.
       }
 
       const tw = Date.now();
+      // B1 — read once (shared with the analyser's read); only when the writer is about to be asked.
+      const earlierSaid = reply === null ? await history() : [];
       for (let attempt = 0; attempt < 2 && reply === null; attempt++) {
         const w = await replyWriter.write({
           state: newState,
@@ -979,6 +996,9 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           ...(procedureNow && procedureNow.step.kind === 'do' ? { procedure: procedureContext(procedureNow) } : {}),
           // 5.5 — the verified order's facts. Absent when no lookup verified one: the prompt is then today's, byte for byte.
           ...(orderCtx ? { order: orderCtx } : {}),
+          // B1 (jury fix) — the writer reads the conversation the analyser read, and knows whether to say hello.
+          recentMessages: earlierSaid,
+          firstMessage: earlierSaid.length === 0,
         });
         usage.llmCalls++;
         usage.inputTokens += w.usage.inputTokens;
@@ -1251,6 +1271,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
 
   const hold = holdReasonOf({
     provenance: req.provenance ?? 'typed', quote, turnText: req.text, guardsFailedTwice: guardsFailedTwice || identityHeld,
+    // B3 — only while the taught answer is still the reply.
+    taughtPriceStale: answerPath === 'taught_answer' && taughtPriceStale.length > 0,
     identity: identityViolation?.kind ?? null,
     // 0080 — an order this customer said yes to waits for the owner.
     orderWaiting: await tenant.orderProposals.waiting(req.conversationId),
@@ -1276,6 +1298,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     unkeptPromise,
     addressUnwritten: addressHandOver && deletionPromiseWithheld === null,
     forbiddenInHerText,
+    staleTaughtPrices: hold === 'taught_price_not_on_list' ? taughtPriceStale.map((f) => f.text) : [],
     // 5.5 — only while the lookup's own reply stands: a hand-off that replaced it (prices to the owner, a deletion
     // promise) is not held for `order_facts`.
     orderLookup: reply !== null && notice === null ? orderLookup : null,
@@ -1841,6 +1864,8 @@ export async function commitTurn(
         // kept stopping her. The card names them (M37.5's promise).
         ...(r.hold === 'guards_failed_twice' && r.forbiddenHits.length
           ? { forbidden: r.forbiddenHits.map((x) => x.term) } : {}),
+        // B3 — and which of her taught prices the list no longer holds.
+        ...(r.staleTaughtPrices.length ? { stalePrices: r.staleTaughtPrices } : {}),
         // …and when what kept stopping her was the identity guard: a claim
         // to be human, or a buyer's direct question she did not answer. The
         // owner should know this happened; it is not an ordinary retry.

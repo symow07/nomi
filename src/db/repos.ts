@@ -299,6 +299,15 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       return optionsOf((await sql<{ o: unknown }>`select product_options(${productId}::uuid) as o`.execute(tx)).rows[0]?.o);
     },
 
+    async livePrices() {
+      const rows = await sql<{ unit_price_usd: string | null; currency: string }>`
+        select t.unit_price_usd, t.currency from price_tiers t
+          join products p on p.id = t.product_id
+         where p.business_id = ${businessId} and p.is_active`.execute(tx);
+      // A currency this build cannot price is dropped, as priceTiers drops it: a taught price is then off the list.
+      return rows.rows.flatMap((r) => { const m = moneyFromRow(amountOf(r.unit_price_usd), r.currency); return m ? [m] : []; });
+    },
+
     async priceTiers(productId) {
       const rows = await tx.selectFrom('price_tiers').selectAll()
         .where('product_id', '=', productId).orderBy('min_qty').execute();

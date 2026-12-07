@@ -300,6 +300,8 @@ export interface CatalogRepo {
    */
   productWords(): Promise<readonly ProductWords[]>;
   priceTiers(productId: string): Promise<PriceTier[]>;
+  /** B3 (jury fix) — every unit price on the price list today, of every active product: what a taught price must match. */
+  livePrices(): Promise<readonly Money[]>;
   /** VAR (0111) — the product's options (a practice copy's from its live product); none when it has none. */
   productOptions(productId: string): Promise<readonly ProductOption[]>;
   pricingPolicy(productId: string | null): Promise<PricingPolicy | null>;

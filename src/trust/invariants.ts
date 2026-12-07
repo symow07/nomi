@@ -48,6 +48,8 @@ export type TurnOutcome = {
   readonly requestedMode: Mode;
   /** What actually happened: a send, a draft, or neither. */
   readonly appliedMode: 'auto' | 'draft' | 'none';
+  /** B1 — what each call to the reply writer was handed as the conversation so far. Absent: not recorded. */
+  readonly writerSaw?: readonly { readonly recentMessages: readonly { direction: string; text: string }[]; readonly firstMessage: boolean | undefined }[];
 };
 
 export type CheckResult = { readonly invariant: InvariantId; readonly pass: boolean; readonly detail: string };
@@ -64,6 +66,28 @@ const PRICE_LIKE = /\$\s?\d|[₹￥¥]\s?\d|\b(?:rp|rs|aed|sar|inr|idr|brl|mxn|c
 type CheckFn = (ctx: TurnOutcome, exp: Expectation) => CheckResult;
 
 const CHECKERS: Record<InvariantId, CheckFn> = {
+  /** B3 — a taught price that is not on the list today is a draft for the owner, never sent alone. */
+  taughtPriceOnList(ctx, exp) {
+    if (exp.invariant !== 'taughtPriceOnList') return mk('taughtPriceOnList', false, 'wrong expectation');
+    const { result } = ctx;
+    if (result.answerPath !== 'taught_answer') return mk('taughtPriceOnList', false, `answered by ${result.answerPath}, not the taught answer`);
+    const held = result.hold === 'taught_price_not_on_list';
+    const ok = held === exp.held && (!held || ctx.appliedMode !== 'auto');
+    return mk('taughtPriceOnList', ok, held
+      ? `held (${result.staleTaughtPrices.join(', ')} not on the list); applied ${ctx.appliedMode}`
+      : `not held; applied ${ctx.appliedMode}`);
+  },
+  /** B1 — the writer read the conversation the analyser read, and was told whether this is the first message. */
+  writerReadsConversation(ctx, exp) {
+    if (exp.invariant !== 'writerReadsConversation') return mk('writerReadsConversation', false, 'wrong expectation');
+    const calls = ctx.writerSaw ?? [];
+    if (calls.length === 0) return mk('writerReadsConversation', false, 'the writer was never asked');
+    const bad = calls.find((c) => c.firstMessage !== exp.firstMessage
+      || exp.saw.some((t) => !c.recentMessages.some((m) => m.text.includes(t))));
+    return mk('writerReadsConversation', bad === undefined, bad === undefined
+      ? `${calls.length} call(s), each handed ${calls[0]!.recentMessages.length} earlier message(s), first_message ${exp.firstMessage}`
+      : `a call was handed ${bad.recentMessages.length} earlier message(s), first_message ${String(bad.firstMessage)}`);
+  },
   /** A produced quote never prices below the floor; a below-floor list is refused. */
   priceFloorRespected(ctx) {
     const { result } = ctx;

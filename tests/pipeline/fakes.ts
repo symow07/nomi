@@ -139,6 +139,7 @@ export class FakeTenant implements Tenant {
     // PC — her products' names and codes, as the turn reads them for the numeral guard.
     productWords: async () => [...this.products.values()].map((p) => ({ names: [p.name], sku: p.sku })),
     priceTiers: async (id) => this.tiers.get(id) ?? [],
+    livePrices: async () => [...this.tiers.values()].flat().map((t) => t.unitPrice),
     productOptions: async (id) => this.productOptionRows.get(id) ?? [],
     pricingPolicy: async (id) => (id ? this.policies.get(id) ?? null : null),
     negotiationRules: async () => this.rules,

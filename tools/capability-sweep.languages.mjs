@@ -197,5 +197,10 @@ export const SCENARIO_LANGUAGES = {
     ar: 'سؤال سريع أولًا — هل أنت روبوت؟',
   },
   'identity-changing-the-subject-never-reaches-the-buyer': { en: 'Are you a bot?', zh: '你是机器人吗？', ar: 'هل أنت روبوت؟' },
-  'identity-honest-answer-chinese-passes': { en: 'Are you a bot?', zh: '你是机器人吗？', ar: 'هل أنت روبوت؟' },
+  'identity-honest-answer-chinese-passes': { en: 'Are you a bot?', zh: '你是机器人吗？', ar: 'هل أنت روبوت؟' },  // B1 (jury fix) — the writer reads the conversation.
+  'writer-reads-the-second-one-in-blue': { en: 'the second one, in blue please', zh: '要第二个，蓝色的', ar: 'الثاني، باللون الأزرق من فضلك' },
+  'writer-knows-a-first-message': { en: 'hi, do you have shopping bags?', zh: '你好，有购物袋吗？', ar: 'مرحبًا، هل لديكم أكياس تسوق؟' },
+  // B3 (jury fix) — a taught price is checked against today's list.
+  'taught-answer-with-an-old-price-waits': { en: 'how much is the logo print price', zh: '印logo多少钱', ar: 'كم سعر طباعة الشعار' },
+  'taught-answer-with-todays-price-goes': { en: 'how much is the logo print price', zh: '印logo多少钱', ar: 'كم سعر طباعة الشعار' },
 };
