@@ -114,7 +114,8 @@ describe('the home run · the rename: Today is Home, the home base, in every lan
       en: /\b(on|to|at) Today\b|Today says|Back to Today/, zh: /「今天」/, ar: /«اليوم»(?! أيضاً)/, es: /\b(en|a) Hoy\b/, fr: /(dans|à|page) Aujourd’hui/,
     };
     for (const l of LOCALES) {
-      const said = Object.values(MESSAGES[l] as Record<string, string>).filter((v) => page[l].test(v));
+      // Jury fix E6 (DESIGN-40): the rail names the page Today, so the 404's one door says so (`error.today`).
+      const said = Object.entries(MESSAGES[l] as Record<string, string>).filter(([k, v]) => k !== 'error.today' && page[l].test(v)).map(([, v]) => v);
       expect(said, l).toEqual([]);
     }
     // the day itself keeps its word: the calendar's "Today", the handled headline

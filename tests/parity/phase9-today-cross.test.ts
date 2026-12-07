@@ -218,7 +218,8 @@ describe('Phase 9 · the shell', () => {
       const h = page(l, '/app/nope', notFoundInside(l));
       expect(h, l).toContain('<nav class="side"');
       expect(h, l).toContain(`<title>${esc(t(l, 'error.notfound.title'))} · 义乌宏发日用品厂 (demo)</title>`);
-      expect(h, l).toContain(`<a class="deeper" href="/app">${esc(t(l, 'error.home'))}${GO}</a>`);
+      expect(h, l).toContain(`<a class="deeper" href="/app">${esc(t(l, 'error.today'))}${GO}</a>`);
+      expect(h, l).toContain('action="/app/search"');
       expect(h, l).not.toContain(esc(t(l, 'login.brandTagline')));
       expect(h, l).not.toContain('<nav class="foot" aria-label="Nomi">');   // the door's foot (since the public batch, three doors)
       expect(h, l).not.toContain('class="langsw"');
