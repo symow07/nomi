@@ -104,6 +104,11 @@ Answer any time; work goes on with the other items meanwhile.
   "not a product price".
 - **Answered 2026-12-07 (decision card, thread B): the "a person will reply" line goes out alone** even when replies
   wait for you, like the stop line (rule 126).
+- **Q-H1 · Copilot's own allowance costs extra model calls (thread H, H3; §2 "Spending").** Copilot no longer spends
+  the assistant's allowance; it has its own: 200 model calls a day per workspace (about 100 questions), on top of the
+  assistant's. Worst case, a workspace whose team uses all of it: about 300,000 tokens a day, roughly US$0.15 a day
+  (US$4.50 a month) at a small model's price; nearly every workspace will use a fraction. Recommended: keep 200 for
+  launch and read the ledger's `copilot_calls` after the first month. The starting questions now cost nothing (H2).
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -808,9 +813,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | IA-22 | H5 | P2 | open | Copilot is a whole rail area that takes the owner off the page, and there are three different "ask" boxes |  | 2-ia:373 |
-| DESK-7 | H4 | P2 | open | "Copilot" in a conversation does exactly three canned things, and the "summary" is not a summary |  | 3-desk:126 |
-| DESK-9 | H3 | P1 | open | Copilot and translation spend the same daily allowance the assistant needs to answer customers |  | 3-desk:162 |
-| DESK-36 | H2 | P1 | open | The Copilot page needs the model even for "Who is waiting for me?" |  | 3-desk:500 |
+| DESK-7 | H4 | P2 | in part: H1 built (PR 1 of H, rule 131: answers from knowledge, products, orders, past replies, with sources, "Add to reply"; waits on the live OpenAI check); summary, draft in the customer's language, tone/translate/expand are PR 2 | "Copilot" in a conversation does exactly three canned things, and the "summary" is not a summary |  | 3-desk:126 |
+| DESK-9 | H3 | P1 | built (PR 1 of H, migration 0258, rule 131; waits on the owner's look) | Copilot and translation spend the same daily allowance the assistant needs to answer customers |  | 3-desk:162 |
+| DESK-36 | H2 | P1 | built (PR 1 of H, rule 131; waits on the owner's look) | The Copilot page needs the model even for "Who is waiting for me?" |  | 3-desk:500 |
 
 ### K · Reports (7)
 

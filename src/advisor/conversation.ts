@@ -1,7 +1,9 @@
 import type { Product, PriceTier, PricingPolicy, NegotiationRule, PriorQuote } from '../core/types/commerce.js';
 import type { Money } from '../core/types/money.js';
 import type { AdvisorModel } from '../llm/ports.js';
-import type { AdvisorSpent } from './answer.js';
+import { answerPicked, answerFromRecords, knownQuestion, type AdvisorSpent, type AdvisorAnswer, type Answered, type AskContext } from './answer.js';
+import { CATALOGUE } from './catalogue.js';
+import type { Params } from './reads.js';
 import type { Locale } from '../core/owner/i18n/locale.js';
 import { computeQuote, selectTier } from '../core/commerce/quote.js';
 import { t } from '../api/web/say.js';
@@ -18,6 +20,11 @@ export type ConversationAnswer = {
   readonly text: string;
   readonly facts: readonly ConversationFact[];
   readonly reply: { readonly text: string; readonly revision: string } | null;
+  /** H1 (jury fix) — a workspace answer's facts, as lines, and the records they came from (each a link in this workspace). */
+  readonly lines?: readonly string[];
+  readonly sources?: readonly ConversationSource[];
+  /** H1 — the words "Add to reply" puts in the reply box: the answer as read here. The person reads and sends them. */
+  readonly insert?: string;
 };
 export type ConversationContext = {
   readonly businessId: string; readonly conversationId: string; readonly customerId: string; readonly customerName: string | null;
@@ -86,18 +93,64 @@ const catalogue = [
   { id: 'draft_reply', ask: 'Draft a reply offering an explicitly stated percentage discount' },
 ];
 
+/** H1 — what the workspace's Copilot needs beside a conversation: its read-only pool, who asks, and when. */
+export type Workspace = Omit<AskContext, 'model' | 'locale'>;
+const NO_PARAMS: Params = { period: null, customer: null, product: null, reference: null };
+/** The entries about one customer: with no name in the question, they are about the customer beside it. */
+const ABOUT_ONE: ReadonlySet<string> = new Set(['A3', 'A4', 'E6']);
+
+/** H1 — a workspace answer, set out as this pane sets out its own: the words, the facts, where they come from. */
+function fromWorkspace(a: AdvisorAnswer, locale: Locale): ConversationAnswer {
+  const door = (d: { href: string; label: MessageKey } | undefined): ConversationSource[] => d ? [{ label: t(locale, d.label), href: d.href }] : [];
+  switch (a.kind) {
+    case 'fact': {
+      const text = a.phrased ? a.text : t(locale, 'advisor.fallback.head');
+      return { kind: 'fact', text, facts: [], reply: null, lines: a.lines, sources: [...(a.sources ?? []), ...door(a.door)],
+        insert: a.phrased ? a.text : a.lines.join('\n') };
+    }
+    case 'opinion':
+      return { kind: 'fact', text: `${t(locale, 'advisor.opinion.label')} ${a.phrased || a.lines.length === 0 ? a.text : t(locale, 'advisor.opinion.unchecked')}`,
+        facts: [], reply: null, lines: a.lines, sources: [] };
+    case 'none': return { kind: 'none', text: a.text, facts: [], reply: null, sources: door(a.door) };
+    case 'notStored': return plain('none', a.text);
+    case 'unknown': return plain('unknown', t(locale, 'copilot.unknown'));
+    default: return plain('failed', a.text);
+  }
+}
+
 /** Exact records and an extractive recap cannot turn untrusted chat instructions into business facts. */
 export async function answerConversation(c: ConversationContext, question: string, locale: Locale, model: AdvisorModel,
-  selected: ConversationIntent | null = null): Promise<ConversationAnswered> {
+  selected: ConversationIntent | null = null, workspace: Workspace | null = null): Promise<ConversationAnswered> {
   const spent = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
   let intent = selected;
   const done = (answer: ConversationAnswer): ConversationAnswered => ({ answer, intent, subjects: [c.customerId], spent: { ...spent } });
+  // H2 — a starting question typed beside a conversation ("Who is waiting for me?") is answered from the records alone.
+  const known = !intent && workspace ? knownQuestion(question) : null;
+  if (known && workspace) {
+    const r = await answerFromRecords({ ...workspace, locale }, known);
+    return { answer: fromWorkspace(r.answer, locale), intent: null, subjects: [c.customerId, ...r.subjects], spent: { ...spent } };
+  }
   if (!intent) {
+    let pick: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'];
     try {
-      const r = await model.recognise({ question, entries: catalogue });
+      // H1 (jury fix, DESK-7) — one call routes the question among this pane's own three asks AND the workspace's whole
+      // catalogue: the business's taught answers, its products, orders, calendar and what was told customers before.
+      const r = await model.recognise({ question, entries: [...catalogue, ...(workspace ? CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })) : [])] });
       spent.llmCalls++; spent.inputTokens += r.usage.inputTokens; spent.outputTokens += r.usage.outputTokens; spent.cachedInputTokens += r.usage.cachedInputTokens ?? 0;
+      pick = r.pick;
       intent = CONVERSATION_INTENTS.find((i) => i === r.pick?.id) ?? null;
     } catch { return done(plain('failed', t(locale, 'advisor.failed'))); }
+    if (!intent && workspace && pick && CATALOGUE.some((e) => e.id === pick!.id)) {
+      // "this customer" is the one beside it: an entry about one customer with none named is about them.
+      const about = pick.customer ?? (ABOUT_ONE.has(pick.id) ? c.customerName : null);
+      const counted = (u: { inputTokens: number; outputTokens: number; cachedInputTokens?: number }): void => {
+        spent.llmCalls++; spent.inputTokens += u.inputTokens; spent.outputTokens += u.outputTokens; spent.cachedInputTokens += u.cachedInputTokens ?? 0;
+      };
+      const closed = (answer: AdvisorAnswer, entry = 'unknown', params: Params = NO_PARAMS, subjects: readonly string[] = []): Answered =>
+        ({ answer, entry, params, subjects, spent: { ...spent } });
+      const r = await answerPicked({ ...workspace, model, locale }, question, { ...pick, customer: about }, counted, closed);
+      return { answer: fromWorkspace(r.answer, locale), intent: null, subjects: [c.customerId, ...r.subjects], spent: { ...spent } };
+    }
   }
   if (intent === 'draft_reply') return done(replyForConversation(c, question, locale));
   if (intent === 'last_order') {

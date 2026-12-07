@@ -67,7 +67,7 @@ import { markReaderOpened, markReaderSeen, viewersOf, isPersonId } from '../../d
 import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { CAPABILITIES, type Capability } from '../../core/conversation/autonomy.js';
-import { allowanceOf, allowanceUsed, allowanceUsedFor, PHOTO_READS_A_DAY } from '../../db/allowance.js';
+import { allowanceOf, allowanceUsed, copilotAllowanceFor, copilotAllowanceOf, PHOTO_READS_A_DAY } from '../../db/allowance.js';
 import { connectionGate, approvalState, askApproval } from '../../db/connectionApproval.js';
 import { verifyStripeEvent, type StripeClient } from '../../billing/stripe.js';
 import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, selfServeTrialDays, billingHoldReason, cardNeeded, sitePricing, billingRequiredOn } from '../../db/billing.js';
@@ -5451,9 +5451,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       .execute(tx)).rows[0]).catch(() => undefined) : undefined;
     if (!draft) return flashTo(reply, back, 'inbox.flash.translate.gone');
     if (!deps.draftTranslator) return flashTo(reply, back, 'inbox.flash.translate.unavailable');
-    if (allowanceUsed(await withTenantTx(deps.db, bid.value, (tx) => allowanceOf(tx)))) return flashTo(reply, back, 'inbox.flash.translate.allowance');
+    // H3 (jury fix, 0258) — a translation for the person reading is Copilot's spend, held to Copilot's own allowance.
+    if ((await withTenantTx(deps.db, bid.value, (tx) => copilotAllowanceOf(tx))).used) return flashTo(reply, back, 'inbox.flash.translate.allowance');
     const done = await deps.draftTranslator.translate({ text: draft.draft_text, toLanguage: TRANSLATE_INTO[locale] }).catch(() => null);
-    if (done) await recordSpendAlone(deps.db, s.businessId, { llmCalls: 1, ...done.usage }, { turn: false });
+    if (done) await recordSpendAlone(deps.db, s.businessId, { llmCalls: 1, ...done.usage }, { turn: false, copilot: true });
     if (!done) return flashTo(reply, back, 'inbox.flash.translate.failed');
     await withTenantTx(deps.db, bid.value, (tx) => sql`
       update drafts set translation = ${done.text.slice(0, 8000)}, translation_locale = ${locale}, translated_at = now()
@@ -8491,8 +8492,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     model: deps.advisorModel ?? null,
     // A4 — its metering: the day's allowance, asked before a question reaches the model, and what the question used,
     // written on the workspace's ledger. Two narrow ports on the app's pool: an answer, and one write of usage.
-    allowanceUsed: (businessId) => allowanceUsedFor(deps.db, businessId),
-    spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false }),
+    // H3 (jury fix, 0258) — Copilot's OWN allowance, apart from the one the assistant needs to answer customers.
+    allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),
+    allowance: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => ({ left: a.left, cap: a.cap }), () => null),
+    spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),
     // 0130 — the advisor's memory: a narrow port (keep, open, forget), never a writable pool.
     memory: deps.advisorMemory ?? null,
     processor: (locale) => processorLabel(legalFacts.processor, locale),

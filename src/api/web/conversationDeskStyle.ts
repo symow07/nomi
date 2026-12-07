@@ -148,6 +148,13 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
 .copilot-panel .cp-fact > summary:hover, .copilot-panel .cp-fact[open] > summary { color:var(--color-cue); }
 .copilot-panel .cp-fact > :not(summary) { font-size:var(--font-size-caption); }
 .copilot-panel .cp-suggestion > h3 { margin:var(--space-16) 0 var(--space-8); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+/* H1 (jury fix) — a workspace answer's lines, where they come from, "Add to reply"; H3 — what it cost. */
+.copilot-panel .cp-lines { margin:0 0 var(--space-8); padding-inline-start:var(--space-16); font-size:var(--font-size-small); line-height:1.5; }
+.copilot-panel .cp-from { margin-block:var(--space-8); padding:var(--space-4) var(--space-12); border-radius:var(--radius-panel); background:var(--color-paper); }
+.copilot-panel .cp-from > h3 { margin:var(--space-8) 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+.copilot-panel .cp-from ul { margin:0 0 var(--space-8); padding:0; list-style:none; font-size:var(--font-size-caption); }
+.copilot-panel .cp-insert { margin-block:var(--space-8); }
+.cp-cost { margin-block:var(--space-8) 0; font-size:var(--font-size-caption); }
 .copilot-panel .cp-suggestion blockquote { margin-block:0 var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
 .copilot-panel .cp-follow { padding:var(--space-4); border-radius:var(--radius-panel); background:var(--color-surface);
   box-shadow:0 0 0 1px var(--color-rail-bottom), 0 10px 24px -16px var(--color-rail-shadow); }

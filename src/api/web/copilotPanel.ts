@@ -3,6 +3,7 @@ import type { CopilotPanelView } from './conversationAdvisor.js';
 import { askTools } from './composer.js';
 import { esc, conversationUrl, back, deeper } from './layout.js';
 import { t } from './say.js';
+import * as show from './values.js';
 import { markDetail } from '../../core/owner/brand.js';
 
 /**
@@ -29,12 +30,33 @@ export function renderConversationTools(conversationId: string, locale: Locale):
   </aside>`;
 }
 
+/** H3 (jury fix) — what one answer used of Copilot's allowance, and what is left today. */
+export type Cost = { readonly calls: number; readonly left: number; readonly cap: number };
+
+/** H3 — the line under an answer: what it cost (nothing, when the records answered alone) and what is left today. */
+export function costLine(locale: Locale, c: Cost): string {
+  const p = { n: show.count(locale, c.calls), left: show.count(locale, c.left), cap: show.count(locale, c.cap) };
+  return `<p class="cp-cost caption muted" dir="auto">${esc(t(locale, c.calls === 0 ? 'copilotCost.free' : c.calls === 1 ? 'copilotCost.one' : 'copilotCost.other', p))}</p>`;
+}
+
 /** Copilot's mark: a small lit orb (no seal, no letters). Drawn by the stylesheet; it breathes while Copilot works. */
 export const copilotOrb = (cls = ''): string => `<span class="cp-orb${cls ? ` ${cls}` : ''}" aria-hidden="true"></span>`;
 
 /** Server sources are links into this workspace only, never model-supplied external destinations. */
 function sourceHref(href: string): string | null {
   return /^\/app\/(?!\/)[^\s<>"\\]*$/.test(href) ? href : null;
+}
+
+/**
+ * H1 (jury fix) — a workspace answer beside a conversation: its facts as lines, where they come from (links inside this
+ * workspace only), and "Add to reply", which puts the answer's words in the reply box for the person to read, change and
+ * send by the box's own button. Nothing is sent from here.
+ */
+function workspaceParts(locale: Locale, a: NonNullable<CopilotPanelView['answer']>): string {
+  const links = (a.sources ?? []).flatMap((s) => { const href = sourceHref(s.href); return href ? [`<li><a href="${esc(href)}"><bdi>${esc(s.label)}</bdi></a></li>`] : []; });
+  return `${a.lines?.length ? `<ul class="cp-lines">${a.lines.map((l) => `<li><bdi>${esc(l)}</bdi></li>`).join('')}</ul>` : ''}${
+    links.length ? `<section class="cp-from"><h3>${esc(t(locale, 'inbox.tools.answerSources'))}</h3><ul>${links.join('')}</ul></section>` : ''}${
+    a.insert ? `<form class="cp-insert" data-copilot-insert><input type="hidden" name="text" value="${esc(a.insert)}" /><button class="btn" type="submit" data-use-reply hidden>${esc(t(locale, 'inbox.tools.addToReply'))}</button></form>` : ''}`;
 }
 
 export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): string {
@@ -64,7 +86,8 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     ${/* The owner, 2026-11-30: before anything is asked, the seal rests faded in the middle of the pane. */ ''}${view.answer ? '' : `<div class="cp-seal" aria-hidden="true">${markDetail(120, null)}</div>`}
     ${/* The owner, 2026-11-30 (after Intercom's Copilot): an answer is set out in parts, not one block: a heading that says what this is, the words in their paragraphs, then what they rest on. */ ''}${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><h3 class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, view.intent ? `inbox.tools.head.${view.intent}` : 'inbox.tools.answer'))}</span></h3>${
         view.answer.text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p dir="auto">${esc(p)}</p>`).join('')}</section>
-      ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}` : ''}
+      ${view.answer.facts.length ? `<section class="cp-sources"><h3>${esc(t(locale, 'inbox.tools.sources'))}</h3>${view.answer.facts.map(fact).join('')}</section>` : ''}
+      ${workspaceParts(locale, view.answer)}${view.cost ? costLine(locale, view.cost) : ''}` : ''}
     ${reply ? `<section class="cp-suggestion"><h3>${esc(t(locale, 'inbox.tools.suggestion'))}</h3><blockquote dir="auto">${esc(reply.text)}</blockquote>
       <form method="post" action="${base}/reply" data-copilot-use title="${esc(t(locale, 'inbox.tools.useHint'))}">
         <input type="hidden" name="q" value="${esc(view.asked)}" /><input type="hidden" name="intent" value="draft_reply" />
@@ -77,7 +100,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
     ${/* The owner, 2026-11-29: "the typing box should be at the bottom", with a glow of the brand rising into it. */ ''}<div class="cp-ask">
     ${/* The owner, 2026-11-30: the next things to ask stand in one box over the typing box, numbered. Before anything is
         asked they are the three starts; after an answer, the ones not just asked. Each is a real ask: nothing here acts alone. */ ''}${/* The owner, 2026-12-01: once something is asked, the cards go away. */ ''}${view.answer ? '' : `<section class="cp-follow" aria-labelledby="cp-follow-title"><h3 id="cp-follow-title">${esc(t(locale, 'inbox.tools.tryAsking'))}</h3>
-    <div class="cp-prompts">${prompts.map(([intent, key], i) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" /><button class="btn cp-prompt" type="submit"${disabled ? ' disabled' : ''}><bdi class="cp-n" aria-hidden="true">${i + 1}</bdi><span>${esc(t(locale, key))}</span></button></form>`).join('')}</div></section>`}
+    <div class="cp-prompts">${prompts.map(([intent, key], i) => `<form method="post" action="${base}" data-copilot-ask><input type="hidden" name="intent" value="${intent}" /><input type="hidden" name="q" value="${esc(t(locale, key))}" />${/* H2 (jury fix) — answered from the records, never by the model: open even when the allowance is used. */ ''}<button class="btn cp-prompt" type="submit"><bdi class="cp-n" aria-hidden="true">${i + 1}</bdi><span>${esc(t(locale, key))}</span></button></form>`).join('')}</div></section>`}
     <form method="post" action="${base}" class="cp-question" data-copilot-ask>
       <label class="sr" for="copilot-question">${esc(t(locale, 'inbox.tools.question'))}</label>
       <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="copilot-question" name="q" maxlength="1000" rows="2" required dir="auto" placeholder="${esc(t(locale, 'inbox.tools.placeholder'))}"${disabled ? ' disabled' : ''}>${esc(view.asked)}</textarea>

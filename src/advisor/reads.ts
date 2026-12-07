@@ -30,6 +30,7 @@ import type { ConversationContext } from './conversation.js';
 import type { HandoffFacts } from './handoff.js';
 import type { Product, PriceTier, PricingPolicy, NegotiationRule } from '../core/types/commerce.js';
 import { chosenName } from '../db/assistants.js';
+import { conversationUrl } from '../core/owner/addresses.js';
 import { PEOPLE_DRAWN, type Picture } from './picture.js';
 
 /**
@@ -72,7 +73,15 @@ export type ReadCtx = {
    * an order waiting's value). The entries that are all money are never asked there (src/teamGroups/access.ts).
    */
   readonly withoutMoney?: boolean;
+  /**
+   * H1 (jury fix) — the question in the asker's own words, for the two reads that search by it (what the business's
+   * knowledge says, what was told customers before). Never a source of facts: it only chooses which records are read.
+   */
+  readonly question?: string;
 };
+
+/** H1 (jury fix) — one record a line came from: a link inside this workspace, and its name. */
+export type Source = { readonly label: string; readonly href: string };
 
 export type Door = { readonly href: string; readonly label: MessageKey };
 
@@ -100,6 +109,8 @@ export type Sheet = {
    * `lines`. Drawn by the page for the answer just given; never kept, never the model's.
    */
   readonly picture?: Picture;
+  /** H1 (jury fix) — the records the lines came from, each a link inside this workspace. */
+  readonly sources?: readonly Source[];
 };
 
 /** Each read in its own tenant transaction, read-only twice over (the pool's default, and here). */
@@ -1173,6 +1184,64 @@ async function knowledge(ctx: ReadCtx): Promise<Sheet> {
   });
 }
 
+/**
+ * H1 (jury fix, DESK-7) — WHAT THE BUSINESS'S OWN KNOWLEDGE SAYS about a question ("what is our return policy?",
+ * "does the lip oil come in red?"): the taught answers and facts the assistant itself answers from, found by the
+ * question's words (`retrieve_knowledge`, the same trigram match the knowledge page's search uses), each with its page.
+ */
+async function knowledgeAbout(ctx: ReadCtx): Promise<Sheet> {
+  const q = (ctx.params.product ?? ctx.question ?? '').trim().slice(0, 300);
+  if (!q) return nothing('advisor.none.knowledgeAbout', undefined, KNOWLEDGE);
+  return ro(ctx, async (tx) => {
+    const rows = (await sql<{ id: string; product_id: string | null; label: string; content: string; product: string | null }>`
+      select k.id, k.product_id, k.label, k.content, p.name as product
+        from retrieve_knowledge(${ctx.businessId}::uuid, ${q}, null, 6) k left join products p on p.id = k.product_id`.execute(tx)).rows;
+    if (rows.length === 0) return nothing('advisor.none.knowledgeAbout', undefined, KNOWLEDGE);
+    return sheet(rows.map((r) => L(ctx, 'advisor.k.taught', { label: r.label.slice(0, 120), fact: r.content.slice(0, 400) })),
+      rows.flatMap((r) => (r.product ? [r.product] : [])), KNOWLEDGE,
+      { sources: rows.map((r) => r.product_id ? { label: r.product ?? r.label, href: `/app/products/${r.product_id}` } : { label: r.label, href: KNOWLEDGE.href }) });
+  });
+}
+
+/** Words too common to search past conversations by, in the five languages (the rest of the question is the search). */
+const COMMON = new Set(('what when where which who whom whose why how does did do have has had about with from this that these those ' +
+  'there their they them were was are will would could should tell told said customers customer people someone anyone before ' +
+  'past last conversation conversations chat chats message messages reply replied answer answered ' +
+  'que qué quien quién como cómo cuando cuándo donde dónde dijimos cliente clientes sobre antes para esta este ' +
+  'quoi quand comment avons avez dit clients client avant pour cette dans ' +
+  'هل ماذا متى كيف أين الذي التي عن من في على قلنا العملاء العميل').split(' '));
+
+/** The question's searchable words: at least three letters, not common, at most five. CJK text is searched whole. */
+export function searchWords(question: string): string[] {
+  const q = question.normalize('NFKC').toLowerCase();
+  if (/[\u3400-\u9fff]/.test(q)) return [q.replace(/[\s\p{P}]+/gu, '').slice(0, 12)].filter((w) => w.length >= 2);
+  return [...new Set(q.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !COMMON.has(w)))].slice(0, 5);
+}
+
+/**
+ * H1 (jury fix, DESK-7) — WHAT WAS TOLD CUSTOMERS BEFORE: the business's own replies (the assistant's and the team's)
+ * in the last 180 days that carry the question's words, most matching first, each with its conversation. The owner's
+ * own test conversations are left out. What a customer wrote is not read here: only what the business said.
+ */
+async function toldBefore(ctx: ReadCtx): Promise<Sheet> {
+  const words = ctx.params.product ? [ctx.params.product.toLowerCase().slice(0, 60)] : searchWords(ctx.question ?? '');
+  if (words.length === 0) return nothing('advisor.none.toldBefore', undefined, { href: '/app/inbox', label: 'nav.inbox' });
+  return ro(ctx, async (tx) => {
+    const rows = (await sql<{ conversation_id: string; client_id: string | null; name: string | null; text: string; sent_at: Date }>`
+      select m.conversation_id, c.client_id, cl.display_name as name, m.text_content as text, m.sent_at
+        from messages m join conversations c on c.id = m.conversation_id left join clients cl on cl.id = c.client_id
+       where m.direction = 'outbound' and m.text_content is not null and not c.owner_testing
+         and m.sent_at > now() - interval '180 days'
+         and (${sql.join(words.map((w) => sql`position(${w} in lower(m.text_content)) > 0`), sql` or `)})
+       order by (${sql.join(words.map((w) => sql`(position(${w} in lower(m.text_content)) > 0)::int`), sql` + `)}) desc, m.sent_at desc
+       limit 5`.execute(tx)).rows;
+    if (rows.length === 0) return nothing('advisor.none.toldBefore', undefined, { href: '/app/inbox', label: 'nav.inbox' });
+    return sheet(rows.map((r) => L(ctx, 'advisor.k.told', { name: nameOf(ctx, r.name), date: when(ctx, new Date(r.sent_at)), text: r.text.slice(0, 300) })),
+      rows.flatMap((r) => (r.name ? [r.name] : [])), undefined,
+      { subjects: rows.map((r) => r.client_id), sources: rows.map((r) => ({ label: `${nameOf(ctx, r.name)} · ${when(ctx, new Date(r.sent_at))}`, href: conversationUrl(r.conversation_id) })) });
+  });
+}
+
 /** Every read, by catalogue id (src/advisor/catalogue.ts). 50 in all: 37 grounded, 3 split, 8 new, 2 approved metrics. */
 export const READS: Readonly<Record<string, (ctx: ReadCtx) => Promise<Sheet>>> = {
   A1: customersCount, A2: customersList, A3: customerAbout, A4: lastContact, A5: recentContacts, A6: newCustomers,
@@ -1204,7 +1273,7 @@ export const READS: Readonly<Record<string, (ctx: ReadCtx) => Promise<Sheet>>> =
   E5: closures, E6: deliveryPromised,
   F1: products, F2: bestSellers, F3: mostAsked, F4: noPrice,
   G1: alone, G2: handled, G3: aloneVsApproved, G4: edits, G5: gaps, G6: reasons, G7: checks, G8: hold,
-  H1: terms, H2: hours, H3: knowledge,
+  H1: terms, H2: hours, H3: knowledge, H4: knowledgeAbout, H5: toldBefore,
 };
 
 /** The workspace's customers' and products' names: an answer may name only those its facts carry. */

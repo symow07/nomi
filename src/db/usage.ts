@@ -40,16 +40,28 @@ export const LEDGER_DAY = sql`(now() at time zone 'UTC')::date`;
  * `photoReads` (G3, 0101) — catalogue photos read by this spend, for the
  * limit of 20 a day; a refused read counts, it was paid for.
  */
-export type SpendOpts = { readonly turn: boolean; readonly photoReads?: number };
+export type SpendOpts = {
+  readonly turn: boolean; readonly photoReads?: number;
+  /**
+   * H3 (jury fix, 0258) — Copilot's spend: a call made for the workspace's people, never for a customer (a Copilot
+   * question, "Suggest a reply", a hand-off's summary, a translation, a rewrite in the reply box). It is still in the
+   * day's totals; it is ALSO recorded as Copilot's part, which the assistant's allowance leaves out and Copilot's own counts.
+   */
+  readonly copilot?: boolean;
+};
 
 export async function recordSpend(tx: Tx, businessId: string, spent: Spent, opts: SpendOpts): Promise<void> {
   if (spent.llmCalls <= 0 && !opts.turn) return;
   await sql`
-    insert into usage_ledger as u (business_id, day, llm_calls, input_tokens, cached_input_tokens, output_tokens, turns, photo_reads)
+    insert into usage_ledger as u (business_id, day, llm_calls, input_tokens, cached_input_tokens, output_tokens, turns, photo_reads,
+                                   copilot_calls, copilot_tokens)
     values (${businessId}::uuid, ${LEDGER_DAY}, ${Math.max(0, spent.llmCalls)}, ${Math.max(0, spent.inputTokens)},
             ${Math.max(0, spent.cachedInputTokens ?? 0)},
-            ${Math.max(0, spent.outputTokens)}, ${opts.turn ? 1 : 0}, ${Math.max(0, opts.photoReads ?? 0)})
+            ${Math.max(0, spent.outputTokens)}, ${opts.turn ? 1 : 0}, ${Math.max(0, opts.photoReads ?? 0)},
+            ${opts.copilot ? Math.max(0, spent.llmCalls) : 0},
+            ${opts.copilot ? Math.max(0, spent.inputTokens) + Math.max(0, spent.outputTokens) : 0})
     on conflict (business_id, day) do update set
+      copilot_calls = u.copilot_calls + excluded.copilot_calls, copilot_tokens = u.copilot_tokens + excluded.copilot_tokens,
       llm_calls = u.llm_calls + excluded.llm_calls, input_tokens = u.input_tokens + excluded.input_tokens,
       cached_input_tokens = u.cached_input_tokens + excluded.cached_input_tokens,
       output_tokens = u.output_tokens + excluded.output_tokens, turns = u.turns + excluded.turns,

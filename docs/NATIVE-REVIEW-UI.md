@@ -17353,3 +17353,16 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
   `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
   three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
+
+## Copilot (jury fix, thread H, 2026-12-07)
+
+- **Owner-facing, new** (`src/core/owner/i18n/copilotJury.ts`): `advisor.none.knowledgeAbout`, `advisor.none.toldBefore`,
+  `advisor.k.taught`, `advisor.k.told`, `copilotCost.free`, `copilotCost.one`, `copilotCost.other`,
+  `inbox.tools.addToReply`, `inbox.tools.answerSources`. "Credit" is the unit of Copilot's allowance: zh 额度, ar «وحدة
+  رصيد», es «crédito», fr « crédit ». ar «استهلكت هذه الإجابة {n} وحدات رصيد» wants a read for the number's agreement.
+- **Reworded** (Copilot's own allowance, rule 131): `advisor.allowanceUsed`, `inbox.flash.translate.allowance`,
+  `inbox.tools.allowance.used`, `copilot.flash.notSuggested.allowance`, `help.ask.allowance`, `d9.ask.refused.allowance`;
+  and `copilot.unknown`, `inbox.tools.placeholder` (Copilot now answers from knowledge and past replies). ar keeps to
+  no imperative («سؤال عن…», «يمكن السؤال»); «الرد على العملاء مستمر» says the assistant still answers without a
+  gendered verb.
+
