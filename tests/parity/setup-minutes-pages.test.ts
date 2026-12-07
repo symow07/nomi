@@ -46,7 +46,7 @@ describe('Block 4.4 · setup views', () => {
     expect(html).toContain('.xlsx');
     expect(html).toContain('name="text"');
     expect(plain(html)).toContain('sends nobody a message');
-    expect(plain(html)).toContain('name,phone,language,notes');
+    expect(plain(html)).toContain('name,phone,email,instagram,country,labels,language,notes');
     expect(plain(html)).toContain('+12025550101');
   });
 
@@ -72,7 +72,7 @@ describe('Block 4.4 · setup views', () => {
 
   it('maps four columns, keeps the header choice and previews only the first three records', () => {
     const html = renderContactImportColumns(columns, 'en', { problem: 'no_phone_column' });
-    expect(html.match(/<select\b/g)).toHaveLength(4);
+    expect(html.match(/<select\b/g)).toHaveLength(8);
     expect(html).toContain(`action="${base}/columns"`);
     expect(html).toMatch(/name="header"[^>]*checked/);
     expect(html).toContain('aria-describedby="contact-columns-error"');
@@ -106,7 +106,7 @@ describe('Block 4.4 · setup views', () => {
     expect(html).toContain('name="selection" value="none"');
     expect(plain(html)).toContain("11 rows: 2 to add, 1 already your customers, 8 that can't be added");
     expect(plain(html)).toContain('On record as Casey on record');
-    expect(plain(html)).toContain('Same phone number as row 2');
+    expect(plain(html)).toContain('Same customer as row 2');
     expect(plain(html)).toContain('nothing in them is changed');
     expect(plain(html)).toContain('Leave out anyone who asked you to delete their data.');
     expect(html).toContain('N'.repeat(1001));

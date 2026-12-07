@@ -67,8 +67,6 @@ export const LISTS_CSS = String.raw`
  .ca-customer .ca-f-value dt,.ca-customer .ca-f-last dt,.ca-customer .ca-f-orders dt{display:inline;margin:0;margin-inline-end:var(--space-8);}
  .ca-customer .ca-f-value dd,.ca-customer .ca-f-last dd,.ca-customer .ca-f-orders dd{display:inline-block;}
  .ca-customer .ca-value-note{grid-area:n;}
- /* Jury fix G4 (DESIGN-15): one compact row. The last contact sits beside the name without its label; a value or an
-    order count shows only when there is one, so no row repeats an empty label. */
  .ca-customer .ca-row-facts>.ca-f-last{font-size:var(--font-size-small);color:var(--color-ink-secondary);text-align:end;}
  .ca-customer .ca-f-last dt{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
  .ca-customer .ca-row-facts>.is-none{display:none;}

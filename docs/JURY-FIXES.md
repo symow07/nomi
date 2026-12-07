@@ -798,10 +798,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-27 | G1 | P1 | built (#537 products; Customers' Add with G4 part 1) | Adding one product needs an import wizard; adding one customer has no button |  | 2-ia:439 |
 | IA-M6 | G1 | P1 | built (#537 products; Customers with G4 part 1) | A single-product "Add" form, and "Add" buttons on the Products and Customers lists. |  | 2-ia:725 |
 | DESK-37 | G4 | P2 | built (G4 part 1: filters, sort, add, edit details, export; rule 134) | Customers is a list, not a CRM |  | 3-desk:511 |
-| DESK-38 | G5 | P2 | open | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
+| DESK-38 | G5 | P2 | built (G5: any column; e-mail, Instagram, country, labels; phone not required; rule 134, 0261) | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
 | DESK-39 | G3 | P1 | built (#537, migration 0259) | Orders are one product and one quantity, built for proformas |  | 3-desk:533 |
 | DESK-44 | G8 | P3 | open | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
-| DESK-M17 | G4 | P2 | open | Custom customer fields, saved segments, and customer-level notes. |  | 3-desk:608 |
+| DESK-M17 | G4 | P2 | built (G4 part 2: own fields, saved lists, customer note; rule 134, 0261) | Custom customer fields, saved segments, and customer-level notes. |  | 3-desk:608 |
 | DESIGN-9 | G2 | P1 | built (#537) | Products has no "Add product" button and shows "Name missing" on every row |  | 5-design:234 |
 | DESIGN-10 | G2 | P1 | built (#537) | The product page splits editing into four folds, and the empty photo box does nothing |  | 5-design:251 |
 | DESIGN-11 | G1 | P1 | built (#537) | Adding products: four hidden import methods and no way to type in one product |  | 5-design:271 |

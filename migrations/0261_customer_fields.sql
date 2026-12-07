@@ -108,10 +108,9 @@ create function customer_erasure_contract()
 returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
 language sql immutable set search_path = public as $$
   select * from customer_erasure_contract_before_0261()
-  union all values
-    ('customer_field_values', 'erase', null::text[], null::text[], null::text[], null::text),
-    ('customer_fields', 'unrelated', null::text[], null::text[], null::text[], null::text),
-    ('customer_segments', 'unrelated', null::text[], null::text[], null::text[], null::text)
+  union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text
+    from unnest(array['customer_fields', 'customer_segments']) t
+  union all select 'customer_field_values', 'erase', null::text[], null::text[], null::text[], null::text
 $$;
 revoke all on function customer_erasure_contract() from public;
 revoke all on function customer_erasure_contract_before_0261() from public;

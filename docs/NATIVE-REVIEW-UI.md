@@ -17383,3 +17383,9 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   "Edit details" forms (name, phone with its hint, e-mail, country, language, note "only your team reads it"), their
   refusals and notices; "About them" beside the timeline. To read first: ar phone hint keeps the number isolated
   (\u2066…\u2069); es «Se añadió a {name}» avoids an agreeing participle; fr «Note interne», «Adresse e-mail».
+- **Owner-facing, Customers' fields, saved lists and the import (G4 part 2, G5)** (`juryG.fields.*`,
+  `juryG.customers.saved.*`, `juryG.import.*`, and the import's reworded `contactImport.example`,
+  `contactImport.columns.phone`, `contactImport.refused.no_phone_column`, `contactImport.refused.row.no_phone`,
+  `…duplicate_in_file` in `setupMinutes.ts` and `redesign{Zh,Ar,Es,Fr}.ts`): "Your fields" and its page, "Save this
+  list", "Other columns", the four new refusals. To read first: fr avoids «elle(s)» (rule 6); ar uses verbal nouns
+  («إزالة», «إضافة»); zh «移除» for "take off".
