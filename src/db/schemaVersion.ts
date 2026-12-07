@@ -522,7 +522,10 @@ import type { Db } from './client.js';
 //       customers write), written only by `keep_site_request`, dropped after 180 days (0253; homepage V9).
 // 254 = the business-wide price rule may have no floor: a shop's "never discount" / "up to N% off" is a percentage
 //       alone (0254; jury fix D13, the Prices page). A product's own row keeps its floor.
-export const REQUIRED_SCHEMA_VERSION = 254;
+// 256 = "where is my order?" is its own kind of reply: `order_status` in the capability lists, the business's
+//       `order_stale_days` (7 by default, set on Promises), and the hand-off's own reason `order_status_unknown` (0256;
+//       jury fix B12). 0255 is held by another branch and may land after it.
+export const REQUIRED_SCHEMA_VERSION = 256;
 
 export type SchemaState = {
   readonly required: number;

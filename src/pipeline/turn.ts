@@ -1,7 +1,7 @@
 import { rungOf } from '../core/trust/ramp.js';
 import type { Tenant } from '../db/ports.js';
 import { asksForSample, sampleAnswerContext } from '../core/commerce/samples.js';
-import { asksOrderStatus, orderStatusReply } from '../core/commerce/orderState.js';
+import { asksOrderStatus, orderStageStale, orderStatusDate, orderStatusReply } from '../core/commerce/orderState.js';
 import { formatDate } from '../core/owner/i18n/format.js';
 import { roundMoney, timesQuantity, type Money } from '../core/types/money.js';
 import type { Retriever, RetrievedProduct } from '../retrieval/ports.js';
@@ -651,6 +651,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   // N1 — set beside every place that decides the words, so the label cannot
   // drift from the branch that produced them. `model` until something else did.
   let answerPath: AnswerPath = 'model';
+  /** B12 — "where is my order?" with no order on record, or a stage too old to tell: a person answers. */
+  let orderStatusUnknown = false;
   /** 5.5 — whether a Shopify order lookup made this reply. */
   let orderLookup: TurnResult['orderLookup'] = null;
   /** The product the taught-answer search ran under, for `analyserWasAvoidable`. */
@@ -922,13 +924,25 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         // G4 — by buyer: his order was confirmed in a conversation that
         // closed, and this question is in a new one.
         const order = await tenant.orders.latestForClient(state.clientId);
+        /*
+         * B12 (jury fix, 0256) — ANSWERED FROM A STAGE THAT IS STILL TRUE, OR BY A PERSON. With no order of this
+         * customer's on record (and no store order verified above), or a stage last set more days ago than the
+         * business allows (`businesses.order_stale_days`, 7 by default, set on Promises), nothing on record can
+         * answer it: the turn becomes a hand-off below (`order_status_unknown`), and no model is asked.
+         */
+        const fresh = order !== null && !orderStageStale(order.update.at, ports.now(), await tenant.orderStaleDays());
+        if (!fresh) {
+          orderStatusUnknown = true;
+          break;
+        }
         if (order) {
           const zone = await tenant.zone();
           const said = orderStatusReply({
             reference: order.reference,
             update: order.update,
-            // The workspace's own zone, so "as of the 3rd" means its 3rd.
-            formatDate: (d) => formatDate('en', d, zone),
+            // The workspace's own zone, so "as of the 3rd" means its 3rd; B12 — in the customer's language.
+            formatDate: (d) => orderStatusDate(sayIn, d, zone),
+            language: sayIn,
           });
           const clean = guardForbidden({ reply: said.reply, ownerTerms: forbiddenTerms });
           const guarded = clean.ok
@@ -1144,6 +1158,24 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       timings.replyMs = Date.now() - tw;
       break;
     }
+  }
+
+  /**
+   * B12 (jury fix, 0256) — "where is my order?" with nothing fresh on record: re-decided as a hand-off with its own
+   * reason, so the owner is told why, and the customer hears the hand-off sentence (which goes alone, B4).
+   */
+  if (orderStatusUnknown) {
+    signals = [...signals.filter((s) => s.kind !== 'order_status_unknown'), { kind: 'order_status_unknown' }];
+    decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
+    newState = stateAfter(decision);
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
+    notice = reply === null ? null : 'handoff';
+    replyDeterministic = true;
+    answerPath = reply === null ? 'silent' : 'handoff';
+    knowledgeUsed = [];
+    quote = null;
+    quoteInputs = null;
+    quoteRefusal = null;
   }
 
   /**
@@ -1581,7 +1613,8 @@ export async function commitTurn(
   let draftCreated: TurnEffects['draftCreated'] = null;
   let heldBack: string | null = null;
   if (reply) {
-    const capability = capabilityOf(r.decision, r.quote !== null);
+    // B12 (0256) — "where is my order?" answered from the order's row is its own kind of reply, switched on its own.
+    const capability = r.answerPath === 'order_status' ? 'order_status' : capabilityOf(r.decision, r.quote !== null);
     const grants = await tenant.autonomy.grants();
     // TZ — night-shift windows are the workspace's own hours.
     const policyMode = resolveMode({ capability, grants, now: ports.now(), timeZone: await tenant.zone() });

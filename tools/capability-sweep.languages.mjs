@@ -206,4 +206,7 @@ export const SCENARIO_LANGUAGES = {
   // B4 (jury fix) — no dead ends.
   'handoff-at-night-says-when-we-open': { en: 'I want to speak to a real person please.', zh: '我想和真人说话。', ar: 'أريد التحدث مع شخص حقيقي من فضلك.' },
   'handoff-in-hours-says-until-when': { en: 'I want to speak to a real person please.', zh: '我想和真人说话。', ar: 'أريد التحدث مع شخص حقيقي من فضلك.' },
+  'where-is-my-order-from-its-stage': { en: 'Hi, where is my order?', zh: '你好，我的订单到哪了？', ar: 'مرحبًا، أين طلبي؟' },
+  'where-is-my-order-with-no-order': { en: 'Hi, where is my order?', zh: '你好，我的订单到哪了？', ar: 'مرحبًا، أين طلبي؟' },
+  'where-is-my-order-stage-too-old': { en: 'Any update on my order?', zh: '我的订单进度怎么样了？', ar: 'ما حالة الطلب الآن؟' },
 };

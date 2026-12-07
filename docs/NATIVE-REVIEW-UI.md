@@ -17336,3 +17336,11 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - **Owner-facing:** `inbox.draft.held.taught_price_not_on_list`, `inbox.draft.held.stalePrices`,
   `inbox.draft.held.stalePrices.fix`; the Practice labels `sandbox.case.*` for the six new golden scenarios and
   `sandbox.inv.writerReadsConversation`, `sandbox.inv.taughtPriceOnList`, `sandbox.inv.handoffSaysWhen`.
+- **B12, customer-facing, fixed text** (`src/core/commerce/orderState.ts`, `STATE_WORDS` and `STATUS_SENTENCE`): "where
+  is my order?" answered from the recorded stage, in zh, ar, es, fr, pt — the stage words (confirmed, being prepared,
+  shipped, cancelled, awaiting confirmation), the line with the order's reference and the date, and the tracking line.
+  Each is about the order, never the customer, so none takes a gender: ar «تم شحنه» agrees with «الطلب»; fr
+  «confirmée / expédiée» agree with «commande»; es and pt with «pedido». It can go alone once the owner lets the kind go.
+- **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
+  `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`; the Practice labels `sandbox.case.*` for the
+  three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.

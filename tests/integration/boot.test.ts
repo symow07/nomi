@@ -2021,7 +2021,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const policy = await q((tx) => sql<{ capability: string; mode: string }>`
         select capability, mode from autonomy_policy where business_id=${DEMO_BIZ} order by capability
       `.execute(tx as never).then((r) => r.rows));
-      expect(e.capabilities.map((c) => c.capability)).toEqual(policy.map((p) => p.capability));
+      // B12 (0256) — a kind with no row is a row of the table, waiting (resolveMode reads a missing row as a draft).
+      const { CAPABILITIES } = await import('../../src/core/conversation/autonomy.js');
+      const kinds = [...new Set([...policy.map((p) => p.capability), ...CAPABILITIES])].sort((a, b) => a.localeCompare(b));
+      expect(e.capabilities.map((c) => c.capability)).toEqual(kinds);
       expect([...e.canDo].sort()).toEqual(policy.filter((p) => p.mode === 'auto').map((p) => p.capability).sort());
       // confirm_order is never in the "handles alone" set
       expect(e.canDo).not.toContain('confirm_order');

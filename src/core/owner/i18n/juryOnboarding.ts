@@ -104,6 +104,11 @@ export const JURY_ONBOARDING_EN = {
   'pr.d16.delivery': "Delivery and shipping",
   'pr.d16.inWords': "In your words",
   'pr.d16.flash.tooLong': "Not saved: an answer is longer than 1,000 characters.",
+  // Jury fix B12 — after how many days an order's stage is too old for the assistant to tell.
+  'pr.b12.orders': "Orders",
+  'pr.b12.staleDays': "Days an order's stage stays current",
+  'pr.b12.staleDays.hint': "When a customer asks where an order is, {name} answers from the stage you set. After this many days with no change, you answer instead.",
+  'pr.b12.flash.badDays': "Not saved: the days must be a whole number from 1 to 90.",
   // Jury fix D7 — factory certifications are a factory's; "None of these" answers the step.
   'd7.certs.none': "None of these",
   // Jury fix D7b — starter packs by kind: the questions customers of each kind usually ask.
@@ -339,6 +344,10 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "配送和运费",
   'pr.d16.inWords': "用你的话说明",
   'pr.d16.flash.tooLong': "没有保存：有一个回答超过了1000个字符。",
+  'pr.b12.orders': "订单",
+  'pr.b12.staleDays': "订单进度保持有效的天数",
+  'pr.b12.staleDays.hint': "客户问订单到哪了时，{name}按你设置的进度回答。超过这个天数没有更新，就由你来回答。",
+  'pr.b12.flash.badDays': "没有保存：天数必须是1到90之间的整数。",
   // Jury fix D7
   'd7.certs.none': "这些都没有",
   // Jury fix D7b
@@ -574,6 +583,10 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "التوصيل والشحن",
   'pr.d16.inWords': "بكلماتك",
   'pr.d16.flash.tooLong': "لم يُحفَظ: إحدى الإجابات أطول من 1000 حرف.",
+  'pr.b12.orders': "الطلبات",
+  'pr.b12.staleDays': "عدد الأيام التي تبقى فيها مرحلة الطلب سارية",
+  'pr.b12.staleDays.hint': "عند سؤال العميل عن مكان طلبه، يجيب {name} من المرحلة المسجّلة. وبعد هذا العدد من الأيام دون تغيير، تكون الإجابة لك.",
+  'pr.b12.flash.badDays': "لم يُحفَظ: عدد الأيام عدد صحيح من 1 إلى 90.",
   // Jury fix D7
   'd7.certs.none': "لا شيء من هذه",
   // Jury fix D7b
@@ -809,6 +822,10 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Entrega y envío",
   'pr.d16.inWords': "Con tus palabras",
   'pr.d16.flash.tooLong': "No se guardó: una respuesta tiene más de 1000 caracteres.",
+  'pr.b12.orders': "Pedidos",
+  'pr.b12.staleDays': "Días que la etapa de un pedido sigue vigente",
+  'pr.b12.staleDays.hint': "Cuando un cliente pregunta dónde está un pedido, {name} responde con la etapa que marcaste. Pasados estos días sin cambios, respondes tú.",
+  'pr.b12.flash.badDays': "No se guardó: los días deben ser un número entero del 1 al 90.",
   // Jury fix D7
   'd7.certs.none': "Ninguna de estas",
   // Jury fix D7b
@@ -1044,6 +1061,10 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'pr.d16.delivery': "Livraison et expédition",
   'pr.d16.inWords': "Avec vos mots",
   'pr.d16.flash.tooLong': "Non enregistré : une réponse dépasse 1 000 caractères.",
+  'pr.b12.orders': "Commandes",
+  'pr.b12.staleDays': "Jours pendant lesquels l’étape d’une commande reste valable",
+  'pr.b12.staleDays.hint': "Quand un client demande où en est une commande, {name} répond d’après l’étape que vous avez indiquée. Après ce nombre de jours sans changement, c’est vous qui répondez.",
+  'pr.b12.flash.badDays': "Non enregistré : le nombre de jours doit être un entier de 1 à 90.",
   // Jury fix D7
   'd7.certs.none': "Aucune de celles-ci",
   // Jury fix D7b

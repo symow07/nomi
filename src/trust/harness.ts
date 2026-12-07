@@ -145,6 +145,8 @@ class HarnessTenant implements Tenant {
   zone = async (): Promise<string> => SCENARIO_ZONE;
   /** B4 — the scenario's hours line, when it states one. */
   hours = async (): Promise<string | null> => this.workingHours;
+  /** B12 — the default "stale order" days. */
+  orderStaleDays = async (): Promise<number> => 7;
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];
   /** M44 — days the factory is shut, as the owner stated them. */
@@ -315,6 +317,12 @@ function buildPorts(s: Scenario, over: ScenarioOverride = {}): {
   const replyWriter = over.replyWriter
     ?? new StubReplyWriter(s.proposedReply ?? 'Thanks for your message — could you tell me a little more about what you need?');
   const now = new Date(s.now ?? DEFAULT_NOW);
+  // B12 — this customer's latest order, its stage set `setDaysAgo` days before the scenario's clock.
+  if (s.order) {
+    tenant.latestOrder = { orderId: 'order-1', reference: s.order.reference, update: {
+      state: s.order.state, at: new Date(now.getTime() - s.order.setDaysAgo * 86_400_000), note: null,
+      trackingReference: s.order.tracking ?? null, by: 'owner' } };
+  }
   return { ports: { tenant, retriever: new StubRetriever(candidates), analyzer, replyWriter, now: () => now }, tenant, now,
     writerSaw: replyWriter instanceof StubReplyWriter ? replyWriter.saw : undefined };
 }
@@ -348,7 +356,8 @@ export async function evaluateScenario(
   const result = await computeTurn(ports, req);
   const effects = await commitTurn(ports, req, result, Date.now());
 
-  const capability = capabilityOf(result.decision, result.quote !== null);
+  // B12 — as commitTurn reads it: an answer from the order's row is its own kind.
+  const capability = result.answerPath === 'order_status' ? 'order_status' : capabilityOf(result.decision, result.quote !== null);
   // G7a — what HER rules resolve to: the grant, then her hold rules, read
   // from the one field the pipeline decided. Re-deriving the mode from the
   // grant alone would call every held turn an escalation failure.

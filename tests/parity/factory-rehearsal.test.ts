@@ -324,6 +324,9 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
     // B4 (jury fix) — no dead ends.
     'handoff-at-night-says-when-we-open',
     'handoff-in-hours-says-until-when',
+    'where-is-my-order-from-its-stage',
+    'where-is-my-order-with-no-order',
+    'where-is-my-order-stage-too-old',
   ];
 
   it('the golden set is the same forty-one scenarios, in the same order', () => {

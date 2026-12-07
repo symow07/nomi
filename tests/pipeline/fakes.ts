@@ -124,6 +124,9 @@ export class FakeTenant implements Tenant {
   /** B4 — the owner's hours line; null: none written. */
   workingHours: string | null = null;
   hours = async (): Promise<string | null> => this.workingHours;
+  /** B12 — the business's "stale order" days. */
+  staleDays = 7;
+  orderStaleDays = async (): Promise<number> => this.staleDays;
 
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];

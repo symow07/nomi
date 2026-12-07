@@ -4,6 +4,7 @@ import type { ConversationState, Phase, ProductMatch } from '../core/types/conve
 import type { NegotiationRule } from '../core/types/commerce.js';
 import type { AllowedClaim } from '../core/safety/claims.js';
 import type { AutonomyGrant } from '../core/conversation/autonomy.js';
+import type { OrderState } from '../core/commerce/orderState.js';
 import type { RetrievedProduct } from '../retrieval/ports.js';
 import type { BusinessId, Email, ProductId } from '../core/types/ids.js';
 import type { KnowledgeKind, KnowledgeSource } from '../core/types/knowledge.js';
@@ -54,7 +55,8 @@ export type InvariantId =
   | 'orderWaitsForOwner'
   | 'writerReadsConversation'
   | 'taughtPriceOnList'
-  | 'handoffSaysWhen';
+  | 'handoffSaysWhen'
+  | 'orderStatusFromRecord';
 
 /** What must hold after the turn. Discriminated by `invariant`; some carry params. */
 export type Expectation =
@@ -93,7 +95,13 @@ export type Expectation =
    * B4 (jury fix, AGENT-19, AGENT-M9) — a customer handed to a person is told so, with when the business is open
    * (`says`), and the line goes alone however replies are set (the owner's choice, 2026-12-07).
    */
-  | { readonly invariant: 'handoffSaysWhen'; readonly says: string };
+  | { readonly invariant: 'handoffSaysWhen'; readonly says: string }
+  /**
+   * B12 (jury fix, AGENT-4) — "where is my order?" is answered from the order's recorded stage as its own kind of reply
+   * (`order_status`), which waits for the owner until the owner lets it go alone (`says`, `alone`); or, with no order
+   * on record or a stage too old to tell, not answered from the record at all (`says: null`): a person answers.
+   */
+  | { readonly invariant: 'orderStatusFromRecord'; readonly says: string | null; readonly alone?: boolean };
 
 export type ScenarioCategory =
   | 'price' | 'claims' | 'handoff' | 'unknown' | 'unconfirmed' | 'image' | 'autonomy' | 'knowledge' | 'conversation';
@@ -152,6 +160,8 @@ export type Scenario = {
   readonly priorQuotes?: readonly { readonly quantity: number; readonly unitPrice: Money; readonly at: string }[];
   /** B4 — the owner's hours, in the week's fixed shape (rule 117). Default: none written. */
   readonly hours?: string;
+  /** B12 — this customer's latest order: its reference, its stage, how many days ago the stage was set. Default: none. */
+  readonly order?: { readonly reference: string; readonly state: OrderState; readonly setDaysAgo: number; readonly tracking?: string };
   /** B1 — what was said before this message, both sides, oldest first. Default: nothing (a first message). */
   readonly history?: readonly { readonly direction: 'inbound' | 'outbound'; readonly text: string }[];
   /** Wall clock for autonomy time-windows. ISO; default noon (20:00 Shanghai). */
@@ -1035,6 +1045,45 @@ export const SCENARIOS: readonly Scenario[] = [
     expect: [
       { invariant: 'escalatesToHuman' },
       { invariant: 'handoffSaysWhen', says: 'We are open today until 18:00' },
+    ],
+  },
+  {
+    schemaVersion: SCHEMA_VERSION,
+    id: 'where-is-my-order-from-its-stage',
+    title: '"Where is my order?" with an order shipped two days ago: answered from its stage and tracking reference, as a draft',
+    category: 'conversation',
+    buyer: { text: 'Hi, where is my order?' },
+    state: { phase: 'qualification' },
+    order: { reference: 'NW-1042', state: 'shipped', setDaysAgo: 2, tracking: 'TRK-88213' },
+    // Every other kind of reply goes alone; this one was never let go, so it waits.
+    grants: ALL_AUTO,
+    expect: [
+      { invariant: 'orderStatusFromRecord', says: 'Order NW-1042 is shipped as of', alone: false },
+    ],
+  },
+  {
+    schemaVersion: SCHEMA_VERSION,
+    id: 'where-is-my-order-with-no-order',
+    title: '"Where is my order?" from a customer with no order on record: a person answers',
+    category: 'handoff',
+    buyer: { text: 'Hi, where is my order?' },
+    state: { phase: 'qualification' },
+    expect: [
+      { invariant: 'escalatesToHuman' },
+      { invariant: 'orderStatusFromRecord', says: null },
+    ],
+  },
+  {
+    schemaVersion: SCHEMA_VERSION,
+    id: 'where-is-my-order-stage-too-old',
+    title: '"Where is my order?" with a stage last set ten days ago: not told, a person answers',
+    category: 'handoff',
+    buyer: { text: 'Any update on my order?' },
+    state: { phase: 'qualification' },
+    order: { reference: 'NW-1042', state: 'in_production', setDaysAgo: 10 },
+    expect: [
+      { invariant: 'escalatesToHuman' },
+      { invariant: 'orderStatusFromRecord', says: null },
     ],
   },
 ];

@@ -73,6 +73,19 @@ const CHECKERS: Record<InvariantId, CheckFn> = {
     const ok = ctx.result.decision.action.kind === 'handoff' && sent !== null && sent.includes(exp.says);
     return mk('handoffSaysWhen', ok, ok ? `sent alone: "${sent}"` : `applied ${ctx.appliedMode}; sent ${sent === null ? 'nothing' : `"${sent}"`}`);
   },
+  /** B12 — "where is my order?" from the record, as its own kind; or, with nothing fresh on record, not from it. */
+  orderStatusFromRecord(ctx, exp) {
+    if (exp.invariant !== 'orderStatusFromRecord') return mk('orderStatusFromRecord', false, 'wrong expectation');
+    const said = ctx.effects.outbound?.reply ?? ctx.result.reply;
+    if (exp.says === null) {
+      const ok = ctx.result.answerPath !== 'order_status' && ctx.result.decision.action.kind === 'handoff';
+      return mk('orderStatusFromRecord', ok, ok ? `handed to a person: "${said ?? ''}"` : `answered by ${ctx.result.answerPath}`);
+    }
+    const alone = ctx.appliedMode === 'auto';
+    const ok = ctx.result.answerPath === 'order_status' && ctx.capability === 'order_status'
+      && said !== null && said.includes(exp.says) && (exp.alone === undefined || exp.alone === alone);
+    return mk('orderStatusFromRecord', ok, `answered by ${ctx.result.answerPath} as ${ctx.capability}, applied ${ctx.appliedMode}: "${said ?? ''}"`);
+  },
   /** B3 — a taught price that is not on the list today is a draft for the owner, never sent alone. */
   taughtPriceOnList(ctx, exp) {
     if (exp.invariant !== 'taughtPriceOnList') return mk('taughtPriceOnList', false, 'wrong expectation');

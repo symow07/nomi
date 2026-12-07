@@ -66,6 +66,8 @@ export interface Tenant {
   zone(): Promise<string>;
   /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
   hours(): Promise<string | null>;
+  /** B12 (0256) — after how many days an order's stage is too old to tell a customer alone (`businesses.order_stale_days`). */
+  orderStaleDays(): Promise<number>;
 }
 
 /**

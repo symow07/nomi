@@ -6703,6 +6703,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const r = await submitPromises(deps.db, s.businessId, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
     const at = `${BUSINESS_SCREEN_PATH.promises}#returns`;
     return r === 'gone' ? reply.redirect(BUSINESS_SCREEN_PATH.promises)
+      : r === 'bad_days' ? flashTo(reply, `${BUSINESS_SCREEN_PATH.promises}#orders`, 'pr.b12.flash.badDays')
       : flashTo(reply, at, r === 'held' ? 'hs.flash.savedHeld' : r === 'too_long' ? 'pr.d16.flash.tooLong' : 'hs.flash.saved');
   });
   app.get(BUSINESS_SCREEN_PATH.promises, authed('factory', async (s, req, locale, reply) =>
