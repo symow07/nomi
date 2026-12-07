@@ -45,6 +45,13 @@ export type AskContext = {
   readonly viewerId: string;
   readonly locale: Locale;
   readonly now: Date;
+  /**
+   * Block G (0255) — a staff group: only these catalogue entries may be asked (its level now, src/teamGroups/access.ts);
+   * the model is offered no other, and a pick outside them is "unknown". Absent: the whole catalogue (Ask Nomi).
+   */
+  readonly entries?: readonly string[];
+  /** Block G — no amount in any line (a group without money on). */
+  readonly withoutMoney?: boolean;
 };
 
 export const LANGUAGE: Readonly<Record<Locale, string>> = { en: 'English', zh: 'Simplified Chinese', ar: 'Arabic', es: 'Spanish', fr: 'French' };
@@ -90,7 +97,7 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   let asked: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'];
   try {
     const r = await a.model.recognise({
-      question, entries: CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })),
+      question, entries: CATALOGUE.filter((e) => !a.entries || a.entries.includes(e.id)).map((e) => ({ id: e.id, ask: e.ask })),
       // Never an answer: the question, the entry and what it named, of this conversation's last three turns.
       ...(earlier.length ? { earlier: earlier.slice(-3).map((e) => ({ question: e.question, entry: e.entry, params: { ...e.params } })) } : {}),
     });
@@ -101,14 +108,15 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   // wrote last with no answer), and the model picked either from one run to the next. B1 is the tie-break: a B7 pick
   // resolves to B1, whose sheet carries B7's rows after its own, so nothing the owner could learn is lost.
   if (asked?.id === 'B7') asked = { ...asked, id: 'B1' };
-  const entry = asked ? entryOf(asked.id) : undefined;
+  const entry = asked && (!a.entries || a.entries.includes(asked.id)) ? entryOf(asked.id) : undefined;
   if (!asked || !entry) return done({ kind: 'unknown', text: say('advisor.unknown') });
 
   const params: Params = {
     period: asked.period && PERIODS.has(asked.period) ? asked.period as Params['period'] : null,
     customer: asked.customer, product: asked.product, reference: asked.reference,
   };
-  const ctx: ReadCtx = { db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params };
+  const ctx: ReadCtx = { db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params,
+    ...(a.withoutMoney ? { withoutMoney: true } : {}) };
 
   if (entry.kind === 'notStored') return done({ kind: 'notStored', text: say(entry.says!) }, entry.id, params);
 
