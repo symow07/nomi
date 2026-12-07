@@ -246,6 +246,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   '/app/assistant/knowledge/readings/:id': { id: 'proposal' }, '/app/assistant/knowledge/readings/:id/again': { id: 'proposal' },
   '/app/knowledge/from-page/:id': { id: 'proposal' }, '/app/knowledge/from-page/:id/again': { id: 'proposal' }, '/app/knowledge/from-page/:id/confirm': { id: 'proposal' },
   '/app/assistant/ask/:id': { id: 'advisorThread' },
+  // Jury fix D9: a topic that comes to the owner is a one-step hand-off procedure of its own.
+  '/app/assistant/knowledge/to-you/:id/remove': { id: 'topic' },
   // The erasure takes a customer of its own (G1): every conversation of that customer goes with them.
   '/app/conversations/:conversationId/deletion/erase': { conversationId: 'convErase' },
   // The voice note's routes take its own conversation (answer-now hands it back to the assistant).
@@ -411,6 +413,7 @@ const flashReason = (res: { headers: Record<string, unknown> }): string => {
  */
 const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/inbox/:conversationId/copilot/reply": ["200, nothing written", "takes the conversation's own id and recomputes the panel from its records: it draws the panel (JSON only when Accept asks for it) and keeps nothing — no thread, no ledger line — so there is no write to walk"],
+  "POST /app/assistant/knowledge/ask": ["200, nothing written", "jury fix D9: takes no id; the question is answered by a real turn on a throwaway conversation that is rolled back, so nothing is kept, and the walk composes no asking (no model): the box answers 'not available' and keeps nothing — there is no write to walk"],
   "POST /app/books/invoices/preview": ["200, nothing written", "the invoice form's total while it is filled (F18): it reads the form as Save does — the tax codes and accounts it names are looked up in the caller's own workspace only, so another workspace's id is 'not one of yours' and yields the 'not yet' sentence — answers a fragment and keeps nothing: there is no write to walk"],
   "POST /app/books/invoices/:id/credit-notes/preview": ["200, nothing written", "the credit note form's credit while it is filled (F20): it reads the form as Save does (readCreditForm) and works it out from the invoice's own lines, loaded in the caller's workspace only, so another workspace's invoice is not found — answers a fragment and keeps nothing: there is no write to walk (books-credit-notes.test.ts counts every row)"],
   "POST /app/products/add/store": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
@@ -443,13 +446,13 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/products/import/:importId/columns": ["redirect to /app/products/add, no notice, nothing written", "the list is read and found; columns are chosen for a file, and the seeded list is a paste: 'not there'"],
   "POST /app/products/import/:importId/confirm": ["400", "the list is read and found (C's own id passes); none of its rows is ticked, so it answers the review again (400) and adds nothing"],
   "POST /app/channels/chat": ["redirect to /app/settings/channels/chat, no notice, nothing written", "takes no id; turning the web chat on or off needs the chat's intake, which the walk does not compose: it sends the owner back to the chat's own settings page before anything is written"],
-  "POST /app/settings/team/groups/:id/access": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 123)"],
-  "POST /app/settings/team/groups/:id/money": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 123)"],
-  "POST /app/settings/team/groups/:id/unlink": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 123)"],
-  "POST /app/settings/team/groups/members/:id/match": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 123)"],
-  "POST /app/settings/team/groups/members/:id/trusted": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 123)"],
-  "POST /app/settings/team/groups/code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 123)"],
-  "POST /app/settings/team/groups/member-code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 123)"],
+  "POST /app/settings/team/groups/:id/access": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/:id/money": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/:id/unlink": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/members/:id/match": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/members/:id/trusted": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 124)"],
+  "POST /app/settings/team/groups/member-code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 124)"],
   "POST /app/channels/telegram": ["redirect to /app/settings/channels/telegram, no notice, nothing written", "takes no id; turning Telegram on or off needs the Telegram bot, which the walk does not compose: it sends the owner back to Telegram's own settings page before anything is written"],
   "POST /app/settings/account/password": ["refused: account.flash.failed", "takes no id; the walk signs in with the access code and seeds no login (e-mail and password) for the owner: the login is looked up for the session's own person, none is found, 'failed' before any password is read"],
   "GET /app/connect/meta-ads/start": ["refused: adSpend.flash.notConfigured", "Meta's ads login is not configured in the walk's composition"],
@@ -699,6 +702,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('sequence', `insert into sequences (business_id, name, created_by) values ($W, 'Seq ' || $MARK, 'owner') returning id::text as id`);
     await one('step', `insert into sequence_steps (business_id, sequence_id, position, delay_days, subject, body) values ($W, $sequence, 1, 1, 'Hi', 'Step ' || $MARK) returning id::text as id`);
     await one('procedure', `insert into procedures (business_id, title, steps) values ($W, 'Proc ' || $MARK, '[{"text":"ask the address","kind":"do"}]') returning id::text as id`);
+    await one('topic', `insert into procedures (business_id, title, steps) values ($W, 'Topic ' || $MARK, '[{"text":"Hand it to me","kind":"handoff"}]') returning id::text as id`);
     await one('saved', `insert into saved_replies (business_id, title, texts, created_by) values ($W, 'Saved ' || $MARK, '{"en":"Saved"}', 'owner') returning id::text as id`);
     await one('note', `insert into conversation_notes (business_id, conversation_id, note) values ($W, $conv, 'Note ' || $MARK) returning id::text as id`);
     await one('handoff', `insert into handoffs (business_id, conversation_id, reason, sla_deadline_at) values ($W, $conv, 'human_requested', now() + interval '1 hour') returning id::text as id`);
