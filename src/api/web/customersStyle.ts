@@ -237,5 +237,4 @@ main:has(.customer-area){max-width:var(--measure-column);}
  .ca-conversations li>p{margin:0;}
  .ca-about-rows>div{grid-template-columns:minmax(0,1fr);gap:0;}
 }
-}
 `;

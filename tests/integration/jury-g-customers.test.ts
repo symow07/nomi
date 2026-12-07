@@ -98,4 +98,60 @@ d('jury fix G4 — customers: filters, sort, export, add, details', () => {
     const still = await tx(OTHER, async (t) => (await sql<{ display_name: string }>`select display_name from clients where id = ${foreign}::uuid`.execute(t)).rows[0]!.display_name);
     expect(still).toBe('Not yours');
   });
+
+  it('the business names its own fields; a customer\'s values show beside their timeline; a field taken off comes back with its values', async () => {
+    const add = await post('/app/customers/fields', { name: 'Skin type' });
+    expect(add.statusCode).toBe(302);
+    expect((await post('/app/customers/fields', { name: ' skin  TYPE ' })).statusCode).toBe(400);
+    const field = await tx(B, async (t) => (await sql<{ id: string }>`select id::text from customer_fields where business_id = ${B}::uuid and removed_at is null`.execute(t)).rows[0]!.id);
+    const r = await post(`/app/customers/${camille}/details`, { name: 'Camille D.', phone: '+3361' + digits(B), email: 'c@example.com', country: 'BE', language: 'fr', notes: '', [`field.${field}`]: 'Dry' });
+    expect(r.headers.location).toBe(`/app/customers/${camille}`);
+    expect((await get(`/app/customers/${camille}`)).body).toMatch(/<dt><bdi>Skin type<\/bdi><\/dt><dd><bdi>Dry<\/bdi>/);
+    const long = await post(`/app/customers/${camille}/details`, { name: 'Changed', phone: '+3361' + digits(B), email: 'c@example.com', country: 'BE', language: 'fr', notes: '', [`field.${field}`]: 'x'.repeat(501) });
+    expect(long.statusCode).toBe(400);
+    const name = await tx(B, async (t) => (await sql<{ n: string }>`select display_name as n from clients where id = ${camille}::uuid`.execute(t)).rows[0]!.n);
+    expect(name).toBe('Camille D.');   // the whole save rolled back
+    await post(`/app/customers/fields/${field}/remove`, {});
+    expect((await get(`/app/customers/${camille}`)).body).not.toContain('Skin type');
+    await post('/app/customers/fields', { name: 'Skin type' });
+    expect((await get(`/app/customers/${camille}`)).body).toContain('<bdi>Dry</bdi>');
+  });
+
+  it('a list saved by name is offered on the list, and taken off with a question', async () => {
+    const r = await post('/app/customers/segments', { name: 'From France', query: 'country=FR&after=zzz&evil=1' });
+    expect(r.headers.location).toBe('/app/customers?country=FR');
+    const page = (await get('/app/customers')).body;
+    expect(page).toContain('href="/app/customers?country=FR">From France</a>');
+    expect((await post('/app/customers/segments', { name: 'Nothing on', query: '' })).statusCode).toBe(302);
+    const n = await tx(B, async (t) => (await sql<{ n: number }>`select count(*)::int as n from customer_segments where business_id = ${B}::uuid and removed_at is null`.execute(t)).rows[0]!.n);
+    expect(n).toBe(1);
+    const id = await tx(B, async (t) => (await sql<{ id: string }>`select id::text from customer_segments where business_id = ${B}::uuid`.execute(t)).rows[0]!.id);
+    await post(`/app/customers/segments/${id}/remove`, {});
+    expect((await get('/app/customers')).body).not.toContain('From France');
+  });
+
+  it('an import with no phone column adds customers by e-mail, with their country, labels and kept columns', async () => {
+    const text = 'Name\tEmail\tCountry\tTags\tShade\nZoe\tzoe@example.com\tGhana\tVIP\tDeep\nAmara dup\tamara@example.com\t\t\t';
+    const r = await post('/app/customers/import', { text });
+    expect(r.statusCode).toBe(303);
+    const id = String(r.headers.location).split('/')[4]!;
+    const cols = await post(`/app/customers/import/${id}/columns`, { name: '0', email: '1', country: '2', labels: '3', keep: '4', header: 'on' });
+    expect(cols.headers.location).toBe(`/app/customers/import/${id}`);
+    const check = (await get(`/app/customers/import/${id}`)).body;
+    expect(check).toContain('zoe@example.com');
+    const done = await post(`/app/customers/import/${id}/confirm`, { rows: '2' });
+    expect(done.statusCode).toBeLessThan(400);
+    const zoe = await tx(B, async (t) => (await sql<{ id: string; email: string; country: string; phone: string | null }>`
+      select id::text, email, country, phone from clients where business_id = ${B}::uuid and display_name = 'Zoe'`.execute(t)).rows);
+    expect(zoe).toHaveLength(1);
+    expect(zoe[0]).toMatchObject({ email: 'zoe@example.com', country: 'GH', phone: null });
+    const facts = await tx(B, async (t) => ({
+      labels: (await sql<{ name: string }>`select l.name from buyer_labels b join labels l on l.id = b.label_id where b.client_id = ${zoe[0]!.id}::uuid and b.removed_at is null`.execute(t)).rows.map((x) => x.name),
+      fields: (await sql<{ name: string; value: string }>`select f.name, v.value from customer_field_values v join customer_fields f on f.id = v.field_id where v.client_id = ${zoe[0]!.id}::uuid`.execute(t)).rows,
+    }));
+    expect(facts).toEqual({ labels: ['VIP'], fields: [{ name: 'Shade', value: 'Deep' }] });
+    // Amara (added earlier by e-mail) is matched, not made twice.
+    const amaras = await tx(B, async (t) => (await sql<{ n: number }>`select count(*)::int as n from clients where business_id = ${B}::uuid and lower(email) = 'amara@example.com'`.execute(t)).rows[0]!.n);
+    expect(amaras).toBe(1);
+  });
 });

@@ -531,7 +531,7 @@ import type { Db } from './client.js';
 //       trigger from the order's own columns, and following them), the running count from #1001 (`order_numbers`
 //       year 0; `businesses.order_numbering` 'year' is the way back), `orders.payment_status`. 0257 and 0258 are other
 //       branches' and may land after it.
-export const REQUIRED_SCHEMA_VERSION = 259;
+export const REQUIRED_SCHEMA_VERSION = 261;
 
 export type SchemaState = {
   readonly required: number;
