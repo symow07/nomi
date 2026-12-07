@@ -112,6 +112,8 @@ describe('the fallback — an answer that does not parse is not an ordinary ques
     const fx = await commitTurn(ports, req, r, Date.now());
     expect(r.analysis?.wantsPerson).toBeNull();
     expect(replyWriter.calls).toBe(0);
+    // B4 (jury fix) told the customer on a `not_answered` hand-off — but a wholly unreadable answer also leaves
+    // "does this ask to delete their data?" unread, and that stays silent (rule 18; deletion-handoff.test.ts).
     expect(r.reply).toBeNull();
     expect(r.newState.assignedTo).toBe(UNCLAIMED_AGENT);
     expect((tenant.signalRows.get(CONVERSATION) ?? []).map((s) => s.kind)).toEqual(['not_answered']);

@@ -97,7 +97,7 @@ describe('M46 · the question is recognised deterministically', () => {
   });
 
   it('and not on an ordinary message', () => {
-    for (const text of ['price for 5000?', 'can you send a sample?', '有没有帆布袋']) {
+    for (const text of ['price for 5000?', 'can you send a sample?', '有没有帆布袋', '我的订单删了吧，重新下一个']) {
       expect(asksOrderStatus(text), text).toBe(false);
     }
   });
