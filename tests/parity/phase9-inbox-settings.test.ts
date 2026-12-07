@@ -495,8 +495,9 @@ describe('an order', () => {
       const h = orderPage(l);
       expect(h, l).not.toContain(shown(l, 'order.history.empty'));
       expect(h, l).toContain(shown(l, 'order.history.confirmed'));
-      expect(h, l).toContain(`<option value="confirmed" selected>`);
-      expect(h, l).toContain(`<p class="stated-now">${shown(l, 'order.state.confirmed')} `);
+      // Jury fix G3 — the stage buttons mark the one it is at; the stage is a mark beside the number.
+      expect(h, l).toContain(`value="confirmed" aria-current="true"`);
+      expect(h, l).toContain(`<span class="pill wait">${shown(l, 'order.state.confirmed')}</span>`);
     }
   });
 

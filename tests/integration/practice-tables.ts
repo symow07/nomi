@@ -54,7 +54,7 @@ export const PRACTICE_SKIP = [
   // What happened: conversations and everything hanging off them.
   'conversations', 'conversation_events', 'conversation_notes', 'conversation_signals', 'handoffs',
   'escalation_events', 'message_fragments', 'drafts', 'turns', 'quotes', 'quote_proofs',
-  'orders', 'order_updates', 'order_proposals', 'payments', 'deliveries', 'repairs',
+  'orders', 'order_updates', 'order_proposals', 'order_lines', 'payments', 'deliveries', 'repairs',
   'sample_requests', 'promised_dates', 'outbound_messages', 'outbound_transitions', 'spot_checks',
   'capability_events', 'deletion_asks', 'deletion_requests', 'calendar_entries',
   // 0247 — a file or a voice message the owner sent from the reply box: it hangs off a conversation.

@@ -179,6 +179,8 @@ export const RULES = Object.freeze({
   },
   // D10 (0140) — a parcel's tracking number and a note on an update point at them.
   order_updates: { do: 'keep', clear: ['note', 'tracking_reference'], says: "the order's status history; notes and tracking numbers cleared" },
+  // 0259 (jury fix G3) — what they bought, line by line: a product, an option, a quantity, a price. Nothing personal.
+  order_lines: { do: 'keep', says: 'what they bought, line by line; nothing personal in it' },
   email_confirmations: {
     do: 'keep', blank: ['to_email'], clear: ['subject', 'body_html'],
     says: 'when it was sent and whether it arrived; the address and the mail itself cleared',

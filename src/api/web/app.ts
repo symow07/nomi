@@ -170,6 +170,7 @@ import {
   renderAddForm, updateProduct, removeProductName, removeProductTier, renderPhotoRefusal, type PhotoRefusal,
   PRODUCT_EDIT_GROUPS, productEditGroup, type ProductEditField, addMethodOf,
 } from './products.js';
+import { addOrderLine, removeOrderLine, setPaymentState, setShippingAddress, isPaymentState } from '../../db/orderLines.js';
 import { addOneProduct } from './productAddOne.js';
 import {
   startPasteImport, startPhotoImport, loadReviewModel, saveReview, confirmWithFloors, rereadImport, dropStagedImport,
@@ -9169,6 +9170,47 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     });
     return flashTo(reply, customerActionHref(req, `/app/orders/${encodeURIComponent(id)}`), `order.flash.${r.code === 'recorded' ? 'recorded' : r.code}` as MessageKey);
   });
+
+  // Jury fix G3 (0259) — an order's payment mark, its address, and its lines: anyone who works on orders, as the
+  // stage is. Each answers on the order's page.
+  const orderAction = (path: string, act: (tx: Tx, bid: BusinessId, id: string, b: Record<string, string | undefined>,
+    s: NonNullable<ReturnType<typeof sessionOf>>, params: Record<string, string>) => Promise<MessageKey>) =>
+    app.post(`/app/orders/:id${path}`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      const params = req.params as Record<string, string>;
+      const id = params['id'] ?? '';
+      const bid = parseBusinessId(s.businessId);
+      const to = customerActionHref(req, `/app/orders/${encodeURIComponent(id)}`);
+      if (!bid.ok || !UUID.test(id)) return flashTo(reply, to, 'order.flash.failed');
+      const b = (req.body ?? {}) as Record<string, string | undefined>;
+      const key = await withTenantTx(deps.db, bid.value, (tx) => act(tx, bid.value, id, b, s, params));
+      return flashTo(reply, to, key);
+    });
+  orderAction('/payment', async (tx, bid, id, b) => {
+    const st = b['state'];
+    return isPaymentState(st) && await setPaymentState(tx, bid, id, st, new Date()) ? 'juryG.order.flash.payment' : 'order.flash.failed';
+  });
+  orderAction('/address', async (tx, bid, id, b) => {
+    const a = (b['address'] ?? '').trim().slice(0, 500) || null;
+    return await setShippingAddress(tx, bid, id, a) ? 'juryG.order.flash.address' : 'order.flash.failed';
+  });
+  orderAction('/lines', async (tx, bid, id, b, s) => {
+    const productId = (b['product'] ?? '').trim();
+    const description = (b['description'] ?? '').trim().slice(0, 200) || null;
+    const option = (b['option'] ?? '').trim().slice(0, 200) || null;
+    const qty = Number((b['quantity'] ?? '').trim());
+    const rawPrice = (b['price'] ?? '').trim();
+    const read = rawPrice === '' ? null : readTypedAmount(rawPrice);
+    const price = read === null || read === 'ambiguous' || signOf(read) < 0 ? null : roundDecimal(read, 4);
+    if ((!UUID.test(productId) && !description) || !Number.isInteger(qty) || qty < 1 || qty > 1_000_000
+      || (rawPrice !== '' && price === null)) return 'juryG.order.flash.lineRefused';
+    const n = await addOrderLine(tx, bid, id, { productId: UUID.test(productId) ? productId : null, description, option,
+      quantity: qty, unitPrice: price === null ? null : String(price), actor: personOf(s).id });
+    return n === null ? 'juryG.order.flash.lineRefused' : 'juryG.order.flash.lineAdded';
+  });
+  orderAction('/lines/:n/remove', async (tx, bid, id, _b, s, params) =>
+    await removeOrderLine(tx, bid, id, Number(params['n']), personOf(s).id) ? 'juryG.order.flash.lineRemoved' : 'order.flash.failed');
 
   const teamBid = (raw: string): BusinessId | null => { const b = parseBusinessId(raw); return b.ok ? b.value : null; };
   // M47 — who works here. OWNER ONLY: handing someone a way in is hers — and

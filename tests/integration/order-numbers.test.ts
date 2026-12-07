@@ -22,6 +22,8 @@ const A = `dd162000-0000-4000-8000-${RUN}0001`;
 const B = `dd162000-0000-4000-8000-${RUN}0002`;
 const PA = `dd162000-0000-4000-8000-${RUN}0003`;
 const PB = `dd162000-0000-4000-8000-${RUN}0004`;
+const C = `dd162000-0000-4000-8000-${RUN}0005`;
+const PC = `dd162000-0000-4000-8000-${RUN}0006`;
 
 d('0162 · each workspace numbers its own orders (requires DATABASE_URL)', () => {
   let db: import('../../src/db/client.js').Db;
@@ -47,7 +49,7 @@ d('0162 · each workspace numbers its own orders (requires DATABASE_URL)', () =>
     const { usd } = await import('../../src/core/types/money.js');
     const bid = parseBusinessId(biz); if (!bid.ok) throw new Error('fixture');
     const order = {
-      productId: biz === A ? PA : PB, quantity: { value: 500, unit: 'pcs' },
+      productId: biz === A ? PA : biz === B ? PB : PC, quantity: { value: 500, unit: 'pcs' },
       unitPrice: usd('1.2'), total: usd('600'), email: null, paymentTerms: null, incoterm: null,
     } as unknown as import('../../src/core/types/commerce.js').ConfirmableOrder;
     return (await tenantRepos(t, bid.value).orders.create(conv as never, order)).orderReference;
@@ -64,7 +66,8 @@ d('0162 · each workspace numbers its own orders (requires DATABASE_URL)', () =>
     db = createDb(DATABASE_URL!);
     for (const [biz, name, zone, pid] of [[A, 'Numbers A', 'UTC', PA], [B, 'Numbers B', 'Asia/Shanghai', PB]] as const) {
       await tx(biz, async (t) => {
-        await sql`insert into businesses (id, name, timezone) values (${biz}, ${name}, ${zone})
+        // 0259 — these two keep the year's count (the way back, `order_numbering = 'year'`); C below runs from #1001.
+        await sql`insert into businesses (id, name, timezone, order_numbering) values (${biz}, ${name}, ${zone}, 'year')
                   on conflict (id) do nothing`.execute(t);
         await sql`insert into products (id, business_id, sku, name, unit, moq, is_active)
                   values (${pid}, ${biz}, ${`ON-${RUN}`}, 'Gift box', 'pcs', 100, true)`.execute(t);
@@ -73,6 +76,14 @@ d('0162 · each workspace numbers its own orders (requires DATABASE_URL)', () =>
           values (${biz}, ${`+97150${RUN}`}, 'Khalid') returning id::text as id`.execute(t)).rows[0]!.id;
       });
     }
+    await tx(C, async (t) => {
+      await sql`insert into businesses (id, name, timezone) values (${C}, 'Numbers C', 'Europe/Paris') on conflict (id) do nothing`.execute(t);
+      await sql`insert into products (id, business_id, sku, name, unit, moq, is_active)
+                values (${PC}, ${C}, ${`OC-${RUN}`}, 'Serum', 'item', null, true)`.execute(t);
+      clients[C] = (await sql<{ id: string }>`
+        insert into clients (business_id, phone, display_name)
+        values (${C}, ${`+33612${RUN}`}, 'Camille') returning id::text as id`.execute(t)).rows[0]!.id;
+    });
     yearA = numberingYear(new Date(), 'UTC');
     yearB = numberingYear(new Date(), 'Asia/Shanghai');
   }, 60_000);
@@ -150,5 +161,19 @@ d('0162 · each workspace numbers its own orders (requires DATABASE_URL)', () =>
                                     agreed_unit_price_usd, total_value_usd, currency, status)
                 values (${`${yearA}-0001`}, ${A}, ${clients[A]!}::uuid, ${conv}::uuid, ${PA}, 1, 'pcs', 1, 1, 'USD', 'confirmed')`.execute(t);
     })).rejects.toThrow(/orders_business_reference/);
+  });
+
+  it('0259 (jury fix G3): a workspace counts from #1001 and never restarts; the order carries its first line', async () => {
+    expect(await tx(C, (t) => sql<{ s: string }>`select order_numbering as s from businesses where id = ${C}`.execute(t)
+      .then((x) => x.rows[0]!.s))).toBe('running');
+    expect(await confirm(C)).toBe('1001');
+    expect(await confirm(C)).toBe('1002');
+    const lines = await tx(C, (t) => sql<{ position: number; product_id: string; quantity: number; unit: string; unit_price: string }>`
+      select l.position, l.product_id::text, l.quantity, l.unit, l.unit_price::text
+        from order_lines l join orders o on o.id = l.order_id
+       where o.business_id = ${C} and o.order_reference = '1001'`.execute(t).then((x) => x.rows));
+    expect(lines).toEqual([{ position: 1, product_id: PC, quantity: 500, unit: 'pcs', unit_price: '1.2000' }]);
+    // The year's count, beside it, is untouched by the running one.
+    expect(await confirm(A)).toBe(`${yearA}-0008`);
   });
 });

@@ -306,7 +306,8 @@ describe('an order (V1-184 · w4-customers-09 · -10 · -11 · -12)', () => {
       expect(h, l).toMatch(/<div class="ord-head"><a class="face-link" href="\/app\/customers\/[^"]+" data-card/);
       expect(h, l).toMatch(/<h1 class="page">[^<]*<bdi>Khalid Mansoor<\/bdi>/);
       expect(h, l).not.toMatch(/<h1 class="page">[^<]*<bdi>USAB/);
-      expect(h, l).toContain(`<span class="flabel">${shown(l, 'order.field.reference')}</span><span class="fval"><bdi>USAB-de300000-0001</bdi></span>`);
+      // Jury fix G3 — the reference is the mark beside the order's stage and payment.
+      expect(h, l).toMatch(/<span class="ord-number">[^]{0,40}USAB-de300000-0001/);
       expect(orderTitle(l, ORDER), l).toContain('Khalid Mansoor');
     }
   });
