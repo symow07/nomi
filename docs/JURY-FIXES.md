@@ -506,6 +506,12 @@ and "Billing" as names; "Your assistant" replaces four rows).
   Ad spend. Thread L owns the demo seed: it has no auto_sent or hand-off events, so "answered alone" shows 0 there.
 - New strings: about 76 per language (`src/core/owner/i18n/reports.ts`) plus 9 `aaActivity.*`; native read listed in
   `docs/NATIVE-REVIEW-UI.md`.
+- PR 1 merged under the owner's overnight rule after his "looks good". **K PR 2** (migration 0260, rule 133's last
+  bullet): satisfaction asked after a conversation is marked done, built in five languages and switched OFF: the owner's
+  switch is off by default and no sentence is signed (`SURVEY_CLOSED_SIGNED` is empty), so nobody is asked until the
+  owner signs the words. Reports › Your desk shows answered "X of Y" and the average answer. Also fixed on the way:
+  `tools/pre-pilot.mjs` scenario 10 had failed since #532 (the new `order_status` kind waits for the owner; the
+  rehearsal's owner now lets it go): 14 of 14.
 
 ## Findings
 
@@ -865,8 +871,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | IA-14 | K1 | P1 | built (K PR 1) | Reports repeats the same assistant counts four times, and one Reports item has the same name as a Today item |  | 2-ia:262 |
-| DESK-26 | K4 | P2 | in part (K PR 1; satisfaction in PR 2) | Reporting has no response time per agent or per day, and no resolution or CSAT for support |  | 3-desk:376 |
-| DESK-M9 | K4 | P2 | in part (K PR 1; satisfaction in PR 2) | Per-agent, per-channel and per-hour reporting; resolution time; CSAT after support conversations. |  | 3-desk:599 |
+| DESK-26 | K4 | P2 | built (K PR 1, K PR 2; asking waits on the owner's signed words) | Reporting has no response time per agent or per day, and no resolution or CSAT for support |  | 3-desk:376 |
+| DESK-M9 | K4 | P2 | built (K PR 1, K PR 2; asking waits on the owner's signed words) | Per-agent, per-channel and per-hour reporting; resolution time; CSAT after support conversations. |  | 3-desk:599 |
 | DESIGN-26 | K3 | P2 | built (K PR 1) | Reports: no charts, three layouts for a number, and near-empty views |  | 5-design:505 |
 | AGENT-18 | K2 | P1 | built (K PR 1) | Reports on the assistant are three numbers, and they contradict the Inbox |  | 6-assistant:303 |
 | AGENT-32 | K5 | P2 | built (K PR 1) | Activity is a settings log with no links and no reasons |  | 6-assistant:456 |
