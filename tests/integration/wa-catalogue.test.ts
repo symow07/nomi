@@ -168,7 +168,25 @@ d('The owner-selected catalogue (requires DATABASE_URL)', () => {
     try{
       const owner=await login(code),staff=await login(staffCode);
       const page=await app.inject({url:'/app/products/whatsapp',headers:{cookie:owner}});
-      expect(page.statusCode).toBe(200);expect(page.body).toContain('Details for WhatsApp');
+      expect(page.statusCode).toBe(200);expect(page.body).toContain('Fill in once for the ticked products');
+      const item=await app.inject({url:`/app/products/${f.product}/whatsapp`,headers:{cookie:owner}});
+      expect(item.statusCode).toBe(200);expect(item.body).toContain('Details for WhatsApp');expect(item.body).toContain('name="description"');
+      expect((await app.inject({url:'/app/products/00000000-0000-4000-8000-000000000000/whatsapp',headers:{cookie:owner}})).statusCode).toBe(404);
+      // G6 — the shared fields, filled once for the ticked products; an empty field keeps each product's own.
+      const brandBefore=await one(`select brand,description from wa_catalogue_items where business_id=$1`,[f.biz]);
+      expect((await post(staff,'/app/products/whatsapp/shared',{['product:'+f.product]:'on',condition:'used'})).statusCode).toBe(302);
+      expect(await one(`select brand,description from wa_catalogue_items where business_id=$1`,[f.biz])).toEqual(brandBefore);
+      const none=await post(owner,'/app/products/whatsapp/shared',{condition:'used'});
+      expect(none.headers.location).toBe('/app/products/whatsapp');
+      const bad=await post(owner,'/app/products/whatsapp/shared',{['product:'+f.product]:'on',availability:'sometimes'});
+      expect(bad.statusCode).toBe(302);
+      expect(await one(`select condition from wa_catalogue_items where business_id=$1`,[f.biz])).not.toEqual({condition:'used'});
+      const shared=await post(owner,'/app/products/whatsapp/shared',{['product:'+f.product]:'on',condition:'used'});
+      expect(shared.statusCode).toBe(302);
+      expect(await one(`select brand,description,condition from wa_catalogue_items where business_id=$1`,[f.biz])).toEqual({...brandBefore as object,condition:'used'});
+      const sharedPage=await app.inject({url:'/app/products/whatsapp',headers:{cookie:owner+'; '+String(shared.headers['set-cookie']).split(';')[0]}});
+      expect(sharedPage.body).toContain('Saved for 1 product.');
+      await post(owner,'/app/products/whatsapp/shared',{['product:'+f.product]:'on',condition:'new'});
       const readonly=await app.inject({url:'/app/products/whatsapp',headers:{cookie:staff}});
       expect(readonly.statusCode).toBe(200);expect(readonly.body).toContain('Only the owner');
       const before=await one(`select description from wa_catalogue_items where business_id=$1`,[f.biz]);
