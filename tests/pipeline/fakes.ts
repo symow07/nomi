@@ -121,6 +121,12 @@ export class FakeTenant implements Tenant {
   /** TZ — the workspace's zone. The fixtures' clocks are written in Shanghai time; a test may set another. */
   timeZone = 'Asia/Shanghai';
   zone = async (): Promise<string> => this.timeZone;
+  /** B4 — the owner's hours line; null: none written. */
+  workingHours: string | null = null;
+  hours = async (): Promise<string | null> => this.workingHours;
+  /** B12 — the business's "stale order" days. */
+  staleDays = 7;
+  orderStaleDays = async (): Promise<number> => this.staleDays;
 
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];
@@ -139,6 +145,7 @@ export class FakeTenant implements Tenant {
     // PC — her products' names and codes, as the turn reads them for the numeral guard.
     productWords: async () => [...this.products.values()].map((p) => ({ names: [p.name], sku: p.sku })),
     priceTiers: async (id) => this.tiers.get(id) ?? [],
+    livePrices: async () => [...this.tiers.values()].flat().map((t) => t.unitPrice),
     productOptions: async (id) => this.productOptionRows.get(id) ?? [],
     pricingPolicy: async (id) => (id ? this.policies.get(id) ?? null : null),
     negotiationRules: async () => this.rules,
