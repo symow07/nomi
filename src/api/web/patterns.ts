@@ -55,8 +55,14 @@ export const plainRows = (items: readonly (string | { readonly html: string; rea
  * description list. `value` is already drawn (a count from `values.ts`, isolated where it must be).
  * Reference: Reports (`/app/results`), "Summary" and "Activity".
  */
-export const metric = (label: string, valueHtml: string): string =>
-  `<div class="result-row"><dt>${esc(label)}</dt><dd>${valueHtml}</dd></div>`;
+export const metric = (label: string, valueHtml: string, o: MetricOptions = {}): string =>
+  `<div class="result-row${o.rowClass ? ` ${o.rowClass}` : ''}"><dt>${o.labelHtml ? label : esc(label)}</dt>`
+  + `<dd${o.valueClass ? ` class="${o.valueClass}"` : ''}>${valueHtml}</dd>${o.afterHtml ?? ''}</div>`;
+/**
+ * Jury K1 — what Reports needs of the same row: a label already drawn (isolated, or a definition that opens), a value
+ * cell with its own class (a figure beside the span before it), a sub-row, and a line under the value.
+ */
+export type MetricOptions = { readonly labelHtml?: boolean; readonly valueClass?: string; readonly rowClass?: string; readonly afterHtml?: string };
 /** The list the metrics sit in. */
 export const metrics = (rows: readonly string[]): string => `<dl class="result-rows">${rows.join('')}</dl>`;
 

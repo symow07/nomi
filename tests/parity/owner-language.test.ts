@@ -11,7 +11,8 @@ import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbo
 import { everyScreen } from './employee-screens.js';
 import { renderOperationsHome } from '../../src/api/web/operations.js';
 import type { TodayData } from '../../src/api/web/today.js';
-import { renderAnalytics } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
 import { product, tiers, policy } from './fixtures.js';
 import { SHOPIFY_SCREEN_LABELS, withoutShopifyScreenLabels } from './shopify-screen-labels.js';
 
@@ -161,13 +162,7 @@ const conversationDetail = renderConversationDetail({
   lastHumanAction: null, knowledgeUsed: [], rate: null, leadTimeBlocked: null, sampleAsked: null, proof: { quoteId: null, token: null },
 }, 'zh', NOW, null);
 
-const analytics = renderAnalytics({
-  range: 'month', hasActivity: true,
-  summary: { newClients: 4, activeConvos: 12, quotes: 3, orders: 1 },
-  activity: { inbound: 12, replied: 9, waiting: 2 },
-  commerce: { quotes: 3, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('7300')] },
-  employee: { handled: 9, waiting: 2, edits: 1 },
-}, 'zh');
+const analytics = renderReport(withOrderTotals([usd('7300')]), 'zh', REPORT_OPTIONS);
 
 /**
  * A rendered page carries markup and a stylesheet; neither is read by the

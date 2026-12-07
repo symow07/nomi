@@ -66,7 +66,7 @@ const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 
 /**
  * The e-mail for one month. `business` is the workspace's name; `name` the main assistant's chosen name, or null
- * (then "your assistant", rule 7); `url` the month's page, `PUBLIC_BASE_URL` + /app/results/month?month=YYYY-MM.
+ * (then "your assistant", rule 7); `url` the month's page, `PUBLIC_BASE_URL` + /app/results?period=YYYY-MM.
  */
 export function monthMailOf(r: MonthReport, o: { readonly business: string; readonly name: string | null; readonly url: string }): MonthMail {
   const month = formatMonth('en', `${r.month}-01`);

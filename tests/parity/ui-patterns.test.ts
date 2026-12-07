@@ -54,8 +54,9 @@ describe('A1 · each helper draws its reference markup', () => {
 describe('A1 · the reference pages draw through the helpers', () => {
   it('each reference renderer imports its part from patterns.ts and no longer writes it by hand', () => {
     const src = (f: string) => read(`src/api/web/${f}`);
-    expect(src('analytics.ts')).toMatch(/import \{ metric, metrics \} from '\.\/patterns\.js'/);
-    expect(src('analytics.ts')).not.toContain('class="result-row');
+    // Jury K1 — Reports replaced the old Results renderer as the reference for metric rows.
+    expect(src('reports.ts')).toMatch(/import \{ lineChart, metric, metrics \} from '\.\/patterns\.js'/);
+    expect(src('reports.ts')).not.toContain('class="result-row');
     expect(src('booksClose.ts')).toMatch(/import \{ statusPill \} from '\.\/patterns\.js'/);
     expect(src('booksCountry.ts')).toMatch(/import \{ plainRows \} from '\.\/patterns\.js'/);
     // channels.ts drew one optional fold ("what this page cannot see"); since rule 120 each requirement says

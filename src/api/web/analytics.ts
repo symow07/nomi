@@ -8,12 +8,6 @@ import { PRICE_GIVEN } from '../../db/quotesGiven.js';
 import { SPEND_STATUSES } from '../../db/customerValue.js';
 import { handledCount, notOwnerTesting } from '../../db/handled.js';
 
-import { type Locale } from '../../core/owner/i18n/locale.js';
-import { orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName } from './say.js';
-import { esc, wordsHtml } from './layout.js';
-import { metric, metrics } from './patterns.js';
-import * as show from './values.js';
 
 /**
  * M9.8 + ADR-0008 — Business Performance. A business review page, not a software
@@ -24,7 +18,6 @@ import * as show from './values.js';
 
 export type Range = 'today' | 'week' | 'month';
 const RANGE_UNIT: Record<Range, 'day' | 'week' | 'month'> = { today: 'day', week: 'week', month: 'month' };
-export const parseRange = (r: string | undefined): Range => (r === 'today' || r === 'month' ? r : 'week');
 
 export type AnalyticsData = {
   readonly range: Range;
@@ -160,56 +153,4 @@ export async function loadAnalytics(db: Db, businessIdRaw: string, range: Range)
       },
     };
   });
-}
-
-/** ── Renderer (pure, mobile-first, localized) ─────────────────────────────── */
-
-/**
- * Phase 9 (V1-209) — a count's words in the form its language gives that count
- * ("1 order placed", "12 طلبًا"): the figure stands first, as on every stat row,
- * and the words after it agree with it.
- */
-const noun = (locale: Locale, base: string, n: number): string =>
-  t(locale, `${base}.${new Intl.PluralRules(locale).select(n)}` as MessageKey);
-
-export function renderAnalytics(d: AnalyticsData, locale: Locale): string {
-  const name = assistantName(locale);
-  const during = t(locale, `analytics.during.${d.range}` as MessageKey);
-  const stat = (value: number, base: string): string =>
-    metric(noun(locale, base, value), esc(show.count(locale, value)));
-  const tab = (r: Range) =>
-    `<a class="tab ${d.range === r ? 'on' : ''}"${d.range === r ? ' aria-current="page"' : ''} href="/app/results?range=${r}">${esc(t(locale, `analytics.range.${r}` as MessageKey))}</a>`;
-  const since = d.since ? `<p class="caption muted an-since">${esc(t(locale, 'analytics.since', { date: show.date(locale, d.since) }))}</p>` : '';
-  // UI Block 6 · F39 — ONE REPORT HEADER: the period (its tabs, and where it starts). The tester's pass (2026-11-26):
-  // what is counted is the rows' own labels, so no sentence says it over them.
-  const header = `<header class="results-header">
-    <h1 class="page">${wordsHtml(locale, 'area1.results.title')}</h1>
-    <div class="tabs">${tab('today')}${tab('week')}${tab('month')}</div>${since}</header>`;
-  if (!d.hasActivity) {
-    // The text pass (2026-11-26) — an empty period is ONE line: no scope line over figures that are not there, and no
-    // heading over the sentence that says the same.
-    return `<div class="results-page">${header}<section class="empty results-empty">
-      <p class="muted">${esc(t(locale, 'analytics.empty.body', { range: during }))}</p>
-      </section></div>`;
-  }
-
-  const section = (id: string, title: string, body: string): string =>
-    `<section class="results-section" aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2>${body}</section>`;
-  const summary = section('results-summary', t(locale, 'analytics.section.summary'),
-    metrics([stat(d.summary.newClients, 'analytics.n.newClients'), stat(d.summary.activeConvos, 'analytics.n.conversations')]));
-  const activity = section('results-activity', t(locale, 'analytics.section.activity'),
-    metrics([stat(d.activity.inbound, 'analytics.n.inbound'), stat(d.activity.replied, 'analytics.n.replied')]));
-  const commerce = section('results-commerce', t(locale, 'analytics.section.commerce'),
-    metrics([stat(d.commerce.quotes, 'today.tally.quotes'), stat(d.commerce.orders, 'today.tally.orders')]));
-  // Each total keeps its real currency. Pending draft reviews remain a current count, as the existing reader defines them.
-  const deals = d.commerce.orders > 0
-    ? `<div class="results-totals">${d.commerce.totals.map((m) => `<p class="an-total"><span class="v">${esc(show.money(locale, m))}</span> <span class="l">${esc(t(locale, 'analytics.commerce.value'))}</span></p>`).join('')}</div>
-      ${metrics(d.commerce.deals.map((x) => metric(`${noun(locale, 'analytics.n.order', x.n)} · ${orderStatusName(locale, x.status)}`, esc(show.count(locale, x.n)))))}`
-    : `<p class="muted">${esc(t(locale, 'analytics.commerce.noDeals'))}</p>`;
-  const sales = section('results-sales', t(locale, 'analytics.commerce.deals'), deals);
-  const employee = section('results-assistant', t(locale, 'analytics.section.employee', { name }),
-    `${metrics([stat(d.employee.handled, 'analytics.n.handled'), stat(d.employee.waiting, 'analytics.n.waiting'), stat(d.employee.edits, 'analytics.n.edits')])}
-    ${d.employee.answered ? `<p class="note">${esc(t(locale, 'analytics.employee.own', { own: d.employee.answered.hers, replies: d.employee.answered.replies }))}</p>` : ''}
-    <p class="sub">${esc(t(locale, 'analytics.employee.foot', { range: during }))}</p>`);
-  return `<div class="results-page">${header}<div class="results-sections">${sales}${commerce}${summary}${activity}${employee}</div></div>`;
 }

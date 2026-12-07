@@ -82,12 +82,15 @@ d('Area 6 complete bounded Assistant reads',()=>{
  // UI Block 6 · F39 — Activity's filters: each shows only its own part of the same union, the same rows and columns.
  it('filters the event union by kind without losing a row or a column',async()=>{
   const sending=await tx(t=>readAssistantActivity(t,B,{show:'sending'})),checks=await tx(t=>readAssistantActivity(t,B,{show:'checks'})),edits=await tx(t=>readAssistantActivity(t,B,{show:'edits'}));
-  expect([sending.total,checks.total,edits.total]).toEqual([106,3,1]);
+  expect([sending.total,checks.total,edits.total]).toEqual([106,3,2]);
   expect(sending.rows.every(r=>['promote','revoke','self_demote'].includes(r.kind)&&r.id.startsWith('capability:'))).toBe(true);
   expect(checks.rows.map(r=>r.kind).sort()).toEqual(['spotcheck_improve','spotcheck_issue','spotcheck_pass']);
   expect(checks.rows.every(r=>r.conversationId===CHAT&&r.at instanceof Date&&r.id.startsWith('check:'))).toBe(true);
-  expect(edits.rows).toMatchObject([{kind:'learned_edit',capability:'greet',conversationId:CHAT}]);
-  expect(edits.rows[0]?.at).toBeInstanceOf(Date);
+  // Jury K5 — "Your edits" also holds a spot check you marked "could be better": both are your corrections.
+  expect(edits.rows.map(r=>r.kind).sort()).toEqual(['learned_edit','spotcheck_improve']);
+  expect(edits.rows.find(r=>r.kind==='learned_edit')).toMatchObject({capability:'greet',conversationId:CHAT});
+  expect(edits.rows.every(r=>r.at instanceof Date)).toBe(true);
+  expect((await tx(t=>readAssistantActivity(t,B,{show:'work'}))).total).toBe(0);
   expect((await tx(t=>readAssistantActivity(t,B,{show:'all'}))).total).toBe(110);
   expect((await tx(t=>readAssistantActivity(t,OTHER,{show:'checks'}),OTHER)).total).toBe(0);
  });

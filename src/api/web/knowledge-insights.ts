@@ -1,9 +1,9 @@
 import { stateBlock, stateNext } from './stateBlock.js';
 import { zoneOf } from '../../db/zone.js';
 import { sql } from 'kysely';
-import { withTenantTx, type Db } from '../../db/client.js';
+import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { notOwnerTesting } from '../../db/handled.js';
-import { parseBusinessId } from '../../core/types/ids.js';
+import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { detectClaims } from '../../core/safety/claims.js';
 import type { KnowledgeKind, KnowledgeSource } from '../../core/types/knowledge.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
@@ -129,46 +129,7 @@ export async function loadKnowledgeOps(db: Db, businessIdRaw: string, range: Ran
       at: x.ts,
     }));
 
-    // ── gaps: turns that answered WITHOUT taught knowledge (derived) ─────────
-    const authorized = new Set((await sql<{ claim_key: string }>`
-      select claim_key from claims_policy where business_id=${B} and kind in ('certification','compliance') and allowed
-    `.execute(tx)).rows.map((x) => x.claim_key));
-
-    const gapRows = (await sql<{ question: string; product_id: string | null; confirmed: boolean | null; created_at: Date; client_id: string | null }>`
-      select t.input->>'text' as question,
-             t.decision->'product'->>'productId' as product_id,
-             (t.decision->'product'->>'confirmedByClient')::boolean as confirmed,
-             t.created_at,
-             (select c.client_id::text from conversations c where c.id = t.conversation_id) as client_id
-        from turns t
-       where t.business_id=${B} and t.created_at>=${cutoff}
-         and ${notOwnerTesting('t.conversation_id')}
-         and t.decision->'action'->>'kind' = 'generate_reply'
-         and coalesce(t.input->>'text','') <> ''
-         and t.message_id not in (
-           select payload->>'messageId' from conversation_events
-            where business_id=${B} and type='knowledge_used' and payload->>'messageId' is not null
-         )
-       order by t.created_at desc limit 300
-    `.execute(tx)).rows;
-
-    const groups = new Map<string, Gap & { question: string }>();
-    const askers = new Map<string, Set<string>>();
-    for (const row of gapRows) {
-      const reason = classify(row.question, row.product_id, row.confirmed, authorized);
-      const key = norm(row.question);
-      if (row.client_id) askers.set(key, (askers.get(key) ?? new Set<string>()).add(row.client_id));
-      const g = groups.get(key);
-      if (!g) {
-        groups.set(key, { question: row.question, reason, productId: row.product_id, count: 1, lastAt: row.created_at });
-      } else {
-        (g as { count: number }).count += 1;
-        if (row.created_at > g.lastAt) Object.assign(g, { question: row.question, reason, productId: row.product_id, lastAt: row.created_at });
-      }
-    }
-    const gaps = [...groups.entries()].map(([key, g]): Gap => ({ ...g, askers: [...(askers.get(key) ?? [])] }))
-      .sort((a, b) => b.count - a.count || b.lastAt.getTime() - a.lastAt.getTime())
-      .slice(0, 12);
+    const gaps = await gapsBetween(tx, B, cutoff, null);
 
     const hasActivity = r.facts + r.corrected + r.certs + r.archived + gaps.length + activity.length + commonRequests.length > 0;
     return {
@@ -177,6 +138,55 @@ export async function loadKnowledgeOps(db: Db, businessIdRaw: string, range: Ran
       gaps, activity,
     };
   });
+}
+
+
+/**
+ * The questions answered WITHOUT taught knowledge between `from` and `to` (to: null, up to now), grouped by their
+ * words, most asked first — the "needs an answer" list. Derived: an anti-join of turns against knowledge_used events.
+ * Jury fix K2: Reports lists the same questions for its own period, each with Teach, so the two cannot disagree.
+ */
+export async function gapsBetween(tx: Tx, B: BusinessId, from: Date, to: Date | null, limit = 12): Promise<Gap[]> {
+  const authorized = new Set((await sql<{ claim_key: string }>`
+    select claim_key from claims_policy where business_id=${B} and kind in ('certification','compliance') and allowed
+  `.execute(tx)).rows.map((x) => x.claim_key));
+
+  const gapRows = (await sql<{ question: string; product_id: string | null; confirmed: boolean | null; created_at: Date; client_id: string | null }>`
+    select t.input->>'text' as question,
+           t.decision->'product'->>'productId' as product_id,
+           (t.decision->'product'->>'confirmedByClient')::boolean as confirmed,
+           t.created_at,
+           (select c.client_id::text from conversations c where c.id = t.conversation_id) as client_id
+      from turns t
+     where t.business_id=${B} and t.created_at>=${from} and (${to}::timestamptz is null or t.created_at < ${to}::timestamptz)
+       and ${notOwnerTesting('t.conversation_id')}
+       and t.decision->'action'->>'kind' = 'generate_reply'
+       and coalesce(t.input->>'text','') <> ''
+       and t.message_id not in (
+         select payload->>'messageId' from conversation_events
+          where business_id=${B} and type='knowledge_used' and payload->>'messageId' is not null
+       )
+     order by t.created_at desc limit 300
+  `.execute(tx)).rows;
+
+  const groups = new Map<string, Gap & { question: string }>();
+  const askers = new Map<string, Set<string>>();
+  for (const row of gapRows) {
+    const reason = classify(row.question, row.product_id, row.confirmed, authorized);
+    const key = norm(row.question);
+    if (row.client_id) askers.set(key, (askers.get(key) ?? new Set<string>()).add(row.client_id));
+    const g = groups.get(key);
+    if (!g) {
+      groups.set(key, { question: row.question, reason, productId: row.product_id, count: 1, lastAt: row.created_at });
+    } else {
+      (g as { count: number }).count += 1;
+      if (row.created_at > g.lastAt) Object.assign(g, { question: row.question, reason, productId: row.product_id, lastAt: row.created_at });
+    }
+  }
+  const gaps = [...groups.entries()].map(([key, g]): Gap => ({ ...g, askers: [...(askers.get(key) ?? [])] }))
+    .sort((a, b) => b.count - a.count || b.lastAt.getTime() - a.lastAt.getTime())
+    .slice(0, limit);
+  return gaps;
 }
 
 // ── per-knowledge-row usage facts (for the product page) ─────────────────────

@@ -26,7 +26,8 @@ import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbo
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
 import { renderKnowledgeIndex, renderProductKnowledge, type ProductKnowledge } from '../../src/api/web/knowledge.js';
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
 import { renderSite, SITE_CSS } from '../../src/api/site/site.js';
 import { signupModeFrom } from '../../src/core/owner/signup.js';
@@ -359,15 +360,9 @@ describe('CC-20 · a keyboard and a screen reader find their way', () => {
       // Phase 9 (V1-358) — the period's tabs sit with its counts at the foot of the page, and keep it there.
       expect(withoutIsolates(renderKnowledgePeriod(ops(), l, NOW)), l).toContain('class="tab on" aria-current="page" href="/app/assistant/knowledge?range=week#period"');
     }
-    const results: AnalyticsData = {
-      range: 'month', hasActivity: false,
-      summary: { newClients: 0, activeConvos: 0, quotes: 0, orders: 0 },
-      activity: { inbound: 0, replied: 0, waiting: 0 },
-      commerce: { quotes: 0, orders: 0, deals: [], totals: [] },
-      employee: { handled: 0, waiting: 0, edits: 0 },
-    };
-    const analytics = withoutIsolates(renderAnalytics(results, 'en'));
-    expect(analytics).toContain('class="tab on" aria-current="page" href="/app/results?range=month"');
+    // Jury K1 — one Reports page; its periods are the one row of tabs, the current one said.
+    const analytics = withoutIsolates(renderReport({ ...EMPTY_REPORT, frame: { ...EMPTY_REPORT.frame, period: 'month', running: true } }, 'en', REPORT_OPTIONS));
+    expect(analytics).toMatch(/class="tab on" aria-current="page"[^>]*>/);
     expect(analytics.match(/aria-current=/g)).toHaveLength(1);
   });
 

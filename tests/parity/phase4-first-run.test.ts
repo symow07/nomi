@@ -144,9 +144,8 @@ describe('F2 / F4 · Getting ready is the checklist; the machine room is one doo
   });
 
   it('the technical page is no hub\'s contextual route since phase 9 (no owner\'s page links to it); its address stays in Today', () => {
-    const goLive = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant/go-live')?.routes;
-    expect(goLive).toBeDefined();
-    expect(goLive).not.toContain('/app/onboarding/technical');
+    // Jury K1 — Going live has no contextual route of its own any more ("How it is going" left for Reports).
+    expect(CONTEXTUAL_ROUTES_BY_HUB.flatMap((g) => g.routes)).not.toContain('/app/onboarding/technical');
     expect(hubFor('/app/onboarding/technical', 'x')).toBe('settings');
   });
 });

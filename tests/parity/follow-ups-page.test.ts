@@ -7,8 +7,8 @@ import type { FollowUpRun } from '../../src/db/followUps.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 import { FOLLOW_UPS_EN } from '../../src/core/owner/i18n/followUps.js';
 import { readFileSync } from 'node:fs';
-import { renderMonthReport } from '../../src/api/web/monthReport.js';
-import { FIXTURE_MONTH_REPORT } from '../../src/core/report/month.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { FIXTURE_REPORT, FIXTURE_FIGURES, REPORT_OPTIONS } from './reports-fixture.js';
 import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 const now = new Date('2031-05-03T09:00:00Z');
 const run: FollowUpRun = {
@@ -71,9 +71,8 @@ describe('Follow-up owner states', () => {
       expect(buttonsAndDoors(html)).toEqual([]);
     });
     it(`${locale}: the monthly subset says zero honestly and adds no second estimate`, () => {
-      const html = renderMonthReport({ ...FIXTURE_MONTH_REPORT, followUpsSent: 0 }, locale, {
-        canSetMinutes: true, months: ['2026-10'], flash: null, now, startedAt: now, setupDone: true,
-      });
+      // Jury K1 — the monthly report is a period of Reports now.
+      const html = renderReport({ ...FIXTURE_REPORT, now: { ...FIXTURE_FIGURES, followUpsSent: 0 } }, locale, REPORT_OPTIONS);
       expect(html).toMatch(new RegExp(`${said('followUp.month')} [\u2068\u2069]*0`));
       expect(html.split(said('followUp.month'))).toHaveLength(2);
     });

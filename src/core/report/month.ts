@@ -68,24 +68,6 @@ export type MonthReport = {
   readonly mailOff: boolean;
 };
 
-/**
- * What the month page is drawn with besides the report (`renderMonthReport(report, locale, options)`,
- * src/api/web/monthReport.ts). `flash` has the shape of the web layer's `Flash` (src/api/web/flash.ts), declared here
- * so this file stays pure; draw it with `flashBanner`.
- */
-export type MonthPageOptions = {
-  /** The viewer is the owner: the minutes form, the e-mail switch and the invoices are drawn. Staff: none of them. */
-  readonly canSetMinutes: boolean;
-  /** Every month the picker offers, "YYYY-MM", newest first: the current month down to the workspace's first. */
-  readonly months: readonly string[];
-  readonly flash: { readonly text: string; readonly bad: boolean } | null;
-  readonly now: Date;
-  /** When the workspace began: `signed_up_at`, else `created_at` ("Counted from {date}" on its first month). */
-  readonly startedAt: Date;
-  /** Getting started is complete (the empty current month offers a door to it while it is not). */
-  readonly setupDone: boolean;
-};
-
 /** The minutes per reply the owner may set (`businesses.report_minutes_per_reply`, 0231): a whole number, 1–60. */
 export const MINUTES_PER_REPLY_MIN = 1;
 export const MINUTES_PER_REPLY_MAX = 60;

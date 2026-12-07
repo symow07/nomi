@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFile, readdir } from 'node:fs/promises';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderOrder, type OrderView } from '../../src/api/web/orders.js';
 import { usd, type Money } from '../../src/core/types/money.js';
 import { decimal } from '../../src/core/types/decimal.js';
@@ -28,14 +29,6 @@ import { decimal } from '../../src/core/types/decimal.js';
 const WEB_DIR = new URL('../../src/api/web/', import.meta.url);
 const cny = (amount: string): Money => ({ amount: decimal(amount), currency: 'CNY' });
 
-const analytics = (totals: readonly Money[]): AnalyticsData => ({
-  range: 'month', hasActivity: true,
-  summary: { newClients: 2, activeConvos: 3, quotes: 4, orders: 2 },
-  activity: { inbound: 9, replied: 7, waiting: 1 },
-  commerce: { quotes: 4, orders: 2, deals: [{ status: 'confirmed', n: 2 }], totals },
-  employee: { handled: 3, waiting: 1, edits: 1 },
-});
-
 const order = (over: Partial<OrderView> = {}): OrderView => ({
   orderId: 'o1', reference: '2026-0001', conversationId: 'c1',
   buyer: 'Ahmed Al-Rashid', productName: 'Canvas Tote Bag', productSku: 'ZX-100',
@@ -47,7 +40,7 @@ const order = (over: Partial<OrderView> = {}): OrderView => ({
 
 describe('G18 · the screen says what the row says', () => {
   it('ANALYTICS TOTALS ARE ONE PER CURRENCY — never one number made of two', () => {
-    const html = renderAnalytics(analytics([usd('4600'), cny('31000')]), 'en');
+    const html = renderReport(withOrderTotals([usd('4600'), cny('31000')]), 'en', REPORT_OPTIONS);
     expect(html).toContain('$4,600');
     expect(html).toContain('￥31,000');
     // the sum of the two would be this, and it must appear nowhere
@@ -55,8 +48,9 @@ describe('G18 · the screen says what the row says', () => {
   });
 
   it('and no total at all is said when there are no orders to total', () => {
-    const html = renderAnalytics({ ...analytics([]), commerce: { quotes: 0, orders: 0, deals: [], totals: [] } }, 'en');
-    expect(html).not.toContain('$');
+    const html = renderReport(withOrderTotals([]), 'en', REPORT_OPTIONS);
+    // Jury K1 — Reports: no order value row at all (invoices paid keep their own).
+    expect(html).not.toContain('Value of confirmed orders');
   });
 
   it('AN ORDER IN HER OWN MONEY IS SHOWN, not hidden for not being dollars', () => {

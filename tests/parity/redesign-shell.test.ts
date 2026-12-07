@@ -57,8 +57,8 @@ describe('approved owner navigation', () => {
   });
   it('marks Reports, rather than Today, on every permitted staff report in both directions: rail, sidebar and chooser', () => {
     const want: Record<string, string> = {
-      '/app/results': '/app/results', '/app/results?view=assistant': '/app/results?view=assistant', '/app/results?view=setup': '/app/results?view=setup',
-      '/app/results/month': '/app/results/month', '/app/analytics': '/app/results',
+      // Jury K1 — one Reports page: every old address of it lights the one item.
+      '/app/results': '/app/results', '/app/results?period=week': '/app/results', '/app/results/month': '/app/results', '/app/analytics': '/app/results',
     };
     for (const locale of ['en', 'ar'] as const) {
       for (const [path, href] of Object.entries(want)) {

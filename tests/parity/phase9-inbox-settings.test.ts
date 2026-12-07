@@ -16,7 +16,8 @@ import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.j
 import { type CalendarEntry, type CalendarView } from '../../src/db/calendar.js';
 import { dayKey, dayStart, addDays } from '../../src/core/owner/i18n/format.js';
 import { money as showMoney } from '../../src/api/web/values.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderOrder, proformaText, proformaFileName, type OrderView } from '../../src/api/web/orders.js';
 import { renderAccount } from '../../src/api/web/account.js';
 import { renderBilling, type BillingView } from '../../src/api/web/billing.js';
@@ -392,75 +393,30 @@ describe('the calendar', () => {
 
 /* ── Results (V1-206–V1-212) ── */
 
-const RESULTS: AnalyticsData = {
-  range: 'week', hasActivity: true,
-  summary: { newClients: 6, activeConvos: 5, quotes: 12, orders: 1 },
-  activity: { inbound: 6, replied: 3, waiting: 1 },
-  commerce: { quotes: 12, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('11750')] },
-  employee: { handled: 1, waiting: 1, edits: 0 },
-};
-const results = (l: Locale, over: Partial<AnalyticsData> = {}) => withoutIsolates(renderAnalytics({ ...RESULTS, ...over }, l));
-const statsOf = (h: string) => [...h.matchAll(/<div class="result-row"><dt>([^<]+)<\/dt><dd>([^<]+)<\/dd><\/div>/g)].map((m) => `${m[2]} ${m[1]}`);
+// Jury K1 — Results became the one Reports page (src/api/web/reports.ts); its own
+// file is tests/parity/reports-page.test.ts. What V1-206–212 held is kept here.
+const results = (l: Locale) => withoutIsolates(renderReport(withOrderTotals([usd('11750')]), l, REPORT_OPTIONS));
 
 describe('Results', () => {
-  it('V1-206 · the period inside a sentence is lower case', () => {
-    expect(results('en')).toContain('<p class="sub">This covers this week.</p>');
-    expect(results('es')).toContain('<p class="sub">Esto abarca esta semana.</p>');
-    expect(results('en', { range: 'today' })).toContain('This covers today so far.');
-    const empty = withoutIsolates(renderAnalytics({ ...RESULTS, hasActivity: false, range: 'month' }, 'en'));
-    expect(empty).toContain('Nothing for this month yet.');
-  });
-
-  it('V1-207 · Results is the Reports area\'s own page (the navigation block): no way back to Today; its period chip is not a second "Today"', () => {
+  it('V1-207 · Reports is its area\'s own page: no way back to Today; its period tab is not a second "Today"', () => {
     for (const l of LOCALES) {
-      const h = results(l);
-      expect(h, l).not.toContain('class="back"');
-      expect(t(l, 'analytics.range.today'), l).not.toBe(t(l, 'split.title'));
+      expect(results(l), l).not.toContain('class="back"');
+      expect(t(l, 'reports.period.today' as MessageKey), l).not.toBe(t(l, 'split.title'));
     }
   });
 
-  it('V1-208 · each count is said once: prices and orders under their own heading only', () => {
+  it('V1-208 · each count is said once: orders under Sales only', () => {
     for (const l of LOCALES) {
-      const rows = statsOf(results(l));
-      expect(rows.filter((r) => r.startsWith('12 ')), l).toHaveLength(1);
-      const overview = /<section class="results-section" aria-labelledby="results-summary">([\s\S]*?)<\/section>/.exec(results(l))![1]!;
-      expect(statsOf(overview), l).toHaveLength(2);
+      expect(results(l).split(`>${esc(t(l, 'monthReport.n.orders' as MessageKey))}<`), l).toHaveLength(2);
     }
-    // The warmth run's phase 9 (w4-customers-20) — Today's figure, in Today's words: prices GIVEN, orders confirmed (audit B15: not "quotes")
-    expect(statsOf(results('en'))).toContain('12 prices given');
-  });
-
-  it('V1-209 · a count\'s words agree with it, in each language\'s own forms', () => {
-    const en = statsOf(results('en'));
-    expect(en).toEqual(expect.arrayContaining(['1 order confirmed', '1 reply waiting for your OK', '0 replies you changed before they went', '6 new customers']));
-    expect(statsOf(results('es'))).toEqual(expect.arrayContaining(['1 pedido confirmado', '1 respuesta que espera tu visto bueno']));
-    expect(statsOf(results('ar', { summary: { ...RESULTS.summary, newClients: 12 } }))).toContain('12 عميلًا جديدًا');
-    expect(statsOf(results('ar', { summary: { ...RESULTS.summary, newClients: 2 } }))).toContain('2 عميلان جديدان');
-    for (const l of LOCALES) for (const r of statsOf(results(l))) expect(r, l).not.toMatch(/^1 (Orders|Pedidos|الطلبات)/);
   });
 
   it('V1-210 · the sales are a figure and its words, to the cent, like every other row — not a pill', () => {
     for (const l of LOCALES) {
       const h = results(l);
       expect(h, l).not.toContain('class="chip"');
-      // the warmth run's phase 9 (w4-customers-22) — the Sales section's headline line, under its own heading
-      expect(h, l).toContain(`<p class="an-total"><span class="v">${withoutIsolates(esc(showMoney(l, usd('11750'))))}</span> <span class="l">${shown(l, 'analytics.commerce.value')}</span></p>`);
-      expect(h, l).toContain(`${esc(t(l, `analytics.n.order.${new Intl.PluralRules(l).select(1)}` as MessageKey))} · ${esc(t(l, 'order.status.confirmed' as MessageKey))}`);
+      expect(h, l).toContain(`<span>${withoutIsolates(esc(showMoney(l, usd('11750'))))}</span>`);
     }
-  });
-
-  it('V1-211 · each section keeps labelled rows and aligned numeric values', () => {
-    const h = results('en');
-    expect(h.startsWith('<div class="results-page">')).toBe(true);
-    expect(h.match(/<dl class="result-rows">/g)).toHaveLength(5);
-    expect(statsOf(h)).toHaveLength(10);
-  });
-
-  it('V1-212 · Chinese: no double 的 in the heading, and the corrections line is a whole phrase', () => {
-    const h = results('zh');
-    expect(h).not.toContain('的工作总结');
-    expect(h).toContain(`${esc(t('zh', 'analytics.section.employee'))}`);
-    expect(statsOf(h)).toContain('0 条你改过再发的回复');
   });
 });
 

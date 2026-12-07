@@ -137,11 +137,13 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { bare: true, show: owner, items: [{ label: 'nav.settings', href: `${BOOKS_SETTINGS}/country`, shortcut: true }] },
   ],
   reports: [
+    // Jury fix K1 (2026-12-07): ONE Reports page, one period; its sections are places on it. "Getting started" left
+    // Reports (it is Today's), and the Monthly report is a period of this page (its e-mail switch is on Notifications).
     { items: [
-      { label: 'area1.results.sales', href: '/app/results', also: ['/app/analytics'] },
-      { label: 'area1.results.assistant', href: '/app/results?view=assistant', also: [`${ASSISTANT_SETTINGS}/month`] },
-      { label: 'area1.results.setup', href: '/app/results?view=setup', also: ['/app/onboarding/activity'] },
-      { label: 'monthMail.tab', href: '/app/results/month' },
+      { label: 'nav.reports', href: '/app/results', also: ['/app/analytics', '/app/results/month', `${ASSISTANT_SETTINGS}/month`, '/app/onboarding/activity'] },
+      { label: 'area1.results.assistant', href: '/app/results#assistant' },
+      { label: 'reports.section.desk', href: '/app/results#desk' },
+      { label: 'area1.results.sales', href: '/app/results#sales' },
       { label: 'adSpend.title', href: '/app/results#ad-spend', show: adsShown },
     ] },
     // The owner's choice: the books' reports appear here too. They open in Books, where they live.
@@ -262,8 +264,8 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/books/advanced/entries': 'list', '/app/books/advanced/trial-balance': 'checklist', [`${BOOKS_SETTINGS}/country`]: 'global', [`${BOOKS_SETTINGS}/starting-balances`]: 'flag',
   [`${BOOKS_SETTINGS}/accounts`]: 'folder', [`${BOOKS_SETTINGS}/invoices-out`]: 'letter',
   [`${BOOKS_SETTINGS}/connections`]: 'transfer-horizontal', [`${BOOKS_SETTINGS}/fields`]: 'tuning-2',
-  '/app/results': 'chart-2', '/app/results?view=assistant': 'chat-round-dots', '/app/results?view=setup': 'checklist',
-  '/app/results/month': 'letter', '/app/results#ad-spend': 'banknote',
+  '/app/results': 'chart-2', '/app/results#assistant': 'chat-round-dots', '/app/results#desk': 'inbox',
+  '/app/results#sales': 'hand-money', '/app/results#ad-spend': 'banknote',
   '/app/settings/business/profile': 'shop', '/app/settings/business/selling': 'hand-money', '/app/settings/business/hours': 'calendar-mark',
   '/app/settings/business/currency': 'transfer-horizontal',
   '/app/settings/channels': 'dialog', '/app/settings/channels/whatsapp': 'chat-round-line', '/app/settings/channels/meta': 'chat-square',

@@ -47,7 +47,7 @@ export async function monthMailFor(db: Db, businessId: BusinessId, month: string
     name: await mainAssistantName(tx, businessId),
     to: await ownerLoginEmail(tx, businessId),
   }));
-  const url = `${publicBaseUrl.replace(/\/+$/, '')}/app/results/month?month=${month}`;
+  const url = `${publicBaseUrl.replace(/\/+$/, '')}/app/results?period=${month}`;
   return { report: read.report, mail: monthMailOf(read.report, { business: read.business, name: read.name, url }), to: read.to };
 }
 

@@ -326,43 +326,45 @@ d('Block 4.3 · the month page\'s routes (requires DATABASE_URL + MIGRATE_DATABA
   }, 60_000);
   afterAll(async () => { await app?.close(); await db?.destroy(); await admin?.end(); });
 
-  it('Reports lists the month page; the month page is lit in the Reports sidebar', async () => {
-    // The navigation block (2026-11-25): the Results tabs became the Reports area's sidebar.
+  it('Reports is one page: the month page and the old views answer with a period of it (jury K1)', async () => {
     const results = await get(ownerCookie, '/app/results');
     expect(results.statusCode).toBe(200);
-    expect(results.body).toMatch(/<a href="\/app\/results\/month"><svg[^>]*>[\s\S]*?<\/svg><span>Monthly report<\/span><\/a>/); // the sidebar's item: its icon, then its word
-    const month = await get(ownerCookie, '/app/results/month');
-    expect(month.statusCode).toBe(200);
-    expect(month.body).toMatch(/<a href="\/app\/results\/month" aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span>Monthly report<\/span><\/a>/);
-    expect(month.body).toContain('<a href="/app/results">');
+    expect(results.body).toMatch(/<a href="\/app\/results" aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span>Reports<\/span><\/a>/); // the sidebar's item lit
+    expect(results.body).not.toContain('href="/app/results/month"');
+    for (const [old, to] of [['/app/results/month', '/app/results'], ['/app/results/month?month=2026-10', '/app/results?period=2026-10'],
+      ['/app/results?view=assistant', '/app/results#assistant'], ['/app/results?view=setup', '/app/results'], ['/app/results?range=week', '/app/results?period=week']] as const) {
+      const r = await get(ownerCookie, old);
+      expect([old, r.statusCode, r.headers['location']]).toEqual([old, 302, to]);
+    }
   });
 
-  it('the month in the address: absent is the current month; malformed, too late or too early is a 302', async () => {
-    expect((await get(ownerCookie, '/app/results/month')).statusCode).toBe(200);
-    expect((await get(ownerCookie, '/app/results/month?month=2026-09')).statusCode).toBe(200);
-    expect((await get(ownerCookie, `/app/results/month?month=${current}`)).statusCode).toBe(200);
-    for (const [asked, to] of [['2026-13', current], ['abc', current], ['2026-1', current], ['', current], ['2999-01', current], ['2026-08', '2026-09'], ['2001-01', '2026-09']]) {
-      const r = await get(ownerCookie, `/app/results/month?month=${asked}`);
-      expect([asked, r.statusCode, r.headers['location']]).toEqual([asked, 302, `/app/results/month?month=${to}`]);
+  it('the period in the address: absent is this month; malformed, too late or too early is a 302 to the nearest', async () => {
+    for (const ok of ['', '?period=today', '?period=week', '?period=2026-09', '?period=2026-10']) {
+      expect([ok, (await get(ownerCookie, `/app/results${ok}`)).statusCode]).toEqual([ok, 200]);
     }
-    expect((await get(staffCookie, '/app/results/month?month=2026-10')).statusCode).toBe(200);
+    for (const [asked, to] of [['2026-13', '/app/results'], ['abc', '/app/results'], ['2026-1', '/app/results'], [current, '/app/results'],
+      ['2999-01', '/app/results'], ['2026-08', '/app/results?period=2026-09'], ['2001-01', '/app/results?period=2026-09']]) {
+      const r = await get(ownerCookie, `/app/results?period=${asked}`);
+      expect([asked, r.statusCode, r.headers['location']]).toEqual([asked, 302, to]);
+    }
+    expect((await get(staffCookie, '/app/results?period=2026-10')).statusCode).toBe(200);
   });
 
   it('minutes per reply: the owner saves 1–60, empty removes it, anything else is refused and changes nothing', async () => {
     const { flashSaid } = await import('./tenant.js');
-    let r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=5&month=2026-10');
-    expect([r.statusCode, r.headers['location'], flashSaid(r, SECRET)]).toEqual([302, '/app/results/month?month=2026-10', 'Saved. The estimate now uses 5 minutes a reply.']);
+    let r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=5&period=2026-10');
+    expect([r.statusCode, r.headers['location'], flashSaid(r, SECRET)]).toEqual([302, '/app/results?period=2026-10#assistant', 'Saved. The estimate now uses 5 minutes a reply.']);
     expect((await setting()).minutes).toBe(5);
     for (const bad of ['0', '61', '5.5', '-3', 'five', '1 0', '005', '1e1', '٥']) {
-      r = await post(ownerCookie, '/app/results/month/minutes', `minutes=${encodeURIComponent(bad)}&month=2026-10`);
+      r = await post(ownerCookie, '/app/results/month/minutes', `minutes=${encodeURIComponent(bad)}&period=2026-10`);
       expect([bad, flashSaid(r, SECRET)]).toEqual([bad, 'Type a whole number from 1 to 60, or leave it empty. Nothing was changed.']);
     }
     expect((await setting()).minutes).toBe(5);
-    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=60&month=2026-10');
+    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=60&period=2026-10');
     expect((await setting()).minutes).toBe(60);
-    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=%2012%20&month=nonsense');
-    expect([r.headers['location'], (await setting()).minutes]).toEqual(['/app/results/month', 12]);
-    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=&month=2026-10');
+    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=%2012%20&period=nonsense');
+    expect([r.headers['location'], (await setting()).minutes]).toEqual(['/app/results#assistant', 12]);
+    r = await post(ownerCookie, '/app/results/month/minutes', 'minutes=&period=2026-10');
     expect([flashSaid(r, SECRET), (await setting()).minutes]).toEqual(['Removed. The page no longer shows an estimate.', null]);
     const audited = (await admin.query<{ detail: { fields: string[] } }>(
       `select detail from channel_audit where business_id = $1 and action = 'update_profile' order by at, id`, [ROUTES_BIZ])).rows;
@@ -371,11 +373,11 @@ d('Block 4.3 · the month page\'s routes (requires DATABASE_URL + MIGRATE_DATABA
 
   it('minutes per reply are the owner\'s: a colleague\'s post changes nothing', async () => {
     const { flashSaid } = await import('./tenant.js');
-    await post(ownerCookie, '/app/results/month/minutes', 'minutes=4&month=2026-10');
-    const r = await post(staffCookie, '/app/results/month/minutes', 'minutes=9&month=2026-10');
-    expect([r.headers['location'], flashSaid(r, SECRET)]).toEqual(['/app/results/month?month=2026-10', 'Only the owner can change this. Nothing was changed.']);
+    await post(ownerCookie, '/app/results/month/minutes', 'minutes=4&period=2026-10');
+    const r = await post(staffCookie, '/app/results/month/minutes', 'minutes=9&period=2026-10');
+    expect([r.headers['location'], flashSaid(r, SECRET)]).toEqual(['/app/results?period=2026-10#assistant', 'Only the owner can change this. Nothing was changed.']);
     expect((await setting()).minutes).toBe(4);
-    const cleared = await post(staffCookie, '/app/results/month/minutes', 'minutes=&month=2026-10');
+    const cleared = await post(staffCookie, '/app/results/month/minutes', 'minutes=&period=2026-10');
     expect([flashSaid(cleared, SECRET), (await setting()).minutes]).toEqual(['Only the owner can change this. Nothing was changed.', 4]);
   });
 
@@ -384,7 +386,7 @@ d('Block 4.3 · the month page\'s routes (requires DATABASE_URL + MIGRATE_DATABA
     expect((await setting()).off).toBe(false);
     let r = await post(ownerCookie, '/app/results/month/mail', 'mail=off&month=2026-10');
     expect([r.headers['location'], flashSaid(r, SECRET), (await setting()).off])
-      .toEqual(['/app/results/month?month=2026-10', 'The monthly e-mail is stopped. Nothing more will be sent.', true]);
+      .toEqual(['/app/results?period=2026-10', 'The monthly e-mail is stopped. Nothing more will be sent.', true]);
     r = await post(ownerCookie, '/app/results/month/mail', 'mail=maybe&month=2026-10');
     expect([r.statusCode, flashSaid(r, SECRET), (await setting()).off]).toEqual([400, '', true]);
     r = await post(staffCookie, '/app/results/month/mail', 'mail=on&month=2026-10');
@@ -485,12 +487,12 @@ d('Block 4.3 · the monthly e-mail (requires DATABASE_URL + MIGRATE_DATABASE_URL
     const m = mineIn(outbox).find((x) => x.to === address('sent'))!;
     expect(m.subject).toBe('Sent Co · What Nomi did for you in October 2026');
     expect(m.text).not.toContain('Customer Zed');
-    expect(m.text.match(/https?:\/\/\S+/g)).toEqual([`${BASE}/app/results/month?month=2026-10`]);
+    expect(m.text.match(/https?:\/\/\S+/g)).toEqual([`${BASE}/app/results?period=2026-10`]);
     const { monthMailOf } = await import('../../src/core/report/monthMail.js');
     const p = parseBusinessId(W.sent); if (!p.ok) throw Error('fixture');
     const report = await withTenantTx(db, p.value, (t) => loadMonthReport(t, p.value, '2026-10', at('2026-11-01T08:05:00Z')));
     expect(report.customersAnswered).toBe(1);
-    expect(m.text).toBe(monthMailOf(report, { business: 'Sent Co', name: null, url: `${BASE}/app/results/month?month=2026-10` }).text);
+    expect(m.text).toBe(monthMailOf(report, { business: 'Sent Co', name: null, url: `${BASE}/app/results?period=2026-10` }).text);
     expect(m.text).toContain('Customers answered: 1\nReplies your assistant sent alone: 0\n');
     expect(m.text).not.toContain('Time saved');
   });
