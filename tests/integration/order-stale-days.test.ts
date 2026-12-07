@@ -63,13 +63,13 @@ d('B12 · the order_status kind and the stale-order days (requires DATABASE_URL)
     expect(r.rows.map((x) => x.ok)).toEqual([true, true]);
   });
 
-  it('Promises saves the days, and refuses a figure that is not a whole number from 1 to 90', async () => {
-    const { submitPromises, loadPromiseForms } = await import('../../src/api/web/howYouSell.js');
-    for (const bad of ['0', '91', '2.5', 'soon']) {
-      expect(await submitPromises(db, BIZ, { order_stale_days: bad }, 'owner', 'en'), bad).toBe('bad_days');
+  it('its page saves the days, and refuses a figure that is not a whole number from 1 to 90', async () => {
+    const { saveOrderStaleDays, loadOrderStaleDays } = await import('../../src/api/web/howYouSell.js');
+    for (const bad of ['0', '91', '2.5', 'soon', '']) {
+      expect(await saveOrderStaleDays(db, BIZ, bad), bad).toBe('bad_days');
     }
-    expect((await loadPromiseForms(db, BIZ))?.orderStaleDays).toBe(7);
-    expect(await submitPromises(db, BIZ, { order_stale_days: '14' }, 'owner', 'en')).toBe('saved');
-    expect((await loadPromiseForms(db, BIZ))?.orderStaleDays).toBe(14);
+    expect(await loadOrderStaleDays(db, BIZ)).toBe(7);
+    expect(await saveOrderStaleDays(db, BIZ, '14')).toBe('saved');
+    expect(await loadOrderStaleDays(db, BIZ)).toBe(14);
   });
 });

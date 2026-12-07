@@ -17351,5 +17351,5 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   Each is about the order, never the customer, so none takes a gender: ar «تم شحنه» agrees with «الطلب»; fr
   «confirmée / expédiée» agree with «commande»; es and pt with «pedido». It can go alone once the owner lets the kind go.
 - **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
-  `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`; the Practice labels `sandbox.case.*` for the
+  `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.change` (ar «منذ {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
   three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.

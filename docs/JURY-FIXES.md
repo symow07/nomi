@@ -454,8 +454,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Not yet: B4's allowance-used case; B5, B2.
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
-  customer's language; no order on record or a stage older than the business's days (7, Promises › Orders) hands over.
-  The three golden scenarios pass. Waits on the owner's look at the new Orders field.
+  customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
+  The three golden scenarios pass. The owner said looks good (2026-12-07).
 - New questions: Q-B1. New strings: 29 (sandbox labels and the held-draft lines; hand-off sentences are fixed text in
   six languages and need a native read).
 
@@ -683,7 +683,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-1 | B1 | P1 | built (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
 | AGENT-2 | B2 | P1 | open | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
 | AGENT-3 | B6 | P2 | open | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
-| AGENT-4 | B12 | P1 | built (rule 127, migration 0256); waits on the owner's look at Promises › Orders | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
+| AGENT-4 | B12 | P1 | built (rule 127, migration 0256); owner said looks good 2026-12-07; the days moved to their own page (Promises had no room on a phone) | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
 | AGENT-11 | B3 | P1 | built (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
 | AGENT-17 | B9 | P2 | open | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
 | AGENT-19 | B4 | P1 | partly built (rule 126: every hand-off in a turn says when, and goes alone); not yet: the day's allowance used | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |

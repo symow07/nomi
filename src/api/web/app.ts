@@ -187,7 +187,7 @@ import type { Kept } from './rows.js';
 import { publicFetcher, type StoreFetcher } from '../../net/publicFetch.js';
 import { parseTable } from '../../core/onboard/csvTable.js';
 import {
-  HS_BASE, KEPT_HOME, PROMISES_SAVE, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
+  HS_BASE, KEPT_HOME, PROMISES_SAVE, ORDERS_PAGE, loadOrderStaleDays, saveOrderStaleDays, ordersDoor, renderOrdersPage, loadPromiseForms, renderPromiseForms, submitPromises, loadHub, loadQuestion, submitAnswer, skipAnswer, questionOf, renderHub, renderQuestion,
 } from './howYouSell.js';
 import { isKeptElsewhere, type Question } from '../../core/owner/howYouSell.js';
 import { vouchClaim } from '../../db/howYouSell.js';
@@ -6698,16 +6698,29 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const reviewed = bidP.ok ? await withTenantTx(deps.db, bidP.value, (tx) => sql<{ r: boolean }>`
       select claims_reviewed_at is not null as r from onboarding_state where business_id = ${bidP.value}`.execute(tx)).then((x) => x.rows[0]?.r ?? false) : false;
     return renderBusinessScreen('promises', view, locale, flash, personOf(s), { wordsHtml: forbiddenSection(words, locale, kept),
-      ...(forms ? { promisesHtml: renderPromiseForms(forms, locale) } : {}),
+      // B12 — the "stale order" days: a line and a door, for the owner.
+      ...(forms || personOf(s).isOwner ? { promisesHtml: `${forms ? renderPromiseForms(forms, locale) : ''}${personOf(s).isOwner
+        ? ordersDoor(locale, await loadOrderStaleDays(deps.db, s.businessId)) : ''}` } : {}),
       certs: { kind: (await loadBusinessKind(deps.db, s.businessId)).kind, reviewed } });
   };
+  // Jury fix B12 — after how many days an order's stage is too old for the assistant to tell: its own page.
+  app.get(ORDERS_PAGE, authed('factory', async (s, req, locale, reply) => {
+    return { title: t(locale, 'pr.b12.orders'), bodyHtml: renderOrdersPage(locale,
+      await loadOrderStaleDays(deps.db, s.businessId), takeFlash(req, reply), personOf(s).isOwner) };
+  }));
+  app.post(ORDERS_PAGE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
+    if (!s) return reply;
+    const r = await saveOrderStaleDays(deps.db, s.businessId, ((req.body ?? {}) as Record<string, unknown>)['order_stale_days']);
+    return r === 'saved' ? flashTo(reply, `${BUSINESS_SCREEN_PATH.promises}#orders`, 'hs.flash.saved')
+      : r === 'bad_days' ? flashTo(reply, ORDERS_PAGE, 'pr.b12.flash.badDays') : reply.redirect(BUSINESS_SCREEN_PATH.promises);
+  });
   app.post(PROMISES_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', BUSINESS_SCREEN_PATH.promises);
     if (!s) return reply;
     const r = await submitPromises(deps.db, s.businessId, (req.body ?? {}) as Record<string, unknown>, personOf(s).id, localeOf(req));
     const at = `${BUSINESS_SCREEN_PATH.promises}#returns`;
     return r === 'gone' ? reply.redirect(BUSINESS_SCREEN_PATH.promises)
-      : r === 'bad_days' ? flashTo(reply, `${BUSINESS_SCREEN_PATH.promises}#orders`, 'pr.b12.flash.badDays')
       : flashTo(reply, at, r === 'held' ? 'hs.flash.savedHeld' : r === 'too_long' ? 'pr.d16.flash.tooLong' : 'hs.flash.saved');
   });
   app.get(BUSINESS_SCREEN_PATH.promises, authed('factory', async (s, req, locale, reply) =>
