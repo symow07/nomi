@@ -18,7 +18,7 @@ import { safeInboxReturn } from './inboxNavigation.js';
 import { afterDisclosure } from '../../core/conversation/disclosure.js';
 
 /** Jury fix D18 — the follow-up rule's own page (D6; `FOLLOW_UPS_PAGE` in employee.ts). */
-const FOLLOW_UPS_HREF = '/app/settings/assistant/follow-ups';
+const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';
 
 /**
  * The approved Inbox: scoped views, search and filters over one flat list, with a native view chooser on a phone.

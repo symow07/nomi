@@ -151,7 +151,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/settings/closures': { from: walkDay('2026-12-01'), to: walkDay('2026-12-02') },
   // Rule 104 — no page draws the follow-up rule's older form (Reply permissions saves it with its one Save), so the walk
   // sends that command what the form sent: on, after two days, in the owner's words.
-  '/app/settings/assistant/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
+  '/app/assistant/permissions/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
   // Rule 104 — the accounts that hold money gain one row at a time, by a search field: an asset account not yet among
   // them (the seeded bank is counted by its number, so it is no choice); and the posting accounts, as the page draws them.
   '/app/books/accounts/money/add': { account: '@deposit' },
@@ -233,8 +233,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4);
   // since D8 only payment is on every list (hours is kept on its own page).
   '/app/business/selling/:q': { q: '=payment' }, '/app/business/selling/:q/confirm': { q: '=payment' }, '/app/business/selling/:q/skip': { q: '=payment' },
-  '/app/settings/business/selling/:q': { q: '=payment' }, '/app/settings/business/selling/:q/confirm': { q: '=payment' },
-  '/app/settings/assistant/capability/:capability/promote': { capability: '=greet' },
+  '/app/assistant/selling/:q': { q: '=payment' }, '/app/assistant/selling/:q/confirm': { q: '=payment' },
+  '/app/assistant/permissions/capability/:capability/promote': { capability: '=greet' },
   '/app/connect/:provider/start': { provider: '=gmail' }, '/app/connect/:provider/callback': { provider: '=gmail' },
   '/app/settings/alerts/phone/:id/remove': { id: 'phone' },
   '/app/books/spending/bills/:id/pay': { id: 'bill' }, '/app/books/spending/proposals/:id/post': { id: 'spendingProposal' },

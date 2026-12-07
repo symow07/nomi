@@ -85,7 +85,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
  * into Settings. Each screen sits under it (`employee.ts` `screenHref`). `/app/employee` and everything under it
  * redirect here, so a bookmark, an alert's link or a tab left open still arrives.
  */
-export const ASSISTANT_HOME = '/app/settings/assistant';
+export const ASSISTANT_HOME = '/app/assistant/permissions';
 
 /**
  * THE WARMTH RUN — each entry's shape (icons.ts), so the eye finds it before
@@ -133,7 +133,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // they are not named here; Team, Billing, Data, Shopify and the books' pages are the owner's.
   { hub: '/app/settings', routes: [
     ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-    '/app/settings/channels',
+    '/app/settings/channels', '/app/settings/apps',
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
@@ -145,7 +145,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
   { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/knowledge/checks','/app/assistant/knowledge/to-you','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
-    ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
+    ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },
@@ -3191,18 +3191,20 @@ export function hubFor(path: string, active: string): string {
   const belongs: readonly [string, readonly string[]][] = [
     ['home', ['/app/calendar']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
-    ['reports', ['/app/results', '/app/analytics', '/app/settings/assistant/month']],
+    ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
     ['customers', ['/app/customers', '/app/conversations', '/app/orders', '/app/contacts', '/app/prospects', '/app/sequences', '/app/labels', '/app/surveys']],
-    ['products', ['/app/products', '/app/business/prices', '/app/payments/stripe']],
+    ['products', ['/app/products', '/app/business/prices']],
+    // Jury fix E8: payment links are getting paid, Books' own (Products keeps a door).
+    ['books', ['/app/payments/stripe']],
     ['ask', ['/app/assistant/ask', '/app/advisor']],
     // Jury fix E5–E7: the rail's three utilities.
     ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
-    // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
+    // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant', '/app/settings/business/selling',
+    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
     ['settings', ['/app/settings']],

@@ -309,3 +309,20 @@ export async function loadCreditNote(tx: Tx, businessId: string, id: string): Pr
     lines: lines.map((l) => ({ invoiceLineNo: l.invoice_line_no, label: l.label, quantity: d(l.quantity), net: d(l.net), tax: d(l.tax) })),
   };
 }
+
+/** Jury fix E10 (rule 134) — every credit note of the workspace, newest first: the list the Books menu opens. */
+export type CreditNoteRow = {
+  readonly id: string; readonly key: string | null; readonly state: CreditNoteView['state']; readonly issueDate: string;
+  readonly party: string; readonly invoiceId: string; readonly invoiceKey: string; readonly total: Decimal; readonly currency: string;
+};
+export async function listCreditNotes(tx: Tx, businessId: string): Promise<CreditNoteRow[]> {
+  return (await sql<{ id: string; year: number | null; number: number | null; state: CreditNoteView['state']; issue_date: string; party: string;
+    invoice_id: string; i_year: number; i_number: number; total: string; currency: string }>`
+    select c.id::text as id, c.year, c.number, c.state, c.issue_date::text as issue_date, coalesce(c.party_name, i.party_name) as party,
+           c.invoice_id::text as invoice_id, i.year as i_year, i.number as i_number, credit_note_total(c.id)::text as total, c.currency
+      from credit_notes c join invoices i on i.id = c.invoice_id
+     where c.business_id = ${businessId}::uuid and c.state <> 'discarded'
+     order by c.issue_date desc, c.number desc nulls first limit 500`.execute(tx)).rows.map((r) => ({
+    id: r.id, key: r.number === null ? null : creditNoteKey(r.year!, r.number), state: r.state, issueDate: r.issue_date, party: r.party,
+    invoiceId: r.invoice_id, invoiceKey: invoiceKey(r.i_year, r.i_number), total: d(r.total), currency: r.currency }));
+}
