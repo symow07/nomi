@@ -146,10 +146,10 @@ d('A5 · the books\' three roles, at every route (requires DATABASE_URL)', { tim
   it('A6 · the owner has one rail; staff and the accountant retain their permission boundaries', async () => {
     const sales = (await get('/app', 'owner')).body;
     expect(sales).toContain('data-nav="inbox"');
-    expect(sales).toMatch(/href="\/app\/books" class="navlink" data-nav="books"/);
+    expect(sales).toMatch(/href="\/app\/books" class="navlink nav-desktop" data-nav="books"/);
     expect(sales).not.toContain('data-nav="switch"');
     const books = (await get('/app/books', 'owner')).body;
-    expect(books).toMatch(/href="\/app\/books" class="navlink active" data-nav="books" aria-current="page"/);
+    expect(books).toMatch(/href="\/app\/books" class="navlink nav-desktop active" data-nav="books" aria-current="page"/);
     for (const id of ['home', 'inbox', 'customers', 'products', 'assistant', 'settings']) expect(books, id).toContain(`data-nav="${id}"`);
     const staff = (await get('/app', 'staff')).body;
     expect(staff).not.toContain('data-nav="books"');
