@@ -268,6 +268,15 @@ export const RULES = Object.freeze({
   wa_catalogue_batch_items: { do: 'unrelated' },
   wa_catalogue_images: { do: 'unrelated' },
   wa_catalogue_sends: { do: 'erase' },
+  // 0255 — the team's own staff groups: their links, codes, members, notes, recaps and history are the team's, not a
+  // customer's. A reply for a customer asked in a group holds words for them: it goes with them (by its conversation).
+  team_groups: { do: 'unrelated' },
+  team_group_codes: { do: 'unrelated' },
+  team_group_members: { do: 'unrelated' },
+  team_note_sessions: { do: 'unrelated' },
+  team_note_lines: { do: 'unrelated' },
+  team_group_events: { do: 'unrelated' },
+  team_group_writes: { do: 'erase' },
   // 0163 — a capability withdrawn in one language: the assistant's record.
   language_withdrawals: { do: 'unrelated' },
   // 0169 (A2.1) — the workspace's own books. No customer is linked to them yet; A2.2's parties come with the

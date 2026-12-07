@@ -13,6 +13,7 @@ import { fieldRow, cardActs } from './rows.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs, rowSwitch, dangerZone } from './settingsPage.js';
 import { flashBanner, type Flash } from './flash.js';
 import { plainRows } from './patterns.js';
+import { TEAM_GROUPS_PAGE } from './teamGroups.js';
 import type { Assistant } from '../../core/owner/assistants.js';
 import * as show from './values.js';
 import type { RotationView } from '../../db/rotation.js';
@@ -328,7 +329,7 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
         ${turnCells(p)}
       </tr>`).join('')}</tbody></table>`;
   const people = setSection({ id: 'people', title: t(locale, 'ws.team.people'), rows: [table,
-    `<div class="doors">${deeper(TEAM_INVITE_PAGE, t(locale, 'team.invite'))}</div>`] });
+    `<div class="doors">${deeper(TEAM_INVITE_PAGE, t(locale, 'team.invite'))}${deeper(TEAM_GROUPS_PAGE, t(locale, 'tgPage.title'))}</div>`] });
 
   // F36 — the role is a choice with its label beside its control, only where the books are on (A6).
   const roleChoice = booksShown() ? `<fieldset class="tm-roles"><legend>${esc(t(locale, 'team.col.role'))}</legend>

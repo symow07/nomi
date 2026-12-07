@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ChannelAdapter, OutboundDocument, OutboundMedia, SendResult } from '../contract.js';
 import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 import type { ChannelEvent } from '../whatsapp/parse.js';
+import { telegramGroupApi, type GroupApi } from '../../teamGroups/telegramApi.js';
 
 /**
  * S7 (Phase 5, item 22) — TELEGRAM, as this product's contract sees it: a bot of the business's own, through the
@@ -138,11 +139,13 @@ export function telegramAdapter(cfg: {
  * while the privacy page does not name Telegram (D18: `named` is checked by the caller).
  */
 export function telegramFrom(env: Readonly<Record<string, string | undefined>>, fetchImpl?: TelegramFetch):
-  { readonly adapter: ChannelAdapter; readonly username: string } | null {
+  { readonly adapter: ChannelAdapter; readonly username: string; readonly botId: string; readonly groupApi: GroupApi } | null {
   const token = (env['TELEGRAM_BOT_TOKEN'] ?? '').trim();
   const secret = (env['TELEGRAM_WEBHOOK_SECRET'] ?? '').trim();
   const username = (env['TELEGRAM_BOT_USERNAME'] ?? '').trim().replace(/^@/, '');
   const botId = /^(\d{5,}):[\w-]{20,}$/.exec(token)?.[1];
   if (!botId || !/^[A-Za-z0-9_-]{16,256}$/.test(secret) || !/^[A-Za-z][A-Za-z0-9_]{3,31}bot$/i.test(username)) return null;
-  return { adapter: telegramAdapter({ botId, token, secretToken: secret, ...(fetchImpl ? { fetchImpl } : {}) }), username };
+  // Block G (0255) — the same bot in the team's own groups: its id (a reply to it is to it) and the group calls.
+  return { adapter: telegramAdapter({ botId, token, secretToken: secret, ...(fetchImpl ? { fetchImpl } : {}) }), username, botId,
+    groupApi: telegramGroupApi(token, fetchImpl) };
 }

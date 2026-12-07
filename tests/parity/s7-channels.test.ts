@@ -67,7 +67,9 @@ describe('S7 · Telegram', () => {
   });
   it('its webhook is checked by its own header, and every update is routed before it is stored', () => {
     const main = src('main.ts');
-    expect(main).toContain("{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token' }");
+    expect(main).toContain("{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token',");
+    // Block G: a staff group's delivery is read by the group path first (observe), before the customer route
+    expect(main).toContain('const u = parseGroupUpdate(payload, { id: telegramBot.botId, username: telegramBot.username });');
     expect(main).toContain("route: async (e, channel) => (channel === 'telegram' && e.kind === 'message' ? routeTelegram(e) : e),");
     // and only while the privacy page names Telegram (D18)
     expect(main).toContain("const telegramBot = recipientNamed('telegram') ? telegramFrom(process.env, overrides?.telegramFetch) : null;");
