@@ -89,7 +89,9 @@ import multipart from '@fastify/multipart';
 import { sql } from 'kysely';
 import { withTenantTx, lockConversation, type Db, type Tx } from '../../db/client.js';
 import { keptFace } from '../../db/faces.js';
-import { readCustomersPage, readCustomerSelection } from '../../db/customers.js';
+import { readCustomersPage, readCustomerSelection, customerFilters, customerFilterChoices, CUSTOMER_FILTER_KEYS } from '../../db/customers.js';
+import { addCustomer, readDetails, saveDetails, csvCell, type CustomerDetails, type DetailsError } from '../../db/customerEdits.js';
+import { renderCustomerAdd, renderCustomerDetails, renderAbout } from './customerAdd.js';
 import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { productArea } from './productArea.js';
 import { productReturnHref } from './productNavigation.js';
@@ -1469,8 +1471,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const customerQuery = (req: FastifyRequest) => {
     const raw = (req.query ?? {}) as Record<string, unknown>;
     const value = (key: string): string | undefined => typeof raw[key] === 'string' ? raw[key] as string : undefined;
-    return Object.fromEntries(['q', 'label', 'client', 'state', 'after', 'before', 'conversation', 'from']
-      .flatMap((key) => { const v = value(key); return v === undefined ? [] : [[key, v]]; })) as Partial<Record<'q'|'label'|'client'|'state'|'after'|'before'|'conversation'|'from', string>>;
+    return Object.fromEntries(['q', 'label', 'client', 'state', 'after', 'before', 'conversation', 'from', ...CUSTOMER_FILTER_KEYS]
+      .flatMap((key) => { const v = value(key); return v === undefined ? [] : [[key, v]]; })) as Partial<Record<'q'|'label'|'client'|'state'|'after'|'before'|'conversation'|'from'|(typeof CUSTOMER_FILTER_KEYS)[number], string>>;
   };
   // Presentation context only: the command still authorises its own record and keeps its original endpoint.
   // With no field, retain the exact legacy redirect (including conversation-origin order navigation).
@@ -8148,14 +8150,99 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) { reply.code(404); return missingPage(locale, t(locale, 'inbox.notFound'), {href:'/app',label:t(locale,'nav.home')}); }
     const query = customerQuery(req);
-    const [data, labels] = await withTenantTx(deps.db, bid.value, async (tx) => [
-      await readCustomersPage(tx, {businessId:bid.value,viewerId:personOf(s).id,...query}), await listLabels(tx,bid.value),
+    const filters = customerFilters(query);
+    const [data, labels, choices] = await withTenantTx(deps.db, bid.value, async (tx) => [
+      await readCustomersPage(tx, {businessId:bid.value,viewerId:personOf(s).id,...query,filters}), await listLabels(tx,bid.value),
+      await customerFilterChoices(tx, bid.value),
     ] as const);
     reply.header('cache-control','private, no-store');
     // Block 4.4 — the notice a route left on its way here (staff sent away from the customer import, "the owner
     // decides"): drawn above the list, as Labels and Feedback draw theirs, and cleared once read.
-    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url})}`,locale,'all')};
+    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,choices,owner:personOf(s).isOwner})}`,locale,'all')};
   }));
+  // Jury fix G4 (IA-27) — one customer typed in, by the owner (the customer list is theirs to grow, as the import is).
+  app.get('/app/customers/add', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const locale = localeOf(req);
+    return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
+      title: t(locale, 'juryG.customer.add.title'), active: 'customers', bodyHtml: customerArea(renderCustomerAdd(locale), locale, 'all') }));
+  });
+  const detailsOf = (req: FastifyRequest): CustomerDetails => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const v = (k: string) => typeof b[k] === 'string' ? (b[k] as string).slice(0, 2000) : '';
+    return { name: v('name'), phone: v('phone'), email: v('email'), country: v('country'), language: v('language'), notes: v('notes') };
+  };
+  app.post('/app/customers/add', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const locale = localeOf(req);
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return reply.redirect('/app/customers');
+    const d = detailsOf(req);
+    const out = await withTenantTx(deps.db, bid.value, (tx) => addCustomer(tx, bid.value, d, personOf(s).id));
+    if (out.ok) return flashTo(reply, `/app/customers/${encodeURIComponent(out.id)}`, 'juryG.customer.flash.added', { name: d.name.trim() || d.phone.trim() || d.email.trim() });
+    if ('exists' in out) return flashTo(reply, `/app/customers/${encodeURIComponent(out.exists)}`, 'juryG.customer.flash.exists');
+    return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'juryG.customer.add.title'), active: 'customers', bodyHtml: customerArea(renderCustomerAdd(locale, d, out.error), locale, 'all') }));
+  });
+  // Jury fix G4 (DESK-37) — the list as a file, with the filters and order the owner is looking at. Owner only: it is
+  // every customer's contact details at once. Read 100 at a time through the list's own query, up to EXPORT_MAX.
+  app.get('/app/customers/export.csv', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return reply.redirect('/app/customers');
+    const query = customerQuery(req);
+    const filters = customerFilters(query);
+    const EXPORT_MAX = 20_000;
+    const lines: string[] = [['name', 'phone', 'email', 'channels', 'labels', 'orders', 'spent', 'currency', 'last_contact'].join(',')];
+    await withTenantTx(deps.db, bid.value, async (tx) => {
+      let after: string | undefined;
+      for (let n = 0; n < EXPORT_MAX; n += 100) {
+        const p = await readCustomersPage(tx, { businessId: bid.value, viewerId: personOf(s).id,
+          ...(query.q !== undefined ? { q: query.q } : {}), ...(query.label !== undefined ? { label: query.label } : {}),
+          filters, size: 100, ...(after ? { after } : {}) });
+        for (const r of p.rows) lines.push([r.name ?? '', r.phone ?? '', r.email ?? '', r.channels.join(' '), r.labels.map((l) => l.name).join('; '),
+          String(r.value.orders), r.value.spent ? String(r.value.spent.amount) : '', r.value.spent?.currency ?? '',
+          r.lastContactAt ? r.lastContactAt.toISOString() : ''].map(csvCell).join(','));
+        if (!p.next) break;
+        after = p.next;
+      }
+    });
+    const stamp = new Date().toISOString().slice(0, 10);
+    return reply.header('cache-control', 'private, no-store').header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="customers-${stamp}.csv"`)
+      .send(`\ufeff${lines.join('\r\n')}\r\n`);
+  });
+  // Jury fix G4 — the customer's own details, changed by the owner: a form of its own, opened from their page.
+  const detailsPage = (req: FastifyRequest, reply: FastifyReply, id: string, d: CustomerDetails, error: DetailsError | null) => {
+    const locale = localeOf(req);
+    return reply.code(error ? 400 : 200).type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
+      title: t(locale, 'juryG.customer.details'), active: 'customers', bodyHtml: customerArea(renderCustomerDetails(locale, id, d, error), locale, 'all') }));
+  };
+  app.get('/app/customers/:clientId/details', async (req, reply) => {
+    const id = (req.params as { clientId: string }).clientId;
+    const s = await ownerOnly(req, reply, 'data_rights', `/app/customers/${encodeURIComponent(id)}`);
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const d = bid.ok && UUID.test(id) ? await withTenantTx(deps.db, bid.value, (tx) => readDetails(tx, bid.value, id.toLowerCase())) : null;
+    if (!d) return reply.callNotFound();
+    return detailsPage(req, reply, id.toLowerCase(), d, null);
+  });
+  app.post('/app/customers/:clientId/details', async (req, reply) => {
+    const id = (req.params as { clientId: string }).clientId;
+    const back = `/app/customers/${encodeURIComponent(id)}`;
+    const s = await ownerOnly(req, reply, 'data_rights', back);
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(id)) return reply.callNotFound();
+    const d = detailsOf(req);
+    const out = await withTenantTx(deps.db, bid.value, (tx) => saveDetails(tx, bid.value, id.toLowerCase(), d));
+    if (out.ok) return flashTo(reply, back, 'juryG.customer.flash.saved');
+    if (out.error === 'gone') return flashTo(reply, '/app/customers', 'juryG.customer.flash.gone');
+    return detailsPage(req, reply, id.toLowerCase(), d, out.error);
+  });
   // Jury fix E5 — one search for the whole workspace, at the rail's foot (globalSearch.ts). Invoices are searched for
   // the owner only, where Books is on (staff do not read Books; an accountant's routes are the books', ACCOUNTANT_ALSO).
   app.get('/app/search', authed('search', async (s, req, locale, reply) => {
@@ -9114,13 +9201,16 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const linkQ = (req.query as Record<string, unknown>)['link'];
     const person = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => personView(tx, selection.card.clientId, typeof linkQ === 'string' ? linkQ : '')) : null;
     const personHtml = person ? renderPersonSection(person, selection.card.clientId, locale, now, `/app/customers/${selection.card.clientId}`) : '';
+    // Jury fix G4 — their own details beside the timeline; the owner changes them on a page of its own.
+    const about = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => readDetails(tx, bid.value, selection.card.clientId)) : null;
+    const aboutHtml = about ? renderAbout(locale, selection.card.clientId, about, mayDo(personOf(s), 'data_rights')) : '';
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
       bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
         {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
           ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
             ...(selection.conversationId ? {conversation:selection.conversationId} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
-          ...(factsHtml ? {factsHtml} : {}),personHtml}),locale,'all'),
+          ...(factsHtml ? {factsHtml} : {}),personHtml,aboutHtml}),locale,'all'),
     }));
   });
 

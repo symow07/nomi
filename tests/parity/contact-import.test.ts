@@ -163,7 +163,9 @@ describe('Block 4.4 · the file\'s language releases nothing (t1r, 2026-11-08)',
   it('only the import writes clients.stated_language and only the customer\'s data copy reads it: nothing on the send path', () => {
     const naming = (readdirSync(new URL('src/', ROOT), { recursive: true }) as string[])
       .filter((f) => f.endsWith('.ts') && read(`src/${f}`).includes('stated_language')).map((f) => `src/${f}`).sort();
-    expect(naming).toEqual(['src/api/web/buyerCopy.ts', 'src/db/contactImports.ts']);
+    // Jury fix G4: a customer typed in or changed by the owner writes the same column (customerEdits.ts), and the owner's
+    // list filters by it (customers.ts). Neither is on the send path.
+    expect(naming).toEqual(['src/api/web/buyerCopy.ts', 'src/db/contactImports.ts', 'src/db/customerEdits.ts', 'src/db/customers.ts']);
   });
   it('the import never writes preferred_language, the customer\'s own reading that surveys, reminders and the send gate trust', () => {
     const insert = read('src/db/contactImports.ts').match(/insert into clients \(([^)]*)\)/);

@@ -56,7 +56,7 @@ export const LISTS_CSS = String.raw`
  .bk-cards.bd-inv td.bd-total{grid-column:2;grid-row:3;}
 }
 @media(max-width:600px){
- .ca-customers .ca-customer{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p p" "s s" "v o" "l l" "n n";gap:var(--space-8) var(--space-16);padding-block:var(--space-16);position:relative;}
+ .ca-customers .ca-customer{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p l" "s s" "v o" "n n";gap:var(--space-4) var(--space-12);padding-block:var(--space-12);position:relative;align-items:start;}
  .ca-customer .ca-person{grid-area:p;}
  .ca-customer .ca-person-state{grid-area:s;}
  .ca-customer .ca-person-state:empty{display:none;}
@@ -67,6 +67,11 @@ export const LISTS_CSS = String.raw`
  .ca-customer .ca-f-value dt,.ca-customer .ca-f-last dt,.ca-customer .ca-f-orders dt{display:inline;margin:0;margin-inline-end:var(--space-8);}
  .ca-customer .ca-f-value dd,.ca-customer .ca-f-last dd,.ca-customer .ca-f-orders dd{display:inline-block;}
  .ca-customer .ca-value-note{grid-area:n;}
+ /* Jury fix G4 (DESIGN-15): one compact row. The last contact sits beside the name without its label; a value or an
+    order count shows only when there is one, so no row repeats an empty label. */
+ .ca-customer .ca-row-facts>.ca-f-last{font-size:var(--font-size-small);color:var(--color-ink-secondary);text-align:end;}
+ .ca-customer .ca-f-last dt{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ .ca-customer .ca-row-facts>.is-none{display:none;}
 }
 .ca-order-head{display:none;}
 @media(min-width:1100px){
