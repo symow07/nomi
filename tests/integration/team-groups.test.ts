@@ -25,7 +25,14 @@ const RUN = randomUUID().slice(0, 8);
 const SHOP = `7e6a0000-0000-4000-8000-${RUN}0001`;
 const OTHER = `7e6a0000-0000-4000-8000-${RUN}0002`;
 const BOT = { id: '700000001', username: 'NomiTestBot' };
-const NOW = new Date('2026-12-07T10:00:00Z'); // a Monday
+// A Monday at 10:00 UTC, always ahead of the database's own clock: codes and due times are read against the later of
+// now() and the caller's time (0255), so a fixed date in the past would expire every code the run makes.
+const NOW = (() => {
+  const d = new Date(Date.now() + 2 * 86_400_000); d.setUTCHours(10, 0, 0, 0);
+  while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+})();
+const DAY = (plus: number) => new Date(NOW.getTime() + plus * 86_400_000).toISOString().slice(0, 10);
 
 type Sent = { chat: string; text: string; buttons?: readonly { text: string; data: string }[] };
 
@@ -253,7 +260,7 @@ d('Block G · the assistant in a staff group (requires DATABASE_URL + MIGRATE_DA
 
   it('G5 · a write waits for a matched member\'s yes; a guest\'s press is refused; the yes puts it on the calendar', async () => {
     const { chat, group } = await teamGroup();
-    write = { kind: 'calendar', title: 'Supplier call', day: '2026-12-08', from: '15:00', to: null };
+    write = { kind: 'calendar', title: 'Supplier call', day: DAY(1), from: '15:00', to: null };
     await say(chat, 101, 'add a supplier call Tuesday 3pm');
     const ask = last();
     expect(ask.text).toContain('Supplier call');
@@ -289,17 +296,24 @@ d('Block G · the assistant in a staff group (requires DATABASE_URL + MIGRATE_DA
     await say(chat, 101, 'yes');
     expect(last().text).toContain('already holds words');
     expect((await admin.query(`select owner_unsent_reply as w from conversations where client_id = $1`, [sara])).rows[0].w).toBe('Your order has shipped.');
+    // Deleting the customer takes the replies asked for them in the group; the group and its history stay.
+    const theirs = `team_group_writes w join conversations c on c.id = w.conversation_id`;
+    expect(await count(theirs, 'c.client_id = $1', [sara])).toBe(2);
+    const erased = (await admin.query(`select erase_customer_rows($1::uuid, $2::uuid, null, false) as r`, [SHOP, sara])).rows[0].r;
+    expect(erased.erased.team_group_writes).toBe(2);
+    expect(await count('team_group_writes', "kind = 'draft' and business_id = $1", [SHOP])).toBe(0);
+    expect(await count('team_groups', 'business_id = $1', [SHOP])).toBeGreaterThan(0);
   });
 
   it('G5 · a trusted member\'s own request is made at once; a reminder is said once, at its time', async () => {
     const { chat, group } = await teamGroup();
     const member = (await admin.query(`select id::text as id from team_group_members where group_id = $1 and platform_user_id = '101'`, [group])).rows[0].id as string;
     expect(await asShop(SHOP, (tx) => tg.setTrusted(tx, SHOP as never, member, true, owner))).toBe(true);
-    write = { kind: 'reminder', title: 'Restock totes', day: '2026-12-07', from: '11:00', to: null };
+    write = { kind: 'reminder', title: 'Restock totes', day: DAY(0), from: '11:00', to: null };
     await say(chat, 101, 'remind us at 11 to restock totes');
     expect(last().buttons).toBeUndefined();
     expect(last().text).toContain('remind this group');
-    now = new Date('2026-12-07T11:00:30Z');
+    now = new Date(NOW.getTime() + 3_600_000 + 30_000);
     sent = [];
     await handle.sweepGroups(ports());
     await handle.sweepGroups(ports());
