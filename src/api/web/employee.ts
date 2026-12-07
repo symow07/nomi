@@ -596,9 +596,9 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
     ? setNotice({ id: 'stop', html: said('today.stopped.title', 'today.stopped.body'),
         door: viewer.isOwner ? { href: '/app/assistant/go-live#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
     : viewer.isOwner && e.answering
-      ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }), act: rowAction({
-          action: '/app/business/stop-assistant', label: t(locale, 'assistant.stop.action.stop', { name }),
-          confirm: t(locale, 'assistant.stop.action.stopConfirm', { name }), danger: true, hidden: { from: 'employee' } }) })
+      // Jury fix E3: one Stop control, Go live's; this page links to it instead of holding a second one.
+      ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }),
+          door: { href: '/app/assistant/go-live#stop', label: t(locale, 'assistant.stop.action.stop', { name }) } })
       : '';
   const hold = st.hold === 'release' ? setNotice({ text: t(locale, 'autonomy.notReleased') })
     : st.hold === 'name' ? setNotice({ text: t(locale, 'her.handles.held.why.name'),
