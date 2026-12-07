@@ -464,7 +464,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
   messages and knows a first message), **B3** (a taught price must be on today's list; word-for-word threshold 0.30 →
   0.45, measured), **B4** in part (every hand-off in a turn says when the business is open, and the line goes alone,
   the owner's choice). None is `done` until a live model check passes (OpenAI unfunded).
-- Not yet: B4's allowance-used case; B5, B2.
+- PR 532 merged 18:45 UTC and deployed (0256 applied, backup first). Then **B4's allowance case**: a customer held by
+  the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). Not yet: B5, B2.
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
   customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
@@ -693,18 +694,18 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| AGENT-1 | B1 | P1 | built (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
+| AGENT-1 | B1 | P1 | built, merged #532 (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
 | AGENT-2 | B2 | P1 | open | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
 | AGENT-3 | B6 | P2 | open | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
-| AGENT-4 | B12 | P1 | built (rule 127, migration 0256); owner said looks good 2026-12-07; the days moved to their own page (Promises had no room on a phone) | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
-| AGENT-11 | B3 | P1 | built (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
+| AGENT-4 | B12 | P1 | built, merged #532 and deployed 2026-12-07 (rule 127, migration 0256); done after a live model check | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
+| AGENT-11 | B3 | P1 | built, merged #532 (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
 | AGENT-17 | B9 | P2 | open | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
-| AGENT-19 | B4 | P1 | partly built (rule 126: every hand-off in a turn says when, and goes alone); not yet: the day's allowance used | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
+| AGENT-19 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
 | AGENT-30 | B8 | P2 | open | One product per conversation and no cart |  | 6-assistant:434 |
 | AGENT-M2 |  | — | parked: live Shopify sync (§4) | Continuous Shopify sync of products, prices, stock and policies by OAuth (today: a one-time read, and an API token |  | 6-assistant:528 |
 | AGENT-M3 |  | — | parked: Shopify order actions (§4) | Order actions: cancel, change address, exchange, refund within limits, reship. |  | 6-assistant:530 |
 | AGENT-M4 |  | — | won't fix: rule 69 kept for stock in this run (Q5); stock sync parked | Stock answers of any kind. |  | 6-assistant:531 |
-| AGENT-M9 | B4 | P1 | partly built (rule 126); not yet: the day's allowance used | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
+| AGENT-M9 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
 | AGENT-M12 | B8 | P2 | open | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). |  | 6-assistant:541 |
 | AGENT-M15 | B9 | P2 | open | Templates for procedures and facts. |  | 6-assistant:544 |
 | STRAT-16 | B11 | P2 | open | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
