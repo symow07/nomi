@@ -4,6 +4,10 @@
  * docs/NATIVE-REVIEW-UI.md under "Thread E". Nobody is gendered, no "AI", a customer is a customer.
  */
 export const JURY_NAVIGATION_EN = {
+  'sending.label': 'How replies go out',
+  'sending.alone': 'Replies go out alone',
+  'sending.waits': 'Replies wait for you',
+  'sending.stopped': 'Replies are stopped',
   'apps.desc': "Shopify and the other tools Nomi works with besides your channels.",
   'booksArea.settings': "Books settings",
   'side.people': "People",
@@ -63,6 +67,10 @@ export const JURY_NAVIGATION_EN = {
 type JuryNavigationKey = keyof typeof JURY_NAVIGATION_EN;
 
 export const JURY_NAVIGATION_ZH: Record<JuryNavigationKey, string> = {
+  'sending.label': '回复怎么发出',
+  'sending.alone': '回复自行发出',
+  'sending.waits': '回复先等你',
+  'sending.stopped': '回复已停下',
   'apps.desc': "Shopify 以及渠道之外 Nomi 连接的其他工具。",
   'booksArea.settings': "账本设置",
   'side.people': "联系人",
@@ -120,6 +128,10 @@ export const JURY_NAVIGATION_ZH: Record<JuryNavigationKey, string> = {
 };
 
 export const JURY_NAVIGATION_AR: Record<JuryNavigationKey, string> = {
+  'sending.label': 'طريقة إرسال الردود',
+  'sending.alone': 'الردود تُرسَل وحدها',
+  'sending.waits': 'الردود بانتظارك',
+  'sending.stopped': 'الردود متوقّفة',
   'apps.desc': "Shopify والأدوات الأخرى التي يعمل معها Nomi إلى جانب قنواتك.",
   'booksArea.settings': "إعدادات الدفاتر",
   'side.people': "الأشخاص",
@@ -177,6 +189,10 @@ export const JURY_NAVIGATION_AR: Record<JuryNavigationKey, string> = {
 };
 
 export const JURY_NAVIGATION_ES: Record<JuryNavigationKey, string> = {
+  'sending.label': 'Cómo salen las respuestas',
+  'sending.alone': 'Las respuestas salen solas',
+  'sending.waits': 'Las respuestas te esperan',
+  'sending.stopped': 'Las respuestas están detenidas',
   'apps.desc': "Shopify y las demás herramientas que Nomi usa además de tus canales.",
   'booksArea.settings': "Ajustes de contabilidad",
   'side.people': "Personas",
@@ -234,6 +250,10 @@ export const JURY_NAVIGATION_ES: Record<JuryNavigationKey, string> = {
 };
 
 export const JURY_NAVIGATION_FR: Record<JuryNavigationKey, string> = {
+  'sending.label': 'Comment partent les réponses',
+  'sending.alone': 'Les réponses partent seules',
+  'sending.waits': 'Les réponses vous attendent',
+  'sending.stopped': 'Les réponses sont arrêtées',
   'apps.desc': "Shopify et les autres outils avec lesquels Nomi travaille en plus de vos canaux.",
   'booksArea.settings': "Réglages de la comptabilité",
   'side.people': "Personnes",

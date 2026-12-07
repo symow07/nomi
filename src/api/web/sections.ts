@@ -66,20 +66,14 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'savedReplies.title', href: '/app/inbox/replies', also: ['/app/replies'] },
     ] },
   ],
-  // Jury fix E12: People, Orders and Tools.
+  // Jury fix E12: one group (a heading over a list this short says nothing). E13: Labels, "Possible same person" and
+  // sample requests fold into Customers and Orders, a door each with its count; their pages light their parent here.
   customers: [
-    { label: 'side.people', items: [
-      { label: 'customers.all', href: '/app/customers', also: ['/app/conversations'] },
+    { items: [
+      { label: 'customers.all', href: '/app/customers', also: ['/app/conversations', '/app/customers/labels', '/app/labels', '/app/customers/same-person'] },
+      { label: 'customers.orders', href: '/app/customers/orders', also: ['/app/orders', '/app/customers/samples'] },
       { label: 'customers.followups', href: '/app/customers/outreach', also: ['/app/contacts', '/app/prospects', '/app/sequences'], show: outreachShown },
       { label: 'customers.feedback', href: '/app/customers/feedback', also: ['/app/surveys'] },
-    ] },
-    { label: 'customers.orders', items: [
-      { label: 'customers.orders', href: '/app/customers/orders', also: ['/app/orders'] },
-      { label: 'settingsArea.sampleRequests', href: '/app/customers/samples', show: exportSettingsShown },
-    ] },
-    { label: 'side.tools', items: [
-      { label: 'customers.labels', href: '/app/customers/labels', also: ['/app/labels'] },
-      { label: 'samePerson.nav', href: '/app/customers/same-person' },
       { label: 'side.import', href: '/app/customers/import', show: owner },
     ] },
   ],
@@ -100,7 +94,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   // Jury fix E2 (Q8): the Assistant area holds the assistant's whole life — what it is taught, trying it, going live
   // (Stop is Go live's), its results and its name. Every page here has an address under /app/assistant (E12).
   assistant: [
-    { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true }] },
+    // Jury fix E13: the reply checks fold into the overview, which counts them ("Replies to check").
+    { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true, also: ['/app/assistant/review', `${ASSISTANT_SETTINGS}/checks`] }] },
     { label: 'side.teach', show: notAccountant, items: [
       { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
       { label: 'settingsArea.selling', href: '/app/assistant/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
@@ -117,7 +112,6 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'assistantArea.practice', href: '/app/assistant/practice', also: ['/app/sandbox'] },
       // Jury fix D9: the "ask it as a customer" box, a place on Knowledge.
       { label: 'd9.ask.title', href: '/app/assistant/knowledge#ask-q', show: notAccountant },
-      { label: 'assistantArea.review', href: '/app/assistant/review', also: [`${ASSISTANT_SETTINGS}/checks`] },
     ] },
     { label: 'side.goLive', show: notAccountant, items: [
       { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },

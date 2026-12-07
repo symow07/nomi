@@ -108,6 +108,8 @@ import { stageOf } from '../../db/customerStage.js';
 import { face } from './faces.js';
 import { profileMenu } from './profileMenu.js';
 import { APPS_PAGE, renderAppsPage } from './appsPage.js';
+import { readSendingState, SENDING_PAGES } from './sendingStatus.js';
+import { foldDoors } from './folds.js';
 import { loadProof, renderProof, notFoundPage, issueProofLink, revokeProofLink, loadProofLinkState } from './proof.js';
 import { loadProformaPage, renderProformaPage } from './proforma.js';
 import { makeProformaLink, stopProformaLink, proformaUrl } from '../../db/proformaLinks.js';
@@ -1143,8 +1145,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         newestWaiting(deps.db, bid.value).catch(() => null),
         // D4 — frozen or not, read fresh like the count: a page must never say frozen after a renewal, or miss a lapse.
         withTenantTx(deps.db, bid.value, (tx) => billingHoldReason(tx)).catch(() => f.frozenWhy),
+        // Jury fix E15 — the one sending mark, read fresh for the pages that show it (Today, the Inbox, a conversation).
+        SENDING_PAGES.test(req.url) ? withTenantTx(deps.db, bid.value, (tx) => readSendingState(tx, bid.value)).catch(() => undefined) : undefined,
       ]).then(
-        ([c, newest, frozenWhy]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy }, done),
+        ([c, newest, frozenWhy, sending]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+          ...(sending ? { sending } : {}) }, done),
         () => withWorkspace(f, done),
       );
     };
@@ -8140,13 +8145,19 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) { reply.code(404); return missingPage(locale, t(locale, 'inbox.notFound'), {href:'/app',label:t(locale,'nav.home')}); }
     const query = customerQuery(req);
-    const [data, labels] = await withTenantTx(deps.db, bid.value, async (tx) => [
+    const [data, labels, pairs] = await withTenantTx(deps.db, bid.value, async (tx) => [
       await readCustomersPage(tx, {businessId:bid.value,viewerId:personOf(s).id,...query}), await listLabels(tx,bid.value),
+      // Jury fix E13 — Labels and "Possible same person" fold into this page: a door each, with its count.
+      (await suggestedPairs(tx, 50)).length,
     ] as const);
+    const folds = foldDoors(locale, [
+      { href: '/app/customers/labels', label: 'customers.labels', count: labels.length, keep: true },
+      { href: '/app/customers/same-person', label: 'samePerson.nav', count: pairs },
+    ]);
     reply.header('cache-control','private, no-store');
     // Block 4.4 — the notice a route left on its way here (staff sent away from the customer import, "the owner
     // decides"): drawn above the list, as Labels and Feedback draw theirs, and cleared once read.
-    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url})}`,locale,'all')};
+    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,folds})}`,locale,'all')};
   }));
   // Jury fix E5 — one search for the whole workspace, at the rail's foot (globalSearch.ts). Invoices are searched for
   // the owner only, where Books is on (staff do not read Books; an accountant's routes are the books', ACCOUNTANT_ALSO).
@@ -8173,7 +8184,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const data = await withTenantTx(deps.db,bid.value,(tx)=>readCustomerOrdersPage(tx,{businessId:bid.value,...query,
       ...(query.client !== undefined ? {clientId:query.client} : {})}));
     reply.header('cache-control','private, no-store');
-    return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url}),locale,'orders')};
+    // Jury fix E13 — sample requests fold into Orders: a door, with how many wait, where samples are a thing at all.
+    const samples = exportSettingsShown() ? (await loadSamples(deps.db, s.businessId)).waiting.length : 0;
+    const folds = foldDoors(locale, [{ href: '/app/customers/samples', label: 'settingsArea.sampleRequests', count: samples }]);
+    return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url,folds}),locale,'orders')};
   }));
 
   app.get('/app/assistant', authed('assistant', async (s, req, locale, reply) => {
