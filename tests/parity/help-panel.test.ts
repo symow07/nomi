@@ -51,7 +51,7 @@ const matches = (route: string, href: string): boolean => {
 
 /** An owner page: an HTML page of the signed-in app (not the live line's answers, files, or the help page itself). */
 const ownerPage = (r: string): boolean =>
-  (r === '/app' || r.startsWith('/app/')) && !r.startsWith('/app/live/') && !r.startsWith('/app/help/')
+  (r === '/app' || r.startsWith('/app/')) && !r.startsWith('/app/live/') && !r.startsWith('/app/help/') && r !== '/app/help'
   && !/\.(csv|xlsx|zip|pdf|json|js|png|jpg|webm|vtt|ics)$/.test(r) && !r.includes('*');
 
 describe('Block 6.1 · every owner page has a help panel', () => {

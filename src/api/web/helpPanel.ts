@@ -4,7 +4,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { AdvisorModel } from '../../llm/ports.js';
 import { t } from './say.js';
 import { esc, deeper } from './layout.js';
-import { BACK } from './icons.js';
+import { BACK, solarSvg } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { hasVideo } from './guide.js';
 import { makeThrottle } from './throttle.js';
@@ -13,6 +13,7 @@ import type { AdvisorSpent } from '../../advisor/answer.js';
 import { GUIDES, helpFor, notesFor, guideTitle, guideDoor, guideLines, pageFrom, type GuideId, type PageNote } from './helpTopics.js';
 import { wordsHtml } from './layout.js';
 import { HELP_MAIL_FIELDS, helpNoticeKey } from '../../core/owner/helpMail.js';
+import { searchHelp } from './globalSearch.js';
 
 /**
  * Block 6.1 — HELP THAT ANSWERS. The "?" on every owner page (the shell's `helpDoor`, layout.ts) is a door to
@@ -145,6 +146,33 @@ export function renderHelp(locale: Locale, v: HelpView): string {
   </article>`;
 }
 
+/**
+ * JURY FIX E6 (2026-12-07) — THE HELP HOME, `/app/help` (it was a 404: DESIGN-39, DESIGN-M10). The rail's Help opens
+ * it: one search over every guide (title and lines, in the viewer's language and in English), every guide as a row
+ * that opens, "What's new", and Copilot for a question no guide answers (the question box stays on each page's own
+ * help, the "?", until thread H merges it into Copilot). A query opens the guides it found.
+ */
+export const WHATS_NEW: readonly (readonly [day: string, key: MessageKey])[] = [
+  ['2026-12-07', 'new.2026-12-07'], ['2026-12-04', 'new.2026-12-04'], ['2026-12-01', 'new.2026-12-01'], ['2026-11-30', 'new.2026-11-30'],
+];
+
+export function renderHelpHome(locale: Locale, o: { readonly q: string; readonly asks: boolean }): string {
+  const q = o.q.trim().slice(0, 80);
+  const found = q ? searchHelp(locale, q) : (Object.keys(GUIDES) as GuideId[]);
+  const form = `<form class="search-form" method="get" action="/app/help" role="search">
+    <label for="hh-q" class="sr">${esc(t(locale, 'helpHome.search'))}</label>
+    <div class="search-row"><span class="search-field">${solarSvg('search-ic', 'magnifier', 20)}<input id="hh-q" name="q" type="search" value="${esc(q)}" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'helpHome.search'))}" /></span>
+    <button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form>`;
+  const ask = o.asks ? deeper('/app/assistant/ask', t(locale, 'helpHome.ask')) : '';
+  const guides = found.length
+    ? `<section aria-labelledby="hh-list"><h2 id="hh-list">${esc(q ? t(locale, 'helpHome.found', { q }) : t(locale, 'helpHome.all'))}</h2><ol class="help-guides">${found.map((id) => guideHtml(locale, id, q !== '')).join('')}</ol></section>`
+    : `<p class="muted" role="status">${esc(t(locale, 'helpHome.none', { q }))}</p>${ask}`;
+  const news = q ? '' : `<section class="help-new" aria-labelledby="hh-new"><h2 id="hh-new">${esc(t(locale, 'helpHome.new'))}</h2><ul class="help-lines">${
+    WHATS_NEW.map(([day, key]) => `<li dir="auto"><time datetime="${day}">${esc(new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)))}</time> · ${esc(t(locale, key))}</li>`).join('')}</ul></section>`;
+  return `<article class="help help-home"><header class="help-head"><h1 class="page" dir="auto">${esc(t(locale, 'helpHome.title'))}</h1></header>
+    ${form}${guides}${news}${found.length && o.asks ? `<p class="help-ask-copilot">${ask}</p>` : ''}</article>`;
+}
+
 export function helpRoutes(app: FastifyInstance, io: HelpIO): void {
   const now = io.now ?? Date.now;
   // "Write to us": three an hour and ten a day per workspace. In memory: a deploy forgets it (listed for the owner).
@@ -166,6 +194,17 @@ export function helpRoutes(app: FastifyInstance, io: HelpIO): void {
     return typeof v === 'string' ? v : '';
   };
   const queryFrom = (req: FastifyRequest): string | null => pageFrom((req.query as Record<string, unknown> | undefined)?.['from']);
+
+  app.get('/app/help', async (req, reply) => {
+    const viewer = io.viewer(req);
+    if (!viewer) return reply.redirect('/login');
+    const locale = io.locale(req);
+    const raw = (req.query as Record<string, unknown> | undefined)?.['q'];
+    return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(io.page(req, {
+      title: t(locale, 'helpHome.title'), active: 'help',
+      bodyHtml: renderHelpHome(locale, { q: typeof raw === 'string' ? raw : '', asks: viewer.role !== 'accountant' }),
+    }));
+  });
 
   app.get('/app/help/page', async (req, reply) => {
     const viewer = io.viewer(req);
