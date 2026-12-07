@@ -154,6 +154,21 @@ export async function requestRecoveryLink(db: Db, email: string, tokenHash: stri
   return r?.email ?? null;
 }
 
+/**
+ * Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way the
+ * application makes a login for someone who already exists. The token is the caller's; only its hash is passed.
+ */
+export type InviteOutcome = 'made' | 'again' | 'signed_in' | 'taken' | 'other_email' | 'no_person' | 'bad';
+export async function inviteLogin(db: Db, input: {
+  readonly businessId: string; readonly personId: string; readonly email: string; readonly passwordHash: string;
+  readonly tokenHash: string; readonly minutes: number; readonly madeBy: string;
+}): Promise<InviteOutcome> {
+  const r = (await sql<{ outcome: InviteOutcome }>`
+    select invite_login(${input.businessId}::uuid, ${input.personId}::uuid, ${input.email}, ${input.passwordHash},
+                        ${input.tokenHash}, ${input.minutes}, ${input.madeBy}) as outcome`.execute(db)).rows[0];
+  return r?.outcome ?? 'bad';
+}
+
 export async function spendSetupLink(db: Db, tokenHash: string, passwordHash: string): Promise<string | null> {
   const r = (await sql<{ email: string }>`select email from login_setup_spend(${tokenHash}, ${passwordHash})`.execute(db)).rows[0];
   return r?.email ?? null;

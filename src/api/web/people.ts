@@ -68,12 +68,22 @@ export const ISSUED_COOKIE = 'yf_issued';
 export const ISSUED_PATH = '/app/settings/team';
 /** Long enough to land on the page; short enough that a forgotten tab forgets it. */
 export const ISSUED_TTL_MS = 5 * 60 * 1000;
+/** Jury fix J2 — how long an invitation's link works: a week, once. */
+export const INVITE_DAYS = 7;
+/** Where "send a sign-in link" to someone already on the team is posted (J2). */
+export const TEAM_LINK_ACTION = '/app/settings/people/link';
 
 const issuedMac = (secret: string, payload: string): string =>
   createHmac('sha256', secret).update(`staffcode:${payload}`).digest('base64url');
 
-export function mintIssuedCode(secret: string, issued: { name: string; code: string }, now: number): string {
-  const payload = Buffer.from(JSON.stringify([issued.name, issued.code, now + ISSUED_TTL_MS]), 'utf8')
+/**
+ * Jury fix J2 (0257) — what the cookie carries now: the invited person's name, their one-time link to choose a password
+ * (a secret, as the code was), and the address it was e-mailed to (null: it could not be, so the owner shares it).
+ */
+export type IssuedInvite = { readonly name: string; readonly link: string; readonly mailedTo: string | null };
+
+export function mintIssuedCode(secret: string, issued: IssuedInvite, now: number): string {
+  const payload = Buffer.from(JSON.stringify([issued.name, issued.link, now + ISSUED_TTL_MS, issued.mailedTo]), 'utf8')
     .toString('base64url');
   return `${payload}.${issuedMac(secret, payload)}`;
 }
@@ -81,7 +91,7 @@ export function mintIssuedCode(secret: string, issued: { name: string; code: str
 /** Null for anything but a fresh token this installation minted for this purpose. */
 export function readIssuedCode(
   secret: string, token: string | undefined, now: number,
-): { name: string; code: string } | null {
+): IssuedInvite | null {
   if (!token) return null;
   const dot = token.lastIndexOf('.');
   if (dot <= 0) return null;
@@ -89,10 +99,11 @@ export function readIssuedCode(
   if (!sameHash(token.slice(dot + 1), issuedMac(secret, payload))) return null;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!Array.isArray(parsed) || parsed.length !== 3) return null;
-    const [name, code, exp] = parsed as unknown[];
-    if (typeof name !== 'string' || typeof code !== 'string' || typeof exp !== 'number' || exp < now) return null;
-    return { name, code };
+    if (!Array.isArray(parsed) || parsed.length !== 4) return null;
+    const [name, link, exp, mailedTo] = parsed as unknown[];
+    if (typeof name !== 'string' || typeof link !== 'string' || typeof exp !== 'number' || exp < now) return null;
+    if (mailedTo !== null && typeof mailedTo !== 'string') return null;
+    return { name, link, mailedTo };
   } catch { return null; }
 }
 
@@ -113,7 +124,7 @@ export const isOnline = (m: { readonly lastSeenAt: Date | null }, now: Date): bo
 export type PeopleView = {
   readonly people: readonly TeamMember[];
   /** Shown ONCE, immediately after creating someone. Never stored. */
-  readonly justIssued: { readonly name: string; readonly code: string } | null;
+  readonly justIssued: IssuedInvite | null;
   /** A5 — who answers buyers. Absent on a caller that shows only people. */
   readonly assistants?: readonly Assistant[];
   /** The business's own name — a person called by it is asked for a real one. */
@@ -221,7 +232,7 @@ export async function ownerPerson(db: Db, businessIdRaw: string): Promise<Person
 
 export async function addPerson(
   db: Db, businessIdRaw: string, secret: string, name: string | null, kind: 'team' | 'accountant' = 'team',
-): Promise<{ code: 'added'; name: string; accessCode: string } | { code: PersonError | 'failed' | 'seat_limit' }> {
+): Promise<{ code: 'added'; id: string; name: string; accessCode: string } | { code: PersonError | 'failed' | 'seat_limit' }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { code: 'failed' };
   const v = validatePerson(name);
@@ -235,9 +246,9 @@ export async function addPerson(
       if (n >= seats) return { code: 'seat_limit' as const };
     }
     // A5 (0175) — an accountant is made as one, and stays one.
-    await sql`insert into people (business_id, name, code_hash, kind)
-              values (${bid.value}::uuid, ${v.value}, ${hashCode(secret, accessCode)}, ${kind})`.execute(tx);
-    return { code: 'added' as const, name: v.value, accessCode };
+    const made = await sql<{ id: string }>`insert into people (business_id, name, code_hash, kind)
+              values (${bid.value}::uuid, ${v.value}, ${hashCode(secret, accessCode)}, ${kind}) returning id::text as id`.execute(tx);
+    return { code: 'added' as const, id: made.rows[0]!.id, name: v.value, accessCode };
   });
 }
 
@@ -294,13 +305,20 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     : `<span class="muted">${esc(p.lastSeenAt
         ? t(locale, 'people.lastSeen', { when: show.when(locale, p.lastSeenAt, now) })
         : t(locale, 'people.notSeen'))}</span>`;
-  const issued = v.justIssued
-    ? `<div class="card issued">
-        <h3 class="rf-h">${esc(t(locale, 'people.issued.title', { name: v.justIssued.name }))}</h3>
-        <p class="code"><bdi>${esc(v.justIssued.code)}</bdi></p>
-        <p class="muted">${esc(t(locale, 'people.issued.once'))}</p>
-      </div>`
-    : '';
+  // Jury fix J2 (SELLER-21, SELLER-M6) — an invitation, not a code: the link was e-mailed (or could not be), and it can
+  // be shared on WhatsApp or copied. Shown once, from a five-minute cookie; the link itself works once, for INVITE_DAYS.
+  const issued = v.justIssued ? (() => {
+    const j = v.justIssued;
+    const share = `https://wa.me/?text=${encodeURIComponent(t(locale, 'invite.whatsapp.text', { business: v.business ?? 'Nomi', link: j.link }))}`;
+    return `<div class="card issued">
+        <h3 class="rf-h">${esc(t(locale, 'invite.issued.title', { name: j.name }))}</h3>
+        <p>${j.mailedTo ? `${esc(t(locale, 'invite.issued.mailed', { email: '\u0000' })).replace('\u0000', `<bdi>${esc(j.mailedTo)}</bdi>`)}` : esc(t(locale, 'invite.issued.notMailed'))}</p>
+        ${fieldRow({ label: t(locale, 'invite.issued.linkLabel'), forId: 'invite-link',
+          control: `<input id="invite-link" class="code" type="text" readonly value="${esc(j.link)}" dir="ltr" />` })}
+        <div class="doors"><a class="deeper" href="${esc(share)}" target="_blank" rel="noopener">${esc(t(locale, 'invite.issued.whatsapp'))}</a></div>
+        <p class="muted">${esc(t(locale, 'invite.issued.once', { days: show.count(locale, INVITE_DAYS) }))}</p>
+      </div>`;
+  })() : '';
   const roleOf = (p: TeamMember): string => t(locale, p.isOwner ? 'team.role.owner' : p.kind === 'accountant' ? 'people.kind.accountant' : 'team.role.team');
   const turnOf = (p: TeamMember) => v.rotation?.people.find((r) => r.id === p.id) ?? null;
   const SAVE_FORM = 'team-save';
@@ -342,6 +360,10 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
       fieldRow({ label: t(locale, 'people.add.label'), forId: 'pp-add-name',
         control: `<input id="pp-add-name" name="name" required maxlength="60"
           placeholder="${esc(t(locale, 'people.add.placeholder'))}" />` })}${
+      /* J2 — their own e-mail: the link to choose a password goes there; they sign in with it from then on. */
+      fieldRow({ label: t(locale, 'invite.email.label'), forId: 'pp-add-email',
+        control: `<input id="pp-add-email" name="email" type="email" required maxlength="254" autocomplete="off"
+          inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr" />` })}${
       roleChoice ? `<div class="setrow tm-rolerow">${roleChoice}</div>` : ''}${
       cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form>`,
   ] });
@@ -390,9 +412,22 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
 
   const summary = v.people.length < 2 ? '' : ` ${t(locale, 'people.summary', { people: tn(locale, 'setup.state.people', v.people.length), online: show.count(locale, online) })}`;
   const up = `<div class="dhead">${back(TEAM_PAGE, t(locale, 'settingsArea.team'))}</div>`;
+  // J2 (SELLER-36) — someone already here who still signs in with a code gets a link to an e-mail sign-in of their own.
+  const codeOnly = v.people.filter((p) => !p.isOwner && !p.signsInWithEmail);
+  const relink = codeOnly.length === 0 ? '' : setSection({ id: 'link', title: t(locale, 'invite.relink.title'), rows: [
+    `<form method="post" action="${TEAM_LINK_ACTION}" class="sform">${
+      fieldRow({ label: t(locale, 'invite.relink.who'), forId: 'pp-link-who',
+        control: `<select id="pp-link-who" name="person" required>${codeOnly.map((p) =>
+          `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>` })}${
+      fieldRow({ label: t(locale, 'invite.email.label'), forId: 'pp-link-email',
+        control: `<input id="pp-link-email" name="email" type="email" required maxlength="254" autocomplete="off"
+          inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr" />` })}${
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'invite.relink.button'))}</button>`)}</form>`,
+  ] });
   if (part === 'invite') return `${up}${pageHead(t(locale, 'team.invite'), t(locale, 'team.invite.lede'))}
     ${flashBanner(flash)}
-    ${add}`;
+    ${add}
+    ${relink}`;
   if (part === 'roles') return `${up}${pageHead(t(locale, 'team.roles.title'))}
     ${roles}`;
   return `${pageHead(t(locale, 'settingsArea.team'), `${t(locale, 'ws.team.lede')}${summary}`)}

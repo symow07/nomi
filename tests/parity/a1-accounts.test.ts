@@ -109,13 +109,14 @@ describe('A1 · how often the door may be tried', () => {
 });
 
 describe('A1 · the two pages a stranger may see', () => {
-  it('the door asks for an e-mail and a password; the access code is a small door at its foot (UI-PASS 10)', () => {
+  it('the door asks for an e-mail and a password, and offers no other way in (UI-PASS 10; jury fix J2: one door)', () => {
     const html = loginPage({ locale: 'en', path: '/login' });
     expect(html).toContain('name="email"');
     expect(html).toContain('autocomplete="current-password"');
     expect(html).not.toContain('name="code"');   // not a question on the page any more
     const foot = html.slice(html.indexOf('</div>', html.indexOf('<div class="card">')));
-    expect(foot).toContain(`<p class="other small"><a href="/login?with=code">${t('en', 'login.codeToggle')}</a></p>`);
+    // J2 (SELLER-36) — the code's door is not drawn; /login?with=code still opens for whoever holds one.
+    expect(foot).not.toContain('href="/login?with=code"');
     expect(html).toContain('href="/signup"');
     expect(loginPage({ locale: 'en', path: '/login', signupOpen: false })).not.toContain('href="/signup"');
   });

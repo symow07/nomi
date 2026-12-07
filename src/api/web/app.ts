@@ -212,7 +212,7 @@ import {
 import { loadOrder, recordOrderUpdate, renderOrder, proformaText, proformaFileName, orderTitle } from './orders.js';
 import {
   loadPeople, addPerson, removePerson, renamePerson, renderPeople, personForCode, ownerPerson, hashCode, TEAM_PAGE, TEAM_INVITE_PAGE, TEAM_ROLES_PAGE, awayDay,
-  mintIssuedCode, readIssuedCode, ISSUED_COOKIE, ISSUED_PATH, ISSUED_TTL_MS,
+  mintIssuedCode, readIssuedCode, ISSUED_COOKIE, ISSUED_PATH, ISSUED_TTL_MS, INVITE_DAYS, TEAM_LINK_ACTION,
 } from './people.js';
 import {
   addAssistantFromForm, archiveAssistantById, assistantFlash, loadAssistants, updateAssistantFromForm,
@@ -440,7 +440,7 @@ import { dayKey, addDays, dayStart } from '../../core/owner/i18n/format.js';
 import { makeLivenessCache, readLiveness, livenessKey, sessionStands } from './liveness.js';
 import {
   lookupLogin, recordLoginAttempt, personForCodeHash, provisionAccount, inviteIsOpen, selfServeCount, loginOfPerson, setPassword,
-  setupLinkEmail, spendSetupLink, requestRecoveryLink, markLoginEmailProven,
+  setupLinkEmail, spendSetupLink, requestRecoveryLink, markLoginEmailProven, inviteLogin, type InviteOutcome,
 } from '../../db/accounts.js';
 import { SETUP_TOKEN, setupTokenHash } from '../../security/setupLink.js';
 import { loggableMessage } from '../../security/loggable.js';
@@ -9537,7 +9537,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   // Jury fix S4 (2026-12-04) — Team's two sub-pages: inviting someone, and the whole table of what each role can do.
   app.get(TEAM_INVITE_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (sess, req, reply, locale) =>
-    renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'invite')));
+    // J2 — the people too: anyone who still signs in with a code can be sent a link from here.
+    renderPeople({ people: await loadPeople(deps.db, sess.businessId), justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'invite')));
   app.get(TEAM_ROLES_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (_sess, req, reply, locale) =>
     renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'roles')));
 
@@ -9695,21 +9696,80 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, TEAM_PAGE, failed ? 'turn.flash.notSaved' : 'ws.flash.saved');
   });
 
+  /**
+   * Jury fix J2 (0257; SELLER-21, SELLER-M6, SELLER-36, BOOKS-35) — a teammate is invited by a link, not handed a code.
+   * The login and its one-time link to choose a password are made by `invite_login`; the link is e-mailed where this
+   * installation sends mail, and shown once on Team (a five-minute cookie, never a URL) to share on WhatsApp or copy.
+   * The access code `addPerson` still makes is never shown: the person's way in is their own e-mail and password.
+   */
+  const inviteLinkOf = (req: FastifyRequest, token: string, locale: Locale): string =>
+    `${(deps.publicBaseUrl ?? `${req.protocol}://${req.hostname}`).replace(/\/+$/, '')}/login/set-password?t=${token}&l=${locale}`;
+  const issueInvite = async (
+    req: FastifyRequest, reply: FastifyReply, s: OwnerSession, person: { id: string; name: string }, email: string,
+  ): Promise<InviteOutcome> => {
+    const locale = localeOf(req);
+    const token = randomBytes(32).toString('base64url');
+    const outcome = await inviteLogin(deps.db, {
+      businessId: s.businessId, personId: person.id, email,
+      passwordHash: await hashPassword(randomBytes(32).toString('base64url')),
+      tokenHash: setupTokenHash(token), minutes: INVITE_DAYS * 24 * 60, madeBy: `invite:${personOf(s).id}`,
+    }).catch((): InviteOutcome => 'bad');
+    if (outcome !== 'made' && outcome !== 'again') return outcome;
+    const link = inviteLinkOf(req, token, locale);
+    let mailedTo: string | null = null;
+    if (codeMail) {
+      const sent = await codeMail.send({
+        to: email, subject: mailT(locale, 'invite.mail.subject', { business: businessName() ?? 'Nomi' }),
+        // As the reset mail: the address isolated, the link bare on its own line.
+        text: mailT(locale, 'invite.mail.body', { name: person.name, business: businessName() ?? 'Nomi', link, days: INVITE_DAYS }),
+      }).catch(() => ({ ok: false as const, error: 'unreachable' }));
+      if (sent.ok) mailedTo = email;
+      else req.log.warn({ reason: sent.error }, 'invitation mail could not be sent');
+    }
+    writeCookie(reply, ISSUED_COOKIE, mintIssuedCode(deps.sessionSecret, { name: person.name, link, mailedTo }, Date.now()),
+      { path: ISSUED_PATH, maxAgeSec: Math.floor(ISSUED_TTL_MS / 1000) });
+    return outcome;
+  };
+
   app.post('/app/settings/people', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
-    const locale = localeOf(req);
-    const body = (req.body as { name?: string; accountant?: string } | undefined) ?? {};
+    const body = (req.body as { name?: string; email?: string; accountant?: string } | undefined) ?? {};
     const name = String(body.name ?? '');
+    const email = normalizeEmail(String(body.email ?? ''));
     // A6 — an accountant only where the books are on (the box is not drawn elsewhere; a forged one is refused).
     if (body.accountant === 'on' && !booksShown()) return flashTo(reply, TEAM_INVITE_PAGE, 'people.flash.failed');
+    if (!isEmailShape(email) || email.length > 254) return flashTo(reply, TEAM_INVITE_PAGE, 'invite.flash.email');
+    // Checked before anyone is added, so a refused address leaves nobody behind.
+    if (await lookupLogin(deps.db, email).catch(() => null)) return flashTo(reply, TEAM_INVITE_PAGE, 'invite.flash.taken');
     const r = await addPerson(deps.db, s.businessId, deps.sessionSecret, name, body.accountant === 'on' ? 'accountant' : 'team');
     if (r.code !== 'added') {
       return flashTo(reply, TEAM_INVITE_PAGE, `people.flash.${r.code}` as MessageKey);
     }
-    writeCookie(reply, ISSUED_COOKIE, mintIssuedCode(deps.sessionSecret, { name: r.name, code: r.accessCode }, Date.now()),
-      { path: ISSUED_PATH, maxAgeSec: Math.floor(ISSUED_TTL_MS / 1000) });
-    return flashTo(reply, '/app/settings/people', 'people.flash.added', { name: r.name });
+    const outcome = await issueInvite(req, reply, s, { id: r.id, name: r.name }, email);
+    if (outcome !== 'made') {
+      // The address was taken between the check and the write, or the write failed: the person goes again.
+      await removePerson(deps.db, s.businessId, r.id).catch(() => undefined);
+      return flashTo(reply, TEAM_INVITE_PAGE, outcome === 'taken' ? 'invite.flash.taken' : 'people.flash.failed');
+    }
+    return flashTo(reply, '/app/settings/people', 'invite.flash.invited', { name: r.name });
+  });
+
+  /** J2 — someone already on the team who still signs in with a code gets a link to an e-mail sign-in of their own. */
+  app.post(TEAM_LINK_ACTION, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
+    if (!s) return reply;
+    const body = (req.body as { person?: string; email?: string } | undefined) ?? {};
+    const email = normalizeEmail(String(body.email ?? ''));
+    const id = String(body.person ?? '');
+    if (!isEmailShape(email) || email.length > 254) return flashTo(reply, TEAM_INVITE_PAGE, 'invite.flash.email');
+    const person = (await loadPeople(deps.db, s.businessId)).find((p) => p.id === id && !p.isOwner);
+    if (!person) return flashTo(reply, TEAM_INVITE_PAGE, 'people.flash.failed');
+    const outcome = await issueInvite(req, reply, s, person, email);
+    if (outcome === 'made' || outcome === 'again') return flashTo(reply, '/app/settings/people', 'invite.flash.invited', { name: person.name });
+    const key: MessageKey = outcome === 'taken' ? 'invite.flash.taken' : outcome === 'signed_in' ? 'invite.flash.signedIn'
+      : outcome === 'other_email' ? 'invite.flash.otherEmail' : 'people.flash.failed';
+    return flashTo(reply, TEAM_INVITE_PAGE, key);
   });
 
   // A5 — who answers buyers. Owner-only by the same rule as people: it is the team.

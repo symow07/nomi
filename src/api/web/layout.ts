@@ -3722,9 +3722,9 @@ export function loginPage(input: {
   const toSignup = input.signupMode === 'invite' ? 'login.toSignup.invite' : 'login.toSignup';
   const other = [
     input.signupOpen === false || input.signupMode === 'closed' || codeMode ? '' : `<p class="other"><a href="/signup">${esc(t(locale, toSignup))}</a></p>`,
-    codeMode
-      ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>`
-      : `<p class="other small"><a href="/login?with=code">${esc(t(locale, 'login.codeToggle'))}</a></p>`,
+    // Jury fix J2 (SELLER-36, DESK-24) — one door: e-mail and password. A code still works at /login?with=code for
+    // whoever holds one, but the page no longer offers it; a teammate is invited by e-mail (Team › Invite).
+    codeMode ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>` : '',
   ].join('');
   return doorFrame(locale, input.path, codeMode ? t(locale, 'login.code.title') : t(locale, 'login.title'), card, other);
 }

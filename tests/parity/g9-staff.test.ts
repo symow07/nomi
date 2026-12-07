@@ -16,7 +16,8 @@ import { OWNER_VIEW, actorName, type Person } from '../../src/core/conversation/
 
 const SECRET = 'a-test-session-secret-of-sufficient-length';
 const NOW = Date.parse('2026-09-11T08:00:00Z');
-const issued = { name: 'Xiao Chen', code: 'ABCDE-FGH23' };
+// Jury fix J2 — what is shown once is now an invitation: the link, and where it was e-mailed.
+const issued = { name: 'Xiao Chen', link: 'https://app.example/login/set-password?t=abc&l=en', mailedTo: 'xiao@example.com' };
 
 describe('G9a · the issued code rides a signed token, not a URL', () => {
   it('reads back what was minted, until it expires', () => {
@@ -30,7 +31,7 @@ describe('G9a · the issued code rides a signed token, not a URL', () => {
   it('a forged, truncated or foreign token is nothing', () => {
     const token = mintIssuedCode(SECRET, issued, NOW);
     const [payload] = token.split('.');
-    const forged = `${Buffer.from(JSON.stringify(['Mallory', 'ZZZZZ-ZZZZZ', NOW + 60_000])).toString('base64url')}.${token.split('.')[1]}`;
+    const forged = `${Buffer.from(JSON.stringify(['Mallory', 'https://evil.example/', NOW + 60_000, null])).toString('base64url')}.${token.split('.')[1]}`;
     for (const bad of [undefined, '', 'x', payload!, forged, mintIssuedCode('another-secret-entirely-000000', issued, NOW)]) {
       expect(readIssuedCode(SECRET, bad, NOW), String(bad)).toBeNull();
     }

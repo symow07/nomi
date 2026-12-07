@@ -77,7 +77,7 @@ d('Grouped Settings preserve command and permission ownership',()=>{
   const ownCountry=await post('/app/settings/business/profile',{part:'main',description:'Keep exact details',location:'Local',kind:'agency',country:'ZZ'});expect(ownCountry.statusCode).toBe(400);expect(ownCountry.body).toContain('id="bk-country"');expect(ownCountry.body).toContain('id="pf-description"');expect(ownCountry.body).toMatch(/id="bk-country"[^>]*aria-invalid="true"/);
   const ownMain=await post('/app/settings/business/profile',{part:'main',description:'x'.repeat(5000),location:'Local'});expect(ownMain.statusCode).toBe(400);expect(ownMain.body).toContain('value="Local"');
   const kind=await post('/app/settings/business',{kind:'agency',country:'US',website:'not a url'});expect(kind.statusCode).toBe(400);expect(kind.body).toContain('value="not a url"');
-  const added=await post('/app/settings/people',{name:'New local teammate'});expect(added.statusCode).toBe(302);const cookie=String(added.headers['set-cookie']);expect(cookie).toContain('Path=/app/settings/team');expect(String(added.headers.location)).not.toContain('code=');
+  const added=await post('/app/settings/people',{name:'New local teammate',email:`new-teammate-${Date.now()}@example.com`});expect(added.statusCode).toBe(302);const cookie=String(added.headers['set-cookie']);expect(cookie).toContain('Path=/app/settings/team');expect(String(added.headers.location)).not.toContain('code=');
  });
  it('keeps trade-only pages hidden and refused on both old and canonical addresses',async()=>{
   const bid=parseBusinessId(B);if(!bid.ok)throw Error('fixture');

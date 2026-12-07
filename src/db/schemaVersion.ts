@@ -542,6 +542,8 @@ import type { Db } from './client.js';
 // 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
 //       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0259 and 0261 are held by other
 //       branches and may land after it).
+// 257 = a teammate is invited by a link, not a code (jury fix J2): `invite_login()` makes the login and its one-time
+//       password link for a person the owner added; the link is e-mailed and may be shared on WhatsApp (0257).
 export const REQUIRED_SCHEMA_VERSION = 262;
 
 export type SchemaState = {

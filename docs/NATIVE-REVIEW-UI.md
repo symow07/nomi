@@ -17503,3 +17503,12 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     "without you", never as a machine.
   - `booksArea.accounts` is now "Chart of accounts" (zh 科目表, ar دليل الحسابات, es Plan de cuentas, fr Plan
     comptable) and `area1.results.setup` "Setup progress" (fr « Avancement de la mise en place »).
+
+## Team invitations (jury fix J2, 2026-12-07)
+
+- Twenty lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `invite.email.label`, `invite.issued.*`,
+  `invite.whatsapp.text`, `invite.mail.subject`, `invite.mail.body`, `invite.relink.*`, `invite.flash.*`; and the
+  reworded `team.invite.lede` (`settingsPages.ts`) and `account.lost.code`. To read first:
+  - `invite.mail.body` and `invite.whatsapp.text` are read by the person invited, not the owner: they name the
+    business and say the link chooses a password. The fr avoids "invité·e" with "Voici une invitation".
+  - ar uses nouns, not commands (the pronoun rule): «دعوة للانضمام إلى …», «يُرجى فتح هذا الرابط».
