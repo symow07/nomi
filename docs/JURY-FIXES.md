@@ -490,6 +490,26 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - New questions: Q-B1. New strings: 29 (sandbox labels and the held-draft lines; hand-off sentences are fixed text in
   six languages and need a native read).
 
+### 2026-12-07 · thread K
+
+- Built (draft PR from `claude/project-thread-276lg6`, no migration, rule 133): **K1** one Reports page
+  (`/app/results`): Today so far, This week, This month and earlier months; four sections (At a glance, the
+  assistant's work, Your desk, Sales). Sales results, the assistant's "This month", "How it is going" and the Monthly
+  report are gone; their addresses redirect. "How it is going" left Going live. **K2** answered alone as "X of Y",
+  hand-offs and held replies by reason, unanswered questions each with Teach, replies per channel and per language.
+  **K3** the approved line chart (customers who wrote; the backlog; by hour) and "Before:" on every counted figure, the
+  span before cut at the same point. **K4** in part: first reply by who answered, by channel and by hour; time to done;
+  the backlog over time. **K5** Activity: what was sent alone, held (with the rule) and handed over (with the reason),
+  who did it, and a door to the conversation or the setting.
+- Waiting on the owner's "looks good" (visual). Screenshots: `/mnt/project-files/jury-fixes/k-reports/`.
+- Not yet: satisfaction asked after a conversation closes (K4, PR 2; needs a migration number and a survey sentence
+  the owner signs per language; on the send path). Time to done "by person" is not recorded (who marked a conversation
+  done is not stored): a later item.
+- Requests: thread E owns `sections.ts`: the Reports sidebar is now Reports, Assistant, Your desk, Sales (anchors) and
+  Ad spend. Thread L owns the demo seed: it has no auto_sent or hand-off events, so "answered alone" shows 0 there.
+- New strings: about 76 per language (`src/core/owner/i18n/reports.ts`) plus 9 `aaActivity.*`; native read listed in
+  `docs/NATIVE-REVIEW-UI.md`.
+
 ## Findings
 
 
@@ -847,13 +867,13 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| IA-14 | K1 | P1 | open | Reports repeats the same assistant counts four times, and one Reports item has the same name as a Today item |  | 2-ia:262 |
-| DESK-26 | K4 | P2 | open | Reporting has no response time per agent or per day, and no resolution or CSAT for support |  | 3-desk:376 |
-| DESK-M9 | K4 | P2 | open | Per-agent, per-channel and per-hour reporting; resolution time; CSAT after support conversations. |  | 3-desk:599 |
-| DESIGN-26 | K3 | P2 | open | Reports: no charts, three layouts for a number, and near-empty views |  | 5-design:505 |
-| AGENT-18 | K2 | P1 | open | Reports on the assistant are three numbers, and they contradict the Inbox |  | 6-assistant:303 |
-| AGENT-32 | K5 | P2 | open | Activity is a settings log with no links and no reasons |  | 6-assistant:456 |
-| AGENT-M10 | K2 | P1 | open | An assistant report: share handled alone, hand-off reasons, unanswered topics with Teach buttons, guard stops, |  | 6-assistant:537 |
+| IA-14 | K1 | P1 | built (K PR 1) | Reports repeats the same assistant counts four times, and one Reports item has the same name as a Today item |  | 2-ia:262 |
+| DESK-26 | K4 | P2 | in part (K PR 1; satisfaction in PR 2) | Reporting has no response time per agent or per day, and no resolution or CSAT for support |  | 3-desk:376 |
+| DESK-M9 | K4 | P2 | in part (K PR 1; satisfaction in PR 2) | Per-agent, per-channel and per-hour reporting; resolution time; CSAT after support conversations. |  | 3-desk:599 |
+| DESIGN-26 | K3 | P2 | built (K PR 1) | Reports: no charts, three layouts for a number, and near-empty views |  | 5-design:505 |
+| AGENT-18 | K2 | P1 | built (K PR 1) | Reports on the assistant are three numbers, and they contradict the Inbox |  | 6-assistant:303 |
+| AGENT-32 | K5 | P2 | built (K PR 1) | Activity is a settings log with no links and no reasons |  | 6-assistant:456 |
+| AGENT-M10 | K2 | P1 | built (K PR 1) | An assistant report: share handled alone, hand-off reasons, unanswered topics with Teach buttons, guard stops, |  | 6-assistant:537 |
 
 ### I · Books (63)
 
