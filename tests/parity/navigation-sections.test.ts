@@ -27,8 +27,9 @@ const page = (path: string, facts: Partial<RequestScope> = {}, body = '<h1 class
 
 describe('the map: every area of the rail has its sidebar, and each feature one home', () => {
   it('the rail is the areas, Reports and Ask Nomi included, in the approved order', () => {
-    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings']);
-    for (const n of NAV) expect(Object.keys(AREAS), n.id).toContain(n.id);
+    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
+    // Jury fixes E5–E7: Search, Alerts and Help are pages of their own, with no sidebar.
+    for (const n of NAV.filter((x) => !['search', 'alerts', 'help'].includes(x.id))) expect(Object.keys(AREAS), n.id).toContain(n.id);
     // Ask Nomi is one page: nothing to list beside it.
     expect(AREAS.ask).toEqual([]);
     for (const id of Object.keys(AREAS) as AreaId[]) if (id !== 'ask') expect(AREAS[id].length, id).toBeGreaterThan(0);
@@ -221,8 +222,10 @@ describe('where it is drawn', () => {
     // Jury fix F2: on a phone the Settings chooser opens on the Settings search (not the customer search).
     expect(html).toMatch(/<details class="area-chooser"[^>]*><summary>[\s\S]*?<\/summary><div><form class="sect-search ac-find" method="get" action="\/app\/settings" role="search">/);
     expect(page('/app/calendar')).not.toContain('ac-find');
-    expect(html).toMatch(/<aside class="sect" aria-label="In this area"><nav aria-label="[^"]+"><div class="sect-group"><p class="sect-head">[^<]+<\/p>/);
-    expect(page('/app/calendar')).toMatch(/<aside class="sect" aria-label="In this area"><form class="sect-search" method="get" action="\/app\/inbox" role="search">/);
+    // Jury fix E1: the area's name heads the sidebar, once.
+    expect(html).toMatch(/<aside class="sect" aria-label="In this area"><p class="sect-title">Settings<\/p><nav aria-label="[^"]+"><div class="sect-group"><p class="sect-head">[^<]+<\/p>/);
+    // Jury fix E14 (Q7): the customer search opens Customers.
+    expect(page('/app/calendar')).toMatch(/<aside class="sect" aria-label="In this area"><p class="sect-title">[^<]+<\/p><form class="sect-search" method="get" action="\/app\/customers" role="search">/);
     expect(html).toMatch(/class="content[^"]*"[^>]*>(?:<a class="help-door[\s\S]*?<\/a>)?\s*<nav class="area-nav"/);
   });
 
@@ -236,7 +239,7 @@ describe('where it is drawn', () => {
   });
 
   it('desktop: a narrow rail, then the sidebar from 961 px; between, the chooser, clear of the "?"; never printed', () => {
-    expect(SECTIONS_CSS).toContain('.owner-shell .layout:has(> .sect) { grid-template-columns:72px 264px minmax(0, 1fr); }');
+    expect(SECTIONS_CSS).toContain('.owner-shell .layout:has(> .sect) { grid-template-columns:84px 264px minmax(0, 1fr); }');
     expect(SECTIONS_CSS).toMatch(/@media \(min-width:961px\) \{\n {2}\.sect \{ display:block;/);
     expect(SECTIONS_CSS).toContain('margin-inline-end:calc(44px + var(--space-16) + var(--space-8))');
     expect(SECTIONS_CSS).toContain('@media print { .sect, .owner-shell .content > .area-nav { display:none; } }');

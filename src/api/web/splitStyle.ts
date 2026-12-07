@@ -486,6 +486,10 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
     background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-control); }
   .owner-shell .nav-more-menu a { display:flex; gap:var(--space-12); align-items:center; min-block-size:48px; padding:var(--space-8); font-size:var(--font-size-base); }
   .owner-shell .nav-more-menu a[aria-current] { color:var(--color-accent); font-weight:600; }
+  /* Jury fix E4: the person's own entry closes the menu, under a rule (the face is not drawn on a phone). The menu scrolls
+     when it is taller than the space above the bar. */
+  .owner-shell .nav-more-menu .nav-you { border-block-start:1px solid var(--color-border); margin-block-start:var(--space-4); }
+  .owner-shell .nav-more-menu { max-block-size:calc(100dvh - 120px); overflow-y:auto; }
   .area-nav { padding:var(--space-8) var(--space-16); }
   .area-links { display:none; }
   .area-chooser { display:block; margin:0; }
