@@ -106,6 +106,8 @@ create table if not exists team_group_writes (
   kind         text not null check (kind in ('calendar', 'reminder', 'draft')),
   -- What will be written, exactly as it will be written (the title and time, or the reply's words and for whom).
   payload      jsonb not null,
+  -- A reply for a customer: their conversation, so the write goes with them when they are erased (null otherwise).
+  conversation_id uuid references conversations(id) on delete cascade,
   summary      text not null check (char_length(summary) between 1 and 600),
   asked_by     uuid not null references team_group_members(id),
   state        text not null default 'waiting' check (state in ('waiting', 'done', 'declined', 'expired')),
@@ -117,7 +119,8 @@ create table if not exists team_group_writes (
   reminded_at  timestamptz,
   created_at   timestamptz not null default now(),
   constraint team_group_writes_decided check ((state = 'waiting') = (decided_at is null)),
-  constraint team_group_writes_remind check ((kind = 'reminder') = (remind_at is not null))
+  constraint team_group_writes_remind check ((kind = 'reminder') = (remind_at is not null)),
+  constraint team_group_writes_draft check ((kind = 'draft') = (conversation_id is not null))
 );
 create index if not exists team_group_writes_waiting on team_group_writes (group_id, created_at desc) where state = 'waiting';
 create index if not exists team_group_writes_reminders on team_group_writes (remind_at) where kind = 'reminder' and state = 'done' and reminded_at is null;
@@ -234,6 +237,62 @@ begin
 end $$;
 revoke all on function team_notes_forget(uuid) from public;
 grant execute on function team_notes_forget(uuid) to nomi_app;
+
+-- ── Erasure: rename and wrap, as 0250 does ────────────────────────────────────────────────────────────────────────
+-- The team's groups, codes, members, notes, recaps and history are the team's own: unrelated to any one customer.
+-- A reply for a customer asked in a group names them and holds words for them: it goes with them.
+do $$
+begin
+  if to_regprocedure('customer_erasure_contract_before_0255()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0255;
+  end if;
+  if to_regprocedure('customer_erasure_edges_before_0255()') is null then
+    alter function customer_erasure_edges() rename to customer_erasure_edges_before_0255;
+  end if;
+  if to_regprocedure('erase_customer_rows_before_0255(uuid, uuid, uuid, boolean)') is null then
+    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0255;
+  end if;
+end $$;
+
+create function customer_erasure_contract()
+returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
+language sql immutable set search_path = public as $$
+  select * from customer_erasure_contract_before_0255()
+  union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text
+    from unnest(array['team_groups', 'team_group_codes', 'team_group_members', 'team_note_sessions', 'team_note_lines',
+                      'team_group_events']) t
+  union all select 'team_group_writes', 'erase', null::text[], null::text[], null::text[], null::text
+$$;
+revoke all on function customer_erasure_contract() from public;
+revoke all on function customer_erasure_contract_before_0255() from public;
+
+create function customer_erasure_edges() returns table (child text, col text, parent text, pcol text)
+language sql immutable set search_path = public as $$
+  select * from customer_erasure_edges_before_0255()
+  union all select 'team_group_writes', 'conversation_id', 'conversations', 'id'
+$$;
+revoke all on function customer_erasure_edges() from public;
+revoke all on function customer_erasure_edges_before_0255() from public;
+
+-- erase_customer_rows, wrapped: a reply for them asked in a group goes first (their conversations are still there to
+-- find it by), counted under 'erased'.
+create function erase_customer_rows(p_business uuid, p_client uuid, p_request uuid, p_restored boolean default false)
+returns jsonb
+language plpgsql volatile security definer set search_path = public set row_security = off as $$
+declare
+  v_counts jsonb;
+  v_writes bigint;
+begin
+  delete from team_group_writes w using conversations c
+   where w.business_id = p_business and c.id = w.conversation_id
+     and c.business_id = p_business and c.client_id = p_client;
+  get diagnostics v_writes = row_count;
+  v_counts := erase_customer_rows_before_0255(p_business, p_client, p_request, p_restored);
+  return jsonb_set(v_counts, '{erased}',
+    erasure_add(coalesce(v_counts -> 'erased', '{}'::jsonb), 'team_group_writes', v_writes));
+end $$;
+revoke all on function erase_customer_rows(uuid, uuid, uuid, boolean) from public;
+revoke all on function erase_customer_rows_before_0255(uuid, uuid, uuid, boolean) from public;
 
 insert into _migrations (version, name) values (255, 'team_groups')
   on conflict (version) do nothing;
