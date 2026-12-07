@@ -566,7 +566,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | built (PR 4a, rule 119: "Not submitted yet") | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
 | STRAT-17 | S4 | P1 | built on WhatsApp's page (rule 120); site/onboarding open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
-| STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
+| STRAT-20 | S4, B10 | P1 | B10 done: the page and rule 78 say the same thing (S4's #523 page; rule 78 now says a photo or voice clip on Instagram/Messenger reaches the owner; `b10-posts-page-agrees` pins page, parser and rule). Open: App Review; measuring a real brand's share of text DMs | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
 
 ### D · Onboarding, going live, teaching, Practice (63)
 
