@@ -30,7 +30,8 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 /* N-1 (the third fix round) — the overview quotes the same customers' words Knowledge does, and holds them the same way (F29): the column may shrink, an unbroken address breaks, a long message folds with the whole of it one press away. */
 .aa-overview,.aa-overview section,.aa-overview blockquote{min-width:0;max-width:100%;}
 .aa-overview blockquote{overflow-wrap:anywhere;word-break:break-word;}
-.aa-overview .stop-here{margin-top:var(--space-32);padding-top:var(--space-24);border-top:1px solid var(--color-border);}
+/* Jury fix E3: the door to Stop sits in the status block, in weight, so it is found at a glance. */
+.aa-overview .aa-status .stop-here{margin:0;padding:0;border:0;font-weight:600;}
 .aa-pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-16);padding-block:var(--space-16);}
 .aa-pager a{min-height:44px;min-width:44px;display:flex;align-items:center;}
 /* UI Block 6 · F39: Activity as compact dated events, the day once; filters and pages above and below. */
