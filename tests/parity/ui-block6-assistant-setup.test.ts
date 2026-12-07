@@ -37,16 +37,15 @@ describe('UI Block 6 · F32 — the assistant\'s settings page (Reply permission
       const html = page(set, l);
       const levels = html.indexOf('<section class="set-sec" id="on-her-own">');
       const levelsEnd = html.indexOf('</section>', levels);
-      const panel = html.indexOf('<div class="set-note" id="stop">');
+      const panel = html.indexOf('class="set-note" id="stop">');
       expect(panel, l).toBeGreaterThan(0);
       expect(panel, l).toBeLessThan(levels);
       expect(html.slice(levels, levelsEnd), l).not.toContain('stop-assistant');
+      // Jury fix E3: one Stop control, Go live's; this page's top holds a door to it, never a second form.
       const stop = html.slice(panel, html.indexOf('</div>', panel));
-      expect(stop, l).toContain('<form method="post" action="/app/business/stop-assistant" class="set-act">');
-      expect(stop, l).toContain('<input type="hidden" name="from" value="employee" />');
-      expect(stop, l).toContain(`onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stopConfirm')))}"`);
-      expect(stop, l).toContain(`>${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop')))}</button>`);
-      expect(html.match(/action="\/app\/business\/stop-assistant"/g), l).toHaveLength(1);
+      expect(stop, l).toContain('href="/app/assistant/go-live#stop"');
+      expect(stop, l).toContain(esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop'))));
+      expect(html, l).not.toContain('action="/app/business/stop-assistant"');
       // Stop is its own form: it is not a field of the page's Save.
       const save = html.indexOf(`<form method="post" action="${PERMISSIONS_SAVE}"`);
       expect(panel, l).toBeLessThan(save);

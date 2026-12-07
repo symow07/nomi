@@ -17354,6 +17354,17 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
   three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
 
+## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
+
+- 40 lines in `src/core/owner/i18n/juryNavigation.ts`: the rail's three new words (`nav.search`, `nav.alerts`,
+  `nav.help`), the phone's `nav.you`, the search page (`search.*`), the alerts list (`deskAlerts.*`), the help home
+  (`helpHome.*`), "What's new" (`new.<date>`) and the 404's two lines (`error.today`, `error.search`). To read first:
+  - `deskAlerts.window.*` says a customer "can be answered for less than 3 more hours" (the channel's 24-hour window):
+    check it reads as a fact about the channel, not a deadline the owner set.
+  - Arabic addresses nobody in a gender: `deskAlerts.where` is a phrase, not an imperative.
+  - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
+    "Réglages › Alertes".
+
 ## Copilot (jury fix, thread H, 2026-12-07)
 
 - **Owner-facing, new** (`src/core/owner/i18n/copilotJury.ts`): `advisor.none.knowledgeAbout`, `advisor.none.toldBefore`,

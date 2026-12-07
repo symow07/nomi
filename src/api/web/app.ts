@@ -443,6 +443,8 @@ import { countryName, type MessageKey, t as mailT } from '../../core/owner/i18n/
 import { t, makeNameCache, withAssistantName, withWorkspace, withNeedsYou, needsYouCount, outreachShown, booksShown, exportSettingsShown, viewerRole, businessName, setupState, assistantName } from './say.js';
 import type { ReportError } from '../../core/ops/appErrors.js';
 import * as show from './values.js';
+import { searchWorkspace, renderSearch, SEARCH_MAX } from './globalSearch.js';
+import { readAlertsNow, renderAlerts } from './alertsList.js';
 import { saveMorningSetting } from '../../db/morningSummary.js';
 import { parseQuietHours } from '../../core/owner/morningSummary.js';
 
@@ -8117,6 +8119,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Block 4.4 — the notice a route left on its way here (staff sent away from the customer import, "the owner
     // decides"): drawn above the list, as Labels and Feedback draw theirs, and cleared once read.
     return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url})}`,locale,'all')};
+  }));
+  // Jury fix E5 — one search for the whole workspace, at the rail's foot (globalSearch.ts). Invoices are searched for
+  // the owner only, where Books is on (staff do not read Books; an accountant's routes are the books', ACCOUNTANT_ALSO).
+  app.get('/app/search', authed('search', async (s, req, locale, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    const raw = (req.query as Record<string, unknown> | undefined)?.['q'];
+    const q = typeof raw === 'string' ? raw.trim().slice(0, SEARCH_MAX) : '';
+    const bid = parseBusinessId(s.businessId);
+    if (!q || !bid.ok) return { title: t(locale, 'search.title'), bodyHtml: renderSearch(locale, q, null) };
+    const hits = await withTenantTx(deps.db, bid.value, (tx) => searchWorkspace(tx, q, { invoices: booksShown() && personOf(s).isOwner }));
+    return { title: t(locale, 'search.title'), bodyHtml: renderSearch(locale, q, hits) };
+  }));
+  // Jury fix E7 — the alerts list's place at the rail's foot (alertsList.ts): what C4's batched alerts tell, read now.
+  app.get('/app/alerts', authed('alerts', async (s, _req, locale, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    const bid = parseBusinessId(s.businessId);
+    const now = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => readAlertsNow(tx)) : { replies: 0, window: 0, failed: 0 };
+    return { title: t(locale, 'deskAlerts.title'), bodyHtml: renderAlerts(locale, now, { settings: true }) };
   }));
   app.get('/app/customers/orders', authed('customers', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);

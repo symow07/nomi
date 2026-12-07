@@ -43,8 +43,8 @@ describe('D · five entries', () => {
   // THE ADVISOR RUN (2026-10-06) — the assistant's slot is the advisor's; the assistant is Settings' first row.
   it('Home, Inbox, Calendar, the advisor, Settings — in that order, and no conditional sixth', () => {
     // The navigation block (2026-11-25, the owner's decision): Reports is its own area and Ask Nomi has its own slot.
-    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/assistant', '/app/books', '/app/results', '/app/assistant/ask', '/app/settings']);
-    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings']);
+    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/assistant', '/app/products', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
+    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
   });
 
   it('Settings and Setup are named in every language, in owner words', () => {
