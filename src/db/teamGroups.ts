@@ -236,8 +236,8 @@ export type WritePayload =
 export type Write = { readonly id: string; readonly groupId: string; readonly kind: WritePayload['kind']; readonly payload: WritePayload; readonly summary: string; readonly askedBy: string; readonly createdAt: Date };
 
 export async function proposeWrite(tx: Tx, bid: BusinessId, groupId: string, payload: WritePayload, summary: string, member: Member, now: Date = new Date()): Promise<string> {
-  const id = (await sql<{ id: string }>`insert into team_group_writes (business_id, group_id, kind, payload, summary, asked_by, remind_at, created_at)
-    values (${bid}::uuid, ${groupId}::uuid, ${payload.kind}, ${JSON.stringify(payload)}::jsonb, ${summary.slice(0, 600)}, ${member.id}::uuid,
+  const id = (await sql<{ id: string }>`insert into team_group_writes (business_id, group_id, kind, payload, conversation_id, summary, asked_by, remind_at, created_at)
+    values (${bid}::uuid, ${groupId}::uuid, ${payload.kind}, ${JSON.stringify(payload)}::jsonb, ${payload.kind === 'draft' ? payload.conversationId : null}::uuid, ${summary.slice(0, 600)}, ${member.id}::uuid,
             ${payload.kind === 'reminder' ? new Date(payload.startsAt) : null}, ${now}) returning id::text`.execute(tx)).rows[0]!.id;
   await groupEvent(tx, bid, groupId, 'write_asked', member.displayName, { write: id, kind: payload.kind });
   return id;
