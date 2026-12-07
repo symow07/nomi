@@ -17378,3 +17378,14 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   address", "Record a stage" and its line, the five notices, and the list's "and {n} more". To read first: ar «مدفوع
   جزئيًا» / «مُسترد» describe the order, not a person; zh «另有 {n} 项»; fr «Payé en partie» agrees with «paiement»
   only by sense (the word stands alone as a mark).
+## Reports (jury fixes K1–K5, thread K, 2026-12-07)
+
+- About 76 lines per language in `src/core/owner/i18n/reports.ts` (`reports.*`) and 9 in Activity (`aaActivity.*`).
+  To read first:
+  - `reports.period.today` keeps "so far" (it must not read as a second "Today", the page's name).
+  - `reports.compare.*` and `reports.before` ("Before: 12"): check the span before reads as "by this time", not a
+    whole earlier period.
+  - `reports.held.*` and the hand-off reasons: each must say a rule or a reason, never blame the customer.
+  - Arabic: definitions avoid gendered agreement (`reports.def.orders` is a noun phrase); French avoids il/elle
+    (`reports.empty`, `reports.def.orders`).
+

@@ -408,6 +408,7 @@ export const BEAUTY_HANDED = BEAUTY_CONVERSATIONS[HANDED]!;
 export const BEAUTY_DRAFT = BEAUTY_CONVERSATIONS[DRAFT]!;
 export const BEAUTY_ORDER = BEAUTY_CONVERSATIONS[ORDER]!;
 export const BEAUTY_APPROVED = BEAUTY_CONVERSATIONS[APPROVED]!;
+const BEAUTY_COMPLAINT = BEAUTY_CONVERSATIONS[COMPLAINT]!;
 
 /** The regular's two earlier orders, each in a conversation of its own that closed when it shipped. */
 export const BEAUTY_REGULAR_PAST: readonly { readonly id: string; readonly orderId: string; readonly ageMin: number; readonly sku: string; readonly qty: number; readonly ref: string }[] = [
@@ -529,6 +530,13 @@ export function beautySeedSql(namespace: string = BEAUTY_NAMESPACE): string {
           `  ('${sent}', '${B}', '${c.id}', ${k}, '${esc(m.text)}', 'sent', '${handed ? 'owner' : 'employee'}', '${c.customer.channel}', ${at}, ${at})`,
           `  on conflict (id) do nothing;`,
         );
+        // Jury K (Reports): a plain conversation's replies went out alone, on the record the way the turn writes it
+        // (`auto_sent`), so "answered by the assistant alone" is not 0 in the demo.
+        if (c.kind === 'plain') out.push(
+          `insert into conversation_events (business_id, conversation_id, type, payload, created_at)`,
+          `  select '${B}', '${c.id}', 'auto_sent', '${esc(JSON.stringify({ capability: 'recommend', outboundId: sent, body: m.text }))}'::jsonb, ${at}`,
+          `  where not exists (select 1 from conversation_events where conversation_id = '${c.id}' and type = 'auto_sent' and payload->>'outboundId' = '${sent}');`,
+        );
       }
       out.push(
         `insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at) values`,
@@ -551,6 +559,13 @@ export function beautySeedSql(namespace: string = BEAUTY_NAMESPACE): string {
     `insert into conversation_events (business_id, conversation_id, type, payload, created_at)`,
     `  select '${B}', '${BEAUTY_HANDED.id}', 'handed_to', '{"actor":"${BEAUTY_OWNER.id}","to":"${BEAUTY_TEAMMATE.id}"}'::jsonb, ${ago(30250)}`,
     `  where not exists (select 1 from conversation_events where conversation_id = '${BEAUTY_HANDED.id}' and type = 'handed_to');`,
+  );
+
+  // 60b · the complaint: the assistant handed it over (the reason, as `received.ts` writes it).
+  out.push(
+    `insert into conversation_events (business_id, conversation_id, type, payload, created_at)`,
+    `  select '${B}', '${BEAUTY_COMPLAINT.id}', 'handoff', '{"reason":"complaint"}'::jsonb, ${ago(BEAUTY_COMPLAINT.messages[1]!.ageMin)}`,
+    `  where not exists (select 1 from conversation_events where conversation_id = '${BEAUTY_COMPLAINT.id}' and type = 'handoff');`,
   );
 
   // 61 · the draft that waits.
