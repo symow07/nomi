@@ -118,7 +118,7 @@ export function renderBooksChartPage(locale: Locale, accounts: readonly Row[]): 
     + (accounts.length === 0 ? `<p class="muted">${esc(t(locale, 'books.country.chartNone'))}</p>` : searchList(locale, table, { step: 50 }));
 }
 
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const owner = (v: Who): boolean => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const dayOf = (locale: Locale, iso: string): string => show.dateYear(locale, new Date(`${iso}T12:00:00Z`));
 /** The year after one ending on `endsOn`: the next day, for twelve months. */

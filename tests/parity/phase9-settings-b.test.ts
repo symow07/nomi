@@ -67,7 +67,7 @@ describe('V1-547, V1-562, V1-563 · a page reached from the customer list lights
 
 // ── Who works here ─────────────────────────────────────────────────────────
 import { renderPeople, type TeamMember, type TeamPart } from '../../src/api/web/people.js';
-import { OWNER_ONLY, OWNER_VIEW } from '../../src/core/conversation/people.js';
+import { OWNER_ONLY, LEAD_MAY, OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { renderNameIdentity } from '../../src/api/web/assistants.js';
 import { withWorkspace } from '../../src/api/web/say.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -254,7 +254,7 @@ describe('V1-518 · what only the owner may do is a list to read', () => {
     const html = people('en', {}, 'roles');
     const roles = html.slice(html.indexOf('<section class="set-sec" id="roles">'), html.indexOf('</section>', html.indexOf('id="roles"')));
     expect(roles.match(/<table\b/g)?.length).toBe(1);
-    for (const a of OWNER_ONLY) expect(roles, a).toContain(`<th scope="row">${esc(t('en', `people.ownerOnly.${a}` as never))}</th>`);
+    for (const a of OWNER_ONLY.filter((x) => !(LEAD_MAY as readonly string[]).includes(x))) expect(roles, a).toContain(`<th scope="row">${esc(t('en', `people.ownerOnly.${a}` as never))}</th>`);
     expect(roles).not.toMatch(/<(form|input|button|select)\b/);
     expect(html).not.toContain('<li class="row muted">');
     expect(t('en', 'people.ownerOnly.outreach')).toMatch(/^Let /);

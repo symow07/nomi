@@ -64,6 +64,15 @@ export const JURY_DOOR_EN = {
   "j4.tally": "Your answers so far: as it is {asIs}, small edit {small}, rewrite {rewrite}.",
   "j4.flash.saved": "Your answers are saved.",
   "j4.flash.none": "No answer was chosen, so nothing was saved.",
+  "team.role.lead": "Team lead",
+  "team.roles.lead": "Team lead: everything a team member does, and also hands a conversation to another assistant, teaches the assistant, and reads who answered what",
+  "people.ownerOnly.assign_assistant": "Hand a conversation to another assistant",
+  "people.ownerOnly.teach_rules": "Teach topics and procedures",
+  "j7.can.teamReport": "Hand a conversation to another assistant, teach the assistant, read who answered what",
+  "j7.report.teamOnly": "Who answered what, person by person, is shown to the owner and team leads.",
+  "j7.role.change": "Change",
+  "j7.flash.changed": "The role is changed. It holds from their next tap.",
+  "j7.flash.same": "That is already their role, so nothing changed.",
 } as const;
 
 export const JURY_DOOR_ZH = {
@@ -126,6 +135,15 @@ export const JURY_DOOR_ZH = {
   "j4.tally": "你目前的回答：原样 {asIs}，小改 {small}，重写 {rewrite}。",
   "j4.flash.saved": "你的回答已保存。",
   "j4.flash.none": "没有选择回答，所以没有保存。",
+  "team.role.lead": "组长",
+  "team.roles.lead": "组长：团队成员能做的都能做，另外可以把对话交给另一位助手、教助手、按人查看谁回复了什么",
+  "people.ownerOnly.assign_assistant": "把对话交给另一位助手",
+  "people.ownerOnly.teach_rules": "教话题和流程",
+  "j7.can.teamReport": "把对话交给另一位助手、教助手、按人查看谁回复了什么",
+  "j7.report.teamOnly": "按人显示的回复情况，只有负责人和组长能看到。",
+  "j7.role.change": "更改",
+  "j7.flash.changed": "角色已更改，从下一次操作起生效。",
+  "j7.flash.same": "这本来就是这个角色，没有改动。",
 } as const;
 
 export const JURY_DOOR_AR = {
@@ -188,6 +206,15 @@ export const JURY_DOOR_AR = {
   "j4.tally": "إجاباتك حتى الآن: دون تغيير {asIs}، تعديل بسيط {small}، إعادة كتابة {rewrite}.",
   "j4.flash.saved": "تم حفظ إجاباتك.",
   "j4.flash.none": "لم تُختر أي إجابة، فلم يُحفظ شيء.",
+  "team.role.lead": "قيادة الفريق",
+  "team.roles.lead": "قيادة الفريق: كل ما يفعله فرد من الفريق، مع تسليم محادثة لمساعد آخر، وتعليم المساعد، والاطلاع على من ردّ على ماذا",
+  "people.ownerOnly.assign_assistant": "تسليم محادثة لمساعد آخر",
+  "people.ownerOnly.teach_rules": "تعليم المواضيع والإجراءات",
+  "j7.can.teamReport": "تسليم محادثة لمساعد آخر، وتعليم المساعد، والاطلاع على من ردّ على ماذا",
+  "j7.report.teamOnly": "من ردّ على ماذا، لكل شخص، يظهر لمالك الحساب ولقيادة الفريق فقط.",
+  "j7.role.change": "تغيير",
+  "j7.flash.changed": "تم تغيير الدور، ويسري من النقرة التالية.",
+  "j7.flash.same": "الدور نفسه مختار من قبل، فلم يتغيّر شيء.",
 } as const;
 
 export const JURY_DOOR_ES = {
@@ -250,6 +277,15 @@ export const JURY_DOOR_ES = {
   "j4.tally": "Tus respuestas hasta ahora: tal cual {asIs}, pequeño cambio {small}, reescribir {rewrite}.",
   "j4.flash.saved": "Tus respuestas se guardaron.",
   "j4.flash.none": "No se eligió ninguna respuesta, así que no se guardó nada.",
+  "team.role.lead": "Responsable de equipo",
+  "team.roles.lead": "Responsable de equipo: todo lo que hace un miembro del equipo, y además pasa una conversación a otro asistente, enseña al asistente y ve quién respondió qué",
+  "people.ownerOnly.assign_assistant": "Pasar una conversación a otro asistente",
+  "people.ownerOnly.teach_rules": "Enseñar temas y procedimientos",
+  "j7.can.teamReport": "Pasar una conversación a otro asistente, enseñar al asistente, ver quién respondió qué",
+  "j7.report.teamOnly": "Quién respondió qué, persona por persona, solo lo ven quien dirige el negocio y los responsables de equipo.",
+  "j7.role.change": "Cambiar",
+  "j7.flash.changed": "Se cambió el rol. Se aplica desde su próxima acción.",
+  "j7.flash.same": "Ese ya es su rol, así que no cambió nada.",
 } as const;
 
 export const JURY_DOOR_FR = {
@@ -312,4 +348,13 @@ export const JURY_DOOR_FR = {
   "j4.tally": "Vos réponses jusqu’ici : tel quel {asIs}, petite retouche {small}, réécriture {rewrite}.",
   "j4.flash.saved": "Vos réponses sont enregistrées.",
   "j4.flash.none": "Aucune réponse choisie, donc rien n’a été enregistré.",
+  "team.role.lead": "Responsable d’équipe",
+  "team.roles.lead": "Responsable d’équipe : tout ce que fait un membre de l’équipe, et en plus confie une conversation à un autre assistant, enseigne à l’assistant et voit qui a répondu à quoi",
+  "people.ownerOnly.assign_assistant": "Confier une conversation à un autre assistant",
+  "people.ownerOnly.teach_rules": "Enseigner des sujets et des procédures",
+  "j7.can.teamReport": "Confier une conversation à un autre assistant, enseigner à l’assistant, voir qui a répondu à quoi",
+  "j7.report.teamOnly": "Qui a répondu à quoi, personne par personne, est visible de la direction et des responsables d’équipe seulement.",
+  "j7.role.change": "Changer",
+  "j7.flash.changed": "Le rôle est changé : c’est valable dès sa prochaine action.",
+  "j7.flash.same": "C’est déjà son rôle, rien n’a changé.",
 } as const;

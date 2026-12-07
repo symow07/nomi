@@ -548,7 +548,8 @@ import type { Db } from './client.js';
 //       approved or edited), the owner's ceiling on further customers (`workspace_billing.extra_ceiling`), and the
 //       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
 // 264 = the free first look's verdicts: `first_look_verdicts` (as is, small edit, rewrite), no text kept (0264; jury fix J4).
-export const REQUIRED_SCHEMA_VERSION = 264;
+// 265 = a team lead: people.kind 'lead', team and lead change into each other, a lead is staff to the books (0265; jury fix J7).
+export const REQUIRED_SCHEMA_VERSION = 265;
 
 export type SchemaState = {
   readonly required: number;
