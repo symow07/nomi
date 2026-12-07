@@ -28,7 +28,7 @@ import { ownershipOf, type ConversationOwnership } from '../../core/conversation
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
 import { replyTools, replyToolForms, composerScriptMark, toast } from './composer.js';
 import { sentFile } from '../../db/replyFiles.js';
-import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor } from './layout.js';
+import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor, labelLang } from './layout.js';
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
 import { brandSvg } from './brandLogos.js';
@@ -2236,7 +2236,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
       ? t(locale, `inbox.draft.held.${p.withheld.reason}`, { name, language: languageName(locale, p.withheld.language) })
       : 'key' in p.withheld
         ? t(locale, `inbox.draft.held.${p.withheld.reason}`, { name, key: String(p.withheld.key) })
-        : t(locale, `inbox.draft.held.${p.withheld.reason}`, { name }), p.withheld.reason === 'owner_follow_up') : '',
+        : t(locale, `inbox.draft.held.${p.withheld.reason}`, { name }), p.withheld.reason === 'owner_follow_up' && labelLang(locale, 'inbox.draft.held.owner_follow_up') !== undefined) : '',
     p.contradicts ? contradictionBlock(p.contradicts, locale) : '',
     p.forbidden?.length ? `<p class="held-why"><bdi>${esc(t(locale, 'inbox.draft.held.words', { terms: quoted(locale, p.forbidden) }))}</bdi></p>` : '',
   ].join('');

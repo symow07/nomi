@@ -5,6 +5,7 @@ import { tickedLines } from '../../src/api/web/waCatalogueRoutes.js';
 import { saidFlash } from '../../src/api/web/flash.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 import type { CatalogueRow,CatalogueReview } from '../../src/db/waCatalogue.js';
+import { messages } from '../../src/core/owner/i18n/messages.js';
 const product:CatalogueRow={id:'product',name:'Linen shirt',active:true,findable:true,amount:'24.50',currency:'GBP',workspaceCurrency:'GBP',
   tiered:false,vetted:true,explicitlyVetted:true,pricesToOwner:false,practice:false,description:'Linen',link:'https://shop.example/shirt',
   availability:'in stock',brand:'Shop',condition:'new',imageId:'image',imageVersion:'photo',itemId:'item',retailerId:'retailer',state:'not_submitted',error:null,
@@ -20,19 +21,20 @@ describe('WhatsApp catalogue owner pages',()=>{
   for(const locale of ['en','ar'] as const){
     it(`${locale}: uses the existing action hierarchy and isolates new fallback words`,()=>{
       const html=renderCatalogue(locale,[product],true,false,null);
-      expect(html).toContain('Update the WhatsApp catalogue');
+      expect(html).toContain(messages[locale]['waCatalog.update']);
       expect(html).toContain('name="availability"');
       expect(html).toContain('name="imageId"');
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html.match(/class="btn send"/g)).toHaveLength(1);
-      expect(html).toContain('<bdi lang="en" dir="ltr"');
+      // Rule 121: every word on the page is in the page's language, so none is marked as English.
+      expect(html).not.toContain('lang="en"');
       expect(html).not.toMatch(/<span[^>]*dir="auto"[^>]*>\s*<bdi/);
       expect(buttonsAndDoors(html)).toEqual([]);
     });
     it(`${locale}: no review checkbox starts checked`,()=>{
       const html=renderCatalogueReview(locale,review,true);
       expect(html).toContain('type="checkbox"');expect(html).not.toMatch(/\schecked(?:[\s=>])/);
-      expect(html).toContain('name="line:line"');expect(html).not.toContain('name="selected"');expect(html).toContain('Add to WhatsApp');
+      expect(html).toContain('name="line:line"');expect(html).not.toContain('name="selected"');expect(html).toContain(messages[locale]['waCatalog.create']);
       expect(buttonsAndDoors(html)).toEqual([]);
     });
     it(`${locale}: every line is its own field, so ticking several keeps them all (C04)`,()=>{
@@ -45,11 +47,13 @@ describe('WhatsApp catalogue owner pages',()=>{
       const values=[...html.matchAll(/<input type="checkbox" name="[^"]+" value="([^"]*)"/g)].map(m=>m[1]);
       expect(values).toEqual(ids.map(()=>'on'));
     });
-    it(`${locale}: the count submitted is said in English, isolated, never "the ticked changes"`,()=>{
-      for(const [key,n,words] of [['waCatalog.flash.submitted.one',1,'change was submitted'],['waCatalog.flash.submitted.other',3,'changes were submitted']] as const){
-        const html=renderCatalogueReview(locale,{...review,state:'pending'},true,saidFlash(locale,key,{n}));
-        expect(html).toMatch(new RegExp(`<bdi lang="en" dir="ltr" class="wc-words">\\u2068?${n}\\u2069? ${words}`));
-        expect(html).not.toContain('The ticked changes were submitted');
+    it(`${locale}: the count submitted is said in the page's language, its figure isolated, never "the ticked changes"`,()=>{
+      for(const [key,n] of [['waCatalog.flash.submitted.one',1],['waCatalog.flash.submitted.other',3]] as const){
+        const flash=saidFlash(locale,key,{n});
+        const html=renderCatalogueReview(locale,{...review,state:'pending'},true,flash);
+        expect(flash.text).toMatch(new RegExp(`\\u2068?${n}\\u2069?`));
+        expect(html).toContain(locale==='en'?flash.text:`<bdi dir="auto">${flash.text}</bdi>`);
+        expect(html).not.toContain(messages[locale]['waCatalog.flash.pending'].split(/[.。]/)[0]!);
       }
     });
     it(`${locale}: staff and Practice have no write controls`,()=>{
