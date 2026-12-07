@@ -477,6 +477,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Built in PR #537 (rule 132, migration 0259): **G1** (an "Add product" button first; one product typed in one form with its photo; the four imports as visible cards), **G2** (the row's status links to the field that fixes it; no "/item" or minimum for a shop; the product page is one form with one Save; the photo box uploads), and **G3** (order lines with options and prices, "#1001" numbers per workspace, the payment mark, an editable address, the order page shows its summary without folds, and the stage is recorded with buttons).
 - Way back for 0259: `businesses.order_numbering = 'year'`; issued references are never rewritten.
 - Next: G4 and G5 (Customers), then G6–G8.
+- Later the same day: PR #537's first CI run found two faults, both fixed: the erasure did not count an order's kept lines (0259 now wraps `erase_customer_rows`; 0259 was applied nowhere yet), and the security walk did not reach the one-product form and the line remove (listed with their reasons).
+- Built in the second PR (rule 134, migration 0261): **G4** (Customers: filters, sort, saved lists, CSV file, Add customer, Edit details, the business's own fields, the profile in two columns, compact phone rows), **G5** (the import reads e-mail, Instagram, country, labels and any column as a field; a phone is no longer required), **G6** (the WhatsApp catalogue as a list with a box per product, the counts, brand / availability / condition filled once for the ticked products, each product's details on its own page, the update button disabled until something is ready), **G7** (one list date, "14:02 / Yesterday / Sep 28", and one pager for Inbox, Customers and Orders), **G8** (a calendar cell says what the date is; closed conversations and samples dealt with stay off the calendar; "Add a date" is its own button; a follow-up says who does it).
+- Way back for 0261: the three tables are new and nothing else reads them; hiding the pages takes the routes away and nothing else changes.
 - New strings: 75, queued for native review.
 ### 2026-12-07 · thread K
 
@@ -707,7 +710,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" | the misaligned columns fixed in #514 (A7; `today-alignment.test.ts`); the rest is C8's | 5-design:382 |
 | DESIGN-49 | C15 | P2 | open | The saved-reply form offers five fixed languages, not the business's own |  | 5-design:868 |
 | DESIGN-M6 | C3 | P1 | done (#511) | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
-| DESIGN-M7 | C13 | P2 | open | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
+| DESIGN-M7 | C13 | P2 | open (catalogue part built in G6) | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
 | DESIGN-M9 | F1 | P1 | open | A phone conversation layout. The phone uses the desktop page squeezed, not a full-screen thread (finding 2). |  | 5-design:911 |
 | AGENT-28 | C21 | P3 | open | Instagram comments tells a shop owner to open Meta's developer dashboard, and never replies on its own |  | 6-assistant:414 |
 | AGENT-M13 |  | — | won't fix: outreach is off by the owner's decision; broadcasts parked (§4) | Comment-to-DM by keyword; story-reply flows beyond caption matching; broadcasts (outreach off by decision). |  | 6-assistant:542 |
@@ -819,15 +822,15 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-37 | G4 | P2 | built (G4 part 1: filters, sort, add, edit details, export; rule 134) | Customers is a list, not a CRM |  | 3-desk:511 |
 | DESK-38 | G5 | P2 | built (G5: any column; e-mail, Instagram, country, labels; phone not required; rule 134, 0261) | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
 | DESK-39 | G3 | P1 | built (#537, migration 0259) | Orders are one product and one quantity, built for proformas |  | 3-desk:533 |
-| DESK-44 | G8 | P3 | open | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
+| DESK-44 | G8 | P3 | built (G4–G8 PR) | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
 | DESK-M17 | G4 | P2 | built (G4 part 2: own fields, saved lists, customer note; rule 134, 0261) | Custom customer fields, saved segments, and customer-level notes. |  | 3-desk:608 |
 | DESIGN-9 | G2 | P1 | built (#537) | Products has no "Add product" button and shows "Name missing" on every row |  | 5-design:234 |
 | DESIGN-10 | G2 | P1 | built (#537) | The product page splits editing into four folds, and the empty photo box does nothing |  | 5-design:251 |
 | DESIGN-11 | G1 | P1 | built (#537) | Adding products: four hidden import methods and no way to type in one product |  | 5-design:271 |
-| DESIGN-12 | G6 | P2 | open | The WhatsApp catalogue page is 3,700px of identical blocks, all forced into English and left-to-right |  | 5-design:286 |
+| DESIGN-12 | G6 | P2 | built (G4–G8 PR) | The WhatsApp catalogue page is 3,700px of identical blocks, all forced into English and left-to-right |  | 5-design:286 |
 | DESIGN-15 | G4 | P2 | built (G4 part 1: one compact row on a phone) | Customers on the phone: 7,561px of 140px cards that repeat empty labels |  | 5-design:344 |
-| DESIGN-16 | G7 | P2 | open | Inbox and Customers disagree on dates and pagination for the same people |  | 5-design:354 |
-| DESIGN-28 | G8 | P3 | open | The Calendar shows who, not what, and November is a log |  | 5-design:540 |
+| DESIGN-16 | G7 | P2 | built (G4–G8 PR) | Inbox and Customers disagree on dates and pagination for the same people |  | 5-design:354 |
+| DESIGN-28 | G8 | P3 | built (G4–G8 PR) | The Calendar shows who, not what, and November is a log |  | 5-design:540 |
 | DESIGN-41 | G4 | P2 | built (G4 part 1: timeline in the middle, facts beside it) | The customer profile is six folds with no conversation in sight |  | 5-design:723 |
 | DESIGN-42 | G3 | P1 | built (#537) | Orders expose internal IDs and draw status as plain text; the order page is all folds |  | 5-design:737 |
 | DESIGN-M4 | G1 | P1 | built (#537) | Product images in lists, and a single "Add product" form (findings 9 and 11). |  | 5-design:904 |

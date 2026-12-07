@@ -17390,6 +17390,11 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   list", "Other columns", the four new refusals. To read first: fr avoids «elle(s)» (rule 6); ar uses verbal nouns
   («إزالة», «إضافة»); zh «移除» for "take off".
 
+- **Owner-facing, the WhatsApp catalogue list and the calendar (G6, G8)** (`juryG.wa.*`, `juryG.cal.*`, and the
+  reworded `calendar.tools` "Show only"): the counts, "Fill in once for the ticked products", "Keep as it is", "Apply
+  to the ticked products", the notices, "Who: {name}", "the team". To read first: ar avoids «هو» and imperatives
+  («دون تغيير», «يلزم تحديد…»); fr «Laisser tel quel»; zh «只看».
+
 ## Reports (jury fixes K1–K5, thread K, 2026-12-07)
 
 - About 76 lines per language in `src/core/owner/i18n/reports.ts` (`reports.*`) and 9 in Activity (`aaActivity.*`).
