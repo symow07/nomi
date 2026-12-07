@@ -85,8 +85,31 @@ export async function loadMonthReport(tx: Tx, businessId: BusinessId, month: str
   const B = businessId;
   const zone = await zoneOf(tx, B);
   const { from, to } = await bounds(tx, month, zone, now);
-  const fromDay = `${month}-01`;
-  const toDay = `${nextMonth(month)}-01`;
+  const figures = await loadWindowFigures(tx, B, { from, to, fromDay: `${month}-01`, toDay: `${nextMonth(month)}-01` });
+  const settings = (await sql<{ minutes: number | null; mail_off: boolean }>`
+    select b.report_minutes_per_reply as minutes, (b.month_report_mail_off_at is not null) as mail_off
+      from businesses b where b.id = ${B}::uuid`.execute(tx)).rows[0];
+  return {
+    month, zone, from, to,
+    running: now.getTime() < to.getTime(),
+    ...figures,
+    estimate: estimateOf(settings?.minutes ?? null, figures.replies),
+    mailOff: settings?.mail_off ?? false,
+  };
+}
+
+/** The figures of one span of time, the month report's own (the fields of `MonthReport` that are counted). */
+export type WindowFigures = Pick<MonthReport, 'customersAnswered' | 'followUpsSent' | 'replies' | 'firstReply' | 'orders' | 'invoicesPaid' | 'handedToYou'>;
+
+/**
+ * Jury fix K1 — the month report's figures for ANY span [from, to), so Reports counts a day, a week or a month by the
+ * same rules as the monthly e-mail, and the span before it the same way. `fromDay` and `toDay` are the span's first
+ * day and the day after its last, in the workspace's zone ("YYYY-MM-DD"): invoices are paid on a date, not an instant.
+ */
+export async function loadWindowFigures(tx: Tx, businessId: BusinessId,
+  w: { readonly from: Date; readonly to: Date; readonly fromDay: string; readonly toDay: string }): Promise<WindowFigures> {
+  const B = businessId;
+  const { from, to, fromDay, toDay } = w;
 
   // Customers answered — Home's "handled" (src/db/handled.ts), by customer: a reply the assistant wrote went out to
   // them in the month, sent alone or approved or edited by a person (`origin = 'employee'`, a sent status). The
@@ -217,13 +240,7 @@ export async function loadMonthReport(tx: Tx, businessId: BusinessId, month: str
          and ${notOwnerTesting('e.conversation_id')}
     ) r group by r.reason order by n desc, r.reason`.execute(tx)).rows;
 
-  const settings = (await sql<{ minutes: number | null; mail_off: boolean }>`
-    select b.report_minutes_per_reply as minutes, (b.month_report_mail_off_at is not null) as mail_off
-      from businesses b where b.id = ${B}::uuid`.execute(tx)).rows[0];
-
   return {
-    month, zone, from, to,
-    running: now.getTime() < to.getTime(),
     customersAnswered: answered,
     followUpsSent,
     replies,
@@ -235,8 +252,6 @@ export async function loadMonthReport(tx: Tx, businessId: BusinessId, month: str
     orders: { confirmed: orderRows.reduce((n, r) => n + r.n, 0), totals: moneyRows(orderRows) },
     invoicesPaid: { count: invoiceRows.reduce((n, r) => n + r.n, 0), totals: moneyRows(invoiceRows), booksStarted },
     handedToYou: handed.map((r) => ({ reason: r.reason, n: r.n })),
-    estimate: estimateOf(settings?.minutes ?? null, replies),
-    mailOff: settings?.mail_off ?? false,
   };
 }
 
