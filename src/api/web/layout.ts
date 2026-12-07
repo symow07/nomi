@@ -18,7 +18,7 @@ import { PRODUCTS_CSS } from './productsStyle.js';
 import { WA_CATALOGUE_CSS } from './waCatalogueStyle.js';
 import { PRODUCT_IMPORT_CSS } from './productImportStyle.js';
 import { BUSINESS_KINDS, TEAM_SIZES, CHANNELS_USED, countryOptions } from '../../core/owner/business.js';
-import { zoneChoices, zoneLabelsAmong } from '../../core/owner/zones.js';
+import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js';
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
@@ -3554,8 +3554,26 @@ ${markBefore('failed', ['.err', '.fld-err'])}
     min-width:44px; }
 ${LANGMENU_CSS}`;
 
+/**
+ * Sign-up's country follow-ups, shown the moment the country is chosen, with no script (the door runs none, CC-26):
+ * the live test, 2026-12-07, found Canada's time zone and currency appearing only after a failed first submit, which
+ * cleared the password. Each country with several zones has its own zone box; the currency box shows for every
+ * country whose money is not on the list. A browser without :has gets the server's boxes (`on`) and, as before, the
+ * question after the first try.
+ */
+const FOLLOW_CSS = (() => {
+  const codes = countryOptions('en').map((c) => c.code);
+  const chosen = (c: string): string => `form:has(#su-country option[value="${c}"]:checked)`;
+  return `
+  .su-follow { display:none; }
+  @supports not selector(:has(*)) { .su-follow.on { display:block; } }
+  ${codes.filter((c) => zoneChoices(c).length > 1).map((c) => `${chosen(c)} .su-zone[data-c="${c}"]`).join(',\n  ')} { display:block; }
+  form:has(#su-country option:checked:not([value=""])) #su-currency-box { display:block; }
+  ${codes.filter((c) => !asksCurrency(c)).map((c) => `${chosen(c)} #su-currency-box`).join(',\n  ')} { display:none; }`;
+})();
+
 /** The door's sheet: the base rules and the door's own — never the pages' sections. */
-const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE);
+const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS);
 
 /**
  * CC-20 — every door page has one heading, in its card: the task it asks
@@ -3785,19 +3803,31 @@ export function signupPage(input: SignupPageInput): string {
         option(c.code, c.name, v.country)).join('')}</select>
       ${fieldErr('country')}
       ${/* The owner (2026-10-30): said always, error or not — while EU_UK_SIGNUP holds those sign-ups (core/legal/transfer.ts). */ ''}<div class="hint">${esc(t(locale, 'signup.country.hint'))}</div>
-      ${/* TZ — asked only where the country has several zones; a country with one gets it. */
-        zoneChoices(v.country).length > 1 ? `
-      <label for="su-zone">${esc(t(locale, 'signup.zone'))}</label>
-      <select id="su-zone" name="zone" required${at('zone')}>${pick}${((zs) => zs.map((z) =>
-        option(z, zoneLabelsAmong(locale, zs)(z), v.zone)).join(''))(zoneChoices(v.country))}</select>
-      ${fieldErr('zone')}` : ''}
-      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */
-        asksCurrency(v.country) ? `
+      ${/* TZ — asked only where the country has several zones; a country with one gets it. Every such country has its
+          own box, named zone_<country>, shown as soon as it is chosen (FOLLOW_CSS); the one the server knows is `on`,
+          and carries the error. Nothing here is required by the browser: a hidden box must not block the form. */
+        // A country the zone table does not know (Bouvet Island) is offered every zone: its box is drawn only once the
+        // server knows the country, or the page would carry every zone for each of them.
+        ((known) => ((listed) => [...listed, ...(known && !listed.includes(known) && zoneChoices(known).length > 1 ? [known] : [])])(
+          countryOptions(locale).map((c) => c.code).filter((c) => zonesOf(c).length > 1)))((v.country ?? '').trim().toUpperCase()).map((code) => {
+          const c = { code };
+          const zs = zoneChoices(c.code);
+          const mine = c.code === (v.country ?? '').trim().toUpperCase();
+          const id = mine ? 'su-zone' : `su-zone-${c.code.toLowerCase()}`;
+          return `
+      <div class="su-follow su-zone${mine ? ' on' : ''}" data-c="${esc(c.code)}">
+      <label for="${id}">${esc(t(locale, 'signup.zone'))}</label>
+      <select id="${id}" name="zone_${esc(c.code)}"${mine ? at('zone') : ''}>${pick}${zs.map((z) =>
+        option(z, zoneLabelsAmong(locale, zs)(z), mine ? v.zone : undefined)).join('')}</select>
+      ${mine ? fieldErr('zone') : ''}</div>`;
+        }).join('')}
+      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */ `
+      <div class="su-follow${asksCurrency(v.country) ? ' on' : ''}" id="su-currency-box">
       <label for="su-currency">${esc(t(locale, 'signup.currency'))}</label>
-      <select id="su-currency" name="currency" required${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
+      <select id="su-currency" name="currency"${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
         option(c, currencyLabel(locale, c), v.currency)).join('')}</select>
       <div class="hint">${esc(t(locale, 'currency.locks'))}</div>
-      ${fieldErr('currency')}` : ''}`;
+      ${fieldErr('currency')}</div>`}`;
   const card = `
     <h1>${esc(t(locale, 'signup.title'))}</h1>
     <p class="lead">${esc(t(locale, 'signup.lead'))}</p>

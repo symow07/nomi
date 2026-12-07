@@ -211,12 +211,14 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     expect(asked.statusCode).toBe(400);
     expect(asked.body).toContain(t('en', 'signup.problem.zone_missing'));
     // Sent back: the box is marked as the one to answer (phase 9, aria-invalid).
-    expect(asked.body).toMatch(/<select id="su-zone" name="zone" required[^>]*aria-invalid="true"[^>]*>/);
+    // The country's own box (zone_<country>, shown as the country is chosen since the live test of 2026-12-07).
+    expect(asked.body).toMatch(/<select id="su-zone" name="zone_US"[^>]*aria-invalid="true"[^>]*>/);
     expect(asked.body).toContain('value="America/Chicago"');
     expect(await zoneOfName(C.factory)).toBeUndefined();
     // A zone of another country is not an answer.
     expect((await signup({ ...C, zone: 'Europe/London' })).statusCode).toBe(400);
-    const made = await signup({ ...C, zone: 'America/Chicago' });
+    // The page's own field is zone_<country>; a bare `zone` (an older page) is still read.
+    const made = await signup({ ...C, zone_US: 'America/Chicago' });
     expect(made.statusCode, made.body.slice(0, 300)).toBe(302);
     expect(await zoneOfName(C.factory)).toBe('America/Chicago');
 

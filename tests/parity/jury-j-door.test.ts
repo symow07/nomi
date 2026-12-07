@@ -5,6 +5,8 @@ import { TERMS_KEYS } from '../../src/core/legal/terms.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
+import { asksCurrency } from '../../src/core/owner/currencies.js';
+import { linkedCss } from './linked-css.js';
 
 /**
  * Jury fixes, thread J (2026-12-07; docs/JURY-FIXES.md).
@@ -24,8 +26,11 @@ describe('J1 · sign-up: six things and two ticks', () => {
     const l = locale as Locale;
     it(`${l} · the fields, in order, and nothing else`, () => {
       const html = signupPage({ locale: l, path: '/signup', mode: 'open', passwordMin: 10 });
-      const names = [...html.matchAll(/<(?:input|select)[^>]*\bname="([^"]+)"/g)].map((m) => m[1]);
+      // The zone and currency follow-ups are drawn on every page and shown only once a country needs them (FOLLOW_CSS).
+      const names = [...html.matchAll(/<(?:input|select)[^>]*\bname="([^"]+)"/g)].map((m) => m[1])
+        .filter((n) => !/^zone_[A-Z]{2}$/.test(n!) && n !== 'currency');
       expect(names).toEqual(['factory', 'kind', 'country', 'email', 'password', 'adult', 'terms']);
+      expect(html).not.toMatch(/class="su-follow[^"]*\bon\b/);
       // the kind says what it changes, tied to its box
       expect(html).toContain(esc(t(l, 'signup.kind.hint')));
       // no question about the person's age in years, their name, what they sell, their site, team or channels
@@ -36,9 +41,24 @@ describe('J1 · sign-up: six things and two ticks', () => {
 
   it('a country with several zones or an unlisted currency still asks those, and only those', () => {
     const us = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: 10, values: { country: 'US' } });
-    expect(us).toContain('name="zone"');
+    expect(us).toContain('<div class="su-follow su-zone on" data-c="US">');
     const ma = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: 10, values: { country: 'KE' } });
-    expect(ma).toContain('name="currency"');
+    expect(ma).toContain('<div class="su-follow on" id="su-currency-box">');
+    expect(ma).not.toMatch(/class="su-follow su-zone on"/);
+  });
+
+  it('the follow-ups show the moment the country is chosen, with no script (the live test, 2026-12-07: Canada)', () => {
+    const html = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: 10 });
+    expect(html).not.toContain('<script');
+    expect(html).toContain('<div class="su-follow su-zone" data-c="CA">');
+    expect(html).toContain('name="zone_CA"');
+    // Nothing hidden is required: a hidden required box would block the form.
+    expect(html).not.toMatch(/<select[^>]*name="(?:zone_[A-Z]{2}|currency)"[^>]*\brequired/);
+    const css = linkedCss(html);
+    expect(css).toContain('form:has(#su-country option[value="CA"]:checked) .su-zone[data-c="CA"]');
+    expect(css).toContain('form:has(#su-country option:checked:not([value=""])) #su-currency-box { display:block; }');
+    // Canada's dollar is on the list or it is not: either way the CSS agrees with the server.
+    expect(css.includes('form:has(#su-country option[value="CA"]:checked) #su-currency-box')).toBe(!asksCurrency('CA'));
   });
 
   it('invite mode: the code first, and a way to ask for one that is not the privacy address', () => {
