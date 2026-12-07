@@ -1464,12 +1464,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return reply.redirect(target.pathname + (query ? `?${query}` : '') + target.hash, 302);
   };
 
-  // Jury fix E12: the assistant's pages moved under /app/assistant. Pages answer with a lasting redirect, forms with
-  // 308 (method and fields kept), so a bookmark or a page drawn before the move still lands where it should.
+  // Jury fix E12: the assistant's pages moved under /app/assistant. Pages answer with a redirect (302, as every
+  // moved page here, `movedPage`), forms with 308 (method and fields kept), so a bookmark or a page drawn before the move still lands where it should.
   for (const prefix of ASSISTANT_OLD_PREFIXES) for (const url of [prefix, `${prefix}/*`]) {
     app.route({ method: ['GET', 'HEAD', 'POST'], url, handler: async (req, reply) => {
+      // A stranger is sent to log in, as from every other address (M35): where a page went is not told to them.
+      if (!sessionOf(req)) return reply.redirect('/login');
       const to = assistantMoved(req.url) ?? '/app/assistant';
-      return reply.redirect(to, req.method === 'POST' ? 308 : 301);
+      return reply.redirect(to, req.method === 'POST' ? 308 : 302);
     } });
   }
 
@@ -3001,14 +3003,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     } catch { bytes = null; }
     const excel = booksConnector('excel', { bookCurrency: await bookCurrencyOf(bid.value) });
     const values = { workbook: bytes ?? undefined };
-    if (configProblems(excel.config, values).length > 0) return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (configProblems(excel.config, values).length > 0) return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     const opened = await excel.connect(values);
-    if (opened.kind === 'refused') return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (opened.kind === 'refused') return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     const read = await excel.changedSince(opened.source, null);
     const refuse = (problems: Parameters<typeof renderWorkbookRefused>[1], before?: BeforeBooks) => reply.code(422).type('text/html; charset=utf-8')
       .send(page(req, { title: t(locale, 'books.workbook.refused.title'), active: 'settings',
         bodyHtml: renderWorkbookRefused(locale, problems, undefined, before ? { ...before, from: 'workbook' } : undefined) }));
-    if (read.kind === 'refused') return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (read.kind === 'refused') return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     if (read.problems.length > 0) return refuse(read.problems);
     // E3 (0207) — entries dated before the books' open window are history, not in the books: the workbook itself is
     // kept with the papers, marked so. Without a store for papers, they stay a problem to fix, as before.
