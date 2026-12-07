@@ -119,19 +119,20 @@ describe('V1-417 · one function decides what goes out without the owner', () =>
   }
 });
 
-// Rule 104 (the owner-approved plan: "Stop at the top") — Reply permissions carries the Stop itself, at the top, as its
-// own form that asks first; Going live keeps its own. It was a door to Going live's (the text cleanup, 2026-11-26).
+// Rule 104 (the owner-approved plan: "Stop at the top") — Reply permissions has Stop at the top. Since jury fix E3
+// (2026-12-07: "one control … every other mention links to it") it is a door to Going live's one control again.
 describe('rule 13 · while the assistant answers, its Stop is at the top of its own page; owner only', () => {
   for (const l of LOCALES) {
     it(`${l}`, () => {
       const landing = (e: EmployeeProfile, owner = true) => withAssistantName('Lily', () => renderEmployee(e, l, null, { isOwner: owner }));
       const on = landing(set);
-      const at = on.indexOf('<div class="set-note" id="stop">');
+      const at = on.indexOf('class="set-note" id="stop">');
       expect(at).toBeGreaterThan(0);
       const stop = on.slice(at, on.indexOf('</div>', at));
-      expect(stop).toContain('<form method="post" action="/app/business/stop-assistant" class="set-act">');
-      expect(stop).toContain(`>${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop')))}</button>`);
-      expect(stop).toContain(`data-confirm="${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stopConfirm')))}"`);
+      // Jury fix E3: one Stop control (Go live's); this page's top is a door to it.
+      expect(stop).toContain('href="/app/assistant/go-live#stop"');
+      expect(stop).toContain(esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop'))));
+      expect(on).not.toContain('action="/app/business/stop-assistant"');
       // …at the top: before the levels.
       expect(at).toBeLessThan(on.indexOf('name="level"'));
       // Not for staff (rule 11); not while already stopped (Start's door instead); not while nothing is connected.

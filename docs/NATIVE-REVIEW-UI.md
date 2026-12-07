@@ -17326,3 +17326,14 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
     / "cette page" where English says "this".
   - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
+
+## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
+
+- 40 lines in `src/core/owner/i18n/juryNavigation.ts`: the rail's three new words (`nav.search`, `nav.alerts`,
+  `nav.help`), the phone's `nav.you`, the search page (`search.*`), the alerts list (`deskAlerts.*`), the help home
+  (`helpHome.*`), "What's new" (`new.<date>`) and the 404's two lines (`error.today`, `error.search`). To read first:
+  - `deskAlerts.window.*` says a customer "can be answered for less than 3 more hours" (the channel's 24-hour window):
+    check it reads as a fact about the channel, not a deadline the owner set.
+  - Arabic addresses nobody in a gender: `deskAlerts.where` is a phrase, not an imperative.
+  - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
+    "Réglages › Alertes".
