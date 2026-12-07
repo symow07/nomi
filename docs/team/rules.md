@@ -465,3 +465,12 @@
    - **Customers, not the Inbox (E14, part).** The sidebar's "Search customers" opens Customers, the list of people.
    - Not yet (thread E's next PR): E2, E8–E13, E15 and the rest of E14; one article per page, videos inside articles, and "Ask a question" merged into Copilot (with thread H).
    - Tests: `tests/parity/jury-e-shell.test.ts`, `tests/integration/e5-search-and-alerts.test.ts`, and the shell tests it changed (`shell`, `shell-panes`, `navigation-sections`, `redesign-shell`, `d-split-drawer`, `w5-alone-now`, `ui-block6-assistant-setup`).
+
+133. **One Reports page (jury fixes K1–K3, K4 in part, K5; thread K, 2026-12-07; no migration; `src/db/reports.ts`, `src/api/web/reports.ts`, `src/core/owner/i18n/reports.ts`).** `/app/results` is the only report of the sales side.
+   - **Periods:** `?period=today|week|<YYYY-MM>`, none = this month. Today, this week and this month run in the workspace's zone and are compared with the span before cut at the same point ("by this time"); a past month with the whole month before it. A month before the workspace began, after this one, or not a period answers with the nearest one (302). `?range=` and `?view=` and `/app/results/month?month=` redirect.
+   - **Every counted figure says "Before:"** with the span before. No percentages: a share is "X of Y". Charts are only `lineChart` (Q13), and only with two points or more.
+   - **The assistant's section answers "is it worth paying for?":** answered alone (an auto-sent reply and no person's reply, edit, approval, hand-off or take-over), hand-offs and held replies by reason, questions it could not answer each with Teach, replies per channel and per customer language (`preferred_language`, never the import's `stated_language`), the owner's time-saved estimate.
+   - **Your desk:** first reply by who answered (the assistant by name, a person by name, the channel's own app), by channel and by hour; time to done (from the start of the stretch, a message after 24 h quiet); conversations waiting at each step's end.
+   - **Activity (K5)** shows sent, held and handed events with their reason, who did each, and a door.
+   - Tests: `tests/parity/reports-page.test.ts`, `tests/integration/did-for-you.test.ts`, `redesign-today.test.ts`, `redesign-assistant-reads.test.ts`.
+
