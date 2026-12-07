@@ -15,7 +15,8 @@ import { readAttention, quietAfterPrice, type AttentionItem } from '../../src/db
 import { type InboxList, type ConversationSummary } from '../../src/api/web/inbox.js';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
 import type { CalendarEntry, CalendarView } from '../../src/db/calendar.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { FIXTURE_REPORT, EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderOrder, orderTitle, type OrderView } from '../../src/api/web/orders.js';
 import { shell, esc } from '../../src/api/web/layout.js';
 import { withAssistantName } from '../../src/api/web/say.js';
@@ -208,8 +209,9 @@ describe('w4-customers-13 · w4-customers-20 · V1-201 · a price given, one rul
       }
     }
     expect(t('en', 'calendar.say.price_worked_out', { who: 'Carlos' })).toBe('Price sent to Carlos');
-    expect(read('src/api/web/analytics.ts')).toContain("stat(d.commerce.quotes, 'today.tally.quotes')");
-    expect(read('src/api/web/analytics.ts')).toContain("stat(d.commerce.orders, 'today.tally.orders')");
+    // Jury K1 — Reports says "Prices given", never "quotes".
+    expect(read('src/api/web/reports.ts')).toContain("counted(say('reports.n.prices'), n.pricesGiven, b.pricesGiven)");
+    expect(t('en', 'reports.n.prices' as MessageKey)).toBe('Prices given');
   });
 
   it('w4-customers-16 · Chinese breaks only where the sentence has a space, never inside 价格', () => {
@@ -264,26 +266,18 @@ describe('w4-customers-13 · w4-customers-20 · V1-201 · a price given, one rul
 });
 
 describe('Results (w4-customers-19 · -20 · -21 · -22 · -23 · -24)', () => {
-  const DATA: AnalyticsData = {
-    range: 'month', hasActivity: true, since: new Date('2026-09-30T16:00:00Z'),
-    summary: { newClients: 27, activeConvos: 29, quotes: 8, orders: 1 },
-    activity: { inbound: 40, replied: 41, waiting: 1 },
-    commerce: { quotes: 8, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('11750')] },
-    employee: { handled: 1, waiting: 1, edits: 0 },
-  };
   it('customers are counted as the Inbox counts them, so the new ones are among those in touch', () => {
     const src = read('src/api/web/analytics.ts');
     expect(src).toContain('select distinct cv.client_id from messages m join conversations cv');
     expect(src).toContain('(select count(*)::int from talked t join clients cl on cl.id = t.client_id where cl.created_at >= ${cutoff}) as new_clients');
     expect(src).toContain("coalesce(o.confirmed_at, o.created_at) >= ${cutoff} and ${testing('o.conversation_id')}) as orders");
   });
-  it('says where the period starts, Sales is a section, and no picture stands in for a chart', () => {
+  it('Sales is a section of Reports (jury K1), and no picture stands in for a chart', () => {
     for (const l of LOCALES) {
-      const h = withZone('Asia/Shanghai', () => renderAnalytics(DATA, l));
-      expect(h, l).toContain('<p class="caption muted an-since">');
-      expect(h, l).toContain(`<h2 id="results-sales">${shown(l, 'analytics.commerce.deals')}</h2>`);
+      const h = renderReport(FIXTURE_REPORT, l, REPORT_OPTIONS);
+      expect(h, l).toContain('<section class="results-section" id="sales" aria-labelledby="sales-h">');
       expect(h, l).not.toContain('<div class="sub">');
-      const empty = renderAnalytics({ ...DATA, hasActivity: false }, l);
+      const empty = renderReport(EMPTY_REPORT, l, REPORT_OPTIONS);
       expect(empty, l).not.toMatch(/\p{Extended_Pictographic}/u);
     }
   });
