@@ -134,6 +134,18 @@ export const JURY_G_EN = {
   'juryG.customer.flash.gone': 'That customer is no longer here.',
   'juryG.customer.noCountry': 'No country',
   'juryG.customer.noLanguage': 'No language',
+  'juryG.wa.ready': "Ready to send to WhatsApp: {n}",
+  'juryG.wa.issues': "Need something first: {n}",
+  'juryG.wa.nothingReady': "Nothing is ready to send yet. Each product marked below says what it needs.",
+  'juryG.wa.shared': "Fill in once for the ticked products",
+  'juryG.wa.sharedHint': "An empty field keeps what each product already has.",
+  'juryG.wa.keep': "Keep as it is",
+  'juryG.wa.apply': "Apply to the ticked products",
+  'juryG.wa.flash.shared.one': "Saved for {n} product. Review the catalogue changes when you are ready.",
+  'juryG.wa.flash.shared.other': "Saved for {n} products. Review the catalogue changes when you are ready.",
+  'juryG.wa.flash.none': "Tick at least one product first.",
+  'juryG.wa.flash.empty': "Fill in at least one field to apply.",
+  'juryG.wa.tick': "Tick {name}",
 } as const;
 
 export type JuryGKey = keyof typeof JURY_G_EN;
@@ -270,6 +282,18 @@ export const JURY_G_ZH: Record<JuryGKey, string> = {
   'juryG.customer.flash.gone': '这位客户已不在名单里。',
   'juryG.customer.noCountry': '未填国家或地区',
   'juryG.customer.noLanguage': '未填语言',
+  'juryG.wa.ready': "可发送到 WhatsApp：{n}",
+  'juryG.wa.issues': "需要先补充：{n}",
+  'juryG.wa.nothingReady': "还没有可以发送的商品。下方标出的每个商品都写明了还缺什么。",
+  'juryG.wa.shared': "为勾选的商品统一填写",
+  'juryG.wa.sharedHint': "留空的项保留每个商品原有的内容。",
+  'juryG.wa.keep': "保持不变",
+  'juryG.wa.apply': "应用到勾选的商品",
+  'juryG.wa.flash.shared.one': "已为 {n} 个商品保存。准备好后请查看目录的变更。",
+  'juryG.wa.flash.shared.other': "已为 {n} 个商品保存。准备好后请查看目录的变更。",
+  'juryG.wa.flash.none': "请先勾选至少一个商品。",
+  'juryG.wa.flash.empty': "请至少填写一项再应用。",
+  'juryG.wa.tick': "勾选 {name}",
 };
 
 export const JURY_G_AR: Record<JuryGKey, string> = {
@@ -404,6 +428,18 @@ export const JURY_G_AR: Record<JuryGKey, string> = {
   'juryG.customer.flash.gone': 'لم يعد هذا العميل موجودًا.',
   'juryG.customer.noCountry': 'بلا بلد',
   'juryG.customer.noLanguage': 'بلا لغة',
+  'juryG.wa.ready': "جاهز للإرسال إلى WhatsApp: {n}",
+  'juryG.wa.issues': "يحتاج إلى شيء أولًا: {n}",
+  'juryG.wa.nothingReady': "لا يوجد شيء جاهز للإرسال بعد. كل منتج مُعلَّم أدناه يذكر ما ينقصه.",
+  'juryG.wa.shared': "تعبئة مرة واحدة للمنتجات المحدَّدة",
+  'juryG.wa.sharedHint': "الحقل الفارغ لا يغيّر ما لدى كل منتج.",
+  'juryG.wa.keep': "دون تغيير",
+  'juryG.wa.apply': "تطبيق على المنتجات المحدَّدة",
+  'juryG.wa.flash.shared.one': "حُفظ لـ {n} منتج. يمكن مراجعة تغييرات الكتالوج في أي وقت.",
+  'juryG.wa.flash.shared.other': "حُفظ لـ {n} من المنتجات. يمكن مراجعة تغييرات الكتالوج في أي وقت.",
+  'juryG.wa.flash.none': "يلزم تحديد منتج واحد على الأقل أولًا.",
+  'juryG.wa.flash.empty': "يلزم ملء حقل واحد على الأقل للتطبيق.",
+  'juryG.wa.tick': "تحديد {name}",
 };
 
 export const JURY_G_ES: Record<JuryGKey, string> = {
@@ -538,6 +574,18 @@ export const JURY_G_ES: Record<JuryGKey, string> = {
   'juryG.customer.flash.gone': 'Ese cliente ya no está aquí.',
   'juryG.customer.noCountry': 'Sin país',
   'juryG.customer.noLanguage': 'Sin idioma',
+  'juryG.wa.ready': "Listos para enviar a WhatsApp: {n}",
+  'juryG.wa.issues': "Necesitan algo antes: {n}",
+  'juryG.wa.nothingReady': "Todavía no hay nada listo para enviar. Cada producto marcado abajo dice lo que le falta.",
+  'juryG.wa.shared': "Rellenar una vez para los productos marcados",
+  'juryG.wa.sharedHint': "Un campo vacío conserva lo que ya tiene cada producto.",
+  'juryG.wa.keep': "Dejar como está",
+  'juryG.wa.apply': "Aplicar a los productos marcados",
+  'juryG.wa.flash.shared.one': "Guardado para {n} producto. Revisa los cambios del catálogo cuando quieras.",
+  'juryG.wa.flash.shared.other': "Guardado para {n} productos. Revisa los cambios del catálogo cuando quieras.",
+  'juryG.wa.flash.none': "Marca al menos un producto primero.",
+  'juryG.wa.flash.empty': "Rellena al menos un campo para aplicar.",
+  'juryG.wa.tick': "Marcar {name}",
 };
 
 export const JURY_G_FR: Record<JuryGKey, string> = {
@@ -672,4 +720,16 @@ export const JURY_G_FR: Record<JuryGKey, string> = {
   'juryG.customer.flash.gone': 'Ce client n’est plus là.',
   'juryG.customer.noCountry': 'Pays non indiqué',
   'juryG.customer.noLanguage': 'Langue non indiquée',
+  'juryG.wa.ready': "Prêts à envoyer sur WhatsApp : {n}",
+  'juryG.wa.issues': "À compléter d’abord : {n}",
+  'juryG.wa.nothingReady': "Rien n’est encore prêt à envoyer. Chaque produit signalé ci-dessous indique ce qui manque.",
+  'juryG.wa.shared': "Remplir une fois pour les produits cochés",
+  'juryG.wa.sharedHint': "Un champ vide garde ce que chaque produit a déjà.",
+  'juryG.wa.keep': "Laisser tel quel",
+  'juryG.wa.apply': "Appliquer aux produits cochés",
+  'juryG.wa.flash.shared.one': "Enregistré pour {n} produit. Vérifiez les changements du catalogue quand vous voulez.",
+  'juryG.wa.flash.shared.other': "Enregistré pour {n} produits. Vérifiez les changements du catalogue quand vous voulez.",
+  'juryG.wa.flash.none': "Cochez d’abord au moins un produit.",
+  'juryG.wa.flash.empty': "Remplissez au moins un champ pour appliquer.",
+  'juryG.wa.tick': "Cocher {name}",
 };
