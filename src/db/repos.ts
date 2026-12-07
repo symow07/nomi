@@ -859,5 +859,6 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   return {
     businessId, conversations, clients, catalog, orders, samples, deletionAsks, optOuts, orderProposals, signals, events, audit, autonomy, ops, drafts, knowledge, proofs,
     zone: () => zoneOf(tx, businessId),
+    hours: async () => (await sql<{ h: string | null }>`select working_hours as h from businesses where id = ${businessId}`.execute(tx)).rows[0]?.h ?? null,
   };
 }

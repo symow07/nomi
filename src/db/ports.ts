@@ -64,6 +64,8 @@ export interface Tenant {
   readonly proofs: ProofRepo;
   /** TZ — the workspace's own time zone; night-shift windows and "today" resolve in it. */
   zone(): Promise<string>;
+  /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
+  hours(): Promise<string | null>;
 }
 
 /**

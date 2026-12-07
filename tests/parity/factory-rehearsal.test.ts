@@ -321,6 +321,9 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
     // B3 (jury fix) — a taught price is checked against today's list.
     'taught-answer-with-an-old-price-waits',
     'taught-answer-with-todays-price-goes',
+    // B4 (jury fix) — no dead ends.
+    'handoff-at-night-says-when-we-open',
+    'handoff-in-hours-says-until-when',
   ];
 
   it('the golden set is the same forty-one scenarios, in the same order', () => {

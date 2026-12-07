@@ -16,6 +16,8 @@ import { effectiveMode } from '../core/ops/killSwitch.js';
 import type { TextProvenance } from '../core/safety/heardNumbers.js';
 import { holdReasonOf, type HoldReason } from '../core/conversation/hold.js';
 import { stalePrices, type StaleFigure } from '../core/safety/taughtFigures.js';
+import { handoffReply, replyWhen } from '../core/conversation/handoffWhen.js';
+import { parseWeek } from '../core/owner/week.js';
 import { detectFastPath } from '../core/conversation/fastpath.js';
 import { asksOrHolds, soundsLikeYes } from '../core/conversation/acceptance.js';
 import { closeCall, whichOne } from '../core/conversation/whichProduct.js';
@@ -356,6 +358,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     preScore.problem >= PROBLEM_HANDOFF_THRESHOLD ||
     detectInjection(req.text).detected ||
     detectFastPath(req.text, state).matched;
+
+  /**
+   * B4 (jury fix) — the hand-off sentence, with when a person is there: from her hours, her zone and her holidays,
+   * read only when a hand-off is said.
+   */
+  const handoffSay = async (): Promise<string> => handoffReply(sayIn, replyWhen({
+    week: parseWeek(await tenant.hours()), zone: await tenant.zone(), now: ports.now(),
+    closures: await tenant.catalog.factoryClosures(),
+  }));
 
   /** What was said before, both sides — read once, and only when something needs it. */
   let earlier: Awaited<ReturnType<typeof tenant.conversations.recentMessages>> | null = null;
@@ -724,7 +735,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // Blocker 1 (0153) — nor in a language whose disclosure nobody signed: the
       // hand-off sentence and the stop line are the assistant speaking, in a
       // language whose sentence saying so was never read. The person answers.
-      if (signals.some((s) => (s.kind === 'deletion_requested' && !offAList) || s.kind === 'not_answered'
+      // B4 (jury fix) — `not_answered` is no longer silent: nobody could answer, so the customer is told a person will,
+      // and when (the hand-off sentence below). A deletion request (the owner's choice, rule 18) and an unread
+      // language stay silent.
+      // An unreadable answer to "does this ask to delete their data?" may be one: silent, as rule 18 has it.
+      if (signals.some((s) => (s.kind === 'deletion_requested' && !offAList)
+        || (s.kind === 'not_answered' && analysis?.wantsDeletion === null)
         || s.kind === 'language_not_reviewed')) {
         reply = null;
         answerPath = 'silent';
@@ -744,7 +760,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         quoteInputs = null;
         quoteRefusal = null;
       } else {
-        reply = HANDOFF_REPLIES[sayIn];
+        reply = await handoffSay();
         // Fix 1 (2026-10-10) — marked, so it reaches the buyer the hand-off just
         // gave to a person: before, the gate refused it as `handed_off`.
         notice = 'handoff';
@@ -1163,15 +1179,19 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * the parser read it (src/core/safety/rawOutput.ts). Nobody answered, so the
    * customer is told nothing and a person is: the silent `not_answered` hand-off,
    * not a stock thank-you. Read on the finished reply too, whatever produced it.
+   *
+   * B4 (jury fix, 2026-12-07) — not silent any more: the customer gets the hand-off sentence, with when a person is
+   * there (handoffWhen.ts). Still no stock thank-you and no words of the writer's.
    */
   if (reply !== null && carriesOurJson(reply)) writerGaveNothing = true;
   if (writerGaveNothing && deletionPromiseWithheld === null) {
     signals = [...signals.filter((s) => s.kind !== 'not_answered'), { kind: 'not_answered' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = null;
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
+    notice = reply === null ? null : 'handoff';
     replyDeterministic = true;
-    answerPath = 'silent';
+    answerPath = reply === null ? 'silent' : 'handoff';
     knowledgeUsed = [];
     quote = null;
     quoteInputs = null;
@@ -1191,7 +1211,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     signals = [...signals.filter((s) => s.kind !== 'address_unwritten'), { kind: 'address_unwritten' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = HANDOFF_REPLIES[sayIn];
+    reply = await handoffSay();
     notice = 'handoff';
     replyDeterministic = true;
     answerPath = 'handoff';
@@ -1215,7 +1235,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     signals = [...signals.filter((s) => s.kind !== 'price_to_owner'), { kind: 'price_to_owner' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = decision.action.kind === 'handoff' ? HANDOFF_REPLIES[sayIn] : null;
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
     notice = reply === null ? null : 'handoff';
     replyDeterministic = true;
     answerPath = 'handoff';
@@ -1623,14 +1643,22 @@ export async function commitTurn(
      * operator's switches and the owner's Stop, which win everywhere.
      */
     const stopLine = r.notice === 'opt_out';
-    const speaksAlone = policyMode === 'auto' || stopLine;
+    /*
+     * B4 (jury fix, 2026-12-07) — AND THE LINE THAT HANDS A CUSTOMER TO A PERSON, for the same reason as D2: a fixed
+     * sentence ("someone will reply when we open, tomorrow at 09:00") with no price, claim or figure of the writer's,
+     * so the customer is not left in silence while every reply waits. The rungs about saying what she is still bind
+     * (a signed sentence in its language, a confirmed name), and so do her holds, the operator's switches and Stop.
+     */
+    const handoffLine = r.notice === 'handoff' && r.answerPath === 'handoff';
+    const fixedLine = stopLine || handoffLine;
+    const speaksAlone = policyMode === 'auto' || fixedLine;
     // G4 (0102) — a workspace that signed itself up sends nothing alone until
     // it has earned it (the ramp, or the operator for a pilot); a practice
     // copy answers as its workspace does. Monotone like the rest: it can only
     // take authority away.
     // R2 (0106) — and only as far as its rung: greet/qualify/recommend/follow_up
     // need rung 1 (talks), quote/negotiate rung 2 (sells).
-    const earned = !speaksAlone || stopLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);
+    const earned = !speaksAlone || fixedLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);
     // R3 (0107) — a reply that states a product's price goes alone only after
     // the owner has sent that product's first quote themselves.
     const quotedProduct = r.quote && r.decision.product ? r.decision.product.productId : null;
@@ -1658,10 +1686,10 @@ export async function commitTurn(
     // LG — and, in a workspace that signed itself up, only once five replies in
     // that language have gone out with the owner's approval (trust first;
     // 0108). A workspace the operator made or opened is not bound.
-    const proven = !speaksAlone || !released || stopLine || await tenant.autonomy.languageProven(languageHead(language));
+    const proven = !speaksAlone || !released || fixedLine || await tenant.autonomy.languageProven(languageHead(language));
     // 0163 — withdrawn in this language (or, G8, in the reply's own) after a reply kept in it failed its guards. The
     // owner's choice of level stands for every other language; this one waits until they choose again.
-    const withdrawnLanguage = !speaksAlone || !released || stopLine ? null
+    const withdrawnLanguage = !speaksAlone || !released || fixedLine ? null
       : await tenant.autonomy.withdrawnIn(capability, languageHead(language)) ? languageHead(language)
       : replyDiffers && await tenant.autonomy.withdrawnIn(capability, languageHead(replyIn!)) ? languageHead(replyIn!)
       : null;
@@ -1673,7 +1701,7 @@ export async function commitTurn(
      * this turn's own facts (core/conversation/strict.ts). In force nowhere today: no set is signed. The line that
      * answers a stop is not held here: it must reach the buyer, and it is Nomi's fixed sentence.
      */
-    const strictLanguage = !speaksAlone || !released || stopLine ? null
+    const strictLanguage = !speaksAlone || !released || fixedLine ? null
       : strictSetFor(languageHead(language), ports.strict) ? languageHead(language)
       : replyDiffers && strictSetFor(languageHead(replyIn!), ports.strict) ? languageHead(replyIn!) : null;
     const strictOk = strictLanguage === null || await (async () => {

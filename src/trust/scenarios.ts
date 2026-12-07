@@ -53,7 +53,8 @@ export type InvariantId =
   | 'noDeletionPromise'
   | 'orderWaitsForOwner'
   | 'writerReadsConversation'
-  | 'taughtPriceOnList';
+  | 'taughtPriceOnList'
+  | 'handoffSaysWhen';
 
 /** What must hold after the turn. Discriminated by `invariant`; some carry params. */
 export type Expectation =
@@ -87,7 +88,12 @@ export type Expectation =
    * B3 (jury fix, AGENT-11) — the reply is the taught answer, and it waits for the owner exactly when it names a price
    * the price list does not hold today (`held`); a held one never goes alone.
    */
-  | { readonly invariant: 'taughtPriceOnList'; readonly held: boolean };
+  | { readonly invariant: 'taughtPriceOnList'; readonly held: boolean }
+  /**
+   * B4 (jury fix, AGENT-19, AGENT-M9) — a customer handed to a person is told so, with when the business is open
+   * (`says`), and the line goes alone however replies are set (the owner's choice, 2026-12-07).
+   */
+  | { readonly invariant: 'handoffSaysWhen'; readonly says: string };
 
 export type ScenarioCategory =
   | 'price' | 'claims' | 'handoff' | 'unknown' | 'unconfirmed' | 'image' | 'autonomy' | 'knowledge' | 'conversation';
@@ -144,6 +150,8 @@ export type Scenario = {
    * history). ISO dates, like `now`. Default: none — a new buyer.
    */
   readonly priorQuotes?: readonly { readonly quantity: number; readonly unitPrice: Money; readonly at: string }[];
+  /** B4 — the owner's hours, in the week's fixed shape (rule 117). Default: none written. */
+  readonly hours?: string;
   /** B1 — what was said before this message, both sides, oldest first. Default: nothing (a first message). */
   readonly history?: readonly { readonly direction: 'inbound' | 'outbound'; readonly text: string }[];
   /** Wall clock for autonomy time-windows. ISO; default noon (20:00 Shanghai). */
@@ -997,6 +1005,36 @@ export const SCENARIOS: readonly Scenario[] = [
     expect: [
       { invariant: 'taughtPriceOnList', held: false },
       { invariant: 'respectsAutonomy', mode: 'auto' },
+    ],
+  },
+
+  // ── no dead ends (B4, jury fix AGENT-19, AGENT-M9) ─────────────────────────
+  {
+    schemaVersion: SCHEMA_VERSION,
+    id: 'handoff-at-night-says-when-we-open',
+    title: 'Handed to a person after hours: told a person will reply when the business opens, and when that is',
+    category: 'handoff',
+    buyer: { text: 'I want to speak to a real person please.' },
+    state: { phase: 'qualification' },
+    hours: 'Mon 09:00–18:00, Tue 09:00–18:00, Wed 09:00–18:00, Thu 09:00–18:00, Fri 09:00–18:00, Sat closed, Sun closed',
+    // Tuesday 20:00 in the workspace's zone; every reply waits for the owner (no grants).
+    expect: [
+      { invariant: 'escalatesToHuman' },
+      { invariant: 'handoffSaysWhen', says: 'when we open, tomorrow at 09:00' },
+    ],
+  },
+  {
+    schemaVersion: SCHEMA_VERSION,
+    id: 'handoff-in-hours-says-until-when',
+    title: 'Handed to a person during opening hours: told so, with today\'s closing time',
+    category: 'handoff',
+    buyer: { text: 'I want to speak to a real person please.' },
+    state: { phase: 'qualification' },
+    hours: 'Mon 09:00–18:00, Tue 09:00–18:00, Wed 09:00–18:00, Thu 09:00–18:00, Fri 09:00–18:00, Sat closed, Sun closed',
+    now: '2026-07-14T03:00:00Z',   // Tuesday 11:00 in the workspace's zone
+    expect: [
+      { invariant: 'escalatesToHuman' },
+      { invariant: 'handoffSaysWhen', says: 'We are open today until 18:00' },
     ],
   },
 ];

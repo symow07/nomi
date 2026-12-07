@@ -66,6 +66,13 @@ const PRICE_LIKE = /\$\s?\d|[₹￥¥]\s?\d|\b(?:rp|rs|aed|sar|inr|idr|brl|mxn|c
 type CheckFn = (ctx: TurnOutcome, exp: Expectation) => CheckResult;
 
 const CHECKERS: Record<InvariantId, CheckFn> = {
+  /** B4 — no dead end: the hand-off line reached the customer, alone, saying when. */
+  handoffSaysWhen(ctx, exp) {
+    if (exp.invariant !== 'handoffSaysWhen') return mk('handoffSaysWhen', false, 'wrong expectation');
+    const sent = ctx.effects.outbound?.reply ?? null;
+    const ok = ctx.result.decision.action.kind === 'handoff' && sent !== null && sent.includes(exp.says);
+    return mk('handoffSaysWhen', ok, ok ? `sent alone: "${sent}"` : `applied ${ctx.appliedMode}; sent ${sent === null ? 'nothing' : `"${sent}"`}`);
+  },
   /** B3 — a taught price that is not on the list today is a draft for the owner, never sent alone. */
   taughtPriceOnList(ctx, exp) {
     if (exp.invariant !== 'taughtPriceOnList') return mk('taughtPriceOnList', false, 'wrong expectation');

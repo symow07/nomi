@@ -90,11 +90,13 @@ class HarnessTenant implements Tenant {
   private knowledgeRows: Array<{ id: string; productId: string | null; kind: KnowledgeSnippet['kind']; label: string; content: string; source: KnowledgeSnippet['source']; status: 'active' | 'archived' }> = [];
   private orderSeq = 0;
   private draftSeq = 0;
+  private readonly workingHours: string | null;
   /** B1 — what was said before the scenario's message. */
   private readonly history: readonly { direction: 'inbound' | 'outbound'; text: string }[];
 
   constructor(s: Scenario) {
     this.history = s.history ?? [];
+    this.workingHours = s.hours ?? null;
     const pid = TRUST_PRODUCT_ID as string;
     this.products.set(pid, { id: TRUST_PRODUCT_ID, businessId: TRUST_BUSINESS_ID, sku: 'BAG-NW-001', name: 'Non-woven shopping bag', moq: 1000, unit: 'pcs', leadTimeDays: 25, customizable: true });
     this.tiers.set(pid, [{ productId: TRUST_PRODUCT_ID, minQty: 1000, maxQty: null, unitPrice: usd('0.45') }]);
@@ -141,6 +143,8 @@ class HarnessTenant implements Tenant {
   proofs: import('../db/ports.js').ProofRepo = { issue: async () => null };
   /** The golden scenarios' clocks are written in Shanghai time (INSIDE_NIGHT is 23:00 there): their zone, stated. */
   zone = async (): Promise<string> => SCENARIO_ZONE;
+  /** B4 — the scenario's hours line, when it states one. */
+  hours = async (): Promise<string | null> => this.workingHours;
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];
   /** M44 — days the factory is shut, as the owner stated them. */

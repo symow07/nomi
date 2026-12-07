@@ -203,4 +203,7 @@ export const SCENARIO_LANGUAGES = {
   // B3 (jury fix) — a taught price is checked against today's list.
   'taught-answer-with-an-old-price-waits': { en: 'how much is the logo print price', zh: '印logo多少钱', ar: 'كم سعر طباعة الشعار' },
   'taught-answer-with-todays-price-goes': { en: 'how much is the logo print price', zh: '印logo多少钱', ar: 'كم سعر طباعة الشعار' },
+  // B4 (jury fix) — no dead ends.
+  'handoff-at-night-says-when-we-open': { en: 'I want to speak to a real person please.', zh: '我想和真人说话。', ar: 'أريد التحدث مع شخص حقيقي من فضلك.' },
+  'handoff-in-hours-says-until-when': { en: 'I want to speak to a real person please.', zh: '我想和真人说话。', ar: 'أريد التحدث مع شخص حقيقي من فضلك.' },
 };
