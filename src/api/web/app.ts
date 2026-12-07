@@ -298,9 +298,10 @@ import { loadKnowledgeOps, loadUsageFacts, renderKnowledgeOps, renderKnowledgePe
 import { renderComponents } from './components.js';
 import {
   loadPracticeView, renderSandbox, sayInPractice, sayMediaInPractice, parseTotal,
-  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays,
+  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays, packSays,
 } from './sandbox.js';
-import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName } from '../../db/practice.js';
+import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName, practicePackOf, askedOnCopy } from '../../db/practice.js';
+import { packFor, isPackCase } from '../../core/owner/practicePack.js';
 import { observeChecklist, settleTotals } from '../../db/practiceChecklist.js';
 import { loadReadiness } from '../../db/readiness.js';
 import { SCENARIOS } from '../../trust/scenarios.js';
@@ -11008,8 +11009,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         currency: await workspaceCurrency(deps.db, live.value),
       } : null;
       // Jury fix D12 — "Try this": five of the checklist's items, each a button, and the tries left today.
+      // Jury fix B5 — and the cases for this kind of business, each ticked once the copy was asked it.
+      const pack = live.ok && copy ? await (async () => {
+        const of = await practicePackOf(deps.db, live.value);
+        const cases = packFor(of.category, of.kind);
+        if (cases.length === 0) return [];
+        const product = await practiceProductName(deps.db, live.value);
+        const lines = cases.map((c) => ({ c, says: packSays(locale, c, product) }));
+        const asked = await askedOnCopy(deps.db, copy, lines.map((l) => l.says));
+        return lines.map(({ c, says }) => ({ c, asked: asked.has(says) }));
+      })() : [];
       const tryThis = checklist && live.ok ? { items: checklist.items, seen: checklist.seen, limit: PRACTICE_DAILY_LIMIT,
-        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)) } : null;
+        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)), pack } : null;
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.sandbox'), active: 'sandbox',
         // Phase 9 (V1-286) — the conversation first; the safety checks folded under it.
@@ -11097,6 +11108,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const live = liveOf(s0);
       if (!live.ok) return said(reply, 'empty');
       const item = String(((req.body ?? {}) as { item?: unknown }).item ?? '');
+      // B5 — a case for this kind of business: only one this workspace is offered.
+      if (item.startsWith('pack.')) {
+        const c = item.slice(5);
+        const of = await practicePackOf(deps.db, live.value);
+        const offeredCases = packFor(of.category, of.kind);
+        if (!isPackCase(c) || !offeredCases.includes(c)) return said(reply, 'empty');
+        return said(reply, await say(s0, packSays(localeOf(req), c, await practiceProductName(deps.db, live.value))));
+      }
       const offered = tryItemsFor((await loadReadiness(deps.db, live.value)).items);
       const chosen = offered.find((i) => i === item);
       if (!chosen) return said(reply, 'empty');

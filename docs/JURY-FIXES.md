@@ -465,7 +465,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
   0.45, measured), **B4** in part (every hand-off in a turn says when the business is open, and the line goes alone,
   the owner's choice). None is `done` until a live model check passes (OpenAI unfunded).
 - PR 532 merged 18:45 UTC and deployed (0256 applied, backup first). Then **B4's allowance case**: a customer held by
-  the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). Not yet: B5, B2.
+  the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). **B5**: Practice's "Try this" adds the questions
+  a customer of this kind of business asks first (cosmetics: a shade, sensitive skin; clothing: a size, a return if it
+  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. Not yet: B2.
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
   customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
@@ -615,7 +617,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-M8 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
 | AGENT-M11 |  | P2 | open | Suggestions that detect contradictory and duplicate facts. |  | 6-assistant:540 |
 | AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
-| STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product; B5's packs not built); merged #521 | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
+| STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product, merged #521; B5: cases by kind of business, rule 126) | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
 | STRAT-34 | D18 | P2 | built in part (round 2: one place; channels unchanged); merged #521 | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
 | STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge; merged #512; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
 
