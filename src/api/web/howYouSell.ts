@@ -20,7 +20,7 @@ import {
 import { t, assistantName } from './say.js';
 import { esc, back, deeper } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
-import { pageHead, setSection, setRow, setNotice, saveForm, saveActs } from './settingsPage.js';
+import { pageHead, setSection, setRow, saveForm, saveActs } from './settingsPage.js';
 import * as show from './values.js';
 
 /**
@@ -390,8 +390,8 @@ export async function saveOrderStaleDays(db: Db, businessIdRaw: string, raw: unk
 
 /** The line on Promises: what is in force, and the door to change it. */
 export function ordersDoor(locale: Locale, days: number): string {
-  return setNotice({ id: 'orders', text: t(locale, 'pr.b12.door', { n: show.count(locale, days) }),
-    door: { href: ORDERS_PAGE, label: t(locale, 'pr.b12.door.change') } });
+  // One line, a door like "Teach … more": the notice box it replaced put Promises past three phone screens on CI.
+  return `<div class="doors" id="orders">${deeper(ORDERS_PAGE, t(locale, 'pr.b12.door.link', { n: show.count(locale, days) }))}</div>`;
 }
 
 /** The page: one field and its Save. */
