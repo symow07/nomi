@@ -17353,3 +17353,12 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
   `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
   three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
+
+## Customers, Products, Orders and Calendar (jury fix, thread G, 2026-12-07)
+
+- **Owner-facing, Products** (`src/core/owner/i18n/juryG.ts`, `juryG.products.*`, `juryG.add.*`, `juryG.product.*`):
+  "Add product" on the list; the one-product form (name, price with its currency, "leave it empty if you give prices
+  only in private messages", the photo box "choose a photo, or drop it here"); the four import cards' one line each;
+  "is added" and "already here" notices; the product page's photo box (change, upload) and the chip's "Take … off".
+  To read first: ar uses verbal nouns, never an imperative («إضافة منتج», «اختيار صورة»); zh «去掉“{alias}”»;
+  fr «Retirer « {alias} »» keeps the French spaces inside the guillemets.
