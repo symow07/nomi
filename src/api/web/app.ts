@@ -375,7 +375,7 @@ import { makePapersArchive } from '../../db/papersCopy.js';
 import { chatPageKey, setChatPage } from '../../db/webChat.js';
 import { setTelegram, telegramCode } from '../../db/telegram.js';
 import { GREETING_LOCALES, greetingText, type GreetingLocale } from '../../core/conversation/greeting.js';
-import { FAQ_ANSWER_MIN_RELEVANCE } from '../../pipeline/turn.js';
+import { TAUGHT_KNOWN_MIN_RELEVANCE } from '../../pipeline/turn.js';
 import { labelsOf, listLabels, putLabel, renameLabel, setLabelArchived, takeOffLabel } from '../../db/labels.js';
 import { addSavedReply, buyerLanguageOf, listSavedReplies, savedReplyOf, setSavedReplyArchived, updateSavedReply } from '../../db/savedReplies.js';
 import { SAVED_REPLY_LANGUAGES, boxWithSaved, savedReplyFor, savedReplyTexts } from '../../core/owner/savedReplies.js';
@@ -10421,7 +10421,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         // Jury fix D7b — the questions customers of this kind usually ask.
         starter:await loadStarter(tx,bid.value),
       })),
-      withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),FAQ_ANSWER_MIN_RELEVANCE)),
+      withTenantTx(deps.db,bid.value,tx=>answerSuggestions(tx,bid.value,new Date(),TAUGHT_KNOWN_MIN_RELEVANCE)),
     ]);
     const returnHref=assistantReturnHref(req.url,'/app/assistant/knowledge?view='+view);
     return renderAssistantKnowledge(locale,{view,q,state,range,prefill,returnHref,...pages,ask:renderAskBox(locale,asked),open:knowledgeOpen(query.open),readingOpen:kept!==null||intake!==null,flash:kept||intake?null:takeFlash(req,reply),

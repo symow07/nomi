@@ -94,6 +94,12 @@ export const UNCLAIMED_AGENT = WAITING_HUMAN_AGENT;
  * writer answers from the same taught fact, guarded, so nothing is lost but the verbatim shortcut.
  */
 export const FAQ_ANSWER_MIN_RELEVANCE = 0.45;
+/**
+ * B3 — how close a question must be to a taught answer for the assistant to KNOW it (word for word, or the writer
+ * answering from the same fact). "Answers people gave" (S5) offers only questions it does not know yet, so it reads
+ * this, not the verbatim line: the value the verbatim line had before B3, when both were one.
+ */
+export const TAUGHT_KNOWN_MIN_RELEVANCE = 0.30;
 
 export type TurnPorts = {
   tenant: Tenant;
