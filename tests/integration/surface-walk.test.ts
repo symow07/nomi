@@ -411,7 +411,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
    * page drawn in zh, ar, es and fr shows no run of three or more English words that the English page shows. The
    * parity walk reads empty pages; the words a page says only about a conversation, an order or a draft are read here.
    * What a person wrote or named is theirs and stays as written: it is in its own isolate (`<bdi>` or `dir="auto"`),
-   * the buyer chooser's options are names, and a field's value is the seller's.
+   * the buyer chooser's options and any option standing for a record (a product) are names, and a field's value is the
+   * seller's.
    */
   it('F4 · every owner page in zh, ar, es and fr, on real rows: no English the English page shows', async () => {
     const runs = (html: string): Set<string> => {
@@ -422,6 +423,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         .replace(/<bdi\b[^>]*>[\s\S]*?<\/bdi>/g, ' ')
         .replace(/<(\w+)\b[^>]*\sdir="auto"[^>]*>[\s\S]*?<\/\1>/g, ' ')
         .replace(/<select\b[^>]*\bname="who"[^>]*>[\s\S]*?<\/select>/g, ' ')
+        // an option that stands for a record (its value is the record's id) is that record's name: a product, a person
+        .replace(/<option value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"[^>]*>[\s\S]*?<\/option>/g, ' ')
         .replace(/\svalue="[^"]*"/g, ' ')
         .replace(/<[^>]+>/g, '\u0001')
         .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
