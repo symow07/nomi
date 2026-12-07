@@ -24,16 +24,17 @@ type Check = 'length' | 'save' | 'mixed';
 /**
  * S5 (2026-12-04) — the pages that are not menu entries are walked too. Each place on the Channels board and the
  * parts split off a page are thread S's ('sub', switched on); the assistant's own pages are thread D's
- * ('assistant-sub', reported until D moves them into the Assistant area).
+ * ('assistant-sub', switched on by thread D on 2026-12-04).
  */
 const ASSISTANT_SUB = new Set(['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling']);
 const SUB_PAGES = SETTINGS_SUB_PAGES.map((href) => ({ href, group: ASSISTANT_SUB.has(href) ? 'assistant-sub' : 'sub' }));
 /** The Settings menu's groups where each check fails the build today (thread S and thread I clear theirs). */
 export const ON: Readonly<Record<Check, readonly string[]>> = {
   // Thread S switched its groups on with S4 and S5 (2026-12-04): business, reach, team, plan.
-  length: ['connections', 'books', 'you', 'business', 'reach', 'team', 'plan', 'sub'],
-  save: ['connections', 'assistant', 'books', 'you', 'business', 'reach', 'team', 'plan', 'sub'],
-  // Nowhere today: every group is switched on.
+  // Thread D switched its own pages on (2026-12-04): How you sell and the promises page fit a phone.
+  length: ['connections', 'books', 'you', 'business', 'reach', 'team', 'plan', 'sub', 'assistant-sub'],
+  save: ['connections', 'assistant', 'books', 'you', 'business', 'reach', 'team', 'plan', 'sub', 'assistant-sub'],
+  // Every group is switched on, for every check.
   mixed: ['connections', 'assistant', 'books', 'you', 'business', 'reach', 'team', 'plan', 'sub', 'assistant-sub'],
 };
 

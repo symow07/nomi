@@ -176,4 +176,18 @@ a.ak-name{display:inline-flex;align-items:center;min-height:44px;}
 .aa-content .pform{max-width:100%;}.aa-pager{flex-wrap:wrap;}
 /* Audit F04: where the page IS the section, the chooser is its title (drawn once); the h1 stays for a reader. */
 }
+/* Jury fix D9 — "Ask it as a customer": one line to ask, the answer in a card under it, where it came from listed. */
+.ak-ask{margin-block:var(--space-16) var(--space-24);padding:var(--space-16);border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);}
+.ak-ask>h2{margin:0 0 var(--space-4);}
+.ak-ask .setrow{grid-template-columns:minmax(0,1fr);padding:0;}
+.ak-askline{display:flex;gap:var(--space-8);align-items:stretch;}
+.ak-askline>input{flex:1 1 auto;min-width:0;}
+.ak-askline>.btn{flex:none;}
+.ak-askout{margin-block-start:var(--space-16);padding-block-start:var(--space-16);border-top:1px solid var(--color-border);}
+.ak-askq{margin:0 0 var(--space-12);}
+.ak-reply{margin:var(--space-4) 0 var(--space-16);padding:var(--space-12) var(--space-16);background:var(--color-paper);border-radius:var(--radius-card);white-space:pre-wrap;overflow-wrap:anywhere;}
+.ak-from{margin:var(--space-4) 0 var(--space-12);padding-inline-start:var(--space-16);}
+.ak-from li{margin-block:var(--space-4);}
+.ak-from a{text-decoration:underline;text-underline-offset:3px;}
+.ak-topics .srow{justify-content:space-between;}
 ` + ASK_PICTURE_CSS;

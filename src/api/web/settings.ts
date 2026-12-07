@@ -826,13 +826,14 @@ const LIST_GAP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '�
  */
 export function forbiddenSection(v: ForbiddenView, locale: Locale, kept: Kept | null = null): string {
   const name = assistantName(locale);
-  const add = `<form method="post" action="/app/settings/forbidden" class="set-add">
+  // Jury fix D (the S5 phone check) — the add form waits behind one button, open when it was sent back with an error.
+  const add = `<details class="set-addfold"${kept ? ' open' : ''}><summary class="btn">${esc(t(locale, 'd.words.addOpen'))}</summary><form method="post" action="/app/settings/forbidden" class="set-add">
       ${fieldRow({ label: t(locale, 'forbidden.add.label'), forId: 'fb-term', desc: t(locale, 'forbidden.howMatched'), error: keptError(kept, 'term', 'fb-term-err'),
         control: `<input id="fb-term" name="term" required maxlength="80" placeholder="${esc(t(locale, 'forbidden.add.placeholder'))}" value="${keptValue(kept, 'term')}"${keptInvalid(kept, 'term', 'fb-term-err')} />` })}
       ${fieldRow({ label: t(locale, 'forbidden.add.note'), forId: 'fb-note',
         control: `<input id="fb-note" name="note" maxlength="${MAX_FORBIDDEN_NOTE}" placeholder="${esc(t(locale, 'forbidden.add.notePlaceholder'))}" value="${keptValue(kept, 'note')}" />` })}
       ${cardActs(`<button class="btn" type="submit">${esc(t(locale, 'forbidden.add.button'))}</button>`)}
-    </form>`;
+    </form></details>`;
   const own = v.own.length === 0
     ? `<p class="set-none muted">${esc(t(locale, 'forbidden.empty'))}</p>`
     : searchList(locale, `<table class="team-table as-words"><thead><tr><th scope="col">${esc(t(locale, 'forbidden.add.label'))}</th><th scope="col">${esc(t(locale, 'as.words.note'))}</th><th scope="col"></th></tr></thead><tbody>${v.own.map((x) =>

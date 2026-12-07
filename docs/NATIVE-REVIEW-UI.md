@@ -16738,11 +16738,20 @@ import's `storeToken.*` labels. The customer's fixed sentence "I couldn't find a
 only and is not in the catalogue (`src/core/commerce/shopifyOrders.ts`). To translate first: `shopifyOrders.disconnectAsk`,
 `shopifyOrders.rule`, `inbox.draft.held.order_facts`.
 
-## Before it goes live (2026-11-07; 0230)
+## Did my change break anything? (2026-11-07; 0230; renamed and translated 2026-12-04, jury fix D14)
 
-Thirty-odd lines, English only, in `src/core/owner/i18n/cases.ts` (`CASES_EN`): the checks page and one check's page
-(`cases.*`: title, lede, the door, the states, the kinds, each case's three labels, Keep and Revert and the asking, the
-running line) and the flashes (`cases.flash.*`). To translate first: `cases.revertAsk`, `cases.keep`, `cases.revert`.
+Thirty-odd lines in `src/core/owner/i18n/cases.ts`: `CASES_EN`, and since D14 `CASES_ZH`, `CASES_AR`, `CASES_ES`,
+`CASES_FR` (Claude's translations): the checks page and one check's page (`cases.*`: title, lede, the door, the
+states, the kinds, each case's three labels, Keep and Revert and the asking, the running line) and the flashes
+(`cases.flash.*`). To read first: `cases.title` (a question in every language), `cases.revertAsk`, and the ar
+Keep / Revert, written as nouns («الاحتفاظ بالتغيير», «التراجع دون تغيير أي شيء») so no verb is gendered (rule 6).
+
+## Ask it as a customer; topics that come to you (2026-12-04, jury fix D9)
+
+In `src/core/owner/i18n/juryOnboarding.ts`, all five languages (Claude's translations): `d9.ask.*` (the box on
+Knowledge, its answer and its refusals), `d9.topics.*` (the topics page), `d9.doors.title`, and `d.words.addOpen`
+(Words to avoid's add button). To read first: `d9.ask.lede` (ar «يكفي كتابة…» avoids an imperative), `d9.ask.toYou`,
+`d9.topics.lede`, `d9.topics.hint`.
 
 ## Procedures (2026-11-07; 0229)
 

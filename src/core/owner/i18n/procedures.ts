@@ -26,6 +26,6 @@ export const PROCEDURES_EN = {
   'procedures.flash.refused.promise': 'Not saved: step {step} promises something nothing here does ("we will call back"). Write what the assistant does in that message, or hand to you.',
   'procedures.flash.refused.injection': 'Not saved: step {step} reads like an instruction to the assistant about its rules rather than a step of your work.',
   'procedures.flash.refused.after_handoff': 'Not saved: step {step} comes after the step that hands to you, and nothing happens after handing over.',
-  'takeover.reason.procedure_handoff': 'your procedure reached the step that hands to you',
+  'takeover.reason.procedure_handoff': 'a procedure or topic of yours hands it to you',
   'inbox.draft.procedure': 'Following your procedure "{title}", step {step} of {of}: {do}',
 } as const;
