@@ -140,7 +140,9 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     // Follow-ups, labels and feedback have one home: Customers, not the Inbox.
     for (const h of ['/app/customers/outreach', '/app/customers/labels', '/app/customers/feedback']) expect(inbox).not.toContain(h);
     const customers = as({}, () => hrefs(sectionSidebar('en', 'customers', '/app/customers')));
-    for (const h of ['/app/customers/outreach', '/app/customers/labels', '/app/customers/feedback', '/app/customers/orders', '/app/customers/import']) expect(customers).toContain(h);
+    for (const h of ['/app/customers/outreach', '/app/customers/feedback', '/app/customers/orders', '/app/customers/import']) expect(customers).toContain(h);
+    // Jury fix E13: Labels folds into Customers, a door on the list's page (jury-e-navigation.test.ts).
+    expect(customers).not.toContain('/app/customers/labels');
   });
 });
 

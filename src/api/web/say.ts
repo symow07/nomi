@@ -71,7 +71,14 @@ export type RequestScope = {
   readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean };
   /** Jury fix E11: payment links are listed only where they run live (Stripe Connect in live mode). */
   readonly paymentLinks?: boolean;
+  /**
+   * Jury fix E15 — how replies go out right now, for the one sending mark (`sendingStatus.ts`). Read fresh for the
+   * pages that show it (Today, the Inbox, a conversation), from `aloneNow`; absent elsewhere.
+   */
+  readonly sending?: SendingState;
 };
+/** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
+export type SendingState = 'alone' | 'waits' | 'stopped';
 
 const scope = new AsyncLocalStorage<RequestScope>();
 
@@ -131,6 +138,8 @@ export const telegramConnectable = (): boolean => scope.getStore()?.channelsHere
 export const tiktokConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktok ?? false;
 /** Jury fix E11 — a page whose whole content is "not yet" is not listed: payment links appear once they run live. */
 export const paymentLinksShown = (): boolean => scope.getStore()?.paymentLinks ?? false;
+/** Jury fix E15 — the sending state read for this page, or null where the page does not show it. */
+export const sendingNow = (): SendingState | null => scope.getStore()?.sending ?? null;
 
 /** CC-14 — the business's name for this request, or null outside a workspace. Never blank. */
 export const businessName = (): string | null => {
