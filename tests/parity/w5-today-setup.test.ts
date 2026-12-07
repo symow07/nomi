@@ -280,10 +280,12 @@ describe('w4-today-setup-15 · the checklist is the owner\'s chores; what follow
   it('each screen has its address, lights Setup\'s hub and leads back to the checklist', () => {
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain("app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'))");
-    expect(app).toContain("renderPilotScreen('activity', runbook");
+    // Jury K1 — "How it is going" left for Reports: the old address and the row open the one Reports page.
+    expect(app).toContain("app.get('/app/onboarding/activity', movedPage('/app/results'))");
+    expect(app).not.toContain("renderPilotScreen('activity', runbook");
     // D2 (jury fix) — the rows open the pages themselves, not the old addresses that moved there.
     expect(PILOT_SCREEN_PATH.practice).toBe('/app/assistant/practice#checklist');
-    expect(PILOT_SCREEN_PATH.activity).toBe('/app/results?view=setup');
+    expect(PILOT_SCREEN_PATH.activity).toBe('/app/results');
   });
 });
 

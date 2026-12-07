@@ -116,6 +116,9 @@ begin
   if to_regprocedure('customer_erasure_edges_before_0259()') is null then
     alter function customer_erasure_edges() rename to customer_erasure_edges_before_0259;
   end if;
+  if to_regprocedure('erase_customer_rows_before_0259(uuid, uuid, uuid, boolean)') is null then
+    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0259;
+  end if;
 end $$;
 create function customer_erasure_contract()
 returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
@@ -133,6 +136,23 @@ language sql immutable set search_path = public as $$
 $$;
 revoke all on function customer_erasure_edges() from public;
 revoke all on function customer_erasure_edges_before_0259() from public;
+
+-- erase_customer_rows, wrapped: the lines of each order of theirs stay with the order, and are counted as kept (the
+-- tool plans every kept row and refuses a run whose counts disagree). Nothing in a line is cleared: it names nobody.
+create function erase_customer_rows(p_business uuid, p_client uuid, p_request uuid, p_restored boolean default false)
+returns jsonb
+language plpgsql volatile security definer set search_path = public set row_security = off as $$
+declare
+  v_counts jsonb;
+  v_n bigint;
+begin
+  select count(*) into v_n from order_lines l join orders o on o.id = l.order_id
+   where o.client_id = p_client and o.business_id = p_business and l.business_id = p_business;
+  v_counts := erase_customer_rows_before_0259(p_business, p_client, p_request, p_restored);
+  return jsonb_set(v_counts, '{kept}', erasure_add(coalesce(v_counts -> 'kept', '{}'::jsonb), 'order_lines', v_n));
+end $$;
+revoke all on function erase_customer_rows(uuid, uuid, uuid, boolean) from public;
+revoke all on function erase_customer_rows_before_0259(uuid, uuid, uuid, boolean) from public;
 
 insert into _migrations (version, name) values (259, 'order_lines')
   on conflict (version) do nothing;
