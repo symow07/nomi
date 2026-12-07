@@ -465,6 +465,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/connect/meta-ads/disconnect": ["refused: adSpend.flash.notConfigured", "Meta's ads login is not configured in the walk's composition"],
   "POST /app/settings/alerts/phone": ["refused: alerts.flash.bad", "takes no id; a phone is added through the push service, which the walk does not compose"],
   "POST /app/settings/alerts/test": ["refused: alerts.flash.testNone", "takes no id; a test alert goes through the push service, which the walk does not compose"],
+  "POST /app/settings/people": ["refused: invite.flash.taken", "jury fix J2: an invitation makes a login for the address it is given, and an address signs in to one workspace only (logins.email is unique among live logins); the walk's address is C's own teammate's, so C's repeat is refused as taken before anything is written"],
+  "POST /app/settings/people/link": ["refused: invite.flash.taken", "jury fix J2: a sign-in link for someone who signs in with a code makes a login for the address given; the walk's address already signs in, so it is refused as taken before anything is written"],
   "POST /app/settings/billing/card": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
   "POST /app/settings/billing/portal": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
   "POST /app/books/closing/lock": ["refused: books.flash.closeRefused — Not clear yet — Draft entries: 1.", "the close checklist is not clear (the walk keeps a draft entry on purpose)"],

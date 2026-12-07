@@ -88,7 +88,7 @@ const namePage = (l: (typeof LOCALES)[number], named = true, edit: string | null
   renderNameIdentity({ named, pending: lily.name }, [lily, noor], l, null, OWNER_VIEW, edit);
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-describe('V1-509, V1-519 · adding someone has its own heading, and says a code will be shown to hand over', () => {
+describe('V1-509, V1-519 · adding someone has its own heading, and says how they get in (an e-mailed link since J2)', () => {
   it('a page of its own, apart from the list, headed, with the one sentence about the code before the button, in every locale', () => {
     for (const l of LOCALES) {
       // Jury fix S4 (2026-12-04): adding someone is Team's sub-page "Invite someone", reached by a door under the
@@ -106,7 +106,9 @@ describe('V1-509, V1-519 · adding someone has its own heading, and says a code 
       expect(form, l).toBeGreaterThan(head);
       expect(html, l).not.toContain('<table class="team-table">');
     }
-    expect(t('en', 'team.invite.lede')).toMatch(/code/);
+    // Jury fix J2 — the line says how they get in now: an e-mailed link, shareable on WhatsApp.
+    expect(t('en', 'team.invite.lede')).toMatch(/e-mail/);
+    expect(t('en', 'team.invite.lede')).not.toMatch(/code/);
   });
 });
 
@@ -195,7 +197,10 @@ describe('V1-514, V1-520 · one label style and one field width on the page', ()
       expect(rows, l).not.toContain('<form method="post" action="/app/settings/people"');
       // the name's row here, and the new person's name on Invite someone (A5's accountant box only where the books are on, A6)
       expect(html.match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(1);
-      expect(people(l, {}, 'invite').match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(1);
+      // J2 — the new person's name and e-mail; the rest of the invite page (a sign-in link for code holders) is its own form.
+      const inv = people(l, {}, 'invite');
+      const addForm = inv.slice(inv.indexOf('action="/app/settings/people"'), inv.indexOf('</form>', inv.indexOf('action="/app/settings/people"')));
+      expect(addForm.match(/<div class="setrow"><div class="fr-l"><label class="fr-name" for="pp-/g)?.length, l).toBe(2);
     }
   });
   it('the channels are a grid of two, so no channel sits alone on a line', () => {
@@ -210,7 +215,8 @@ describe('V1-515 · Chinese: one name for the code', () => {
     const html = people('zh');
     expect(html).not.toContain('进入密码');
     expect(t('zh', 'people.via.code')).toContain('登录码');
-    expect(t('zh', 'people.remove.confirm', { who: '陈莉' })).toContain('登录码');
+    // Jury fix J2 — removing ends any way in, code or e-mail, so the question no longer names the code.
+    expect(t('zh', 'people.remove.confirm', { who: '陈莉' })).not.toContain('进入密码');
     expect(t('zh', 'people.intro')).toContain('登录码');
   });
 });

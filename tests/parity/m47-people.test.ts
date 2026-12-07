@@ -205,10 +205,15 @@ describe('M47 · the page', () => {
     expect(html).not.toContain('/app/settings/people/p-owner/remove');
   });
 
-  it('shows a new code once, and says that is the only time', () => {
-    const html = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', code: 'ABCDE-FGHJK' } }, 'en', null);
-    expect(html).toContain('ABCDE-FGHJK');
-    expect(html).toContain(t('en', 'people.issued.once'));
+  it('shows a new invitation once — the link, where it was mailed, and a WhatsApp share (jury fix J2)', () => {
+    const link = 'https://app.example/login/set-password?t=abc&l=en';
+    const html = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', link, mailedTo: 'xiao@example.com' } }, 'en', null);
+    expect(html).toContain(link.replace('&', '&amp;'));
+    expect(html).toContain('<bdi>xiao@example.com</bdi>');
+    expect(html).toContain('https://wa.me/?text=');
+    expect(html).toContain(t('en', 'invite.issued.once', { days: '7' }));
+    const unmailed = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', link, mailedTo: null } }, 'en', null);
+    expect(unmailed).toContain(t('en', 'invite.issued.notMailed'));
   });
 
   it('states the four owner-only things ON THE PAGE, in every locale', () => {
@@ -225,11 +230,12 @@ describe('M47 · the page', () => {
     }
   });
 
-  it('a name is all that is asked for — no role, no email, no phone', () => {
+  it('a name and an e-mail are what is asked for — no role, no phone (jury fix J2: invited by e-mail)', () => {
     const html = renderPeople(view, 'en', null, new Date(), 'invite');
     const form = html.slice(html.indexOf('action="/app/settings/people"'));
     expect(form).toContain('name="name"');
-    expect(form.slice(0, 400)).not.toMatch(/name="(role|email|phone|permission)"/);
+    expect(form.slice(0, form.indexOf('</form>'))).toContain('name="email"');
+    expect(form.slice(0, 400)).not.toMatch(/name="(role|phone|permission)"/);
   });
 
   it('what she typed wrong is refused', () => {

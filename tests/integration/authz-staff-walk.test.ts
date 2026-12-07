@@ -48,6 +48,8 @@ const WORDS = {
   // A customer's data deleted now (G1, fix round 4): the second stage, as the page that asks sends it. Only that route
   // and the workspace's own closure read it (the closure refuses the installation's own workspace first).
   asked: '1',
+  // Jury fix J2 (0257) — a teammate is invited by e-mail: the owner's walk adds one, so the address is this run's.
+  email: `authz-walk-${Date.now().toString(36)}@example.com`,
 };
 
 /** The sales job (people.ts, OWNER_ONLY's comment): reply, take over, hand back, label, name a customer, record an opt-out, the profile. */
@@ -192,6 +194,8 @@ const OWNER_ONLY_ROUTES = [
   // people
   'POST /app/inbox/:conversationId/assistant',
   'POST /app/settings/people',
+  // Jury fix J2 (0257) — a sign-in link for someone on the team who still uses a code.
+  'POST /app/settings/people/link',
   'POST /app/settings/people/:id/in-turn',
   'POST /app/settings/people/:id/name',
   'POST /app/settings/people/:id/remove',

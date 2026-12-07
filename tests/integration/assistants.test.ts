@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid} from './tenant.js';
+import { inviteTeammate } from './teamInvite.js';
 
 /**
  * A5 — more than one assistant, end to end.
@@ -327,11 +328,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
   });
 
   it('a sales assistant is refused all three', async () => {
-    const add = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
-    const issued = String(add.headers['set-cookie'] ?? '').split(';')[0]!;
-    const page = await app.inject({ method: 'GET', url: '/app/settings/team', headers: { cookie: `${ownerCookie}; ${issued}` } });
-    const code = /class="code"><bdi>([^<]+)</.exec(page.body)?.[1] ?? '';
-    const staff = await login(code);
+    const staff = (await inviteTeammate(app, ownerCookie, 'Xiao Chen')).cookie;
     expect(staff).not.toBe('');
     const before = await rows();
     const lily = before.find((x) => x.is_default)!;
