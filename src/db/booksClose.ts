@@ -96,6 +96,21 @@ export async function checklistFor(tx: Tx, businessId: string, day: string): Pro
   return (await sql<{ item: ChecklistItem; n: number }>`select item, n from books_close_checklist(${businessId}::uuid, ${day}::date)`.execute(tx)).rows;
 }
 
+/**
+ * Jury fix I7 (BOOKS-13; rule 144) — money accounts (bank or till) with posted lines in the month that ends on `day`
+ * and no statement line in it. "No unmatched lines" means nothing while no statement came in: the checklist says so
+ * instead of "Clear". Read only; the lock's own rule (books_close_checklist) is unchanged.
+ */
+export async function statementGaps(tx: Tx, businessId: string, day: string): Promise<number> {
+  const r = await sql<{ n: number }>`select count(*)::int as n from accounts a
+     where a.business_id = ${businessId}::uuid and a.holds_money
+       and exists (select 1 from journal_lines l join journal_entries e on e.id = l.entry_id
+                    where l.account_id = a.id and e.state = 'posted' and e.entry_date between date_trunc('month', ${day}::date)::date and ${day}::date)
+       and not exists (select 1 from statement_lines s where s.business_id = a.business_id and s.account_id = a.id
+                    and s.booked_on between date_trunc('month', ${day}::date)::date and ${day}::date)`.execute(tx);
+  return r.rows[0]?.n ?? 0;
+}
+
 export const lockTo = (tx: Tx, businessId: string, day: string, by: string) =>
   attempt(tx, 'lock_to', async () => { await sql`select books_lock_to(${day}::date, ${by})`.execute(tx); return { kind: 'done' as const }; });
 

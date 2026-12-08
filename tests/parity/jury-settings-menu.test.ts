@@ -22,16 +22,19 @@ const ALL_GOOD: SettingsMenuFacts = {
 
 describe('S1 · the Settings menu', () => {
   // Jury fix E8 adds Apps and connections; E12 merges the group of one (Team) into Your plan.
-  it('eleven entries with Books off, seventeen with Books on (targets 12 and 17), in the jobs\' groups', () => {
+  // Jury fix I5 (rule 144): with Books off, the Books group holds its switch alone — twelve entries, the target.
+  it('twelve entries with Books off, seventeen with Books on (targets 12 and 17), in the jobs\' groups', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect(entries(menu(false))).toHaveLength(11);
+    expect(entries(menu(false))).toHaveLength(12);
+    expect(entries(menu(false))).toContain('/app/settings/books/switch');
+    expect(entries(menu(true))).not.toContain('/app/settings/books/switch');
     expect(entries(menu(true))).toHaveLength(17);
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'You']);
+      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'You']);
     expect(entries(menu(false))).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
       '/app/settings/channels', '/app/settings/apps', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
-      '/app/settings/personal/account', '/app/settings/personal/notifications',
+      '/app/settings/books/switch', '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
   });
 

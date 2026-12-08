@@ -8,6 +8,13 @@ export const BOOKS_SPENDING_CSS = String.raw`
 .books-spending .bs-upload{border-block:1px solid var(--color-border);padding:var(--space-16) 0;margin-bottom:var(--space-24)}
 .books-spending summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
 .books-spending .bs-upload .pform{max-width:var(--measure-form);margin-top:var(--space-16)}
+.books-spending .bs-drop{display:grid;gap:var(--space-8);border:2px dashed var(--color-border);border-radius:var(--radius-panel);padding:var(--space-24)}
+.books-spending .bs-drop:focus-within{border-color:var(--color-ink-secondary)}
+.books-spending .bs-drop input[type=file]{width:100%;min-height:96px;cursor:pointer}
+.books-spending .bs-camera{margin-top:var(--space-16)}
+@media (hover:hover) and (pointer:fine){.books-spending .bs-camera{display:none}}
+.books-spending-book .bs-form{margin-top:var(--space-16)}
+.books-spending-book .bs-form>summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
 .books-spending .bs-filter{display:flex;align-items:end;gap:var(--space-12);margin-bottom:var(--space-24)}
 .books-spending .bs-filter label{display:grid;gap:var(--space-8);min-width:0}
 .books-spending input,.books-spending select{max-width:100%;min-width:0}

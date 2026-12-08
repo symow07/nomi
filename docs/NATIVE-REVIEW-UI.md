@@ -17559,3 +17559,20 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     of هو / هي (`booksParty.lede`, `booksParty.flash.merged`).
   - fr `booksParty.documentsOne/Many` say « pièce(s) » and `booksParty.code` « Référence », so they are not the English
     words; check « pièce » reads as an accounting document.
+
+## Thread I, bundle 3: Books switched on, starting balances, spending, currencies, profit (rule 144, 2026-12-08)
+
+- Source: `src/core/owner/i18n/booksJury3.ts` (`booksOn.*`, `booksHome.*`, `booksStart.*`, `yearEnd.*`,
+  `booksSpending.*`, `booksInvoice.*`, `ownerReport.before`, `booksCountry.periodWhyOther`), zh / ar / es / fr; and the
+  profit names re-worded in `redesign{Zh,Ar,Es,Fr}.ts` (`ownerReport.made/.made.hint/.result/.loss`,
+  `booksArea.profitDetails`, `booksReport.profit`).
+- Points for the reader:
+  - The profit names: zh 损益表 / 利润 / 亏损; ar «الأرباح والخسائر» / «ربح» / «خسارة»; es «Pérdidas y ganancias» /
+    «Beneficio» / «Pérdida»; fr « Compte de résultat » / « Bénéfice » / « Perte ». A reader should confirm each is
+    the word a small business uses.
+  - The equity explanation (`booksStart.equityWhy`, `yearEnd.resultWhy`) names « Retained earnings » in each language
+    (留存收益, «الأرباح المحتجزة», «Resultados acumulados», « Report à nouveau »).
+  - ar keeps out of the imperative (`booksSpending.drop` «مكان إفلات…», `booksSpending.camera` «تصوير إيصال») and out
+    of هو / هي (`booksStart.equityWhy` uses «يساوي»).
+  - fr avoids il / elle (`booksStart.equityWhy` « Ce montant va… », `booksStart.why.done` « c’est déjà enregistré »).
+
