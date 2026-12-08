@@ -98,6 +98,8 @@ const LISTED_ID_FIELDS = ['account', 'account_id', 'assistant', 'back', 'categor
   'to', 'waba_id', 'year', 'result', 'category_id', 'party_id', 'tax_code_id', 'substitute', 'substituteId', 'procedure', 'case', 'check', 'reading',
   // Block P (0244): a pair of customers to link or dismiss (Possible same person).
   'a', 'b',
+  // Rule 142 (0267): the books record a merge keeps, and the Sales customer a books customer is made from.
+  'into', 'client',
   ...['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']];
 /** The fields that name a WORKSPACE (R3): B's own id goes there wherever the walk offers B's ids, and A's among A's own. */
 const BUSINESS_FIELDS = new Set(['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']);
@@ -136,6 +138,8 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/settings/business': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/settings/business/profile': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/inbox/:conversationId/order/step-in': { proposalId: '@orderProposal2' }, '/app/channels/approval': { page: 'https://www.instagram.com/authzshop' },
   '/app/books/fields': { key: 'authz_g', label: 'Authz field', kind: 'text', appliesTo: 'entry', choices: '', required: '' },
   '/app/books/parties': { code: 'AUTHZ2', name: 'Authz party', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id': { name: 'Authz party edited', email: '', language: '', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id/merge': { into: '@party' }, '/app/books/parties/from-customer': { client: '@client' },
   '/app/settings/alerts/channel': { channel: 'email' }, '/app/settings/personal/notifications': { channel: 'email' }, '/app/help/write': { words: 'authz' },
   '/app/books/spending/bills': { ref: 'B-2', date: walkDay('2026-04-21'), gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
   '/app/books/closing/start': { day: walkDay('2026-04-01'), length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: walkDay('2026-11-01') /* the first day of last month (`walkDay`): after the periods' own floor, the last day of the month before last (a fixed 1 November met it as "already locked" from 1 December: CI 2026-11-30 16:38 UTC), and before today; no fixture is dated on it, so the checklist reads as it did */ }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
@@ -199,7 +203,7 @@ const FIELD_TABLES: Record<string, readonly string[]> = {
   account: ['accounts'], account_id: ['accounts'], payFrom: ['accounts'], pay_from: ['accounts'],
   line: ['statement_lines'], journalLine: ['journal_lines'], match: ['statement_matches'],
   category: ['spending_categories'], category_id: ['spending_categories'],
-  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'],
+  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'], into: ['parties'], client: ['clients'],
   tax: ['tax_codes'], taxCode: ['tax_codes'], tax_code: ['tax_codes'], tax_code_id: ['tax_codes'],
   journal: ['journals'], year: ['fiscal_years'], entry: ['journal_entries'], entryId: ['journal_entries'],
   invoice: ['invoices'], invoiceId: ['invoices'], recurring: ['recurring_costs'],
@@ -227,7 +231,7 @@ const FIELD_OWN: Record<string, string | readonly string[]> = {
   labelId: 'label', person: 'person', personId: 'person', to: 'person', assistant: 'assistant', product: 'product', productId: 'product',
   quoteId: 'quote', saved: 'saved', sequence: 'sequence', procedure: 'procedure', subscription: 'phone', importId: 'catalogImport', import: 'catalogImport',
   thread: 'advisorThread', run: 'run', runId: 'run', recurring: 'recurring', proposal: 'spendingProposal', proposalId: 'orderProposal',
-  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
+  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', into: 'party', client: 'client', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
 };
 /** A path parameter whose name and segment say nothing of its table: which seeded row of the workspace it is. */
 const ROUTE_OWN: Record<string, Record<string, string>> = {
@@ -262,7 +266,10 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   ...Object.fromEntries(['/app/books/invoices/:id/credit-notes/new', '/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/invoices/:id/payments',
     '/app/books/invoices/:id/refunds', '/app/books/invoices/:id/send'].map((u) => [u, { id: 'invoiceIssued' }])), '/app/calendar/entries/:id/restore': { id: 'calendarRemoved' },
   '/app/outbound/:outboundId/send-again': { outboundId: 'uncertain' }, '/app/outbound/:outboundId/leave': { outboundId: 'uncertain2' },
-  '/app/books/orders/:id/draft': { id: 'orderBook' }, '/app/sequences/:id/steps': { id: 'sequence2' },
+  '/app/books/orders/:id/draft': { id: 'orderBook' },
+  // Rule 142: a books customer is edited as itself; archived, restored and merged as a second one (the first stays in use).
+  '/app/books/customers/:id': { id: 'party' }, '/app/books/suppliers/:id': { id: 'supplierParty' }, '/app/books/invoices/:id/document.pdf': { id: 'invoiceIssued' }, '/app/books/parties/:id': { id: 'party' },
+  '/app/books/parties/:id/archive': { id: 'party2' }, '/app/books/parties/:id/restore': { id: 'party2' }, '/app/books/parties/:id/merge': { id: 'party3' }, '/app/sequences/:id/steps': { id: 'sequence2' },
   '/app/customers/import/:id': { id: 'contactImport' }, '/app/customers/import/:id/columns': { id: 'contactImport' },
   '/app/customers/import/:id/select': { id: 'contactImport' }, '/app/customers/import/:id/confirm': { id: 'contactImport2' },
   '/app/customers/import/:id/discard': { id: 'contactImport3' }, '/app/books/invoices/:id/discard': { id: 'invoice2' }, '/app/books/credit-notes/:id/discard': { id: 'creditNote2' }, '/app/inbox/:conversationId/invoice/send': { conversationId: 'conv' },
@@ -761,6 +768,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('dline2', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $draftEntry, 2, $receivable, 'MAD', 0, 10) returning id::text as id`);
     await one('draftDoc', `update journal_entries set document_ref = 'D-1', document_date = entry_date where id = $draftEntry returning id::text as id`);
     await one('party', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'C-' || $MARK, 'Party ' || $MARK) returning id::text as id`);
+    await one('party2', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'D-' || $MARK, 'Party two ' || $MARK) returning id::text as id`);
+    await one('supplierParty', `insert into parties (business_id, kind, code, name) values ($W, 'supplier', 'S-' || $MARK, 'Supplier ' || $MARK) returning id::text as id`);
+    await one('party3', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'E-' || $MARK, 'Party three ' || $MARK) returning id::text as id`);
     await one('tax', `insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from) values ($W, 'T20', 'Tax ' || $MARK, 20, 'collected', $receivable, '${walkDay('2026-01-01')}') returning id::text as id`);
     await one('category', `insert into spending_categories (business_id, name, account_id) values ($W, 'Cat ' || $MARK, $expense) returning id::text as id`);
     await one('invoice', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '${walkDay('2026-04-20')}', 'MAD', 'Invoice ' || $MARK, 'owner') returning id::text as id`);

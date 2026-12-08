@@ -340,6 +340,21 @@ Instant switches were not counted in this first run (the shared switch is a `but
   Inbox sidebar; IA-15 drafts "waiting for your OK", sent replies "to check"; IA-32 Today's doors open their heading's
   page. "Ask a question" into Copilot was done by thread H (PR 544, H5): nothing more here. Thread E has nothing open.
 
+### 2026-12-08 · thread I (Books)
+
+- Bundle 1 (PR 548, migration 0266, rule 141): I1, tax right in each country — UK purchase VAT codes, Morocco's
+  basis for TVA, US state and local rates that change, every report's period, the tax accounts' own figure.
+- Bundle 2 (migration 0267, rule 142): I2 one customer with Sales (books customers linked to Sales customers, list,
+  edit, archive, merge, made from Sales; an order's invoice for its own customer with its lines and usual tax), I3
+  invoices by e-mail with the owner's terms, payment details and paper, in the customer's language, reminders by the
+  due date, I4 the invoice form (product picker, discount, tax-inclusive prices, order number, terms, PDF preview).
+- Changed an owner decision, said here for Symow: PHASE-5 decision 17 and his 2026-11-30 card (a stand-in customer
+  for order drafts) give way to the master prompt's I2 for NEW workspaces; every workspace with books before 0267
+  keeps the stand-in until he switches it on Settings › Books › Invoices.
+- Not built: statements of account and late fees (BOOKS-M6), a payment link on the invoice until payment links have
+  run live, Arabic and Chinese PDF labels (the PDF font cannot draw them).
+- Next: bundle 3 (I5–I11, BOOKS-27).
+
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
 ### 2026-12-01 · thread L
@@ -938,15 +953,15 @@ and "Billing" as names; "Your assistant" replaces four rows).
 |---|---|---|---|---|---|---|
 | SELLER-15 | I11 | P2 | open | The Books settings are accounting software inside my settings |  | 1-seller:254 |
 | IA-2 | I5 | P1 | open | Books, half the product, cannot be found or switched on by a self-serve owner |  | 2-ia:82 |
-| IA-26 | I2 | P1 | open | Books keeps its own customer list, separate from Customers |  | 2-ia:432 |
+| IA-26 | I2 | P1 | built (thread I bundle 2) | Books keeps its own customer list, separate from Customers | a books customer linked to its Sales customer, one each (0267, rule 142) | 2-ia:432 |
 | IA-M1 | I5 | P1 | open | A visible way for an owner to turn on Books (and to learn that it exists). |  | 2-ia:720 |
 | BOOKS-1 | I1 | P1 | built (thread I bundle 1) | UK sellers cannot reclaim VAT on purchases: the UK pack has no input-VAT codes | UK purchase VAT codes, back-filled (0266, rule 141) | 4-books:33 |
 | BOOKS-2 | I1 | P1 | built in part (thread I bundle 1) | No country gets a tax return or a filing, and the tax report cannot show the quarter you actually file | filing (UK MTD) parked (§4); last month / last quarter / any two days on every report, the UK return's boxes 1, 4–7, "Nomi files nothing" said (rule 141) | 4-books:54 |
 | BOOKS-3 | I1 | P1 | built (thread I bundle 1) | US sales tax is one flat rate per state, typed by the owner, and can never change | rates change from a day, local rates, exempt customers, called an estimate (rule 141) | 4-books:78 |
 | BOOKS-4 | I1 | P1 | built (thread I bundle 1) | Morocco: TVA is counted when the invoice is posted, but the default Moroccan regime is cash basis | when TVA is due: cash by default, invoice by choice (0266, rule 141) | 4-books:100 |
-| BOOKS-5 | I2 | P1 | open | The invoice drafted automatically from a confirmed order is legally and fiscally wrong as drawn |  | 4-books:116 |
-| BOOKS-6 | I2 | P1 | open | Books keeps a second customer list that the rest of Nomi never fills, and it cannot be edited |  | 4-books:147 |
-| BOOKS-7 | I3 | P1 | open | An invoice typed by hand cannot be sent to anyone, and sending is off by default |  | 4-books:168 |
+| BOOKS-5 | I2 | P1 | built (thread I bundle 2) | The invoice drafted automatically from a confirmed order is legally and fiscally wrong as drawn | the order's own customer, its lines, the usual tax, tax inside the total, due on the terms; stand-in kept as a per-workspace choice (0267, rule 142) | 4-books:116 |
+| BOOKS-6 | I2 | P1 | built (thread I bundle 2) | Books keeps a second customer list that the rest of Nomi never fills, and it cannot be edited | Customers and suppliers: list, edit, archive, merge, made from Sales (rule 142) | 4-books:147 |
+| BOOKS-7 | I3 | P1 | built (thread I bundle 2) | An invoice typed by hand cannot be sent to anyone, and sending is off by default | any issued invoice goes by e-mail to its customer; the switch stays the owner's and is on the invoices page (rule 142) | 4-books:168 |
 | BOOKS-8 |  | — | parked: accountant posting, period locks, year close by the accountant (§4) | Only the owner can post, so the accountant cannot adjust, lock or close the books |  | 4-books:194 |
 | BOOKS-9 | I9 | P2 | open | The books' currency is simply the selling currency, and foreign-currency invoices are offered but cannot be posted |  | 4-books:217 |
 | BOOKS-10 |  | — | parked: bank feeds, bank rules, many-to-one matching (§4); I says so on the page | "Bank reconciliation" has no bank feed, no bank rules, no balance check and exact one-to-one matching |  | 4-books:244 |
@@ -955,11 +970,11 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | BOOKS-13 | I7 | P2 | open | The books must start on the first day of a fiscal year, which makes a mid-year start a trap |  | 4-books:309 |
 | BOOKS-14 | I10 | P2 | open | There is no balance sheet, profit has three names, and no report compares periods | balance sheet parked (§4) | 4-books:330 |
 | BOOKS-15 | I6 | P1 | open | Two answers to "how much did I sell?", and the Books home ignores orders not yet invoiced |  | 4-books:355 |
-| BOOKS-16 | I4 | P1 | open | The invoice form shows a US seller Moroccan, French and Spanish ID fields and starts with "Code" |  | 4-books:371 |
-| BOOKS-17 | I4 | P1 | open | Invoices are always priced before tax while bills are entered with tax included |  | 4-books:403 |
+| BOOKS-16 | I4 | P1 | built (thread I bundle 2) | The invoice form shows a US seller Moroccan, French and Spanish ID fields and starts with "Code" | the country's own ID fields, the rest behind "Customer abroad"; codes made for the owner (rule 142) | 4-books:371 |
+| BOOKS-17 | I4 | P1 | built (thread I bundle 2) | Invoices are always priced before tax while bills are entered with tax included | "prices include tax" per invoice (0267, rule 142) | 4-books:403 |
 | BOOKS-18 | I1 | P1 | built (thread I bundle 1) | UK invoices cannot carry the seller's VAT number, and the company number is never printed | VAT number and company number on invoices (0266, rule 141) | 4-books:419 |
-| BOOKS-19 | I3 | P1 | open | An invoice without a due date is never overdue, and the form leaves the due date blank by default |  | 4-books:433 |
-| BOOKS-20 | I3 | P1 | open | Reminders go 3 and 10 days after sending, regardless of the due date, and only in English |  | 4-books:447 |
+| BOOKS-19 | I3 | P1 | built (thread I bundle 2) | An invoice without a due date is never overdue, and the form leaves the due date blank by default | payment terms fill the due date (0267, rule 142) | 4-books:433 |
+| BOOKS-20 | I3 | P1 | built (thread I bundle 2) | Reminders go 3 and 10 days after sending, regardless of the due date, and only in English | reminders the day after due and a week later; other languages drafted in the customer's language (rule 142) | 4-books:447 |
 | BOOKS-21 | I11 | P2 | open | Accounting machinery leaks into the owner's everyday forms |  | 4-books:462 |
 | BOOKS-22 |  | — | parked: new Books features (§4, Q10) | The chart of accounts cannot be edited in the app, and a credit card cannot pay a bill |  | 4-books:482 |
 | BOOKS-24 | I8 | P2 | open | Spending is three forms on one 3,284 px page, with photo upload last |  | 4-books:513 |
@@ -978,9 +993,9 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | BOOKS-M1 |  | — | parked: tax filing (§4); I1 builds the VAT summary | Tax returns in any country (UK 9-box / MTD, US state returns, Moroccan TVA declaration). No filing. |  | 4-books:846 |
 | BOOKS-M2 |  | — | parked: bank feeds and rules (§4) | Bank feeds, bank rules, balance-based reconciliation, many-to-one matching, PDF statements. |  | 4-books:847 |
 | BOOKS-M3 | I10 | P2 | open | Balance sheet, a P&L under that name, aged payables, comparison periods, custom date ranges on owner reports. | balance sheet parked (§4) | 4-books:848 |
-| BOOKS-M4 | I2 | P1 | open | Contacts: list, edit, archive and merge for customers and suppliers. No link to Nomi's own customers. |  | 4-books:849 |
-| BOOKS-M5 | I4 | P1 | open | Products on invoices: no item picker, discount, notes or terms, PO number, or tax-inclusive pricing. |  | 4-books:850 |
-| BOOKS-M6 | I3 | P1 | open | Payment terms and default due dates; reminders keyed to the due date; statements of account; late fees. |  | 4-books:851 |
+| BOOKS-M4 | I2 | P1 | built (thread I bundle 2) | Contacts: list, edit, archive and merge for customers and suppliers. No link to Nomi's own customers. | Customers and suppliers, linked to Sales (rule 142) | 4-books:849 |
+| BOOKS-M5 | I4 | P1 | built (thread I bundle 2) | Products on invoices: no item picker, discount, notes or terms, PO number, or tax-inclusive pricing. | product picker, discount, terms, order number, tax-inclusive prices (0267, rule 142) | 4-books:850 |
+| BOOKS-M6 | I3 | P1 | built in part (thread I bundle 2) | Payment terms and default due dates; reminders keyed to the due date; statements of account; late fees. | terms, due dates, reminders by due date; statements of account and late fees not built (rule 142) | 4-books:851 |
 | BOOKS-M7 |  | — | parked: recurring invoices and quotes (§4) | Recurring invoices (`recurring_invoice` finds nothing), quotes / estimates in Books, purchase orders. |  | 4-books:852 |
 | BOOKS-M8 |  | — | parked: new Books features (§4, Q10) | Bad-debt write-off (`write_off`, `bad_debt`: nothing). |  | 4-books:853 |
 | BOOKS-M9 |  | — | parked: inventory and cost of goods (§4) | Inventory and cost of goods sold; product cost. |  | 4-books:854 |
@@ -991,11 +1006,11 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | BOOKS-M14 | I8 | P2 | open | Mobile receipt capture: camera-first, multi-file, e-mail-in. | e-mail-in receipts parked (§4) | 4-books:860 |
 | BOOKS-M15 |  | — | parked: accountant posting (§4) | Accountant posting rights, accountant e-mail invite, multi-client view. |  | 4-books:861 |
 | BOOKS-M16 |  | — | parked: new Books features (§4, Q10) | Duplicate bill detection. |  | 4-books:862 |
-| BOOKS-M17 | I3 | P1 | open | US 1099, UK VAT registration number, US Letter paper. | US 1099 parked (Q10) | 4-books:863 |
-| DESIGN-3 | I4 | P1 | open | New invoice shows a US seller every country's registry fields, and no live total or preview |  | 5-design:83 |
+| BOOKS-M17 | I3 | P1 | built in part (thread I bundles 1–2) | US 1099, UK VAT registration number, US Letter paper. | UK VAT number (rule 141), US Letter paper (rule 142); US 1099 parked (Q10) | 4-books:863 |
+| DESIGN-3 | I4 | P1 | built (thread I bundle 2) | New invoice shows a US seller every country's registry fields, and no live total or preview | the country's fields only, live total, a preview of the PDF (rule 142) | 5-design:83 |
 | DESIGN-24 | I6 | P1 | open | The Books overview has no primary action and fills its numbers with instructions |  | 5-design:472 |
 | DESIGN-25 | I8 | P2 | open | Spending opens three full forms at once and puts the receipts last |  | 5-design:488 |
-| DESIGN-M5 | I4 | P1 | open | A live invoice preview and running total (finding 3). |  | 5-design:905 |
+| DESIGN-M5 | I4 | P1 | built (thread I bundle 2) | A live invoice preview and running total (finding 3). | live total and the PDF preview (rule 142) | 5-design:905 |
 | STRAT-25 | I11 | P2 | open | Books is a double-entry ledger built for a user who has never kept one |  | 7-strategy:430 |
 | STRAT-26 |  | — | parked: UK MTD filing (§4) | The UK pack cannot file a VAT return |  | 7-strategy:442 |
 | STRAT-27 | I1 | P1 | built (thread I bundle 1) | US sales tax as one typed rate per state invites wrong "tax you owe" figures | estimate wording, rate changes, local rates, exempt customers (rule 141) | 7-strategy:451 |

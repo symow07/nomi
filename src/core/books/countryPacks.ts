@@ -92,6 +92,15 @@ export const COUNTRY_PACKS: Readonly<Record<BooksCountry, CountryPack>> = {
   },
 };
 
+/**
+ * Jury fix I2 (BOOKS-5) — the sales tax a confirmed order's invoice is drafted with: the standard rate where the
+ * country has one (Morocco TVA 20 %, the UK's VAT 20 %). The United States has none of its own — a sale's tax is the
+ * state's where it ships — so an order there is drafted with the one state rate the owner keeps, or none.
+ */
+export const defaultSalesTaxCode = (country: string | null): string | null => (country === 'MA' ? 'TVA20' : country === 'GB' ? 'VAT20' : null);
+/** Whether a price agreed with a customer already holds the tax: VAT and TVA are in the price; US sales tax is added at the till. */
+export const pricesHoldTax = (country: string | null): boolean => country !== 'US';
+
 /** The EIN as it is kept: nine digits typed any way ("12 3456789", "123456789") become 00-0000000; anything else as typed. */
 export const einAsTyped = (raw: string): string => {
   const digits = raw.replace(/[\s-]/g, '');

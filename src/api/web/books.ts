@@ -169,6 +169,21 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   { method: 'POST', url: '/app/books/invoices/:id/discard', action: 'post' },
   { method: 'POST', url: '/app/books/invoices/:id/payments', action: 'post' },
   { method: 'POST', url: '/app/books/parties', action: 'post' },
+  // Jury fix I2 (0267) — the books' customers and suppliers: the lists and each record the books' to see (the
+  // accountant's too); starting one, changing, archiving and merging them the owner's. A new one's page names Sales
+  // customers, so it is the owner's.
+  { method: 'GET', url: '/app/books/customers', action: 'see' },
+  { method: 'GET', url: '/app/books/suppliers', action: 'see' },
+  { method: 'GET', url: '/app/books/customers/new', action: 'post' },
+  { method: 'GET', url: '/app/books/customers/:id', action: 'see' },
+  { method: 'GET', url: '/app/books/suppliers/:id', action: 'see' },
+  { method: 'POST', url: '/app/books/parties/from-customer', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/archive', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/restore', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/merge', action: 'post' },
+  // I4 — what the customer receives, the invoice's PDF (a draft marked): seen by the books' readers.
+  { method: 'GET', url: '/app/books/invoices/:id/document.pdf', action: 'see' },
   // C3 — reconciliation: the page is the books'; reading a statement, matching and undoing are the owner's.
   { method: 'GET', url: '/app/books/bank', action: 'see' },
   { method: 'POST', url: '/app/books/bank/import', action: 'post' },
