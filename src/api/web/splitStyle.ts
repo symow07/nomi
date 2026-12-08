@@ -501,6 +501,21 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
   .area-nav a { min-block-size:48px; border:0; }
   /* Audit F04: where the page IS the section, the chooser is its title — drawn once, the h1 kept for a reader. */
   .area-nav:has(> .area-chooser[data-titled]) { border-block-end:0; }
+  /* Jury fix F2 — ONE phone header (DESIGN-20): every chooser is drawn the same way, the area's name small over the
+     page's name at the title size, its arrow beside it; the business's name under it. A page whose heading says more
+     than the page's name keeps that heading under the chooser, one size down. */
+  .area-chooser > summary { justify-content:flex-start; gap:var(--space-8); }
+  .area-chooser > summary .ac-page { font-size:var(--font-size-overview-phone); font-weight:600; line-height:var(--line-height-tight); letter-spacing:var(--tracking-tight); color:var(--color-ink); }
+  html[lang="ar"] .area-chooser > summary .ac-page, html[lang="zh"] .area-chooser > summary .ac-page { letter-spacing:0; line-height:1.3; }
+  .area-chooser > summary .gi { inline-size:20px; block-size:20px; transform:rotate(90deg); color:var(--color-ink-secondary); }
+  .area-chooser[open] > summary .gi { transform:rotate(-90deg); }
+  .area-nav .area-chooser:not([data-titled]) > summary .gi { rotate:none; }
+  /* The open chooser is a list read down its start edge, groups under their headings (DESIGN-20), not a centred column. */
+  .area-nav .area-chooser > div > a { justify-content:flex-start; gap:var(--space-12); padding-inline:var(--space-8); text-align:start; }
+  .area-nav .area-chooser .sect-head { padding-inline:var(--space-8); }
+  .area-nav .area-chooser > div > .ac-find { padding:var(--space-8) 0 var(--space-12); border-block-end:0; }
+  .area-nav:has(> .area-chooser) { border-block-end:0; }
+  .content:has(> .area-nav > .area-chooser:not([data-titled])) > main h1.page { font-size:var(--font-size-title); }
   .area-chooser[data-titled] > summary { justify-content:flex-start; gap:var(--space-8); font-size:var(--font-size-overview-phone); font-weight:600; line-height:var(--line-height-tight); letter-spacing:var(--tracking-tight); color:var(--color-ink); }
   html[lang="ar"] .area-chooser[data-titled] > summary, html[lang="zh"] .area-chooser[data-titled] > summary { letter-spacing:0; line-height:1.3; }
   .area-chooser[data-titled] > summary .gi { inline-size:20px; block-size:20px; transform:rotate(90deg); color:var(--color-ink-secondary); }

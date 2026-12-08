@@ -371,6 +371,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 123. **Ask it as a customer; topics that come to you; "Did my change break anything?"** — `docs/team/rules.md`
 124. **The assistant in the team's own staff groups, on Telegram** — `docs/team/rules.md`
 125. **The rail says its words; Search, Alerts and Help at its foot; one Stop** — `docs/team/rules.md`
+128. **The phone shell: full-screen conversation, one header; English checked in every language** — `docs/team/rules.md`
 132. **A product is added in one form, and changed in one form** — `docs/team/rules.md`
 134. **Customers is a list the owner can sort, filter, grow and take away** — `docs/team/rules.md`
 
