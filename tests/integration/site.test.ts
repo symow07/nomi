@@ -129,6 +129,29 @@ d('Phase 5 · the site host', () => {
     expect(res.body).not.toContain('/locale?set=');
   });
 
+  it('the pages (2026-12-04): /inbox … on the site host, indexable; /site/inbox … anywhere, noindex; never on the app host', async () => {
+    const { SITE_SLUGS } = await import('../../src/api/site/shell.js');
+    for (const slug of SITE_SLUGS) {
+      const onSite = await get(app, `/${slug}`, SITE);
+      expect(onSite.statusCode, slug).toBe(200);
+      expect(onSite.body, slug).toContain('data-surface="site"');
+      expect(onSite.body, slug).not.toContain('name="robots"');
+      expect(onSite.body, slug).toContain(`href="/${slug}"`);
+      const preview = await get(app, `/site/${slug}`, 'app.example.test');
+      expect(preview.statusCode, slug).toBe(200);
+      expect(preview.body, slug).toMatch(/<meta name="robots" content="noindex/);
+      expect(preview.body, slug).toContain(`href="/site/${slug}"`);
+      // On the app host the page's address is not the site's: /inbox is no page there.
+      expect((await get(app, `/${slug}`, 'localhost:8787')).statusCode, slug).toBe(404);
+    }
+    // The one script the pages link is served, named by its content.
+    const src = /<script src="(\/assets\/site\.[a-z0-9]+\.js)" defer>/.exec((await get(app, '/inbox', SITE)).body)?.[1];
+    expect(src).toBeTruthy();
+    const js = await get(app, src!, SITE);
+    expect(js.statusCode).toBe(200);
+    expect(js.headers['content-type']).toMatch(/javascript/);
+  });
+
   it('V9: the page is English whatever the visitor\'s language', async () => {
     for (const lang of ['en', 'zh', 'ar'] as const) {
       const res = await get(app, '/', SITE, { cookie: `yf_locale=${lang}` });

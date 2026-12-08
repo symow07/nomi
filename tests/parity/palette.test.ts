@@ -131,8 +131,9 @@ describe('the palette', () => {
     // The seal (2026-10-31): the wine of the coin in the seal's "o". The mark draws it through its variable (the favicon, a
     // document of its own, reads the token). The owner, 2026-11-04: the rail's count and a waiting row's dot wear it too.
     const naming = (await sources(SRC)).filter(({ src }) => /\bcoin(?:Ground)?:|--color-coin|color\.coin|5A0A2E|F5F1EA/i.test(src)).map(({ f }) => f);
-    // The public site (V9) draws the seal white on its magenta field: it sets the mark's two variables, never a role.
-    expect(naming.sort()).toEqual(['brand.ts', 'layout.ts', 'site.ts', 'tokens.ts']);
+    // The public site (V9, and its pages since 2026-12-04) draws the seal white on its magenta field: it sets the mark's
+    // two variables, never a role.
+    expect(naming.sort()).toEqual(['brand.ts', 'layout.ts', 'pagesStyle.ts', 'site.ts', 'tokens.ts']);
     expect(Object.values(DESIGN_TOKENS.colorRole)).not.toContain('coin');
     expect(Object.values(DESIGN_TOKENS.colorRole)).not.toContain('coinGround');
     expect(cssVariables().match(/--color-coin:/g)).toHaveLength(1);
