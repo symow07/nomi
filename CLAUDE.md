@@ -378,6 +378,8 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 131. **Copilot: its own allowance, starting questions from the records, answers from knowledge and past replies** — `docs/team/rules.md`
 139. **Each area holds its own pages; one sending status** — `docs/team/rules.md`
 140. **Help written for each page; the books help by country; counts where work waits** — `docs/team/rules.md`
+141. **Tax that is right in each country** — `docs/team/rules.md`
+142. **One customer with Sales; invoices out with the owner's terms; the new-invoice form** — `docs/team/rules.md`
 143. **Found by what it means: products and taught facts, in every language** — `docs/team/rules.md`
 
 ## 6 · What's next

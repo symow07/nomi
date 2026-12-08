@@ -302,7 +302,9 @@ export const RULES = Object.freeze({
   journal_lines: { do: 'unrelated' },
   // 0170 (A2.2) — tax codes, custom-field definitions, and parties (no buyer link yet; re-decided in A2.4).
   tax_codes: { do: 'unrelated' },
-  parties: { do: 'unrelated' },
+  // 0267 (jury fix I2) — a books customer IS a Sales customer now (`parties.client_id`). The party stays — an issued
+  // invoice is the business's statutory record and keeps its own copy of whom it was to (0187); the link goes.
+  parties: { do: 'detach', detach: ['client_id'], says: 'the books customer stays with its invoices; the link to them in Customers goes' },
   custom_field_defs: { do: 'unrelated' },
   // 0195 (S1) — the workspace's saved replies: words its people wrote to reuse, never a customer's.
   saved_replies: { do: 'unrelated' },
@@ -589,13 +591,15 @@ export function coverage(schema, rules = RULES, virtual = VIRTUAL_EDGES) {
     }
   }
 
-  // Everything below `clients`, by foreign key.
+  // Everything below `clients`, by foreign key. A table whose link to the buyer is DETACHED (rule 142: a books customer,
+  // `parties.client_id`) is in reach, and stops there: once the link goes, what hangs from it is the business's own,
+  // not the buyer's (an issued invoice keeps its own copy of whom it was to).
   const reach = new Set(['clients']);
   for (let grew = true; grew;) {
     grew = false;
-    for (const e of edges) if (reach.has(e.parent) && !reach.has(e.child)) { reach.add(e.child); grew = true; }
+    for (const e of edges) if (reach.has(e.parent) && !reach.has(e.child) && rules[e.parent]?.do !== 'detach') { reach.add(e.child); grew = true; }
   }
-  const inReach = edges.filter((e) => reach.has(e.child) && reach.has(e.parent));
+  const inReach = edges.filter((e) => reach.has(e.child) && reach.has(e.parent) && rules[e.parent]?.do !== 'detach');
 
   const suspects = [...schema.tables].filter((t) => SUSPECT_COLUMNS.some((c) => has(t, c)));
   const declared = Object.entries(rules).filter(([, r]) => r.match || r.do === 'receipts' || r.do === 'redact').map(([t]) => t);

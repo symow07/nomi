@@ -128,7 +128,8 @@ d('C1 · entries from Nomi\'s orders (requires DATABASE_URL + MIGRATE_DATABASE_U
     const id = String(r.headers['location']).split('/').pop()!;
     const inv = (await as((q) => q(`select i.issue_date::text as day, i.currency, i.source_order_id::text as o, l.label, l.net::text as net, l.tax::text as tax
       from invoices i join invoice_lines l on l.invoice_id = i.id where i.id = $1`, [id]))).rows;
-    expect(inv).toEqual([{ day: '2026-04-02', currency: 'MAD', o: orders.mad, label: `ORD-1-${RUN}`, net: '1200.50', tax: '240.10' }]);
+    // Rule 142: the line names what was sold, and in Morocco the order's total is what the customer pays, tax inside it.
+    expect(inv).toEqual([{ day: '2026-04-02', currency: 'MAD', o: orders.mad, label: 'Tote', net: '1000.42', tax: '200.08' }]);
     expect((await page()).body).not.toContain(`ORD-1-${RUN}`);
     expect(await notice(await post(`/app/books/orders/${orders.mad}/draft`, { party: customer }))).toContain('That order is in the books already.');
     expect(await notice(await post(`/app/books/invoices/${id}/issue`))).toContain('Issued as F-2026-0001');
@@ -136,9 +137,9 @@ d('C1 · entries from Nomi\'s orders (requires DATABASE_URL + MIGRATE_DATABASE_U
       from invoices i join journal_lines l on l.entry_id = i.entry_id join accounts a on a.id = l.account_id left join parties p on p.id = l.party_id
      where i.id = $1 order by l.line_no`, [id]));
     expect(lines.rows).toEqual([
-      { code: '3421', party: 'C001', debit: '1440.60', credit: '0.00' },
-      { code: '7111', party: null, debit: '0.00', credit: '1200.50' },
-      { code: '4455', party: null, debit: '0.00', credit: '240.10' }]);
+      { code: '3421', party: 'C001', debit: '1200.50', credit: '0.00' },
+      { code: '7111', party: null, debit: '0.00', credit: '1000.42' },
+      { code: '4455', party: null, debit: '0.00', credit: '200.08' }]);
     // the buyer's name is shown to the owner on the page, and written nowhere in the books
     const written = await as((q) => q(`select (select count(*) from journal_entries where label like '%Atlas Textiles%')::int
       + (select count(*) from invoices where label like '%Atlas Textiles%' or party_name like '%Atlas Textiles%')::int
