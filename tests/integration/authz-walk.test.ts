@@ -1356,7 +1356,8 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     // history as seeded: the pass before switched it off (the switch's own call), and a route of A's that stops at
     // "the history is off" would never read the id it was given.
     const ordered = [...walk].sort((x, y) => lateness(x.url) - lateness(y.url));
-    // AUTHZ_WALK_ONLY=<pass,…>: only those passes after the reach check, to work on one (never on by default).
+    // AUTHZ_WALK_ONLY=<pass,…>: only those passes after the reach check — to work on one, and how a pull request's CI
+    // runs the walk in parts at once (authz-walk.part*.test.ts; the whole walk, in order, runs nightly).
     const only = process.env['AUTHZ_WALK_ONLY']?.split(',');
     const runs = (p: string) => !reachOnly && (!only || only.includes(p));
     const restoreAdvisor = async () => {
@@ -1367,7 +1368,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     // ── 5. A's real forms, crawled first, while A is whole ────────────────────────────────────────────────────────
     pass = 'forms';
     await restoreAdvisor();   // the reach check's late calls switched the history off; A's forms are crawled with it on
-    const { pages, forms, copies } = !runs('forms') ? { pages: new Set<string>(), forms: [] as Form[], copies: new Map<string, Form[]>() } : await crawl(ws.A);
+    // Crawled in every run but the reach check's own, whatever passes run: the id fields A's forms draw are what the
+    // later passes put B's ids in (below), so a part of the walk without the forms pass still walks every one of them.
+    const { pages, forms, copies } = reachOnly ? { pages: new Set<string>(), forms: [] as Form[], copies: new Map<string, Form[]>() } : await crawl(ws.A);
     // Any field a drawn form fills with an id is an id field, listed or not (the audit's list missed `saved`, R3):
     // the later passes put B's ids in it too.
     const drawnIdFields = [...new Set([...forms, ...[...copies.values()].flat(), ...[...reachC.copies.values()].flat()].flatMap((f) => f.fields.filter(([, v]) => UUID.test(v)).map(([n]) => n)))];
@@ -1421,7 +1424,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await restoreAdvisor();
     // Each swapped position submits its OWN copy of the form (the k-th position the k-th copy drawn, where A has
     // several): a swap that leaves the form valid uses A's row, and must not use up the row the next swap needs.
-    for (const [, all] of copies) {
+    for (const [, all] of runs('forms') ? copies : new Map<string, Form[]>()) {
       const send = (action: string, fields: [string, string][], where: string) => call('POST', action, { kind: 'form', data: new URLSearchParams(typed(fields)).toString() }, where);
       const at = all[0]!.fields.map(([n, v]) => ({ n, v })).filter(({ n, v }) => UUID.test(v) || idFields.includes(n) || /(Id|_id)$/.test(n)).map((x) => x.n);
       for (const [k, name] of [...new Set(at)].entries()) {
@@ -1552,7 +1555,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     if ((await ws.A.app.inject({ method: 'GET', url: '/app', headers: { cookie: ws.A.cookie } })).statusCode !== 200) await signIn(ws.A);
     expect((await ws.A.app.inject({ method: 'GET', url: '/app', headers: { cookie: ws.A.cookie } })).statusCode).toBe(200);
     expect(calls).toBeGreaterThan(1000);
-    if (!only) expect(forms.length, 'the crawl found A\'s forms').toBeGreaterThan(50);
+    expect(forms.length, 'the crawl found A\'s forms').toBeGreaterThan(50);
     expect(changed, `B's rows changed:\n${changed.join('\n')}`).toEqual([]);
     expect(held, `A's rows hold B's ids:\n${held.join('\n')}`).toEqual([]);
     expect(mainErased, "A's main customer was erased by the walk (the erase stage takes a throwaway customer)").toBe(0);
