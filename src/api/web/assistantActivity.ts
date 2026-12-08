@@ -44,7 +44,7 @@ export function renderAssistantActivity(page:AssistantPage<AssistantActivityRow>
   const revokeWhy=g.kind==='revoke'&&g.why&&has(`demote.why.${g.why}`)?`<p class="aa-why">${esc(why)}</p>`:'';
   const by=g.who?`<span class="aa-actor">${esc(t(locale,'aaActivity.by',{who:g.who}))}</span>`:'';
   const door=g.conversationId?`<a href="${esc(conversationUrl(g.conversationId))}">${esc(t(locale,'assistantArea.conversation'))}</a>`
-   :g.kind==='promote'||g.kind==='revoke'||g.kind==='self_demote'?`<a href="/app/settings/assistant">${esc(t(locale,'aaActivity.change'))}</a>`:'';
+   :g.kind==='promote'||g.kind==='revoke'||g.kind==='self_demote'?`<a href="/app/assistant/permissions">${esc(t(locale,'aaActivity.change'))}</a>`:'';
   return `<li class="aa-event" id="event-${esc(g.id)}"><time datetime="${esc(g.at.toISOString())}">${esc(show.time(locale,g.at))}</time><div class="aa-body">${g.kind==='self_demote'?`<span class="aa-actor">${esc(name)}</span>`:by}<p class="aa-what">${esc(text)}</p>${revokeWhy}${door}</div></li>`;
  };
  const list=page.rows.length?groups.map(d=>`<section class="aa-dayset"><h2 class="aa-day">${esc(show.dateYear(locale,d.at))}</h2><ol class="aa-events">${merged(d.rows).map(row).join('')}</ol></section>`).join('')

@@ -103,7 +103,7 @@ that is the next thing to fix.
 | 1 | Sign-up lands on Getting started; the five steps; the first reply to approve | `/app/guide`, Buyers |
 | 2 | An edit is kept; a taught answer is used the next time | the buyer's page, Knowledge |
 | 3 | The first morning summary at 08:00 in his zone; the night's replies to look over | his phone, Buyers |
-| 4 | The first spot checks of work done alone | the assistant's page (`/app/settings/assistant`) |
+| 4 | The first spot checks of work done alone | the assistant's page (`/app/assistant/permissions`) |
 | 5–7 | Hand-overs (a buyer who wants a person, or a deletion request — nothing is sent); an order confirmed; a proforma | alerts, Buyers |
 
 What the observer does each day, and only this:

@@ -46,7 +46,7 @@ const scope = { name: 'Lily', several: false, outreach: false, setup: null } as 
 
 describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one level in', () => {
   it('its address is under Settings, and every screen under it', () => {
-    expect(ASSISTANT_HOME).toBe('/app/settings/assistant');
+    expect(ASSISTANT_HOME).toBe('/app/assistant/permissions');
     for (const s of EMPLOYEE_SCREENS) expect(screenHref(s)).toBe(dailyAssistantScreen(s) ?? ({next:ASSISTANT_HOME+'#progress', replies:ASSISTANT_HOME+'#reply-types', 'one-kind':ASSISTANT_HOME+'#reply-types'} as Record<string,string>)[s] ?? `${ASSISTANT_HOME}/${s}`);
   });
 
@@ -81,15 +81,16 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
       expect(html.match(/<input type="radio" name="level" value="(waits|talks|sells)" form="reply-permissions"/g), l).toHaveLength(3);
       expect(html, l).toContain(`<form method="post" action="${ASSISTANT_HOME}/save" class="set-form" data-save id="reply-permissions">`);
       // The jury fixes (Q8): the assistant's settings are a group of the Assistant area; Settings has one row for them.
-      const group = AREAS.assistant.find((g) => g.label === 'nav.settings')!.items.map((i) => i.href);
-      expect(group, l).toEqual([ASSISTANT_HOME, `${ASSISTANT_HOME}/name`, `${ASSISTANT_HOME}/promises`, '/app/settings/business/selling']);
+      // Jury fix E2: they are spread over its groups (Teach, Go live, its name), every one under /app/assistant (E12).
+      const all = AREAS.assistant.flatMap((g) => g.items.map((i) => i.href));
+      expect(all, l).toEqual(expect.arrayContaining([ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling']));
       // Going live keeps its place in the Assistant area's own sidebar, at its own address since jury fix D3
       expect(AREAS.assistant.flatMap((g) => g.items.map((i) => i.href)), l).toContain('/app/assistant/go-live');
       // the rows that were setup screens: a part of this page, or a page of the group
       const parts: Record<string, string> = {
         [`${ASSISTANT_HOME}/alone`]: ASSISTANT_HOME, [`${ASSISTANT_HOME}/replies`]: `${ASSISTANT_HOME}#reply-types`,
         [`${ASSISTANT_HOME}/one-kind`]: `${ASSISTANT_HOME}#reply-types`, [`${ASSISTANT_HOME}/next`]: `${ASSISTANT_HOME}#progress`,
-        [`${ASSISTANT_HOME}/words`]: `${ASSISTANT_HOME}/promises#words`,
+        '/app/assistant/words': '/app/assistant/promises#words',
       };
       for (const [old, now] of Object.entries(parts)) {
         expect(SETTINGS_MOVES[old], old).toBe(now);
@@ -123,8 +124,9 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
     ]);
     // a page is sent on, the rest of its address kept; a form goes on as itself, its method and fields kept
     const app = read('src/api/web/app.ts');
-    expect(app).toContain("return movedPage(dailyAssistantScreen(suffix) ?? `${ASSISTANT_HOME}/${suffix}`)(req,reply);");
-    expect(app).toContain("reply.redirect(`${ASSISTANT_HOME}/${(req.params as { '*': string })['*']}`, 308));");
+    // Jury fix E12: through the one map of moved addresses, so /app/employee/name reaches the name's page.
+    expect(app).toContain("return movedPage(dailyAssistantScreen(suffix) ?? assistantMoved(`/app/settings/${'assistant'}/${suffix}`) ?? ASSISTANT_HOME)(req,reply);");
+    expect(app).toContain("reply.redirect(assistantMoved(`/app/settings/${'assistant'}/${(req.params as { '*': string })['*']}`) ?? ASSISTANT_HOME, 308));");
   });
 });
 

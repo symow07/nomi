@@ -166,7 +166,7 @@ const PAGES: Readonly<Record<string, string>> = {
     billing: { configured: true, exempt: false, status: 'active' }, dataWaiting: 0,
   }, 'en', null))),
   settings: inShell('/app/settings', renderSettingsHome('en', null)),
-  assistant: inShell('/app/settings/assistant', withWorkspace(scope(), () => renderEmployee(assistant, 'en', null))),
+  assistant: inShell('/app/assistant/permissions', withWorkspace(scope(), () => renderEmployee(assistant, 'en', null))),
   inbox: inShell('/app/inbox', withZone('Asia/Shanghai', () => renderInboxList(inbox, 'en', NOW))),
   month: inShell('/app/calendar', month),
   copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),

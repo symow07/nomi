@@ -7,7 +7,7 @@ import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import { addDecimal, compareDecimal, mulDecimal, parseDecimal, signOf, subDecimal, type Decimal } from '../../core/types/decimal.js';
 import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import { owedOn, type BilledTo, type InvoiceRow, type InvoiceStatus, type InvoiceView } from '../../db/booksInvoices.js';
-import type { CreditableLine, CreditNoteView, CreditPreview } from '../../db/booksCreditNotes.js';
+import type { CreditableLine, CreditNoteRow, CreditNoteView, CreditPreview } from '../../db/booksCreditNotes.js';
 import { customInputs } from './booksFields.js';
 import { formLines, tableFrame, cellLabel } from './booksEntries.js';
 import { DATE_FORMATS, type LayoutGuess } from '../../core/books/statements.js';
@@ -547,4 +547,15 @@ export function renderStatementColumns(locale: Locale, o: {
       </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
     </form>
     <p><a class="back" href="/app/books/bank?account=${esc(o.accountId)}">${esc(t(locale, 'books.bank.title'))}</a></p></section>`;
+}
+
+/** Jury fix E10 — the credit notes, each a row that opens it; made from an invoice, so the empty state says so. */
+export function renderCreditNotesList(locale: Locale, rows: readonly CreditNoteRow[]): string {
+  const title = `<h1 class="page">${esc(t(locale, 'books.cn.list'))}</h1>`;
+  if (rows.length === 0) return `<section class="books-invoices">${title}<p class="muted" role="status">${esc(t(locale, 'books.cn.none'))}</p></section>`;
+  return `<section class="books-invoices">${title}${tableFrame(locale, t(locale, 'books.cn.list'), 'bk-cards bd-inv')}<table><thead><tr><th scope="col">${esc(t(locale,'books.entry.number'))}</th><th scope="col">${esc(t(locale,'books.invoice.customer'))}</th><th scope="col">${esc(t(locale,'books.entry.date'))}</th><th scope="col">${esc(t(locale,'books.invoices.title'))}</th><th scope="col" class="num">${esc(t(locale,'books.entry.total'))}</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr class="bd-inv-row"><td class="bk-key"${cellLabel(locale,'books.entry.number')}><a href="/app/books/credit-notes/${esc(r.id)}"><bdi>${esc(r.key ?? t(locale,'books.entry.state.draft'))}</bdi></a></td>`
+    + `<td class="bk-text"${cellLabel(locale,'books.invoice.customer')}><bdi>${esc(r.party)}</bdi></td><td class="bk-date"${cellLabel(locale,'books.entry.date')}><span>${day(locale,r.issueDate)}</span></td>`
+    + `<td class="bk-text"${cellLabel(locale,'books.invoices.title')}><a href="/app/books/invoices/${esc(r.invoiceId)}"><bdi>${esc(r.invoiceKey)}</bdi></a></td>`
+    + `<td class="num bd-total"${cellLabel(locale,'books.entry.total')}><span><bdi>${money(locale,r.total,r.currency)}</bdi></span></td></tr>`).join('')}</tbody></table></div></section>`;
 }

@@ -8,7 +8,7 @@ describe('Approved Settings destinations',()=>{
   expect(settingsDestination('/app/settings/account/password')).toBeNull();
   expect(settingsDestination('/app/settings/business')).toBeNull();
   expect(settingsHref('/app/channels/alerts?from=channels#phone')).toBe('/app/settings/personal/notifications?from=channels#whatsapp');
-  expect(settingsHref('/app/business/selling/product_claims/confirm?draft=kept')).toBe('/app/settings/business/selling/product-claims/confirm?draft=kept');
+  expect(settingsHref('/app/business/selling/product_claims/confirm?draft=kept')).toBe('/app/assistant/selling/product-claims/confirm?draft=kept');
   expect(settingsHref('https://example.test/app/settings/profile')).toBe('https://example.test/app/settings/profile');
  });
  it('selects one group, including legacy POST refusals, without nested Books navigation',()=>{

@@ -158,7 +158,7 @@ export type NameView = {
   /** The main assistant's row name as it stands: what awaits confirmation until it is confirmed. */
   readonly pending: string;
 };
-export const NAME_PAGE = '/app/settings/assistant/name';
+export const NAME_PAGE = '/app/assistant/name';
 
 export function renderNameIdentity(
   v: NameView, assistants: readonly Assistant[], locale: Locale, flash: Flash | null, viewer: Viewer, editId: string | null = null,

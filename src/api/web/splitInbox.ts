@@ -17,9 +17,10 @@ import type { AttentionItem } from '../../db/inboxAttention.js';
 import type { BuyersLens } from '../../db/buyersList.js';
 import { safeInboxReturn } from './inboxNavigation.js';
 import { afterDisclosure } from '../../core/conversation/disclosure.js';
+import { sendingMarkHere } from './sendingStatus.js';
 
 /** Jury fix D18 — the follow-up rule's own page (D6; `FOLLOW_UPS_PAGE` in employee.ts). */
-const FOLLOW_UPS_HREF = '/app/settings/assistant/follow-ups';
+const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';
 
 /**
  * The approved Inbox: scoped views, search and filters over one flat list, with a native view chooser on a phone.
@@ -256,7 +257,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   const newMessage = outreachShown() ? `<form class="sp-new" method="get" action="/app/customers/outreach/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   const business = businessName();
   return `<div class="si il-page">
-    <header class="il-header"><h1 class="page">${esc(t(locale, 'nav.inbox'))}</h1>${newMessage}${business ? `<p class="il-business"><bdi>${esc(business)}</bdi></p>` : ''}${LIVE_SLOT}</header>
+    <header class="il-header"><h1 class="page">${esc(t(locale, 'nav.inbox'))}</h1>${sendingMarkHere(locale)}${newMessage}${business ? `<p class="il-business"><bdi>${esc(business)}</bdi></p>` : ''}${LIVE_SLOT}</header>
     <div class="il-workspace">
       <aside class="il-menu">${renderInboxViews(data, locale)}${renderInboxTools(locale)}</aside>
       <div class="il-main sp-sheet">

@@ -24,7 +24,10 @@ describe('Products area presentation',()=>{
   const html=sectionSidebar('en','products',path)+sectionChooser('en','products',path,'<h1>Products</h1>');
   expect(html).not.toContain('href="/app/assistant/prices"');
   expect(sectionSidebar('en','assistant','/app/assistant/prices')).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
-  for (const href of ['/app/products/add','/app/settings/business/shopify','/app/payments/stripe']) expect(html).toContain(`href="${href}"`);
+  for (const href of ['/app/products/add','/app/settings/business/shopify']) expect(html).toContain(`href="${href}"`);
+  // Jury fix E11: payment links are listed only once they run live; then Products keeps a door to them (E8).
+  expect(html).not.toContain('href="/app/payments/stripe"');
+  expect(withWorkspace({name:null,several:false,outreach:false,setup:null,viewerRole:'owner',paymentLinks:true},()=>sectionSidebar('en','products',path))).toContain('href="/app/payments/stripe"');
   const limited=withWorkspace({name:null,several:false,outreach:false,setup:null,viewerRole:'team'},()=>sectionSidebar('en','products','/app/products'));
   for (const href of ['/app/products/add','/app/assistant/prices','/app/payments/stripe','/app/settings/business/shopify']) expect(limited).not.toContain(href);
   // Block 4 (supervisor approved 2026-11-18): the product area is now translated, so this pin held the English

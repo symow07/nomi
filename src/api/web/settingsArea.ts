@@ -44,6 +44,8 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/business/hours':{desc:d('settings.desc.hours'),mark:m(!!f&&!f.hours)},
   '/app/settings/business/currency':{desc:d('settings.desc.currency'),mark:m(false)},
   '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
+  // Jury fix E8: nothing on it has to be set, so it is never "Needs you".
+  '/app/settings/apps':{desc:d('apps.desc'),mark:m(false)},
   [ASSISTANT_ROW]:{desc:d('settings.desc.assistant'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
   '/app/settings/team':{desc:d('settings.desc.team'),mark:m(false)},
   '/app/settings/billing':{desc:d('settings.desc.billing'),mark:m(!!f&&f.billingNeeds)},

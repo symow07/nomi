@@ -121,7 +121,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
     ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
   ];
   // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
-  const FORMER_SETUP = ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+  const FORMER_SETUP = ['/app/get-started', '/app/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
     '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'];
 
   for (const l of LOCALES) {
@@ -183,7 +183,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       const all = [business(l, SET_UP, staff), ...(['channels', 'allowlist', 'ready', 'promises', 'how'] as const).map((s) => screen(s, l, SET_UP, staff))].join('');
       expect(all, l).not.toMatch(/action="\/app\/business\/(activate|deactivate|stop-assistant|start-assistant|allowlist\/add|allowlist\/remove|pilot\/end|pilot\/resume)"/);
       expect(all, l).not.toContain('href="/app/assistant/prices"');
-      expect(all, l).not.toContain('href="/app/settings/business/selling/price"');
+      expect(all, l).not.toContain('href="/app/assistant/selling/price"');
       expect(all, l).toContain(inScope(() => esc(t(l, 'staff.ownerDecides'))));
     }
   });
@@ -292,7 +292,7 @@ describe('phase 7 · two doors, one data', () => {
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
       // The jury fixes (Q8): the assistant's own settings, How you sell and Go live are in its area.
       expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products'
-        : path === '/app/assistant/go-live' || path.startsWith('/app/settings/assistant') || path.startsWith('/app/settings/business/selling') ? 'assistant' : 'settings');
+        : path.startsWith('/app/assistant') ? 'assistant' : 'settings');
     expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
@@ -310,12 +310,12 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   for (const [hub, html] of Object.entries(drawn)) {
     it(`${hub} links to every route the map names under it`, () => {
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
-      // The jury fixes (S1): fifteen pages of its own and the door to the assistant's area.
-      expect(routes).toHaveLength(15);
+      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections) and the door to the assistant's area.
+      expect(routes).toHaveLength(16);
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
       // ...and nothing else, under the jobs' groups (the assistant's door has no heading of its own).
       expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant'].sort());
-      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'team', 'plan', 'books', 'you']);
+      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'you']);
       // Sign out is on Account only.
       expect(html).not.toContain('action="/logout"');
     });
@@ -354,6 +354,6 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     const empty = rowsOf(screen('how', 'en', FIRST_DAY, { isOwner: true }));
     expect(empty.map((r) => r.value)).toEqual(['Not finished', 'Not set up', 'Not set up', 'None planned']);
     const waiting = rowsOf(screen('how', 'en', { ...SET_UP, menu: { ...SET_UP.menu!, samples: { price: usd('5'), waiting: 2 } } }));
-    expect(waiting.find((r) => r.href === '/app/settings/business/selling#samples')!.value).toBe('2 requests waiting');
+    expect(waiting.find((r) => r.href === '/app/assistant/selling#samples')!.value).toBe('2 requests waiting');
   });
 });

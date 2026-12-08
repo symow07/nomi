@@ -21,15 +21,16 @@ const ALL_GOOD: SettingsMenuFacts = {
 };
 
 describe('S1 · the Settings menu', () => {
-  it('ten entries with Books off, sixteen with Books on (targets 12 and 17), in the jobs\' groups', () => {
+  // Jury fix E8 adds Apps and connections; E12 merges the group of one (Team) into Your plan.
+  it('eleven entries with Books off, seventeen with Books on (targets 12 and 17), in the jobs\' groups', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect(entries(menu(false))).toHaveLength(10);
-    expect(entries(menu(true))).toHaveLength(16);
+    expect(entries(menu(false))).toHaveLength(11);
+    expect(entries(menu(true))).toHaveLength(17);
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Where customers reach you', 'Your team', 'Your plan', 'You']);
+      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'You']);
     expect(entries(menu(false))).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/settings/channels', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
+      '/app/settings/channels', '/app/settings/apps', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
   });
@@ -38,12 +39,14 @@ describe('S1 · the Settings menu', () => {
     const items = AREAS.settings.flatMap((g) => g.items);
     const row = items.find((i) => i.href === '/app/assistant');
     expect(row?.shortcut).toBe(true);
-    expect(items.some((i) => i.href.startsWith('/app/settings/assistant'))).toBe(false);
+    expect(items.some((i) => i.href.startsWith('/app/assistant/permissions'))).toBe(false);
   });
 
   it('each place on the Channels board is a sub-page of Channels, not a menu entry', () => {
-    for (const p of ['/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify'])
+    for (const p of ['/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email'])
       expect(currentItem('settings', p)?.href, p).toBe('/app/settings/channels');
+    // Jury fix E8: Shopify is not a channel; its page belongs to Apps and connections.
+    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/apps');
   });
 
   it('the Settings home page draws no sidebar beside it (target 9); every other settings page does', () => {
@@ -55,7 +58,7 @@ describe('S1 · the Settings menu', () => {
     for (const locale of LOCALES) {
       const html = as({ books: true }, () => settingsMenu(locale, settingsRowStates(locale, ALL_GOOD)));
       const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
-      expect(rows.length, locale).toBe(16);
+      expect(rows.length, locale).toBe(17);
       for (const r of rows) expect(r, locale).toMatch(/class="sa-menu-desc">[^<]{4,}</);
     }
   });

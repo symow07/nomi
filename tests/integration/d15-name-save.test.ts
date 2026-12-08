@@ -68,7 +68,7 @@ d('Jury fix D15 · Save confirms the assistant\'s name (requires DATABASE_URL)',
   afterAll(async () => { await app?.close(); await db?.destroy(); });
 
   it('while the name waits, the page has no Confirm button and its form says Save confirms', async () => {
-    const html = (await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie } })).body;
+    const html = (await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie } })).body;
     expect(html).not.toContain('action="/app/onboarding/assistant-name"');
     expect(html).toContain('<input type="hidden" name="confirm_name" value="1" />');
     expect(html).toContain('Save confirms it');
@@ -93,7 +93,7 @@ d('Jury fix D15 · Save confirms the assistant\'s name (requires DATABASE_URL)',
     expect(flashSaid(r, SECRET)).toContain('Customers are told the name');
     expect(await namedAt()).not.toBeNull();
     expect(await nameOf(MAIN)).toBe('Mona');
-    const html = (await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie } })).body;
+    const html = (await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie } })).body;
     expect(html).not.toContain('confirm_name');
   });
 });

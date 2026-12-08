@@ -16,7 +16,7 @@ const app = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
  * "a stale doc pointing at the wrong route is how the wrong thing gets done at 11pm on day 3".
  */
 const RUNBOOKS = ['docs/GATE-A-KIT.md', 'docs/LIVE-VERIFICATION.md'] as const;
-/** The web modules' named addresses (`export const ASSISTANT_HOME = '/app/settings/assistant'`), so a route registered by name counts. */
+/** The web modules' named addresses (`export const ASSISTANT_HOME = '/app/assistant/permissions'`), so a route registered by name counts. */
 const NAMED = new Map([...readdirSync(`${ROOT}src/api/web`).filter((f) => f.endsWith('.ts'))
   .flatMap((f) => [...readFileSync(`${ROOT}src/api/web/${f}`, 'utf8').matchAll(/export const ([A-Z_]+) = '(\/[^']+)'/g)])]
   .map((m) => [m[2]!, m[1]!]));

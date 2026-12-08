@@ -66,16 +66,16 @@ describe('D · five entries', () => {
     // The jury fixes (S1, Q8): the channel pages are sub-pages of Channels; the assistant's own settings are its area's.
     expect(under('/app/settings')).toEqual([
       ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-      '/app/settings/channels',
+      '/app/settings/channels', '/app/settings/apps',
       ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
     expect(under('/app/settings/channels')).toEqual([...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify']);
-    for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/settings/assistant', '/app/books']) expect(under(gone), gone).toEqual([]);
+    for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/assistant/permissions', '/app/books']) expect(under(gone), gone).toEqual([]);
     expect(under('/app/products')).toContain('/app/payments/stripe');
     expect(under('/app/products')).not.toContain('/app/settings/business/shopify');
     expect(under('/app/assistant')).toContain('/app/assistant/go-live');
-    expect(under('/app/assistant')).toContain('/app/settings/assistant');
+    expect(under('/app/assistant')).toContain('/app/assistant/permissions');
     expect(under('/app/assistant')).toContain('/app/assistant/knowledge');
     expect(under('/app/products')).toContain('/app/products/add');
     // and Settings itself is a nav entry now, not somebody's contextual route
@@ -94,17 +94,17 @@ describe('D · five entries', () => {
     // (the navigation block had put them under Assistant and Books). What is not a setting stays where it was: Going
     // live under Assistant, the monthly report under Reports.
     // The jury fixes (Q8, 2026-12-01) reverse it for the assistant's own settings: they live in its area again.
-    expect(hubFor('/app/settings/assistant', 'x')).toBe('assistant');
-    expect(hubFor('/app/settings/assistant#reply-types', 'x')).toBe('assistant');
+    expect(hubFor('/app/assistant/permissions', 'x')).toBe('assistant');
+    expect(hubFor('/app/assistant/permissions#reply-types', 'x')).toBe('assistant');
     expect(hubFor('/app/assistant/knowledge', 'x')).toBe('assistant');
-    expect(hubFor('/app/settings/assistant/words', 'x')).toBe('assistant');
+    expect(hubFor('/app/assistant/words', 'x')).toBe('assistant');
     expect(hubFor('/app/assistant/go-live', 'x')).toBe('assistant');
-    expect(hubFor('/app/settings/assistant/month', 'x')).toBe('reports');
+    expect(hubFor('/app/assistant/permissions/month', 'x')).toBe('reports');
     expect(hubFor('/app/settings/books/tax', 'x')).toBe('settings');
     expect(hubFor('/app/settings/books', 'x')).toBe('settings');
     expect(hubFor('/app/books/advanced/entries', 'x')).toBe('books');
     expect(hubFor('/app/settings/business/shopify', 'x')).toBe('settings');
-    expect(hubFor('/app/payments/stripe', 'x')).toBe('products');
+    expect(hubFor('/app/payments/stripe', 'x')).toBe('books'); // jury fix E8: Books › Get paid
     expect(hubFor('/app/assistant/practice', 'x')).toBe('assistant');
     expect(hubFor('/app/advisor', 'x')).toBe('ask'); // the navigation block: Ask Nomi has its own slot
     expect(hubFor('/app/settings', 'x')).toBe('settings');
@@ -183,12 +183,12 @@ describe('D · the Today card', () => {
 describe('D · the doors moved, the pages did not', () => {
   it('phase 7 · Setup holds getting started, going live, alerts, the language, people, sign-in, billing, data — and none of the business', () => {
     const html = withWorkspace(facts(), () => renderSetup({ people: 3 }, 'en', null));
-    for (const href of ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+    for (const href of ['/app/get-started', '/app/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
       '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'])
       expect(html).toContain(`href="${href}"`);
     // the business has ONE home, My business — channels included
-    for (const href of ['/app/channels', '/app/settings/channels', '/app/settings/business/profile', '/app/settings/business', '/app/settings/business/selling',
-      '/app/settings/business/terms', '/app/settings/business/samples', '/app/settings/business/hours', '/app/settings/business/currency', '/app/settings/assistant/words'])
+    for (const href of ['/app/channels', '/app/settings/channels', '/app/settings/business/profile', '/app/settings/business', '/app/assistant/selling',
+      '/app/settings/business/terms', '/app/settings/business/samples', '/app/settings/business/hours', '/app/settings/business/currency', '/app/assistant/words'])
       expect(html).not.toContain(`href="${href}"`);
     expect(html).toContain(`<h1 class="page">${t('en', 'nav.setup')}</h1>`);
   });
@@ -201,7 +201,7 @@ describe('D · the doors moved, the pages did not', () => {
     expect(rows['/app/get-started']).toContain(t('en', 'nav.setup.progress', { done: 3, total: 5 }));
     // phase 7 — a menu: no line under a row that its value already says
     expect(html).not.toContain('class="sr-desc"');
-    expect(rows['/app/settings/assistant/name']).toBeDefined();
+    expect(rows['/app/assistant/name']).toBeDefined();
     expect(rows['/app/settings/personal/account#language']).toContain('<bdi>English</bdi>');
     expect(rows['/app/settings/team']).toContain('1 person');
     expect(html).not.toContain('method="post" action="/app/settings"');   // the form lives on its own page

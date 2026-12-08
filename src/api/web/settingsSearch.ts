@@ -26,7 +26,7 @@ type Entry = {
 const P = '/app/settings/business/profile', H = '/app/settings/business/hours', C = '/app/settings/business/currency';
 const CH = '/app/settings/channels', AS = '/app/assistant', TM = '/app/settings/team', D = '/app/settings/business/data';
 const AC = '/app/settings/personal/account', N = '/app/settings/personal/notifications', BK = '/app/settings/books';
-const ASET = '/app/settings/assistant';
+const ASET = '/app/assistant/permissions';
 
 export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'profile', row: P, href: P, label: 'settingsArea.profile' },
@@ -56,10 +56,10 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'tiktok', row: CH, href: `${CH}/tiktok`, label: 'business.channel.tiktok', page: 'side.channelsAll' },
   { id: 'shopify', row: CH, href: '/app/settings/business/shopify', label: 'side.shopify', page: 'side.channelsAll' },
   { id: 'assistant', row: AS, href: AS, label: 'settings.row.assistant' },
-  { id: 'identity', row: AS, href: `${ASET}/name`, label: 'settingsArea.identity', page: 'settings.row.assistant' },
+  { id: 'identity', row: AS, href: '/app/assistant/name', label: 'settingsArea.identity', page: 'settings.row.assistant' },
   { id: 'permissions', row: AS, href: ASET, label: 'settingsArea.permissions', page: 'settings.row.assistant' },
-  { id: 'promises', row: AS, href: `${ASET}/promises`, label: 'settingsArea.promises', page: 'settings.row.assistant' },
-  { id: 'selling', row: AS, href: '/app/settings/business/selling', label: 'settingsArea.selling', page: 'settings.row.assistant' },
+  { id: 'promises', row: AS, href: '/app/assistant/promises', label: 'settingsArea.promises', page: 'settings.row.assistant' },
+  { id: 'selling', row: AS, href: '/app/assistant/selling', label: 'settingsArea.selling', page: 'settings.row.assistant' },
   { id: 'team', row: TM, href: TM, label: 'settingsArea.team' },
   { id: 'invite', row: TM, href: `${TM}/invite`, label: 'team.invite', page: 'settingsArea.team' },
   { id: 'roles', row: TM, href: `${TM}/roles`, label: 'team.roles.lines', page: 'settingsArea.team' },

@@ -234,7 +234,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     for (const step of ['profile', 'products', 'channels'] as const) {
       expect(menu({ ...fresh, nextStep: step }), step).not.toContain('class="deeper next"');
     }
-    for (const [step, href] of [['name', '/app/settings/assistant/name'], ['first_success', '/app/inbox']] as const) {
+    for (const [step, href] of [['name', '/app/assistant/name'], ['first_success', '/app/inbox']] as const) {
       const html = menu({ ...fresh, nextStep: step });
       expect(html.split('class="deeper next"').length - 1, step).toBe(1);
       expect(html).toContain(`class="deeper next" href="${href}"`);
@@ -540,7 +540,7 @@ describe('M20.2 · the activation readiness surface', () => {
     expect(withReadiness({ canActivate: false, blockers: ['no_channel'] }))
       .toContain('<a class="blink" href="/app/settings/channels/whatsapp">');
     expect(withReadiness({ canActivate: false, blockers: ['assistant_not_named'] }))
-      .toContain('<a class="blink" href="/app/settings/assistant/name">');
+      .toContain('<a class="blink" href="/app/assistant/name">');
     // Phase 9 — the keys are the operator's: nothing for the owner to open.
     expect(withReadiness({ canActivate: false, blockers: ['secrets_not_rotated'] }))
       .not.toContain('<a class="blink" href="/app/assistant/go-live">');
@@ -880,15 +880,15 @@ describe('Phase 9 · B5 · My business', () => {
     for (const l of LOCALES) {
       const html = screen('how', audit, l);
       // w4-business-assistant-24 — the row is the list's name and where it stands; no line repeating it.
-      expect(html, l).toMatch(new RegExp(`href="/app/settings/business/selling">[^]*?<span class="sr-label">${esc(say(l, 'hs.questions.title'))}</span></span>`));
+      expect(html, l).toMatch(new RegExp(`href="/app/assistant/selling">[^]*?<span class="sr-label">${esc(say(l, 'hs.questions.title'))}</span></span>`));
       expect(say(l, 'hs.questions.title'), l).not.toBe(say(l, 'factory.sellhow.title'));
       expect(html, l).toContain(esc(say(l, 'factory.sellhow.direct')));
-      for (const href of ['/app/settings/business/selling#terms', '/app/settings/business/selling#samples', '/app/settings/business/hours']) expect(html, `${l} ${href}`).toContain(`href="${href}"`);
+      for (const href of ['/app/assistant/selling#terms', '/app/assistant/selling#samples', '/app/settings/business/hours']) expect(html, `${l} ${href}`).toContain(`href="${href}"`);
     }
     expect(page('en')).not.toContain('exchange rate</p>');
     // the questions are the owner's (rule 11): a sales assistant sees the facts, never a door that refuses
     const staff = screen('how', audit, 'en', { isOwner: false });
-    expect(staff).not.toContain('href="/app/settings/business/selling"');
+    expect(staff).not.toContain('href="/app/assistant/selling"');
     expect(staff).not.toContain(esc(say('en', 'factory.sellhow.direct')));
     expect(staff).toContain('href="/app/settings/business/hours"');
   });
@@ -898,14 +898,14 @@ describe('Phase 9 · B5 · My business', () => {
     for (const l of LOCALES) {
       for (const kind of ['brand', 'online_shop', 'retail', 'startup', 'agency', 'services', 'other']) {
         const html = screen('how', { ...audit, menu: menuOf(kind) }, l);
-        expect(html, `${l} ${kind}`).not.toContain('href="/app/settings/business/selling#terms"');
-        expect(html, `${l} ${kind}`).not.toContain('href="/app/settings/business/selling#samples"');
+        expect(html, `${l} ${kind}`).not.toContain('href="/app/assistant/selling#terms"');
+        expect(html, `${l} ${kind}`).not.toContain('href="/app/assistant/selling#samples"');
         expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/hours"');
       }
       for (const kind of ['manufacturer', 'trading', 'wholesale', null]) {
         const html = screen('how', { ...audit, menu: menuOf(kind) }, l);
-        expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/selling#terms"');
-        expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/selling#samples"');
+        expect(html, `${l} ${kind}`).toContain('href="/app/assistant/selling#terms"');
+        expect(html, `${l} ${kind}`).toContain('href="/app/assistant/selling#samples"');
       }
     }
   });

@@ -281,7 +281,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  *                 under a way back to the menu (`<ASSISTANT_HOME>/<screen>`).
  *
  * THE ADVISOR RUN (2026-10-06) — all of it one level into Settings: Settings' first row opens the landing
- * (`ASSISTANT_HOME`, `/app/settings/assistant`), the control still first and whole; `/app/employee` redirects.
+ * (`ASSISTANT_HOME`, `/app/assistant/permissions`), the control still first and whole; `/app/employee` redirects.
  *
  * Nothing here moved where it is edited: the business's facts and products
  * stay My business's ("two doors, one data" — the "can talk about" screen
@@ -297,7 +297,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  */
 export const EMPLOYEE_SCREENS = ['talk', 'learning', 'checks', 'month', 'history'] as const;
 /** Settings › Assistant › Name and identity. */
-export const NAME_HOME = `${ASSISTANT_HOME}/name`;
+export const NAME_HOME = '/app/assistant/name';
 /** The one route that collects Reply permissions' fields: the level and the follow-up rule (app.ts). */
 export const PERMISSIONS_SAVE = `${ASSISTANT_HOME}/save`;
 export type EmployeeScreen = typeof EMPLOYEE_SCREENS[number];

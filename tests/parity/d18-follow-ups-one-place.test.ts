@@ -39,7 +39,7 @@ describe('D18 · follow-ups in one place', () => {
 
   it('Gone quiet names the rule and links to its page; Customers › Follow-ups leads to Gone quiet', () => {
     expect(src('splitInbox.ts')).toMatch(/data\.filter === 'quiet' \? `<p class="si-found si-rule">/);
-    expect(src('splitInbox.ts')).toContain("const FOLLOW_UPS_HREF = '/app/settings/assistant/follow-ups';");
+    expect(src('splitInbox.ts')).toContain("const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';");
     expect(src('employee.ts')).toContain('export const FOLLOW_UPS_PAGE = `${ASSISTANT_HOME}/follow-ups`;');
     expect(src('contacts.ts')).toContain("deeper('/app/inbox?filter=quiet', t(locale, 'followUp.d18.seeQuiet'))");
   });

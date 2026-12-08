@@ -151,7 +151,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/settings/closures': { from: walkDay('2026-12-01'), to: walkDay('2026-12-02') },
   // Rule 104 — no page draws the follow-up rule's older form (Reply permissions saves it with its one Save), so the walk
   // sends that command what the form sent: on, after two days, in the owner's words.
-  '/app/settings/assistant/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
+  '/app/assistant/permissions/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
   // Rule 104 — the accounts that hold money gain one row at a time, by a search field: an asset account not yet among
   // them (the seeded bank is counted by its number, so it is no choice); and the posting accounts, as the page draws them.
   '/app/books/accounts/money/add': { account: '@deposit' },
@@ -233,8 +233,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4);
   // since D8 only payment is on every list (hours is kept on its own page).
   '/app/business/selling/:q': { q: '=payment' }, '/app/business/selling/:q/confirm': { q: '=payment' }, '/app/business/selling/:q/skip': { q: '=payment' },
-  '/app/settings/business/selling/:q': { q: '=payment' }, '/app/settings/business/selling/:q/confirm': { q: '=payment' },
-  '/app/settings/assistant/capability/:capability/promote': { capability: '=greet' },
+  '/app/assistant/selling/:q': { q: '=payment' }, '/app/assistant/selling/:q/confirm': { q: '=payment' },
+  '/app/assistant/permissions/capability/:capability/promote': { capability: '=greet' },
   '/app/connect/:provider/start': { provider: '=gmail' }, '/app/connect/:provider/callback': { provider: '=gmail' },
   '/app/settings/alerts/phone/:id/remove': { id: 'phone' },
   '/app/books/spending/bills/:id/pay': { id: 'bill' }, '/app/books/spending/proposals/:id/post': { id: 'spendingProposal' },
@@ -439,6 +439,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/payments/stripe/payouts/:id/receive": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
   "POST /app/business/selling/:q/confirm": ["redirect to /app/business/selling/payment, no notice, nothing written", "jury fix D8: an answer is saved by its own question's Save; the old confirm address only opens the question"],
   "POST /request": ["redirect to /request/sent, no notice, nothing written", "the site's invitation request (rule 115): takes no id and reads nothing of any workspace; the walk fills every field, the hidden trap field (hp_leave_empty) too, so it is turned away as a robot's with the same 'Sent' a person sees, before the throttle, the bot check or the store"],
+  "POST /app/settings/assistant": ["redirect to /app/assistant/permissions, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
+  "POST /app/settings/business/selling": ["redirect to /app/assistant/selling, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
   "POST /app/sandbox/message": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/try": ["redirect to /app/assistant/practice, no notice, nothing written", "jury fix D12: takes no id; the item is one of the workspace's own checklist, and saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/knowledge/from-site/read": ["refused: d11.site.flash.none", "jury fix D11: takes no id; the pages to read are the ticked `page:N` addresses of a site (read over the public internet, which the walk never touches), and the walk ticks none: nothing is read"],

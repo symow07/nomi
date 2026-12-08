@@ -418,7 +418,7 @@ export function renderSetup(v: SetupView, locale: Locale, flash: Flash | null): 
     menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),
       value: setup ? (setup.next === null ? t(locale, 'setup.state.done') : t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total })) : null,
       tone: setup ? toneOf(setup.next === null) : undefined }),
-    menuRow({ href: '/app/settings/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
+    menuRow({ href: '/app/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
       value: named === null ? null : t(locale, named ? 'setup.value.nameConfirmed' : 'setup.value.nameNotConfirmed'), tone: toneOf(named) }),
     // The warmth run, phase 8 — Notifications: the row says how they reach this reader now;
     // phase 9 (w4-settings-a-02) — and, when nothing does, says that, not a way that cannot reach them.
@@ -698,7 +698,7 @@ export function renderProfile(
     door(PROFILE_DETAILS_PAGE, 'profile.details', !p.name),
     door(PROFILE_CONTACT_PAGE, 'profile.contact', needs.contact || postalNeeded),
     // V1-006, V1-525 kept — the kind of goods How you sell recorded, in the owner's words, and the door to that question.
-    ...(p.whatYouSell ? [`<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper('/app/settings/business/selling/product-claims', t(locale, 'hs.q.product_claims'))}</span></div><div class="fr-c"><span class="fr-value">${p.whatYouSell.category
+    ...(p.whatYouSell ? [`<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper('/app/assistant/selling/product-claims', t(locale, 'hs.q.product_claims'))}</span></div><div class="fr-c"><span class="fr-value">${p.whatYouSell.category
       ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
       : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span></div></div>`] : []),
   ] });
@@ -1321,7 +1321,7 @@ export function incotermOptions(locale: Locale, chosen: string | null): string {
 }
 
 /** Where How you sell is drawn, and where the one Save of its terms and samples sections is sent (rule 104). */
-export const SELLING_PAGE = '/app/settings/business/selling';
+export const SELLING_PAGE = '/app/assistant/selling';
 
 /**
  * THE SETTINGS OVERHAUL (rule 104) — the payment and delivery terms and the sample policy are SECTIONS of How you
@@ -1458,5 +1458,5 @@ export function renderSampleRequests(v: SamplesView, locale: Locale, flash: Flas
     <section class="block">
       <h2>${esc(t(locale, 'samples.requests.title'))}</h2>
       ${waiting}
-    </section>${deeper('/app/settings/business/selling#samples', t(locale, 'settingsArea.samplesPolicy'))}`;
+    </section>${deeper('/app/assistant/selling#samples', t(locale, 'settingsArea.samplesPolicy'))}`;
 }

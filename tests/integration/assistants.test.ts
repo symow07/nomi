@@ -90,10 +90,10 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
   });
 
   it('opening assistant identity makes the main one, once, with the name she always had', async () => {
-    const a = await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie: ownerCookie } });
+    const a = await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     expect(a.statusCode).toBe(200);
     expect(a.body).toContain('id="assistants"');
-    await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie: ownerCookie } });
+    await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     const r = await rows();
     expect(r.map((x) => [x.name, x.role, x.is_default])).toEqual([['Lily', 'sales', true]]);
   });
@@ -110,7 +110,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
     expect(home.body).not.toContain('Lily');
     // The advisor run — the assistant is Settings' first row; one nobody named is "Your assistant" there.
-    const settings = await app.inject({ method: 'GET', url: '/app/settings/assistant', headers: { cookie: ownerCookie } });
+    const settings = await app.inject({ method: 'GET', url: '/app/assistant/permissions', headers: { cookie: ownerCookie } });
     expect(settings.body).toContain('Your assistant');
     expect(settings.body).not.toContain('Lily');
     const c = await startConversation('whatsapp', `+8613${RUN}09`);
@@ -209,7 +209,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     expect(await voiceOf()).toEqual({ tone: 'formal', length: 'short', emoji: 'like_customer', note: 'Short and courteous.' });
     // The page shows the saved choices; the writer is handed them with the speaker.
     // (rule 104: the page's form holds the main assistant's fields; "Edit" on another's row puts that one's in it)
-    const page = await app.inject({ method: 'GET', url: `/app/settings/assistant/name?edit=${noor.id}`, headers: { cookie: ownerCookie } });
+    const page = await app.inject({ method: 'GET', url: `/app/assistant/name?edit=${noor.id}`, headers: { cookie: ownerCookie } });
     expect(page.body).toContain(`action="/app/settings/people/assistants/${noor.id}"`);
     expect(page.body).toContain('<option value="formal" selected>');
     const ig = await startConversation('instagram', `ig-${RUN}`);

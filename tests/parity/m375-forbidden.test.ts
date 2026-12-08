@@ -174,8 +174,8 @@ describe('M37.5 · the owner surface', () => {
     // the assistant's page no longer carries a door of its own, and both old addresses lead to the section.
     expect(settings).not.toContain("href: '/app/settings/forbidden'");
     const nav = await readFile(new URL('../../src/api/web/settingsNavigation.ts', import.meta.url), 'utf8');
-    expect(nav.replace(/\s/g, '')).toContain("'/app/settings/forbidden':'/app/settings/assistant/promises#words'");
-    expect(nav.replace(/\s/g, '')).toContain("'/app/settings/assistant/words':'/app/settings/assistant/promises#words'");
+    expect(nav.replace(/\s/g, '')).toContain("'/app/settings/forbidden':'/app/assistant/promises#words'");
+    expect(nav.replace(/\s/g, '')).toContain("'/app/assistant/words':'/app/assistant/promises#words'");
     expect(forbiddenSection(view, 'en')).toContain('<section class="set-sec" id="words">');
     const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     expect(app).toContain('forbiddenSection(');

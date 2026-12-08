@@ -155,8 +155,8 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     // G9a — this walk replaces the source tests that read 900 characters after
     // each route name: they could not tell a gate from a comment mentioning one.
     for (const [url, payload] of [
-      ['/app/settings/assistant/capability/quote/promote', undefined],
-      ['/app/settings/assistant/capability/quote/revoke', undefined],
+      ['/app/assistant/permissions/capability/quote/promote', undefined],
+      ['/app/assistant/permissions/capability/quote/revoke', undefined],
       ['/app/business/activate', 'confirm=yes'],
       ['/app/business/deactivate', 'confirm=yes'],
       ['/app/business/prices', 'floor=0.30&maxDiscountPct=10&askAbovePct=7'],
@@ -205,7 +205,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/assistant/go-live')), channels: await both(ownerCookie) };
     const staff = {
       factory: (await get(staffCookie, '/app/settings/business')) + (await get(staffCookie, '/app/assistant/go-live')),
-      employee: await get(staffCookie, '/app/settings/assistant'),
+      employee: await get(staffCookie, '/app/assistant/permissions'),
       channels: await both(staffCookie),
     };
     // The owner's pages carry them, so their absence below is the viewer, not the data.
@@ -217,7 +217,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     expect(staff.factory).not.toContain('href="/app/business/prices"');
     expect(staff.factory).not.toContain('href="/app/assistant/prices"');
     expect(staff.factory).not.toMatch(/action="\/app\/business\/(activate|deactivate)"/);
-    expect(staff.employee).not.toContain('/app/settings/assistant/capability/');
+    expect(staff.employee).not.toContain('/app/assistant/permissions/capability/');
     expect(staff.channels).not.toContain('action="/app/channels/outreach"');
     expect(staff.channels).not.toContain('action="/app/settings/channels/email"');
     expect(staff.channels).not.toContain('action="/app/channels/domain"');

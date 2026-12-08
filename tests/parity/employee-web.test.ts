@@ -104,8 +104,8 @@ describe('M9.6 · employee profile (localized)', () => {
 
   it('actions: revoke on granted, promote only where eligible, confirm_order note', () => {
     const en = everyScreen(base, 'en', null);
-    expect(en).toContain('action="/app/settings/assistant/capability/greet/revoke"');
-    expect(en).toContain('action="/app/settings/assistant/capability/quote/promote"');
+    expect(en).toContain('action="/app/assistant/permissions/capability/greet/revoke"');
+    expect(en).toContain('action="/app/assistant/permissions/capability/quote/promote"');
     expect(en).not.toContain('capability/negotiate/promote');
     expect(en).toContain('Confirming orders always waits for you');
     expect(everyScreen(base, 'zh', null)).toContain('确认订单永远等你');
@@ -299,7 +299,7 @@ describe('M34.8 · a spot check shows the owner the work itself', () => {
   it('offers a way to answer in every locale, and posts to the one action', () => {
     for (const l of LOCALES) {
       const html = everyScreen(withCheck, l, null);
-      expect(html).toContain('/app/settings/assistant/spot-check/s1');
+      expect(html).toContain('/app/assistant/permissions/spot-check/s1');
       expect(html).toContain('value="好"');       // the wire word parseSpotCheckReply reads
       expect(html).toContain('value="有问题"');
     }
@@ -307,7 +307,7 @@ describe('M34.8 · a spot check shows the owner the work itself', () => {
 
   it('renders nothing at all when there is nothing to check', () => {
     const html = everyScreen(base, 'en', null);
-    expect(html).not.toContain('/app/settings/assistant/spot-check/');
+    expect(html).not.toContain('/app/assistant/permissions/spot-check/');
   });
 });
 
@@ -376,10 +376,10 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
       const hold = html.indexOf(t(l, 'her.handles.held.why.name'));
       expect(hold, l).toBeGreaterThan(-1);
       expect(hold, l).toBeLessThan(html.indexOf('name="level"'));
-      expect(renderHelp(l, { from: '/app/settings/assistant', role: 'owner', canAsk: false, canWrite: false }), l).toContain(esc(t(l, 'autonomy.needsName')));
+      expect(renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }), l).toContain(esc(t(l, 'autonomy.needsName')));
       // Phase 9 (V1-420) — the door opens the Name page, where the name is confirmed.
-      expect(html, l).toContain(`href="/app/settings/assistant/name">${t(l, 'autonomy.confirmName')}`);
-      expect(html.split('href="/app/settings/assistant/name"').length - 1, `${l}: the one door`).toBe(1);
+      expect(html, l).toContain(`href="/app/assistant/name">${t(l, 'autonomy.confirmName')}`);
+      expect(html.split('href="/app/assistant/name"').length - 1, `${l}: the one door`).toBe(1);
       expect(html, l).not.toContain('href="/app/onboarding"');
       expect(html, l).not.toContain(`>${t(l, 'pilot.open')}</a>`);           // the bare "Open"
       expect(visible(html), `${l}: no page called by a name the nav does not use`).not.toContain(t(l, 'pilot.title'));
@@ -463,7 +463,7 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
     const html = renderEmployee(mix, 'en', null);
     expect(html).toContain(`<p class="set-help">${t('en', 'as.perm.disclosure')}</p>`);
     expect(html).not.toContain('class="muted small disclose"');
-    expect(renderHelp('en', { from: '/app/settings/assistant', role: 'owner', canAsk: false, canWrite: false })).toContain(`<li dir="auto">${esc(t('en', 'autonomy.intro'))}</li>`);
+    expect(renderHelp('en', { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false })).toContain(`<li dir="auto">${esc(t('en', 'autonomy.intro'))}</li>`);
     expect(t('en', 'autonomy.intro')).not.toMatch(/price rules|your rules hold/);
     expect(t('en', 'autonomy.level.sells.note')).not.toMatch(/floor/);
   });

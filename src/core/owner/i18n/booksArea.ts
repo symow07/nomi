@@ -3,7 +3,7 @@ export const BOOKS_AREA_EN = {
   'booksArea.overview':'Overview', 'booksArea.getPaid':'Get paid', 'booksArea.spending':'Spending',
   'booksArea.bank':'Bank', 'booksArea.reports':'Reports and tax', 'booksArea.yearEnd':'Year end', 'booksArea.advanced':'Advanced',
   'booksArea.settings':'Books settings', 'booksArea.setup':'Setting up', 'booksArea.connections':'Connections and imports',
-  'booksArea.accounts':'Accounts for sales and payments', 'booksArea.opening':'Starting balances', 'booksArea.fields':'Custom fields',
+  'booksArea.accounts':'Chart of accounts', 'booksArea.opening':'Starting balances', 'booksArea.fields':'Custom fields',
   'booksArea.taxDetails':'Tax and business details', 'booksArea.needsYou':'Needs you', 'booksArea.month':'This month',
   'booksArea.cashToday':'Cash today', 'booksArea.cashByAccount':'By account',
   'booksArea.cashTodayBasis':'What your bank and cash accounts hold from the entries saved up to {date}: every posted line on them, opening balances included.',

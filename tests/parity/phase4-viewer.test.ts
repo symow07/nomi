@@ -46,7 +46,7 @@ const PAGES: ReadonlyArray<readonly [string, (v: Viewer) => string, RegExp]> = [
   ['product detail, no price', (v) => renderProductDetail({ ...detail, tiers: [] }, 'en', null, {}, {}, v), /action=|href="\/app\/products\/add"/],
   ['add products', (v) => renderAddForm('en', v), /action="\/app\/products\/add\/(review|photo)"/],
   ['rate', (v) => renderRate({ current: { from: 'USD', to: 'CNY', rate: decimal('7.15'), statedAt: NOW }, previous: [], pair: { from: 'USD', to: 'CNY' }, currency: 'USD' }, 'en', null, v), /action="\/app\/settings\/business\/currency"/],
-  ['terms and samples', (v) => sellingTermsSections({ terms: null }, { policy: null, waiting: [] }, 'en', v), /action="\/app\/settings\/business\/selling"/],
+  ['terms and samples', (v) => sellingTermsSections({ terms: null }, { policy: null, waiting: [] }, 'en', v), /action="\/app\/assistant\/selling"/],
   ['getting ready', (v) => renderPilotReadiness(pilot, 'en', null, v), /action="\/app\/onboarding\/|href="\/app\/business\/prices"/],
 ];
 

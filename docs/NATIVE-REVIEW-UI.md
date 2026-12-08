@@ -17472,4 +17472,14 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
   and `copilot.unknown`, `inbox.tools.placeholder` (Copilot now answers from knowledge and past replies). ar keeps to
   no imperative («سؤال عن…», «يمكن السؤال»); «الرد على العملاء مستمر» says the assistant still answers without a
   gendered verb.
+## Thread E, PR 2: the areas' maps and one sending status (jury fixes E2, E8–E15, 2026-12-07)
 
+- 18 lines in `src/core/owner/i18n/juryNavigation.ts` (zh, ar, es, fr): the sidebar headings `side.people`,
+  `side.tryIt`, `side.results`, `side.apps`; the Apps and connections page (`apps.*`); the credit notes list
+  (`books.cn.list`, `books.cn.none`); `booksArea.settings`; and the sending mark (`sending.label`, `sending.alone`,
+  `sending.waits`, `sending.stopped`). To read first:
+  - `sending.*` is the one status said on four pages: check the three read as states, not orders to the reader
+    (ar الردود بانتظارك must not read as an imperative), and that "alone" (zh 自行, fr seules, es solas) reads as
+    "without you", never as a machine.
+  - `booksArea.accounts` is now "Chart of accounts" (zh 科目表, ar دليل الحسابات, es Plan de cuentas, fr Plan
+    comptable) and `area1.results.setup` "Setup progress" (fr « Avancement de la mise en place »).

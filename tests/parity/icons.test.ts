@@ -375,7 +375,7 @@ describe('the assistant\'s slot: no sparkle, a neutral placeholder, one function
   it('drawn by `agentMark`: Solar\'s user-circle, a line, at every size — Settings\' first row and every mark beside words; never the rail (the advisor run)', () => {
     for (const l of LOCALES) {
       const row = withWorkspace(SCOPE, () => renderSettingsHome(l, null, { alone: 'x' }));
-      expect(row, l).toContain(`<a class="srow sr-menu sr-two" href="/app/settings/assistant">${agentMark(24, 'ni')}<span class="sr-main"><span class="sr-label">Lily</span>`);
+      expect(row, l).toContain(`<a class="srow sr-menu sr-two" href="/app/assistant/permissions">${agentMark(24, 'ni')}<span class="sr-main"><span class="sr-label">Lily</span>`);
       for (const [here, path] of ENTRIES) expect(navOf(page(here, path, l)), `${l} ${here}`).not.toContain('data-mark="agent"');
     }
     for (const size of [16, 24, 28, 40]) {

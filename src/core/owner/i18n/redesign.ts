@@ -77,7 +77,7 @@ export const REDESIGN_EN = {
   'area1.results.title': 'Sales results',
   'area1.results.sales': 'Sales',
   'area1.results.assistant': 'Assistant',
-  'area1.results.setup': 'Getting started',
+  'area1.results.setup': 'Setup progress',
   'area1.results.views': 'Results to show',
   'area1.sales.quotesOther.one': '{n} quote in another currency is counted above but excluded from the amount.',
   'area1.sales.quotesOther.other': '{n} quotes in other currencies are counted above but excluded from the amount.',

@@ -66,7 +66,7 @@ describe('M11.1 · settings renderer (localized)', () => {
     // Jury fix S4: "What you sell" is the page's first question; the kind of goods How you sell recorded stays a
     // value with the door to that question (V1-006).
     expect(html).toContain('What you sell'); expect(html).toContain('Something else');
-    expect(html).toContain('href="/app/settings/business/selling/product-claims"');
+    expect(html).toContain('href="/app/assistant/selling/product-claims"');
     // Rule 104 — the page's ONE Save sends the whole profile to the page's own address.
     expect(html).toContain('<form method="post" action="/app/settings/business/profile" class="set-form" data-save id="profile-form">');
     // …and working hours and the time zone have their own menu row (jury fix S3): no box pointing there.

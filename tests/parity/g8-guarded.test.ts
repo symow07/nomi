@@ -76,7 +76,7 @@ describe('G8 · the owner sees them', () => {
       expect(t(l, 'herwords.taught_answer' as MessageKey, { terms: 'x', name: ASSISTANT_FALLBACK[l] }), l).not.toContain('{');
     }
     const order = renderConversationDetail(detail({ herWords: [{ path: 'order_status', terms: ['DHL'] }] }), 'en', NOW, null);
-    expect(order).toContain('href="/app/settings/assistant/words"');
+    expect(order).toContain('href="/app/assistant/words"');
   });
 
   it('nothing to say, no card', () => {
