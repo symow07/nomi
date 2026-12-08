@@ -179,12 +179,14 @@ describe('M39 · what she reads', () => {
     // PLACE" contains the open sentence as a substring, so asserting on text
     // would pass for the wrong reason.
     // Phase 9 (new-16) — the headline waits on nothing the owner started: the plain pill, never the ✓.
-    expect(whatsapp).toMatch(/class="pill stop">You can write first once these are in place/);
-    expect(whatsapp).not.toMatch(/class="pill ok">You can write first</);
+    // Jury fix (S4, rule 120): the headline is a sentence now, never a pill; still not the ok tone.
+    expect(whatsapp).toMatch(/class="ch-cold">You can write first once these are in place/);
+    expect(whatsapp).not.toMatch(/class="ch-cold ok">You can write first</);
     // one done; the two this page cannot see say so (w4-business-assistant-08), never "Not yet"
     expect(whatsapp.split(t('en', 'reach.req.ready')).length - 1).toBe(1);
     expect(whatsapp.split(`class="pill stop">${t('en', 'reach.req.unseen')}`).length - 1).toBe(2);
-    expect(whatsapp).not.toContain(`class="pill stop">${t('en', 'reach.req.waiting')}`);
+    // Rule 120: "Do this" for both, never "Waiting for Meta" (no first-message review is recorded).
+    expect(whatsapp).not.toContain(`class="pill warn">${t('en', 'chs.waitingMeta')}`);
   });
 
   it('the channels that cannot be written to first say what works instead', () => {

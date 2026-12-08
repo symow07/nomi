@@ -7,13 +7,21 @@ import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import { addDecimal, compareDecimal, mulDecimal, parseDecimal, signOf, subDecimal, type Decimal } from '../../core/types/decimal.js';
 import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import { owedOn, type BilledTo, type InvoiceRow, type InvoiceStatus, type InvoiceView } from '../../db/booksInvoices.js';
-import type { CreditableLine, CreditNoteView, CreditPreview } from '../../db/booksCreditNotes.js';
+import type { CreditableLine, CreditNoteRow, CreditNoteView, CreditPreview } from '../../db/booksCreditNotes.js';
 import { customInputs } from './booksFields.js';
+import { partyFields } from './booksParties.js';
+
+/** The ISO day `n` days after `iso` (a payment term's due date). */
+const addDays = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return '';
+  d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+};
 import { formLines, tableFrame, cellLabel } from './booksEntries.js';
 import { DATE_FORMATS, type LayoutGuess } from '../../core/books/statements.js';
 import { registryLabelKey } from '../../core/books/registry.js';
 import { t } from './say.js';
-import { esc, back, conversationUrl } from './layout.js';
+import { esc, back, conversationUrl, wordsHtml } from './layout.js';
 import type { BusinessProfile } from './settings.js';
 import { DOCUMENT_CHANNELS, type InvoiceSendHistory } from '../../db/invoiceSending.js';
 import { REMINDER_DAYS } from '../../core/books/invoiceWords.js';
@@ -24,7 +32,7 @@ import * as show from './values.js';
  * payments and what is still owed, and a new one. Issuing, discarding and recording a payment are the owner's; the
  * accountant sees all of it. An issued invoice offers no edit: what it says is what was issued.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const mayPost = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const plainMoney = (locale: Locale, d: Decimal, currency: string): string => { const m = moneyFromRow(d, currency); return m ? show.money(locale, m) : d; };
 const money = (locale: Locale, d: Decimal, currency: string) => esc(plainMoney(locale, d, currency));
@@ -34,7 +42,7 @@ const PILL: Record<InvoiceStatus, string> = { draft: 'warn', open: '', partly_pa
 const status = (locale: Locale, s: InvoiceStatus) => `<span class="pill ${PILL[s]}">${esc(t(locale, `books.invoice.status.${s}` as MessageKey))}</span>`;
 
 export type BooksDocumentContext = {
-  readonly issuer?: Pick<BusinessProfile, 'name' | 'postalAddress' | 'contactEmail' | 'contactPhone' | 'identifiers'>;
+  readonly issuer?: Pick<BusinessProfile, 'name' | 'postalAddress' | 'contactEmail' | 'contactPhone' | 'identifiers' | 'packIds'>;
   readonly returnHref?: string;
   /** 0226 — sending the invoice to its customer: the switch, where it would go, and what went before. */
   readonly sending?: InvoiceSendingView;
@@ -79,28 +87,32 @@ export type InvoiceSendingView = {
   readonly conversationId: string | null;
   readonly channel: string | null;
   readonly history: InvoiceSendHistory;
+  /** Jury fix I3 (0267) — the customer's address in the books: any issued invoice goes there by e-mail. */
+  readonly email?: string | null;
 };
 
 /** The Send block on an issued invoice's page (owner only): one button, how it goes, and what went before. */
 function sendingBlock(locale: Locale, v: InvoiceView, s: InvoiceSendingView, opts: BooksDocumentContext): string {
   const past = [
     ...s.history.sends.map((x) => `<li class="row"><span>${esc(t(locale, x.carried === 'pdf' ? 'invoice.send.wentPdf' : 'invoice.send.wentLink', { channel: channelName(locale, x.channel) }))}</span><span>${esc(show.dateYear(locale, x.at))}</span></li>`),
-    ...s.history.reminders.map((x) => `<li class="row"><span>${esc(t(locale, x.sent ? 'invoice.send.reminderSent' : 'invoice.send.reminderDrafted', { days: String(REMINDER_DAYS[x.nth]) }))}</span><span>${esc(show.dateYear(locale, x.at))}</span></li>`),
+    ...s.history.reminders.map((x) => `<li class="row"><span>${esc(t(locale, x.sent ? 'booksSend.reminderSent' : 'booksSend.reminderDrafted'))}</span><span>${esc(show.dateYear(locale, x.at))}</span></li>`),
   ];
   const history = past.length ? `<ul class="rows">${past.join('')}</ul>` : '';
-  let body: string;
-  if (!s.on) {
-    body = `<p>${esc(t(locale, 'invoice.send.off'))}</p><p><a class="deeper" href="/app/settings/books/invoices-out">${esc(t(locale, 'invoice.settings.title'))}</a></p>`;
-  } else if (!s.conversationId || !s.channel) {
-    body = `<p>${esc(t(locale, 'invoice.send.noConversation'))}</p>`;
-  } else {
-    const how = DOCUMENT_CHANNELS.includes(s.channel) ? 'invoice.send.howPdf' : 'invoice.send.howLink';
-    body = `<p>${esc(t(locale, how, { channel: channelName(locale, s.channel) }))}</p>
-      <form method="post" action="/app/books/invoices/${esc(v.id)}/send" class="pform">${documentReturnField(opts)}
-        <button class="btn send" type="submit">${esc(t(locale, 'invoice.send.button'))}</button></form>
-      <p><a class="deeper" href="${esc(conversationUrl(s.conversationId))}">${esc(t(locale, 'invoice.send.conversation'))}</a></p>
-      <p class="caption muted">${esc(t(locale, 'invoice.send.reminders'))}</p>`;
-  }
+  // 0226: off, nothing goes from Nomi, and the page says where to turn it on.
+  if (!s.on) return `<div class="block" id="send"><h2>${esc(t(locale, 'invoice.send.title'))}</h2><p>${esc(t(locale, 'invoice.send.off'))}</p><p><a class="deeper" href="/app/settings/books/invoices-out">${esc(t(locale, 'invoice.settings.title'))}</a></p>${history}</div>`;
+  // Jury fix I3 (BOOKS-7, rule 142) — by e-mail to the customer's address, and into the order's chat where there is one.
+  const viaEmail = s.email
+    ? `<p>${esc(t(locale, 'booksSend.byEmail'))} <bdi>${esc(s.email)}</bdi></p>
+      <form method="post" action="/app/books/invoices/${esc(v.id)}/send" class="pform">${documentReturnField(opts)}<input type="hidden" name="via" value="email" />
+        <button class="btn send" type="submit">${esc(t(locale, 'booksSend.emailButton'))}</button></form>`
+    : `<p>${esc(t(locale, 'booksSend.noEmail'))}</p>${v.partyId ? `<p><a class="deeper" href="/app/books/customers/${esc(v.partyId)}">${esc(t(locale, 'booksSend.addEmail'))}</a></p>` : ''}`;
+  const viaChat = s.conversationId && s.channel
+    ? `<p>${esc(t(locale, DOCUMENT_CHANNELS.includes(s.channel) ? 'invoice.send.howPdf' : 'invoice.send.howLink', { channel: channelName(locale, s.channel) }))}</p>
+      <form method="post" action="/app/books/invoices/${esc(v.id)}/send" class="pform">${documentReturnField(opts)}<input type="hidden" name="via" value="chat" />
+        <button class="btn${s.email ? '' : ' send'}" type="submit">${esc(t(locale, 'invoice.send.button'))}</button></form>
+      <p><a class="deeper" href="${esc(conversationUrl(s.conversationId))}">${esc(t(locale, 'invoice.send.conversation'))}</a></p>` : '';
+  const reminders = `<p class="caption muted">${esc(t(locale, 'booksSend.reminders'))}</p>`;
+  const body = `${viaEmail}${viaChat}${reminders}`;
   return `<div class="block" id="send"><h2>${esc(t(locale, 'invoice.send.title'))}</h2>${body}${history}</div>`;
 }
 /** The channel's name as the conversation page says it (inbox.ts `channelName`), or the code where none is. */
@@ -157,12 +169,15 @@ export type PaymentChoices = {
   readonly accounts: readonly { id: string; code: string; name: string }[];
 };
 
+/** Rule 142 (BOOKS-16) — a customer's tax number is named as its own country names it. */
+const taxNumberLabel = (country: string | null): MessageKey =>
+  country === 'GB' ? 'booksParty.vatNumber' : country === 'US' ? 'booksParty.taxId' : country === 'MA' ? 'booksParty.if' : 'booksParty.taxNumber';
 /** D0 (0187) — who the invoice is to. Issued: the copy taken at issue, said as such; a draft: what will be copied. */
 function billedTo(locale: Locale, b: BilledTo, note = true): string {
   const row = (label: MessageKey, value: string | null) => (value ? `<div class="row"><dt>${esc(t(locale, label))}</dt><dd><bdi>${esc(value)}</bdi></dd></div>` : '');
   return `<h2>${esc(t(locale, 'books.invoice.billedTo'))}</h2>
-    <dl class="bd-address">${row('books.party.name', b.name)}${row('books.party.code', b.code)}${row('books.party.address', b.address)}${row('books.party.country', b.country)}${
-      row('books.party.ice', b.ice)}${row('books.party.taxNumber', b.taxNumber)}${
+    <dl class="bd-address">${row('books.party.name', b.name)}${row('books.party.code', b.code)}${row('books.party.address', b.address)}${row('booksParty.country', b.country)}${
+      row('books.party.ice', b.ice)}${row(taxNumberLabel(b.country), b.taxNumber)}${
       row(registryLabelKey(b.country), b.registry)}${row('books.party.siret', b.siret)}${row('books.party.registro', b.registro)}</dl>
     ${note ? `<p class="caption muted">${esc(t(locale, b.asIssued ? 'books.invoice.partyAtIssue' : 'books.invoice.partyTaken'))}</p>` : ''}`;
 }
@@ -171,6 +186,8 @@ function issuerDetails(locale: Locale, issuer: BooksDocumentContext['issuer'], i
   const identifiers: readonly [MessageKey, string | null | undefined][] = [
     ['settings.ids.ice',issuer?.identifiers?.ice], ['settings.ids.if',issuer?.identifiers?.taxId],
     ['settings.ids.rc',issuer?.identifiers?.rc], ['settings.ids.rcCourt',issuer?.identifiers?.rcCourt],
+    // Jury fix I1 (BOOKS-18): the UK seller's VAT number and company number, the US seller's EIN
+    ['books.invoice.vatNumber',issuer?.packIds?.vatNumber], ['books.invoice.companyNumber',issuer?.packIds?.companyNumber], ['books.invoice.ein',issuer?.packIds?.ein],
   ];
   return `<section class="bd-issuer"><h2>${esc(t(locale,'booksDocs.issuer'))}</h2>${issuer?`<p><strong><bdi>${esc(issuer.name)}</bdi></strong></p>${issuer.postalAddress?`<p class="bd-address-text">${esc(issuer.postalAddress)}</p>`:''}${issuer.contactEmail?`<p><bdi>${esc(issuer.contactEmail)}</bdi></p>`:''}${issuer.contactPhone?`<p><bdi>${esc(issuer.contactPhone)}</bdi></p>`:''}<dl class="bd-address">${identifiers.filter(([,value])=>!!value).map(([key,value])=>`<div class="row"><dt>${esc(t(locale,key))}</dt><dd><bdi>${esc(value!)}</bdi></dd></div>`).join('')}</dl>${note?`<p class="caption muted">${esc(t(locale,issued?'booksDocs.currentIssuer':'booksDocs.currentIssuerDraft'))}</p>`:''}`:`<p>${esc(t(locale,'booksDocs.issuerMissing'))}</p>`}</section>`;
 }
@@ -191,7 +208,9 @@ function lineFigures(locale: Locale, l: InvoiceView['lines'][number], currency: 
   const price = unit ? show.exactMoney(locale, unit) : esc(String(l.unitPrice));
   if (!q || !p) return { qty, price, rounded: '' };
   const product = mulDecimal(q, p); const exact = moneyFromRow(product, currency);
-  return { qty, price, rounded: exact && compareDecimal(product, l.net) !== 0
+  // A discounted line says its discount beside its label (rule 142); the rounding note is for an undiscounted one.
+  const discounted = !!l.discount && signOf(l.discount) > 0;
+  return { qty, price, rounded: exact && !discounted && compareDecimal(product, l.net) !== 0
     ? `<p class="bd-round">${esc(t(locale, 'booksInvoice.rounded', { qty, price, exact: show.exactMoney(locale, exact, 8), net: plainMoney(locale, l.net, currency) }))}</p>` : '' };
 }
 
@@ -211,13 +230,15 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
           `<option value="${c}"${c === v.currency ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
         <label class="pq"><span>${esc(t(locale, 'books.invoice.arrivedAmount'))}</span><input name="arrived" inputmode="decimal" /></label>
         <p class="caption muted">${esc(t(locale, 'books.invoice.acrossHelp', { currency: v.currency }))}</p>`;
-  const actions = !mayPost(viewer) ? '' : v.status === 'draft' ? `
+  // Jury fix I4 (DESIGN-M5) — what the customer receives, as the PDF they get: a draft's is marked as a draft.
+  const preview = v.status === 'discarded' ? '' : `<p><a class="deeper" href="/app/books/invoices/${esc(v.id)}/document.pdf" target="_blank" rel="noopener">${esc(t(locale, 'booksInvoiceForm.preview'))}</a></p>`;
+  const actions = !mayPost(viewer) ? preview : v.status === 'draft' ? `${preview}
       <p><a class="deeper" href="/app/books/invoices/${esc(v.id)}/edit${documentReturnQuery(opts)}">${esc(t(locale, 'books.draft.edit'))}</a></p>
       <form method="post" action="/app/books/invoices/${esc(v.id)}/issue" class="pform">${documentReturnField(opts)}
         <button class="btn send" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.invoice.issueAsk'))}">${esc(t(locale, 'books.invoice.issue'))}</button></form>
       <form method="post" action="/app/books/invoices/${esc(v.id)}/discard" class="pform">${documentReturnField(opts)}
         <button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.invoice.discardAsk'))}">${esc(t(locale, 'books.entry.discard'))}</button></form>`
-    : v.status === 'discarded' ? '' : signOf(owed) > 0 ? `<div class="block" id="pay">
+    : v.status === 'discarded' ? '' : signOf(owed) > 0 ? `${preview}<div class="block" id="pay">
       <h2>${esc(t(locale, 'books.invoice.recordPayment'))}</h2>
       ${pay.accounts.length === 0 ? noBank : `<form method="post" action="/app/books/invoices/${esc(v.id)}/payments" class="pform">${documentReturnField(opts)}
         <label class="pq"><span>${esc(t(locale, 'books.invoice.paidOn'))}</span><input type="date" name="paidOn" value="${esc(today)}" required /></label>
@@ -254,12 +275,12 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
       <div><dt>${esc(t(locale, 'booksInvoice.state'))}</dt><dd>${status(locale, v.status)}</dd></div></dl>${next ? `<p class="bd-next">${next}</p>` : ''}</header>`;
   return `<section class="book-doc-page"><div class="bd-outside">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}</div>${summary}<article class="book-document"><header class="bd-header"><p class="bd-title">${title}</p><p><bdi>${esc(v.party)}</bdi></p></header><div class="bd-parties">${issuerDetails(locale,opts.issuer,issued,false)}<section>${billedTo(locale, v.billedTo, false)}</section></div>
     <p class="caption muted">${esc(t(locale, 'books.entry.date'))}: ${day(locale, v.issueDate)}${v.dueDate ? ` · ${esc(t(locale, 'books.invoice.due'))}: ${day(locale, v.dueDate)}` : ''}${
-      v.label ? ` · <bdi>${esc(v.label)}</bdi>` : ''}</p>
+      v.label ? ` · <bdi>${esc(v.label)}</bdi>` : ''}${v.poNumber ? ` · ${esc(t(locale, 'booksInvoiceForm.poShort'))} <bdi>${esc(v.poNumber)}</bdi>` : ''}</p>
     <p class="bd-currency">${esc(t(locale,'booksDocs.currency',{currency:v.currency}))}</p><div class="bd-lines"><table>
       <thead><tr><th scope="col">${esc(t(locale, 'books.entry.label'))}</th><th scope="col">${esc(t(locale, 'books.invoice.quantity'))}</th>
         <th scope="col">${esc(t(locale, 'books.invoice.unitPrice'))}</th><th scope="col">${esc(t(locale, 'booksDocs.tax'))}</th>
         <th scope="col">${esc(t(locale, 'booksDocs.subtotal'))}</th></tr></thead>
-      <tbody>${v.lines.map((l) => { const f = lineFigures(locale, l, v.currency); return `<tr><td data-label="${esc(t(locale, 'books.entry.label'))}"><bdi>${esc(l.label)}</bdi>${f.rounded}</td><td data-label="${esc(t(locale, 'books.invoice.quantity'))}">${f.qty}</td><td data-label="${esc(t(locale, 'books.invoice.unitPrice'))}">${f.price}</td>
+      <tbody>${v.lines.map((l) => { const f = lineFigures(locale, l, v.currency); return `<tr><td data-label="${esc(t(locale, 'books.entry.label'))}"><bdi>${esc(l.label)}</bdi>${l.discount && signOf(l.discount) > 0 ? ` <span class="caption muted">${esc(t(locale, 'booksInvoiceForm.lessDiscount', { n: show.isolate(locale, `${String(Number(l.discount))} %`) }))}</span>` : ''}${f.rounded}</td><td data-label="${esc(t(locale, 'books.invoice.quantity'))}">${f.qty}</td><td data-label="${esc(t(locale, 'books.invoice.unitPrice'))}">${f.price}</td>
         <td data-label="${esc(t(locale, 'booksDocs.tax'))}"><span>${l.taxCode ? `<bdi>${esc(l.taxCode)}</bdi> ${money(locale, l.tax, v.currency)}` : ''}</span></td><td data-label="${esc(t(locale, 'booksDocs.subtotal'))}">${money(locale, l.net, v.currency)}</td></tr>`; }).join('')}</tbody>
     </table></div>
     <dl class="bd-totals"><div class="row"><dt>${esc(t(locale, 'booksDocs.subtotal'))}</dt><dd>${money(locale, net, v.currency)}</dd></div>
@@ -268,9 +289,10 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
       ${v.status === 'draft' || v.status === 'discarded' ? '' : `${signOf(v.credited) > 0 ? `<div class="row"><dt>${esc(t(locale, 'books.credit.credited'))}</dt><dd>${money(locale, v.credited, v.currency)}</dd></div>` : ''}
       <div class="row"><dt>${esc(t(locale, 'books.invoice.paid'))}</dt><dd>${money(locale, v.paid, v.currency)}</dd></div>
       <div class="row"><dt>${esc(t(locale, signOf(owed)<0?'books.invoice.status.refund_due':'books.invoice.owed'))}</dt><dd>${money(locale, signOf(owed)<0?subDecimal('0' as Decimal,owed):owed, v.currency)}</dd></div>`}</dl>
+    ${v.terms ? `<p class="bd-terms"><bdi>${esc(v.terms)}</bdi></p>` : ''}
     </article>${documentNotes(locale, opts.issuer, issued, v.billedTo)}<div class="bd-outside">${v.entryId ? `<p><a href="/app/books/advanced/entries/${esc(v.entryId)}">${esc(t(locale, 'books.invoice.seeEntry'))}</a></p>` : ''}
     ${v.payments.length > 0 ? `<h2>${esc(t(locale, 'books.invoice.payments'))}</h2><ul class="rows">${v.payments.map((p) =>
-      `<li class="row"><span>${day(locale, p.paidOn)} · <bdi>${esc(p.account)}</bdi>${p.refundReversal ? ` · <bdi lang="en" dir="ltr">${esc(t(locale,'paymentLinks.kind.refund_reversal'))}</bdi>` : p.refund ? ` · ${esc(t(locale, 'books.credit.refunded'))}` : ''}</span><span>${money(locale, p.amount, v.currency)}${p.paid ? ` · ${esc(t(locale, 'books.invoice.arrived', { amount: plainMoney(locale, p.paid.amount, p.paid.currency) }))}` : ''} <a href="/app/books/advanced/entries/${esc(p.entryId)}">${esc(t(locale, 'books.invoice.seeEntry'))}</a></span></li>`).join('')}</ul>` : ''}
+      `<li class="row"><span>${day(locale, p.paidOn)} · <bdi>${esc(p.account)}</bdi>${p.refundReversal ? ` · <bdi>${wordsHtml(locale,'paymentLinks.kind.refund_reversal')}</bdi>` : p.refund ? ` · ${esc(t(locale, 'books.credit.refunded'))}` : ''}</span><span>${money(locale, p.amount, v.currency)}${p.paid ? ` · ${esc(t(locale, 'books.invoice.arrived', { amount: plainMoney(locale, p.paid.amount, p.paid.currency) }))}` : ''} <a href="/app/books/advanced/entries/${esc(p.entryId)}">${esc(t(locale, 'books.invoice.seeEntry'))}</a></span></li>`).join('')}</ul>` : ''}
     ${notes}${creditDoor}
     ${actions ? `<section class="bd-actions"><h2>${esc(t(locale,'booksDocs.actions'))}</h2>${actions}${sending}</section>` : ''}
     <p><a class="deeper" href="${esc(invoiceReturnHref(opts.returnHref))}">${esc(t(locale, 'books.invoices.title'))}</a></p></div></section>`;
@@ -284,6 +306,11 @@ export type InvoiceChoices = {
   readonly salesAccountId: string | null;
   /** D7 — the custom fields in use (the party form asks for the parties'). */
   readonly fields?: readonly import('../../core/books/interchange.js').BooksField[];
+  /** The books' country (the party form asks a US seller whether a customer is tax-exempt; jury fix I1). */
+  readonly country?: string | null;
+  /** Jury fix I4 — the catalogue to pick a line from, and the workspace's payment terms in days. */
+  readonly products?: readonly { id: string; name: string; price: string | null; currency: string | null }[];
+  readonly termsDays?: number;
 };
 /** D7 — a party's custom value's name in its form. */
 export const PARTY_CUSTOM = 'cf_party_';
@@ -319,34 +346,34 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
    * and the total beside Save. Every field the form had is still in it under the same name, so the save handler and
    * its checks are untouched; an item or a detail that holds a value is drawn open, so nothing typed is ever hidden.
    */
-  const filled = (i: number) => ['label', 'quantity', 'price'].some((k) => (values[`${k}${i}`] ?? '').trim() !== '');
+  const filled = (i: number) => ['label', 'quantity', 'price', 'product', 'discount'].some((k) => (values[`${k}${i}`] ?? '').trim() !== '');
   const count = formLines(values, INVOICE_FORM_LINES, 'label');
   const ownAccount = (i: number) => !!values[`account${i}`] && values[`account${i}`] !== c.salesAccountId;
+  const products = c.products ?? [];
+  const productPick = (i: number) => products.length === 0 ? '' : `<label class="pq bd-line-product"><span>${esc(t(locale,'booksInvoiceForm.product'))}</span><select name="product${i}" aria-label="${esc(t(locale,'booksInvoiceForm.product'))} ${i+1}"><option value=""></option>${
+    products.map((p) => `<option value="${esc(p.id)}"${values[`product${i}`] === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>`;
   const line = (i: number) => `<fieldset class="bd-edit-line"><legend>${esc(t(locale,'booksDocs.line',{n:i+1}))}</legend>
-      <label class="pq bd-line-description"><span>${esc(t(locale,'books.entry.label'))}</span><input name="label${i}" value="${v(`label${i}`)}" maxlength="200" aria-label="${esc(t(locale,'books.entry.label'))} ${i+1}" /></label>
+      ${productPick(i)}<label class="pq bd-line-description"><span>${esc(t(locale,'books.entry.label'))}</span><input name="label${i}" value="${v(`label${i}`)}" maxlength="200" aria-label="${esc(t(locale,'books.entry.label'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.invoice.quantity'))}</span><input name="quantity${i}" inputmode="decimal" value="${v(`quantity${i}`)}" aria-label="${esc(t(locale,'books.invoice.quantity'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.invoice.unitPrice'))}</span><input name="price${i}" inputmode="decimal" value="${v(`price${i}`)}" aria-label="${esc(t(locale,'books.invoice.unitPrice'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.entry.tax'))}</span><select name="tax${i}" aria-label="${esc(t(locale,'books.entry.tax'))} ${i+1}">${options(c.taxCodes,`tax${i}`,true)}</select></label>
+      <label class="pq bd-line-discount"><span>${esc(t(locale,'booksInvoiceForm.discount'))}</span><input name="discount${i}" inputmode="decimal" value="${v(`discount${i}`)}" aria-label="${esc(t(locale,'booksInvoiceForm.discount'))} ${i+1}" /></label>
       <details class="bd-optional bd-line-account"${ownAccount(i) ? ' open' : ''}><summary>${esc(t(locale,'booksDocs.lineAccount'))}</summary>
       <label class="pq"><span>${esc(t(locale,'books.entry.account'))}</span><select name="account${i}" aria-label="${esc(t(locale,'books.entry.account'))} ${i+1}">${options(c.accounts,`account${i}`,false,c.salesAccountId)}</select></label></details></fieldset>`;
   // Item 2 onwards: each behind its own "Add item", one inside the last, so they open one at a time and in order.
   const anyFrom = (i: number): boolean => { for (let k = i; k < count; k++) if (filled(k)) return true; return false; };
   const further = (i: number): string => i >= count ? '' :
     `<details class="bd-add-item"${anyFrom(i) ? ' open' : ''}><summary><span class="btn">${esc(t(locale,'booksDocs.addItem'))}</span></summary>${line(i)}${further(i + 1)}</details>`;
-  const detailsOpen = !!(values['dueDate'] ?? '').trim() || !!(values['label'] ?? '').trim() || (!!values['currency'] && values['currency'] !== c.bookCurrency);
+  const detailsOpen = !!(values['label'] ?? '').trim() || !!(values['po'] ?? '').trim() || !!(values['terms'] ?? '').trim() || (!!values['currency'] && values['currency'] !== c.bookCurrency);
+  // Jury fix I3 (BOOKS-19) — a new invoice is due after the workspace's terms (30 days until the owner says), never blank.
+  const issueShown = values['issueDate'] || today;
+  const dueShown = values['dueDate'] !== undefined ? values['dueDate'] : addDays(issueShown, c.termsDays ?? 30);
   const none = c.parties.length === 0;
-  const partyForm = `      <form method="post" action="/app/books/parties" class="pform">
-        <label class="pq"><span>${esc(t(locale, 'books.party.code'))}</span><input name="code" required maxlength="20" pattern="[0-9A-Za-z][0-9A-Za-z.\\-]{0,19}" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.name'))}</span><input name="name" required maxlength="200" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.country'))}</span><input name="country" maxlength="2" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.ice'))}</span><input name="ice" maxlength="20" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.taxNumber'))}</span><input name="taxNumber" maxlength="40" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.registry'))}</span><input name="registry" maxlength="40" /></label>
-        <p class="caption muted">${esc(t(locale, 'books.party.registryHelp'))}</p>
-        <label class="pq"><span>${esc(t(locale, 'books.party.siret'))}</span><input name="siret" inputmode="numeric" maxlength="20" /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.registro'))}</span><input name="registro" maxlength="200" /></label>
-        <label class="pq"><span><input type="checkbox" name="registryConfirmed" value="1" /> ${esc(t(locale, 'books.party.registryConfirm'))}</span></label>
-        <label class="pq"><span>${esc(t(locale, 'books.party.address'))}</span><textarea name="address" maxlength="400" rows="3"></textarea></label>
+  // Jury fix I4 (BOOKS-16, DESIGN-3) — the books' country's identifiers by name, the rest behind "Customer abroad";
+  // a customer from Nomi is one tap away on the customers page.
+  const partyForm = `      <p><a class="deeper" href="/app/books/customers/new">${esc(t(locale, 'booksParty.fromSales'))}</a></p>
+      <form method="post" action="/app/books/parties" class="pform">
+        ${partyFields(locale, c.country ?? null, 'customer', {})}
         ${customInputs(locale, c.fields ?? [], 'party', PARTY_CUSTOM, {})}
         <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>`;
@@ -366,11 +393,16 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
       </details>
     </section>
     <form method="post" id="invoice-form" data-total="/app/books/invoices/preview" action="${editing ? `/app/books/invoices/${esc(editing)}/edit` : '/app/books/invoices'}" class="pform bd-editor-form">${documentReturnField(opts)}
-      <section class="bd-edit-lines"><h2>${esc(t(locale,'booksDocs.lines'))}</h2>${line(0)}${further(1)}</section>
+      <section class="bd-edit-lines"><h2>${esc(t(locale,'booksDocs.lines'))}</h2>
+      <label class="chkbox bd-inclusive"><input type="checkbox" name="pricesIncludeTax" value="1"${values['pricesIncludeTax'] === '1' ? ' checked' : ''} /> <span>${esc(t(locale,'booksInvoiceForm.inclusive'))}</span></label>
+      ${line(0)}${further(1)}</section>
       <fieldset class="bd-header-fields"><legend>${esc(t(locale,'booksDocs.details'))}</legend>
       <label class="pq"><span>${esc(t(locale, 'books.entry.date'))}</span><input type="date" name="issueDate" value="${values['issueDate'] ? v('issueDate') : esc(today)}" required /></label>
-      <details class="bd-optional bd-more-details"${detailsOpen ? ' open' : ''}><summary>${esc(t(locale,'booksDocs.moreDetails'))}</summary><div class="bd-more-fields">
-      <label class="pq"><span>${esc(t(locale, 'books.invoice.due'))}</span><input type="date" name="dueDate" value="${v('dueDate')}" /></label>
+      <label class="pq"><span>${esc(t(locale, 'books.invoice.due'))}</span><input type="date" name="dueDate" value="${esc(dueShown)}" /></label>
+      <p class="caption muted">${esc(t(locale, 'booksInvoiceForm.dueWhy', { n: show.count(locale, c.termsDays ?? 30) }))}</p>
+      <details class="bd-optional bd-more-details"${detailsOpen ? ' open' : ''}><summary>${esc(t(locale,'booksInvoiceForm.more'))}</summary><div class="bd-more-fields">
+      <label class="pq"><span>${esc(t(locale, 'booksInvoiceForm.po'))}</span><input name="po" value="${v('po')}" maxlength="60" /></label>
+      <label class="pq"><span>${esc(t(locale, 'booksInvoiceForm.terms'))}</span><textarea name="terms" maxlength="1000" rows="3">${v('terms')}</textarea></label>
       <label class="pq"><span>${esc(t(locale, 'books.entry.currency'))}</span><select name="currency">${CURRENCIES.map((cur) => `<option${(values['currency'] ?? c.bookCurrency) === cur ? ' selected' : ''}>${cur}</option>`).join('')}</select></label>
       <label class="pq"><span>${esc(t(locale, 'books.entry.label'))}</span><input name="label" value="${v('label')}" maxlength="200" /></label>
       </div></details>
@@ -547,4 +579,15 @@ export function renderStatementColumns(locale: Locale, o: {
       </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
     </form>
     <p><a class="back" href="/app/books/bank?account=${esc(o.accountId)}">${esc(t(locale, 'books.bank.title'))}</a></p></section>`;
+}
+
+/** Jury fix E10 — the credit notes, each a row that opens it; made from an invoice, so the empty state says so. */
+export function renderCreditNotesList(locale: Locale, rows: readonly CreditNoteRow[]): string {
+  const title = `<h1 class="page">${esc(t(locale, 'books.cn.list'))}</h1>`;
+  if (rows.length === 0) return `<section class="books-invoices">${title}<p class="muted" role="status">${esc(t(locale, 'books.cn.none'))}</p></section>`;
+  return `<section class="books-invoices">${title}${tableFrame(locale, t(locale, 'books.cn.list'), 'bk-cards bd-inv')}<table><thead><tr><th scope="col">${esc(t(locale,'books.entry.number'))}</th><th scope="col">${esc(t(locale,'books.invoice.customer'))}</th><th scope="col">${esc(t(locale,'books.entry.date'))}</th><th scope="col">${esc(t(locale,'books.invoices.title'))}</th><th scope="col" class="num">${esc(t(locale,'books.entry.total'))}</th></tr></thead><tbody>${rows.map((r) =>
+    `<tr class="bd-inv-row"><td class="bk-key"${cellLabel(locale,'books.entry.number')}><a href="/app/books/credit-notes/${esc(r.id)}"><bdi>${esc(r.key ?? t(locale,'books.entry.state.draft'))}</bdi></a></td>`
+    + `<td class="bk-text"${cellLabel(locale,'books.invoice.customer')}><bdi>${esc(r.party)}</bdi></td><td class="bk-date"${cellLabel(locale,'books.entry.date')}><span>${day(locale,r.issueDate)}</span></td>`
+    + `<td class="bk-text"${cellLabel(locale,'books.invoices.title')}><a href="/app/books/invoices/${esc(r.invoiceId)}"><bdi>${esc(r.invoiceKey)}</bdi></a></td>`
+    + `<td class="num bd-total"${cellLabel(locale,'books.entry.total')}><span><bdi>${money(locale,r.total,r.currency)}</bdi></span></td></tr>`).join('')}</tbody></table></div></section>`;
 }

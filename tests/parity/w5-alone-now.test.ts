@@ -119,19 +119,20 @@ describe('V1-417 · one function decides what goes out without the owner', () =>
   }
 });
 
-// Rule 104 (the owner-approved plan: "Stop at the top") — Reply permissions carries the Stop itself, at the top, as its
-// own form that asks first; Going live keeps its own. It was a door to Going live's (the text cleanup, 2026-11-26).
+// Rule 104 (the owner-approved plan: "Stop at the top") — Reply permissions has Stop at the top. Since jury fix E3
+// (2026-12-07: "one control … every other mention links to it") it is a door to Going live's one control again.
 describe('rule 13 · while the assistant answers, its Stop is at the top of its own page; owner only', () => {
   for (const l of LOCALES) {
     it(`${l}`, () => {
       const landing = (e: EmployeeProfile, owner = true) => withAssistantName('Lily', () => renderEmployee(e, l, null, { isOwner: owner }));
       const on = landing(set);
-      const at = on.indexOf('<div class="set-note" id="stop">');
+      const at = on.indexOf('class="set-note" id="stop">');
       expect(at).toBeGreaterThan(0);
       const stop = on.slice(at, on.indexOf('</div>', at));
-      expect(stop).toContain('<form method="post" action="/app/business/stop-assistant" class="set-act">');
-      expect(stop).toContain(`>${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop')))}</button>`);
-      expect(stop).toContain(`data-confirm="${esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stopConfirm')))}"`);
+      // Jury fix E3: one Stop control (Go live's); this page's top is a door to it.
+      expect(stop).toContain('href="/app/assistant/go-live#stop"');
+      expect(stop).toContain(esc(withAssistantName('Lily', () => t(l, 'assistant.stop.action.stop'))));
+      expect(on).not.toContain('action="/app/business/stop-assistant"');
       // …at the top: before the levels.
       expect(at).toBeLessThan(on.indexOf('name="level"'));
       // Not for staff (rule 11); not while already stopped (Start's door instead); not while nothing is connected.
@@ -153,8 +154,8 @@ describe('w4-business-assistant-26 · the levels come first; before them one lin
       // Between the heading and the first level: the one line that says a customer is told, and nothing else.
       expect(control.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
       expect(control, l).toContain(`<p class="set-help">${esc(t(l, 'as.perm.disclosure'))}</p>`);
-      const help = withAssistantName('Lily', () => renderHelp(l, { from: '/app/settings/assistant', role: 'owner', canAsk: false, canWrite: false }));
-      expect(notesFor('/app/settings/assistant?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure']);
+      const help = withAssistantName('Lily', () => renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }));
+      expect(notesFor('/app/assistant/permissions?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure']);
       for (const k of ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] as const) {
         expect(html, `${l}/${k}`).not.toContain(esc(withAssistantName('Lily', () => t(l, k))));
         expect(help, `${l}/${k}`).toContain(esc(withAssistantName('Lily', () => t(l, k))));
@@ -166,7 +167,7 @@ describe('w4-business-assistant-26 · the levels come first; before them one lin
       expect(before.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
       const top = unnamed.slice(0, unnamed.indexOf('id="on-her-own"'));
       expect(top, l).toContain(esc(t(l, 'her.handles.held.why.name')));
-      expect(top, l).toContain('href="/app/settings/assistant/name"');
+      expect(top, l).toContain('href="/app/assistant/name"');
     });
   }
 });

@@ -13,11 +13,14 @@ import type { TurnDecision } from './decide.js';
  * (Transcribing a list beside its type is this repo's most repeated bug.)
  *
  * Must stay in step with the `capability` CHECK constraints in the schema —
- * autonomy_policy (0009) and ops_flags (0014).
+ * autonomy_policy (0009), capability_events (0012) and ops_flags (0014), all three re-made in 0256.
  */
 export const CAPABILITIES = [
   'greet', 'qualify', 'recommend', 'quote',
   'negotiate', 'confirm_order', 'follow_up',
+  // B12 (0256) — "where is my order?" answered from the order's own row. Its own kind, switched on its own: no
+  // level (waits / talks / sells) moves it (`LEVEL_CAPABILITIES` in autonomyLevel.ts).
+  'order_status',
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];

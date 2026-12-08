@@ -117,11 +117,11 @@ describe('phase 7 · every former section is one tap from the landing', () => {
   const FORMER_BUSINESS: readonly [string, string][] = [
     ['factory.about.title', BUSINESS_FACTS_PATH], ['business.kind.label', '/app/settings/business'],
     ['factory.sell.title', BUSINESS_PRODUCTS_PATH], ['factory.promise.title', BUSINESS_SCREEN_PATH.promises],
-    ['factory.prices.title', '/app/products/price-limits'], ['factory.sellhow.title', BUSINESS_SCREEN_PATH.how],
+    ['factory.prices.title', '/app/assistant/prices'], ['factory.sellhow.title', BUSINESS_SCREEN_PATH.how],
     ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
   ];
   // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
-  const FORMER_SETUP = ['/app/get-started', '/app/settings/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
+  const FORMER_SETUP = ['/app/get-started', '/app/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
     '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'];
 
   for (const l of LOCALES) {
@@ -148,7 +148,7 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       // the channels: each place, its state, the alerts
       const reach = screen('channels', l);
       // The switchboard (2026-12-01): the board says the state in its own word; its meaning is on WhatsApp's own page.
-      expect(reach, l).toContain(`<span class="sb-st ok"><bdi>${say('channel.state.ready')}</bdi></span>`);
+      expect(reach, l).toContain(`<span class="sb-st ok"><bdi>${say('connect.state.connected')}</bdi></span>`);
       // the alert number, as it stands (its own screen holds the form)
       expect(reach, l).toContain('971500001111');
       expect(reach, l).toContain('href="/app/settings/personal/notifications#whatsapp"');
@@ -182,8 +182,8 @@ describe('phase 7 · every former section is one tap from the landing', () => {
       expect(prices.value, l).not.toBeNull();
       const all = [business(l, SET_UP, staff), ...(['channels', 'allowlist', 'ready', 'promises', 'how'] as const).map((s) => screen(s, l, SET_UP, staff))].join('');
       expect(all, l).not.toMatch(/action="\/app\/business\/(activate|deactivate|stop-assistant|start-assistant|allowlist\/add|allowlist\/remove|pilot\/end|pilot\/resume)"/);
-      expect(all, l).not.toContain('href="/app/products/price-limits"');
-      expect(all, l).not.toContain('href="/app/settings/business/selling/price"');
+      expect(all, l).not.toContain('href="/app/assistant/prices"');
+      expect(all, l).not.toContain('href="/app/assistant/selling/price"');
       expect(all, l).toContain(inScope(() => esc(t(l, 'staff.ownerDecides'))));
     }
   });
@@ -199,11 +199,11 @@ describe('phase 7 · the channels have ONE home: My business', () => {
       // Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row that says so and
       // opens nothing: no door to an empty page. Every other channel's row opens its screen once.
       const cannot = ['chat', 'telegram', 'tiktok'];
-      for (const s of CHANNEL_SCREENS) expect(screen('channels', l).split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, `${l} ${s}`).toBe(cannot.includes(s) ? 0 : s === 'meta' ? 2 : 1); // the switchboard: Instagram and Messenger, two marks, one page
+      for (const s of CHANNEL_SCREENS) expect(screen('channels', l).split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, `${l} ${s}`).toBe(cannot.includes(s) ? 0 : 1); // jury fix S4: only Instagram is offered in this workspace; Messenger is "Coming soon"
+      // Jury fix S4 — and is no tile at all: it is named once under the board, "Coming soon".
       for (const k of ['reach.channel.web_chat', 'reach.channel.telegram', 'reach.channel.tiktok'] as const) {
-        const at = screen('channels', l).indexOf(`<span class="sb-name">${inScope(() => esc(t(l, k)))}</span>`);
-        expect(at, `${l} ${k}`).toBeGreaterThan(0);
-        expect(screen('channels', l).slice(at, at + 400), `${l} ${k}`).toContain(inScope(() => esc(t(l, 'connect.state.notHere'))));
+        expect(screen('channels', l), `${l} ${k}`).not.toContain(`<span class="sb-name">${inScope(() => esc(t(l, k)))}</span>`);
+        expect(screen('channels', l), `${l} ${k}`).toContain(`<bdi>${inScope(() => esc(t(l, k)))}</bdi>`);
       }
       const s = setup(l);
       for (const gone of ['href="/app/channels"', `href="${BUSINESS_SCREEN_PATH.channels}"`, `>${inScope(() => esc(t(l, 'nav.channels')))}<`])
@@ -251,7 +251,7 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
         menuPage(renderCurrency({ current: null, previous: [], pair: { from: 'USD', to: 'CNY' }, currency: 'USD' }, null, l, null), 'settingsArea.currency');
         // Price limits now belong to Products; the wrapper preserves a first-child back link.
         const limits = renderPriceRules(SET_UP.prices, l);
-        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/products">/);
+        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
         expect(limits.match(/<h1 /g)).toHaveLength(1);
         // Rule 104 — Channels is a page of the Settings menu, in the one template: its title first (the menu is the
         // way back), one heading. The language is a section of You › Account, not a screen of its own.
@@ -292,7 +292,7 @@ describe('phase 7 · two doors, one data', () => {
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
       // The jury fixes (Q8): the assistant's own settings, How you sell and Go live are in its area.
       expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products'
-        : path === '/app/assistant/go-live' || path.startsWith('/app/settings/assistant') || path.startsWith('/app/settings/business/selling') ? 'assistant' : 'settings');
+        : path.startsWith('/app/assistant') ? 'assistant' : 'settings');
     expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
@@ -310,12 +310,12 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   for (const [hub, html] of Object.entries(drawn)) {
     it(`${hub} links to every route the map names under it`, () => {
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
-      // The jury fixes (S1): fifteen pages of its own and the door to the assistant's area.
-      expect(routes).toHaveLength(15);
+      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections) and the door to the assistant's area.
+      expect(routes).toHaveLength(16);
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
       // ...and nothing else, under the jobs' groups (the assistant's door has no heading of its own).
       expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant'].sort());
-      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'team', 'plan', 'books', 'you']);
+      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'you']);
       // Sign out is on Account only.
       expect(html).not.toContain('action="/logout"');
     });
@@ -354,6 +354,6 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     const empty = rowsOf(screen('how', 'en', FIRST_DAY, { isOwner: true }));
     expect(empty.map((r) => r.value)).toEqual(['Not finished', 'Not set up', 'Not set up', 'None planned']);
     const waiting = rowsOf(screen('how', 'en', { ...SET_UP, menu: { ...SET_UP.menu!, samples: { price: usd('5'), waiting: 2 } } }));
-    expect(waiting.find((r) => r.href === '/app/settings/business/selling#samples')!.value).toBe('2 requests waiting');
+    expect(waiting.find((r) => r.href === '/app/assistant/selling#samples')!.value).toBe('2 requests waiting');
   });
 });

@@ -1,7 +1,7 @@
 import { rungOf } from '../core/trust/ramp.js';
 import type { Tenant } from '../db/ports.js';
 import { asksForSample, sampleAnswerContext } from '../core/commerce/samples.js';
-import { asksOrderStatus, orderStatusReply } from '../core/commerce/orderState.js';
+import { asksOrderStatus, orderStageStale, orderStatusDate, orderStatusReply } from '../core/commerce/orderState.js';
 import { formatDate } from '../core/owner/i18n/format.js';
 import { roundMoney, timesQuantity, type Money } from '../core/types/money.js';
 import type { Retriever, RetrievedProduct } from '../retrieval/ports.js';
@@ -15,6 +15,9 @@ import { capabilityOf, resolveMode } from '../core/conversation/autonomy.js';
 import { effectiveMode } from '../core/ops/killSwitch.js';
 import type { TextProvenance } from '../core/safety/heardNumbers.js';
 import { holdReasonOf, type HoldReason } from '../core/conversation/hold.js';
+import { stalePrices, type StaleFigure } from '../core/safety/taughtFigures.js';
+import { handoffReply, replyWhen } from '../core/conversation/handoffWhen.js';
+import { parseWeek } from '../core/owner/week.js';
 import { detectFastPath } from '../core/conversation/fastpath.js';
 import { asksOrHolds, soundsLikeYes } from '../core/conversation/acceptance.js';
 import { closeCall, whichOne } from '../core/conversation/whichProduct.js';
@@ -32,7 +35,7 @@ import { addressesInGender } from '../core/safety/address.js';
 import { promisesWhatNothingKeeps } from '../core/safety/unkeptPromise.js';
 import { disclosureFor, withDisclosure, withDisclosureFirst, disclosureStanding } from '../core/conversation/disclosure.js';
 import { onlySignedSentences, strictSetFor, type StrictSigned } from '../core/conversation/strict.js';
-import { fixedLanguage, gateLanguage, languageEvidence, UNDETERMINED } from '../core/conversation/gateLanguage.js';
+import { fixedLanguage, gateLanguage, languageEvidence, writesArabicInLatin, UNDETERMINED } from '../core/conversation/gateLanguage.js';
 import { OPT_OUT_REPLIES, asksOnlyOffAList, optOutLanguage } from '../core/safety/optOut.js';
 import type { Notice } from '../core/channel/sendGate.js';
 
@@ -46,12 +49,13 @@ const withheldBecause = (language: string | null | undefined): 'language_unknown
 /** The two letters a language is known by here ("pt-BR" → "pt"); English when none was read. */
 const languageHead = (language: string | null | undefined): string => (language ?? '').slice(0, 2).toLowerCase() || 'en';
 import { ANSWER_KINDS, type KnowledgeSnippet } from '../core/types/knowledge.js';
-import { stepNow, procedureContext } from '../core/owner/procedures.js';
+import { stepNow, procedureContext, choicesNow, isStep } from '../core/owner/procedures.js';
 import { detectSignals, personRequestLanguage, stockQuestionLanguage } from '../core/scoring/detect.js';
 import { WAITING_HUMAN_AGENT, aiMaySpeak, ownershipOf } from '../core/conversation/ownership.js';
 import { computeScores, PROBLEM_HANDOFF_THRESHOLD, type Signal } from '../core/scoring/signals.js';
 import { statesAPrice } from '../core/safety/statesPrice.js';
 import { computeQuote, selectTier, startingQuantity } from '../core/commerce/quote.js';
+import { buildBasket, basketContext, basketFigures, orderParts, BASKET_MAX_LINES, type Basket } from '../core/commerce/basket.js';
 import { closureNote, withheldOf } from '../core/commerce/closures.js';
 import { toConfirmableOrder } from '../core/commerce/confirmable.js';
 import { ORDER_LOOKUP_REFUSAL, orderFactNumbers, readOrderAsk, saysDelivered, type OrderContext } from '../core/commerce/shopifyOrders.js';
@@ -84,7 +88,19 @@ import {
 export const UNCLAIMED_AGENT = WAITING_HUMAN_AGENT;
 
 /** A buyer question this close to a taught FAQ/answer ships that answer verbatim. */
-export const FAQ_ANSWER_MIN_RELEVANCE = 0.3;
+/**
+ * B3 (jury fix, AGENT-11) — raised from 0.30. Measured with pg_trgm's own similarity on the 26 question/answer pairs
+ * in `tests/fixtures/taught-answer-pairs.ts`: at 0.30 three wrong answers went word for word ("is the blush vegan?"
+ * got the lipsticks' answer); at 0.45 none did, and 8 of the 18 right ones still go word for word. Below it the
+ * writer answers from the same taught fact, guarded, so nothing is lost but the verbatim shortcut.
+ */
+export const FAQ_ANSWER_MIN_RELEVANCE = 0.45;
+/**
+ * B3 — how close a question must be to a taught answer for the assistant to KNOW it (word for word, or the writer
+ * answering from the same fact). "Answers people gave" (S5) offers only questions it does not know yet, so it reads
+ * this, not the verbatim line: the value the verbatim line had before B3, when both were one.
+ */
+export const TAUGHT_KNOWN_MIN_RELEVANCE = 0.30;
 
 export type TurnPorts = {
   tenant: Tenant;
@@ -242,6 +258,8 @@ export type TurnResult = {
    * stands.
    */
   forbiddenInHerText: readonly ForbiddenInHerText[];
+  /** B3 — the taught answer's prices the price list does not hold today, as written in it; empty otherwise. */
+  staleTaughtPrices: readonly string[];
   /**
    * 0229 — the step of the owner's procedure this turn did (a reply written for a 'do' step, or the hand-off step
    * reached), for the conversation's record and the card. Null when none applied.
@@ -316,6 +334,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   const t0 = Date.now();
   const timings = { retrievalMs: 0, analyzerMs: 0, replyMs: 0, totalMs: 0 };
   const usage = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
+  // B2 (0268) — what the retriever's meanings cost since last asked, added to the turn's calls: on the ledger (rule 29).
+  let searchCounted = { calls: 0, inputTokens: 0 };
+  const searchSpend = (): void => {
+    const now = retriever.spent?.();
+    if (!now) return;
+    usage.llmCalls += now.calls - searchCounted.calls;
+    usage.inputTokens += now.inputTokens - searchCounted.inputTokens;
+    searchCounted = now;
+  };
 
   const state = await tenant.conversations.loadState(req.conversationId);
   if (!state) throw new Error(`conversation not found: ${req.conversationId}`);
@@ -348,6 +375,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     detectInjection(req.text).detected ||
     detectFastPath(req.text, state).matched;
 
+  /**
+   * B4 (jury fix) — the hand-off sentence, with when a person is there: from her hours, her zone and her holidays,
+   * read only when a hand-off is said.
+   */
+  const handoffSay = async (): Promise<string> => handoffReply(sayIn, replyWhen({
+    week: parseWeek(await tenant.hours()), zone: await tenant.zone(), now: ports.now(),
+    closures: await tenant.catalog.factoryClosures(),
+  }));
+
   /** What was said before, both sides — read once, and only when something needs it. */
   let earlier: Awaited<ReturnType<typeof tenant.conversations.recentMessages>> | null = null;
   const history = async () => (earlier ??= await tenant.conversations.recentMessages(req.conversationId, {
@@ -355,6 +391,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   }));
 
   let retrieved: readonly RetrievedProduct[] = [];
+  /** B8 — products a part of the message names that the whole did not find: candidates too, never a close call. */
+  const alsoNamed: RetrievedProduct[] = [];
   let analysis: Analysis | null = null;
   let promptVersion: string | null = null;
   let modelId: string | null = null;
@@ -365,16 +403,24 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   if (!gated) {
     const tr = Date.now();
     retrieved = await retriever.byText(req.text, 20);
+    for (const part of orderParts(req.text)) {
+      for (const r of await retriever.byText(part, 3)) {
+        if (!retrieved.some((x) => x.productId === r.productId) && !alsoNamed.some((x) => x.productId === r.productId)) alsoNamed.push(r);
+      }
+    }
     timings.retrievalMs = Date.now() - tr;
+    searchSpend();
     const ta = Date.now();
     const a = await analyzer.analyze({
       text: req.text,
       state,
-      candidates: retrieved,
+      candidates: [...retrieved, ...alsoNamed],
       // Q1 — what was said before, both sides, as the prompt promises.
       recentMessages: await history(),
       ...(selling.quantityFirst ? {} : { priceFirst: true }),
       ...(procedures.length ? { procedures: procedures.map((p) => ({ id: p.id, title: p.title })) } : {}),
+      // B9 — at a run of the owner's branches, their conditions: the analyser says which one this message makes true.
+      ...(choicesNow(procedures, state.procedure).length ? { procedureChoices: choicesNow(procedures, state.procedure) } : {}),
     });
     timings.analyzerMs = Date.now() - ta;
     usage.llmCalls++;
@@ -400,6 +446,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     if (
       c &&
       !retrieved.some((r) => r.productId === c.productId) &&
+      !alsoNamed.some((r) => r.productId === c.productId) &&
       state.product?.productId !== c.productId
     ) {
       analysis = {
@@ -463,7 +510,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * message starts (an id from the live list, nothing else counts), the next on every message after, until the steps
    * run out. The step that hands to a person is a hand-off of its own kind, before anything is written.
    */
-  const procedureNow = gated ? null : stepNow(procedures, state.procedure, analysis?.procedureStarted);
+  const procedureAt = gated ? null : stepNow(procedures, state.procedure, analysis?.procedureStarted, analysis?.procedureChoice ?? null);
+  const procedureNow = isStep(procedureAt) ? procedureAt : null;
+  // B9 — a run of branches none of whose conditions this message makes true (and no "Otherwise"): the procedure keeps
+  // its place, and the message is answered as any other.
+  const procedureWaiting = procedureAt && !isStep(procedureAt) ? procedureAt : null;
   if (procedureNow?.step.kind === 'handoff') byKind.set('procedure_handoff', { kind: 'procedure_handoff' });
   /**
    * K5 · LAYER 1 — "PRICES GO TO ME". The business states no price; the
@@ -594,6 +645,32 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     }
   }
 
+  /**
+   * B8 (jury fix) — SEVERAL PRODUCTS, PRICED AS ONE ORDER. The analyser heard two or more different products of the
+   * catalogue together, each with its quantity; every one that retrieval found is priced by the same engine (its
+   * minimum, floor, rules and history as for one product, at the quantity heard or its smallest), and the lines and
+   * their sum go to the writer together. Any line that cannot be priced, or a second currency, and there is no basket:
+   * the turn goes on as for one product. A business whose prices go to the owner is quoted nothing (K5).
+   */
+  let basket: Basket | null = null;
+  const asked = (analysis?.orderLines ?? []).filter((l, i, all) => all.findIndex((x) => x.productId === l.productId) === i);
+  if (asked.length >= 2 && !selling.pricesToOwner && asked.every((l) => [...retrieved, ...alsoNamed].some((r) => r.productId === l.productId))) {
+    const [rules, closures] = await Promise.all([tenant.catalog.negotiationRules(), tenant.catalog.factoryClosures()]);
+    const priced: { name: string; quote: Quote }[] = [];
+    for (const l of asked.slice(0, BASKET_MAX_LINES)) {
+      const p = await tenant.catalog.product(l.productId);
+      if (!p) break;
+      const [tiers, policy] = await Promise.all([tenant.catalog.priceTiers(p.id), tenant.catalog.pricingPolicy(p.id)]);
+      const q = computeQuote({
+        product: p, tiers, policy, rules, quantity: l.quantity ?? startingQuantity(p, tiers),
+        priorQuotes: await tenant.audit.priorQuotesForClient(state.clientId, p.id), closures, now: ports.now(),
+      });
+      if (!q.ok) break;
+      priced.push({ name: p.name, quote: q.value });
+    }
+    basket = priced.length === asked.slice(0, BASKET_MAX_LINES).length ? buildBasket(priced) : null;
+  }
+
   // ── New state (what commitTurn will persist). ──────────────────────────────
   //
   // 0080 — THE PENDING QUESTION IS WHAT THE CUSTOMER WAS ACTUALLY ASKED. A
@@ -620,8 +697,10 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     // any other reason, or steps that ran out end the procedure; a gated turn (a bare yes, an injection) keeps its place.
     procedure: gated ? (state.procedure ?? null)
       : procedureNow && procedureNow.step.kind === 'do' && d.action.kind === 'generate_reply'
-        ? { id: procedureNow.procedure.id, step: procedureNow.index }
-        : null,
+        ? { id: procedureNow.procedure.id, step: procedureNow.last }
+        : procedureWaiting && d.action.kind === 'generate_reply'
+          ? { id: procedureWaiting.procedure.id, step: procedureWaiting.before }
+          : null,
   });
   let newState = stateAfter(decision);
 
@@ -631,6 +710,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   // N1 — set beside every place that decides the words, so the label cannot
   // drift from the branch that produced them. `model` until something else did.
   let answerPath: AnswerPath = 'model';
+  /** B12 — "where is my order?" with no order on record, or a stage too old to tell: a person answers. */
+  let orderStatusUnknown = false;
   /** 5.5 — whether a Shopify order lookup made this reply. */
   let orderLookup: TurnResult['orderLookup'] = null;
   /** The product the taught-answer search ran under, for `analyserWasAvoidable`. */
@@ -640,6 +721,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   let forbiddenHits: readonly { readonly term: string; readonly source: 'floor' | 'owner' }[] = [];
   /** Why the identity guard stopped a reply, if it did. Owner-visible. */
   let identityViolation: IdentityViolation | null = null;
+  /** B3 — prices in the taught answer that the price list does not hold today. */
+  let taughtPriceStale: readonly StaleFigure[] = [];
   let genderedAddress: string | null = null;
   /** What the last attempt got wrong, so the next one is told which rule. */
   let lastViolation: 'gendered_address' | 'unkept_promise' | null = null;
@@ -713,7 +796,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // Blocker 1 (0153) — nor in a language whose disclosure nobody signed: the
       // hand-off sentence and the stop line are the assistant speaking, in a
       // language whose sentence saying so was never read. The person answers.
-      if (signals.some((s) => (s.kind === 'deletion_requested' && !offAList) || s.kind === 'not_answered'
+      // B4 (jury fix) — `not_answered` is no longer silent: nobody could answer, so the customer is told a person will,
+      // and when (the hand-off sentence below). A deletion request (the owner's choice, rule 18) and an unread
+      // language stay silent.
+      // An unreadable answer to "does this ask to delete their data?" may be one: silent, as rule 18 has it.
+      if (signals.some((s) => (s.kind === 'deletion_requested' && !offAList)
+        || (s.kind === 'not_answered' && analysis?.wantsDeletion === null)
         || s.kind === 'language_not_reviewed')) {
         reply = null;
         answerPath = 'silent';
@@ -733,7 +821,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         quoteInputs = null;
         quoteRefusal = null;
       } else {
-        reply = HANDOFF_REPLIES[sayIn];
+        reply = await handoffSay();
         // Fix 1 (2026-10-10) — marked, so it reaches the buyer the hand-off just
         // gave to a person: before, the gate refused it as `handed_off`.
         notice = 'handoff';
@@ -787,7 +875,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // license a number. Certifications are absent here (they gate via claims).
       const identifiedProductId = decision.product?.productId ?? null;
       productSearchedUnder = identifiedProductId;
-      knowledge = await tenant.knowledge.retrieve({ query: req.text, productId: identifiedProductId, k: 6 });
+      // B2 (0268) — with the message's meaning, made once for the product search above: a fact is found by what it
+      // means too ("do you deliver to Lyon?" finds "Shipping: all of France").
+      knowledge = await tenant.knowledge.retrieve({
+        query: req.text, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(req.text)) ?? null,
+      });
+      searchSpend();
       const knowledgeNumbers = identifiedProductId === null ? [] : knowledge
         .filter((s) => s.productId === identifiedProductId)
         .flatMap((s) => extractNumerals(`${s.label} ${s.content}`).map((n) => n.value));
@@ -841,6 +934,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         ...(sampleCtx?.ok ? sampleCtx.allow : []),
         ...(closureCtx?.allow ?? []),
         ...nameNumbers,
+        // B8 — every line's quantity, unit price and line total, and the total.
+        ...(basket ? basketFigures(basket) : []),
       ];
 
       /*
@@ -895,13 +990,25 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         // G4 — by buyer: his order was confirmed in a conversation that
         // closed, and this question is in a new one.
         const order = await tenant.orders.latestForClient(state.clientId);
+        /*
+         * B12 (jury fix, 0256) — ANSWERED FROM A STAGE THAT IS STILL TRUE, OR BY A PERSON. With no order of this
+         * customer's on record (and no store order verified above), or a stage last set more days ago than the
+         * business allows (`businesses.order_stale_days`, 7 by default, set on Promises), nothing on record can
+         * answer it: the turn becomes a hand-off below (`order_status_unknown`), and no model is asked.
+         */
+        const fresh = order !== null && !orderStageStale(order.update.at, ports.now(), await tenant.orderStaleDays());
+        if (!fresh) {
+          orderStatusUnknown = true;
+          break;
+        }
         if (order) {
           const zone = await tenant.zone();
           const said = orderStatusReply({
             reference: order.reference,
             update: order.update,
-            // The workspace's own zone, so "as of the 3rd" means its 3rd.
-            formatDate: (d) => formatDate('en', d, zone),
+            // The workspace's own zone, so "as of the 3rd" means its 3rd; B12 — in the customer's language.
+            formatDate: (d) => orderStatusDate(sayIn, d, zone),
+            language: sayIn,
           });
           const clean = guardForbidden({ reply: said.reply, ownerTerms: forbiddenTerms });
           const guarded = clean.ok
@@ -927,7 +1034,9 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // answer still cannot pass), no LLM, no tokens. This is what makes the
       // teach→answer→correct loop deterministic and provable in the sandbox.
       // 5.5 — verified order facts are answered by the writer, never by a taught answer that cannot hold them.
-      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE);
+      // B2 — a fact found by its meaning alone never answers by itself: its closeness is another scale, and a taught
+      // answer sent unchecked must have been found by the customer's own words.
+      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.via !== 'semantic' && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE);
       if (faq) {
         const answerAllow = [...numeralAllow, ...extractNumerals(faq.content).map((n) => n.value)];
         const claimed = guardClaims({ reply: faq.content, policy: claimsPolicy });
@@ -951,12 +1060,18 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           replyDeterministic = true;
           answerPath = 'taught_answer';
           knowledgeUsed = [faq.id];
+          // B3 (jury fix) — a price in it must be on the price list today (or this turn's quote): otherwise it is a
+          // draft for her, with the figure named, whatever her autonomy says (hold.ts).
+          const live = [...await tenant.catalog.livePrices(), ...(quote ? [quote.unitPrice, quote.total] : [])];
+          taughtPriceStale = stalePrices(faq.content, live);
         }
         // guards failed → fall through to the (also guarded) generative path;
         // the raw answer never ships.
       }
 
       const tw = Date.now();
+      // B1 — read once (shared with the analyser's read); only when the writer is about to be asked.
+      const earlierSaid = reply === null ? await history() : [];
       for (let attempt = 0; attempt < 2 && reply === null; attempt++) {
         const w = await replyWriter.write({
           state: newState,
@@ -979,6 +1094,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           ...(procedureNow && procedureNow.step.kind === 'do' ? { procedure: procedureContext(procedureNow) } : {}),
           // 5.5 — the verified order's facts. Absent when no lookup verified one: the prompt is then today's, byte for byte.
           ...(orderCtx ? { order: orderCtx } : {}),
+          // B8 — several products priced as one order. Absent for one product: the prompt is then today's, byte for byte.
+          ...(basket ? { basket: basketContext(basket) } : {}),
+          // B1 (jury fix) — the writer reads the conversation the analyser read, and knows whether to say hello.
+          recentMessages: earlierSaid,
+          firstMessage: earlierSaid.length === 0,
         });
         usage.llmCalls++;
         usage.inputTokens += w.usage.inputTokens;
@@ -1111,6 +1231,24 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   }
 
   /**
+   * B12 (jury fix, 0256) — "where is my order?" with nothing fresh on record: re-decided as a hand-off with its own
+   * reason, so the owner is told why, and the customer hears the hand-off sentence (which goes alone, B4).
+   */
+  if (orderStatusUnknown) {
+    signals = [...signals.filter((s) => s.kind !== 'order_status_unknown'), { kind: 'order_status_unknown' }];
+    decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
+    newState = stateAfter(decision);
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
+    notice = reply === null ? null : 'handoff';
+    replyDeterministic = true;
+    answerPath = reply === null ? 'silent' : 'handoff';
+    knowledgeUsed = [];
+    quote = null;
+    quoteInputs = null;
+    quoteRefusal = null;
+  }
+
+  /**
    * 0075 · LAYER 2 — NO REPLY PROMISES A DELETION.
    *
    * Layer 1 (`deletion_requested`) read the buyer's words, and a buyer can ask
@@ -1143,15 +1281,19 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * the parser read it (src/core/safety/rawOutput.ts). Nobody answered, so the
    * customer is told nothing and a person is: the silent `not_answered` hand-off,
    * not a stock thank-you. Read on the finished reply too, whatever produced it.
+   *
+   * B4 (jury fix, 2026-12-07) — not silent any more: the customer gets the hand-off sentence, with when a person is
+   * there (handoffWhen.ts). Still no stock thank-you and no words of the writer's.
    */
   if (reply !== null && carriesOurJson(reply)) writerGaveNothing = true;
   if (writerGaveNothing && deletionPromiseWithheld === null) {
     signals = [...signals.filter((s) => s.kind !== 'not_answered'), { kind: 'not_answered' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = null;
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
+    notice = reply === null ? null : 'handoff';
     replyDeterministic = true;
-    answerPath = 'silent';
+    answerPath = reply === null ? 'silent' : 'handoff';
     knowledgeUsed = [];
     quote = null;
     quoteInputs = null;
@@ -1171,7 +1313,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     signals = [...signals.filter((s) => s.kind !== 'address_unwritten'), { kind: 'address_unwritten' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = HANDOFF_REPLIES[sayIn];
+    reply = await handoffSay();
     notice = 'handoff';
     replyDeterministic = true;
     answerPath = 'handoff';
@@ -1195,7 +1337,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     signals = [...signals.filter((s) => s.kind !== 'price_to_owner'), { kind: 'price_to_owner' }];
     decision = decideTurn({ state, text: req.text, analysis, extractedEmail: email, signals, quote: null, language: sayIn });
     newState = stateAfter(decision);
-    reply = decision.action.kind === 'handoff' ? HANDOFF_REPLIES[sayIn] : null;
+    reply = decision.action.kind === 'handoff' ? await handoffSay() : null;
     notice = reply === null ? null : 'handoff';
     replyDeterministic = true;
     answerPath = 'handoff';
@@ -1251,6 +1393,10 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
 
   const hold = holdReasonOf({
     provenance: req.provenance ?? 'typed', quote, turnText: req.text, guardsFailedTwice: guardsFailedTwice || identityHeld,
+    // B3 — only while the taught answer is still the reply.
+    taughtPriceStale: answerPath === 'taught_answer' && taughtPriceStale.length > 0,
+    // B8 — a written reply about several products priced together waits for the owner.
+    severalProducts: basket !== null && answerPath === 'model' && reply !== null,
     identity: identityViolation?.kind ?? null,
     // 0080 — an order this customer said yes to waits for the owner.
     orderWaiting: await tenant.orderProposals.waiting(req.conversationId),
@@ -1276,6 +1422,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     unkeptPromise,
     addressUnwritten: addressHandOver && deletionPromiseWithheld === null,
     forbiddenInHerText,
+    staleTaughtPrices: hold === 'taught_price_not_on_list' ? taughtPriceStale.map((f) => f.text) : [],
     // 5.5 — only while the lookup's own reply stands: a hand-off that replaced it (prices to the owner, a deletion
     // promise) is not held for `order_facts`.
     orderLookup: reply !== null && notice === null ? orderLookup : null,
@@ -1538,7 +1685,8 @@ export async function commitTurn(
   let draftCreated: TurnEffects['draftCreated'] = null;
   let heldBack: string | null = null;
   if (reply) {
-    const capability = capabilityOf(r.decision, r.quote !== null);
+    // B12 (0256) — "where is my order?" answered from the order's row is its own kind of reply, switched on its own.
+    const capability = r.answerPath === 'order_status' ? 'order_status' : capabilityOf(r.decision, r.quote !== null);
     const grants = await tenant.autonomy.grants();
     // TZ — night-shift windows are the workspace's own hours.
     const policyMode = resolveMode({ capability, grants, now: ports.now(), timeZone: await tenant.zone() });
@@ -1600,14 +1748,22 @@ export async function commitTurn(
      * operator's switches and the owner's Stop, which win everywhere.
      */
     const stopLine = r.notice === 'opt_out';
-    const speaksAlone = policyMode === 'auto' || stopLine;
+    /*
+     * B4 (jury fix, 2026-12-07) — AND THE LINE THAT HANDS A CUSTOMER TO A PERSON, for the same reason as D2: a fixed
+     * sentence ("someone will reply when we open, tomorrow at 09:00") with no price, claim or figure of the writer's,
+     * so the customer is not left in silence while every reply waits. The rungs about saying what she is still bind
+     * (a signed sentence in its language, a confirmed name), and so do her holds, the operator's switches and Stop.
+     */
+    const handoffLine = r.notice === 'handoff' && r.answerPath === 'handoff';
+    const fixedLine = stopLine || handoffLine;
+    const speaksAlone = policyMode === 'auto' || fixedLine;
     // G4 (0102) — a workspace that signed itself up sends nothing alone until
     // it has earned it (the ramp, or the operator for a pilot); a practice
     // copy answers as its workspace does. Monotone like the rest: it can only
     // take authority away.
     // R2 (0106) — and only as far as its rung: greet/qualify/recommend/follow_up
     // need rung 1 (talks), quote/negotiate rung 2 (sells).
-    const earned = !speaksAlone || stopLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);
+    const earned = !speaksAlone || fixedLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);
     // R3 (0107) — a reply that states a product's price goes alone only after
     // the owner has sent that product's first quote themselves.
     const quotedProduct = r.quote && r.decision.product ? r.decision.product.productId : null;
@@ -1635,10 +1791,10 @@ export async function commitTurn(
     // LG — and, in a workspace that signed itself up, only once five replies in
     // that language have gone out with the owner's approval (trust first;
     // 0108). A workspace the operator made or opened is not bound.
-    const proven = !speaksAlone || !released || stopLine || await tenant.autonomy.languageProven(languageHead(language));
+    const proven = !speaksAlone || !released || fixedLine || await tenant.autonomy.languageProven(languageHead(language));
     // 0163 — withdrawn in this language (or, G8, in the reply's own) after a reply kept in it failed its guards. The
     // owner's choice of level stands for every other language; this one waits until they choose again.
-    const withdrawnLanguage = !speaksAlone || !released || stopLine ? null
+    const withdrawnLanguage = !speaksAlone || !released || fixedLine ? null
       : await tenant.autonomy.withdrawnIn(capability, languageHead(language)) ? languageHead(language)
       : replyDiffers && await tenant.autonomy.withdrawnIn(capability, languageHead(replyIn!)) ? languageHead(replyIn!)
       : null;
@@ -1650,7 +1806,7 @@ export async function commitTurn(
      * this turn's own facts (core/conversation/strict.ts). In force nowhere today: no set is signed. The line that
      * answers a stop is not held here: it must reach the buyer, and it is Nomi's fixed sentence.
      */
-    const strictLanguage = !speaksAlone || !released || stopLine ? null
+    const strictLanguage = !speaksAlone || !released || fixedLine ? null
       : strictSetFor(languageHead(language), ports.strict) ? languageHead(language)
       : replyDiffers && strictSetFor(languageHead(replyIn!), ports.strict) ? languageHead(replyIn!) : null;
     const strictOk = strictLanguage === null || await (async () => {
@@ -1669,7 +1825,8 @@ export async function commitTurn(
     /** The language that held it: the customer's, or (G8) the reply's own. */
     const heldBy = language !== UNDETERMINED && tenant.autonomy.released(language) && replyDiffers ? replyIn! : language;
     const languageWithheld = !released
-      ? (withheldBecause(heldBy) === 'language_unknown' ? { reason: 'language_unknown' as const }
+      // B7 — Arabic in Latin letters (Darija, Arabizi) is still `und` to the gate, and named so on the card.
+      ? (withheldBecause(heldBy) === 'language_unknown' ? { reason: writesArabicInLatin(req.text) ? 'language_latin_arabic' as const : 'language_unknown' as const }
         : { reason: withheldBecause(heldBy), language: languageHead(heldBy) })
       : !proven ? { reason: 'language_new' as const, language: languageHead(language) }
       : withdrawnLanguage ? { reason: 'language_withdrawn' as const, language: withdrawnLanguage } : null;
@@ -1841,6 +1998,8 @@ export async function commitTurn(
         // kept stopping her. The card names them (M37.5's promise).
         ...(r.hold === 'guards_failed_twice' && r.forbiddenHits.length
           ? { forbidden: r.forbiddenHits.map((x) => x.term) } : {}),
+        // B3 — and which of her taught prices the list no longer holds.
+        ...(r.staleTaughtPrices.length ? { stalePrices: r.staleTaughtPrices } : {}),
         // …and when what kept stopping her was the identity guard: a claim
         // to be human, or a buyer's direct question she did not answer. The
         // owner should know this happened; it is not an ordinary retry.

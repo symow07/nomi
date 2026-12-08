@@ -372,7 +372,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     expect(login.statusCode).toBe(200);
     // UI-PASS 10: the e-mail first; the access code behind a small door.
     expect(login.body).toContain('name="email"');
-    expect(login.body).toContain('href="/login?with=code"');
+    // Jury fix J2 — one door: the code's card still opens, but the e-mail door no longer links to it.
+    expect(login.body).not.toContain('href="/login?with=code"');
     expect((await prod.app.inject({ method: 'GET', url: '/login?with=code' })).body).toContain('name="code"');
   });
 
@@ -427,15 +428,16 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // default English
     const en = await prod.app.inject({ method: 'GET', url: '/login' });
     expect(en.body).toContain('<html lang="en" dir="ltr">');
-    expect(en.body).toContain('I have an access code');
+    // Jury fix J2 — one door: the code is no longer offered on the page, in any language.
+    expect(en.body).not.toContain('I have an access code');
     // Accept-Language Arabic → RTL
     const ar = await prod.app.inject({ method: 'GET', url: '/login', headers: { 'accept-language': 'ar-SA,ar;q=0.9' } });
     expect(ar.body).toContain('<html lang="ar" dir="rtl">');
-    expect(ar.body).toContain('لديّ رمز وصول');   // w4-public-11: the access code, not «الدخول» twice
+    expect(ar.body).not.toContain('لديّ رمز وصول');
     // yf_locale cookie → Chinese
     const zh = await prod.app.inject({ method: 'GET', url: '/login', headers: { cookie: 'yf_locale=zh' } });
     expect(zh.body).toContain('<html lang="zh"');
-    expect(zh.body).toContain('我有访问码');   // Phase 9 (V1-036): the code is not the password's 密码
+    expect(zh.body).not.toContain('我有访问码');
     // /locale sets the cookie and honors next; open-redirect is rejected
     const set = await prod.app.inject({ method: 'GET', url: '/locale?set=zh&next=/login' });
     expect(set.statusCode).toBe(302);
@@ -529,7 +531,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     const res = await prod.app.inject({ method: 'GET', url: '/app/settings/channels', headers: { cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('WhatsApp');        // English default
-    expect(res.body).toContain('Not available yet');
+    // Rule 119: this installation cannot connect a Page, so Instagram is named once under the board, "Coming soon".
+    expect(res.body).toContain('Coming soon');
     expect(res.body).toContain('Instagram');
     for (const secret of ['DEMO_PNID', 'SIM_PNID', 'demo-no-secret', 'access_token', '360dialog']) {
       expect(res.body).not.toContain(secret);
@@ -680,7 +683,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
   it('M9.6 employee: profile renders real trust data (duties, growth, promotion)', async () => {
     const cookie = await login();
-    const res = await prod.app.inject({ method: 'GET', url: '/app/settings/assistant', headers: { cookie } });
+    const res = await prod.app.inject({ method: 'GET', url: '/app/assistant/permissions', headers: { cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain(`<h1 class="page">${esc(t('en','settingsArea.permissions'))}</h1>`);  // Phase C: the page IS the assistant
     // THE WARMTH RUN, phase 7 — the landing is a menu; each section is its row's screen.
@@ -690,7 +693,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     expect(res.body).toContain('id="progress"');
     expect(res.body).toContain(esc(t('en', 'employee.promo.current')));   // rule 104: "what comes next" is one line, under the kinds
     expect(res.body).not.toContain('置信度');       // no invented score
-    const screen = async (s: string) => (await prod.app.inject({ method: 'GET', url: settingsHref(assistantPageUrl(`/app/settings/assistant/${s}`)), headers: { cookie } }));
+    const screen = async (s: string) => (await prod.app.inject({ method: 'GET', url: settingsHref(assistantPageUrl(`/app/assistant/permissions/${s}`)), headers: { cookie } }));
     const replies = await screen('replies');
     expect(replies.statusCode).toBe(200);
     // Phase C: permission wording. Rule 104 — each kind is a row that says where it stands, in a pill: set to go
@@ -722,10 +725,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       sql<{ n: number }>`select count(*)::int as n from capability_events where capability='greet' and reasons @> array['owner_revoked']`.execute(tx).then((r) => r.rows[0]!.n));
 
     const before = await evCount();
-    const res = await prod.app.inject({ method: 'POST', url: '/app/settings/assistant/capability/greet/revoke',
+    const res = await prod.app.inject({ method: 'POST', url: '/app/assistant/permissions/capability/greet/revoke',
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: '' });
     expect(res.statusCode).toBe(302);
-    expect(res.headers['location']).toContain('/app/settings/assistant');
+    expect(res.headers['location']).toContain('/app/assistant/permissions');
     expect(flashSaid(res, WEB_SECRET)).not.toBe('');
     expect(await modeOf()).toBe('draft');                  // authority pulled back
     expect(await evCount()).toBe(before + 1);              // recorded in capability_events
@@ -734,13 +737,13 @@ d('production deployment mode (requires DATABASE_URL)', () => {
   });
 
   it('M9.6 capability action requires auth; confirm_order can never be promoted', async () => {
-    const noAuth = await prod.app.inject({ method: 'POST', url: '/app/settings/assistant/capability/greet/revoke',
+    const noAuth = await prod.app.inject({ method: 'POST', url: '/app/assistant/permissions/capability/greet/revoke',
       headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: '' });
     expect(noAuth.statusCode).toBe(302);
     expect(noAuth.headers['location']).toBe('/login');
 
     const cookie = await login();
-    const confirm = await prod.app.inject({ method: 'POST', url: '/app/settings/assistant/capability/confirm_order/promote',
+    const confirm = await prod.app.inject({ method: 'POST', url: '/app/assistant/permissions/capability/confirm_order/promote',
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: '' });
     expect(confirm.statusCode).toBe(302);
     // confirm_order stays draft — the flash says so, and autonomy is unchanged
@@ -820,13 +823,12 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
   it('M9.8 analytics: renders the business review (real counts, no fake charts)', async () => {
     const cookie = await login();
-    const res = await prod.app.inject({ method: 'GET', url: '/app/results?range=month', headers: { cookie } });
+    // Jury K1 — the one Reports page; an old ?range= bookmark is sent on to its period.
+    const old = await prod.app.inject({ method: 'GET', url: '/app/results?range=month', headers: { cookie } });
+    expect([old.statusCode, old.headers['location']]).toEqual([302, '/app/results']);
+    const res = await prod.app.inject({ method: 'GET', url: '/app/results', headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('Sales results');   // English default
-    expect(res.body).toContain('Overview');
-    expect(res.body).toMatch(/new customers?</);   // Phase 9 (V1-209) — the count's words agree with it
-    expect(res.body).toContain('Activity');
-    expect(res.body).toContain(esc(t('en', 'analytics.section.employee')));
+    expect(res.body).toContain('<h1 class="page"><bdi>Reports</bdi></h1>');   // English default
     // No fabricated chart. Scoped to <main> because the shell's own header
     // inlines the brand mark as an <svg>: this assertion read the WHOLE page
     // and silently became false the moment the real logo landed, which nobody
@@ -835,8 +837,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // CC-20 — main is the skip link's target now: <main id="main">.
     const main = res.body.slice(res.body.indexOf('<main'), res.body.indexOf('</main>'));
     expect(main.length).toBeGreaterThan(0);
-    // The icons run — the only drawings in it are the doors' carets (Phosphor's), never a chart.
-    expect(main.match(/<svg class="(?!gi sl")[^"]*"/g) ?? []).toEqual([]);
+    // The icons run — the only drawings in it are the doors' carets (Phosphor's) and, since jury K3 (Q13), the one
+    // approved line chart; never a picture standing in for one.
+    expect(main.match(/<svg class="(?!gi sl"|ap-chart")[^"]*"/g) ?? []).toEqual([]);
     expect(res.body).not.toContain('<table');  // mobile: no wide tables
     // Visible content (styles + hrefs stripped) carries no rate/score vocabulary.
     // A percentage rate reads as <digit>% — URL-encoded %2F in the locale switcher
@@ -1025,14 +1028,16 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     const res = await prod.app.inject({ method: 'GET', url: '/app/settings/business/profile', headers: { cookie } });
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('Business profile');          // English default — its own page since UI-PASS 7
-    expect(res.body).toContain('Yiwu Demo Factory');         // reused businesses.name
-    expect(res.body).toContain('Business name');
+    // Jury fix S4 (rule 116): the name is on the profile's "Name, kind of business and website" page.
+    const details = await prod.app.inject({ method: 'GET', url: '/app/settings/business/profile/details', headers: { cookie } });
+    expect(details.body).toContain('Yiwu Demo Factory');     // reused businesses.name
+    expect(details.body).toContain('Business name');
     // The warmth run (V1-006): not the demo seed's raw products.category codes,
     // but How you sell's own question, with its door (the demo sells from a catalogue).
     expect(res.body).not.toContain('Product categories');
     expect(res.body).not.toMatch(/bags · drinkware/);
     expect(res.body).toContain('What you sell');
-    expect(res.body).toContain('href="/app/settings/business/selling/product-claims"');
+    expect(res.body).toContain('href="/app/assistant/selling/product-claims"');
     // Phase F: no second "what is missing" list here — My factory owns that.
     expect(res.body).not.toContain('Profile checklist');
   });
@@ -1072,10 +1077,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // so nothing the owner typed is lost.
     const bad = await prod.app.inject({ method: 'POST', url: '/app/settings',
       headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
-      payload: 'name=&location=Ningbo' });
+      payload: 'part=details&name=' });
     expect(bad.statusCode).toBe(200);
     expect(bad.body).toContain('class="setrow bad"');       // the failing field is named
-    expect(bad.body).toContain('Ningbo');                   // her other input survived
+    expect(bad.body).toContain('id="pf-name"');             // on the page that holds it (rule 116)
     expect(await nameOf()).toBe('Acme Exports');            // unchanged
 
     // restore the demo name
@@ -2018,7 +2023,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const policy = await q((tx) => sql<{ capability: string; mode: string }>`
         select capability, mode from autonomy_policy where business_id=${DEMO_BIZ} order by capability
       `.execute(tx as never).then((r) => r.rows));
-      expect(e.capabilities.map((c) => c.capability)).toEqual(policy.map((p) => p.capability));
+      // B12 (0256) — a kind with no row is a row of the table, waiting (resolveMode reads a missing row as a draft).
+      const { CAPABILITIES } = await import('../../src/core/conversation/autonomy.js');
+      const kinds = [...new Set([...policy.map((p) => p.capability), ...CAPABILITIES])].sort((a, b) => a.localeCompare(b));
+      expect(e.capabilities.map((c) => c.capability)).toEqual(kinds);
       expect([...e.canDo].sort()).toEqual(policy.filter((p) => p.mode === 'auto').map((p) => p.capability).sort());
       // confirm_order is never in the "handles alone" set
       expect(e.canDo).not.toContain('confirm_order');
@@ -2026,10 +2034,10 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
     it('the page renders the assistant’s name and the four questions, authenticated', async () => {
       const cookie = await login();
-      const res = await prod.app.inject({ method: 'GET', url: '/app/settings/assistant', headers: { cookie } });
+      const res = await prod.app.inject({ method: 'GET', url: '/app/assistant/permissions', headers: { cookie } });
       expect(res.statusCode).toBe(200);
       expect(res.body).toContain(`<h1 class="page">${esc(t('en','settingsArea.permissions'))}</h1>`);
-      expect(res.body).toContain('href="/app/settings/assistant/promises"');   // rule 104: the words are a section of that page
+      expect(res.body).toContain('href="/app/assistant/promises"');   // rule 104: the words are a section of that page
       expect(res.body).toContain(esc(t('en', 'her.handles.title')));
       expect(res.body).toContain('id="progress"');
       expect(res.body).toContain('id="reply-types"');
@@ -2046,8 +2054,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(res.body).toContain('data-nav="assistant" aria-current="page"');
     });
 
-    it('SECURITY: unauthenticated /app/settings/assistant redirects', async () => {
-      const res = await prod.app.inject({ method: 'GET', url: '/app/settings/assistant' });
+    it('SECURITY: unauthenticated /app/assistant/permissions redirects', async () => {
+      const res = await prod.app.inject({ method: 'GET', url: '/app/assistant/permissions' });
       expect(res.statusCode).toBe(302);
       expect(res.headers['location']).toBe('/login');
     });
@@ -2266,7 +2274,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(f.profile.location).toBe(row.location);
       // the facts' one home (phase 7): the profile page My business's first row opens
       const { renderProfile } = await import('../../src/api/web/settings.js');
-      expect(renderProfile(f.profile, 'en', null)).toContain(`value="${esc(row.name)}"`);
+      expect(renderProfile(f.profile, 'en', null, {}, {}, null, null, undefined, {}, null, 'details')).toContain(`value="${esc(row.name)}"`);
     });
 
     it('products are the real active catalog, with the real unpriced count', async () => {
@@ -2405,7 +2413,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       // Jury fix D3 — the owner's blockers each open where they are done; getting ready is the list on this page; what
       // waits on Nomi's team is said under "Waiting on others", with when and how to ask.
       const FIX: Record<string, string | null> = {
-        schema_stale: 'id="waits"', not_ready: 'href="#list"', assistant_not_named: 'href="/app/settings/assistant/name"',
+        schema_stale: 'id="waits"', not_ready: 'href="#list"', assistant_not_named: 'href="/app/assistant/name"',
         secrets_not_rotated: 'id="waits"', no_channel: 'href="/app/settings/channels/whatsapp"',
         no_allowlist: 'href="/app/settings/channels/whatsapp/test-numbers"',
       };
@@ -2504,9 +2512,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const moved: Readonly<Record<string, string>> = {
         '/app/conversations': '/app/customers',
         '/app/guide': '/app/assistant/go-live', '/app/onboarding': '/app/assistant/go-live',
-        '/app/analytics': '/app/results', '/app/settings/assistant/month': '/app/results?view=assistant',
+        '/app/analytics': '/app/results', '/app/assistant/permissions/month': '/app/results#assistant', '/app/results/month': '/app/results',
         '/app/ready':'/app/assistant/practice#readiness','/app/onboarding/practice':'/app/assistant/practice#checklist',
-      '/app/onboarding/activity': '/app/results?view=setup', '/app/replies': '/app/inbox/replies',
+      '/app/onboarding/activity': '/app/results', '/app/replies': '/app/inbox/replies',
       };
       for (const { hub, routes } of CONTEXTUAL_ROUTES_BY_HUB) {
         const page = await prod.app.inject({ method: 'GET', url: settingsHref(moved[hub] ?? hub), headers: { cookie } });
@@ -2514,7 +2522,17 @@ d('production deployment mode (requires DATABASE_URL)', () => {
         for (const route of routes) {
           const destination = moved[route];
           // Existing hub links may use their stable alias while that area migrates.
-          expect(page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
+          // Rule 119: a place this installation cannot connect is no door on Channels' board; it is named under
+          // it as "Coming soon" (this fixture has no Meta login and no mailbox client, so Instagram and Messenger's
+          // page and E-mail's are such places). The page itself is still routed (checked below).
+          const SOON_NAME: Readonly<Record<string, string>> = { '/app/settings/channels/meta': 'Instagram', '/app/settings/channels/email': 'E-mail' };
+          const name = SOON_NAME[route];
+          const soon = name !== undefined && !page.body.includes(`href="${route}"`)
+            && new RegExp(`Coming soon: .*${name}`).test(page.body.replace(/<[^>]+>/g, ''));
+          // Jury fix E11 (rule 139): payment links are listed only where Stripe Connect runs live, which this fixture's
+          // does not; the page is still routed (checked below).
+          const notYet = route === '/app/payments/stripe' && !page.body.includes(`href="${route}"`);
+          expect(soon || notYet || page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
           const r = await prod.app.inject({ method: 'GET', url: settingsHref(route), headers: { cookie } });
           if (destination) {
             expect([r.statusCode, r.headers['location']], route).toEqual([302, destination]);
@@ -2814,23 +2832,23 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
     it('F-07: the M21 phone is rejected WITHOUT discarding the rest of the form', async () => {
       const cookie = await login();
+      // Jury fix S4 (rule 116): the phone is on the profile's contact page, posted with its neighbours there.
       const r = await post('/app/settings',
-        'name=' + encodeURIComponent('义乌宏发保温杯厂')
-        + '&description=' + encodeURIComponent('不锈钢保温杯、饭盒、竹砧板。')
-        + '&location=' + encodeURIComponent('浙江义乌')
+        'part=contact&name=' + encodeURIComponent('义乌宏发保温杯厂') + '&postal_address=' + encodeURIComponent('浙江义乌稠城街道 1 号')
+        + '&contact_email=' + encodeURIComponent('sales@hongfa.example')
         + `&contact_phone=${ph('865798500123')}4`, cookie);       // the exact M21 input
 
       expect(r.statusCode, 'must re-render, not redirect away').toBe(200);
       // her words come back
-      expect(r.body).toContain('不锈钢保温杯、饭盒、竹砧板。');
-      expect(r.body).toContain('浙江义乌');
+      expect(r.body).toContain('浙江义乌稠城街道 1 号');
+      expect(r.body).toContain('sales@hongfa.example');
       expect(r.body).toContain(ph('8657985001234'));
       // and the failing field is named
       expect(r.body).toContain('class="setrow bad"');
       expect(r.body).toContain('role="alert"');
       // nothing was written
       const row = await q((tx) => sql<{ n: number }>`
-        select count(*)::int n from businesses where id=${DEMO_BIZ} and location='浙江义乌'`
+        select count(*)::int n from businesses where id=${DEMO_BIZ} and contact_email='sales@hongfa.example'`
         .execute(tx as never).then((x) => x.rows[0]!.n));
       expect(row).toBe(0);
     });

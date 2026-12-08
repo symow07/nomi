@@ -34,6 +34,8 @@ export type InvoicePdfLine = {
   readonly net: string;
   readonly tax: string;
   readonly taxCode: string | null;
+  /** Jury fix I4 (0267) — the line's discount in percent ("10"), absent or "0" for none. */
+  readonly discount?: string;
 };
 
 export type InvoicePdfView = {
@@ -50,10 +52,23 @@ export type InvoicePdfView = {
     readonly net: string; readonly tax: string; readonly total: string;
     readonly credited: string; readonly paid: string; readonly owed: string;
   };
+  /**
+   * Jury fix I3 (BOOKS-7, BOOKS-M17; rule 142): the words in the customer's language where the font draws it (English
+   * otherwise); A4, or US Letter; the owner's own payment details (none: the old line, BOOKS-7's "no way to pay");
+   * the customer's order number and the terms; a draft marked as one.
+   */
+  readonly words?: PdfWords;
+  readonly paper?: 'a4' | 'letter';
+  readonly paymentDetails?: string | null;
+  readonly poNumber?: string | null;
+  readonly terms?: string | null;
+  readonly draft?: boolean;
 };
 
 /** One page holds this many lines; a longer invoice goes as the link (a second page is a later change). */
 export const INVOICE_PDF_MAX_LINES = 28;
+
+import { PDF_WORDS, type PdfWords } from './invoiceWords.js';
 
 // ── WinAnsi ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const WINANSI_EXTRA: Readonly<Record<string, number>> = {
@@ -110,10 +125,11 @@ export function pdfAmount(decimal: string, places: number | null = 2): string {
 const money = (currency: string, decimal: string): string => `${currency} ${pdfAmount(decimal)}`;
 
 // ── the page ───────────────────────────────────────────────────────────────────────────────────────────────────────
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
+const PAPER = { a4: [595.28, 841.89], letter: [612, 792] } as const;
+let PAGE_W = 595.28;
+let PAGE_H = 841.89;
 const MARGIN = 50;
-const RIGHT = PAGE_W - MARGIN;
+let RIGHT = PAGE_W - MARGIN;
 
 type Pen = { ops: string[] };
 const text = (pen: Pen, font: 'F1' | 'F2', size: number, x: number, y: number, s: string): void => {
@@ -141,27 +157,47 @@ export const invoicePdfFilename = (key: string): string => `${key.replace(/[^A-Z
  * The PDF's bytes, or null: a text WinAnsi cannot draw, or more lines than one page holds. The caller falls back to
  * the proforma link in both cases.
  */
+/** Words cut into lines that fit `width` at `size`; a word longer than a line is cut by `fit`. */
+const wrap = (s: string, size: number, width: number): string[] => {
+  const out: string[] = [];
+  for (const para of s.split(/\r?\n/)) {
+    let line = '';
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (textWidth(next, size) <= width) line = next; else { if (line) out.push(line); line = fit(word, size, width); }
+    }
+    out.push(line);
+  }
+  return out;
+};
+
 export function invoicePdf(v: InvoicePdfView): Uint8Array | null {
+  const W = v.words ?? PDF_WORDS.en;
+  [PAGE_W, PAGE_H] = PAPER[v.paper ?? 'a4'];
+  RIGHT = PAGE_W - MARGIN;
+  const extra = [v.paymentDetails ?? '', v.poNumber ?? '', v.terms ?? ''];
   const every = [
     v.key, v.seller.name, ...addressLines(v.seller), v.billedTo.name, ...addressLines(v.billedTo),
-    v.issueDate, v.dueDate ?? '', v.currency, v.label ?? '',
+    v.issueDate, v.dueDate ?? '', v.currency, v.label ?? '', ...extra,
     ...v.lines.flatMap((l) => [l.label, l.quantity, l.unitPrice, l.net, l.tax, l.taxCode ?? '']),
   ];
   if (!every.every(winAnsiEncodable)) return null;
-  if (v.lines.length > INVOICE_PDF_MAX_LINES || v.lines.length === 0) return null;
+  // The terms and the payment details take room at the foot: a long invoice with both goes as the link.
+  const footLines = (v.terms ? wrap(v.terms, 8.5, 495).slice(0, 6).length : 0) + (v.paymentDetails ? wrap(v.paymentDetails, 8.5, 495).slice(0, 6).length + 1 : 0);
+  if (v.lines.length > INVOICE_PDF_MAX_LINES - Math.ceil(footLines * 0.7) || v.lines.length === 0) return null;
 
   const pen: Pen = { ops: [] };
   let y = PAGE_H - MARGIN - 10;
   // Seller, top left; the document's name and number, top right.
   text(pen, 'F2', 14, MARGIN, y, fit(v.seller.name, 14, 300));
-  textRight(pen, 'F2', 18, RIGHT, y, 'INVOICE');
+  textRight(pen, 'F2', 18, RIGHT, y, v.draft ? `${W.invoice} · ${W.draft}` : W.invoice);
   y -= 18;
   textRight(pen, 'F1', 11, RIGHT, y + 2, v.key);
   for (const line of addressLines(v.seller).slice(0, 6)) { text(pen, 'F1', 9.5, MARGIN, y, fit(line, 9.5, 300)); y -= 12; }
   y -= 10;
   // Dates and the reference.
-  const meta: [string, string][] = [['Issued', v.issueDate], ...(v.dueDate ? [['Due', v.dueDate] as [string, string]] : []),
-    ...(v.label ? [['Reference', v.label] as [string, string]] : [])];
+  const meta: [string, string][] = [[W.issued, v.issueDate], ...(v.dueDate ? [[W.due, v.dueDate] as [string, string]] : []),
+    ...(v.label ? [[W.reference, v.label] as [string, string]] : []), ...(v.poNumber ? [[W.po, v.poNumber] as [string, string]] : [])];
   let my = PAGE_H - MARGIN - 48;
   for (const [k, val] of meta) {
     textRight(pen, 'F1', 9.5, RIGHT - 110, my, k);
@@ -170,20 +206,21 @@ export function invoicePdf(v: InvoicePdfView): Uint8Array | null {
   }
   y = Math.min(y, my) - 14;
   // Bill to.
-  text(pen, 'F2', 9.5, MARGIN, y, 'Bill to'); y -= 13;
+  text(pen, 'F2', 9.5, MARGIN, y, W.billTo); y -= 13;
   text(pen, 'F1', 11, MARGIN, y, fit(v.billedTo.name, 11, 400)); y -= 13;
   for (const line of addressLines(v.billedTo).slice(0, 6)) { text(pen, 'F1', 9.5, MARGIN, y, fit(line, 9.5, 400)); y -= 12; }
   y -= 14;
   // The table: description | qty | unit price | tax | net.
   const col = { qty: MARGIN + 290, unit: MARGIN + 365, tax: MARGIN + 430, net: RIGHT };
-  text(pen, 'F2', 9, MARGIN, y, 'Description');
-  textRight(pen, 'F2', 9, col.qty, y, 'Qty');
-  textRight(pen, 'F2', 9, col.unit, y, 'Unit price');
-  textRight(pen, 'F2', 9, col.tax, y, 'Tax');
-  textRight(pen, 'F2', 9, col.net, y, 'Net');
+  text(pen, 'F2', 9, MARGIN, y, W.description);
+  textRight(pen, 'F2', 9, col.qty, y, W.qty);
+  textRight(pen, 'F2', 9, col.unit, y, W.unitPrice);
+  textRight(pen, 'F2', 9, col.tax, y, W.tax);
+  textRight(pen, 'F2', 9, col.net, y, W.net);
   y -= 5; rule(pen, y); y -= 13;
   for (const l of v.lines) {
-    text(pen, 'F1', 9.5, MARGIN, y, fit(l.label, 9.5, 225));
+    const off = l.discount && !/^0*(\.0*)?$/.test(l.discount) ? ` (${W.discount} ${pdfAmount(l.discount, null)} %)` : '';
+    text(pen, 'F1', 9.5, MARGIN, y, `${fit(l.label, 9.5, 225 - textWidth(off, 9.5))}${off}`);
     textRight(pen, 'F1', 9.5, col.qty, y, pdfAmount(l.quantity, null));
     textRight(pen, 'F1', 9.5, col.unit, y, pdfAmount(l.unitPrice));
     textRight(pen, 'F1', 9.5, col.tax, y, l.taxCode ? `${pdfAmount(l.tax)} ${fit(l.taxCode, 9.5, 40)}` : pdfAmount(l.tax));
@@ -193,22 +230,31 @@ export function invoicePdf(v: InvoicePdfView): Uint8Array | null {
   y += 4; rule(pen, y); y -= 16;
   // Totals, right.
   const totals: [string, string, 'F1' | 'F2'][] = [
-    ['Net', money(v.currency, v.totals.net), 'F1'],
-    ['Tax', money(v.currency, v.totals.tax), 'F1'],
-    ['Total', money(v.currency, v.totals.total), 'F2'],
-    ...(v.totals.credited !== '0' && v.totals.credited !== '0.00' ? [['Credited', money(v.currency, v.totals.credited), 'F1'] as [string, string, 'F1']] : []),
-    ...(v.totals.paid !== '0' && v.totals.paid !== '0.00' ? [['Paid', money(v.currency, v.totals.paid), 'F1'] as [string, string, 'F1']] : []),
-    ['Amount due', money(v.currency, v.totals.owed), 'F2'],
+    [W.net, money(v.currency, v.totals.net), 'F1'],
+    [W.tax, money(v.currency, v.totals.tax), 'F1'],
+    [W.total, money(v.currency, v.totals.total), 'F2'],
+    ...(v.totals.credited !== '0' && v.totals.credited !== '0.00' ? [[W.credited, money(v.currency, v.totals.credited), 'F1'] as [string, string, 'F1']] : []),
+    ...(v.totals.paid !== '0' && v.totals.paid !== '0.00' ? [[W.paid, money(v.currency, v.totals.paid), 'F1'] as [string, string, 'F1']] : []),
+    [W.amountDue, money(v.currency, v.totals.owed), 'F2'],
   ];
   for (const [k, val, font] of totals) {
     textRight(pen, font, 10, RIGHT - 150, y, k);
     textRight(pen, font, 10, RIGHT, y, val);
     y -= 14;
   }
-  // The one line about payment details — the proforma link's rule.
+  // The terms, under the totals.
+  if (v.terms) { y -= 6; for (const line of wrap(v.terms, 8.5, RIGHT - MARGIN).slice(0, 6)) { text(pen, 'F1', 8.5, MARGIN, y, line); y -= 11; } }
+  // At the foot: the owner's own payment details (I3), or — none given — the one line the proforma link's rule wrote.
   const foot = MARGIN + 24;
-  rule(pen, foot + 14);
-  text(pen, 'F1', 8.5, MARGIN, foot, fit(`No payment details are printed on this document on purpose. Confirm them with ${v.seller.name} directly.`, 8.5, RIGHT - MARGIN));
+  if (v.paymentDetails) {
+    const lines = wrap(v.paymentDetails, 8.5, RIGHT - MARGIN).slice(0, 6);
+    let fy = foot + (lines.length - 1) * 11;
+    rule(pen, fy + 25); text(pen, 'F2', 8.5, MARGIN, fy + 12, W.payment);
+    for (const line of lines) { text(pen, 'F1', 8.5, MARGIN, fy, line); fy -= 11; }
+  } else {
+    rule(pen, foot + 14);
+    text(pen, 'F1', 8.5, MARGIN, foot, fit(W.noPaymentDetails(v.seller.name), 8.5, RIGHT - MARGIN));
+  }
 
   const content = pen.ops.join('\n');
   const objects = [
@@ -218,7 +264,7 @@ export function invoicePdf(v: InvoicePdfView): Uint8Array | null {
     `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Title ${literal(`Invoice ${v.key}`)} /Producer (Nomi) >>`,
+    `<< /Title ${literal(`${W.invoice.charAt(0)}${W.invoice.slice(1).toLowerCase()} ${v.key}`)} /Producer (Nomi) >>`,
   ];
   let out = '%PDF-1.4\n%âãÏÓ\n';
   const offsets: number[] = [];

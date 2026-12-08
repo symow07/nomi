@@ -30,7 +30,8 @@ describe('CC-12 · she can take her own data out', () => {
       'buyers', 'messages', 'products', 'orders', 'quotes', 'contacts',
       'price-rules', 'selling-terms', 'teaching',
     ]);
-    const html = renderDataRights(VIEW, 'en', null, OWNER_VIEW, 'Settings');
+    // Jury fix S4: the outreach list's own file is offered where that area is on (one customers file otherwise).
+    const html = renderDataRights({ ...VIEW, outreach: true }, 'en', null, OWNER_VIEW, 'Settings');
     // The positioning rewrite: customers.csv and prices-given.csv; the subjects
     // keep their names, and the old file names still download.
     expect(exportFileName('buyers')).toBe('customers');
@@ -242,9 +243,12 @@ describe('the follow-ups · her CONFIGURATION comes out too', () => {
     }
   });
 
-  it('the page shows them under their own heading, not as a wall of nine links', () => {
+  it('the page leads with one download of everything; each file alone, configuration too, is folded under it', () => {
+    // Jury fix S4 (2026-12-04): "Download everything" first, not a wall of nine links.
     const html = renderDataRights(VIEW, 'en', null, OWNER_VIEW, 'Settings');
-    expect(html).toContain(t('en', 'data.export.configTitle'));
+    expect(html).toContain('href="/app/settings/data/everything.zip"');
+    expect(html.indexOf('everything.zip')).toBeLessThan(html.indexOf(t('en', 'data.oneByOne')));
+    expect(html).not.toContain('/app/settings/data/contacts.csv');
     for (const s of ['price-rules', 'selling-terms', 'teaching']) {
       expect(html, `${s} has no link`).toContain(`/app/settings/data/${s}.csv`);
     }

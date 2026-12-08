@@ -6,7 +6,9 @@ import { guardNumerals } from '../../src/core/safety/numerals.js';
 import { renderHours, type ClosureView } from '../../src/api/web/settings.js';
 import type { Locale } from '../../src/core/owner/i18n/locale.js';
 // Rule 104 — the closures are a section of Hours and closures (they were a page of their own).
-const renderClosures = (v: ClosureView, locale: Locale, _flash: null): string => renderHours({ workingHours: null, zone: null, closures: v.closures }, locale, null);
+const renderClosures = (v: ClosureView, locale: Locale, _flash: null): string => 
+  // Jury fix S5 (2026-12-04): "Add a holiday" is its own page; the surface is both.
+  (['main', 'holiday'] as const).map((part) => renderHours({ workingHours: null, zone: null, closures: v.closures }, locale, null, null, null, part)).join('');
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { product, tiers, policy, emptyState } from './fixtures.js';

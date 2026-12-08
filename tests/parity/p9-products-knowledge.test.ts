@@ -74,11 +74,11 @@ describe('Products — the list', () => {
   it('V1-301 / V1-304 — the way to add says "add", under the title, in the list\'s column, in every language', () => {
     for (const l of LOCALES) {
       const html = renderProductList([item()], l);
-      // The title stands alone in its row; the door follows it, before the list.
-      expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'nav.products'))}</h1></div>`);
-      // The text audit (2026-11-26) — the way to add is in the section menu and on the empty list, not a link over the rows.
+      // Jury fix G1 (IA-27, DESIGN-9) — the title, then the list's own act beside it: "Add product", once, before the rows.
+      expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'nav.products'))}</h1><a class="btn send" data-list-add href="/app/products/add">${esc(t(l, 'juryG.products.add'))}</a></div>`);
       expect(html, l).not.toContain('prod-add');
-      expect(html, l).not.toContain('href="/app/products/add"');
+      expect(html.split('href="/app/products/add"').length - 1, l).toBe(1);
+      expect(renderProductList([item()], l, null, { isOwner: false }), l).not.toContain('href="/app/products/add"');
       expect(renderProductList([], l), l).toContain('href="/app/products/add"');
     }
     expect(t('en', 'product.teach')).toBe('Add your products');
@@ -98,7 +98,8 @@ describe('Products — the list', () => {
 
   it('V1-302 — each row that opens ends in the chevron', () => {
     const html = renderProductList([item(), item({ id: 'p2' })], 'en');
-    expect(html.match(/<a class="prod" id="p-p\d" href="\/app\/products\/p\d">[\s\S]*?<span class="go" aria-hidden="true"><svg class="gi sl"[^>]*>[\s\S]*?<\/svg><\/span><\/a>/g)).toHaveLength(2);
+    // Jury fix G2 — the row's name is the link, stretched over the row (so a mark in it can open its own fix).
+    expect(html.match(/<div class="prod" id="p-p\d">[\s\S]*?<a class="prod-open" href="\/app\/products\/p\d">[\s\S]*?<span class="go" aria-hidden="true"><svg class="gi sl"[^>]*>[\s\S]*?<\/svg><\/span><\/div>/g)).toHaveLength(2);
   });
 
   it('V1-303 / V1-379 — the list leads to the price limits, to what the assistant knows, and to a copy', () => {
@@ -110,7 +111,7 @@ describe('Products — the list', () => {
       expect(html, l).not.toContain('href="/app/assistant/knowledge"');
     }
     // What needs the owner is still said, with its door, when it happens.
-    expect(renderProductList([item({ status: 'needs_limits' })], 'en')).toContain('href="/app/products/price-limits"');
+    expect(renderProductList([item({ status: 'needs_limits' })], 'en')).toContain('href="/app/assistant/prices"');
     const staff = renderProductList([item()], 'en', null, { isOwner: false });
     expect(staff).not.toContain('/app/products/add');
   });
@@ -190,11 +191,11 @@ describe('Products — one product', () => {
     expect(css).toContain('.q-fact { white-space:nowrap; }');
   });
 
-  it('w4-products-knowledge-09 — taking a name off is a labelled field like the rest, and its button is red, as throwing away is', () => {
+  it('w4-products-knowledge-09, jury fix G2 — a name is taken off where it is shown: its chip\'s ×, labelled with the name, asking first', () => {
     for (const l of LOCALES) {
       const html = page(l);
-      expect(html, l).toContain(`class="pform alias-remove">\n        <label class="pq"><span>${esc(t(l, 'product.alias.remove.label'))}</span>`);
-      expect(html, l).toMatch(/<button class="btn danger" type="submit" onclick="return confirm\(this\.dataset\.confirm\)"\s+data-confirm="[^"]*">/);
+      expect(html, l).not.toContain('alias-remove');
+      expect(html, l).toMatch(/<form method="post" action="\/app\/products\/[^"]+\/names\/remove" class="chip chip-off"><input type="hidden" name="alias" value="[^"]+" \/><span dir="auto">[^<]+<\/span><button class="btn ghost" type="submit" aria-label="[^"]+" onclick="return confirm\(this\.dataset\.confirm\)" data-confirm="[^"]+">×<\/button><\/form>/);
     }
   });
 
@@ -287,7 +288,7 @@ describe('Products — one product', () => {
   it('V1-315 / V1-376 — the product leads to what the assistant knows about it and to its price limits; untick to stop offering', () => {
     const en = page('en');
     expect(en).toContain('href="/app/assistant/knowledge/products/de300000-0000-4000-8000-000000000101"');
-    expect(en).toContain('href="/app/products/price-limits?product=de300000-0000-4000-8000-000000000101#p-de300000-0000-4000-8000-000000000101"');
+    expect(en).toContain('href="/app/assistant/prices?product=de300000-0000-4000-8000-000000000101#p-de300000-0000-4000-8000-000000000101"');
     expect(en).toContain('it stays in your list, and nothing about it is erased');
   });
 
@@ -658,14 +659,14 @@ describe('Your price limits', () => {
 
   it('V1-352 / V1-353 — sections are h2s, a product\'s name is in ink, each "change" is a door; the way back is at the top', () => {
     const en = page('en');
-    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/products">/);
+    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
     expect(en).toContain(`<h2>${t('en', 'prices.default.title')}</h2>`);
     expect(en).not.toContain('class="sub3">For everything');
     // F28 (Block 4, supervisor approved 2026-11-16): the rows became a table — the name is the row's header cell,
     // still in ink and read first; only the markup around it changed.
     expect(en).toContain('scope="row" class="pr-name">');
     expect(en).toContain('class="pr-id"><b><bdi>Canvas Tote Bag</bdi></b>');
-    expect(en).toContain('href="/app/products/price-limits?product=a1#p-a1">Change these limits' + GO + '</a>');
+    expect(en).toContain('href="/app/assistant/prices?product=a1#p-a1">Change these limits' + GO + '</a>');
     expect(en).not.toContain('class="blink"');
   });
 
@@ -696,7 +697,7 @@ describe('Your price limits', () => {
     // full-width row right under it — so the Save must come before the next product's row (or the table's end), and
     // the form names its product (heading + aria-labelledby), so a screen reader reaching Save knows what it saves.
     expect(en).toContain('<tr class="pr-row has-form" id="p-a1">');
-    expect(en).toContain('<a class="deeper" href="/app/products/price-limits#p-a1">Close without saving</a>');
+    expect(en).toContain('<a class="deeper" href="/app/assistant/prices#p-a1">Close without saving</a>');
     expect(en.match(/class="btn send"/g)).toHaveLength(1);
     const opened = en.slice(en.indexOf('id="p-a1"'));
     const rowEnd = Math.min(...[opened.indexOf('class="pr-row', 10), opened.indexOf('</tbody>')].filter((i) => i > 0));

@@ -520,7 +520,39 @@ import type { Db } from './client.js';
 //       guard for that product alone; a practice copy carries it with its product (0252; jury fix D7c).
 // 253 = a trial request from the site, kept: `site_requests` (the address, the business, what it sells, where its
 //       customers write), written only by `keep_site_request`, dropped after 180 days (0253; homepage V9).
-export const REQUIRED_SCHEMA_VERSION = 253;
+// 254 = the business-wide price rule may have no floor: a shop's "never discount" / "up to N% off" is a percentage
+//       alone (0254; jury fix D13, the Prices page). A product's own row keeps its floor.
+// 255 = the assistant in the business's own staff groups (0255; Block G): linked Telegram groups, their members,
+//       notes sessions that keep the recap only, and writes that wait for a team member's yes.
+// 256 = "where is my order?" is its own kind of reply: `order_status` in the capability lists, the business's
+//       `order_stale_days` (7 by default, on its own page from Promises), and the hand-off's own reason
+//       `order_status_unknown` (0256; jury fix B12).
+// 258 = Copilot's own daily allowance: `usage_ledger.copilot_calls` / `copilot_tokens` (the part of the totals that was
+//       Copilot's), `allowance_today()` and the 80%/100% alerts leave that part out, `copilot_allowance_today()`
+//       (0258; jury fix H3). 0257 is thread J's.
+// 259 = an order is lines, a short number and a payment mark (0259; jury fix G3): `order_lines` (line 1 written by a
+//       trigger from the order's own columns, and following them), the running count from #1001 (`order_numbers`
+//       year 0; `businesses.order_numbering` 'year' is the way back), `orders.payment_status`. 0257 and 0258 are other
+//       branches' and may land after it.
+// 260 = "how did we do?" also after a conversation is closed: `survey_asks.trigger` ('order' | 'closed'), the
+//       business's `surveys_after_close` (off), an order asked about once per conversation (0260; jury fix K4;
+//       0257–0259 are held by other branches and may land after it).
+// 261 = Customers the owner can grow (0261; jury fix G4/G5): the business's own customer fields and their values,
+//       saved lists of customers.
+// 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
+//       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0259 and 0261 are held by other
+//       branches and may land after it).
+// 257 = a teammate is invited by a link, not a code (jury fix J2): `invite_login()` makes the login and its one-time
+//       password link for a person the owner added; the link is e-mailed and may be shared on WhatsApp (0257).
+// 263 = billing counts what left (jury fix J3, 0263): a customer counts when a reply was SENT (auto_sent, or a draft
+//       approved or edited), the owner's ceiling on further customers (`workspace_billing.extra_ceiling`), and the
+//       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
+// 264 = the free first look's verdicts: `first_look_verdicts` (as is, small edit, rewrite), no text kept (0264; jury fix J4).
+// 265 = a team lead: people.kind 'lead', team and lead change into each other, a lead is staff to the books (0265; jury fix J7).
+// 266 = tax right in each country: UK purchase VAT codes and the seller's VAT number, Morocco's cash or invoice basis, US tax-exempt customers (0266; jury fix I1).
+// 267 = one customer record with Sales, invoices by e-mail with terms and the owner's payment details, line discounts and prices with tax in, reminders keyed to the due date (0267; jury fixes I2–I4).
+// 268 = meanings: products and taught facts found by what they mean, retrieve_products/retrieve_knowledge re-made, usage kind 'search' (0268; jury fix B2).
+export const REQUIRED_SCHEMA_VERSION = 268;
 
 export type SchemaState = {
   readonly required: number;

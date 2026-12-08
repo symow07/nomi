@@ -49,6 +49,8 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   {method:'GET',url:'/app/settings/books/country',action:'post'},
   {method:'POST',url:'/app/books/country',action:'post'},
   {method:'POST',url:'/app/books/country/state-tax',action:'post'},
+  {method:'POST',url:'/app/books/country/local-tax',action:'post'},
+  {method:'POST',url:'/app/books/country/tax-rate',action:'post'},
   {method:'POST',url:'/app/books/accounts/money',action:'post'},
   // Rule 104 — the same ticks one row at a time, and the chart to look at: the owner's, like the accounts page.
   {method:'POST',url:'/app/books/accounts/money/add',action:'post'},
@@ -108,6 +110,9 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   // C1 — entries: the list and each one are the books' to see; drafting, posting, discarding, reversing the owner's.
   { method: 'GET', url: '/app/books/entries', action: 'see' },
   // D1b — credit notes and refunds: each one is the books' to see; making, issuing, discarding and refunding the owner's.
+  // Jury fixes E9, E10: the credit notes' list and the workbook's own page.
+  { method: 'GET', url: '/app/books/credit-notes', action: 'see' },
+  { method: 'GET', url: '/app/books/workbook', action: 'see' },
   { method: 'GET', url: '/app/books/credit-notes/:id', action: 'see' },
   { method: 'POST', url: '/app/books/credit-notes/:id/issue', action: 'post' },
   { method: 'POST', url: '/app/books/credit-notes/:id/discard', action: 'post' },
@@ -164,6 +169,21 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   { method: 'POST', url: '/app/books/invoices/:id/discard', action: 'post' },
   { method: 'POST', url: '/app/books/invoices/:id/payments', action: 'post' },
   { method: 'POST', url: '/app/books/parties', action: 'post' },
+  // Jury fix I2 (0267) — the books' customers and suppliers: the lists and each record the books' to see (the
+  // accountant's too); starting one, changing, archiving and merging them the owner's. A new one's page names Sales
+  // customers, so it is the owner's.
+  { method: 'GET', url: '/app/books/customers', action: 'see' },
+  { method: 'GET', url: '/app/books/suppliers', action: 'see' },
+  { method: 'GET', url: '/app/books/customers/new', action: 'post' },
+  { method: 'GET', url: '/app/books/customers/:id', action: 'see' },
+  { method: 'GET', url: '/app/books/suppliers/:id', action: 'see' },
+  { method: 'POST', url: '/app/books/parties/from-customer', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/archive', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/restore', action: 'post' },
+  { method: 'POST', url: '/app/books/parties/:id/merge', action: 'post' },
+  // I4 — what the customer receives, the invoice's PDF (a draft marked): seen by the books' readers.
+  { method: 'GET', url: '/app/books/invoices/:id/document.pdf', action: 'see' },
   // C3 — reconciliation: the page is the books'; reading a statement, matching and undoing are the owner's.
   { method: 'GET', url: '/app/books/bank', action: 'see' },
   { method: 'POST', url: '/app/books/bank/import', action: 'post' },
@@ -185,7 +205,7 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
 // B18 — and their own sign-in: the password and the language are theirs to change, like anyone's.
 export const ACCOUNTANT_ALSO: ReadonlySet<string> = new Set([
   'GET /app/settings/personal/account', 'GET /app/settings/personal/language',
-  'POST /logout', 'GET /app/help/page', 'GET /app/settings/account', 'POST /app/settings/account/password', 'GET /app/settings/language',
+  'POST /logout', 'GET /app/help/page', 'GET /app/help', 'GET /app/settings/account', 'POST /app/settings/account/password', 'GET /app/settings/language',
   // Rule 104 — Account's one Save: their own password and their own language.
   'POST /app/settings/personal/account',
 ]);
@@ -205,9 +225,9 @@ export type BooksSystems = {
 };
 
 /** Focused destination for the existing import and connector controls. */
-export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'accountant'},systems:BooksSystems):string {
+export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'lead'|'accountant'},systems:BooksSystems):string {
  const state=(x:{readonly offered:boolean;readonly connection:BooksConnection|null}|undefined):MethodState=>!x||!x.offered?'notHere':!x.connection||x.connection.state==='disconnected'?'not':x.connection.state==='connected'?'connected':'again';
- const methods:[string,MethodState|null][]=[[workbookBlock(locale,viewer),null]];
+ const methods:[string,MethodState|null][]=[];
  if(booksMay({id:viewer.id??'',name:'',...viewer},'post')){
   methods.push([sheetsBlock(locale,systems.sheets),state(systems.sheets)]);
   if(systems.odoo)methods.push([odooBlock(locale,systems.odoo),state(systems.odoo)]);
@@ -220,7 +240,6 @@ export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly k
  // every field in sight (no fold: a form's fields are never hidden on first paint). A source this installation cannot
  // connect keeps its honest row: "Not available here yet".
  const rows:Source[]=!owner?[]:[
-  {id:'workbook',name:t(locale,'books.workbook.title'),state:null,drawn:true},
   {id:'sheets',name:t(locale,'books.sheets.title'),state:state(systems.sheets),drawn:true},
   {id:'odoo',name:t(locale,'books.odoo.title'),state:state(systems.odoo),drawn:!!systems.odoo?.offered},
   {id:'xero',name:t(locale,'books.xero.title'),state:state(systems.xero),drawn:!!systems.xero},
@@ -383,7 +402,15 @@ function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
  * B2 — the Nomi workbook on the books' home: the copy for anyone who may export, and the way back in for whoever may
  * post. What comes back in arrives as drafts: the owner posts them, as every entry is posted.
  */
-function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }): string {
+/**
+ * Jury fix E9 (rule 139) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
+ * no longer a section of the connections settings.
+ */
+export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' }): string {
+  return `<h1 class="page">${esc(t(locale, 'books.workbook.title'))}</h1>${workbookBlock(locale, viewer, false)}`;
+}
+
+function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' }, heading = true): string {
   const back = booksMay({ id: viewer.id ?? '', name: '', ...viewer }, 'post') ? `
       <form method="post" action="/app/books/workbook" enctype="multipart/form-data" class="pform">
         <label class="pq"><span>${esc(t(locale, 'books.workbook.upload'))}</span>
@@ -393,7 +420,7 @@ function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team'
       <p class="caption muted">${esc(t(locale, 'books.workbook.asDrafts'))}</p>
       <p class="caption muted">${esc(t(locale, 'books.workbook.history'))}</p>` : '';
   return `<div class="block" id="workbook">
-      <h2>${esc(t(locale, 'books.workbook.title'))}</h2>
+      ${heading ? `<h2>${esc(t(locale, 'books.workbook.title'))}</h2>` : ''}
       <p>${esc(t(locale, 'books.workbook.explain'))}</p>
       <ul class="scard dl-files"><li class="row">
         <span>${esc(t(locale, 'books.workbook.file'))}</span>

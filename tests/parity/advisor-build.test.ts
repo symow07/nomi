@@ -107,6 +107,8 @@ describe('the wall · the advisor reaches no send, queue, model, pipeline or set
       '../core/conversation/aloneNow.js: aloneNow',
       '../core/conversation/autonomyLevel.js: levelOf',
       '../core/conversation/disclosure.js: autonomyReleased',
+      // Jury fix H1 — what was told customers before links each reply's conversation, by the one address it has.
+      '../core/owner/addresses.js: conversationUrl',
       '../core/owner/i18n/format.js: addDays',
       '../core/owner/i18n/format.js: dayKey',
       '../core/owner/i18n/format.js: formatWeekday',
@@ -204,21 +206,23 @@ describe('the wall · the advisor reaches no send, queue, model, pipeline or set
       allowanceUsed: async () => false, spent: async () => undefined, memory: null, processor: () => 'DeepSeek', provider: null, flashTo: (reply) => reply, takeFlash: () => null });
     // 0130 — a kept conversation opened; the card's answer; one conversation deleted.
     // the redesign — earlier conversations on a page of their own.
-    expect(routes).toEqual(['GET /app/advisor', 'GET /app/advisor/earlier', 'GET /app/advisor/c/:id', 'GET /app/assistant/ask', 'GET /app/assistant/ask/history', 'GET /app/assistant/ask/:id', 'POST /app/advisor', 'POST /app/advisor/consent', 'POST /app/advisor/c/:id/delete']);
+    expect(routes).toEqual(['GET /app/advisor', 'GET /app/advisor/earlier', 'GET /app/advisor/c/:id', 'GET /app/assistant/ask/panel', 'GET /app/assistant/ask', 'GET /app/assistant/ask/history', 'GET /app/assistant/ask/:id', 'POST /app/advisor', 'POST /app/advisor/consent', 'POST /app/advisor/c/:id/delete']);
     const app = read('src/api/web/app.ts');
     const at = app.indexOf('const advisorIO: AdvisorIO = {');
     expect(at).toBeGreaterThan(0);
     const call = app.slice(at, app.indexOf('\n  };', at) + 5);
     expect(app).toContain('advisorRoutes(app, advisorIO);');
     expect([...call.matchAll(/^ {4}([a-zA-Z]+): /gm)].map((m) => m[1]))
-      .toEqual(['viewer', 'locale', 'page', 'db', 'model', 'allowanceUsed', 'spent', 'memory', 'processor', 'provider', 'flashTo', 'takeFlash']);
+      .toEqual(['viewer', 'locale', 'page', 'db', 'model', 'allowanceUsed', 'allowance', 'spent', 'memory', 'processor', 'provider', 'flashTo', 'takeFlash']);
     expect(call).toContain('db: deps.advisorDb ?? null,');
     expect(call).toContain('model: deps.advisorModel ?? null,');
-    // A4 — the only two lines that reach the app's own pool: the allowance asked (an answer), and usage written to
-    // the ledger (one write, of usage only). Nothing else in the call may.
+    // A4 — the only lines that reach the app's own pool: the allowance asked (an answer), and usage written to
+    // the ledger (one write, of usage only). Nothing else in the call may. Jury fix H3 (0258): it is Copilot's OWN
+    // allowance, what is left of it (an answer too), and the usage is written as Copilot's part.
     const METERING = [
-      '    allowanceUsed: (businessId) => allowanceUsedFor(deps.db, businessId),',
-      '    spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false }),',
+      '    allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),',
+      '    allowance: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => ({ left: a.left, cap: a.cap }), () => null),',
+      '    spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),',
     ];
     for (const line of METERING) expect(call).toContain(line);
     expect(METERING.reduce((c, line) => c.replace(line, ''), call)).not.toMatch(/deps\.db\b|send|enqueue|save|price|boss/i);
@@ -238,14 +242,16 @@ describe('the catalogue · every question has a read or a fixed sentence; opinio
 
   // Phase 2b (the owner's word, 2026-10-13): C5 leaves "not stored" — the deals that went nowhere, from evidence on record.
   // The picture of an answer (the owner, 2026-11-26): B10, where the business stands, is the read the flow is drawn from.
-  it('the approved shape: 37 grounded and 3 split (built as grounded), 10 new, 2 metrics, 8 not stored, 7 opinions — 67 entries, 52 reads', () => {
+  // Jury fix H1 (2026-12-07, DESK-7): H4 (what the business's taught answers say, searched by the question) and H5 (what
+  // was told customers before) — two new reads, so Copilot answers from knowledge and past conversations.
+  it('the approved shape: 37 grounded and 3 split (built as grounded), 12 new, 2 metrics, 8 not stored, 7 opinions — 69 entries, 54 reads', () => {
     expect(new Set(CATALOGUE.map((e) => e.id)).size).toBe(CATALOGUE.length);
     expect(kinds('grounded')).toHaveLength(40);
-    expect(kinds('new')).toHaveLength(10);
+    expect(kinds('new')).toHaveLength(12);
     expect(kinds('metric')).toEqual(['B8', 'D8']);
     expect(kinds('notStored')).toEqual(['A9', 'B6', 'D6', 'D9', 'D10', 'F5', 'F6', 'H2n']);
     expect(kinds('opinion')).toEqual(['G9', 'I1', 'I2', 'I3', 'I4', 'I5', 'I6']);
-    expect(Object.keys(READS)).toHaveLength(52);
+    expect(Object.keys(READS)).toHaveLength(54);
     expect(Object.keys(READS).sort()).toEqual([...kinds('grounded'), ...kinds('new'), ...kinds('metric')].sort());
   });
 
@@ -330,6 +336,21 @@ describe('rule 4 · the model\'s sentence is checked against the facts it was gi
     expect(checkPhrasing('你确认了三个订单。', base({ facts: ['已确认订单：3'], locale: 'zh' })).ok).toBe(false);
     expect(checkPhrasing('你确认了3个订单。', base({ facts: ['已确认订单：3'], locale: 'zh' }))).toEqual({ ok: true });
     expect(checkPhrasing('تم تأكيد ثلاثة طلبات.', base({ facts: ['الطلبات المؤكَّدة: ٣'], locale: 'ar' })).ok).toBe(false);
+  });
+  it('a number the facts spell out may be spelled in the reader\'s language, and only that number (live check, 2026-12-08)', () => {
+    const said = { facts: ['Customer · 8 Dec: I would take two bottles.'], names: [] };
+    expect(checkPhrasing('Camille veut deux flacons.', base({ ...said, locale: 'fr' }))).toEqual({ ok: true });
+    expect(checkPhrasing('Camille quiere dos botellas.', base({ ...said, locale: 'es' }))).toEqual({ ok: true });
+    expect(checkPhrasing('Camille想要两瓶。', base({ ...said, locale: 'zh' }))).toEqual({ ok: true });
+    expect(checkPhrasing('Camille veut trois flacons.', base({ ...said, locale: 'fr' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要三瓶。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要十二瓶。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要两瓶，希望周五前寄到，十分着急。', base({ ...said, locale: 'zh' }))).toEqual({ ok: true });
+    expect(checkPhrasing('Camille想要两瓶，周五前要五瓶。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要两瓶，十分钟后回复。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要两瓶，预算三千万。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille wants eleven bottles.', base({ facts: ['Customer: we checked once'], names: [] })).ok).toBe(false);
+    expect(checkPhrasing('Camille quiere nueve botellas.', base({ facts: ['Client : un sac neuf'], names: [], locale: 'es' })).ok).toBe(false);
   });
   it('digits in any script are the same figure; a different one is not', () => {
     expect(checkPhrasing('الطلبات: 3', base({ facts: ['الطلبات المؤكَّدة: ٣'], locale: 'ar' }))).toEqual({ ok: true });

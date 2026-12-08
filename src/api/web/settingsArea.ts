@@ -3,6 +3,7 @@ import type {Viewer} from '../../core/conversation/people.js';
 import {esc} from './layout.js';
 import {t} from './say.js';
 import {flashBanner,type Flash} from './flash.js';
+import {renderSettingsSearch} from './settingsSearch.js';
 import {settingsMenu,type SettingsMark,type SettingsRowState} from './sections.js';
 import type {MessageKey} from '../../core/owner/i18n/messages.js';
 import type {SettingsFacts} from '../../db/settingsStates.js';
@@ -17,8 +18,9 @@ export function settingsArea(body:string,_locale:Locale,_path:string,_viewer:Vie
  * Off); the rows that need the seller come first; no sidebar is drawn beside it (sections.ts `hasSections`). Sign out
  * is on Account only. The older group addresses (`/app/settings/business`, `/personal`) show this same page.
  */
-export function renderSettingsIndex(locale:Locale,flash:Flash|null,_viewer:Viewer,facts:SettingsMenuFacts|null=null):string {
- return `<h1 class="page">${esc(t(locale,'nav.settings'))}</h1>${flashBanner(flash)}${settingsMenu(locale,settingsRowStates(locale,facts))}`;
+export function renderSettingsIndex(locale:Locale,flash:Flash|null,_viewer:Viewer,facts:SettingsMenuFacts|null=null,query=''):string {
+ // Jury fix S2 (2026-12-04): the search field first; what it found above the menu, which stays whole below it.
+ return `<h1 class="page">${esc(t(locale,'nav.settings'))}</h1>${flashBanner(flash)}${renderSettingsSearch(locale,query)}${settingsMenu(locale,settingsRowStates(locale,facts))}`;
 }
 
 /** What the menu's marks are read from: the workspace's facts (src/db/settingsStates.ts) and this person's own. */
@@ -42,6 +44,8 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/business/hours':{desc:d('settings.desc.hours'),mark:m(!!f&&!f.hours)},
   '/app/settings/business/currency':{desc:d('settings.desc.currency'),mark:m(false)},
   '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
+  // Jury fix E8: nothing on it has to be set, so it is never "Needs you".
+  '/app/settings/apps':{desc:d('apps.desc'),mark:m(false)},
   [ASSISTANT_ROW]:{desc:d('settings.desc.assistant'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
   '/app/settings/team':{desc:d('settings.desc.team'),mark:m(false)},
   '/app/settings/billing':{desc:d('settings.desc.billing'),mark:m(!!f&&f.billingNeeds)},

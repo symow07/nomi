@@ -12,7 +12,7 @@ import type { SetupStep } from '../../db/setup.js';
 export type GuideId =
   | 'setup' | 'profile' | 'channels' | 'whatsapp' | 'approve' | 'inbox' | 'products' | 'away' | 'alone' | 'name'
   | 'disclosure' | 'data' | 'practice' | 'knowledge' | 'customers' | 'calendar' | 'books' | 'team' | 'billing'
-  | 'booksStart' | 'booksAccounts' | 'booksInvoices';
+  | 'booksStart' | 'booksAccounts' | 'booksInvoices' | 'shopify';
 
 export type Guide = {
   readonly id: GuideId;
@@ -38,9 +38,9 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   inbox: { id: 'inbox', door: '/app/inbox', lines: 3, source: 'page' },
   products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/kb/04-catalog-import.md' },
   away: { id: 'away', door: '/app', lines: 3, source: 'docs/kb/05-night-shift.md' },
-  alone: { id: 'alone', door: '/app/settings/assistant', lines: 3, source: 'docs/kb/06-promotion-revoke.md' },
-  name: { id: 'name', door: '/app/settings/assistant/name', video: 'name', lines: 2, source: 'page' },
-  disclosure: { id: 'disclosure', door: '/app/settings/assistant/name', lines: 3, source: 'docs/kb/10-buyer-privacy.md' },
+  alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/kb/06-promotion-revoke.md' },
+  name: { id: 'name', door: '/app/assistant/name', video: 'name', lines: 2, source: 'page' },
+  disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/kb/10-buyer-privacy.md' },
   data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/kb/09-data-export.md' },
   practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
   knowledge: { id: 'knowledge', door: '/app/assistant/knowledge', lines: 3, source: 'page' },
@@ -49,6 +49,8 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   books: { id: 'books', door: '/app/books', lines: 2, source: 'page' },
   team: { id: 'team', door: '/app/settings/team', lines: 2, source: 'page' },
   billing: { id: 'billing', door: '/app/settings/billing', lines: 2, source: 'page' },
+  // Jury fix (S4): the help panel on the Shopify page is about Shopify.
+  shopify: { id: 'shopify', door: '/app/settings/business/shopify', lines: 2, source: 'page' },
   // The settings overhaul (rule 104): the long form of what three books pages now say in one line each, word for word
   // as those pages said it, in every language it was written in (settingsBooks.ts).
   booksStart: { id: 'booksStart', door: '/app/settings/books/starting-balances', lines: 3, source: 'page' },
@@ -105,13 +107,14 @@ const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app/settings', ['profile', 'channels', 'alone']],
   ['/app/settings/business', ['profile', 'products', 'data']],
   ['/app/settings/business/data', ['data', 'customers']],
+  ['/app/settings/business/shopify', ['shopify', 'customers']],
   ['/app/settings/data', ['data', 'customers']],
   ['/app/settings/channels', ['channels', 'whatsapp']],
   ['/app/settings/channels/whatsapp', ['whatsapp', 'channels']],
   ['/app/channels', ['channels', 'whatsapp']],
   ['/app/connect', ['channels', 'whatsapp']],
-  ['/app/settings/assistant', ['alone', 'name', 'disclosure']],
-  ['/app/settings/assistant/name', ['name', 'disclosure']],
+  ['/app/assistant/permissions', ['alone', 'name', 'disclosure']],
+  ['/app/assistant/name', ['name', 'disclosure']],
   ['/app/settings/team', ['team', 'approve']],
   ['/app/settings/people', ['team', 'approve']],
   ['/app/settings/billing', ['billing', 'data']],
@@ -143,13 +146,74 @@ export function helpFor(path: string): readonly GuideId[] {
 export type PageNote = { readonly title: MessageKey; readonly lines: readonly MessageKey[] };
 export const PAGE_NOTES: Readonly<Record<string, readonly PageNote[]>> = {
   // Reply permissions: the page "How sending without you works", whole.
-  '/app/settings/assistant': [
+  '/app/assistant/permissions': [
     { title: 'her.alone.title', lines: ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] },
   ],
 };
 /** The notes of a page, by its path (a query or fragment is ignored); none for most pages. */
 export const notesFor = (path: string): readonly PageNote[] =>
   PAGE_NOTES[((path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '')) || '/app'] ?? [];
+
+/**
+ * Jury fix E6, part 2 (2026-12-08) — ONE SHORT ARTICLE PER PAGE (DESIGN-39: the "?" explained other pages). The
+ * panel opens with the article written for the page it came from (`pageHelp.<id>.1`, `.2`; src/core/owner/i18n/
+ * pageHelp.ts), before the guides. The first pattern that matches the page's path wins; a page with none shows its
+ * guides only — never another page's article.
+ */
+export type PageArticle = { readonly id: string; readonly lines: 1 | 2 };
+const A = (id: string, lines: 1 | 2 = 2): PageArticle => ({ id, lines });
+export const PAGE_ARTICLES: readonly (readonly [RegExp, PageArticle])[] = [
+  [/^\/app$/, A('today')],
+  [/^\/app\/(inbox|conversations)$/, A('inbox')],
+  [/^\/app\/inbox\/replies(\/[^/]+)?$/, A('replies')],
+  [/^\/app\/(inbox|conversations)\/[^/]+(\/copilot)?$/, A('conversation')],
+  [/^\/app\/channels\/instagram\/comments$/, A('igComments', 1)],
+  [/^\/app\/customers$/, A('customers')],
+  [/^\/app\/customers\/orders$/, A('orders')],
+  [/^\/app\/customers\/outreach(\/.*)?$/, A('followUps')],
+  [/^\/app\/customers\/feedback$/, A('feedback', 1)],
+  [/^\/app\/customers\/(?!(add|fields|labels|same-person|samples|import|export\.csv)$)[^/]+(\/details)?$/, A('customer')],
+  [/^\/app\/products$/, A('products')],
+  [/^\/app\/products\/add$/, A('productAdd')],
+  [/^\/app\/products\/whatsapp$/, A('waCatalog')],
+  [/^\/app\/calendar$/, A('calendar')],
+  [/^\/app\/results$/, A('results')],
+  [/^\/app\/assistant$/, A('assistant')],
+  [/^\/app\/assistant\/knowledge$/, A('knowledge')],
+  [/^\/app\/assistant\/practice$/, A('practice')],
+  [/^\/app\/assistant\/go-live$/, A('goLive')],
+  [/^\/app\/books$/, A('books')],
+  [/^\/app\/books\/invoices$/, A('invoices')],
+  [/^\/app\/books\/spending$/, A('spending')],
+  [/^\/app\/books\/bank$/, A('bank')],
+  [/^\/app\/books\/reports$/, A('booksReports', 1)],
+  [/^\/app\/books\/year-end$/, A('yearEnd', 1)],
+  [/^\/app\/books\/orders$/, A('booksOrders')],
+  [/^\/app\/search$/, A('search')],
+  [/^\/app\/alerts$/, A('alerts')],
+];
+/** The article written for a page, by its path (a query or fragment is ignored), or null. */
+export function articleFor(path: string): PageArticle | null {
+  const url = ((path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '')) || '/app';
+  return PAGE_ARTICLES.find(([re]) => re.test(url))?.[1] ?? null;
+}
+export const articleLines = (a: PageArticle): MessageKey[] =>
+  Array.from({ length: a.lines }, (_, i) => `pageHelp.${a.id}.${i + 1}` as MessageKey);
+
+/**
+ * Jury fix E6 — THE BOOKS GUIDES SAY THE WORKSPACE'S OWN RULES. Two guides were written for Morocco (CNC Avis n° 24,
+ * the CGNC chart) and were shown to every country. Outside Morocco these lines give way to their neutral form
+ * (`<key>any`, or `titleAny`); in Morocco, and only there, the Moroccan text stands.
+ */
+const MOROCCAN_ONLY: Readonly<Partial<Record<string, MessageKey>>> = {
+  'help.g.booksStart.title': 'help.g.booksStart.titleAny' as MessageKey,
+  'help.g.booksStart.2': 'help.g.booksStart.2any' as MessageKey,
+  'help.g.booksAccounts.1': 'help.g.booksAccounts.1any' as MessageKey,
+  'help.g.booksAccounts.2': 'help.g.booksAccounts.2any' as MessageKey,
+};
+/** A guide line as this workspace reads it: the neutral form outside Morocco (`country`: the workspace's ISO code). */
+export const forCountry = (key: MessageKey, country: string | null): MessageKey =>
+  country === 'MA' ? key : (MOROCCAN_ONLY[key] ?? key);
 
 /** The longest page address the help panel takes. */
 export const FROM_MAX = 200;

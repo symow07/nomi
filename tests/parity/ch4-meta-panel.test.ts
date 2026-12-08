@@ -26,10 +26,11 @@ const metaScreen = (review: MetaReview, l: Locale): string =>
   renderChannelScreen('meta', data, l, null, undefined, { metaReview: review, inbound: offered });
 
 describe('CH4 · the operator\'s variable', () => {
-  it('approved on a real date; anything else is "reviewing"', () => {
+  it('approved on a real date; submitted on a real date is "reviewing"; anything else is "not submitted" (jury fix S4, STRAT-5)', () => {
     expect(metaReviewFrom({ META_APP_REVIEW: 'approved:2026-11-20' })).toEqual({ state: 'approved', on: new Date(Date.UTC(2026, 10, 20)) });
-    for (const v of [undefined, '', 'approved', 'approved:2026-13-01', 'approved:2026-02-30', 'yes', 'reviewing']) {
-      expect(metaReviewFrom({ META_APP_REVIEW: v }), String(v)).toEqual({ state: 'reviewing' });
+    expect(metaReviewFrom({ META_APP_REVIEW: 'submitted:2026-11-02' })).toEqual({ state: 'reviewing' });
+    for (const v of [undefined, '', 'approved', 'approved:2026-13-01', 'approved:2026-02-30', 'submitted:2026-02-30', 'yes', 'reviewing', 'submitted']) {
+      expect(metaReviewFrom({ META_APP_REVIEW: v }), String(v)).toEqual({ state: 'not_submitted' });
     }
   });
 });
@@ -47,6 +48,13 @@ describe('CH4 · the panel, in every language', () => {
       // w4-business-assistant-15 — "you cannot write first" is the rule's, said once; what works instead, once.
       expect(reviewing, l).not.toContain(esc(t(l, 'reach.cold.never')));
       expect(reviewing.split(esc(t(l, 'reach.instead.title'))).length - 1, l).toBe(1);
+      expect(reviewing).toContain(esc(t(l, 'chs.waitingMeta')));
+      // Jury fix S4 (STRAT-5) — nothing submitted: said plainly, never "Meta is reviewing".
+      const notAsked = metaScreen({ state: 'not_submitted' }, l).replace(/[\u2068\u2069]/g, '');
+      expect(notAsked).toContain(esc(t(l, 'chs.meta.notAskedWord')));
+      expect(notAsked).toContain(esc(t(l, 'chs.meta.notAsked')));
+      expect(notAsked).not.toContain(esc(t(l, 'meta.panel.reviewing')));
+      expect(notAsked).not.toContain(esc(t(l, 'chs.waitingMeta')));
       const approved = metaScreen({ state: 'approved', on: new Date(Date.UTC(2026, 10, 20)) }, l);
       expect(approved).not.toContain(esc(t(l, 'meta.panel.reviewing')));
       expect(approved).not.toMatch(/\{date\}|\bmeta\.[a-z.]+/);
@@ -56,7 +64,7 @@ describe('CH4 · the panel, in every language', () => {
     const channels = readFileSync(new URL('../../src/api/web/channels.ts', import.meta.url), 'utf8');
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     for (const src of [channels, app]) expect(src).not.toMatch(/metaReview[\s\S]{0,80}(hidden|connect\b.*disabled)/);
-    for (const review of [{ state: 'reviewing' as const }, { state: 'approved' as const, on: new Date(Date.UTC(2026, 10, 20)) }]) {
+    for (const review of [{ state: 'not_submitted' as const }, { state: 'reviewing' as const }, { state: 'approved' as const, on: new Date(Date.UTC(2026, 10, 20)) }]) {
       expect(metaScreen(review, 'en').split('action="/app/connect/meta/start"').length - 1).toBe(2);
     }
   });

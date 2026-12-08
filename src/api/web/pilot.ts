@@ -16,6 +16,7 @@ import { type RehearsalReport } from '../../trust/factoryRehearsal.js';
 import type { TemplateState } from '../../core/channel/window.js';
 import { loadOperationsSnapshot, type OperationsSnapshot, type Range } from './operations.js';
 import { type DeploymentInfo } from './deployment.js';
+import { costsDoor } from './costReport.js';
 import { type MetaReadiness } from '../../core/channel/metaReadiness.js';
 import { templateReadiness, TEMPLATE_ENTRY_POINT } from '../../core/channel/templateReadiness.js';
 import { esc, deeper, back, todoMark, ASSISTANT_HOME } from './layout.js';
@@ -467,8 +468,8 @@ const mk = (done: boolean): string => done ? `<span class="mk">${shape('ok')}</s
 const DETECTED_LINK: Record<DetectedKey, string> = {
   // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
   // the question that holds them, not Knowledge, which has none.
-  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/products/price-limits',
-  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
+  profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/assistant/prices',
+  knowledge: '/app/assistant/knowledge', claims: '/app/assistant/promises#certs', sandbox: '/app/assistant/practice',
   channel: '/app/settings/channels',
 };
 
@@ -887,7 +888,7 @@ out: ${esc(v.engine)}</pre>
  */
 export type PilotScreen = 'practice' | 'activity';
 export const PILOT_SCREEN_PATH: Readonly<Record<PilotScreen, string>> = {
-  practice: '/app/assistant/practice#checklist', activity: '/app/results?view=setup',
+  practice: '/app/assistant/practice#checklist', activity: '/app/results',
 };
 const SCREEN_TITLE: Readonly<Record<PilotScreen, MessageKey>> = {
   practice: 'runbook.practice.title', activity: 'runbook.during.title',
@@ -916,7 +917,8 @@ export function renderPilotRunbook(
   return renderPilotReadiness(rb.readiness, locale, flash, viewer, options)
     + menuGroup('more', null, [
       menuRow({ href: PILOT_SCREEN_PATH.practice, icon: 'practice', label: t(locale, SCREEN_TITLE.practice), value, tone }),
-      menuRow({ href: PILOT_SCREEN_PATH.activity, icon: 'history', label: t(locale, SCREEN_TITLE.activity) }),
+      // Jury K1 — "How it is going" is a period of Reports now: the row says the page it opens.
+      menuRow({ href: PILOT_SCREEN_PATH.activity, icon: 'history', label: t(locale, 'nav.reports') }),
     ]);
 }
 
@@ -970,7 +972,7 @@ const technicalBody = (locale: Locale, o: TechnicalParts): string =>
  */
 export function renderTechnicalSection(locale: Locale, o: TechnicalParts, open = false): string {
   return `<details class="sa-subject ch-fold set-tech" id="technical"${open ? ' open' : ''}><summary><h2 class="sa-sname">${esc(t(locale, 'pilot.technical.title'))}</h2></summary>
-    <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}</div></details>`;
+    <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}${costsDoor(locale)}</div></details>`;
 }
 
 

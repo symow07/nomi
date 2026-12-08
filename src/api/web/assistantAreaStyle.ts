@@ -30,7 +30,8 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 /* N-1 (the third fix round) — the overview quotes the same customers' words Knowledge does, and holds them the same way (F29): the column may shrink, an unbroken address breaks, a long message folds with the whole of it one press away. */
 .aa-overview,.aa-overview section,.aa-overview blockquote{min-width:0;max-width:100%;}
 .aa-overview blockquote{overflow-wrap:anywhere;word-break:break-word;}
-.aa-overview .stop-here{margin-top:var(--space-32);padding-top:var(--space-24);border-top:1px solid var(--color-border);}
+/* Jury fix E3: the door to Stop sits in the status block, in weight, so it is found at a glance. */
+.aa-overview .aa-status .stop-here{margin:0;padding:0;border:0;font-weight:600;}
 .aa-pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-16);padding-block:var(--space-16);}
 .aa-pager a{min-height:44px;min-width:44px;display:flex;align-items:center;}
 /* UI Block 6 · F39: Activity as compact dated events, the day once; filters and pages above and below. */
@@ -62,6 +63,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .ask-line .bubble.adv{background:var(--color-assistant-wash);padding:var(--space-24);}
 .ask-line .bubble.adv>svg{width:16px;height:16px;display:block;margin-bottom:var(--space-12);}
 .ask-sources{margin-top:var(--space-16);font-size:var(--font-size-small);}
+.ask-from{margin-top:var(--space-8);}
 .assistant-practice .card{background:transparent;border:0;border-radius:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;box-shadow:none;}
 .assistant-practice .sbx-note{font-size:var(--font-size-small);margin-block:var(--space-16);}
 .assistant-practice .msgbar,.assistant-practice .scenariobar{max-width:100%;}
@@ -176,4 +178,18 @@ a.ak-name{display:inline-flex;align-items:center;min-height:44px;}
 .aa-content .pform{max-width:100%;}.aa-pager{flex-wrap:wrap;}
 /* Audit F04: where the page IS the section, the chooser is its title (drawn once); the h1 stays for a reader. */
 }
+/* Jury fix D9 — "Ask it as a customer": one line to ask, the answer in a card under it, where it came from listed. */
+.ak-ask{margin-block:var(--space-16) var(--space-24);padding:var(--space-16);border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);}
+.ak-ask>h2{margin:0 0 var(--space-4);}
+.ak-ask .setrow{grid-template-columns:minmax(0,1fr);padding:0;}
+.ak-askline{display:flex;gap:var(--space-8);align-items:stretch;}
+.ak-askline>input{flex:1 1 auto;min-width:0;}
+.ak-askline>.btn{flex:none;}
+.ak-askout{margin-block-start:var(--space-16);padding-block-start:var(--space-16);border-top:1px solid var(--color-border);}
+.ak-askq{margin:0 0 var(--space-12);}
+.ak-reply{margin:var(--space-4) 0 var(--space-16);padding:var(--space-12) var(--space-16);background:var(--color-paper);border-radius:var(--radius-card);white-space:pre-wrap;overflow-wrap:anywhere;}
+.ak-from{margin:var(--space-4) 0 var(--space-12);padding-inline-start:var(--space-16);}
+.ak-from li{margin-block:var(--space-4);}
+.ak-from a{text-decoration:underline;text-underline-offset:3px;}
+.ak-topics .srow{justify-content:space-between;}
 ` + ASK_PICTURE_CSS;

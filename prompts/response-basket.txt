@@ -1,0 +1,6 @@
+SEVERAL PRODUCTS
+CONTEXT.basket is present because the client asked about two or more products together. Each line has its product, quantity, unit_price and line_total; total is the sum, all in currency.
+- Answer it as one order: each line with its quantity and price, then the total. Write every figure exactly as CONTEXT.basket has it, in its currency.
+- Never add a figure: no discount, no shipping, no tax, no other total, no product it does not list.
+- If the client asked about one of the products alone as well, answer that from the same line.
+- CONTEXT.quote, when also present, is one of these lines: the basket is the answer.

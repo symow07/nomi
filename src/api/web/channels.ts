@@ -24,7 +24,6 @@ import { t, assistantName, outreachShown } from './say.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { META_SHAPE } from '../../core/channel/metaReadiness.js';
 import { back, deeper, esc, signalMark } from './layout.js';
-import { fold as optionalFold } from './patterns.js';
 import { GO } from './icons.js';
 import { sayOnPage } from './shopifyOrders.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -407,26 +406,6 @@ export const channelFlash = (code: ChannelFlash): MessageKey =>
 
 /** ── Renderers (pure, mobile-first, localized, no secrets) ────────────────── */
 
-/**
- * M39 — Instagram and Messenger are NO LONGER HERE, and that is a correction.
- *
- * "Coming soon" sat eight lines under a section stating that neither can be
- * written to first, ever. For those two the missing part is not time, and a
- * chip promising otherwise is exactly the dishonesty this milestone exists to
- * remove — sitting on the same page as the fix. What is genuinely coming for
- * them is the inbound story, which the reach section states in full.
- *
- * The rest stay: for Telegram, WeCom and RED the missing part really is time.
- */
-const COMING_SOON: readonly MessageKey[] = [
-  // G1 — the two sign-up asks about that Nomi cannot answer on yet. Phase 9 —
-  // each is a word in the reader's language, like its siblings (微信 beside 企业微信).
-  // S7 — Telegram left the list: it is answered now.
-  // 0215 — TikTok left the list: its direct messages are a channel of their own (its screen).
-  'channel.platform.wechat',
-  'channel.platform.wecom', 'channel.platform.rednote',
-];
-
 function problemBlock(locale: Locale, code: Exclude<ChannelProblem, null>): string {
   const name = assistantName(locale);
   const what = t(locale, `channel.problem.${code}.what` as MessageKey);
@@ -615,16 +594,15 @@ export function renderReach(
     // can show is never marked "Not yet" here: the pill says it is not seen
     // here. (w4-business-assistant-10) — the e-mail records are listed once a
     // domain is saved; before that, the line says to save it first.
+    // Jury fix S4 (SELLER-37) — each requirement says "Done", or "Do this" with the step itself beside it, never "Not
+    // shown here". "Waiting for Meta" is not said here: no first-message wording's review is recorded (TemplateState
+    // has no pending state; the reopen template's status is another template's).
     const reqs = cap.requires.length === 0 ? '' : `<ul class="reqs">${cap.requires.map((r) => {
       const done = satisfied.has(r);
-      const unseen = !done && UNSEEN_HERE.has(r);
       const how: MessageKey = r === 'verified_sending_domain' && domain === null
         ? 'reach.req.verified_sending_domain.howNone' : `reach.req.${r}.how` as MessageKey;
-      return `<li><span class="pill ${done ? 'ok' : 'stop'}">${esc(t(locale,
-        done ? 'reach.req.ready' : unseen ? 'reach.req.unseen' : 'reach.req.waiting'))}</span><span class="req-t">${unseen
-        // The text pass — what this page cannot see is said by its pill; why, and where it shows, opens under its name.
-        ? optionalFold(t(locale, `reach.req.${r}` as MessageKey), `<span class="req-how">${esc(t(locale, how))}</span>`)
-        : `${esc(t(locale, `reach.req.${r}` as MessageKey))}${done ? '' : `<span class="req-how">${esc(t(locale, how))}</span>`}`}</span></li>`;
+      return `<li><span class="pill ${done ? 'ok' : 'stop'}">${esc(t(locale, done ? 'reach.req.ready' : 'reach.req.waiting'))}</span><span class="req-t">${
+        esc(t(locale, `reach.req.${r}` as MessageKey))}${done ? '' : `<span class="req-how">${esc(t(locale, how))}</span>`}</span></li>`;
     }).join('')}</ul>`;
 
     const instead = cap.instead.length === 0 ? '' : `
@@ -691,9 +669,10 @@ export function renderReach(
     // that requirement is the only thing she can do anything about here.
     const dom = channel === 'email' ? renderDomain(locale, domain, new Date(), viewer, onPage ? { form: false } : {}) : '';
 
+    // Jury fix S4 (SELLER-19) — what the place allows is a sentence, not a pill that looks like a button.
     return `<div class="card reach">
-      <div class="ch-h"><span class="ch-name">${esc(t(locale, `reach.channel.${channel}` as MessageKey))}</span>
-        <span class="pill ${tone}">${esc(headline)}</span></div>
+      <div class="ch-h"><span class="ch-name">${esc(t(locale, `reach.channel.${channel}` as MessageKey))}</span></div>
+      <p class="ch-cold${tone === 'ok' ? ' ok' : ''}">${esc(headline)}</p>
       <!-- What this product can do comes FIRST. The e-mail card put it after
            the whole DNS form, so a page of work read as available and the line
            saying it was not landed under the Save button. -->
@@ -718,8 +697,6 @@ export function renderReach(
   </div>`;
 }
 
-/** Phase 9 (w4-business-assistant-08) — the requirements only WhatsApp's own settings can show; `satisfiedRequirements` never answers them. */
-const UNSEEN_HERE: ReadonlySet<Requirement> = new Set<Requirement>(['business_verification', 'privacy_policy_url']);
 
 /**
  * C9 / C10 — connecting the account buyers write to, on a channel where
@@ -934,8 +911,9 @@ function whatsappCard(data: ChannelsData, locale: Locale, viewer: Viewer, page =
       : data.waSelfServe && !viewer.isOwner
         ? `<div class="muted ch-desc">${esc(t(locale, 'staff.ownerDecides'))}</div>`
       : data.waSelfServe
-        ? `${deeper('/app/connect/whatsapp/start', t(locale, 'channel.wa.connectOwn'))}
-           <div class="muted ch-desc">${esc(t(locale, 'channel.wa.connectOwn.lede'))}</div>`
+        // Jury fix S4 (SELLER-4) — what the number must be is said first, before the step that asks for it.
+        ? `<p class="ch-need">${esc(t(locale, 'channel.wa.connectOwn.lede'))}</p>
+           ${deeper('/app/connect/whatsapp/start', t(locale, 'channel.wa.connectOwn'))}`
       // G3 — with a number configured, Connect DOES it; the guide is only for
       // an installation that has no number yet.
       : data.canConnect && !viewer.isOwner
@@ -996,14 +974,19 @@ function metaScreen(locale: Locale, viewer: Viewer, parts: ChannelScreenParts): 
   const name = assistantName(locale);
   const inbound = parts.inbound ?? new Map<OutreachChannel, InboundLink>();
   const review = parts.metaReview ?? null;
+  // Jury fix S4 (STRAT-5) — three states, each said plainly: approved; asked and waiting for Meta; not asked yet.
   const said = review === null ? ''
     : review.state === 'approved'
       ? `${signalMark('ok')} ${esc(t(locale, 'meta.panel.approved', { date: show.date(locale, review.on) }))}`
-      : esc(t(locale, 'meta.panel.reviewing'));
+      : review.state === 'reviewing'
+        ? `<span class="pill warn">${esc(t(locale, 'chs.waitingMeta'))}</span></p><p class="set-help">${esc(t(locale, 'meta.panel.reviewing'))}`
+        : `<span class="pill stop">${esc(t(locale, 'chs.meta.notAskedWord'))}</span></p><p class="set-help">${esc(t(locale, 'chs.meta.notAsked'))}`;
   const card = (channel: 'instagram' | 'messenger'): string => {
     const link = inbound.get(channel);
     const here = CHANNEL_REGISTRY[channel].availableHere && link?.configured === true;
-    const state: MessageKey = link?.connected ? (link.needsAttention ? 'connect.state.attention' : 'connect.state.connected')
+    // Jury fix S4 — one word per state: a connection Meta no longer accepts is "Not connected", and the line under it
+    // says to connect it again; one this installation cannot connect is "Coming soon".
+    const state: MessageKey = link?.connected ? (link.needsAttention ? 'connect.state.notConnected' : 'connect.state.connected')
       : here ? 'connect.state.notConnected' : 'connect.state.notHere';
     const tone = link?.connected ? (link.needsAttention ? 'warn' : 'ok') : 'stop';
     return `<div class="card reach" id="${channel}">
@@ -1040,12 +1023,12 @@ function metaScreen(locale: Locale, viewer: Viewer, parts: ChannelScreenParts): 
 }
 
 /**
- * The home's foot: what is not available yet, in the reader's words (each a
- * name of its own, isolated, so Arabic never reorders a Latin one), and what
- * connecting never does.
+ * The home's foot: what customers cannot reach the business on yet, "Coming soon", each a name of its own, isolated,
+ * so Arabic never reorders a Latin one; and what connecting never does. Jury fix S4 (SELLER-18): the list is the
+ * places this installation cannot connect (they are no longer tiles on the board); WeChat, WeCom and RED are gone.
  */
-export function channelsFoot(locale: Locale): string {
-  return `<p class="muted small">${listOfNames(locale, 'channel.soon.note', COMING_SOON.map((k) => t(locale, k)))}</p>
+export function channelsFoot(locale: Locale, soon: readonly string[] = []): string {
+  return `${soon.length ? `<p class="muted small">${listOfNames(locale, 'channel.soon.note', soon)}</p>` : ''}
     <p class="muted small">${esc(t(locale, 'channel.footer'))}</p>`;
 }
 
@@ -1075,15 +1058,27 @@ export function renderChannelScreen(
     data.outreach, data.domain, viewer, data.outreachCaps, parts.inbound ?? new Map(), true, [c], 'page');
   const body = (html: string) => `${head}<div class="ch-screen">${html}</div>`;
   switch (screen) {
-    case 'whatsapp': return body(`<section class="set-sec" id="connection"><h2 class="set-h">${esc(t(locale, 'ch.k.connection'))}</h2>${whatsappCard(data, locale, viewer, true)}</section>${reach('whatsapp')}${dangerZone(locale, whatsappDanger(data, locale, viewer))}`);
+    case 'whatsapp': {
+      // Jury fix S4 (STRAT-17) — a number of the business's own is billed by Meta for every message: said plainly,
+      // with the one thing that keeps replies going (a payment method in WhatsApp Manager).
+      const fees = data.waSelfServe || data.waOwn ? `<section class="set-sec" id="fees"><h2 class="set-h">${esc(t(locale, 'chs.wa.fees.h'))}</h2>
+        <p>${esc(t(locale, 'chs.wa.fees'))}</p><p><strong>${esc(t(locale, 'chs.wa.fees.pay'))}</strong></p></section>` : '';
+      return body(`<section class="set-sec" id="connection"><h2 class="set-h">${esc(t(locale, 'ch.k.connection'))}</h2>${whatsappCard(data, locale, viewer, true)}</section>${fees}${reach('whatsapp')}${dangerZone(locale, whatsappDanger(data, locale, viewer))}`);
+    }
     case 'email': {
       // The day's ceiling is a field only where a first e-mail can leave (as the card decided it before).
       const capShown = viewer.isOwner && outreachShown() && canBeEnabled('email') && mayInitiate('email', satisfied).ok;
       const mail = parts.mailDisconnect && viewer.isOwner ? [{
         title: t(locale, 'reach.channel.email'), what: t(locale, 'set.email.disconnect.what'), action: '/app/connect/mail/disconnect',
         verb: t(locale, 'connect.action.disconnect'), confirm: t(locale, 'connect.action.disconnectConfirm', { address: parts.mailDisconnect.address }), id: 'disconnect' }] : [];
-      return body(`${parts.accountsHtml ?? ''}${reach('email')}${viewer.isOwner
-        ? emailSaveForm(locale, data.domain, { shown: capShown, value: data.outreachCaps?.get('email') ?? null }, parts.emailKept ?? {}) : ''}${dangerZone(locale, mail)}`);
+      // Jury fix S4 (SELLER-19) — the accounts first; the sending domain and its records are behind "Advanced", open
+      // only once a domain is saved or a field came back refused.
+      const open = data.domain !== null || parts.emailKept !== undefined;
+      const advanced = `<details class="sa-subject ch-fold" id="advanced"${open ? ' open' : ''}><summary><span class="sa-sum"><span class="sa-sname">${
+        esc(t(locale, 'chs.email.advanced'))}</span><span class="sa-now">${esc(t(locale, 'chs.email.advanced.why'))}</span></span></summary>
+        <div class="sa-body">${reach('email')}${viewer.isOwner
+        ? emailSaveForm(locale, data.domain, { shown: capShown, value: data.outreachCaps?.get('email') ?? null }, parts.emailKept ?? {}) : ''}</div></details>`;
+      return body(`${parts.accountsHtml ?? ''}${advanced}${dangerZone(locale, mail)}`);
     }
     case 'meta': return body(metaScreen(locale, viewer, parts));
     // The number's home is Notifications (its `#whatsapp` section); this draws the same section for any caller left.

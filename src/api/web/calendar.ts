@@ -3,7 +3,7 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { addDays, dayKey, dayStart, formatWeekday } from '../../core/owner/i18n/format.js';
 import { t, assistantName, outreachShown } from './say.js';
-import { esc, deeper, back, conversationUrl, signalMark } from './layout.js';
+import { esc, deeper, back, conversationUrl, signalMark, labelLang } from './layout.js';
 import {
   CALENDAR_CATEGORIES, edgeOf, type CalendarCategory, type CalendarEntry, type CalendarView, type CalendarBuyer,
 } from '../../db/calendar.js';
@@ -233,7 +233,10 @@ export function detailOf(locale: Locale, e: CalendarEntry): string {
     case 'price_worked_out':
       return t(locale, 'calendar.detail.price', { price: d.price ? show.money(locale, d.price) : '', qty: show.quantity(locale, d.quantity ?? 0) });
     case 'reply_due': return d.overdue ? t(locale, 'calendar.detail.late') : '';
-    case 'followup_due': return d.followUpRule ? t(locale, 'followUp.calendar') : d.sequenceName ?? '';
+    case 'followup_due': {
+      const base = d.followUpRule ? t(locale, 'followUp.calendar') : d.sequenceName ?? '';
+      return d.doneBy ? `${base ? `${base} · ` : ''}${doneBy(locale, d.doneBy)}` : base;
+    }
     case 'closure':
       return t(locale, 'calendar.range', {
         from: show.date(locale, dayStart(d.closureFrom ?? e.day, workspaceZone())),
@@ -244,6 +247,17 @@ export function detailOf(locale: Locale, e: CalendarEntry): string {
       return t(locale, 'calendar.line.promise', { said: d.said ?? '' });
   }
 }
+
+/** Jury fix G8 (DESK-44) — who does a follow-up: the assistant by its name, the person holding the conversation, or the team. */
+const doneBy = (locale: Locale, by: NonNullable<CalendarEntry['detail']['doneBy']>): string =>
+  t(locale, 'juryG.cal.by', { name: by.assistant ? assistantName(locale) : by.name ?? t(locale, 'juryG.cal.team') });
+
+/**
+ * Jury fix G8 (DESIGN-28: "November is a log") — what already happened is not a date: a conversation closed and a
+ * sample dealt with stay on the customer's record, and off the calendar. A price worked out stays: one whose reply
+ * waits for review is still owed.
+ */
+export const LOG_KINDS: ReadonlySet<CalendarEntry['kind']> = new Set(['conversation_closed', 'sample_handled']);
 
 /** Who or what a date is about: the customer, the owner's own title, a closure's name, an address. */
 const nameOf = (locale: Locale, e: CalendarEntry): string => e.kind === 'own' ? e.detail.title ?? ''
@@ -407,7 +421,7 @@ function dateRow(locale: Locale, e: CalendarEntry, now: Date, today: string | nu
     : e.day === today ? `<span class="dl-on">${todayWord(locale)}</span>` : `<span class="dl-on">${esc(show.dayMonth(locale, e.day))}</span>`;
   const more = detailOf(locale, e);
   const body = `<span class="dl-body"><span class="dl-say">${marks}${sentence(locale, e)}</span>${
-    more ? `<span class="small"><bdi${e.detail.followUpRule ? ' lang="en" dir="ltr"' : ''}>${esc(more)}</bdi></span>` : ''}</span>`;
+    more ? `<span class="small"><bdi${e.detail.followUpRule && labelLang(locale, 'followUp.calendar') ? ' lang="en" dir="ltr"' : ''}>${esc(more)}</bdi></span>` : ''}</span>`;
   // Home (the home run) opens; it never removes: a date with no conversation or order behind it opens its day here.
   const to = doorOf(e) ?? (onHome ? href({ month: e.day, day: e.day }) : null);
   return `<li class="dl-row ${edgeOf(e)}${done ? ' done' : ''}" data-src="${esc(`${e.source.table}:${e.source.id}`)}" data-col="${esc(e.source.column)}" data-cat="${esc(e.category)}">
@@ -463,8 +477,12 @@ function monthItem(locale: Locale, e: CalendarEntry, now: Date): string {
   const done = isDone(e, now);
   const owed = isOwed(e, now) ? ` ${signalMark(e.detail.overdue ? 'failed' : 'waiting')}` : '';
   // The mark beside the name, not inside it: on a phone the name folds away (the face says who) and the mark stays.
-  const name = `<span class="mo-n"><bdi>${esc(nameOf(locale, e))}</bdi></span>${owed}`;
-  const kind = `<span class="sr"> · ${esc(t(locale, `calendar.kind.${e.kind}` as MessageKey))}</span>`;
+  // Jury fix G8 (DESIGN-28: "the Calendar shows who, not what") — a customer's date says what it is (the face says who,
+  // and the name is read out after it); the owner's own date and a closure are already named by what they are.
+  const about = e.buyer !== null || e.identity !== null;
+  const what = about ? t(locale, `calendar.kind.${e.kind}` as MessageKey) : nameOf(locale, e);
+  const name = `<span class="mo-n"><bdi>${esc(what)}</bdi></span>${owed}`;
+  const kind = `<span class="sr"> · ${esc(about ? nameOf(locale, e) : t(locale, `calendar.kind.${e.kind}` as MessageKey))}</span>`;
   const attrs = `class="mo-e ${edgeOf(e)}${done ? ' done' : ''}" data-src="${esc(`${e.source.table}:${e.source.id}`)}" data-col="${esc(e.source.column)}"`;
   // The face opens the card; the name, like the rest of the day, chooses the day.
   if (e.buyer) return `<span ${attrs}>${faceLink(faceOf(e.buyer), { size: 'xs', label: nameOf(locale, e), title: nameOf(locale, e) })}${name}${kind}</span>`;
@@ -547,7 +565,8 @@ function chosenWhat(locale: Locale, v: CalendarView): string {
  * there is something to choose between. It keeps the month and the day.
  */
 function filterForm(locale: Locale, v: CalendarView, hidden: Record<string, string | null>): string {
-  const kinds = CALENDAR_CATEGORIES.filter((c) => c !== 'followups' || outreachShown() || v.categories.includes(c) || v.category === c);
+  // Jury fix G8 — closed conversations are a log, not dates: the calendar draws none, so it offers none to choose.
+  const kinds = CALENDAR_CATEGORIES.filter((c) => c !== 'conversations' && (c !== 'followups' || outreachShown() || v.categories.includes(c) || v.category === c));
   const buyers = [...v.buyers, ...(v.buyer && !v.buyers.some((b) => b.id === v.buyer!.id) ? [v.buyer] : [])];
   return `<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>
         <p class="cal-sub">${esc(t(locale, 'calendar.filter.choose'))}</p>
@@ -600,14 +619,16 @@ function legend(locale: Locale, entries: readonly CalendarEntry[], now: Date): s
  */
 function toolsFold(locale: Locale, v: CalendarView, hidden: Record<string, string | null>, day: string, kept: Kept | null): string {
   const choose = filterable(v);
-  return `<details class="cal-tools"${kept ? ' open' : ''}>
-      <summary>${esc(t(locale, choose ? 'calendar.tools' : 'calendar.add'))}</summary>
-      <div class="cal-tools-in">
-        ${choose ? filterForm(locale, v, hidden) : ''}
-        <div class="cal-add">${choose ? `<p class="cal-sub">${esc(t(locale, 'calendar.add'))}</p>` : ''}${addFields(locale, day, kept)}</div>
-        <div class="cal-key"><p class="muted cal-lede">${esc(t(locale, 'calendar.lede'))}</p></div>
-      </div>
+  // Jury fix G8 (DESK-44) — "Add a date" is its own button, beside the choice of what to show (it was inside that fold).
+  const add = `<details class="cal-tools cal-add-own"${kept ? ' open' : ''}>
+      <summary class="btn">${esc(t(locale, 'calendar.add'))}</summary>
+      <div class="cal-tools-in"><div class="cal-add">${addFields(locale, day, kept)}</div>
+        <div class="cal-key"><p class="muted cal-lede">${esc(t(locale, 'calendar.lede'))}</p></div></div>
     </details>`;
+  return `${choose ? `<details class="cal-tools">
+      <summary>${esc(t(locale, 'calendar.tools'))}</summary>
+      <div class="cal-tools-in">${filterForm(locale, v, hidden)}</div>
+    </details>` : ''}${add}`;
 }
 
 /**
@@ -713,7 +734,8 @@ function dayList(locale: Locale, v: CalendarView, ask: CalendarAsk, day: string,
  * something); then the agenda and month together. The agenda comes first in the page so
  * a phone can select a date and read its commitments without a compact grid.
  */
-export function renderCalendar(v: CalendarView, locale: Locale, page: CalendarPage = {}): string {
+export function renderCalendar(all: CalendarView, locale: Locale, page: CalendarPage = {}): string {
+  const v: CalendarView = { ...all, entries: all.entries.filter((e) => !LOG_KINDS.has(e.kind)) };
   const now = page.now ?? dayStart(v.today, workspaceZone());
   const ask = page.ask ?? parseCalendarQuery({ month: v.today.slice(0, 7) }, now);
   const kept = page.kept ?? null;

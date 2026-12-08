@@ -296,9 +296,12 @@ d('C4.c · he answers her e-mail (requires DATABASE_URL)', () => {
       expect(row).toEqual({ status: 'canceled', cancel_reason: 'canceled: no_postal_address' });
       expect(transport.sent.filter((m) => m.to === addr('nadia'))).toEqual([]);
       // Rule 104 — said as the field's own line and the template's "Needed" mark beside its name.
-      const profile = (await get('/app/settings/business/profile')).body;
+      // Jury fix S4 (rule 116): the address is on the profile's contact page, marked "Needed for e-mail"; the
+      // profile's door to that page says "Needed".
+      const profile = (await get('/app/settings/business/profile/contact')).body;
       expect(profile).toContain(esc(t('en', 'ws.profile.postal')));
-      expect(profile).toMatch(new RegExp(`for="pf-postal">[^<]*<span class="set-need">${esc(t('en', 'set.needed'))}</span>`));
+      expect(profile).toMatch(new RegExp(`for="pf-postal">[^<]*<span class="set-need">${esc(t('en', 'profile.postal.forEmail'))}</span>`));
+      expect((await get('/app/settings/business/profile')).body).toContain(`<span class="set-need">${esc(t('en', 'set.needed'))}</span>`);
     } finally {
       // the address back, for what follows
       await post('/app/settings', { name: 'Reply Factory', postal_address: POSTAL });

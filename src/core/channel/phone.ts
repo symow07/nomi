@@ -41,6 +41,35 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 }
 
 /**
+ * The same WhatsApp account, written two ways (2026-12-04). Two countries' numbers reach WhatsApp in a form that is
+ * not the one their owners type:
+ *
+ *   · Mexico (52): a mobile's WhatsApp id still carries the old mobile "1" after the country code, dropped from
+ *     dialling in 2019 — the customer types +52 55 1234 5678, WhatsApp writes from 5215512345678.
+ *   · Brazil (55): a mobile that joined WhatsApp before the ninth digit (2012–2016) keeps its eight-digit id — the
+ *     customer types +55 11 91234 5678, WhatsApp writes from 551112345678. A mobile's eight digits began 6–9; a
+ *     landline's (2–5) never gained a ninth digit, so it has no twin.
+ *
+ * An exact comparison of the two forms said "no": a number on the pilot list blocked, an imported customer made a
+ * second time when they wrote. Every comparison of a typed number with a WhatsApp id asks for both. Stored values
+ * are never rewritten here — a reply goes to the id WhatsApp gave. Takes `normalizePhone`'s digits.
+ */
+export function phoneVariants(normalized: string): readonly string[] {
+  const twin = phoneTwin(normalized);
+  return twin === null ? [normalized] : [normalized, twin];
+}
+
+function phoneTwin(n: string): string | null {
+  // Mexico: 52 + ten digits, or 52 + 1 + the same ten.
+  if (/^52[0-9]{10}$/.test(n)) return `521${n.slice(2)}`;
+  if (/^521[0-9]{10}$/.test(n)) return `52${n.slice(3)}`;
+  // Brazil: 55 + a two-digit area code (11–99) + 9 + eight digits, or + the eight digits alone when they begin 6–9.
+  if (/^55[1-9][1-9]9[6-9][0-9]{7}$/.test(n)) return `${n.slice(0, 4)}${n.slice(5)}`;
+  if (/^55[1-9][1-9][6-9][0-9]{7}$/.test(n)) return `${n.slice(0, 4)}9${n.slice(4)}`;
+  return null;
+}
+
+/**
  * M34.10 — the MASKED display form, and the reason this function exists.
  *
  * `api/web/channels.ts` promised "masked phone only — never a secret" and then

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { renderProfile, renderHours, renderCurrency, type BusinessProfile } from '../../src/api/web/settings.js';
+import { renderProfile, type ProfilePart, renderHours, renderCurrency, type BusinessProfile } from '../../src/api/web/settings.js';
 import { saveActs } from '../../src/api/web/settingsPage.js';
 import { SETTINGS_AREA_CSS } from '../../src/api/web/settingsAreaStyle.js';
 import { OWNER_VIEW, type Viewer } from '../../src/core/conversation/people.js';
@@ -27,7 +27,7 @@ const p: BusinessProfile = {
   contactEmail: 'hello@juniper.test', contactPhone: '+351210000000', languagesServed: ['en', 'pt'],
 } as BusinessProfile;
 const KIND = { view: { kind: null, country: 'PT', website: '' } };
-const draw = (l: Locale) => withoutIsolates(renderProfile(p, l, null, {}, {}, null, null, OWNER_VIEW, {}, KIND));
+const draw = (l: Locale, part: ProfilePart = 'main') => withoutIsolates(renderProfile(p, l, null, {}, {}, null, null, OWNER_VIEW, {}, KIND, part));
 const forms = (html: string) => [...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)].map((m) => m[0]!);
 const names = (f: string, hidden: boolean) =>
   [...f.matchAll(/<(input|select|textarea)\b([^>]*)>/g)].filter((m) => (m[2]!.includes('type="hidden"')) === hidden)
@@ -47,28 +47,32 @@ describe('F35 · rule 104 · the profile is one form with one Save', () => {
       for (const k of ['biz.save.business', 'biz.save.contact', 'biz.save.zone', 'biz.save.kind'] as MessageKey[]) expect(html, `${l} ${k}`).not.toContain(`>${esc(t(l, k))}</button>`);
     }
   });
-  it('every field is on the page exactly once and none is carried hidden, so no Save blanks another', () => {
-    const f = forms(draw('en'))[0]!;
-    const shown = names(f, false);
+  it('every field is in exactly one part and none is carried hidden, so no Save blanks another', () => {
+    // Jury fix S5 (2026-12-04): three parts, each its own form; a field lives in one of them, and the route leaves
+    // every field a part does not carry as it is stored. The one hidden field says which part was sent.
+    const parts = (['main', 'details', 'contact'] as const).map((part) => forms(draw('en', part))[0]!);
+    const shown = parts.flatMap((f) => names(f, false));
     expect(shown).toEqual(expect.arrayContaining(['name', 'description', 'location', 'lang_en', 'lang_pt', 'contact_email', 'contact_phone', 'postal_address', 'kind', 'country', 'website']));
     expect(shown.length).toBe(new Set(shown).size);
-    expect(names(f, true)).toEqual([]);
+    for (const f of parts) expect(names(f, true)).toEqual(['part']);
+    const f = parts.join('');
     // the stored values are the fields' values
     expect(f).toContain('>Skin care made in small batches.</textarea>');
     expect(f).toContain('name="contact_email" value="hello@juniper.test"');
     // Working hours left the profile: the route keeps what is stored, so the profile's Save never blanks them.
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
-    const route = app.slice(app.indexOf('app.post(PROFILE_PAGE'), app.indexOf('app.post(PROFILE_PAGE') + 1200);
+    const route = app.slice(app.indexOf('app.post(PROFILE_PAGE'), app.indexOf('app.post(PROFILE_PAGE') + 1600);
     expect(route).toContain("workingHours: stored.workingHours ?? ''");
     expect(shown).not.toContain('working_hours');
   });
   it('the type, country and website are rows of the same form: no Save of their own', () => {
     for (const l of LOCALES) {
-      const html = draw(l);
-      const part = html.slice(html.indexOf('<section class="set-sec" id="business-kind">'));
+      // Jury fix S5: on the part "Name, kind of business and website"; the country is one of the main part's questions.
+      const html = draw(l, 'details');
+      const part = html.slice(html.indexOf('<section class="set-sec" id="details">'));
       expect(part.slice(0, part.indexOf('</section>')), l).not.toContain('type="submit"');
       expect(part, l).toContain('<select id="bk-kind" name="kind">');
-      expect(part, l).toContain('<option value="PT" selected>');
+      expect(draw(l), l).toContain('<option value="PT" selected>');
     }
   });
 });
@@ -93,10 +97,12 @@ describe('F35 · hours, zone and currency by their names, each in its one home, 
       expect(esc(zoneLabel(l, 'Asia/Shanghai')), l).toContain(chosen);
       expect(html.replace(/<[^>]+>/g, ' '), l).not.toContain('Asia/Shanghai');
       expect(html, l).toContain('class="setrow"');
-      // hours and the zone are fields of the page's one Save, at the end of the page
+      // hours and the zone are fields of the page's one Save; jury fix S4: the week first, day by day, and a line
+      // typed before the week is shown as it was, replaced by the first Save
       expect(html, l).toContain('<form method="post" action="/app/settings/business/hours" class="set-form" data-save id="hours-form">');
-      expect(html, l).toContain('name="working_hours" value="Mon–Fri 9–18"');
-      expect(html.trimEnd().endsWith(`${saveActs(l)}</form>`), l).toBe(true);
+      expect(html, l).toContain(withoutIsolates(esc(t(l, 'hours.before', { text: 'Mon–Fri 9–18' }))));
+      expect(html, l).not.toContain('id="add-closure"');
+      for (const d of ['mon', 'sun']) expect(html, `${l} ${d}`).toContain(`name="from_${d}"`);
     }
     expect(cur(false)).toContain(esc(currencyLabel('en', 'EUR')));
   });
@@ -106,22 +112,23 @@ describe('F35 · hours, zone and currency by their names, each in its one home, 
     expect(cur(false)).toContain(esc(t('en', 'settings.currency.why')));
     expect(cur(false)).toContain('<form method="post" action="/app/settings/business/currency" class="set-form" data-save id="currency-form">');
   });
-  it('closures: what is recorded first, then the form; each Remove names its closure; the add form unchanged', () => {
+  it('closures: "Add a holiday", then what is recorded; each Remove names its closure', () => {
     const closures = [{ id: '00000000-0000-4000-8000-000000000001', label: 'Summer break', from: new Date(Date.UTC(2026, 7, 1)), to: new Date(Date.UTC(2026, 7, 15)) }];
     for (const l of LOCALES) {
-      const html = renderHours({ workingHours: null, zone: null, closures }, l, null);
-      expect(html.indexOf('class="closures"'), l).toBeLessThan(html.indexOf('action="/app/settings/closures"'));
+      // Jury fix S5: the recorded list on Hours with a door to "Add a holiday", which is a page of its own.
+      const main = renderHours({ workingHours: null, zone: null, closures }, l, null);
+      expect(main, l).toContain('href="/app/settings/business/hours/holiday"');
+      expect(main, l).not.toContain('id="add-closure"');
+      const html = main + renderHours({ workingHours: null, zone: null, closures }, l, null, null, null, 'holiday');
       expect(html, l).toContain(`aria-label="${esc(t(l, 'closures.remove'))} Summer break"`);
-      expect(html, l).toContain(esc(t(l, 'biz.closures.now')));
-      expect(html, l).toContain(esc(t(l, 'biz.closures.add')));
+      expect(html, l).toContain(esc(t(l, 'closures.title')));
+      expect(html, l).toContain(esc(t(l, 'hours.holiday.add')));
       expect(html, l).toContain('action="/app/settings/closures/00000000-0000-4000-8000-000000000001/remove"');
       // the add form is its own (it adds; it is not the page's Save), with its own button named for what it does
       // its rows drawn as the Save's form draws them (one grid), so the two sections' columns line up
       expect(html, l).toContain('<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">');
-      // and the page's Save is its last control: the hours form comes after the Add
-      expect(html.indexOf('id="add-closure"'), l).toBeLessThan(html.indexOf('id="hours-form"'));
-      expect(html.slice(html.indexOf('<div class="set-save">')), l).toMatch(/^<div class="set-save">(?:(?!<form)[\s\S])*<\/div><\/form>\s*$/);
-      expect(html, l).toContain(`>${esc(t(l, 'verb.add'))}</button>`);
+      // jury fix S4: the holiday's own form, its button named for what it does
+      expect(html, l).toContain(`>${esc(t(l, 'hours.holiday.add'))}</button>`);
     }
   });
 });

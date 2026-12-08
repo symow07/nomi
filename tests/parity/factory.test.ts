@@ -45,6 +45,10 @@ const channel = (connected: boolean) => ({
   lastActivityAt: null, problem: null, activated: false,
 });
 
+/** Jury fix S4 — the places this installation offers besides WhatsApp (only these are on the board). */
+const OFFERED: NonNullable<FactoryView['connection']['others']> = [
+  { channel: 'instagram', state: 'not_connected' }, { channel: 'messenger', state: 'not_connected' }, { channel: 'email', state: 'not_connected' }];
+
 /** A factory the owner has finished setting up. */
 const complete: FactoryView = {
   profile: {
@@ -99,7 +103,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
       [BUSINESS_SCREEN_PATH.channels, shown('en', 'factory.reach.title')],
       [BUSINESS_SCREEN_PATH.ready, shown('en', 'business.row.live')],
       ['/app/products', shown('en', 'nav.products')],
-      ['/app/products/price-limits', shown('en', 'factory.prices.title')],
+      ['/app/assistant/prices', shown('en', 'factory.prices.title')],
       [BUSINESS_SCREEN_PATH.promises, shown('en', 'factory.promise.title')],
       [BUSINESS_SCREEN_PATH.how, shown('en', 'factory.sellhow.title')],
     ]);
@@ -158,10 +162,10 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
 
   it('G9a · a sales assistant sees whether messaging is live — not the switch, and not a link to the floor', () => {
     expect(screen('ready', complete)).toContain('action="/app/business/activate"');
-    expect(menu(complete)).toContain('href="/app/products/price-limits"');
+    expect(menu(complete)).toContain('href="/app/assistant/prices"');
     const staff = { isOwner: false };
     expect(everything(complete, 'en', staff)).not.toMatch(/action="\/app\/business\/(activate|deactivate)"/);
-    expect(everything(complete, 'en', staff)).not.toContain('href="/app/products/price-limits"');
+    expect(everything(complete, 'en', staff)).not.toContain('href="/app/assistant/prices"');
     expect(screen('ready', complete, 'en', staff)).toContain('The owner decides this.');
     // the price limits' row still says where they stand, with no door to a refusal
     expect(menu(complete, 'en', staff)).toMatch(/<div class="srow sr-menu">[^]*?<span class="sr-label">Your price limits<\/span>/);
@@ -230,7 +234,7 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
     for (const step of ['profile', 'products', 'channels'] as const) {
       expect(menu({ ...fresh, nextStep: step }), step).not.toContain('class="deeper next"');
     }
-    for (const [step, href] of [['name', '/app/settings/assistant/name'], ['first_success', '/app/inbox']] as const) {
+    for (const [step, href] of [['name', '/app/assistant/name'], ['first_success', '/app/inbox']] as const) {
       const html = menu({ ...fresh, nextStep: step });
       expect(html.split('class="deeper next"').length - 1, step).toBe(1);
       expect(html).toContain(`class="deeper next" href="${href}"`);
@@ -247,8 +251,9 @@ describe('Phase E · My factory answers the owner’s four questions', () => {
 
   it('every section offers a way through to the surface that owns it', () => {
     // P5 — Practice is every workspace's own: its door is drawn by the one list on Go live (jury fix D3), a step of it.
-    const all = everything(complete);
-    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/products/price-limits', '/app/assistant/knowledge',
+    // Jury fix S4 — a place is on the board only where it can be connected here: these three are offered.
+    const all = everything({ ...complete, connection: { ...complete.connection, others: OFFERED } });
+    for (const href of ['/app/settings/business/profile', '/app/settings/business', '/app/products', '/app/assistant/prices', '/app/assistant/knowledge',
       '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/personal/notifications#whatsapp', '/app/assistant/go-live',
       ...Object.values(BUSINESS_SCREEN_PATH)])
       expect(all, href).toContain(`href="${href}"`);
@@ -313,8 +318,10 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
     // connected waits on nothing, so it carries no state colour.
     const wa = (lc: FactoryView['readiness']['lifecycle'], l: Locale = 'ar') => screen('channels', { ...complete, readiness: { ...complete.readiness, lifecycle: lc } } as FactoryView, l)
       .match(new RegExp(`<a class="sb-link" href="/app/settings/channels/whatsapp">[^]*?<span class="sb-name">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
-    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'channel.state.paused')}</bdi></span>`);
-    expect(wa('not_connected')).toContain(`<span class="sb-st"><bdi>${shown('ar', 'channel.state.not_connected')}</bdi></span>`);
+    // Jury fix S4 — one word per state, and the reason under it: a paused number is "Not connected", connect it again.
+    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'connect.state.notConnected')}</bdi></span></span><span class="sb-why"><bdi>${shown('ar', 'channel.state.paused.hint')}</bdi></span>`);
+    expect(wa('not_connected')).toContain(`<span class="sb-st"><bdi>${shown('ar', 'connect.state.notConnected')}</bdi></span>`);
+    expect(wa('not_connected')).not.toContain('sb-why');
     for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sb-st ok">');
   });
 
@@ -533,7 +540,7 @@ describe('M20.2 · the activation readiness surface', () => {
     expect(withReadiness({ canActivate: false, blockers: ['no_channel'] }))
       .toContain('<a class="blink" href="/app/settings/channels/whatsapp">');
     expect(withReadiness({ canActivate: false, blockers: ['assistant_not_named'] }))
-      .toContain('<a class="blink" href="/app/settings/assistant/name">');
+      .toContain('<a class="blink" href="/app/assistant/name">');
     // Phase 9 — the keys are the operator's: nothing for the owner to open.
     expect(withReadiness({ canActivate: false, blockers: ['secrets_not_rotated'] }))
       .not.toContain('<a class="blink" href="/app/assistant/go-live">');
@@ -678,22 +685,23 @@ describe('M20.3.1 · activation truth, localized', () => {
     expect(at('not_connected', 'en')).toContain('Not connected');
     // The switchboard (2026-12-01) — the board says each state in its own word; what it means for the day is said
     // on WhatsApp's own page (channels-web.test.ts) and on the page that starts the assistant.
-    expect(at('ready', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.ready')}</bdi></span>`);
-    expect(at('active', 'en')).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'channel.state.active')}</bdi></span>`);
-    expect(at('paused', 'en')).toContain('Paused');
+    // Jury fix S4 — the board says the connection in one word ("Connected"); whether the assistant is answering is
+    // said by the one sending status, not by a second word here.
+    for (const lc of ['ready', 'active'] as const) expect(at(lc, 'en'), lc).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'connect.state.connected')}</bdi></span>`);
+    expect(at('paused', 'en')).toContain(shown('en', 'channel.state.paused.hint'));
   });
 
   it('THE BUG: a paused channel never offers to start, and never claims to be ready', () => {
     const html = at('paused', 'en');
-    expect(html).toContain('Paused');
+    expect(html).toContain(shown('en', 'channel.state.paused.hint'));
     expect(html).not.toContain('whenever you say so');
     expect(html).not.toContain('action="/app/business/activate"');
     expect(html).toContain('Connect WhatsApp.');            // the blocker, stated
   });
 
-  it('a paused channel is not described as never-connected', () => {
-    expect(at('paused', 'en')).not.toContain('Not connected');
-    expect(at('not_connected', 'en')).not.toContain('Paused');
+  it('a paused channel says how to come back; a never-connected one does not', () => {
+    expect(at('paused', 'en')).toContain(shown('en', 'channel.state.paused.hint'));
+    expect(at('not_connected', 'en')).not.toContain(shown('en', 'channel.state.paused.hint'));
   });
 
   it('only READY offers the decision — the other three do not', () => {
@@ -711,10 +719,10 @@ describe('M20.3.1 · activation truth, localized', () => {
           expect(html.includes(en), `${l}/${lc} leaked "${en}"`).toBe(false);
       }
     }
-    expect(at('paused', 'zh')).toContain('已暂停');
-    expect(at('paused', 'ar')).toContain('متوقف');
+    expect(at('paused', 'zh')).toContain(shown('zh', 'channel.state.paused.hint'));
+    expect(at('paused', 'ar')).toContain(shown('ar', 'channel.state.paused.hint'));
     expect(at('ready', 'zh')).toContain('准备好了');
-    expect(at('active', 'ar')).toContain('يعمل');
+    expect(at('active', 'ar')).toContain(shown('ar', 'connect.state.connected'));
   });
 
   it('RTL: the Arabic page still mirrors, and the state block stays logical', () => {
@@ -872,15 +880,15 @@ describe('Phase 9 · B5 · My business', () => {
     for (const l of LOCALES) {
       const html = screen('how', audit, l);
       // w4-business-assistant-24 — the row is the list's name and where it stands; no line repeating it.
-      expect(html, l).toMatch(new RegExp(`href="/app/settings/business/selling">[^]*?<span class="sr-label">${esc(say(l, 'hs.questions.title'))}</span></span>`));
+      expect(html, l).toMatch(new RegExp(`href="/app/assistant/selling">[^]*?<span class="sr-label">${esc(say(l, 'hs.questions.title'))}</span></span>`));
       expect(say(l, 'hs.questions.title'), l).not.toBe(say(l, 'factory.sellhow.title'));
       expect(html, l).toContain(esc(say(l, 'factory.sellhow.direct')));
-      for (const href of ['/app/settings/business/selling#terms', '/app/settings/business/selling#samples', '/app/settings/business/hours']) expect(html, `${l} ${href}`).toContain(`href="${href}"`);
+      for (const href of ['/app/assistant/selling#terms', '/app/assistant/selling#samples', '/app/settings/business/hours']) expect(html, `${l} ${href}`).toContain(`href="${href}"`);
     }
     expect(page('en')).not.toContain('exchange rate</p>');
     // the questions are the owner's (rule 11): a sales assistant sees the facts, never a door that refuses
     const staff = screen('how', audit, 'en', { isOwner: false });
-    expect(staff).not.toContain('href="/app/settings/business/selling"');
+    expect(staff).not.toContain('href="/app/assistant/selling"');
     expect(staff).not.toContain(esc(say('en', 'factory.sellhow.direct')));
     expect(staff).toContain('href="/app/settings/business/hours"');
   });
@@ -890,14 +898,14 @@ describe('Phase 9 · B5 · My business', () => {
     for (const l of LOCALES) {
       for (const kind of ['brand', 'online_shop', 'retail', 'startup', 'agency', 'services', 'other']) {
         const html = screen('how', { ...audit, menu: menuOf(kind) }, l);
-        expect(html, `${l} ${kind}`).not.toContain('href="/app/settings/business/selling#terms"');
-        expect(html, `${l} ${kind}`).not.toContain('href="/app/settings/business/selling#samples"');
+        expect(html, `${l} ${kind}`).not.toContain('href="/app/assistant/selling#terms"');
+        expect(html, `${l} ${kind}`).not.toContain('href="/app/assistant/selling#samples"');
         expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/hours"');
       }
       for (const kind of ['manufacturer', 'trading', 'wholesale', null]) {
         const html = screen('how', { ...audit, menu: menuOf(kind) }, l);
-        expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/selling#terms"');
-        expect(html, `${l} ${kind}`).toContain('href="/app/settings/business/selling#samples"');
+        expect(html, `${l} ${kind}`).toContain('href="/app/assistant/selling#terms"');
+        expect(html, `${l} ${kind}`).toContain('href="/app/assistant/selling#samples"');
       }
     }
   });
@@ -906,7 +914,7 @@ describe('Phase 9 · B5 · My business', () => {
     expect(menu(audit)).toContain('<a class="srow sr-menu" href="/app/settings/business/profile">');
     expect(page('en')).not.toContain('href="/app/settings">');
     // Phase 9 (w4-business-assistant-05) — each channel row opens its own screen, once.
-    const reach = screen('channels', audit);
+    const reach = screen('channels', { ...audit, connection: { ...audit.connection, others: OFFERED } });
     // The switchboard: Instagram and Messenger are two marks and open the one page a Facebook Page connects.
     for (const s of ['whatsapp', 'meta', 'email', 'alerts']) expect(reach.split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, s).toBe(s === 'meta' ? 2 : 1);
     expect(reach).not.toContain('href="/app/channels"');
@@ -1024,6 +1032,16 @@ describe('D3 · Go live: one Start, Stop below it, and who everything waits on',
     expect(html).not.toContain('working day');
     expect(html).toContain('href="mailto:help@example.com?subject=');
     expect(html).toContain(shown('en', 'goLive.start.why.waiting'));
+  });
+  it('Instagram in use while Nomi has not asked Meta: the wait is Nomi\'s team\'s, never "Meta is reviewing" (jury fix S4, STRAT-5)', () => {
+    const v = { ...complete, connection: { ...complete.connection, channelsUsed: ['instagram'] } } as FactoryView;
+    const go = (x: { metaReviewing: boolean; metaNotAsked?: boolean }) => renderBusinessScreen('ready', v, 'en', null, OWNER_VIEW,
+      { goLive: { listHtml: '', listComplete: true, contact: null, ...x } });
+    const notAsked = go({ metaReviewing: true, metaNotAsked: true });
+    expect(notAsked).toContain(`<strong>${shown('en', 'goLive.wait.team')}</strong> — ${shown('en', 'chs.golive.notAsked')}`);
+    expect(notAsked).not.toContain(shown('en', 'goLive.wait.metaReview'));
+    const asked = go({ metaReviewing: true });
+    expect(asked).toContain(`<strong>${shown('en', 'goLive.wait.meta')}</strong> — ${shown('en', 'goLive.wait.metaReview')}`);
   });
   it('no contact address: the wait is still said, with no ask link', () => {
     const html = renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, canActivate: false, blockers: ['secrets_not_rotated'] } } as FactoryView, 'en');

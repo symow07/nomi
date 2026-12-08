@@ -101,10 +101,9 @@ async function readUpload(req: FastifyRequest): Promise<ContactRead> {
 }
 
 function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
-  const title = (key: MessageKey): string => t('en', key);
   const send = (req: FastifyRequest, reply: FastifyReply, key: MessageKey, bodyHtml: string, status = 200) =>
     reply.code(status).header('cache-control', 'no-store').type('text/html; charset=utf-8')
-      .send(io.page(req, { title: title(key), active: 'customers', bodyHtml }));
+      .send(io.page(req, { title: t(io.locale(req), key), active: 'customers', bodyHtml }));
   /** The owner, their workspace parsed; null when the request has been answered. */
   const owner = async (req: FastifyRequest, reply: FastifyReply): Promise<{ readonly bid: BusinessId; readonly actor: string } | null> => {
     const o = await io.owner(req, reply);
@@ -150,7 +149,9 @@ function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
     const id = idOf(req);
     const b = bodyOf(req);
     const hasHeader = field(b, 'header') === 'on';
-    const fields = { name: field(b, 'name'), phone: field(b, 'phone'), language: field(b, 'language'), notes: field(b, 'notes') };
+    // Jury fix G5 — every column, and the repeated `keep` (the other columns kept as the business's own fields).
+    const fields = { name: field(b, 'name'), phone: field(b, 'phone'), language: field(b, 'language'), notes: field(b, 'notes'),
+      email: field(b, 'email'), instagram: field(b, 'instagram'), country: field(b, 'country'), labels: field(b, 'labels'), keep: b['keep'] };
     const out = await withTenantTx(io.db, o.bid, async (tx) => {
       const imp = await loadContactImport(tx, o.bid, id, { forUpdate: true });
       if (!imp) return { kind: 'gone' } as const;
@@ -178,7 +179,7 @@ function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
     const out = await withTenantTx(io.db, o.bid, async (tx) => {
       const imp = await loadContactImport(tx, o.bid, id);
       if (!imp) return 'gone' as const;
-      if (imp.mapping.phone === null) return 'columns' as const;
+      if ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null) return 'columns' as const;
       return previewContactImport(tx, o.bid, id);
     });
     if (out === 'gone' || out === null) return gone(reply);

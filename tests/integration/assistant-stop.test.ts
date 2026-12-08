@@ -553,8 +553,10 @@ d('Stop · PAGE — My business and Today say what is true (requires DATABASE_UR
   afterAll(async () => { await web?.app.close(); await db?.destroy(); });
 
   it('PAGE · answering: My business offers Stop on every channel, confirmed first', async () => {
-    // Rule 104 — Reply permissions carries the Stop itself, at the top, asking first; Going live keeps its own.
-    expect((await web.get('/app/settings/assistant')).body).toMatch(/id="stop">[\s\S]*?action="\/app\/business\/stop-assistant"[\s\S]*?onclick="return confirm\(this\.dataset\.confirm\)"/);
+    // Rule 125 (E3) — Stop is one control, Going live's; Reply permissions links to it instead of carrying its own.
+    const permissions = (await web.get('/app/assistant/permissions')).body;
+    expect(permissions).toMatch(/id="stop">[\s\S]*?href="\/app\/assistant\/go-live#stop"/);
+    expect(permissions).not.toContain('action="/app/business/stop-assistant"');
     const html = (await web.get('/app/assistant/go-live')).body;
     expect(html).toContain('data-golive="every"');
     expect(html).toContain('action="/app/business/stop-assistant"');
@@ -566,7 +568,7 @@ d('Stop · PAGE — My business and Today say what is true (requires DATABASE_UR
     await web.post('/app/business/stop-assistant');
     expect((await web.get('/app/assistant/go-live')).body).toContain('is stopped on every channel');
     // Reply permissions says so in the place its Stop was, and the way to start again is Going live's.
-    const permissions = (await web.get('/app/settings/assistant')).body;
+    const permissions = (await web.get('/app/assistant/permissions')).body;
     expect(permissions).toContain('is stopped on every channel');
     expect(permissions).not.toContain('action="/app/business/stop-assistant"');
     expect(permissions).toContain('href="/app/assistant/go-live#stop"');
@@ -583,7 +585,7 @@ d('Stop · PAGE — My business and Today say what is true (requires DATABASE_UR
 
   it('PAGE · in every locale, nothing is left as a key', async () => {
     for (const l of ['zh', 'ar'] as const) {
-      for (const url of ['/app/settings/assistant', '/app/assistant/go-live', '/app']) {
+      for (const url of ['/app/assistant/permissions', '/app/assistant/go-live', '/app']) {
         const html = (await web.app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie: web.cookie, 'accept-language': l } })).body;
         expect(html, `${l} ${url}`).toContain(`lang="${l}"`);
         expect(html, `${l} ${url}`).not.toMatch(/assistant\.stop\.|today\.stopped\./);

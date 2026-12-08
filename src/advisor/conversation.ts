@@ -1,7 +1,10 @@
 import type { Product, PriceTier, PricingPolicy, NegotiationRule, PriorQuote } from '../core/types/commerce.js';
 import type { Money } from '../core/types/money.js';
 import type { AdvisorModel } from '../llm/ports.js';
-import type { AdvisorSpent } from './answer.js';
+import { answerPicked, answerFromRecords, knownQuestion, LANGUAGE, type AdvisorSpent, type AdvisorAnswer, type Answered, type AskContext } from './answer.js';
+import { CATALOGUE } from './catalogue.js';
+import { checkPhrasing } from './check.js';
+import type { Params } from './reads.js';
 import type { Locale } from '../core/owner/i18n/locale.js';
 import { computeQuote, selectTier } from '../core/commerce/quote.js';
 import { t } from '../api/web/say.js';
@@ -18,6 +21,13 @@ export type ConversationAnswer = {
   readonly text: string;
   readonly facts: readonly ConversationFact[];
   readonly reply: { readonly text: string; readonly revision: string } | null;
+  /** H1 (jury fix) — a workspace answer's facts, as lines, and the records they came from (each a link in this workspace). */
+  readonly lines?: readonly string[];
+  /** The lines stand behind words written from them: shown folded, so the answer is not said twice. */
+  readonly folded?: boolean;
+  readonly sources?: readonly ConversationSource[];
+  /** H1 — the words "Add to reply" puts in the reply box: the answer as read here. The person reads and sends them. */
+  readonly insert?: string;
 };
 export type ConversationContext = {
   readonly businessId: string; readonly conversationId: string; readonly customerId: string; readonly customerName: string | null;
@@ -63,7 +73,7 @@ export function replyForConversation(c: ConversationContext, question: string, l
   const quote = made.value;
   if (quote.requiresHuman || quote.contradicts) return plain('refused', say(locale, 'copilot.quoteApproval'));
   const product: ConversationSource = { label: p.product.name, href: `/app/products/${p.product.id}` };
-  const rules: ConversationSource = { label: say(locale, 'copilot.priceRules'), href: `/app/products/price-limits#${p.policy.productId ? `p-${p.policy.productId}` : 'everything'}` };
+  const rules: ConversationSource = { label: say(locale, 'copilot.priceRules'), href: `/app/assistant/prices#${p.policy.productId ? `p-${p.policy.productId}` : 'everything'}` };
   const request: ConversationSource = { label: say(locale, 'copilot.ownerRequest'), href: `/app/inbox/${c.conversationId}/copilot#copilot-question` };
   const fact = (id: string, value: string, sources: readonly ConversationSource[], calculation?: string): ConversationFact =>
     ({ id, label: say(locale, `copilot.${id}`), value, sources, ...(calculation ? { calculation } : {}) });
@@ -86,18 +96,64 @@ const catalogue = [
   { id: 'draft_reply', ask: 'Draft a reply offering an explicitly stated percentage discount' },
 ];
 
+/** H1 — what the workspace's Copilot needs beside a conversation: its read-only pool, who asks, and when. */
+export type Workspace = Omit<AskContext, 'model' | 'locale'>;
+const NO_PARAMS: Params = { period: null, customer: null, product: null, reference: null };
+/** The entries about one customer: with no name in the question, they are about the customer beside it. */
+const ABOUT_ONE: ReadonlySet<string> = new Set(['A3', 'A4', 'E6']);
+
+/** H1 — a workspace answer, set out as this pane sets out its own: the words, the facts, where they come from. */
+function fromWorkspace(a: AdvisorAnswer, locale: Locale): ConversationAnswer {
+  const door = (d: { href: string; label: MessageKey } | undefined): ConversationSource[] => d ? [{ label: t(locale, d.label), href: d.href }] : [];
+  switch (a.kind) {
+    case 'fact': {
+      const text = a.phrased ? a.text : t(locale, 'advisor.fallback.head');
+      return { kind: 'fact', text, facts: [], reply: null, lines: a.lines, folded: a.phrased, sources: [...(a.sources ?? []), ...door(a.door)],
+        insert: a.phrased ? a.text : a.lines.join('\n') };
+    }
+    case 'opinion':
+      return { kind: 'fact', text: `${t(locale, 'advisor.opinion.label')} ${a.phrased || a.lines.length === 0 ? a.text : t(locale, 'advisor.opinion.unchecked')}`,
+        facts: [], reply: null, lines: a.lines, folded: true, sources: [] };
+    case 'none': return { kind: 'none', text: a.text, facts: [], reply: null, sources: door(a.door) };
+    case 'notStored': return plain('none', a.text);
+    case 'unknown': return plain('unknown', t(locale, 'copilot.unknown'));
+    default: return plain('failed', a.text);
+  }
+}
+
 /** Exact records and an extractive recap cannot turn untrusted chat instructions into business facts. */
 export async function answerConversation(c: ConversationContext, question: string, locale: Locale, model: AdvisorModel,
-  selected: ConversationIntent | null = null): Promise<ConversationAnswered> {
+  selected: ConversationIntent | null = null, workspace: Workspace | null = null, mayAsk = false): Promise<ConversationAnswered> {
   const spent = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
   let intent = selected;
   const done = (answer: ConversationAnswer): ConversationAnswered => ({ answer, intent, subjects: [c.customerId], spent: { ...spent } });
+  // H2 — a starting question typed beside a conversation ("Who is waiting for me?") is answered from the records alone.
+  const known = !intent && workspace ? knownQuestion(question) : null;
+  if (known && workspace) {
+    const r = await answerFromRecords({ ...workspace, locale }, known);
+    return { answer: fromWorkspace(r.answer, locale), intent: null, subjects: [c.customerId, ...r.subjects], spent: { ...spent } };
+  }
   if (!intent) {
+    let pick: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'];
     try {
-      const r = await model.recognise({ question, entries: catalogue });
+      // H1 (jury fix, DESK-7) — one call routes the question among this pane's own three asks AND the workspace's whole
+      // catalogue: the business's taught answers, its products, orders, calendar and what was told customers before.
+      const r = await model.recognise({ question, entries: [...catalogue, ...(workspace ? CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })) : [])] });
       spent.llmCalls++; spent.inputTokens += r.usage.inputTokens; spent.outputTokens += r.usage.outputTokens; spent.cachedInputTokens += r.usage.cachedInputTokens ?? 0;
+      pick = r.pick;
       intent = CONVERSATION_INTENTS.find((i) => i === r.pick?.id) ?? null;
     } catch { return done(plain('failed', t(locale, 'advisor.failed'))); }
+    if (!intent && workspace && pick && CATALOGUE.some((e) => e.id === pick!.id)) {
+      // "this customer" is the one beside it: an entry about one customer with none named is about them.
+      const about = pick.customer ?? (ABOUT_ONE.has(pick.id) ? c.customerName : null);
+      const counted = (u: { inputTokens: number; outputTokens: number; cachedInputTokens?: number }): void => {
+        spent.llmCalls++; spent.inputTokens += u.inputTokens; spent.outputTokens += u.outputTokens; spent.cachedInputTokens += u.cachedInputTokens ?? 0;
+      };
+      const closed = (answer: AdvisorAnswer, entry = 'unknown', params: Params = NO_PARAMS, subjects: readonly string[] = []): Answered =>
+        ({ answer, entry, params, subjects, spent: { ...spent } });
+      const r = await answerPicked({ ...workspace, model, locale }, question, { ...pick, customer: about }, counted, closed);
+      return { answer: fromWorkspace(r.answer, locale), intent: null, subjects: [c.customerId, ...r.subjects], spent: { ...spent } };
+    }
   }
   if (intent === 'draft_reply') return done(replyForConversation(c, question, locale));
   if (intent === 'last_order') {
@@ -123,7 +179,22 @@ export async function answerConversation(c: ConversationContext, question: strin
       facts.push({ id: m.id, label: `${say(locale, m.direction === 'inbound' ? 'copilot.customerWords' : 'copilot.teamWords')} · ${show.date(locale, new Date(m.at))}`,
         value: m.text === null ? say(locale, 'copilot.unreadableMessage') : m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text, sources });
     }
-    return done({ kind: 'fact', text: `${say(locale, 'copilot.summary', { n: recent.length })}${c.earlier || c.messages.length > recent.length ? ` ${say(locale, 'copilot.earlier')}` : ''}`, facts, reply: null });
+    const extract = `${say(locale, 'copilot.summary', { n: recent.length })}${c.earlier || c.messages.length > recent.length ? ` ${say(locale, 'copilot.earlier')}` : ''}`;
+    // H4 (jury fix, DESK-7) — a real summary, in the reader's language, when Copilot may ask: the model words it from the
+    // lines below and nothing else, and the advisor's own check throws it away if it carries a figure, a date, a month,
+    // a currency, a percentage or a gendered pronoun the lines do not (rule 4 of the advisor). Thrown away, unanswered
+    // or not allowed: the recap above, as before. The lines stay under it either way, as what it rests on.
+    if (mayAsk) {
+      const lines = facts.map((f) => `${f.label}: ${f.value}`);
+      try {
+        const r = await model.phrase({ question: say(locale, 'copilot.summaryAsk'), language: LANGUAGE[locale], facts: lines, opinion: false });
+        spent.llmCalls++; spent.inputTokens += r.usage.inputTokens; spent.outputTokens += r.usage.outputTokens; spent.cachedInputTokens += r.usage.cachedInputTokens ?? 0;
+        if (r.text && checkPhrasing(r.text, { facts: lines, names: c.customerName ? [c.customerName] : [], known: [], must: [], locale }).ok) {
+          return done({ kind: 'fact', text: r.text.trim(), facts, reply: null });
+        }
+      } catch { /* the recap below */ }
+    }
+    return done({ kind: 'fact', text: extract, facts, reply: null });
   }
   return done(plain('unknown', say(locale, 'copilot.unknown')));
 }

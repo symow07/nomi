@@ -1,3 +1,4 @@
+import { WEEK_DAYS, DEFAULT_WEEK, parseWeek, dayName, type Week, type WeekDay } from '../../core/owner/week.js';
 import { settingsHref } from './settingsNavigation.js';
 import { zoneChoices, zoneLabel, zoneLabelsAmong, zonePlace, zoneKept, zoneCity, zonesKeptApart, countryOfZone, regionOf, isZone, ALL_ZONES, SHOP_ZONES, ZONE_GROUPS } from '../../core/owner/zones.js';
 import { sql } from 'kysely';
@@ -152,10 +153,13 @@ export type BusinessProfile = {
    * business in Morocco, and shown wherever one is held. Absent where neither.
    */
   readonly identifiers?: Identifiers | null;
+  /**
+   * Jury fix I1 (BOOKS-18) — the identifiers the UK and US packs keep (0225, 0266): the VAT registration number and the
+   * company number, or the EIN, printed on the business's invoices. Absent where none is held.
+   */
+  readonly packIds?: { readonly vatNumber: string | null; readonly companyNumber: string | null; readonly ein: string | null } | null;
 };
 
-/** How you sell's question about what the business sells (HS_BASE in howYouSell.ts, which reads this file). */
-const WHAT_YOU_SELL = '/app/business/selling/product_claims';
 
 export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promise<BusinessProfile> {
   const empty: BusinessProfile = {
@@ -172,9 +176,10 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
       kind: string | null; prices_to_owner: boolean | null; product_category: string | null;
       postal_address: string | null; outreach_area: boolean | null;
       country: string | null; legal_ice: string | null; legal_if: string | null; legal_rc: string | null; legal_rc_court: string | null;
+      vat_number: string | null; company_number: string | null; ein: string | null;
     }>`select name, description, location, working_hours, contact_email, contact_phone, languages_served,
               kind, prices_to_owner, product_category, postal_address, outreach_area,
-              country, legal_ice, legal_if, legal_rc, legal_rc_court
+              country, legal_ice, legal_if, legal_rc, legal_rc_court, vat_number, company_number, ein
          from businesses where id = ${bid.value}`.execute(tx)).rows[0] ?? null;
     if (!b) return empty;
 
@@ -188,6 +193,7 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
       whatYouSell: asked ? { category: b.product_category && isProductCategory(b.product_category) ? b.product_category : null } : null,
       identifiers: keepsMoroccanBooks({ country: b.country, ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc })
         ? { ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc, rcCourt: b.legal_rc_court } : null,
+      packIds: b.vat_number || b.company_number || b.ein ? { vatNumber: b.vat_number, companyNumber: b.company_number, ein: b.ein } : null,
     };
   });
 }
@@ -419,7 +425,7 @@ export function renderSetup(v: SetupView, locale: Locale, flash: Flash | null): 
     menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),
       value: setup ? (setup.next === null ? t(locale, 'setup.state.done') : t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total })) : null,
       tone: setup ? toneOf(setup.next === null) : undefined }),
-    menuRow({ href: '/app/settings/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
+    menuRow({ href: '/app/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
       value: named === null ? null : t(locale, named ? 'setup.value.nameConfirmed' : 'setup.value.nameNotConfirmed'), tone: toneOf(named) }),
     // The warmth run, phase 8 — Notifications: the row says how they reach this reader now;
     // phase 9 (w4-settings-a-02) — and, when nothing does, says that, not a way that cannot reach them.
@@ -517,7 +523,8 @@ function zoneRow(c: ZoneChoice, locale: Locale): string {
   // Block 1 #9 (2026-11-06) — the 59 workspaces made before sign-up asked (0151) kept Shanghai's clock; a zone that is not
   // one its country keeps is flagged here, so the owner sees the question sign-up never put to them.
   const unconfirmed = c.country && own.length > 0 && own !== ALL_ZONES && !own.includes(c.zone);
-  const desc = unconfirmed ? `${t(locale, 'settings.zone.why')} ${t(locale, 'settings.zone.unconfirmed')}` : t(locale, 'settings.zone.why');
+  // Jury fix S4 (2026-12-04): said only when true, in plain words.
+  const desc = unconfirmed ? `${t(locale, 'settings.zone.why')} ${t(locale, 'zone.notCountry')}` : t(locale, 'settings.zone.why');
   const row = (control: string) => fieldRow({ label: t(locale, 'settings.zone.label'), forId: 'pf-zone', desc, control });
   // A country narrows the list to its own zones, told apart by their places.
   if (own.length > 0 && own !== ALL_ZONES) {
@@ -601,6 +608,11 @@ function currencyRow(c: CurrencyChoice, locale: Locale, viewer: Viewer): string 
 
 /** Where the business profile is drawn, and where its one Save is sent (rule 104). */
 export const PROFILE_PAGE = '/app/settings/business/profile';
+/** Jury fix S5 (2026-12-04): the profile's two later parts are sub-pages, each with its own Save near its fields. */
+export const PROFILE_DETAILS_PAGE = '/app/settings/business/profile/details';
+export const PROFILE_CONTACT_PAGE = '/app/settings/business/profile/contact';
+export type ProfilePart = 'main' | 'details' | 'contact';
+export const PROFILE_PART_PAGE: Readonly<Record<ProfilePart, string>> = { main: PROFILE_PAGE, details: PROFILE_DETAILS_PAGE, contact: PROFILE_CONTACT_PAGE };
 
 /**
  * THE SETTINGS OVERHAUL (rule 104) — Business profile in the one template: every field always on the page, in four
@@ -620,6 +632,7 @@ export function renderProfile(
   viewer: Viewer = OWNER_VIEW,
   ids: { readonly draft?: IdentifiersInput; readonly errors?: Partial<Record<IdentifierField, IdentifierError>> } = {},
   kind: { readonly view: BusinessKindView; readonly kept?: Kept | null } | null = null,
+  part: ProfilePart = 'main',
 ): string {
   const name = assistantName(locale);
   // M20.4 (F-07) — the submitted value wins over the stored one, so nothing the
@@ -646,43 +659,60 @@ export function renderProfile(
       `<label class="chkbox"><input type="checkbox" name="lang_${l}"${(draft.languagesServed ?? p.languagesServed).includes(l) ? ' checked' : ''} /> <bdi lang="${l}">${esc(SERVED_LABEL[l])}</bdi></label>`).join('')}</div>` });
   // Phase 9 (V1-524) — who reads what: the description reaches the assistant
   // (speakerContext's "what it sells"); the contact details reach nobody.
-  const description = setRow(locale, { label: t(locale, 'settings.field.description'), forId: 'pf-description', error: errLine('description') || undefined,
+  const description = setRow(locale, { label: t(locale, 'settings.field.whatYouSell'), forId: 'pf-description', error: errLine('description') || undefined,
     needed: needs.description, desc: t(locale, 'settings.desc.description', { name }),
     control: `<textarea id="pf-description" name="description" rows="3">${esc(val('description', p.description))}</textarea>` });
-  // The warmth run (V1-006, V1-525, -07) — what the business sells, in the owner's words for it, and the door to the one
-  // place it is answered (How you sell): a value here, never a field.
-  const sells = p.whatYouSell ? [fieldRow({ label: t(locale, 'settings.field.whatYouSell'),
-    control: `<span class="fr-value">${p.whatYouSell.category
-      ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
-      : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span> ${deeper(WHAT_YOU_SELL, t(locale, 'hs.q.product_claims'))}` })] : [];
   // 0133 — the address every first e-mail and follow-up carries: ONE line on the page (the long form is in the page's
   // help). Marked as needed where the business writes first, since none goes without it.
   const postalNeeded = !!p.outreachArea && !(draft.postalAddress ?? p.postalAddress ?? '').trim();
   const postal = setRow(locale, { label: t(locale, 'settings.field.postalAddress'), forId: 'pf-postal', error: errLine('postalAddress') || undefined,
-    needed: postalNeeded, desc: t(locale, 'ws.profile.postal'),
+    ...(postalNeeded ? { mark: t(locale, 'profile.postal.forEmail') } : {}), desc: t(locale, 'ws.profile.postal'),
     control: `<textarea id="pf-postal" name="postal_address" rows="3" maxlength="400" dir="auto">${esc(val('postalAddress', p.postalAddress ?? null))}</textarea>` });
 
+  // Jury fixes S4 and S5 (2026-12-04): the three questions first — what you sell, where you are, the languages your
+  // customers write in — with their own Save; the name, kind and website, and the address and contact details, are
+  // each a sub-page with a Save near its fields. No notice before the first field: "Needed" marks say what setup waits for.
+  const kindRows = kind ? businessKindRows(kind.view, locale, kind.kept ?? null, { countryDesc: false }) : [];
+  const [kindRow, countryRow, websiteRow] = [kindRows[0] ?? '', kindRows[1] ?? '', kindRows[2] ?? ''];
+  const partField = `<input type="hidden" name="part" value="${part}" />`;
+  const up = `<div class="dhead">${back(PROFILE_PAGE, t(locale, 'settingsArea.profile'))}</div>`;
+  if (part === 'details') {
+    const identifiers = p.identifiers ? identifiersSection(p.identifiers, locale, viewer, ids.draft ?? null, ids.errors ?? {}) : '';
+    return `${up}${pageHead(t(locale, 'profile.details'))}
+    ${flashBanner(flash)}
+    ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'details', title: t(locale, 'profile.group.business'), rows: [
+      field('name', 'settings.field.name', 'name', p.name), kindRow, websiteRow] })}${identifiers}${saveActs(locale)}`, { id: 'profile-form' })}`;
+  }
+  if (part === 'contact') {
+    return `${up}${pageHead(t(locale, 'profile.contact'))}
+    ${flashBanner(flash)}
+    ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: [
+      postal,
+      // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
+      field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
+      field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
+    ] })}${saveActs(locale)}`, { id: 'profile-form' })}`;
+  }
   const about = setSection({ id: 'about', title: t(locale, 'profile.group.business'), rows: [
-    field('name', 'settings.field.name', 'name', p.name), description, ...sells,
-    field('location', 'settings.field.location', 'location', p.location, '', { needed: needs.location }),
+    description, countryRow,
+    field('location', 'profile.where', 'location', p.location, '', { needed: needs.location }),
     languages,
   ] });
-  // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
-  const contact = setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: [
-    field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
-    field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
-    postal,
+  // The two sub-pages, each a door with what it holds; "Needed" where setup still waits for one of them.
+  const door = (href: string, label: MessageKey, needed: boolean): string =>
+    `<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper(href, t(locale, label))}${needed ? ` <span class="set-need">${esc(t(locale, 'set.needed'))}</span>` : ''}</span></div></div>`;
+  const more = setSection({ id: 'more', title: t(locale, 'profile.more'), rows: [
+    door(PROFILE_DETAILS_PAGE, 'profile.details', !p.name),
+    door(PROFILE_CONTACT_PAGE, 'profile.contact', needs.contact || postalNeeded),
+    // V1-006, V1-525 kept — the kind of goods How you sell recorded, in the owner's words, and the door to that question.
+    ...(p.whatYouSell ? [`<div class="setrow"><div class="fr-l"><span class="fr-name">${deeper('/app/assistant/selling/product-claims', t(locale, 'hs.q.product_claims'))}</span></div><div class="fr-c"><span class="fr-value">${p.whatYouSell.category
+      ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
+      : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span></div></div>`] : []),
   ] });
-  const identifiers = p.identifiers ? identifiersSection(p.identifiers, locale, viewer, ids.draft ?? null, ids.errors ?? {}) : '';
-  const type = kind ? setSection({ id: 'business-kind', title: t(locale, 'ws.profile.typeWebsite'), rows: businessKindRows(kind.view, locale, kind.kept ?? null) }) : '';
-  // Jury fix S3 (2026-12-02; docs/JURY-FIXES.md "One home per fact"): hours and currency have their own rows on the
-  // Settings menu, one tap away, so this page no longer carries a box pointing at each.
-
-  const missing = needs.description || needs.location || needs.contact;
   return `${pageHead(t(locale, 'settingsArea.profile'), t(locale, 'ws.profile.lede', { name }))}
     ${flashBanner(flash)}
-    ${missing ? setNotice({ id: 'profile-needs', text: t(locale, 'settings.profile.needs') }) : ''}
-    ${saveForm(PROFILE_PAGE, `${about}${contact}${identifiers}${type}${saveActs(locale)}`, { id: 'profile-form' })}`;
+    ${saveForm(PROFILE_PAGE, `${partField}${about}${saveActs(locale)}`, { id: 'profile-form' })}
+    ${more}`;
 }
 
 
@@ -803,13 +833,14 @@ const LIST_GAP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '�
  */
 export function forbiddenSection(v: ForbiddenView, locale: Locale, kept: Kept | null = null): string {
   const name = assistantName(locale);
-  const add = `<form method="post" action="/app/settings/forbidden" class="set-add">
+  // Jury fix D (the S5 phone check) — the add form waits behind one button, open when it was sent back with an error.
+  const add = `<details class="set-addfold"${kept ? ' open' : ''}><summary class="btn">${esc(t(locale, 'd.words.addOpen'))}</summary><form method="post" action="/app/settings/forbidden" class="set-add">
       ${fieldRow({ label: t(locale, 'forbidden.add.label'), forId: 'fb-term', desc: t(locale, 'forbidden.howMatched'), error: keptError(kept, 'term', 'fb-term-err'),
         control: `<input id="fb-term" name="term" required maxlength="80" placeholder="${esc(t(locale, 'forbidden.add.placeholder'))}" value="${keptValue(kept, 'term')}"${keptInvalid(kept, 'term', 'fb-term-err')} />` })}
       ${fieldRow({ label: t(locale, 'forbidden.add.note'), forId: 'fb-note',
         control: `<input id="fb-note" name="note" maxlength="${MAX_FORBIDDEN_NOTE}" placeholder="${esc(t(locale, 'forbidden.add.notePlaceholder'))}" value="${keptValue(kept, 'note')}" />` })}
       ${cardActs(`<button class="btn" type="submit">${esc(t(locale, 'forbidden.add.button'))}</button>`)}
-    </form>`;
+    </form></details>`;
   const own = v.own.length === 0
     ? `<p class="set-none muted">${esc(t(locale, 'forbidden.empty'))}</p>`
     : searchList(locale, `<table class="team-table as-words"><thead><tr><th scope="col">${esc(t(locale, 'forbidden.add.label'))}</th><th scope="col">${esc(t(locale, 'as.words.note'))}</th><th scope="col"></th></tr></thead><tbody>${v.own.map((x) =>
@@ -928,9 +959,10 @@ export function renderCurrency(v: RateView, c: CurrencyChoice | null, locale: Lo
     `${esc(t(locale, 'rate.current', { rate: r.rate, from: r.from, to: r.to }))} <span class="muted">· ${esc(t(locale, 'rate.setOn', { date: show.date(locale, r.statedAt) }))}</span>`;
   const selling = c ? setSection({ id: 'currency', title: t(locale, 'biz.now.currency'), rows: [currencyRow(c, locale, viewer)] }) : '';
   // Phase 9 (V1-529, V1-531, V1-532, new-06) — nothing to convert is a state, drawn as one: the currency by its name.
+  // Jury fix S4 (2026-12-04): the section is named plainly ("Exchange rate"), never "the rate you will honour".
   const rate = !v.pair
-    ? setSection({ id: 'rate', title: t(locale, 'rate.title'), rows: `<div class="empty notset" role="status">${esc(t(locale, 'rate.none', { from: currencyInLine(locale, v.currency) }))}</div>` })
-    : setSection({ id: 'rate', title: t(locale, 'rate.title'), rows: [
+    ? setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: `<div class="empty notset" role="status">${esc(t(locale, 'rate.none', { from: currencyInLine(locale, v.currency) }))}</div>` })
+    : setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: [
       setNotice({ text: t(locale, 'rate.intro', { name, from: v.pair.from, to: v.pair.to }) }),
       v.current ? `<p class="stated-now"><bdi>${stated(v.current)}</bdi></p>`
         : `<div class="empty notset">${esc(t(locale, 'rate.empty', { to: v.pair.to }))}</div>`,
@@ -941,7 +973,7 @@ export function renderCurrency(v: RateView, c: CurrencyChoice | null, locale: Lo
   const history = v.previous.length
     ? setSection({ title: t(locale, 'rate.history.title'), rows: `<ul class="rate-hist">${v.previous.map((r) => `<li><bdi>${stated(r)}</bdi></li>`).join('')}</ul>` })
     : '';
-  return `${pageHead(t(locale, 'settingsArea.currency'), t(locale, 'settingsArea.currencyHint'))}
+  return `${pageHead(t(locale, 'settingsArea.currency'), t(locale, 'currency.hint'))}
     ${flashBanner(flash)}
     ${fields ? saveForm(CURRENCY_PAGE, `${selling}${rate}${saveActs(locale)}`, { id: 'currency-form' })
       : `${selling}${rate}${viewer.isOwner || !v.pair ? '' : ownerDecides(locale)}`}
@@ -1079,6 +1111,8 @@ function dateParts(locale: Locale, name: 'from' | 'to', label: string, kept: Kep
 
 /** Where Hours and closures is drawn, and where its one Save is sent (rule 104). */
 export const HOURS_PAGE = '/app/settings/business/hours';
+/** Jury fix S5 (2026-12-04): "Add a holiday" is a page of its own, so the week stays within a phone screen of its Save. */
+export const HOLIDAY_PAGE = '/app/settings/business/hours/holiday';
 export type HoursView = { readonly workingHours: string | null; readonly zone: ZoneChoice | null; readonly closures: readonly ClosureRow[] };
 
 /**
@@ -1090,7 +1124,8 @@ export type HoursView = { readonly workingHours: string | null; readonly zone: Z
  */
 export function renderHours(
   v: HoursView, locale: Locale, flash: Flash | null, kept: Kept | null = null,
-  hours: { readonly typed: string; readonly error?: string | undefined } | null = null,
+  hours: { readonly typed?: string; readonly week?: Week; readonly error?: string | undefined } | null = null,
+  part: 'main' | 'holiday' = 'main',
 ): string {
   const name = assistantName(locale);
   const range = (c: FactoryClosure) =>
@@ -1106,33 +1141,48 @@ export function renderHours(
           <span><bdi>${esc(c.label)}</bdi> <span class="muted">${esc(range(c))}</span></span>
           ${rowAction({ action: `/app/settings/closures/${c.id}/remove`, label: t(locale, 'closures.remove'), danger: true,
             confirm: t(locale, 'ws.hours.removeAsk', { label: c.label }), ariaLabel: `${t(locale, 'closures.remove')} ${c.label}` })}</li>`).join('')}</ul>`;
-  const closed = setSection({ id: 'closures', title: t(locale, 'closures.title'), rows: [
-    setNotice({ text: t(locale, 'ws.hours.closedNote', { name }) }),
-    // Read-only detail may fold (rule 104): what a customer is told, in the words the reply is given.
-    `<details class="note-fold closure-said"><summary>${esc(t(locale, 'closures.example.sum'))}</summary><p class="measure-prose">${esc(example)}</p></details>`,
-    `<h3 class="sgroup-h">${esc(t(locale, 'biz.closures.now'))}</h3>${closureList}`,
-  ] });
-  const add = `<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">${setSection({ title: t(locale, 'biz.closures.add'), rows: [
+  // Jury fix S4 (2026-12-04): "Add a holiday" with one date and a count of days; then what is recorded.
+  const add = `<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">${setSection({ id: 'closures', title: t(locale, 'hours.holiday.add'), help: t(locale, 'ws.hours.closedNote', { name }), rows: [
       fieldRow({ label: t(locale, 'closures.add.label'), forId: 'cl-label', desc: t(locale, 'closures.add.shown'), error: keptError(kept, 'label', 'cl-label-err'),
         control: `<input id="cl-label" name="label" required maxlength="80" placeholder="${esc(t(locale, 'closures.add.placeholder'))}" value="${keptValue(kept, 'label')}"${keptInvalid(kept, 'label', 'cl-label-err')} />` }),
-      // The warmth run, phase 9 (V1-008) — each date in the owner's language: day, month by name, year.
-      fieldRow({ label: t(locale, 'closures.add.from'), error: keptError(kept, 'from', 'cl-from-err'),
-        control: dateParts(locale, 'from', t(locale, 'closures.add.from'), kept, 'cl-from-err') }),
-      fieldRow({ label: t(locale, 'closures.add.to'), error: keptError(kept, 'to', 'cl-to-err'),
-        control: dateParts(locale, 'to', t(locale, 'closures.add.to'), kept, 'cl-to-err') }),
-      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`),
+      // The warmth run, phase 9 (V1-008) — the date in the owner's language: day, month by name, year.
+      fieldRow({ label: t(locale, 'hours.holiday.day'), error: keptError(kept, 'from', 'cl-from-err'),
+        control: dateParts(locale, 'from', t(locale, 'hours.holiday.day'), kept, 'cl-from-err') }),
+      fieldRow({ label: t(locale, 'hours.holiday.days'), forId: 'cl-days', error: keptError(kept, 'to', 'cl-to-err'),
+        control: `<input id="cl-days" name="days" type="number" inputmode="numeric" min="1" max="366" required value="${keptValue(kept, 'days') || '1'}"${keptInvalid(kept, 'to', 'cl-to-err')} />` }),
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'hours.holiday.add'))}</button>`),
     ] })}</form>`;
-  const hoursErr = hours?.error ? `<span class="fielderr" role="alert" id="pf-working_hours-err">${esc(hours.error)}</span>` : undefined;
-  const when = setSection({ id: 'hours', title: t(locale, 'biz.now.hours'), rows: [
-    fieldRow({ label: t(locale, 'settings.field.workingHours'), forId: 'pf-working_hours', error: hoursErr,
-      control: `<input id="pf-working_hours" name="working_hours" value="${esc(hours ? hours.typed : v.workingHours ?? '')}" placeholder="${esc(t(locale, 'settings.workingHours.ph'))}"${hoursErr ? ' aria-invalid="true" aria-describedby="pf-working_hours-err"' : ''} />` }),
+  if (part === 'holiday') {
+    return `<div class="dhead">${back(HOURS_PAGE, t(locale, 'settingsArea.hours'))}</div>${pageHead(t(locale, 'hours.holiday.add'), '')}
+    ${flashBanner(flash)}
+    ${add}`;
+  }
+  const recorded = setSection({ id: 'closures-now', title: t(locale, 'closures.title'), help: t(locale, 'ws.hours.closedNote', { name }), rows: [
+    closureList,
+    `<div class="doors">${deeper(HOLIDAY_PAGE, t(locale, 'hours.holiday.add'))}</div>`,
+    // Read-only detail may fold (rule 104): what a customer is told, in the words the reply is given.
+    `<details class="note-fold closure-said"><summary>${esc(t(locale, 'closures.example.sum'))}</summary><p class="measure-prose">${esc(example)}</p></details>`,
+  ] });
+  // Jury fix S4 (2026-12-04): the week first, day by day. A line typed before the week is shown as it was.
+  const stored = parseWeek(v.workingHours);
+  const week = hours?.week ?? stored ?? DEFAULT_WEEK;
+  const before = !hours?.week && !stored && v.workingHours?.trim() ? setNotice({ text: t(locale, 'hours.before', { text: v.workingHours.trim() }) }) : '';
+  const hoursErr = hours?.error ? `<span class="fielderr" role="alert" id="wk-err">${esc(hours.error)}</span>` : '';
+  const day = (d: WeekDay): string => {
+    const n = dayName(locale, d);
+    const h = week[d];
+    // One line a day, on a phone too (S5): the tick is the day's own label; the times follow.
+    return `<div class="setrow wk-day"><div class="fr-l"><label class="wk-open"><input type="checkbox" name="open_${d}" value="1"${h.open ? ' checked' : ''} aria-label="${esc(`${n}: ${t(locale, 'hours.open')}`)}" /> <abbr title="${esc(n)}">${esc(dayName(locale, d, 'short'))}</abbr></label></div><div class="fr-c wk-c">
+      <input type="time" name="from_${d}" value="${esc(h.from)}" aria-label="${esc(t(locale, 'hours.opens', { day: n }))}" /><span class="wk-to">–</span><input type="time" name="to_${d}" value="${esc(h.to)}" aria-label="${esc(t(locale, 'hours.closes', { day: n }))}" /></div></div>`;
+  };
+  const when = setSection({ id: 'hours', title: t(locale, 'hours.week'), help: t(locale, 'hours.week.help'), rows: [
+    before, hoursErr, ...WEEK_DAYS.map(day),
     ...(v.zone ? [zoneRow(v.zone, locale)] : []),
   ] });
   return `${pageHead(t(locale, 'settingsArea.hours'), t(locale, 'settingsArea.hoursHint'))}
     ${flashBanner(flash)}
-    ${closed}
-    ${add}
-    ${saveForm(HOURS_PAGE, `${when}${saveActs(locale)}`, { id: 'hours-form' })}`;
+    ${saveForm(HOURS_PAGE, `<input type="hidden" name="week" value="1" />${when}${saveActs(locale)}`, { id: 'hours-form' })}
+    ${recorded}`;
 }
 
 /* ── M45 · samples ───────────────────────────────────────────────────────── */
@@ -1278,7 +1328,7 @@ export function incotermOptions(locale: Locale, chosen: string | null): string {
 }
 
 /** Where How you sell is drawn, and where the one Save of its terms and samples sections is sent (rule 104). */
-export const SELLING_PAGE = '/app/settings/business/selling';
+export const SELLING_PAGE = '/app/assistant/selling';
 
 /**
  * THE SETTINGS OVERHAUL (rule 104) — the payment and delivery terms and the sample policy are SECTIONS of How you
@@ -1415,5 +1465,5 @@ export function renderSampleRequests(v: SamplesView, locale: Locale, flash: Flas
     <section class="block">
       <h2>${esc(t(locale, 'samples.requests.title'))}</h2>
       ${waiting}
-    </section>${deeper('/app/settings/business/selling#samples', t(locale, 'settingsArea.samplesPolicy'))}`;
+    </section>${deeper('/app/assistant/selling#samples', t(locale, 'settingsArea.samplesPolicy'))}`;
 }

@@ -18,7 +18,7 @@ import { PRODUCTS_CSS } from './productsStyle.js';
 import { WA_CATALOGUE_CSS } from './waCatalogueStyle.js';
 import { PRODUCT_IMPORT_CSS } from './productImportStyle.js';
 import { BUSINESS_KINDS, TEAM_SIZES, CHANNELS_USED, countryOptions } from '../../core/owner/business.js';
-import { zoneChoices, zoneLabelsAmong } from '../../core/owner/zones.js';
+import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js';
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
@@ -39,7 +39,7 @@ import { CONVERSATION_CSS } from './conversationStyle.js';
 import { CUSTOMERS_CSS } from './customersStyle.js';
 import { CUSTOMER_TOOLS_CSS } from './customerToolsStyle.js';
 import { shapeMask, SHAPE_BOX, SHAPE_CSS } from './marks.js';
-import { icon, iconMask, railIcon, type RailIcon, GO, BACK } from './icons.js';
+import { icon, iconMask, railIcon, solarSvg, type RailIcon, GO, BACK } from './icons.js';
 import { agentMark } from './agentMark.js';
 import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
@@ -67,11 +67,16 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app', id: 'home' },
   { href: '/app/inbox', id: 'inbox' },
   { href: '/app/customers', id: 'customers' },
-  { href: '/app/products', id: 'products' },
+  // Jury fix E4 (Q2): the assistant before Products, so the phone bar reads Today, Inbox, Assistant, Products, More.
   { href: '/app/assistant', id: 'assistant' },
+  { href: '/app/products', id: 'products' },
   { href: '/app/books', id: 'books' },
   // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
+  // Jury fix E5–E7: the rail's foot holds Search, Alerts and Help, then Copilot and Settings.
+  { href: '/app/search', id: 'search' },
+  { href: '/app/alerts', id: 'alerts' },
+  { href: '/app/help', id: 'help' },
   { href: '/app/assistant/ask', id: 'ask' },
   { href: '/app/settings', id: 'settings' },
 ];
@@ -81,7 +86,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
  * into Settings. Each screen sits under it (`employee.ts` `screenHref`). `/app/employee` and everything under it
  * redirect here, so a bookmark, an alert's link or a tab left open still arrives.
  */
-export const ASSISTANT_HOME = '/app/settings/assistant';
+export const ASSISTANT_HOME = '/app/assistant/permissions';
 
 /**
  * THE WARMTH RUN — each entry's shape (icons.ts), so the eye finds it before
@@ -101,7 +106,8 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   // The advisor run — the owner's choice: Solar's round chat bubble; since 2026-10-09 without its three dots; since
   // 2026-10-11 unlit, a plain rail icon like the others.
   advisor: 'chat-round', assistant: 'chat-round', customers: 'users-group-rounded', products: 'box', books: 'notebook-minimalistic',
-  reports: 'chart-2', ask: 'chat-square-line',
+  // Jury fix E1: Copilot is its sparkle, so it cannot be taken for the assistant's bubble.
+  reports: 'chart-2', ask: 'stars-minimalistic', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
 
 /**
@@ -128,15 +134,19 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // they are not named here; Team, Billing, Data, Shopify and the books' pages are the owner's.
   { hub: '/app/settings', routes: [
     ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-    '/app/settings/channels',
+    '/app/settings/channels', '/app/settings/apps',
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
+  // The jury fixes (S4): Team's invite form and its table of roles, and Business profile's two parts, are sub-pages.
+  { hub: '/app/settings/team', routes: ['/app/settings/team/invite', '/app/settings/team/roles'] },
+  { hub: '/app/settings/business/profile', routes: ['/app/settings/business/profile/details', '/app/settings/business/profile/contact'] },
+  { hub: '/app/settings/business/hours', routes: ['/app/settings/business/hours/holiday'] },
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live',
-    ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/first-look','/app/assistant/knowledge/procedures','/app/assistant/knowledge/checks','/app/assistant/knowledge/to-you','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
+    ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },
@@ -145,17 +155,15 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   { hub: '/app/customers', routes: ['/app/customers/orders', '/app/customers/labels', '/app/customers/feedback'] },
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
-  { hub: '/app/products', routes: ['/app/products/add', '/app/products/price-limits', '/app/products/whatsapp', '/app/payments/stripe'] },
-  // Jury fix D3 — Getting started is Going live now; what it led to is reached from there (Practice is the list's step,
-  // How it is going its last door). '/app/ready' and '/app/onboarding/practice' answer with Practice itself.
-  { hub: '/app/assistant/go-live', routes: ['/app/onboarding/activity'] },
+  { hub: '/app/products', routes: ['/app/products/add', '/app/products/whatsapp', '/app/payments/stripe'] },
   // C4.b — follow-ups are written for the people on her list, so they are
   // reached from it.
   // Writing and suppression remain per-contact workflows requiring an identity, not bare hub doors.
   // Their canonical and legacy route guards are covered by outreach-area and command integration tests.
   { hub: '/app/customers/outreach', routes: ['/app/customers/outreach/sequences', '/app/customers/outreach/find'], outreach: true },
   // The navigation block: Reports is its own area; the older address of its first page is still reached from it.
-  { hub: '/app/results', routes: ['/app/analytics', '/app/results/month'] },
+  // Jury K1 — "How it is going" (D3 left it as Going live's last door) left for Reports: its address opens Reports.
+  { hub: '/app/results', routes: ['/app/analytics', '/app/results/month', '/app/onboarding/activity'] },
 ];
 
 /**
@@ -252,10 +260,17 @@ export const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A catalogue sentence in HTML: keep English fallback separate from the page's direction. */
-export const wordsHtml = (locale: Locale, key: MessageKey, params?: Record<string, string | number>): string => {
-  const text = esc(t(locale, key, params));
-  return locale !== 'en' && messageLocale(locale, key) === 'en' ? `<bdi lang="en" dir="ltr">${text}</bdi>` : text;
-};
+export const wordsHtml = (locale: Locale, key: MessageKey, params?: Record<string, string | number>): string =>
+  fallbackHtml(locale, key, esc(t(locale, key, params)));
+
+/** Rule 121 — escaped HTML of the words under `key`, isolated as English only while this locale still falls back to
+ * English for that key. A page never marks its own language's words `lang="en"`. */
+export const fallbackHtml = (locale: Locale, key: MessageKey, html: string): string =>
+  locale !== 'en' && messageLocale(locale, key) === 'en' ? `<bdi lang="en" dir="ltr">${html}</bdi>` : html;
+
+/** The `labelLanguage` of `deeper` / `back` for the words under `key`: 'en' only while they fall back to English. */
+export const labelLang = (locale: Locale, key: MessageKey): 'en' | undefined =>
+  locale !== 'en' && messageLocale(locale, key) === 'en' ? 'en' : undefined;
 
 /** The EN·中文·العربية switcher — links to the public /locale route, returns to `path`. */
 export function switcher(locale: Locale, path: string): string {
@@ -1488,6 +1503,13 @@ const STYLE_PAGES = `
      a closed last resort. The rows share one tile in the app's one lift; the open row carries the brand bar at its start. */
   .help { display:flex; flex-direction:column; gap:var(--space-16); inline-size:100%; max-inline-size:560px; margin-inline:auto; box-sizing:border-box; }
   @media (min-width:721px) { dialog.sheet:has(.help) { inline-size:min(520px, calc(100vw - var(--space-32))); max-width:none; } }
+  /* Jury fix E6 (DESIGN-39): on a desktop the help is a panel at the window's end, the page it explains still in view
+     beside it, under no dark veil. */
+  @media (min-width:961px) {
+    dialog.sheet:has(.help) { position:fixed; inset-block:var(--space-8); inset-inline:auto var(--space-8); margin:0; inline-size:420px; max-block-size:none; block-size:auto; }
+    dialog.sheet:has(.help)::backdrop { opacity:0; }
+    dialog.sheet:has(.help) .help { max-block-size:calc(100vh - var(--space-16)); block-size:calc(100vh - var(--space-16)); }
+  }
   .help > * { flex:none; }
   dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior:contain;
     padding:0 var(--space-24) var(--space-24); background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); }
@@ -1500,6 +1522,16 @@ const STYLE_PAGES = `
   dialog.sheet .help-head { position:sticky; z-index:1; inset-block-start:0; margin-block-end:calc(-1 * var(--space-8));
     padding-block:var(--space-12) var(--space-8); padding-inline-end:var(--space-48); background:var(--color-surface); }
   .help .help-head h1.page { margin:0; font-size:var(--font-size-title); line-height:1.2; }
+  /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
+  .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
+  dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
+  .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
+  .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
+  .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
+  .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
+  .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
+  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }
@@ -1858,6 +1890,17 @@ const STYLE_PAGES = `
   .pr-block { max-width:var(--measure-prose); }
   .pr-name { font-size:var(--font-size-small); color:var(--color-ink); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-8); }
   .pr-fold > summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:var(--font-size-small); }
+  /* Jury fix D13 — the rule said as a sentence, then one switch: two choices and the amount, each a full-height row. */
+  .pr-rule { margin:var(--space-8) 0 var(--space-12); color:var(--color-ink); max-width:var(--measure-prose); }
+  .pr-choices { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); }
+  .pr-choice { display:flex; align-items:center; gap:var(--space-8); min-height:44px; font-size:var(--font-size-small); color:var(--color-ink); }
+  .pr-pct { margin-inline-start:var(--space-32); }
+  .pr-pct input { inline-size:8ch; }
+  .pr-differ .fdesc { margin:var(--space-4) 0 0; }
+  .pr-align { margin-top:var(--space-8); }
+  /* Jury fix D17 — the products with only a price: one sentence, then three doors. */
+  .d17-first { list-style:none; margin:var(--space-4) 0 0; padding:0; display:flex; flex-direction:column; }
+  .d17-first .deeper { margin-top:0; }
 
   /* ── products.ts — moved here whole in step four: page-specific names, defined once. */
   .pq input { background:var(--color-surface); border:1px solid var(--color-control-line); border-radius:var(--radius-control); color:var(--color-ink); padding:11px 14px; font:inherit; min-height:44px; }
@@ -2837,6 +2880,8 @@ const STYLE_PAGES = `
   .chk.bad .mk { color:var(--color-warn); }
   .chk .lbl { font-size:var(--font-size-small); }
   .chk .dt { grid-column:2; font-size:var(--font-size-caption); word-break:break-word; }
+  .sbx-try .chk.try { grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; }
+  .sbx-try .sbx-pack { font-size:var(--font-size-small); margin:var(--space-16) 0 var(--space-8); }
   .card.draft { border-color:var(--color-border); }
   /* .timeline/.msg/.bubble/.ts/.proposed are the shell's — the speech components live in one place so the two voices cannot fork per page. */
   .takeover.owner { flex-direction:column; align-items:stretch; }
@@ -3161,16 +3206,20 @@ export function hubFor(path: string, active: string): string {
   const belongs: readonly [string, readonly string[]][] = [
     ['home', ['/app/calendar']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
-    ['reports', ['/app/results', '/app/analytics', '/app/settings/assistant/month']],
+    ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
     ['customers', ['/app/customers', '/app/conversations', '/app/orders', '/app/contacts', '/app/prospects', '/app/sequences', '/app/labels', '/app/surveys']],
-    ['products', ['/app/products', '/app/business/prices', '/app/payments/stripe']],
+    ['products', ['/app/products', '/app/business/prices']],
+    // Jury fix E8: payment links are getting paid, Books' own (Products keeps a door).
+    ['books', ['/app/payments/stripe']],
     ['ask', ['/app/assistant/ask', '/app/advisor']],
+    // Jury fix E5–E7: the rail's three utilities.
+    ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
-    // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
+    // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant', '/app/settings/business/selling',
+    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
     ['settings', ['/app/settings']],
@@ -3264,7 +3313,9 @@ const wayBack = (locale: Locale, path: string, body: string): string => {
  */
 export const notFoundInside = (locale: Locale): string =>
   // Phase 9 (w4-today-setup-30) — a calm line and its door, not the dashed box the run retired.
-  `<section class="state" data-state="unavailable"><h1 class="page state-h">${esc(t(locale, 'error.notfound.title'))}</h1><p class="state-p">${esc(t(locale, 'error.notfound.body'))}</p><p class="state-next">${deeper('/app', t(locale, 'error.home'))}</p></section>`;
+  // Jury fix E6 (DESIGN-40): the door names the area it opens, Today, and the page offers the workspace's search.
+  `<section class="state" data-state="unavailable"><h1 class="page state-h">${esc(t(locale, 'error.notfound.title'))}</h1><p class="state-p">${esc(t(locale, 'error.notfound.body'))}</p><p class="state-next">${deeper('/app', t(locale, 'error.today'))}</p>`
+  + `<form class="search-form" method="get" action="/app/search" role="search"><label for="nf-q">${esc(t(locale, 'error.search'))}</label><div class="search-row"><span class="search-field">${solarSvg('search-ic', 'magnifier', 20)}<input id="nf-q" name="q" type="search" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" /></span><button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form></section>`;
 
 /**
  * D4 (the owner's decision, 2026-10-12) — FROZEN ON LAPSE, said on every page:
@@ -3306,13 +3357,13 @@ export function shell(input: {
   const { locale } = input;
   const here = hubFor(input.path, input.active);
   const role = viewerRole();
-  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '') => {
+  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
     const waiting = id === 'inbox' ? needsYouCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
-    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
+    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
@@ -3322,12 +3373,19 @@ export function shell(input: {
   }
   const visible = NAV.filter((n) => n.id !== 'books' || (role === 'owner' && booksShown()));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;
-  // The navigation block: on a phone the bar keeps Today, Inbox, Customers and Books (where shown); the rest is under More.
-  const behindMore = ['products', 'assistant', 'reports', 'ask', 'settings'];
-  const foot = ['ask', 'settings'];
-  const draw = (n: typeof NAV[number]) => entry(n.id, n.href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '');
+  // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Assistant and Products; the rest is under More, which ends
+  // with the person's own entry (their account), since the face at the rail's foot is not drawn on a phone.
+  const behindMore = ['customers', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
+  const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
+  // H5 (jury fix, approved pattern) — away from its own page, Copilot's sparkle opens it as a side panel over the page
+  // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
+  const from = pageFrom(input.path);
+  const side = (n: typeof NAV[number]) => n.id === 'ask' && here !== 'ask'
+    ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
+  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}</div></details>`;
+  const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
   return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter((n) => foot.includes(n.id)).map(draw).join('')}${input.me ?? input.split?.me ?? ''}</div>${more}`);
 
 }
@@ -3537,8 +3595,26 @@ ${markBefore('failed', ['.err', '.fld-err'])}
     min-width:44px; }
 ${LANGMENU_CSS}`;
 
+/**
+ * Sign-up's country follow-ups, shown the moment the country is chosen, with no script (the door runs none, CC-26):
+ * the live test, 2026-12-07, found Canada's time zone and currency appearing only after a failed first submit, which
+ * cleared the password. Each country with several zones has its own zone box; the currency box shows for every
+ * country whose money is not on the list. A browser without :has gets the server's boxes (`on`) and, as before, the
+ * question after the first try.
+ */
+const FOLLOW_CSS = (() => {
+  const codes = countryOptions('en').map((c) => c.code);
+  const chosen = (c: string): string => `form:has(#su-country option[value="${c}"]:checked)`;
+  return `
+  .su-follow { display:none; }
+  @supports not selector(:has(*)) { .su-follow.on { display:block; } }
+  ${codes.filter((c) => zoneChoices(c).length > 1).map((c) => `${chosen(c)} .su-zone[data-c="${c}"]`).join(',\n  ')} { display:block; }
+  form:has(#su-country option:checked:not([value=""])) #su-currency-box { display:block; }
+  ${codes.filter((c) => !asksCurrency(c)).map((c) => `${chosen(c)} #su-currency-box`).join(',\n  ')} { display:none; }`;
+})();
+
 /** The door's sheet: the base rules and the door's own — never the pages' sections. */
-const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE);
+const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS);
 
 /**
  * CC-20 — every door page has one heading, in its card: the task it asks
@@ -3562,12 +3638,6 @@ type DoorOptions = { readonly site?: string; readonly state?: 'error' | 'unavail
  */
 export const gapAfter = (sentence: string): string => (/[\u3002\uFF1F\uFF01\uFF1A]$/.test(sentence) ? '' : ' ');
 
-/**
- * w4-public-13 — the mail that asks for an invitation, prepared the same way wherever it is
- * offered (the site, sign-up): its subject and the three questions to answer. Unescaped.
- */
-export const inviteMailto = (l: Locale, contact: string): string =>
-  `mailto:${contact}?subject=${encodeURIComponent(t(l, 'site.invite.subject'))}&body=${encodeURIComponent(t(l, 'site.invite.mailBody'))}`;
 const doorFrame = (locale: Locale, path: string, title: string, card: string, other: string, o: DoorOptions = {}): string => withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3658,9 +3728,9 @@ export function loginPage(input: {
   const toSignup = input.signupMode === 'invite' ? 'login.toSignup.invite' : 'login.toSignup';
   const other = [
     input.signupOpen === false || input.signupMode === 'closed' || codeMode ? '' : `<p class="other"><a href="/signup">${esc(t(locale, toSignup))}</a></p>`,
-    codeMode
-      ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>`
-      : `<p class="other small"><a href="/login?with=code">${esc(t(locale, 'login.codeToggle'))}</a></p>`,
+    // Jury fix J2 (SELLER-36, DESK-24) — one door: e-mail and password. A code still works at /login?with=code for
+    // whoever holds one, but the page no longer offers it; a teammate is invited by e-mail (Team › Invite).
+    codeMode ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>` : '',
   ].join('');
   return doorFrame(locale, input.path, codeMode ? t(locale, 'login.code.title') : t(locale, 'login.title'), card, other);
 }
@@ -3674,14 +3744,12 @@ export type SignupPageInput = {
     readonly factory?: string; readonly name?: string; readonly email?: string; readonly invite?: string;
     readonly kind?: string; readonly sells?: string; readonly country?: string; readonly website?: string;
     readonly teamSize?: string; readonly channels?: readonly string[]; readonly zone?: string;
-    readonly currency?: string; readonly terms?: boolean; readonly age?: string;
+    readonly currency?: string; readonly terms?: boolean; readonly adult?: boolean;
   };
   /** Sentences, already chosen by the route: one per field, plus one for the whole form. */
   readonly problems?: Partial<Record<'factory' | 'name' | 'email' | 'password' | 'invite'
-    | 'kind' | 'sells' | 'country' | 'website' | 'teamSize' | 'zone' | 'currency' | 'terms' | 'age', string>>;
+    | 'kind' | 'country' | 'zone' | 'currency' | 'terms' | 'adult', string>>;
   readonly error?: string | null;
-  /** AGE — the age given was under the minimum: the page says the minimum, and there is no form to answer again. */
-  readonly ageRefused?: boolean;
   /**
    * Phase 1 (0148) — the sign-up scored high: refused, said plainly, and the way to a person who can open the
    * workspace by hand. Never a silent block, and never which mark it was.
@@ -3701,10 +3769,6 @@ export function signupPage(input: SignupPageInput): string {
   const v = input.values ?? {};
   const p = input.problems ?? {};
   const other = `<p class="other"><a href="/login">${esc(t(locale, 'signup.toLogin'))}</a></p>`;
-  if (input.ageRefused) {
-    return doorFrame(locale, input.path, t(locale, 'signup.title'),
-      `<h1>${esc(t(locale, 'signup.title'))}</h1><p class="lead" role="alert">${esc(t(locale, 'signup.problem.age_under'))}</p>`, other);
-  }
   if (input.riskRefused) {
     const contact = input.contact
       ? `<p class="lead">${esc(t(locale, 'signup.riskRefused.contact', { email: '\u0000' })).replace('\u0000',
@@ -3729,17 +3793,22 @@ export function signupPage(input: SignupPageInput): string {
   // its edge and tied to its sentence; the first one refused takes the cursor,
   // and a line at the top lists each, as a door to it.
   const FIELD_ID: Readonly<Record<keyof typeof p, string>> = {
-    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', sells: 'su-sells', country: 'su-country',
-    zone: 'su-zone', currency: 'su-currency', website: 'su-website', teamSize: 'su-team', name: 'su-name',
-    email: 'su-email', password: 'su-password', terms: 'su-terms', age: 'su-age',
+    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', country: 'su-country',
+    zone: 'su-zone', currency: 'su-currency', name: 'su-name',
+    email: 'su-email', password: 'su-password', terms: 'su-terms', adult: 'su-adult',
   };
   const FIELD_LABEL: Readonly<Record<keyof typeof p, MessageKey>> = {
-    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', sells: 'signup.sells', country: 'signup.country',
-    zone: 'signup.zone', currency: 'signup.currency', website: 'signup.website', teamSize: 'signup.teamSize', name: 'signup.name',
-    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', age: 'signup.age',
+    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', country: 'signup.country',
+    zone: 'signup.zone', currency: 'signup.currency', name: 'signup.name',
+    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', adult: 'signup.adult',
   };
+  // Jury fix J1 (2026-12-07; SELLER-16, STRAT-29) — six things and two ticks, nothing else: the business's name, its
+  // kind (which says what it changes), its country (which sets the time zone and the currency, asked only where the
+  // country leaves them open, and holds the EU and the UK), an e-mail, a password, "18 or older" and the terms. What
+  // it sells, its website, its team and its channels are asked in context later (Business profile); the owner's own
+  // name where people see it (Team).
   const ORDER: readonly (keyof typeof p)[] = [...(input.mode === 'invite' ? ['invite' as const] : []),
-    'factory', 'kind', 'sells', 'country', 'zone', 'currency', 'website', 'teamSize', 'name', 'age', 'email', 'password', 'terms'];
+    'factory', 'kind', 'country', 'zone', 'currency', 'email', 'password', 'adult', 'terms'];
   const refused = ORDER.filter((k) => p[k]);
   const cameBack = refused.length > 0 || Boolean(input.error);
   // Where the cursor starts: the first refusal; else the invitation while it is empty; else the business's name.
@@ -3749,62 +3818,57 @@ export function signupPage(input: SignupPageInput): string {
   const fieldErr = (k: keyof typeof p): string => (p[k] ? `<div class="fld-err" id="${FIELD_ID[k]}-err" role="alert">${esc(p[k]!)}</div>` : '');
   const summary = refused.length ? `<div class="err" role="alert">${esc(t(locale, 'signup.problem.summary'))}<ul>${refused.map((k) =>
     `<li><a href="#${FIELD_ID[k]}">${esc(t(locale, FIELD_LABEL[k]))}</a></li>`).join('')}</ul></div>` : '';
-  // w4-public-13 — the mail opens prepared, like the site's: a subject and the questions.
-  const mailTo = (key: MessageKey): string => (input.contact
-    ? esc(t(locale, key, { email: '\u0000' })).replace('\u0000', `<a href="${esc(inviteMailto(locale, input.contact))}">${esc(input.contact)}</a>`) : '');
+  // J1 (SELLER-16) — an invitation is asked for on the site's request form, never by writing to the privacy address.
+  const askForInvite = `<a href="/request">${esc(t(locale, 'signup.inviteAsk.link'))}</a>`;
   // Phase 9 (V1-047) — in invite mode the code comes first: nothing else can be
   // sent without it. It says where it is, and how to ask for one.
   const invite = input.mode === 'invite' ? `
       <label for="su-invite">${esc(t(locale, 'signup.invite'))}</label>
       <input id="su-invite" type="text" name="invite" value="${esc(v.invite ?? '')}" required autocomplete="off" autocapitalize="none" spellcheck="false"${at('invite')} />
-      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${input.contact ? `${gapAfter(t(locale, 'signup.inviteHint'))}${mailTo('signup.inviteAsk')}` : ''}</div>`}` : '';
+      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${gapAfter(t(locale, 'signup.inviteHint'))}${askForInvite}</div>`}` : '';
   // A2 — about the business. Every answer but two is a choice from a list.
   const option = (value: string, label: string, chosen: string | undefined): string =>
     `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(label)}</option>`;
   const pick = `<option value="">${esc(t(locale, 'signup.pick'))}</option>`;
-  const used = new Set(v.channels ?? []);
   const about = `
-      <h2>${esc(t(locale, 'signup.about'))}</h2>
       <label for="su-factory">${esc(t(locale, 'signup.factory'))}</label>
       <input id="su-factory" type="text" name="factory" value="${esc(v.factory ?? '')}" required maxlength="120" autocomplete="organization"${at('factory')} />
       ${fieldErr('factory')}
       <label for="su-kind">${esc(t(locale, 'signup.kind'))}</label>
-      <select id="su-kind" name="kind" required${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
+      <select id="su-kind" name="kind" required${p.kind ? '' : ' aria-describedby="su-kind-hint"'}${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
         option(k, t(locale, `business.kind.${k}` as MessageKey), v.kind)).join('')}</select>
-      ${fieldErr('kind')}
-      <label for="su-sells">${esc(t(locale, 'signup.sells'))}</label>
-      <input id="su-sells" type="text" name="sells" value="${esc(v.sells ?? '')}" required maxlength="300"${at('sells')} />
-      ${/* V1-048 — the example is a line under the field: a placeholder was cut at every width. */
-        fieldErr('sells') || `<div class="hint">${esc(t(locale, 'signup.sells.hint'))}</div>`}
+      ${/* J1 (SELLER-M11) — what the choice changes, said before it is made. */
+        fieldErr('kind')}<div class="hint" id="su-kind-hint">${esc(t(locale, 'signup.kind.hint'))}</div>
       <label for="su-country">${esc(t(locale, 'signup.country'))}</label>
       <select id="su-country" name="country" required autocomplete="country"${at('country')}>${pick}${countryOptions(locale).map((c) =>
         option(c.code, c.name, v.country)).join('')}</select>
       ${fieldErr('country')}
       ${/* The owner (2026-10-30): said always, error or not — while EU_UK_SIGNUP holds those sign-ups (core/legal/transfer.ts). */ ''}<div class="hint">${esc(t(locale, 'signup.country.hint'))}</div>
-      ${/* TZ — asked only where the country has several zones; a country with one gets it. */
-        zoneChoices(v.country).length > 1 ? `
-      <label for="su-zone">${esc(t(locale, 'signup.zone'))}</label>
-      <select id="su-zone" name="zone" required${at('zone')}>${pick}${((zs) => zs.map((z) =>
-        option(z, zoneLabelsAmong(locale, zs)(z), v.zone)).join(''))(zoneChoices(v.country))}</select>
-      ${fieldErr('zone')}` : ''}
-      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */
-        asksCurrency(v.country) ? `
+      ${/* TZ — asked only where the country has several zones; a country with one gets it. Every such country has its
+          own box, named zone_<country>, shown as soon as it is chosen (FOLLOW_CSS); the one the server knows is `on`,
+          and carries the error. Nothing here is required by the browser: a hidden box must not block the form. */
+        // A country the zone table does not know (Bouvet Island) is offered every zone: its box is drawn only once the
+        // server knows the country, or the page would carry every zone for each of them.
+        ((known) => ((listed) => [...listed, ...(known && !listed.includes(known) && zoneChoices(known).length > 1 ? [known] : [])])(
+          countryOptions(locale).map((c) => c.code).filter((c) => zonesOf(c).length > 1)))((v.country ?? '').trim().toUpperCase()).map((code) => {
+          const c = { code };
+          const zs = zoneChoices(c.code);
+          const mine = c.code === (v.country ?? '').trim().toUpperCase();
+          const id = mine ? 'su-zone' : `su-zone-${c.code.toLowerCase()}`;
+          return `
+      <div class="su-follow su-zone${mine ? ' on' : ''}" data-c="${esc(c.code)}">
+      <label for="${id}">${esc(t(locale, 'signup.zone'))}</label>
+      <select id="${id}" name="zone_${esc(c.code)}"${mine ? at('zone') : ''}>${pick}${zs.map((z) =>
+        option(z, zoneLabelsAmong(locale, zs)(z), mine ? v.zone : undefined)).join('')}</select>
+      ${mine ? fieldErr('zone') : ''}</div>`;
+        }).join('')}
+      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */ `
+      <div class="su-follow${asksCurrency(v.country) ? ' on' : ''}" id="su-currency-box">
       <label for="su-currency">${esc(t(locale, 'signup.currency'))}</label>
-      <select id="su-currency" name="currency" required${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
+      <select id="su-currency" name="currency"${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
         option(c, currencyLabel(locale, c), v.currency)).join('')}</select>
-      ${fieldErr('currency')}` : ''}
-      <label for="su-website">${esc(t(locale, 'signup.website'))}</label>
-      <input id="su-website" type="text" name="website" value="${esc(v.website ?? '')}" maxlength="200"
-        inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="url" placeholder="${esc(t(locale, 'signup.website.placeholder'))}"${at('website')} />
-      ${fieldErr('website')}
-      <label for="su-team">${esc(t(locale, 'signup.teamSize'))}</label>
-      <select id="su-team" name="teamSize" required${at('teamSize')}>${pick}${TEAM_SIZES.map((s) =>
-        option(s, t(locale, `business.team.${s}` as MessageKey), v.teamSize)).join('')}</select>
-      ${fieldErr('teamSize')}
-      <fieldset class="checks"><legend>${esc(t(locale, 'signup.channels'))}</legend>
-        ${CHANNELS_USED.map((c) => `<label class="check"><input type="checkbox" name="channel_${c}"${used.has(c) ? ' checked' : ''} />
-          <span>${esc(t(locale, `business.channel.${c}` as MessageKey))}</span></label>`).join('')}
-      </fieldset>`;
+      <div class="hint">${esc(t(locale, 'currency.locks'))}</div>
+      ${fieldErr('currency')}</div>`}`;
   const card = `
     <h1>${esc(t(locale, 'signup.title'))}</h1>
     <p class="lead">${esc(t(locale, 'signup.lead'))}</p>
@@ -3813,14 +3877,6 @@ export function signupPage(input: SignupPageInput): string {
     <form method="post" action="/signup">
       ${invite}
       ${about}
-      <h2>${esc(t(locale, 'signup.you'))}</h2>
-      <label for="su-name">${esc(t(locale, 'signup.name'))}</label>
-      <input id="su-name" type="text" name="name" value="${esc(v.name ?? '')}" required maxlength="80" autocomplete="name"${at('name')} />
-      ${fieldErr('name')}
-      <label for="su-age">${esc(t(locale, 'signup.age'))}</label>
-      <input id="su-age" type="number" name="age" value="${esc(v.age ?? '')}" required min="1" max="130" step="1" inputmode="numeric"
-        autocomplete="off"${at('age')} />
-      ${fieldErr('age')}
       <label for="su-email">${esc(t(locale, 'signup.email'))}</label>
       <input id="su-email" type="email" name="email" value="${esc(v.email ?? '')}" required maxlength="254"
         autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"${at('email')} />
@@ -3829,6 +3885,9 @@ export function signupPage(input: SignupPageInput): string {
       <input id="su-password" type="password" name="password" required minlength="${input.passwordMin}" autocomplete="new-password"${at('password')} />
       ${/* A typed password is never sent back; a page that came back says so (public-missed-12). */
         fieldErr('password') || `<div class="hint">${esc(t(locale, 'signup.passwordHint', { n: input.passwordMin }))}${cameBack ? ` ${esc(t(locale, 'signup.passwordAgain'))}` : ''}</div>`}
+      <label class="check terms"><input id="su-adult" type="checkbox" name="adult" required${v.adult ? ' checked' : ''}${at('adult')} />
+        <span>${esc(t(locale, 'signup.adult'))}</span></label>
+      ${fieldErr('adult')}
       <label class="check terms"><input id="su-terms" type="checkbox" name="terms" required${v.terms ? ' checked' : ''}${at('terms')} />
         <span>${esc(t(locale, 'signup.terms', { terms: '\u0000' })).replace('\u0000', `<a href="/terms" target="_blank" rel="noopener">${esc(t(locale, 'signup.termsLink'))}</a>`)}</span></label>
       ${fieldErr('terms')}

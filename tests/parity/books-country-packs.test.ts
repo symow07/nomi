@@ -9,7 +9,7 @@ import { REQUIRED_SCHEMA_VERSION } from '../../src/db/schemaVersion.js';
 import { holdsMoney } from '../../src/core/books/moneyAccounts.js';
 import { renderBooksCountry } from '../../src/api/web/booksCountry.js';
 import { renderBooksAccountsPage } from '../../src/api/web/booksSettingsPages.js';
-import type { CountryBooksView } from '../../src/db/booksCountry.js';
+import type { CountryBooksView, SalesTaxRow } from '../../src/db/booksCountry.js';
 import { unisolatedFigures, withoutIsolates } from './isolates.js';
 
 /**
@@ -67,7 +67,9 @@ describe('the three packs, as defined', () => {
     expect(gb.identifier).toBe('company_number');
     expect(gb.retentionYears).toBe(6);
     expect(gb.taxCodes.map((c) => [c.code, c.rate, c.kind, c.account])).toEqual([
-      ['VAT20', '20', 'collected', '2100'], ['VAT5', '5', 'collected', '2100'], ['VAT0', '0', 'collected', '2100'], ['EXEMPT', '0', 'exempt', null]]);
+      ['VAT20', '20', 'collected', '2100'], ['VAT5', '5', 'collected', '2100'], ['VAT0', '0', 'collected', '2100'], ['EXEMPT', '0', 'exempt', null],
+      // jury fix I1 (BOOKS-1): the same rates on purchases, deductible on the same VAT control account
+      ['VAT20_D', '20', 'deductible', '2100'], ['VAT5_D', '5', 'deductible', '2100'], ['VAT0_D', '0', 'deductible', '2100']]);
     expect(gb.salesTaxAccount).toBeNull();
   });
 
@@ -162,9 +164,10 @@ describe('the EIN, the state and the rate, as typed', () => {
 
 describe('the page, drawn for each country', () => {
   const view = (o: Partial<CountryBooksView>): CountryBooksView => ({
-    country: null, currency: 'USD', start: null, firstYear: null, companyNumber: null, ein: null, moroccanIds: false, posted: 0, accounts: 0, taxCodes: [], ...o,
+    country: null, currency: 'USD', start: null, firstYear: null, companyNumber: null, ein: null, vatNumber: null, taxBasis: 'invoice', taxBasisChosen: false, moroccanIds: false, posted: 0, accounts: 0, taxCodes: [], ...o,
   });
-  const draw = (v: CountryBooksView, locale: 'en' | 'ar' = 'en', states: { state: string; rate: string }[] = []) => renderBooksCountry(locale, v, null, states, '2026-11-06');
+  const draw = (v: CountryBooksView, locale: 'en' | 'ar' = 'en', states: SalesTaxRow[] = []) => renderBooksCountry(locale, v, null, states, '2026-11-06');
+  const rate = (state: string, r: string, o: Partial<SalesTaxRow> = {}): SalesTaxRow => ({ code: `ST_${state}`, state, place: null, rate: r, since: '2026-11-01', next: null, ...o });
 
   it('the United Kingdom asks for the company number; the United States for the EIN and, once saved, a rate per state; Morocco points at the identifiers', () => {
     const gb = draw(view({ country: 'GB', currency: 'GBP' }));
@@ -173,18 +176,33 @@ describe('the page, drawn for each country', () => {
     expect(gb).toContain('6 years after the end');
     expect(gb).not.toContain('name="ein"');
     expect(gb).not.toContain('id="states"');
-    const us = draw(view({ country: 'US', accounts: 42 }), 'en', [{ state: 'CA', rate: '8.25' }]);
+    // jury fix I1 (BOOKS-18): the seller's VAT number, printed on invoices; no choice of when tax is due outside Morocco
+    expect(gb).toContain('name="vat_number"');
+    expect(gb).not.toContain('name="tax_basis"');
+    const us = draw(view({ country: 'US', accounts: 42 }), 'en', [rate('CA', '8.25')]);
     expect(us).toContain('name="ein"');
     expect(us).toContain('id="states"');
     expect(us).toContain('8.25%');
     expect(us).toContain('42 accounts');
     expect(us).toContain('7 years after the end');
-    expect(us).not.toContain('<option value="CA">');   // a state with a rate is not offered again
-    expect(us).toContain('<option value="NY">');
-    const ma = draw(view({ country: 'MA', currency: 'MAD' }));
-    expect(ma).toContain('href="/app/settings/business/profile#identifiers"');
+    const addState = us.slice(us.indexOf('id="bc-state"'), us.indexOf('</select>', us.indexOf('id="bc-state"')));
+    expect(addState).not.toContain('<option value="CA">');   // a state with a rate is not offered again
+    expect(us).toContain('<option value="NY">New York (NY)</option>');
+    // jury fix I1 (BOOKS-3, STRAT-27): rates change from a day, local rates join, and the figure is called an estimate
+    expect(us).toContain('action="/app/books/country/tax-rate"');
+    expect(us).toContain('action="/app/books/country/local-tax"');
+    expect(us).toContain('Nomi does not look rates up');
+    expect(us).not.toContain('placeholder="8.25"');
+    const changing = draw(view({ country: 'US' }), 'en', [rate('CA', '8.25', { next: { rate: '8.5', from: '2027-01-01' } }), rate('CA', '1', { code: 'LT_CA1', place: 'Los Angeles' })]);
+    expect(changing).toContain('then 8.5% from Fri, Jan 1, 2027');
+    expect(changing).toContain('Los Angeles · CA');
+    const ma = draw(view({ country: 'MA', currency: 'MAD', taxBasis: 'cash' }));
+    expect(ma).toContain('href="/app/settings/business/profile/details#identifiers"');
     expect(ma).toContain('TVA at 20%, 14%, 10% and 7%');
     expect(ma).toContain('10 years after the end');
+    // jury fix I1 (BOOKS-4): Morocco chooses when TVA is due; cash (encaissement) is the default
+    expect(ma).toContain('name="tax_basis"');
+    expect(ma).toMatch(/<option value="cash" selected>When I am paid \(the usual choice\)<\/option>/);
   });
 
   it('a country the packs do not cover is named, with the three Nomi keeps books for; the currency is read here and changed on its own page', () => {
@@ -208,11 +226,11 @@ describe('the page, drawn for each country', () => {
   });
 
   it('one Save, drawn as the main button; a door is words, never a button; no raw key; every figure isolated in Arabic', () => {
-    const en = draw(view({ country: 'US', accounts: 42 }), 'en', [{ state: 'TX', rate: '6.25' }]);
+    const en = draw(view({ country: 'US', accounts: 42 }), 'en', [rate('TX', '6.25')]);
     expect(en.match(/class="btn send"/g)?.length).toBe(1);
     expect(en).not.toMatch(/<a[^>]*class="btn/);
     expect(en).not.toMatch(/books\.country\./);
-    const ar = draw(view({ country: 'US', accounts: 42 }), 'ar', [{ state: 'TX', rate: '6.25' }]);
+    const ar = draw(view({ country: 'US', accounts: 42 }), 'ar', [rate('TX', '6.25')]);
     expect(withoutIsolates(ar)).toContain('مخطط الحسابات');
     expect(unisolatedFigures(ar)).toEqual([]);
   });

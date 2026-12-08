@@ -69,7 +69,7 @@ export async function saveBusinessKind(
  * the refusal under the field it is about. Nothing here is `required`: the page's one Save is not held up by an
  * answer nobody has given yet; the route says which answer is wrong when one was changed.
  */
-export function businessKindRows(v: BusinessKindView, locale: Locale, kept: Kept | null = null): string[] {
+export function businessKindRows(v: BusinessKindView, locale: Locale, kept: Kept | null = null, o: { readonly countryDesc?: boolean } = {}): string[] {
   const option = (value: string, label: string, chosen: string | null): string =>
     `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(label)}</option>`;
   const pick = `<option value="">${esc(t(locale, 'signup.pick'))}</option>`;
@@ -84,7 +84,7 @@ export function businessKindRows(v: BusinessKindView, locale: Locale, kept: Kept
         option(k, t(locale, `business.kind.${k}` as MessageKey), v.kind)).join('')}</select>` }),
     // Phase 9 (V1-474) — the country, and where the town goes instead: two questions, not one asked twice.
     fieldRow({ label: t(locale, 'signup.country'), forId: 'bk-country', error: keptError(kept, 'country', 'bk-country-err'),
-      desc: t(locale, 'business.kind.countryDesc', { location: t(locale, 'settings.field.location'), profile: t(locale, 'settings.profile.title') }),
+      ...(o.countryDesc === false ? {} : { desc: t(locale, 'business.kind.countryDesc', { location: t(locale, 'settings.field.location'), profile: t(locale, 'settings.profile.title') }) }),
       control: `<select id="bk-country" name="country" autocomplete="country"${keptInvalid(kept, 'country', 'bk-country-err')}>${pick}${ordered.map((c) =>
         option(c.code, c.name, country)).join('')}</select>` }),
     fieldRow({ label: t(locale, 'signup.website'), forId: 'bk-website', error: keptError(kept, 'website', 'bk-website-err'),

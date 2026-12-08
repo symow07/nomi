@@ -145,6 +145,11 @@ export const RULES = Object.freeze({
   reply_files: { do: 'erase' },
   // 0250 — who on the team opened this customer's conversation, and when: theirs.
   conversation_readers: { do: 'erase' },
+  // 0261 — a customer's own values for the business's fields: theirs. The fields and the saved lists are the
+  // workspace's words.
+  customer_field_values: { do: 'erase' },
+  customer_fields: { do: 'unrelated' },
+  customer_segments: { do: 'unrelated' },
   escalation_events: { do: 'erase' },
   handoffs: { do: 'erase' },
   sample_requests: { do: 'erase' },
@@ -179,6 +184,8 @@ export const RULES = Object.freeze({
   },
   // D10 (0140) — a parcel's tracking number and a note on an update point at them.
   order_updates: { do: 'keep', clear: ['note', 'tracking_reference'], says: "the order's status history; notes and tracking numbers cleared" },
+  // 0259 (jury fix G3) — what they bought, line by line: a product, an option, a quantity, a price. Nothing personal.
+  order_lines: { do: 'keep', says: 'what they bought, line by line; nothing personal in it' },
   email_confirmations: {
     do: 'keep', blank: ['to_email'], clear: ['subject', 'body_html'],
     says: 'when it was sent and whether it arrived; the address and the mail itself cleared',
@@ -268,6 +275,15 @@ export const RULES = Object.freeze({
   wa_catalogue_batch_items: { do: 'unrelated' },
   wa_catalogue_images: { do: 'unrelated' },
   wa_catalogue_sends: { do: 'erase' },
+  // 0255 — the team's own staff groups: their links, codes, members, notes, recaps and history are the team's, not a
+  // customer's. A reply for a customer asked in a group holds words for them: it goes with them (by its conversation).
+  team_groups: { do: 'unrelated' },
+  team_group_codes: { do: 'unrelated' },
+  team_group_members: { do: 'unrelated' },
+  team_note_sessions: { do: 'unrelated' },
+  team_note_lines: { do: 'unrelated' },
+  team_group_events: { do: 'unrelated' },
+  team_group_writes: { do: 'erase' },
   // 0163 — a capability withdrawn in one language: the assistant's record.
   language_withdrawals: { do: 'unrelated' },
   // 0169 (A2.1) — the workspace's own books. No customer is linked to them yet; A2.2's parties come with the
@@ -286,7 +302,9 @@ export const RULES = Object.freeze({
   journal_lines: { do: 'unrelated' },
   // 0170 (A2.2) — tax codes, custom-field definitions, and parties (no buyer link yet; re-decided in A2.4).
   tax_codes: { do: 'unrelated' },
-  parties: { do: 'unrelated' },
+  // 0267 (jury fix I2) — a books customer IS a Sales customer now (`parties.client_id`). The party stays — an issued
+  // invoice is the business's statutory record and keeps its own copy of whom it was to (0187); the link goes.
+  parties: { do: 'detach', detach: ['client_id'], says: 'the books customer stays with its invoices; the link to them in Customers goes' },
   custom_field_defs: { do: 'unrelated' },
   // 0195 (S1) — the workspace's saved replies: words its people wrote to reuse, never a customer's.
   saved_replies: { do: 'unrelated' },
@@ -377,6 +395,7 @@ export const RULES = Object.freeze({
   ad_spend_day_history: { do: 'unrelated' },
   ad_spend_reads: { do: 'unrelated' },
   ad_spend_recorded: { do: 'unrelated' },
+  first_look_verdicts: { do: 'unrelated' }, // 0264 (J4) — the owner's "would you send this?": no customer, no words
   site_requests: { do: 'unrelated' },   // 0253 — a business asking for an invitation from the site, before any workspace; no customer of one
   desk_alert_claims: { do: 'unrelated' },   // 0249 — what the desk's batched alerts told, as an md5 of an id; no customer in it
   undelivered_alerts: { do: 'unrelated' },   // 0217 — an operator alert or account letter that reached nobody; no customer in it
@@ -399,6 +418,7 @@ export const RULES = Object.freeze({
   workspace_billing: { do: 'unrelated' },
   workspace_suspensions: { do: 'unrelated' },
   usage_ledger: { do: 'unrelated' },
+  usage_calls: { do: 'unrelated' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).
@@ -571,13 +591,15 @@ export function coverage(schema, rules = RULES, virtual = VIRTUAL_EDGES) {
     }
   }
 
-  // Everything below `clients`, by foreign key.
+  // Everything below `clients`, by foreign key. A table whose link to the buyer is DETACHED (rule 142: a books customer,
+  // `parties.client_id`) is in reach, and stops there: once the link goes, what hangs from it is the business's own,
+  // not the buyer's (an issued invoice keeps its own copy of whom it was to).
   const reach = new Set(['clients']);
   for (let grew = true; grew;) {
     grew = false;
-    for (const e of edges) if (reach.has(e.parent) && !reach.has(e.child)) { reach.add(e.child); grew = true; }
+    for (const e of edges) if (reach.has(e.parent) && !reach.has(e.child) && rules[e.parent]?.do !== 'detach') { reach.add(e.child); grew = true; }
   }
-  const inReach = edges.filter((e) => reach.has(e.child) && reach.has(e.parent));
+  const inReach = edges.filter((e) => reach.has(e.child) && reach.has(e.parent) && rules[e.parent]?.do !== 'detach');
 
   const suspects = [...schema.tables].filter((t) => SUSPECT_COLUMNS.some((c) => has(t, c)));
   const declared = Object.entries(rules).filter(([, r]) => r.match || r.do === 'receipts' || r.do === 'redact').map(([t]) => t);

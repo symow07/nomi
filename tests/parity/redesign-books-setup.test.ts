@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { sectionSidebar, AREAS } from '../../src/api/web/sections.js';
 import { booksSetupCard, booksSetupSteps, type BooksSetupState } from '../../src/api/web/booksSetup.js';
 import { renderBooksOverview } from '../../src/api/web/booksOverview.js';
-import { renderBooksConnections } from '../../src/api/web/books.js';
+import { renderBooksConnections, renderWorkbookPage } from '../../src/api/web/books.js';
 import { renderFields } from '../../src/api/web/booksFields.js';
 import { settingsPageLinks } from '../../src/api/web/settingsArea.js';
 import { BOOKS_AREA_CSS } from '../../src/api/web/booksAreaStyle.js';
@@ -128,8 +128,8 @@ describe('rule 104 · accounting connections: one table of the five sources, eac
   it('every source is a row that says its state in words; a source that cannot be connected here says so and offers nothing', () => {
     const html = renderBooksConnections('en', OWNER, { sheets: { offered: false, connection: null }, odoo: { offered: true, connection: null, key: null },
       xero: { offered: true, connection: conn('connected') }, quickbooks: { offered: false, connection: null } });
+    // Jury fix E9: the workbook is Books' own page now (/app/books/workbook), not a source in these settings.
     expect(sources(html)).toEqual([
-      ['The Nomi workbook', 'Available', 'workbook', 'Open'],
       ['Google Sheets', 'Not available here yet', null, null],
       ['Odoo', 'Not connected', 'odoo', 'Connect'],
       ['Xero', 'Connected', 'xero', 'Open'],
@@ -138,7 +138,7 @@ describe('rule 104 · accounting connections: one table of the five sources, eac
     expect(html).toContain('<span class="pill ok">Connected</span>');
     // every row's action leads to a section that is on the page
     for (const [, , id] of sources(html)) if (id) expect(sections(html)).toContain(id);
-    expect(sections(html)).toEqual(['workbook', 'sheets', 'odoo', 'xero', 'quickbooks']);
+    expect(sections(html)).toEqual(['sheets', 'odoo', 'xero', 'quickbooks']);
   });
   it('no fold: a connection form\'s fields are in sight on first paint', () => {
     const html = renderBooksConnections('en', OWNER, { sheets: { offered: false, connection: null }, odoo: { offered: true, connection: null, key: null } });
@@ -151,10 +151,13 @@ describe('rule 104 · accounting connections: one table of the five sources, eac
     const rows = sources(renderBooksConnections('en', OWNER, { sheets: { offered: false, connection: null }, xero: { offered: true, connection: conn('connect_again') } }));
     expect(rows.find(([name]) => name === 'Xero')).toEqual(['Xero', t('en', 'books.sheets.needsAgain'), 'xero', 'Connect again']);
   });
-  it('the accountant sees the workbook alone, as before: no table of sources', () => {
+  it('the accountant sees no table of sources; the workbook is on its own Books page (jury fix E9)', () => {
     const html = renderBooksConnections('en', { isOwner: false, kind: 'accountant' }, { sheets: { offered: false, connection: null } });
     expect(sources(html)).toEqual([]);
-    expect(sections(html)).toEqual(['workbook']);
+    expect(sections(html)).toEqual([]);
+    const page = renderWorkbookPage('en', { isOwner: false, kind: 'accountant' });
+    expect(page).toContain('href="/app/books/workbook.xlsx"');
+    expect(page).not.toContain('action="/app/books/workbook"');
   });
 });
 

@@ -48,6 +48,8 @@ const WORDS = {
   // A customer's data deleted now (G1, fix round 4): the second stage, as the page that asks sends it. Only that route
   // and the workspace's own closure read it (the closure refuses the installation's own workspace first).
   asked: '1',
+  // Jury fix J2 (0257) — a teammate is invited by e-mail: the owner's walk adds one, so the address is this run's.
+  email: `authz-walk-${Date.now().toString(36)}@example.com`,
 };
 
 /** The sales job (people.ts, OWNER_ONLY's comment): reply, take over, hand back, label, name a customer, record an opt-out, the profile. */
@@ -69,10 +71,14 @@ const STAFF_JOB = new Set([
   // Jury fix C9 (0250) — the open conversation asking for news records that this person has it open, so a colleague
   // sees "Also open now" before sending: whoever answers customers is seen answering them.
   'GET /app/live/conversation/:conversationId',
+  // Jury fix S4 (rule 117) — everyone's own Account: a person names themselves (their own `people` row, nobody else's).
+  'POST /app/settings/personal/account',
+  // Jury fix H4 (rule 131) — the reply box's own tools keep the box's words (the unsent reply), as typing does: the sales job.
+  'POST /app/conversations/:conversationId/copilot/rewrite',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
-  'POST /app/settings/people', 'POST /app/settings/people/:id/remove', 'POST /app/settings/assistant/autonomy', 'POST /app/products/:id/edit',
+  'POST /app/settings/people', 'POST /app/settings/people/:id/remove', 'POST /app/assistant/permissions/autonomy', 'POST /app/products/:id/edit',
   'POST /app/settings/rate', 'POST /app/settings/samples', 'POST /app/business/deactivate', 'POST /app/business/allowlist/add',
   'POST /app/channels/domain', 'POST /app/onboarding/assistant-name', 'POST /app/books/chart/cgnc', 'POST /app/settings/books/invoices-out',
   'GET /app/conversations/:conversationId/copy.csv', 'POST /app/settings/identifiers',
@@ -106,6 +112,7 @@ const OWNER_ONLY_ROUTES = [
   // billing
   'POST /app/settings/billing/card',
   'POST /app/settings/billing/portal',
+  'POST /app/settings/billing/ceiling',
   // business_identifiers
   'POST /app/books/fec/filename',
   'POST /app/settings/identifiers',
@@ -115,11 +122,11 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/assistant/knowledge/procedures/:id/archive',
   'POST /app/inbox/:conversationId/follow-ups/:runId/skip',
   'POST /app/inbox/:conversationId/testing',
-  'POST /app/settings/assistant/autonomy',
-  'POST /app/settings/assistant/capability/:capability/promote',
-  'POST /app/settings/assistant/capability/:capability/revoke',
-  'POST /app/settings/assistant/follow-ups',
-  'POST /app/settings/assistant/save',
+  'POST /app/assistant/permissions/autonomy',
+  'POST /app/assistant/permissions/capability/:capability/promote',
+  'POST /app/assistant/permissions/capability/:capability/revoke',
+  'POST /app/assistant/permissions/follow-ups',
+  'POST /app/assistant/permissions/save',
   // capability_grant,messaging_activation
   'POST /app/settings/business/shopify/disconnect',
   // data_rights
@@ -188,6 +195,8 @@ const OWNER_ONLY_ROUTES = [
   // people
   'POST /app/inbox/:conversationId/assistant',
   'POST /app/settings/people',
+  // Jury fix J2 (0257) — a sign-in link for someone on the team who still uses a code.
+  'POST /app/settings/people/link',
   'POST /app/settings/people/:id/in-turn',
   'POST /app/settings/people/:id/name',
   'POST /app/settings/people/:id/remove',
@@ -199,8 +208,8 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/settings/team',
   // price_rules
   'GET /app/products/import/:importId/photo/:n',
-  'GET /app/settings/business/selling/:q',
-  'GET /app/settings/business/selling/:q/confirm',
+  'GET /app/assistant/selling/:q',
+  'GET /app/assistant/selling/:q/confirm',
   'POST /app/business/prices',
   'POST /app/business/prices/volume',
   'POST /app/business/prices/volume/:id/archive',
@@ -227,7 +236,7 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/products/import/:importId/save',
   'POST /app/products/prices-to-me',
   'POST /app/settings/business/currency',
-  'POST /app/settings/business/selling',
+  'POST /app/assistant/selling',
   'POST /app/settings/rate',
   'POST /app/settings/samples',
   'POST /app/settings/terms',
@@ -341,7 +350,9 @@ d('Authorization audit · staff and the accountant on every route (requires DATA
       const url = path.replace(/:(\w+)/g, () => ids[0]!);
       const res = await app.inject({ method: method as 'POST', url, ...(method === 'POST' ? { payload: 'confirm=yes&asked=1', headers: { cookie: cookies.team, 'content-type': 'application/x-www-form-urlencoded' } } : { headers: { cookie: cookies.team } }) });
       const said = flashSaid(res, SECRET);
-      if (res.statusCode !== 302 || said !== notice) answered.push(`${r}: ${res.statusCode} ${String(res.headers['location'] ?? '')} ${said}`);
+      // Rule 121 — a page only opened says whose it is; a form sent, that the action is the owner's.
+      const expected = method === 'GET' ? t('en', 'staff.pageIsOwners') : notice;
+      if (res.statusCode !== 302 || said !== expected) answered.push(`${r}: ${res.statusCode} ${String(res.headers['location'] ?? '')} ${said}`);
     }
     expect(answered, `owner-only routes that did not refuse staff with the owner's notice:\n${answered.join('\n')}`).toEqual([]);
   });

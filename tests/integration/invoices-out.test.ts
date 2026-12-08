@@ -96,7 +96,7 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
    * invoice reaches a customer through (`invoices.source_order_id` → `orders.conversation_id`).
    */
   type Fix = { cid: string; clientId: string; orderId: string; invoiceId: string; key: string };
-  const fixture = async (channel: 'whatsapp' | 'instagram' | 'messenger' | 'telegram' | 'email', identity: string, name: string, o: { proforma?: boolean; language?: string } = {}): Promise<Fix> => {
+  const fixture = async (channel: 'whatsapp' | 'instagram' | 'messenger' | 'telegram' | 'email', identity: string, name: string, o: { proforma?: boolean; language?: string; dueDaysAgo?: number } = {}): Promise<Fix> => {
     const { ensureConversation } = await import('../../src/db/channels.js');
     const { draftInvoiceFromOrder } = await import('../../src/db/booksOrders.js');
     const { issueInvoice } = await import('../../src/db/booksInvoices.js');
@@ -111,6 +111,8 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
                         2.88, 1440.60, 'USD', ${o.proforma === false ? null : '30% deposit, 70% before shipment'}, ${o.proforma === false ? null : 'FOB Ningbo'}, now())`.execute(tx);
       const drafted = await draftInvoiceFromOrder(tx, BIZ, orderId, party, null, 'owner');
       if (drafted.kind !== 'drafted') throw new Error(`draft: ${JSON.stringify(drafted)}`);
+      // Rule 142: reminders are keyed to the due date. A draft's dates are still the owner's to change.
+      if (o.dueDaysAgo !== undefined) await sql`update invoices set issue_date = current_date - 30, due_date = current_date - ${o.dueDaysAgo}::int where id = ${drafted.id}::uuid`.execute(tx);
       const issued = await issueInvoice(tx, BIZ, drafted.id, 'owner');
       if (issued.kind !== 'issued') throw new Error(`issue: ${JSON.stringify(issued)}`);
       return { cid: c.conversationId, clientId: c.clientId, orderId, invoiceId: drafted.id, key: issued.key };
@@ -119,6 +121,8 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
   /** As if the invoice had gone from Nomi some days ago on its conversation's channel. */
   const sentAgo = (f: Fix, channel: string, days: number) => q((tx) => sql`insert into invoice_sends (business_id, invoice_id, conversation_id, channel, carried, sent_by, sent_at)
     values (${BIZ}, ${f.invoiceId}::uuid, ${f.cid}::uuid, ${channel}, 'pdf', 'owner', ${daysAgo(days)})`.execute(tx));
+  /** Rule 142: reminders are keyed to the due date — the day after it, and a week after that. Sent a month ago, due `days` ago. */
+  const dueAgo = (f: Fix, channel: string) => sentAgo(f, channel, 30);
   const remind = async () => {
     const { remindDueInvoices } = await import('../../src/outbound/invoiceReminders.js');
     const { QUEUES } = await import('../../src/queue/boss.js');
@@ -308,9 +312,28 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
     expect(Buffer.from(mail.attachments![0]!.bytes).equals(served.rawPayload)).toBe(true);
   });
 
-  it('A REMINDER DUE ON DAY 3 goes on Telegram, in English, with the disclosure first — once, however often the sweep runs', async () => {
-    const f = await fixture('telegram', String(100_000_000 + Number(runDigits(RUN, 6))), 'Amal');
-    await sentAgo(f, 'telegram', 3);
+  it('BY E-MAIL TO THE BOOKS\' ADDRESS (rule 142): any issued invoice goes to its customer\'s e-mail as a PDF, and the address is that customer in Customers too', async () => {
+    const f = await fixture('instagram', `ig-mail-${RUN}`, 'Rania');
+    const address = `accounts-${RUN}@atlas.example`;
+    await q((tx) => sql`update parties set email = ${address} where id = ${party}::uuid`.execute(tx));
+    try {
+      expect((await get(`/app/books/invoices/${f.invoiceId}`)).body).toContain(address);
+      expect(await landed(await post(`/app/books/invoices/${f.invoiceId}/send`, { via: 'email' }))).toContain(esc(t('en', 'invoice.flash.sentPdf')));
+      const mail = await until(async () => transport.sent.find((m) => m.to === address), 'the e-mail');
+      expect(mail.subject).toBe(`Invoice ${f.key} from Invoices Out ${RUN}`);
+      expect(mail.attachments?.[0]?.filename).toBe(`${f.key}.pdf`);
+      const linked = await q(async (tx) => (await sql<{ client: string | null; email: string | null }>`select p.client_id::text as client,
+        (select ci.channel_user_id from client_channels ci where ci.client_id = p.client_id and ci.channel = 'email') as email from parties p where p.id = ${party}::uuid`.execute(tx)).rows[0]!);
+      expect(linked.client).not.toBeNull();
+      expect(linked.email).toBe(address);
+    } finally {
+      await q((tx) => sql`update parties set email = null, client_id = null where id = ${party}::uuid`.execute(tx));
+    }
+  });
+
+  it('A REMINDER THE DAY AFTER THE DUE DATE goes on Telegram, in English, with the disclosure first — once, however often the sweep runs', async () => {
+    const f = await fixture('telegram', String(100_000_000 + Number(runDigits(RUN, 6))), 'Amal', { dueDaysAgo: 1 });
+    await dueAgo(f, 'telegram');
     const r1 = await remind();
     expect(r1.sent).toBeGreaterThanOrEqual(1);
     const row = await sentRow(f.cid, 'text');
@@ -325,12 +348,12 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
     await pause(500);
     expect(tg.filter((x) => x.method === 'sendMessage' && String(x.body['text']).includes(`invoice ${f.key}`))).toHaveLength(1);
     expect((await reminders(f)).length).toBe(1);
-    expect((await get(`/app/books/invoices/${f.invoiceId}`)).body).toContain(esc(t('en', 'invoice.send.reminderSent', { days: '3' })));
+    expect((await get(`/app/books/invoices/${f.invoiceId}`)).body).toContain(esc(t('en', 'booksSend.reminderSent')));
   });
 
-  it('A REMINDER DUE ON DAY 10 goes by e-mail, as the second reminder alone — the third day\'s is not made up', async () => {
-    const f = await fixture('email', `omar-${RUN}@buyer.example`, 'Omar');
-    await sentAgo(f, 'email', 10);
+  it('A REMINDER A WEEK AFTER THAT goes by e-mail, as the second reminder alone — the first is not made up', async () => {
+    const f = await fixture('email', `omar-${RUN}@buyer.example`, 'Omar', { dueDaysAgo: 8 });
+    await dueAgo(f, 'email');
     await remind();
     const row = await sentRow(f.cid, 'text');
     expect(row.subject).toBe(`Reminder: invoice ${f.key} from Invoices Out ${RUN}`);
@@ -342,9 +365,9 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
   });
 
   it('A SHUT WINDOW on WhatsApp makes a DRAFT for the owner, with the reason on the card, which the expiry sweep leaves alone', async () => {
-    const f = await fixture('whatsapp', `9715${runDigits(RUN, 5)}0003`, 'Noura');
+    const f = await fixture('whatsapp', `9715${runDigits(RUN, 5)}0003`, 'Noura', { dueDaysAgo: 1 });
     await q((tx) => sql`update client_channels set last_inbound_at = now() - interval '2 days' where client_id = ${f.clientId}::uuid`.execute(tx));
-    await sentAgo(f, 'whatsapp', 3);
+    await dueAgo(f, 'whatsapp');
     const before = (await rowsOf(f.cid)).length;
     const r = await remind();
     expect(r.drafted).toBeGreaterThanOrEqual(1);
@@ -358,12 +381,12 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
     // The ten-minute expiry (G5b) would mark a waiting WhatsApp reply expired after the day; this one stays the owner's.
     await sql`select expire_waiting_drafts()`.execute(prod.db);
     expect((await drafts(f.cid))[0]!.status).toBe('pending');
-    expect((await get(`/app/books/invoices/${f.invoiceId}`)).body).toContain(esc(t('en', 'invoice.send.reminderDrafted', { days: '3' })));
+    expect((await get(`/app/books/invoices/${f.invoiceId}`)).body).toContain(esc(t('en', 'booksSend.reminderDrafted')));
   });
 
   it('A CUSTOMER WHO DOES NOT WRITE IN ENGLISH gets a draft too, never the English sentence alone', async () => {
-    const f = await fixture('telegram', String(200_000_000 + Number(runDigits(RUN, 6))), 'Marie', { language: 'fr' });
-    await sentAgo(f, 'telegram', 3);
+    const f = await fixture('telegram', String(200_000_000 + Number(runDigits(RUN, 6))), 'Marie', { language: 'fr', dueDaysAgo: 1 });
+    await dueAgo(f, 'telegram');
     await remind();
     const [draft] = await drafts(f.cid);
     expect(draft).toMatchObject({ status: 'pending', capability: 'follow_up' });

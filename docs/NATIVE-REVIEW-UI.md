@@ -16738,11 +16738,20 @@ import's `storeToken.*` labels. The customer's fixed sentence "I couldn't find a
 only and is not in the catalogue (`src/core/commerce/shopifyOrders.ts`). To translate first: `shopifyOrders.disconnectAsk`,
 `shopifyOrders.rule`, `inbox.draft.held.order_facts`.
 
-## Before it goes live (2026-11-07; 0230)
+## Did my change break anything? (2026-11-07; 0230; renamed and translated 2026-12-04, jury fix D14)
 
-Thirty-odd lines, English only, in `src/core/owner/i18n/cases.ts` (`CASES_EN`): the checks page and one check's page
-(`cases.*`: title, lede, the door, the states, the kinds, each case's three labels, Keep and Revert and the asking, the
-running line) and the flashes (`cases.flash.*`). To translate first: `cases.revertAsk`, `cases.keep`, `cases.revert`.
+Thirty-odd lines in `src/core/owner/i18n/cases.ts`: `CASES_EN`, and since D14 `CASES_ZH`, `CASES_AR`, `CASES_ES`,
+`CASES_FR` (Claude's translations): the checks page and one check's page (`cases.*`: title, lede, the door, the
+states, the kinds, each case's three labels, Keep and Revert and the asking, the running line) and the flashes
+(`cases.flash.*`). To read first: `cases.title` (a question in every language), `cases.revertAsk`, and the ar
+Keep / Revert, written as nouns («الاحتفاظ بالتغيير», «التراجع دون تغيير أي شيء») so no verb is gendered (rule 6).
+
+## Ask it as a customer; topics that come to you (2026-12-04, jury fix D9)
+
+In `src/core/owner/i18n/juryOnboarding.ts`, all five languages (Claude's translations): `d9.ask.*` (the box on
+Knowledge, its answer and its refusals), `d9.topics.*` (the topics page), `d9.doors.title`, and `d.words.addOpen`
+(Words to avoid's add button). To read first: `d9.ask.lede` (ar «يكفي كتابة…» avoids an imperative), `d9.ask.toYou`,
+`d9.topics.lede`, `d9.topics.hint`.
 
 ## Procedures (2026-11-07; 0229)
 
@@ -17177,6 +17186,21 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   zh «到“{page}”里修改» and ar «غيّره في «{page}»» read naturally with each page's name, and the Arabic
   «بنصّها حرفيًا» for "word for word".
 
+- Round 2 (2026-12-04), all in src/core/owner/i18n/juryOnboarding.ts unless named:
+  - D13 `prices.d13.*` (the one Prices page: "Never discount" / "Allow up to N%", the rule as a sentence, the
+    products that differ). Please check the Arabic and Chinese rule sentences read naturally with a percentage, and the
+    es/fr "Follow the rule above" buttons.
+  - D17 `goLive.d17.*` (one line: "12 products have only a price. Teach the 3 most asked about first"). The Arabic
+    plural forms (zero/one/two/few/many/other) want a native read.
+  - D18 `followUp.d18.seeQuiet`, `inbox.d18.quietRule`, `insight.action.see_quiet` (Gone quiet and the follow-up rule
+    link to each other).
+  - D11 `d11.site.*`, `d11.file.*` (read the whole site; add a PDF, Word or spreadsheet). The Arabic avoids
+    imperatives (rule 6) and says «يكفي عنوان المتجر»; please check «صفحات الشحن والتوصيل والإرجاع محددة مسبقًا».
+  - D12 `practice.d12.*` (Practice: "Try this"). The `practice.d12.say.*` lines are what a CUSTOMER writes, sent in
+    the page's language; each must still read as the customer's own words. `practice.d12.say.bot_answered` must stay
+    a question the identity rule recognises (a test holds it). The ar title is «للتجربة» (no imperative). In
+    messages.ts, `sandbox.trust.title` now says "What was checked on the last reply" in all five.
+
 ## The Settings menu by the seller's jobs (jury fixes, thread S, S1, 2026-12-01)
 
 - 22 lines in `src/core/owner/i18n/settingsJury.ts`, zh, ar, es and fr: the group names (`settings.group.*`), the
@@ -17220,6 +17244,59 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - PR 512's review added `card.d5.flash.vouchedProduct` (a claim saved for one product from the draft card). Please
   check the Arabic «قول هذا عنه» and the French «le dire de lui».
 
+## Settings pages redrawn: Team, Business profile, Your data (jury fixes, thread S, S4/S5, 2026-12-04)
+
+- 17 lines in `src/core/owner/i18n/settingsPages.ts`, zh, ar, es and fr: Team's `team.invite(.lede)`, `team.roles.*`;
+  the profile's `profile.more`, `profile.details`, `profile.contact`, `profile.where`, `profile.postal.forEmail`; Your
+  data's `data.everything(.lede)`, `data.oneByOne`, `data.history.one`, `data.history.team`. To read first:
+  - `team.invite.lede` speaks of the person invited without a pronoun: ar «يحصل الشخص», fr «La personne… Le code
+    s'affiche» (rule 6). The roles lines put the role first, then a colon, then what it may do.
+  - `profile.where` is "Town or city" (城镇或城市, البلدة أو المدينة, Pueblo o ciudad, Ville ou village): it replaced
+    "Location" as one of the three questions; it must not read as a postal address.
+  - `data.everything.lede` lists what the .zip holds; the ar drops the dot before "zip" to keep the line clean in RTL.
+
+## Settings pages redrawn: Hours, Currency, Notifications, Account, Billing (jury fixes, thread S, S4, 2026-12-04)
+
+- About 30 more lines in `src/core/owner/i18n/settingsPages.ts`: `hours.*` (the week, "Add a holiday"),
+  `zone.notCountry`, `currency.hint`, `currency.rate`, `currency.locks`, `alerts.cannotDeliver`, `alerts.monthly*`,
+  `account.you`, `account.name`, `billing.noChargeUntil`, `billing.usage.answered`, `billing.usage.people`. To read
+  first:
+  - The Arabic lines avoid the imperative (يلزم…، يُرجى…) so that nobody is addressed as masculine (rule 6).
+  - `hours.bad` puts the day's name inside the sentence ("del lunes", "du lundi", 星期一的): the day comes from the
+    browser's own day names (`Intl`), lower case in es and fr.
+  - `currency.locks` (fr) says "la devise" rather than "elle" (rule 6's French test).
+
+## Settings search (jury fixes, thread S, S2, 2026-12-04)
+
+- Five lines and 56 lists of other words in `src/core/owner/i18n/settingsSearch.ts`: `ss.label`, `ss.go`,
+  `ss.found`, `ss.none`, `ss.clear`, and `ss.syn.*` (comma separated; never shown, only searched). To read first:
+  - The `ss.syn.*` lists are what a seller in that language would type for the place: a missing everyday word is a
+    place the search cannot find. English is always searched too, so the lists need not repeat English words.
+  - `ss.none` quotes the seller's words in each language's own marks: “ ” in en and zh, « » in ar, es and fr.
+
+## Channels: one word per place, and Nomi and Meta (jury fixes, thread S, S4, 2026-12-04)
+
+- Seven new lines in `src/core/owner/i18n/settingsChannels.ts` (`chs.*`): the status word "Waiting for Meta", the
+  reasons under a place on the board (`chs.why.*`, at most two short lines), "Not submitted yet" and its sentence on
+  Instagram and Messenger's page, and Go live's wait (`chs.golive.notAsked`, a clause after "Nomi's team —").
+- Five changed lines in every language: `board.out` ("Where you sell"), `channel.soon.note` ("Coming soon: …"),
+  `connect.state.notHere` ("Coming soon"), `meta.rules.media` (written messages, and a shared post or story reply
+  whose caption names a product), and in English only `igComments.help`. To read first:
+  - Arabic `meta.rules.media` was rewritten so the assistant is not gendered ("تشمل ردود {name} …"); a native reader
+    may find a smoother ungendered form.
+  - `chs.why.notAsked` names "Nomi" as the one who has not asked Meta; it is the product, not the assistant.
+
+## WhatsApp, E-mail and Shopify (jury fixes, thread S, S4, 2026-12-04)
+
+- New in `settingsChannels.ts`: `chs.wa.fees.h`, `chs.wa.fees`, `chs.wa.fees.pay` (Meta's reply fees and the payment
+  method), `chs.email.advanced`, `chs.email.advanced.why`, `chs.shop.fold`, `chs.shop.fold.now`, `chs.shop.s1`–`s5`.
+- Changed in every language: `reach.intro`, `reach.req.waiting` / `reach.req.unseen` ("Do this"), the new
+  `reach.req.<id>.how` steps, `connect.unavailable` ("Coming soon: …").
+- To read first: Arabic says «مدير واتساب» for WhatsApp Manager (the Arabic page shows no Latin "WhatsApp"); a native
+  reader should confirm Meta's own Arabic name. Arabic steps use «يُرجى» + a verbal noun where the pronoun test
+  refuses a bare imperative; the Shopify steps keep plain imperatives, as most Arabic steps do.
+  Shopify's own labels (Dev Dashboard, Settings, Client ID, Client secret) stay in English, as Shopify shows them.
+
 ## Inbox: waiting time and channels (jury fixes C1–C3, 2026-12-01)
 
 - `inbox.row.waitingFor` (已等 {time}, الانتظار: {time}, Esperando {time}, En attente depuis {time}) sits where a row's
@@ -17258,3 +17335,227 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
     («يطّلع على هذه الصفحة الآن: {name}») so no verb has to agree with the person; Chinese and French say "this page"
     / "cette page" where English says "this".
   - The gallery headings are seen only on a local instance's gallery; they are short labels, not sentences.
+
+## The assistant's brain (jury fix, thread B, 2026-12-07)
+
+- **Customer-facing, fixed text** (`src/core/conversation/handoffWhen.ts`, `handoffReply`): the hand-off sentence
+  with the business's hours, two forms (open until a time; closed, opens on a day at a time) in zh, ar, es, fr, pt.
+  These reach customers alone (rule 126), so they matter most. To read first: ar «سيصلك ردّ شخصي من فريقنا» keeps the
+  ungendered «ـك»; «يوم {day}» and es «el {day}» carry the day; pt keeps «Agradecemos» (no «obrigado/a»).
+- **Owner-facing:** `inbox.draft.held.taught_price_not_on_list`, `inbox.draft.held.stalePrices`,
+  `inbox.draft.held.stalePrices.fix`; the Practice labels `sandbox.case.*` for the six new golden scenarios and
+  `sandbox.inv.writerReadsConversation`, `sandbox.inv.taughtPriceOnList`, `sandbox.inv.handoffSaysWhen`.
+- **B12, customer-facing, fixed text** (`src/core/commerce/orderState.ts`, `STATE_WORDS` and `STATUS_SENTENCE`): "where
+  is my order?" answered from the recorded stage, in zh, ar, es, fr, pt — the stage words (confirmed, being prepared,
+  shipped, cancelled, awaiting confirmation), the line with the order's reference and the date, and the tracking line.
+  Each is about the order, never the customer, so none takes a gender: ar «تم شحنه» agrees with «الطلب»; fr
+  «confirmée / expédiée» agree with «commande»; es and pt with «pedido». It can go alone once the owner lets the kind go.
+- **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
+  `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
+  three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
+- **B5, owner-facing (the owner sends them to their own Practice copy):** `practice.b5.*`, the cases for a kind of
+  business (shade, sensitive skin, size, return if it does not fit, an appointment, how long it takes) in zh, ar, es,
+  fr. Each `say` line is a customer's own words, so it should sound like a customer of that shop: ar «مقاسي عادةً M»,
+  zh «我平时穿M码», es «Normalmente uso la M», fr «Je porte d’habitude du M». ar labels are nouns, not imperatives.
+- **B7, owner-facing:** `inbox.draft.held.language_latin_arabic` ("Arabic written in Latin letters (like Darija)")
+  in zh, ar, es, fr: ar «كتب العميل بالعربية بحروف لاتينية (كالدارجة)», es «dariya», fr «darija».
+- **B9, owner-facing:** `procedures.field.steps.branches`, `procedures.flash.refused.branch_first`,
+  `procedures.flash.refused.otherwise_alone`, `procedures.examples` and the three examples `procedures.example.*`
+  (a return with its two choices, a size exchange, a late delivery) in zh, ar, es, fr. The examples are saved as the
+  owner's own steps, so each line must still pass the page's checks in its language (a test holds that): ar uses the
+  noun «السؤال عن» and «حوّلها إلي»; fr «passe-le-moi»; es «pásamelo»; zh «转给我». "12" replaced "8" in the steps hint
+  and `steps_many` (ar «12 خطوة», singular after eleven).
+- **B11, operator-facing (one reader: the installation's owner):** `b11.*`, the cost report's 36 lines in zh, ar, es,
+  fr. "Engine" stands for the model (the owner's pages never say model: 引擎, المحرك, motor, moteur), "units read /
+  written" for tokens. ar uses nouns, never an imperative; fr «Photos lues» and «Questions à Copilot» differ from the
+  English on purpose.
+- **B11, `b11.otherWorkspace`:** another workspace is never named on the cost page, only numbered (工作区 {n},
+  مساحة العمل {n}, Espacio de trabajo {n}, Espace de travail {n}).
+- **B8, owner-facing:** `inbox.draft.held.several_products` and `reports.held.several_products` (a reply that prices several products together, with
+  their total, waits for the owner) in zh, ar, es, fr. ar uses the noun «مراجعة», not an imperative.
+- **B2, operator-facing:** `b11.kind.search`, the cost page's line for meanings made (按意思查找, البحث بالمعنى,
+  Búsqueda por significado, Recherche par le sens). A noun phrase in every language; "meaning", never "embedding".
+
+## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
+
+- 40 lines in `src/core/owner/i18n/juryNavigation.ts`: the rail's three new words (`nav.search`, `nav.alerts`,
+  `nav.help`), the phone's `nav.you`, the search page (`search.*`), the alerts list (`deskAlerts.*`), the help home
+  (`helpHome.*`), "What's new" (`new.<date>`) and the 404's two lines (`error.today`, `error.search`). To read first:
+  - `deskAlerts.window.*` says a customer "can be answered for less than 3 more hours" (the channel's 24-hour window):
+    check it reads as a fact about the channel, not a deadline the owner set.
+  - Arabic addresses nobody in a gender: `deskAlerts.where` is a phrase, not an imperative.
+  - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
+    "Réglages › Alertes".
+
+## Sign-up and the terms (jury fixes, thread J, J1 and J5, 2026-12-07)
+
+- Six lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `signup.adult`, `signup.problem.adult_missing`,
+  `signup.kind.hint`, `signup.inviteAsk.link`, `legal.terms.books.title`, `legal.terms.books.body`. To read first:
+  - `signup.adult` is the owner speaking ("I am 18 or older"). The fr says "Je confirme avoir 18 ans ou plus"
+    because the catalogue test refuses the letters "ai" on their own (as in "J'ai"); the ar «عمري 18 عامًا أو أكثر»
+    has no gender.
+  - `legal.terms.books.body` is a legal sentence: the four promises are "prepared for you to check", "never files
+    anything with any authority", "not tax, legal or accounting advice", "you or your accountant check every figure".
+    A lawyer's read replaces it when the company exists.
+- The legal pages' "advisor" became "Copilot" (the product's name in every language) in the privacy, deletion and
+  terms keys (`legal.privacy.who.advisor`, `…advisorKept`, `legal.privacy.advisor.*`, `legal.privacy.owner.what/who`,
+  `legal.deletion.erased.advisor`, `legal.deletion.kept.advisorUnlinked`, `legal.terms.service.advisor`). To read
+  first: zh puts a space on each side of "Copilot"; ar uses "Copilot" in Latin letters, as the app does.
+
+## Customers, Products, Orders and Calendar (jury fix, thread G, 2026-12-07)
+
+- **Owner-facing, Products** (`src/core/owner/i18n/juryG.ts`, `juryG.products.*`, `juryG.add.*`, `juryG.product.*`):
+  "Add product" on the list; the one-product form (name, price with its currency, "leave it empty if you give prices
+  only in private messages", the photo box "choose a photo, or drop it here"); the four import cards' one line each;
+  "is added" and "already here" notices; the product page's photo box (change, upload) and the chip's "Take … off".
+  To read first: ar uses verbal nouns, never an imperative («إضافة منتج», «اختيار صورة»); zh «去掉“{alias}”»;
+  fr «Retirer « {alias} »» keeps the French spaces inside the guillemets.
+- **Owner-facing, Orders (G3)** (`juryG.order.*`): the order page's "Items", "Option", "Line total", "Add a line" and
+  its form, "Take this line off" and its question, the payment marks (not paid, partly paid, paid, refunded), "Shipping
+  address", "Record a stage" and its line, the five notices, and the list's "and {n} more". To read first: ar «مدفوع
+  جزئيًا» / «مُسترد» describe the order, not a person; zh «另有 {n} 项»; fr «Payé en partie» agrees with «paiement»
+  only by sense (the word stands alone as a mark).
+- **Owner-facing, Customers (G4)** (`juryG.customers.*`, `juryG.customer.*`): "Add customer"; the list's filters
+  (channel, country, language, orders, last contact, order by) and their choices; "Download this list"; the add and
+  "Edit details" forms (name, phone with its hint, e-mail, country, language, note "only your team reads it"), their
+  refusals and notices; "About them" beside the timeline. To read first: ar phone hint keeps the number isolated
+  (\u2066…\u2069); es «Se añadió a {name}» avoids an agreeing participle; fr «Note interne», «Adresse e-mail».
+- **Owner-facing, Customers' fields, saved lists and the import (G4 part 2, G5)** (`juryG.fields.*`,
+  `juryG.customers.saved.*`, `juryG.import.*`, and the import's reworded `contactImport.example`,
+  `contactImport.columns.phone`, `contactImport.refused.no_phone_column`, `contactImport.refused.row.no_phone`,
+  `…duplicate_in_file` in `setupMinutes.ts` and `redesign{Zh,Ar,Es,Fr}.ts`): "Your fields" and its page, "Save this
+  list", "Other columns", the four new refusals. To read first: fr avoids «elle(s)» (rule 6); ar uses verbal nouns
+  («إزالة», «إضافة»); zh «移除» for "take off".
+
+- **Owner-facing, the WhatsApp catalogue list and the calendar (G6, G8)** (`juryG.wa.*`, `juryG.cal.*`, and the
+  reworded `calendar.tools` "Show only"): the counts, "Fill in once for the ticked products", "Keep as it is", "Apply
+  to the ticked products", the notices, "Who: {name}", "the team". To read first: ar avoids «هو» and imperatives
+  («دون تغيير», «يلزم تحديد…»); fr «Laisser tel quel»; zh «只看».
+## The redesign's words, translated (rule 122, 2026-12-04) — queued by jury fix F4 (2026-12-07)
+
+**Not a gate.** Until rule 122 these 1,483 lines were shown in English on every non-English page (Copilot, help, the
+reply box's tools, Books documents and spending, the newer Customers and Inbox copy, Reply permissions' follow-up
+section, invoice lines). They are now written in each language by machine, in four files that hold them all:
+`src/core/owner/i18n/redesignZh.ts`, `redesignAr.ts`, `redesignEs.ts`, `redesignFr.ts` (1,483 lines each; the
+English beside each key is in the catalogues that `redesign.ts` gathers).
+
+**What to read first**, the pages a seller trusts most (the jury's DESIGN-44 list):
+1. The Books home and New invoice: `booksArea.*`, `booksDocs.*`, `booksReport.*`, `area1.money.*`.
+2. Reply permissions' follow-up section: `followUp.*`.
+3. The conversation page: `conv.*`, `composer.*`, `copilot.*` ("Done", "Snooze", "Add a note", "Try asking").
+4. Spending: `booksSpending.*`. Then help: `help.*`.
+
+**The traps this copy keeps** (each held by a test): no pronoun for the assistant (zh 他/它, ar هي/هو, es él/ella,
+fr il/elle); no Arabic imperative to the owner (the passive or a verbal noun); fr never "j'ai"/"n'ai" (the "AI" ban);
+"Home" is 首页 / الرئيسية / Inicio / Accueil; zh 查看, never 审核.
+
+**English kept on purpose** (`tests/parity/english-on-purpose.ts`): Shopify's label "Admin API access token", quoted
+as Shopify's own screen says it, and a customer file's column names (`name,phone,language,notes`), which the import
+reads as written. The operator's help e-mail (`help.mail.*`) is read by the operator and stays English.
+
+Since F4, a page in zh, ar, es or fr that shows a run of three English words the English page shows fails the build,
+in every area (`tests/parity/build-checks.test.ts`, empty pages) and on real rows
+(`tests/integration/surface-walk.test.ts`).
+
+Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
+
+## Reports (jury fixes K1–K5, thread K, 2026-12-07)
+
+- About 76 lines per language in `src/core/owner/i18n/reports.ts` (`reports.*`) and 9 in Activity (`aaActivity.*`).
+  To read first:
+  - `reports.period.today` keeps "so far" (it must not read as a second "Today", the page's name).
+  - `reports.compare.*` and `reports.before` ("Before: 12"): check the span before reads as "by this time", not a
+    whole earlier period.
+  - `reports.held.*` and the hand-off reasons: each must say a rule or a reason, never blame the customer.
+  - Arabic: definitions avoid gendered agreement (`reports.def.orders` is a noun phrase); French avoids il/elle
+    (`reports.empty`, `reports.def.orders`).
+
+### Satisfaction after a conversation is closed (K PR 2) — sent to customers, so it GATES
+
+- `CLOSED_TEXT` in `src/core/conversation/survey.ts` (en, zh, ar, es, fr): "Thank you for writing to {business}. How
+  did we do? Reply with a number from 1 (poor) to 5 (excellent)." Nothing is sent in a language until its reader signs
+  it into `CLOSED_SIGNED` in that file (empty today, English included: the owner signs the English too).
+- Owner lines: `surveys.closed.*`, `surveys.flash.closedOn/Off`, `reports.section.satisfaction`, `reports.n.rated`,
+  `reports.n.average`, `reports.average`, `reports.satisfaction.none` (`src/core/owner/i18n/reports.ts`).
+
+## Copilot (jury fix, thread H, 2026-12-07)
+
+- **Owner-facing, new** (`src/core/owner/i18n/copilotJury.ts`): `advisor.none.knowledgeAbout`, `advisor.none.toldBefore`,
+  `advisor.k.taught`, `advisor.k.told`, `copilotCost.free`, `copilotCost.one`, `copilotCost.other`,
+  `inbox.tools.addToReply`, `inbox.tools.answerSources`. "Credit" is the unit of Copilot's allowance: zh 额度, ar «وحدة
+  رصيد», es «crédito», fr « crédit ». ar «استهلكت هذه الإجابة {n} وحدات رصيد» wants a read for the number's agreement.
+- **Reworded** (Copilot's own allowance, rule 131): `advisor.allowanceUsed`, `inbox.flash.translate.allowance`,
+  `inbox.tools.allowance.used`, `copilot.flash.notSuggested.allowance`, `help.ask.allowance`, `d9.ask.refused.allowance`;
+  and `copilot.unknown`, `inbox.tools.placeholder` (Copilot now answers from knowledge and past replies). ar keeps to
+  no imperative («سؤال عن…», «يمكن السؤال»); «الرد على العملاء مستمر» says the assistant still answers without a
+  gendered verb.
+- **New in H's PR 2 (H4, H5)**: `copilot.drafted`, `copilot.summaryAsk` (an instruction to the model, never shown),
+  `copilot.rewrite.label/friendly/short/formal/translate/expand`, `copilot.flash.rewrite.done/empty/refused/failed/
+  allowance/language`, `copilot.side.full`, `copilot.side.helpHint`. ar keeps to no imperative («الصفحة الكاملة», «المطلوب
+  ملخّص…»); the five tool names are nouns or adjectives in every language.
+
+## Thread E, PR 2: the areas' maps and one sending status (jury fixes E2, E8–E15, 2026-12-07)
+
+- 18 lines in `src/core/owner/i18n/juryNavigation.ts` (zh, ar, es, fr): the sidebar headings `side.people`,
+  `side.tryIt`, `side.results`, `side.apps`; the Apps and connections page (`apps.*`); the credit notes list
+  (`books.cn.list`, `books.cn.none`); `booksArea.settings`; and the sending mark (`sending.label`, `sending.alone`,
+  `sending.waits`, `sending.stopped`). To read first:
+  - `sending.*` is the one status said on four pages: check the three read as states, not orders to the reader
+    (ar الردود بانتظارك must not read as an imperative), and that "alone" (zh 自行, fr seules, es solas) reads as
+    "without you", never as a machine.
+  - `booksArea.accounts` is now "Chart of accounts" (zh 科目表, ar دليل الحسابات, es Plan de cuentas, fr Plan
+    comptable) and `area1.results.setup` "Setup progress" (fr « Avancement de la mise en place »).
+
+## Team invitations (jury fix J2, 2026-12-07)
+
+- Twenty lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `invite.email.label`, `invite.issued.*`,
+  `invite.whatsapp.text`, `invite.mail.subject`, `invite.mail.body`, `invite.relink.*`, `invite.flash.*`; and the
+  reworded `team.invite.lede` (`settingsPages.ts`) and `account.lost.code`. To read first:
+  - `invite.mail.body` and `invite.whatsapp.text` are read by the person invited, not the owner: they name the
+    business and say the link chooses a password. The fr avoids "invité·e" with "Voici une invitation".
+  - ar uses nouns, not commands (the pronoun rule): «دعوة للانضمام إلى …», «يُرجى فتح هذا الرابط».
+
+## Thread E, PR 3: an article per page, the books help by country, sidebar counts (jury fixes E6, IA-M7, 2026-12-08)
+
+- Source: `src/core/owner/i18n/pageHelp.ts` (`pageHelp.*`, `side.waiting.*`, `help.g.booksStart.titleAny`,
+  `help.g.booksStart.2any`, `help.g.booksAccounts.1any`, `help.g.booksAccounts.2any`), zh / ar / es / fr.
+- Points for the reader:
+  - `pageHelp.*` are one or two lines each, written for one page; check they read as a description, not a sales line,
+    and that the Arabic stays out of the imperative (`pageHelp.knowledge.2`, `pageHelp.practice.1` use a noun).
+  - fr `pageHelp.feedback.1` « les fois où vous avez pris la main vous-même » avoids a gendered participle.
+  - `side.waiting.*` is read after an item's name by a screen reader ("Get paid, 3 waiting"); ar «{n} بانتظارك».
+
+## Thread E, the navigation bundle (DESK-43, IA-15, IA-32, 2026-12-08)
+
+- Changed: `assistantArea.review` / `.checks` / `.none` and `today.spotChecks.*` now say "sent" (zh 已发回复, ar مرسلة, es
+  enviadas, fr envoyées), so a reply already sent and checked is never worded as a draft; es `ops.card.approvals`
+  «Respuestas que esperan tu visto bueno» (it said «por revisar», the same as the checks). Check the Arabic plural
+  agreement of مرسل in `today.spotChecks.*`.
+
+## Thread I, bundle 1: tax right in each country (rule 141, 2026-12-08)
+
+- Source: `src/core/owner/i18n/booksJury.ts` (`ownerReport.span.last_*`, `ownerReport.range.*`, `ownerReport.tax.*`,
+  `ownerReport.vat.*`, `booksTax.*`, `books.invoice.vatNumber/companyNumber/ein`), zh / ar / es / fr. 52 new strings.
+- Points for the reader:
+  - fr `booksTax.basis.*` uses the Moroccan terms « encaissement » and « débits »; check a Moroccan accountant reads
+    « À la facturation (débits) » as the option of CGI art. 95.
+  - The UK VAT return's box names (`ownerReport.vat.box*`) are HMRC's in English; the other languages describe them.
+  - ar keeps out of the imperative: `booksTax.vatNumberWhy` «يُترك فارغًا», `booksTax.flash.used` «يُرجى اختيار».
+
+## Thread I, bundle 2: one customer with Sales, invoices out, the invoice form (rule 142, 2026-12-08)
+
+- Source: `src/core/owner/i18n/booksJury2.ts` (`booksParty.*`, `booksInvoiceForm.*`, `booksSend.*`), zh / ar / es / fr.
+  104 new strings. And words a CUSTOMER reads: `src/core/books/invoiceWords.ts` — the invoice's caption, e-mail,
+  link text and reminder in fr / es / pt / ar / zh, and the PDF's labels (`PDF_WORDS`) in fr / es / pt.
+- Points for the reader:
+  - The customer-facing sentences (invoice e-mail, caption, reminder) are Nomi's own translations: a native read
+    before a workspace sends invoices in that language would be wise. Reminders in a language other than English are
+    drafted for the owner, never sent alone.
+  - fr PDF labels: « FACTURE », « BROUILLON », « Échéance », « Désignation », « Total », « Taxe »; a French or
+    Moroccan reader should confirm « Taxe » vs « TVA » (the label is shared across countries, so it stays general).
+  - zh avoids 他 / 她 / 它 (`booksParty.archiveAsk` repeats 这条记录); `booksSend.settings.reminders` says 直接发出, not
+    自动.
+  - ar keeps out of the imperative (`booksParty.add` «إضافة عميل», `booksParty.typeIn` «أو الإدخال يدويًا») and out
+    of هو / هي (`booksParty.lede`, `booksParty.flash.merged`).
+  - fr `booksParty.documentsOne/Many` say « pièce(s) » and `booksParty.code` « Référence », so they are not the English
+    words; check « pièce » reads as an accounting document.

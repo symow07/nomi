@@ -1,10 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateProfile, renderProfile, renderHours, type ProfileInput, type BusinessProfile,
+  validateProfile, renderProfile as renderPart, renderHours, type ProfileInput, type BusinessProfile,
 } from '../../src/api/web/settings.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { DEFAULT_WEEK } from '../../src/core/owner/week.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { withoutIsolates } from './isolates.js';
+
+/**
+ * Jury fix S5 (2026-12-04): the profile is drawn in three parts — the three questions, "Name, kind of business and
+ * website", "Address and contact details" — each its own form. These tests read the whole profile: all three parts.
+ */
+const renderProfile = (p: BusinessProfile, l: Parameters<typeof renderPart>[1], f: null,
+  draft: Parameters<typeof renderPart>[3] = {}, errors: Parameters<typeof renderPart>[4] = {}): string =>
+  (['main', 'details', 'contact'] as const).map((part) => renderPart(p, l, f, draft, errors, null, null, undefined, undefined, null, part)).join('');
 
 const baseInput: ProfileInput = {
   name: 'Acme', description: '', location: '', workingHours: '',
@@ -54,9 +63,10 @@ describe('M11.1 · settings renderer (localized)', () => {
     expect(html).toContain('Business profile');
     expect(html).toContain('Business name'); expect(html).toContain('Yiwu Sunshine Trading');
     expect(html).toContain('Languages served'); // S3: hours have one home, not on this page
-    // The warmth run (V1-006): what it sells is How you sell's answer, in words, with the door to that question.
+    // Jury fix S4: "What you sell" is the page's first question; the kind of goods How you sell recorded stays a
+    // value with the door to that question (V1-006).
     expect(html).toContain('What you sell'); expect(html).toContain('Something else');
-    expect(html).toContain('href="/app/settings/business/selling/product-claims"');
+    expect(html).toContain('href="/app/assistant/selling/product-claims"');
     // Rule 104 — the page's ONE Save sends the whole profile to the page's own address.
     expect(html).toContain('<form method="post" action="/app/settings/business/profile" class="set-form" data-save id="profile-form">');
     // …and working hours and the time zone have their own menu row (jury fix S3): no box pointing there.
@@ -136,9 +146,12 @@ describe('M20.4 · F-07 · a rejected save loses nothing and says which field', 
     for (const v of ['义乌宏发保温杯厂', '不锈钢保温杯、饭盒、竹砧板。', '浙江义乌',
                      'sales@hongfa.example', '8657985001234'])
       expect(html, v).toContain(v);
-    // Rule 104 — working hours are a field of Hours and closures now; what was typed there comes back there.
-    expect(withoutIsolates(renderHours({ workingHours: 'OLD HOURS', zone: null, closures: [] }, 'zh', null, null, { typed: '周一至周六 9:00-18:00', error: 'tooLong' })))
-      .toContain('value="周一至周六 9:00-18:00"');
+    // Rule 104 — working hours are a field of Hours and closures now; jury fix S4: a week, and what was sent comes back.
+    const week = { ...DEFAULT_WEEK, sat: { open: true, from: '10:30', to: '14:00' } };
+    const back = withoutIsolates(renderHours({ workingHours: 'OLD HOURS', zone: null, closures: [] }, 'zh', null, null, { week, error: 'x' }));
+    expect(back).toContain('name="from_sat" value="10:30"');
+    expect(back).toMatch(/<input type="checkbox" name="open_sat" value="1" checked /);
+    expect(back).not.toContain('OLD HOURS');
     // UI Block 9 (F10): each part now reads first — its summary lists what is STORED (the refused save changed nothing,
     // and says so). The submission still wins in every form: no field of any form carries the stored row.
     const forms = [...html.matchAll(/<form\b[\s\S]*?<\/form>/g)].map((m) => m[0]).join('');

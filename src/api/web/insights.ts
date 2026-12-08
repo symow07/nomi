@@ -46,6 +46,8 @@ export const MAX_INSIGHTS = 3;
 export type InsightAction =
   | { readonly kind: 'review_drafts'; readonly href: '/app/inbox' }
   | { readonly kind: 'follow_up'; readonly href: string; readonly buyer: string }
+  // Jury fix D18 — the people who went quiet are one view (Gone quiet); Today's line leads there.
+  | { readonly kind: 'see_quiet'; readonly href: '/app/inbox?filter=quiet'; readonly buyer: string }
   | { readonly kind: 'consider_promotion'; readonly href: typeof ASSISTANT_HOME; readonly capability: string }
   | { readonly kind: 'fix_catalog'; readonly href: '/app/products' }
   /** 0052 — a send nobody can account for; only she can close it. */
@@ -114,8 +116,9 @@ export async function loadInsights(db: Db, businessIdRaw: string, viewerId?: str
       out.push({
         key: 'insight.quotedNoReply',
         params: { buyer },
-        // CC-25 — on the newest message: the quote she is following up is the last thing said.
-        action: { kind: 'follow_up', href: conversationUrl(quoted.conversationId), buyer },
+        // Jury fix D18 (IA-23) — follow-ups have one home: the Gone quiet view, which lists everyone to follow up and
+        // links to the rule. The line's face still opens this customer's card.
+        action: { kind: 'see_quiet', href: '/app/inbox?filter=quiet', buyer },
         // The fix wave — the line carries their face, which opens their card (Today's).
         who: { clientId: quoted.clientId, name: quoted.name, photo: quoted.photo },
       });

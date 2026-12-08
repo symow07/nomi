@@ -1,6 +1,8 @@
 /** A phone's conversation: the screen's column, the tab bar's set height, and the band's parts (see the sheet's own note). */
 const PAGE = '.owner-shell .layout:has(.conversation-workspace)';
-const BAR = 'calc(69px + env(safe-area-inset-bottom))';
+/* Jury fix F1 (DESIGN-2, DESIGN-M9, DESK-31): a phone's conversation is full screen. The tab bar is not drawn (the page's
+   "‹ Inbox" is the way back), so the band rests on the screen's own edge and the thread has that room too. */
+const BAR = 'env(safe-area-inset-bottom)';
 /** The screen's column while the named band is on it: the conversation shown (no tool pane over it) and that band drawn. */
 const shown = (band: string, more = ''): string =>
   `.owner-shell .layout:has(.conversation-workspace:not([data-tool-open]) .conv-acts[data-band="${band}"]${more}):not(:has(#customer:target))`;
@@ -19,7 +21,12 @@ const KEPT_FIXES = `${ACTS}[data-band="approve"]:has(form.approve > p) .fixes`;
 const STATE = `${ACTS}[data-band="approve"] .draft-dock > .stateline:first-of-type`;
 const STATE_ROOM = '56px';
 const ORDER_FACTS = `${ACTS}[data-band="order"] .order-facts`;
-const APPROVAL_HEIGHT = { phone: 'clamp(232px, 40dvh, 340px)', kept: 'clamp(288px, 46dvh, 380px)', wide: 'clamp(168px, 40dvh, 300px)', wideKept: 'clamp(224px, 46dvh, 340px)' };
+/** The band's heights on a phone (2026-12-04, the owner's open item "the approve card covers the page on a phone"): about a
+ *  third of the screen at most, so the conversation keeps the larger part; the box inside scrolls what it cannot show. */
+const APPROVAL_HEIGHT = { phone: 'clamp(232px, 32dvh, 300px)', kept: 'clamp(288px, 38dvh, 356px)', wide: 'clamp(168px, 32dvh, 260px)', wideKept: 'clamp(224px, 38dvh, 316px)' };
+/** The shortest screen that has a band. Below it — a phone on its side, or a desk page zoomed to 200 % (640 × 400, 720 × 450)
+ *  — a band would leave the conversation a strip, so everything stays in the one scroll region, in the page's order. */
+const TALL = '(min-height:520px)';
 const BAND = [APPROVE, REPLY, ORDER, TAKE];
 const ANSWERS = [`${APPROVE} .acts .btn`, QUIET, `${REPLY} > .btn`, `${ORDER} .btn`, `${TAKE} .btn`];
 /** One band's height, written twice from one figure: the room the region gives up while it is drawn, and its own. */
@@ -92,18 +99,19 @@ export const CONVERSATION_CSS = `
       as the room the region gives up while that band is drawn, and as the band's own height. So the
       band is over nothing, and its answers are whole at every moment whatever the reply's length, the language or
       what is typed (a box in it takes what the answers leave and scrolls inside itself).
-   Nothing is sticky. A screen under 400 px tall has no band: everything is in the region, in the page's order. */
+   Nothing is sticky. A screen under 520 px tall has no band (a phone on its side, a desk page zoomed to 200 %):
+   everything is in the region, in the page's order. */
 @media (max-width:720px) {
   ${PAGE} { display:flex; flex-direction:column; block-size:100vh; block-size:100dvh; }
-  ${PAGE} > nav.side { position:relative; order:2; flex:none; box-sizing:border-box; block-size:${BAR}; }
+  ${PAGE} > nav.side { display:none; }
   ${PAGE} > .content { transition:none; order:1; flex:1 1 0; min-block-size:0; overflow-y:auto; padding-block-end:0; scroll-padding-block-end:var(--space-16); }
   /* A door lands on the newest message near the top of the region here (a quarter down elsewhere): the room under it
      is for what was drafted and why it waits. */
   .conversation-workspace:has(.draft-dock) #latest { scroll-margin-top:var(--space-16); }
 }
-@media (max-width:720px) and (min-height:400px) {
+@media (max-width:720px) and ${TALL} {
   ${sized('take', TAKE, '64px')}
-  ${sized('reply', REPLY, 'clamp(168px, 30dvh, 260px)')}
+  ${sized('reply', REPLY, 'clamp(168px, 24dvh, 220px)')}
   ${sized('approve', APPROVE, APPROVAL_HEIGHT.phone)}
   /* A note in the band (the owner's kept words, why a reply waits) takes its room from the band, not from the box. */
   ${sized('approve', `${APPROVE}:has(> p)`, APPROVAL_HEIGHT.kept, ' form.approve > p')}
@@ -117,7 +125,7 @@ export const CONVERSATION_CSS = `
   ${APPROVE} .acts { flex:none; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--space-8); }
   ${ANSWERS.join(', ')} { box-sizing:border-box; inline-size:100%; block-size:48px; min-block-size:0; min-inline-size:0; padding:var(--space-4) var(--space-8);
     justify-content:center; text-align:center; white-space:normal; line-height:1.2; overflow:hidden; }
-  ${QUIET} { position:fixed; z-index:4; inset-inline-start:var(--space-16); inset-inline-end:auto; inline-size:calc((100vw - 40px) / 2); inset-block-end:calc(77px + env(safe-area-inset-bottom)); }
+  ${QUIET} { position:fixed; z-index:4; inset-inline-start:var(--space-16); inset-inline-end:auto; inline-size:calc((100vw - 40px) / 2); inset-block-end:calc(var(--space-8) + env(safe-area-inset-bottom)); }
   /* The owner's own reply: the box, then Send. */
   ${REPLY} { align-items:stretch; }
   ${REPLY} > .btn { flex:none; }
@@ -126,7 +134,7 @@ export const CONVERSATION_CSS = `
   ${ORDER} > form { display:block; margin:0; }
 }
 /* Wide enough for a waiting reply's three answers in one row. */
-@media (min-width:481px) and (max-width:720px) and (min-height:400px) {
+@media (min-width:481px) and (max-width:720px) and ${TALL} {
   ${sized('approve', APPROVE, APPROVAL_HEIGHT.wide)}
   ${sized('approve', `${APPROVE}:has(> p)`, APPROVAL_HEIGHT.wideKept, ' form.approve > p')}
   ${APPROVE} { padding-block-end:var(--space-8); }
@@ -139,7 +147,7 @@ export const CONVERSATION_CSS = `
 .approval-warnings { display:contents; }
 .order-extra { margin-block-start:0; }
 .order-facts:has(+ .order-extra) > .row:last-child { border-block-end:1px solid var(--color-border); }
-@media (max-width:720px) and (min-height:400px) {
+@media (max-width:720px) and ${TALL} {
   ${contextSized('approve', WARNINGS, '96px', APPROVAL_HEIGHT.phone, ' .approval-warnings')}
   ${contextSized('approve', KEPT_WARNINGS, '96px', APPROVAL_HEIGHT.kept, ' form.approve > p', '.approval-warnings')}
   ${contextSized('order', ORDER_FACTS, '184px', '104px')}
@@ -157,7 +165,7 @@ export const CONVERSATION_CSS = `
   ${ORDER_FACTS} .row > bdi { text-align:end; min-inline-size:0; overflow-wrap:anywhere; }
   ${ORDER_FACTS} > .row:last-child { border-block-end:0; }
 }
-@media (min-width:481px) and (max-width:720px) and (min-height:400px) {
+@media (min-width:481px) and (max-width:720px) and ${TALL} {
   ${contextSized('approve', WARNINGS, '64px', APPROVAL_HEIGHT.wide, ' .approval-warnings')}
   ${contextSized('approve', KEPT_WARNINGS, '64px', APPROVAL_HEIGHT.wideKept, ' form.approve > p', '.approval-warnings')}
   ${contextSized('order', ORDER_FACTS, '128px', '104px')}
@@ -178,22 +186,6 @@ export const CONVERSATION_CSS = `
   ${STATE} { position:fixed; z-index:3; inset-inline:0; box-sizing:border-box; block-size:${STATE_ROOM}; max-inline-size:none; margin:0; overflow-y:auto;
     padding:var(--space-8) var(--space-16); background:var(--color-surface); border-block-start:1px solid var(--color-border);
     font-size:var(--font-size-caption); line-height:1.4; }
-}
-/* A narrow, very short screen cannot hold warnings, an editable box and three whole answers plus a reading
-   region. Keep that complete decision in the existing scroll region, still above the tab bar. */
-@media (max-width:480px) and (min-height:400px) and (max-height:519px) {
-  ${shown('approve', ' .approval-warnings')} > .content, ${shown('approve', ' form.approve > p')}:has(.approval-warnings) > .content { margin-block-end:0; }
-  ${ACTS}[data-band="approve"]:has(.approval-warnings) form.approve, ${WARNINGS}, ${KEPT_WARNINGS},
-  ${ACTS}[data-band="approve"]:has(.approval-warnings) #approve .acts-more .btn { position:static; block-size:auto; inline-size:auto; }
-  ${ACTS}[data-band="approve"]:has(.approval-warnings) form.approve { padding:0; }
-  ${WARNINGS} { padding:0; border:0; }
-  ${shown('approve', ' .fixes')} > .content { margin-block-end:0; }
-  ${ACTS}[data-band="approve"]:has(.fixes) form.approve, ${FIXES},
-  ${ACTS}[data-band="approve"]:has(.fixes) #approve .acts-more .btn { position:static; block-size:auto; inline-size:auto; }
-  ${ACTS}[data-band="approve"]:has(.fixes) form.approve { padding:0; }
-  ${FIXES} { padding:0; border:0; }
-  ${ACTS}[data-band="approve"]:has(.fixes) form.approve textarea { flex:none; min-block-size:96px; resize:none; }
-  ${ACTS}[data-band="approve"]:has(.approval-warnings) form.approve textarea { flex:none; min-block-size:96px; resize:none; }
 }
 .order-action-note { margin:var(--space-4) 0 0; font-size:var(--font-size-caption); line-height:1.3; color:var(--color-ink-secondary); }
 /* A desk: the page's help door sits in the corner; the row keeps clear of it. */
@@ -225,6 +217,8 @@ export const CONVERSATION_CSS = `
 }
 .conv-more-menu form.testing { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-4); margin:0; }
 .conv-more-menu .btn { justify-content:flex-start; inline-size:100%; color:var(--color-ink); }
+/* The owner's button rule (.owner-shell :is(.btn, .sp-btn)) centred these: a menu's items read down its start edge, like every other menu. */
+.owner-shell .conv-more-menu .btn { justify-content:flex-start; text-align:start; }
 /* The thread: the page's own heading is the region's name, so it is kept for a reader and not drawn. */
 .conversation-workspace .conv-thread { padding-block:var(--space-8); outline-offset:-2px; }
 .conversation-workspace .conv-thread .block > h2 { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -242,6 +236,10 @@ export const CONVERSATION_CSS = `
 .conversation-workspace #order .answer > form:first-child .btn { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
 .conversation-workspace .replyform .reply-tools .btn { background:transparent; color:var(--color-ink); border:1px solid var(--color-control-line); }
 .conversation-workspace .replyform .reply-tools .btn:not(:disabled):hover { background:var(--color-sand); border-color:var(--color-ink); }
+.conversation-workspace .rewrite-tools { position:relative; }
+.conversation-workspace .rewrite-tools > summary { list-style:none; cursor:pointer; }
+.conversation-workspace .rewrite-tools > summary::-webkit-details-marker { display:none; }
+.conversation-workspace .rewrite-tools .rw-list { display:flex; flex-wrap:wrap; gap:var(--space-8); margin-block-start:var(--space-8); }
 .conversation-workspace .draft .acts-more .btn:not(:disabled):hover, .conversation-workspace .draft .acts .btn:not(:first-child):not(:disabled):hover, .conversation-workspace .draft .fixes .btn:hover, .conversation-workspace .draft .acts .btn[value="send"]:not(.send):hover { background:var(--color-sand); border-color:var(--color-ink); }
 .conversation-tools { display:none; min-width:0; padding:var(--space-16); background:var(--color-paper); border-inline-start:1px solid var(--color-border); }
 .conversation-workspace[data-tool-open] > .conversation-tools, .conversation-workspace:has(#customer:target) > .conversation-tools { display:block; }

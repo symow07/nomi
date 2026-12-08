@@ -16,9 +16,15 @@ import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
 import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/site/site.js';
-import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter } from './llm/anthropic.js';
+import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicReplyRewriter, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter, anthropicTeamGroupModel } from './llm/anthropic.js';
+import { parseGroupUpdate, type GroupUpdate } from './teamGroups/telegramGroup.js';
+import { observeGroupUpdate, handleGroupUpdate, sweepGroups, type GroupPorts } from './teamGroups/handle.js';
+import { allowanceUsedFor } from './db/allowance.js';
+import { recordSpendAlone } from './db/usage.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';
+import { embeddingsFrom, installEmbeddings } from './llm/embed.js';
+import { refreshMeanings } from './retrieval/meanings.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
 import { readNewMail } from './channels/email/inboxReader.js';
 import { businessesReadingInbox, liveMailAccount } from './db/mailAccounts.js';
@@ -90,6 +96,8 @@ import { channelStore, ensureConversation, enqueueOutboundRow, knownClientName }
 import { prepareConversationOutbound, finishConversationOutbound, callProvider, type AdapterFor, type DriveEffect, type MailEnvelope, type MailHeadersFor } from './outbound/worker.js';
 import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
+import { askAsCustomer } from './pipeline/askAsCustomer.js';
+import { firstLook } from './pipeline/firstLook.js';
 import { QUEUES, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
@@ -132,7 +140,7 @@ import { startHeartbeat } from './worker/heartbeat.js';
 import { requestLogger } from './api/requestLog.js';
 import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
-import { billingHeld } from './db/billing.js';
+import { billingHeld, recordMetaOpen } from './db/billing.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
 import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
@@ -562,6 +570,8 @@ export async function buildProduction(
      * comes from, or a simulated voice note would be fetched from Meta.
      */
     media?: MediaPorts;
+    /** B2 (0268) — tests only: the meanings' provider (null: none). Production reads it from the environment (`embeddingsFrom`). */
+    embeddings?: import('./llm/embed.js').EmbeddingProvider | null;
     /** G2b — model ports, tests only; production builds them from the key. */
     models?: Parameters<typeof startWorker>[2];
     /**
@@ -585,8 +595,11 @@ export async function buildProduction(
     pushFetch?: PushFetch;
     /** G10 — tests only: the translator, instead of the model. */
     draftTranslator?: import('./llm/ports.js').DraftTranslator;
+    replyRewriter?: import('./llm/ports.js').ReplyRewriter;
     /** The advisor batch — tests only: the advisor's model, instead of the provider. */
     advisorModel?: import('./llm/ports.js').AdvisorModel;
+    /** Block G — tests only: the staff groups' model. */
+    teamGroupModel?: import('./llm/ports.js').TeamGroupModel;
     /**
      * The pre-pilot walkthrough only: as if the AI disclosure had passed native
      * review. Production never passes it — there is no environment variable
@@ -678,6 +691,10 @@ export async function buildProduction(
   // (migrations are additive, ADR-0007) — that is what keeps rollback safe.
   await assertSchemaCurrent(db, { production: process.env['NODE_ENV'] === 'production' });
 
+  // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
+  // app, which the database learns here from the operator's one variable.
+  { const review = metaReviewFrom(process.env); await recordMetaOpen(db, review.state === 'approved' ? review.on : null); }
+
   // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
   // owner surface reads, and it defaults to the DEMO id, which exists only in a
   // seeded development database. On live production the sole business was the
@@ -707,6 +724,18 @@ export async function buildProduction(
   void health.check();   // once at boot, so /health is not "unknown" for the first five minutes
   await boss.schedule(QUEUES.providerBalance, '25 * * * *', {});
   await boss.work(QUEUES.providerBalance, async () => { await watch.balanceSweep(); });
+
+  // B2 (0268, the owner's Q-B2) — the meanings: made by the provider that answers, when that is OpenAI itself, and kept
+  // up to date every five minutes (src/retrieval/meanings.ts). With none, every search runs on names, as before.
+  const meanings = overrides?.embeddings !== undefined ? overrides.embeddings : embeddingsFrom(process.env);
+  installEmbeddings(meanings);
+  if (meanings) {
+    await boss.schedule(QUEUES.meanings, '*/5 * * * *', {});
+    await boss.work(QUEUES.meanings, async () => {
+      const r = await refreshMeanings(db, meanings);
+      if (r.made > 0) console.log(`[meaning] ${r.made} meaning(s) made in ${r.workspaces} workspace(s)`);
+    });
+  } else await boss.unschedule(QUEUES.meanings).catch(() => undefined);
 
   // /health is the one route both modes share. providerStatus reports the
   // messaging surface; db is probed live; the worker infra is up in both modes.
@@ -966,10 +995,14 @@ export async function buildProduction(
   const pageFactsReader = anthropicPageFactsReader(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // G10 — a draft in a language its owner may not read, translated on request (never sent).
   const draftTranslator = overrides?.draftTranslator ?? anthropicDraftTranslator(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
+  // H4 (jury fix) — the reply box's tools: warmer, shorter, more formal, the customer's language, written out (never sent).
+  const replyRewriter = overrides?.replyRewriter ?? anthropicReplyRewriter(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // THE ADVISOR BATCH — the owner's advisor: the same provider the assistant uses (the privacy page says so),
   // and its own small pool, read-only at the server, the only database it is given.
   const advisorModel = overrides?.advisorModel ?? anthropicAdvisorModel(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   const advisorDb = createReadOnlyDb(cfg.DATABASE_URL);
+  // Block G (0255) — the assistant in the team's own Telegram groups: a write read into its parts, a notes recap.
+  const teamGroupModel = overrides?.teamGroupModel ?? anthropicTeamGroupModel(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // Block 3 PR 4 — "Suggest a reply": the turn's own analyser and writer, asked for the person holding a conversation, in a
   // transaction that is rolled back (src/pipeline/suggestReply.ts). The words are handed back; nothing is sent.
   const suggestModels = {
@@ -1014,6 +1047,7 @@ export async function buildProduction(
       pageTranscriber,
       ...(ingestWebChat ? { chatIngest: ingestWebChat } : {}),
       ...(telegramBot && ingestWebChat ? { telegramBot: { username: telegramBot.username } } : {}),
+      ...(telegramBot ? { teamGroupsBot: { username: telegramBot.username } } : {}),
       documentReader,
       // EXT — a PDF is offered only where the provider reads documents (Anthropic's does;
       // this installation's custom provider answered one with nothing, 2026-10-01).
@@ -1023,6 +1057,7 @@ export async function buildProduction(
       catalogExtractor,
       pageFactsReader,
       draftTranslator,
+      replyRewriter,
       advisorDb,
       advisorModel,
       advisorMemory: advisorHistory,
@@ -1169,6 +1204,18 @@ export async function buildProduction(
         const b = parseBusinessId(businessId);
         return b.ok ? suggestReply({ db, businessId: b.value, conversationId, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
           : Promise.resolve({ ok: false as const, reason: 'not_found' as const });
+      },
+      // Jury fix D9 — "Ask it as a customer": the same models as Suggest a reply, the turn rolled back, nothing sent.
+      askAsCustomer: (businessId, question) => {
+        const b = parseBusinessId(businessId);
+        return b.ok ? askAsCustomer({ db, businessId: b.value, question, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
+          : Promise.resolve({ ok: false as const, question, reason: 'unavailable' as const });
+      },
+      // Jury fix J4 — the free first look: the same models, every turn and the pasted products rolled back.
+      firstLook: (businessId, input) => {
+        const b = parseBusinessId(businessId);
+        return b.ok ? firstLook({ db, businessId: b.value, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null }, input)
+          : Promise.resolve({ ok: false as const, reason: 'unavailable' as const });
       },
       kickDrive: async (businessId, conversationId) => {
         await boss.send(QUEUES.outbound, { businessId, conversationId },
@@ -2041,6 +2088,30 @@ export async function buildProduction(
    * phone or e-mail proves (the owner's decision, 2026-11-29: "auto-link with Undo"); a hint becomes a suggestion.
    * Nothing moves when rows are linked, so a run that is late or skipped costs nothing but the wait.
    */
+  /**
+   * Block G (0255) — the assistant in the team's own Telegram groups: each message to the bot, and the minute's sweep
+   * (sessions past their three hours, reminders due). Only where this host has Nomi's Telegram bot.
+   */
+  if (telegramBot) {
+    const groupPorts: GroupPorts = {
+      db, advisorDb, advisorModel, model: teamGroupModel, api: telegramBot.groupApi,
+      bot: { id: telegramBot.botId, username: telegramBot.username },
+      allowanceUsed: (businessId) => allowanceUsedFor(db, businessId),
+      spent: (businessId, u) => recordSpendAlone(db, businessId, u, { turn: false }),
+    };
+    await boss.work<{ update: GroupUpdate }>(QUEUES.teamGroups, async ([job]: { data: { update: GroupUpdate } }[]) => {
+      if (!job) return;
+      const u = job.data.update;
+      // A date travels as text in a job.
+      await handleGroupUpdate(groupPorts, u.kind === 'message' ? { ...u, at: new Date(u.at) } : u);
+    });
+    await boss.schedule(QUEUES.teamGroupsSweep, '* * * * *', {});
+    await boss.work(QUEUES.teamGroupsSweep, async () => {
+      const r = await sweepGroups(groupPorts);
+      if (r.sessions > 0 || r.reminders > 0) console.warn(`[team groups] recapped ${r.sessions}, reminded ${r.reminders}`);
+    });
+  }
+
   await boss.schedule(QUEUES.samePerson, '*/5 * * * *', {});
   await boss.work(QUEUES.samePerson, async () => {
     const r = await autoLinkDue(db, 200);
@@ -2345,7 +2416,13 @@ export async function buildProduction(
       ...(socialIngress.instagram ? [{ path: '/webhook/instagram', adapter: socialIngress.instagram }] : []),
       ...(socialIngress.messenger ? [{ path: '/webhook/messenger', adapter: socialIngress.messenger }] : []),
       // S7 — Telegram signs with the secret its webhook was set with, in its own header.
-      ...(telegramBot ? [{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token' }] : []),
+      // Block G (0255) — the same delivery may be a staff group's: read by the group path before the customer path (which
+      // takes private chats only). Untagged and outside a notes session, it is dropped here, never stored.
+      ...(telegramBot ? [{ path: '/webhook/telegram', adapter: telegramBot.adapter, signatureHeader: 'x-telegram-bot-api-secret-token',
+        observe: async (payload: unknown) => {
+          const u = parseGroupUpdate(payload, { id: telegramBot.botId, username: telegramBot.username });
+          if (u) await observeGroupUpdate(db, u, async (g) => { await boss.send(QUEUES.teamGroups, { update: g }, { retryLimit: 0 }); });
+        } }] : []),
       // 0215 — TikTok signs with the app's secret (`Tiktok-Signature`); each delivery also names the account's own
       // username, and a message from the EEA, Switzerland or the UK carries nothing but that it came: both noted on
       // the account (`tiktok_note_delivery`, definer: no tenant is known yet).

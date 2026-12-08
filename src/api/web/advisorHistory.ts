@@ -41,7 +41,7 @@ export type AdvisorHistoryIO = {
 
 export const HISTORY_PAGE = '/app/settings/advisor-history';
 export const PERSONAL_HISTORY_PAGE = '/app/settings/personal/advisor-history';
-export const HISTORY_POLICY_PAGE = '/app/settings/assistant/history-policy';
+export const HISTORY_POLICY_PAGE = '/app/assistant/permissions/history-policy';
 export const HISTORY_FILE = '/app/settings/advisor-history/history.csv';
 
 export type HistoryPage = {

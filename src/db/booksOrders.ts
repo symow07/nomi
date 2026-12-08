@@ -1,8 +1,10 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
-import { parseDecimal } from '../core/types/decimal.js';
+import { compareDecimal, fromInteger, mulDecimal, parseDecimal, roundDecimal, addDecimal, type Decimal } from '../core/types/decimal.js';
 import type { EntryRefusal } from './booksEntries.js';
-import { draftInvoice } from './booksInvoices.js';
+import { draftInvoice, type InvoiceLineInput } from './booksInvoices.js';
+import { partyForClient } from './booksParties.js';
+import { defaultSalesTaxCode, pricesHoldTax } from '../core/books/countryPacks.js';
 
 /**
  * A NOMI ORDER INTO THE BOOKS — through an INVOICE (D0, 0187; was C1's party-less entry). A confirmed order
@@ -20,6 +22,8 @@ import { draftInvoice } from './booksInvoices.js';
 export type OrderToEnter = {
   readonly id: string; readonly reference: string; readonly confirmedOn: string; readonly total: string; readonly currency: string;
   readonly buyer: string | null;
+  /** Jury fix I2 (0267) — the order's customer, and the books customer they already are (null: not yet). */
+  readonly clientId?: string | null; readonly partyId?: string | null;
 };
 
 /**
@@ -33,7 +37,8 @@ export async function ordersToEnter(tx: Tx, businessId: string, only?: string): 
   return (await sql<OrderToEnter>`
     select o.id::text as id, o.order_reference as reference,
            (coalesce(o.confirmed_at, o.created_at) at time zone coalesce((select b.timezone from businesses b where b.id = o.business_id), 'UTC'))::date::text as "confirmedOn",
-           o.total_value_usd::text as total, o.currency, c.display_name as buyer
+           o.total_value_usd::text as total, o.currency, c.display_name as buyer, o.client_id::text as "clientId",
+           (select p.id::text from parties p where p.business_id = o.business_id and p.client_id = o.client_id and p.is_active) as "partyId"
       from orders o left join clients c on c.id = o.client_id
      where o.business_id = ${businessId}::uuid and o.status in ('confirmed', 'in_production', 'shipped')
        and o.total_value_usd > 0 and (${only ?? null}::uuid is null or o.id = ${only ?? null}::uuid)
@@ -80,14 +85,56 @@ export async function draftInvoiceFromOrder(tx: Tx, businessId: string, orderId:
     .execute(tx)).rows[0]) return { kind: 'refused', reason: 'tax_not_found', detail: null };
   // Two drafts of one order at once: the database's index keeps one; the other is told it is already entered.
   try {
+    const terms = await invoiceTermsOf(tx, businessId);
     return await draftInvoice(tx, businessId, by, {
-      sourceOrderId: order.id, partyId: party.id, issueDate: order.confirmedOn, dueDate: null, currency: order.currency, label: order.reference,
-      lines: [{ label: order.reference, quantity: parseDecimal('1')!, unitPrice: total, accountId: a.salesAccountId, taxCodeId }],
+      sourceOrderId: order.id, partyId: party.id, issueDate: order.confirmedOn, dueDate: dueAfter(order.confirmedOn, terms.days), currency: order.currency, label: order.reference,
+      lines: await orderLines(tx, businessId, order, total, a.salesAccountId, taxCodeId), pricesIncludeTax: taxCodeId !== null && pricesHoldTax(terms.country),
     });
   } catch (e) {
     if (String((e as { code?: unknown } | null)?.code ?? '') === '23505') return { kind: 'refused', reason: 'not_an_order', detail: null };
     throw e;
   }
+}
+
+/** The day an invoice issued on `issued` is due, `days` later (0267's payment terms). */
+export const dueAfter = (issued: string, days: number): string => {
+  const t = new Date(`${issued}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + days); return t.toISOString().slice(0, 10);
+};
+
+/** The workspace's payment terms in days (30 until the owner says), and the books' country. */
+export async function invoiceTermsOf(tx: Tx, businessId: string): Promise<{ readonly days: number; readonly country: string | null }> {
+  const r = (await sql<{ days: number | null; country: string | null }>`select bs.payment_terms_days as days, b.country from businesses b
+    left join books_settings bs on bs.business_id = b.id where b.id = ${businessId}::uuid`.execute(tx)).rows[0];
+  return { days: r?.days ?? 30, country: r?.country ?? null };
+}
+
+/**
+ * Jury fix I2 (BOOKS-5) — THE ORDER'S OWN LINES on its invoice: each product (or what was typed) with the option
+ * chosen, its quantity and its price, as the order holds them (0259). Where a line has no price, or the lines do not
+ * add up to the order's total (an order written before lines had prices), the invoice says what the order says in one
+ * line instead — its products' names and its total — never a figure the order does not hold.
+ */
+async function orderLines(tx: Tx, businessId: string, order: OrderToEnter, total: Decimal, accountId: string, taxCodeId: string | null): Promise<InvoiceLineInput[]> {
+  const rows = (await sql<{ label: string; quantity: number; price: string | null }>`
+    select left(concat_ws(' · ', coalesce(p.name, l.description, ${order.reference}), l.option_text), 200) as label, l.quantity, l.unit_price::text as price
+      from order_lines l left join products p on p.id = l.product_id
+     where l.business_id = ${businessId}::uuid and l.order_id = ${order.id}::uuid and l.removed_at is null order by l.position`.execute(tx)).rows;
+  const priced = rows.map((r) => ({ label: r.label, quantity: fromInteger(r.quantity), price: r.price === null ? null : parseDecimal(r.price) }));
+  const sum = priced.reduce((s, r) => (r.price === null || s === null ? null : addDecimal(s, roundDecimal(mulDecimal(r.quantity, r.price), 2))), '0' as Decimal | null);
+  if (rows.length > 0 && sum !== null && compareDecimal(sum, total) === 0) {
+    return priced.map((r) => ({ label: r.label, quantity: r.quantity, unitPrice: r.price!, accountId, taxCodeId }));
+  }
+  const names = [...new Set(rows.map((r) => r.label))].join(', ').slice(0, 200) || order.reference;
+  return [{ label: names, quantity: parseDecimal('1')!, unitPrice: total, accountId, taxCodeId }];
+}
+
+/** The sales tax an order is drafted with: the country's standard rate, or — in the United States — the one state rate kept. */
+async function defaultTaxOf(tx: Tx, businessId: string, country: string | null, day: string): Promise<string | null> {
+  const code = defaultSalesTaxCode(country);
+  const rows = (await sql<{ id: string; code: string }>`select id::text as id, code from tax_codes where business_id = ${businessId}::uuid and kind = 'collected'
+    and valid_from <= ${day}::date and (valid_to is null or valid_to > ${day}::date)
+    and (${code}::text is not null and code = ${code} or ${code}::text is null and code like 'ST\_%')`.execute(tx)).rows;
+  return rows.length === 1 ? rows[0]!.id : null;
 }
 
 /**
@@ -136,9 +183,15 @@ export async function draftInvoiceOnConfirm(tx: Tx, businessId: string, orderId:
   try {
     const a = await booksAccountsOf(tx, businessId);
     if (!a.salesJournalId || !a.receivableAccountId || !a.salesAccountId) return await skip('accounts_not_set');
-    const party = await orderPartyOf(tx, businessId, standInName);
+    // Jury fix I2 (0267): for the order's own customer, with the country's sales tax — or, where the owner keeps it,
+    // rule 107's one stand-in with no tax.
+    const to = (await sql<{ to: string }>`select order_invoice_to as to from books_settings where business_id = ${businessId}::uuid`.execute(tx)).rows[0]?.to ?? 'customer';
+    const order = to === 'customer' ? (await ordersToEnter(tx, businessId, orderId))[0] : undefined;
+    const own = order?.clientId ? await partyForClient(tx, businessId, order.clientId) : null;
+    const party = own ?? await orderPartyOf(tx, businessId, standInName);
     if (party === null) return await skip('stand_in_off');
-    const out = await draftInvoiceFromOrder(tx, businessId, orderId, party, null, by);
+    const tax = own && order ? await defaultTaxOf(tx, businessId, (await invoiceTermsOf(tx, businessId)).country, order.confirmedOn) : null;
+    const out = await draftInvoiceFromOrder(tx, businessId, orderId, party, tax, by);
     if (out.kind !== 'drafted') return await skip('refused');
     await sql`release savepoint order_invoice`.execute(tx);
     return out;

@@ -30,13 +30,14 @@ type Guarded = { readonly lines: readonly MessageKey[]; readonly answers?: Answe
 export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // ── Settings › Workspace (the seven pages) ──
   // The postal address: what it is for, and that no first e-mail or follow-up leaves while it is empty.
-  '/app/settings/business/profile': { lines: ['ws.profile.postal'] },
+  // Jury fix S5: on the profile's part "Address and contact details".
+  '/app/settings/business/profile/contact': { lines: ['ws.profile.postal'] },
   // No customer is promised a date through a closed day, and none is invented.
   '/app/settings/business/hours': { lines: ['ws.hours.closedNote'] },
-  // A new person's code is shown once, and nothing here sends it to anyone.
-  '/app/settings/team': { lines: ['people.add.hint'] },
+  // A new person's code is shown once, and the owner hands it over (jury fix S4: on Team › Invite someone).
+  '/app/settings/team/invite': { lines: ['team.invite.lede'] },
   // Billing is not open: the page says so, and that nothing is charged.
-  '/app/settings/billing': { lines: ['billing.notConfigured', 'state.billing.h'] },
+  '/app/settings/billing': { lines: ['billing.notConfigured', 'billing.noChargeUntil'] },
   // A customer's deletion is at once and for good, and Nomi does not write to them; closing erases everything, for
   // everyone, at once (the whole consequence is on the page, not behind a fold).
   '/app/settings/business/data': { lines: ['data.buyers.lead', 'data.close.short', 'data.deletion.lead', 'data.deletion.now'] },
@@ -61,15 +62,15 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // Reply permissions: a reply sent without the owner tells the customer they are not talking to a person; until the
   // name is confirmed every reply waits (a new workspace has none confirmed); the kinds that ALWAYS wait; any kind
   // can be made to wait again; a follow-up is prepared, never sent on its own.
-  '/app/settings/assistant': { lines: ['as.perm.disclosure', 'her.handles.held.why.name', 'her.handles.always', 'neverAllowed.promise_stock',
+  '/app/assistant/permissions': { lines: ['as.perm.disclosure', 'her.handles.held.why.name', 'her.handles.always', 'neverAllowed.promise_stock',
     'neverAllowed.change_payment', 'neverAllowed.promise_leadtime', 'employee.actions.note'] },
   // Jury fix D6 — follow-ups after a price have their own page: nothing goes on its own.
-  '/app/settings/assistant/follow-ups': { lines: ['followUp.intro'] },
+  '/app/assistant/permissions/follow-ups': { lines: ['followUp.intro'] },
   // Name and identity: customers are given no name until the owner confirms one.
-  '/app/settings/assistant/name': { lines: ['as.d15.unconfirmed'] },   // Jury fix D15: Save confirms it
+  '/app/assistant/name': { lines: ['as.d15.unconfirmed'] },   // Jury fix D15: Save confirms it
   // Promises and words: what is not turned on is not said; a reply with a word to avoid is never sent; the built-in
   // list cannot be switched off.
-  '/app/settings/assistant/promises': { lines: ['factory.promise.never', 'forbidden.intro', 'forbidden.floor.body'] },
+  '/app/assistant/promises': { lines: ['factory.promise.never', 'forbidden.intro', 'forbidden.floor.body'] },
   // ── Settings › Books (the Books builder's block) ──────────────────────────────────────────────────────────────────
   // Chosen once; once an entry is posted the country stays; the period length is kept for good; nothing is sent to
   // any authority.
@@ -80,7 +81,8 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   '/app/settings/books/invoices-out': { lines: ['invoice.settings.stateOff', 'invoice.settings.promise'] },
   // What is read in arrives as drafts (nothing is posted until the owner posts it); entries dated before the books are
   // never read in; a source this installation cannot connect says so.
-  '/app/settings/books/connections': { lines: ['books.workbook.asDrafts', 'books.workbook.history', 'setupList.connNotHere', 'books.sheets.notSetUp'] },
+  // Jury fix E9: the workbook's lines moved with it to its Books page (jury-e-navigation.test.ts guards them there).
+  '/app/settings/books/connections': { lines: ['setupList.connNotHere', 'books.sheets.notSetUp'] },
   // A key never changes once values are written; only a field on customers and suppliers can be required; a retired
   // field keeps its values and nothing is ever deleted.
   '/app/settings/books/fields': { lines: ['books.fields.keyHint', 'books.fields.requiredHint', 'books.fields.travel'] },
@@ -91,13 +93,13 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
 /** The pages that already follow the one template (rule 104). Add a page's address when it is converted. */
 export const CONVERTED: readonly string[] = [
   // Settings › Workspace
-  '/app/settings/business/profile', '/app/settings/business/selling', '/app/settings/business/hours',
+  '/app/settings/business/profile', '/app/assistant/selling', '/app/settings/business/hours',
   '/app/settings/business/currency', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
   // Settings › Connections and Settings › You
   '/app/settings/channels', '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email',
   '/app/settings/business/shopify', '/app/settings/personal/account', '/app/settings/personal/notifications',
   // Settings › Assistant (one block)
-  '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises',
+  '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises',
   // Settings › Books
   '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/accounts',
   '/app/settings/books/invoices-out', '/app/settings/books/connections', '/app/settings/books/fields',
@@ -140,10 +142,11 @@ describe('the harness draws every page of the Settings menu', () => {
     }
   });
 
-  it('the menu is grouped by the seller\'s jobs (jury fixes, S1): nine pages of its own, the assistant\'s door, six of Books', () => {
-    expect(SETTINGS_MENU_PAGES.filter((p) => p.group !== 'books')).toHaveLength(9);
+  // Jury fixes E8 (Apps and connections) and E12 (Team merged into Your plan).
+  it('the menu is grouped by the seller\'s jobs (jury fixes, S1): ten pages of its own, the assistant\'s door, six of Books', () => {
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group !== 'books')).toHaveLength(10);
     expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books')).toHaveLength(6);
-    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'team', 'plan', 'books', 'you']);
+    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'you']);
   });
 });
 
@@ -163,7 +166,7 @@ describe('safety and honesty lines stay on their page, in every language', () =>
   it('every guarded page is a page of Settings: a menu entry or one of its sub-pages', () => {
     const menu = [...SETTINGS_MENU_PAGES.map((p) => p.href), ...SETTINGS_SUB_PAGES];
     // Jury fix D6 — a page one level under a menu page (follow-ups, under Reply permissions) is reached from it.
-    const DEEPER: Record<string, string> = { '/app/settings/assistant/follow-ups': '/app/settings/assistant' };
+    const DEEPER: Record<string, string> = { '/app/assistant/permissions/follow-ups': '/app/assistant/permissions' };
     for (const path of [...Object.keys(SAFETY_LINES), ...CONVERTED]) expect(menu, path).toContain(DEEPER[path] ?? path);
   });
 });

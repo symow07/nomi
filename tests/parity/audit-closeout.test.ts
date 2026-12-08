@@ -26,7 +26,8 @@ import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbo
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
 import { renderKnowledgeIndex, renderProductKnowledge, type ProductKnowledge } from '../../src/api/web/knowledge.js';
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
 import { renderSite, SITE_CSS } from '../../src/api/site/site.js';
 import { signupModeFrom } from '../../src/core/owner/signup.js';
@@ -323,7 +324,7 @@ describe("CC-14 · the shell leads with the business's own name; the product's i
       const nav = today.slice(today.indexOf('<nav class="side">'), today.indexOf('</nav>'));
       expect(nav, l).not.toContain('business-name');
       // Phase 9 (V1-105) — Setup, Getting started, Before going live and the rest named no workspace on a phone.
-      for (const other of ['/app/inbox', '/app/settings', '/app/settings/assistant', '/app/advisor', '/app/business', '/app/inbox/c1'])
+      for (const other of ['/app/inbox', '/app/settings', '/app/assistant/permissions', '/app/advisor', '/app/business', '/app/inbox/c1'])
         expect(page(l, other), `${l} ${other}`).toContain('<p class="business-name"><bdi>Westlake Canvas Co.</bdi></p>');
     }
     expect(page('en', '/app', null)).not.toContain('class="business-name"');
@@ -355,19 +356,13 @@ describe('CC-20 · a keyboard and a screen reader find their way', () => {
   it('where you are is said, not only shown: the nav, and every row of tabs', () => {
     for (const l of LOCALES) {
       // The warmth run: products are My business's, a row of Settings — Settings is lit.
-      expect(shelled(l, '/app/products'), l).toMatch(/href="\/app\/products" class="navlink nav-desktop active" data-nav="products" aria-current="page"/);
+      expect(shelled(l, '/app/products'), l).toMatch(/href="\/app\/products" class="navlink active" data-nav="products" aria-current="page"/);
       // Phase 9 (V1-358) — the period's tabs sit with its counts at the foot of the page, and keep it there.
       expect(withoutIsolates(renderKnowledgePeriod(ops(), l, NOW)), l).toContain('class="tab on" aria-current="page" href="/app/assistant/knowledge?range=week#period"');
     }
-    const results: AnalyticsData = {
-      range: 'month', hasActivity: false,
-      summary: { newClients: 0, activeConvos: 0, quotes: 0, orders: 0 },
-      activity: { inbound: 0, replied: 0, waiting: 0 },
-      commerce: { quotes: 0, orders: 0, deals: [], totals: [] },
-      employee: { handled: 0, waiting: 0, edits: 0 },
-    };
-    const analytics = withoutIsolates(renderAnalytics(results, 'en'));
-    expect(analytics).toContain('class="tab on" aria-current="page" href="/app/results?range=month"');
+    // Jury K1 — one Reports page; its periods are the one row of tabs, the current one said.
+    const analytics = withoutIsolates(renderReport({ ...EMPTY_REPORT, frame: { ...EMPTY_REPORT.frame, period: 'month', running: true } }, 'en', REPORT_OPTIONS));
+    expect(analytics).toMatch(/class="tab on" aria-current="page"[^>]*>/);
     expect(analytics.match(/aria-current=/g)).toHaveLength(1);
   });
 

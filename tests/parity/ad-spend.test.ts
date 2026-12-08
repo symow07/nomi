@@ -226,30 +226,33 @@ describe('5.6 · a read with no end is not a read: what the Results card says', 
     expect(nextReadDue(new Date('2026-11-09T05:08:00Z'), new Date('2026-11-10T06:00:00Z')).toISOString()).toBe('2026-11-11T04:50:00.000Z');
   });
 
+  // Rule 121: the card is in Arabic now, so its Arabic words are what is looked for.
+  const LAST = { en: 'Last read', ar: 'آخر قراءة' } as const;
+  const OPEN = { en: 'and has not finished', ar: 'ولم تنتهِ' } as const;
   for (const locale of ['en', 'ar'] as const) {
     it(`${locale}: cut off, with nothing finished — no "Last read"; the read started and did not finish; the next is due tomorrow`, () => {
       const html = renderAdSpendCard(locale, view({ openRead: cut }));
       const words = withoutIsolates(html);
-      expect(words).not.toContain('Last read');
+      expect(words).not.toContain(LAST[locale]);
       if (locale === 'en') expect(words).toContain('A read started Today 05:08 and has not finished; nothing from it is shown. The next read is due 04:50 tomorrow.');
-      else expect(words).toMatch(/A read started \S.* and has not finished; nothing from it is shown\. The next read is due \S.*\./);
+      else expect(words).toMatch(/بدأت قراءة \S.* ولم تنتهِ؛ لا يُعرض شيء منها\. القراءة التالية موعدها \S.*\./);
       if (locale === 'ar') expect(unisolatedFigures(html)).toEqual([]);
     });
     it(`${locale}: cut off after a finished read — "Last read" names the finished one, the open one is said apart`, () => {
       const html = renderAdSpendCard(locale, view({ lastRead: { at: new Date('2026-11-09T04:52:00Z'), outcome: 'ok', message: null }, openRead: cut }));
       const words = withoutIsolates(html);
-      expect(words).toContain('Last read ');
+      expect(words).toContain(`${LAST[locale]} `);
       if (locale === 'en') {
         expect(words).toContain('Last read Yesterday 04:52.');
         expect(words).toContain('A read started Today 05:08 and has not finished');
-      } else expect(words).toContain('and has not finished');
+      } else expect(words).toContain(OPEN[locale]);
       if (locale === 'ar') expect(unisolatedFigures(html)).toEqual([]);
     });
     it(`${locale}: a finished read is drawn as before, and nothing is said of an open one`, () => {
       const html = renderAdSpendCard(locale, view({ lastRead: { at: new Date('2026-11-10T05:09:00Z'), outcome: 'ok', message: null } }));
       const words = withoutIsolates(html);
-      expect(words).toContain(locale === 'en' ? 'Last read Today 05:09.' : 'Last read ');
-      expect(words).not.toContain('has not finished');
+      expect(words).toContain(locale === 'en' ? 'Last read Today 05:09.' : `${LAST[locale]} `);
+      expect(words).not.toContain(OPEN[locale]);
       expect(words).not.toContain('next read is due');
     });
   }

@@ -39,7 +39,7 @@ d('Jury fix D7a · factory certifications only for factories (requires DATABASE_
     const b = parseBusinessId(BIZ); if (!b.ok) throw new Error('fixture');
     return (await loadGoLiveList(db, b.value)).steps.map((s) => s.key);
   };
-  const page = async () => (await app.inject({ method: 'GET', url: '/app/settings/assistant/promises', headers: { cookie } })).body;
+  const page = async () => (await app.inject({ method: 'GET', url: '/app/assistant/promises', headers: { cookie } })).body;
 
   beforeAll(async () => {
     const { createDb } = await import('../../src/db/client.js');
@@ -79,7 +79,7 @@ d('Jury fix D7a · factory certifications only for factories (requires DATABASE_
     expect(html).toContain('<input type="hidden" name="which" value="claims_reviewed" /><input type="hidden" name="from" value="promises" />');
     const r = await app.inject({ method: 'POST', url: '/app/onboarding/attest', headers: { cookie, ...FORM }, payload: 'which=claims_reviewed&from=promises' });
     expect(r.statusCode).toBe(302);
-    expect(r.headers['location']).toBe('/app/settings/assistant/promises#certs');
+    expect(r.headers['location']).toBe('/app/assistant/promises#certs');
     const { loadPilotReadiness } = await import('../../src/api/web/pilot.js');
     expect((await loadPilotReadiness(db, BIZ)).detected.claims).toBe(true);
     expect(await page()).not.toContain('value="claims_reviewed"');
@@ -91,7 +91,7 @@ d('Jury fix D7a · factory certifications only for factories (requires DATABASE_
     const before = await knowledge();
     expect(before).toContain('What customers of a beauty brand usually ask');
     expect(before).toContain('>Which shades do you have?</a>');
-    expect(before).toContain('href="/app/settings/business/selling/product-claims"');
+    expect(before).toContain('href="/app/assistant/selling/product-claims"');
     const r = await app.inject({ method: 'POST', url: '/app/knowledge/teach', headers: { cookie, ...FORM },
       payload: new URLSearchParams({ productId: '', kind: 'faq', label: 'Which shades do you have?', content: 'Ivory, Sand and Honey.' }).toString() });
     expect(r.statusCode).toBe(302);

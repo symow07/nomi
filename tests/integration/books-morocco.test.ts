@@ -133,13 +133,14 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
       payload: new URLSearchParams(fields).toString(), headers: { cookie: who, 'content-type': 'application/x-www-form-urlencoded' } });
     const stored = async () => (await admin.query(`select legal_ice, legal_if, legal_rc, legal_rc_court from businesses where id = $1`, [BIZ])).rows[0];
     // shown on the profile, a Moroccan business's, empty
-    const profile = (await app.inject({ method: 'GET', url: '/app/settings/business/profile', headers: { cookie: owner } })).body;
+    // Jury fix S5: on the profile's "Name, kind of business and website" page.
+    const profile = (await app.inject({ method: 'GET', url: '/app/settings/business/profile/details', headers: { cookie: owner } })).body;
     expect(profile).toContain('id="identifiers"');
     // Rule 104 — fields of the profile's one form, saved by its one Save (the older command still answers, below).
     expect(profile).toContain('name="ice"');
     expect(profile.match(/data-save/g)?.length).toBe(1);
     // staff see them and change nothing; nor does the accountant
-    const seen = (await app.inject({ method: 'GET', url: '/app/settings/business/profile', headers: { cookie: staff } })).body;
+    const seen = (await app.inject({ method: 'GET', url: '/app/settings/business/profile/details', headers: { cookie: staff } })).body;
     expect(seen).toContain('id="identifiers"');
     expect(seen).not.toContain('action="/app/settings/identifiers"');
     expect(seen).not.toContain('name="ice"');
@@ -174,7 +175,7 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
     // saved: spaces out of the ICE, the IF and the RC as typed
     expect(await notice(await form({ ice: '001234567 0000 89', tax_id: ' 40 123 456 ', rc: '123456', rc_court: 'Tribunal de commerce de Casablanca' }))).toContain('Identifiers saved.');
     expect(await stored()).toEqual({ legal_ice: '001234567000089', legal_if: '40 123 456', legal_rc: '123456', legal_rc_court: 'Tribunal de commerce de Casablanca' });
-    expect((await app.inject({ method: 'GET', url: '/app/settings/business/profile', headers: { cookie: staff } })).body).toContain('001234567000089');
+    expect((await app.inject({ method: 'GET', url: '/app/settings/business/profile/details', headers: { cookie: staff } })).body).toContain('001234567000089');
     // the FEC carries them on every line, the eighteen untouched; the page no longer says anything is missing
     const r = await app.inject({ method: 'GET', url: `/app/books/fec/${year}.txt`, headers: { cookie: owner } });
     const lines = r.body.split('\r\n').filter(Boolean).map((l) => l.split('|'));
@@ -227,7 +228,7 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
     expect(await iceOf('C0208')).toBe('12345678900A057');
     // fourteen positions refused, and the refusal says positions, not digits
     const short = await notice(await party({ code: 'C0209', name: 'Short', country: 'MA', ice: '12345678900005' }));
-    expect(short).toContain('an ICE of 15 positions');
+    expect(short).toContain('An ICE has 15 positions');
     expect(await iceOf('C0209')).toBeNull();
     await expect(admin.query(`insert into parties (business_id, kind, code, name, country, ice) values ($1, 'customer', 'C0210', 'Spaced', 'MA', '12345678900005 ')`, [BIZ]))
       .rejects.toThrow(/parties_ice_shape/);
@@ -235,7 +236,7 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
       .rejects.toThrow(/parties_ice_shape/);
     // only a party in Morocco has an ICE: a Spanish company's fifteen characters are refused by the form and the database
     const spanish = await notice(await party({ code: 'C0212', name: 'Textiles Ibéricos SL', country: 'ES', ice: 'B12345678901234' }));
-    expect(spanish).toContain('only for a customer in Morocco (MA)');
+    expect(spanish).toContain('belongs to a customer in Morocco');
     expect(await iceOf('C0212')).toBeNull();
     expect(await notice(await party({ code: 'C0213', name: 'Textiles Ibéricos SL', country: 'ES' }))).toContain('The customer is added.');
     await expect(admin.query(`insert into parties (business_id, kind, code, name, country, ice) values ($1, 'customer', 'C0214', 'Spain', 'ES', '123456789000057')`, [BIZ]))
