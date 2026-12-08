@@ -386,7 +386,7 @@ function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
  * post. What comes back in arrives as drafts: the owner posts them, as every entry is posted.
  */
 /**
- * Jury fix E9 (rule 136) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
+ * Jury fix E9 (rule 139) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
  * no longer a section of the connections settings.
  */
 export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }): string {

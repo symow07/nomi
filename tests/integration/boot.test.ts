@@ -2527,7 +2527,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
           const name = SOON_NAME[route];
           const soon = name !== undefined && !page.body.includes(`href="${route}"`)
             && new RegExp(`Coming soon: .*${name}`).test(page.body.replace(/<[^>]+>/g, ''));
-          // Jury fix E11 (rule 136): payment links are listed only where Stripe Connect runs live, which this fixture's
+          // Jury fix E11 (rule 139): payment links are listed only where Stripe Connect runs live, which this fixture's
           // does not; the page is still routed (checked below).
           const notYet = route === '/app/payments/stripe' && !page.body.includes(`href="${route}"`);
           expect(soon || notYet || page.body.includes(`href="${route}"`) || !!destination && page.body.includes(`href="${destination}"`), `${route} must stay linked from ${hub}`).toBe(true);
