@@ -25,8 +25,8 @@ const PILOT = `a1990000-0000-4000-8000-${RUN}0001`;
 const OPERATOR = `operator-${RUN}@nomi.example`;
 const ABOUT = { kind: 'brand', sells: 'Leather bags', country: 'AE', website: 'https://saffron.example', teamSize: '2-5' };
 const A = { factory: `Saffron Leather ${RUN}`, name: 'Huda', email: `huda-${RUN}@saffron.example`, password: `saffron-password-${RUN}`, ...ABOUT };
-const B = { ...A, factory: `Second Shop ${RUN}`, email: `second-${RUN}@shop.example`, terms: 'on', age: '34' };
-const C = { ...A, factory: `Late Shop ${RUN}`, email: `late-${RUN}@shop.example`, terms: 'on', age: '34' };
+const B = { ...A, factory: `Second Shop ${RUN}`, email: `second-${RUN}@shop.example`, terms: 'on', adult: 'on' };
+const C = { ...A, factory: `Late Shop ${RUN}`, email: `late-${RUN}@shop.example`, terms: 'on', adult: 'on' };
 
 d('G1 · a stranger signs up (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   let prod: import('../../src/main.js').Production;
@@ -103,25 +103,17 @@ d('G1 · a stranger signs up (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
     expect(mailTo(A.email), 'no code to them').toEqual([]);
   });
 
-  it('AGE: under 18, the sign-up is refused before anything is sent or made; that browser is told for a day, whatever it types next', async () => {
-    const young = { ...A, factory: `Young Shop ${RUN}`, email: `young-${RUN}@shop.example`, terms: 'on', age: '15' };
+  it('AGE (jury fix J1): without the "18 or older" tick, the sign-up is refused by name before anything is sent or made', async () => {
+    const young = { ...A, factory: `Young Shop ${RUN}`, email: `young-${RUN}@shop.example`, terms: 'on' };
     // its own address, so the hour's sign-up limit for this file's address is not spent here
-    const post = (fields: Record<string, string>, cookie = '') => prod.app.inject({
-      method: 'POST', url: '/signup', payload: new URLSearchParams(fields).toString(),
-      headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '198.51.100.7', ...(cookie ? { cookie } : {}) },
+    const r = await prod.app.inject({
+      method: 'POST', url: '/signup', payload: new URLSearchParams(young).toString(),
+      headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '198.51.100.7' },
     });
-    const r = await post(young);
-    expect(r.statusCode).toBe(403);
-    expect(r.body).toContain(t('en', 'signup.problem.age_under'));
-    expect(r.body).not.toContain('action="/signup"');                    // no form to answer again
-    const told = ([] as string[]).concat(r.headers['set-cookie'] as string | string[] ?? []).find((c) => c.startsWith('yf_age_told=')) ?? '';
-    expect(told).toMatch(/^yf_age_told=1; HttpOnly; Path=\/signup; SameSite=Lax; Max-Age=86400/);
-    const cookie = told.split(';')[0]!;
-    // the same browser, older now: still refused; and the page itself says so
-    expect((await post({ ...young, age: '34' }, cookie)).statusCode).toBe(403);
-    const page = await prod.app.inject({ method: 'GET', url: '/signup', headers: { cookie } });
-    expect(page.statusCode).toBe(403);
-    expect(page.body).toContain(t('en', 'signup.problem.age_under'));
+    expect(r.statusCode).toBe(400);
+    expect(r.body).toContain(t('en', 'signup.problem.adult_missing'));
+    expect(r.body).toContain('action="/signup"');                        // the form, to tick and send again
+    expect(String(r.headers['set-cookie'] ?? '')).not.toContain('yf_age_told');
     // nothing was sent, nothing was made
     expect(mailTo(young.email), 'no code to them').toEqual([]);
     expect((await admin.query(`select 1 from businesses where name = $1`, [young.factory])).rowCount).toBe(0);
@@ -129,7 +121,7 @@ d('G1 · a stranger signs up (requires DATABASE_URL + MIGRATE_DATABASE_URL)', ()
 
   it('WITH THEM: a code, then the workspace — made by sign-up, under the terms she saw — and the operator is told', async () => {
     const { TERMS_VERSION } = await import('../../src/api/web/legal.js');
-    const r = await form('/signup', { ...A, terms: 'on', age: '34' });
+    const r = await form('/signup', { ...A, terms: 'on', adult: 'on' });
     expect([r.statusCode, r.headers['location']]).toEqual([302, '/verify']);
     const code = mailTo(A.email).at(-1)!.subject.match(/\d{6}/)![0];
     // Another stranger asks while the last place is still free…

@@ -24,7 +24,7 @@ import * as show from './values.js';
  * where a reader is configured, and — from a reading with no problem — one draft the owner shapes: every account,
  * the supplier, each tax code chosen here. Nothing read is ever posted from this page.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const owner = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const money = (locale: Locale, d: Decimal, currency: string | null) => {
   const m = currency ? moneyFromRow(d, currency) : null; return m ? esc(show.money(locale, m)) : esc(d);

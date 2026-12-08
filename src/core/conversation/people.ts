@@ -58,7 +58,7 @@ export type Person = {
  *
  * Still not an organisation chart: one more kind of person, for the one outside person a shop's books need.
  */
-export type PersonKind = 'team' | 'accountant';
+export type PersonKind = 'team' | 'lead' | 'accountant';
 export const BOOKS_ACTIONS = ['see', 'post', 'export'] as const;
 export type BooksAction = (typeof BOOKS_ACTIONS)[number];
 export const booksMay = (person: Person, action: BooksAction): boolean =>
@@ -105,6 +105,10 @@ export const OWNER_ONLY = [
   'answers_given',
   // E2 (0206) — the business's own ICE, IF and RC: the identity its books and its FEC carry.
   'business_identifiers',
+  // J7 (0265) — handing a conversation to another of the business's assistants.
+  'assign_assistant',
+  // J7 (0265) — teaching the assistant rules: the topics that come to a person, and procedures.
+  'teach_rules',
 ] as const;
 export type OwnerOnlyAction = (typeof OWNER_ONLY)[number];
 
@@ -114,7 +118,18 @@ export type OwnerOnlyAction = (typeof OWNER_ONLY)[number];
  * One predicate, one distinction. Every owner-only route calls this; a route
  * that forgets is caught by a test that walks them.
  */
-export const mayDo = (person: Person, _action: OwnerOnlyAction): boolean => person.isOwner;
+export const mayDo = (person: Person, action: OwnerOnlyAction): boolean =>
+  person.isOwner || (person.kind === 'lead' && (LEAD_MAY as readonly string[]).includes(action));
+
+/**
+ * J7 (0265, rule 138) — A TEAM LEAD: a member of the team the owner trusts with three more things. Assign (hand a
+ * conversation to another assistant, as anyone can hand it to a person), teach (an answer given becoming what the
+ * assistant says to everyone; the topics and procedures it follows) and read the whole team's report. Nothing of
+ * money, people, channels, prices or the books: those stay the owner's. A role the owner changes on Team at any time.
+ */
+export const LEAD_MAY = ['answers_given', 'assign_assistant', 'teach_rules'] as const satisfies readonly OwnerOnlyAction[];
+/** Does this person read the whole team's report (who answered what)? The owner and a team lead. */
+export const seesTeamReport = (person: Pick<Person, 'isOwner' | 'kind'>): boolean => person.isOwner || person.kind === 'lead';
 
 /**
  * G9a — who is LOOKING at a page, for hiding the controls behind an
@@ -125,6 +140,8 @@ export const mayDo = (person: Person, _action: OwnerOnlyAction): boolean => pers
 export type Viewer = Pick<Person, 'isOwner'> & {
   /** G9b — so an action of theirs reads as "you". Absent = the owner's view. */
   readonly id?: string;
+  /** J7 — a team lead (read from their own row for this page): the lead's three things are drawn for them. */
+  readonly lead?: boolean;
 };
 export const OWNER_VIEW: Viewer = { isOwner: true };
 

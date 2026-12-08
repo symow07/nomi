@@ -107,11 +107,12 @@ describe('the advisor batch · the privacy page says where the advisor\'s answer
       const [ai, advisor] = named.map(([, i]) => i) as [number, number];
       expect(advisor, l).toBe(ai + 1);
       expect(items[ai], l).toContain(esc(t(l, 'legal.privacy.who.ai', { processor: '@@' })).split('@@')[1]!.slice(0, 10));
-      expect(items[advisor], l).toContain(({ en: 'advisor', zh: '顾问', ar: 'مستشار', es: 'Asesoría', fr: 'Conseil' } as const)[l]);
+      // jury fix J5 (DESIGN-48) — the helper by the name the product gives it, in every language
+      expect(items[advisor], l).toContain('Copilot');
       expect(html, l).toContain(esc(t(l, 'legal.updated.privacy')));
       // the day the page changed, whole (a bare 7 would be found in 2026) — moved again by the data-protection batch (2026-10-12),
       // and by Phase 1's sign-up check (2026-10-13, the owner's word)
-      expect(t(l, 'legal.updated.privacy').replace(/[\u2066-\u2069]/g, ''), l).toContain(({ en: '5 November 2026', zh: '2026 年 11 月 5 日', ar: '5 نوفمبر 2026', es: '5 de noviembre de 2026', fr: '5 novembre 2026' } as const)[l]); // what the second language service keeps moved it
+      expect(t(l, 'legal.updated.privacy').replace(/[\u2066-\u2069]/g, ''), l).toContain(({ en: '7 December 2026', zh: '2026 年 12 月 7 日', ar: '7 ديسمبر 2026', es: '7 de diciembre de 2026', fr: '7 décembre 2026' } as const)[l]); // jury fix J5: Copilot and Team by today's names moved it
     });
   }
 

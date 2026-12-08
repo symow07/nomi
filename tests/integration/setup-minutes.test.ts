@@ -116,7 +116,7 @@ d('4.4 · the --setup check on a workspace that walks all four (requires DATABAS
   it('SIGNED UP: the clock starts and all four are Pending (exit 1)', async () => {
     const made = await signUpWithCode((url, fields, c) => form(url, fields, c ?? ''), outbox, {
       factory: SHOP, name: 'Rania', email: `rania-${RUN}@scents.example`, password: `scents-password-${RUN}`,
-      country: 'AE', invite: '', kind: 'retail', sells: 'Perfume oils', website: '', teamSize: '1', terms: 'on', age: '34',
+      country: 'AE', invite: '', kind: 'retail', sells: 'Perfume oils', website: '', teamSize: '1', terms: 'on', adult: 'on',
     });
     expect(made.statusCode, made.body.slice(0, 300)).toBe(302);
     cookie = ([] as string[]).concat(made.headers['set-cookie'] as string | string[] ?? [])

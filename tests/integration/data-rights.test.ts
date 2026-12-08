@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid } from './tenant.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
+import { inviteTeammate } from './teamInvite.js';
 
 /**
  * Phase 2 · CC-12 + CC-02 — she takes a copy of her own data, and she asks for
@@ -85,16 +86,8 @@ d('Phase 2 · her data, out and gone (requires DATABASE_URL)', () => {
     ownerCookie = await login(CODE);
     expect(ownerCookie).not.toBe('');
 
-    // G9a — the new staff code rides a short-lived cookie to the people page,
-    // never a URL, so reading it back needs that cookie too.
-    const added = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
-    const issued = String(added.headers['set-cookie'] ?? '').split(';')[0]!;
-    const page = await app.inject({
-      method: 'GET', url: settingsHref(String(added.headers['location'])),
-      headers: { cookie: `${ownerCookie}; ${issued}` },
-    });
-    const code = page.body.match(/<p class="code"><bdi>([A-Z2-9]{5}-[A-Z2-9]{5})<\/bdi><\/p>/)?.[1] ?? '';
-    if (code) staffCookie = await login(code);
+    // J2 — a teammate is invited by e-mail and signs in with a password of their own.
+    staffCookie = (await inviteTeammate(app, ownerCookie, 'Xiao Chen')).cookie;
   }, 60_000);
 
   afterAll(async () => { await app?.close(); await db?.destroy(); });

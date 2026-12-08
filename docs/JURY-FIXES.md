@@ -628,7 +628,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-M4 |  | — | parked: WhatsApp coexistence (§4) | Using my existing WhatsApp Business app number. |  | 1-seller:604 |
 | SELLER-M5 |  | — | parked: one-click Shopify, Gmail/Outlook (§4) | One-click Shopify install; Gmail / Outlook connect where it isn't offered. |  | 1-seller:605 |
 | SELLER-M8 | S4 | P1 | built (PR 2 of S4/S5, waiting on the owner's look) | Working hours set per day of the week. |  | 1-seller:609 |
-| SELLER-M9 | S4 | P1 | in part (PR 2: usage and the no-charge sentence; price and trial end wait on the owner's price) | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
+| SELLER-M9 | S4 | P1 | in part (PR 2: usage and the no-charge sentence; PR J3, rule 136: the trial's end as a date and the plan's price from Stripe once set; the price itself waits on the owner) | A visible price, plan and trial end date inside the app. | J3 | 1-seller:610 |
 | IA-9 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | Rule 104 promises "a setting has ONE home"; three settings have two homes inside Settings itself |  | 2-ia:177 |
 | IA-12 | S1 | P1 | done (#504) | The Settings sidebar is overloaded, and its labels collide |  | 2-ia:218 |
 | IA-36 | S1 | P1 | done (#504) | Settings' area name never appears on screen; the chooser hides the business name only sometimes |  | 2-ia:547 |
@@ -855,26 +855,26 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-16 | J1 | P1 | open | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address |  | 1-seller:271 |
-| SELLER-17 | J1 | P1 | open | Barred in the EU and UK, while the UI is in French and Spanish and Books has a UK pack |  | 1-seller:284 |
-| SELLER-21 | J2 | P1 | open | Team members get a code I must hand over myself |  | 1-seller:334 |
-| SELLER-36 | J2 | P1 | open | Two sign-in systems |  | 1-seller:489 |
+| SELLER-16 | J1 | P1 | done (PR 531) | Sign-up: 20 inputs, an unexplained age, and an invitation from a privacy@ address | six things and two ticks; "18 or older" tick; invitation asked on /request, not privacy@ (rule 129) | 1-seller:271 |
+| SELLER-17 | J1 | P1 | open | Barred in the EU and UK, while the UI is in French and Spanish and Books has a UK pack | sign-up keeps the line under the country (owner, 2026-10-30); the site's first screen waits for PR 519 (J6) | 1-seller:284 |
+| SELLER-21 | J2 | P1 | in review (PR J2, rule 130) | Team members get a code I must hand over myself |  | 1-seller:334 |
+| SELLER-36 | J2 | P1 | in review (PR J2, rule 130) | Two sign-in systems |  | 1-seller:489 |
 | SELLER-40 | J6 | P2 | open | The site sells an invitation, not a product |  | 1-seller:521 |
-| SELLER-M6 | J2 | P1 | open | E-mail or link invitations for team members. |  | 1-seller:606 |
-| SELLER-M11 | J1 | P1 | open | A preview of what changes when I pick "kind of business" at sign-up. |  | 1-seller:612 |
-| DESK-24 | J7 | P2 | open | Roles cannot change, there is no team-lead role, and teammates are invited by a code you hand over | J2 invites | 3-desk:349 |
-| DESK-M20 | J7 | P2 | open | Editable roles, a team-lead role, e-mail invites for staff. |  | 3-desk:611 |
-| BOOKS-35 | J2 | P1 | open | Accountant onboarding is a code handed over by hand, one workspace at a time |  | 4-books:669 |
-| DESIGN-48 | J5 | P1 | open | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | J6 | 5-design:849 |
-| STRAT-8 | J5 | P1 | open | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | governing law, entity and DPA blocked: company | 7-strategy:164 |
-| STRAT-14 | J3 | P1 | open | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
-| STRAT-18 | J8 | P2 | open | "Self-serve" is operator-gated in at least six places; at 20 workspaces the founder is the queue |  | 7-strategy:338 |
-| STRAT-28 | J4 | P1 | open | No free entry point, a card at connect, and an invitation code first |  | 7-strategy:460 |
-| STRAT-29 | J1 | P1 | open | Sign-up asks twelve questions, including the owner's age, before showing anything |  | 7-strategy:470 |
+| SELLER-M6 | J2 | P1 | in review (PR J2, rule 130) | E-mail or link invitations for team members. |  | 1-seller:606 |
+| SELLER-M11 | J1 | P1 | done (PR 531) | A preview of what changes when I pick "kind of business" at sign-up. | one line under the kind says what it changes (rule 128) | 1-seller:612 |
+| DESK-24 | J7 | P2 | built | Roles cannot change, there is no team-lead role, and teammates are invited by a code you hand over | J2 invites by e-mail (PR J2, rule 130); a team lead and roles that change on Team (PR J7, rule 138) | 3-desk:349 |
+| DESK-M20 | J7 | P2 | built | Editable roles, a team-lead role, e-mail invites for staff. | PR J7, rule 138 (and J2 for e-mail invites) | 3-desk:611 |
+| BOOKS-35 | J2 | P1 | in part (PR J2, rule 130) | Accountant onboarding is a code handed over by hand, one workspace at a time | Invited by e-mail now; one address per workspace until a login can open several | 4-books:669 |
+| DESIGN-48 | J5 | P1 | in part (PR J1) | Public pages: three doors into login, a long sign-up, and a privacy page that names a feature that is gone | privacy: Copilot and Team by today's names; login doors (J2) and the two-step sign-up still open | 5-design:849 |
+| STRAT-8 | J5 | P1 | in part (PR 531) | The terms of service do not mention the Books, and have no governing law, no processing agreement and no named entity | Books section in the terms (rule 129); governing law, entity and DPA blocked: company | 7-strategy:164 |
+| STRAT-14 | J3 | P1 | in review (PR J3, rule 136) | The billing unit charges the owner for noise: discarded drafts, newsletters and spam count as "customers answered" |  | 7-strategy:251 |
+| STRAT-18 | J8 | P2 | in part | "Self-serve" is operator-gated in at least six places; at 20 workspaces the founder is the queue | PR J7/J8: each gate the owner meets says whose wait it is and offers "Ask by e-mail" (the first connection's approval card gained it; Going live had it since D). No promised time: the owner's Q-D3 (2026-12-02, "give no time") is later than the prompt's J8 wording, so it was followed. The gates themselves are switches the owner turns off on the opening plan (`approve_connections`, `billing_required`, sign-up mode); removing them is the owner's call. Left for the owner: the approval card still says "it usually takes a day" (rule 73's text, before Q-D3) | 7-strategy:338 |
+| STRAT-28 | J4 | P1 | built (PR J4, rule 137; waits on an OpenAI live check) | No free entry point, a card at connect, and an invitation code first |  | 7-strategy:460 |
+| STRAT-29 | J1 | P1 | done (PR 531) | Sign-up asks twelve questions, including the owner's age, before showing anything | no age number, no sells/website/team/channels/name at sign-up (rule 129) | 7-strategy:470 |
 | STRAT-35 | J6 | P2 | open | The public site sells half the product and proves none of it |  | 7-strategy:533 |
 | STRAT-M5 | J6 | P2 | open | Any distribution channel: a public domain with sign-up, an app-store listing, a referral scheme, an agency | a public domain with sign-up waits on the company | 7-strategy:669 |
-| STRAT-M6 | J4 | P1 | open | A free entry point that shows value from the seller's own messages before a card or a Meta connection. |  | 7-strategy:671 |
-| STRAT-M8 | J3 | P1 | open | A pricing unit tied to delivered value (a reply sent, an order confirmed), and an owner-set overage cap. |  | 7-strategy:673 |
+| STRAT-M6 | J4 | P1 | built (PR J4, rule 137; waits on an OpenAI live check) | A free entry point that shows value from the seller's own messages before a card or a Meta connection. |  | 7-strategy:671 |
+| STRAT-M8 | J3 | P1 | in review (PR J3, rule 136; the ceiling is built and left unset) | A pricing unit tied to delivered value (a reply sent, an order confirmed), and an owner-set overage cap. |  | 7-strategy:673 |
 
 ### G · Customers, Products, Orders, Calendar (17)
 

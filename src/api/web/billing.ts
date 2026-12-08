@@ -42,11 +42,15 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   // Phase 9 (settings-a-new-05, -06) — the plan and what is charged, as the settings pages' rows. Jury fix S4
   // (2026-12-04): until a price is set, ONE sentence says there is no charge yet and when there will be, and this
   // month's use is shown all the same.
+  // J3 (Q12: "show the price in the app as soon as I set it") — a plan the operator set is shown with its price even
+  // before payments are switched on; none set, nothing is said about a price.
+  const offered = v.plans.map((p) => fieldRow({ label: t(locale, 'j3.row.price'), control: `<span class="fr-value">${esc(`${p.name} · ${t(locale, `billing.price.${p.period}` as MessageKey, { price: priceText(locale, p.amountMinor, p.currency) })} · ${t(locale, 'billing.plan.customers', { n: p.customersAMonth })}`)}</span>` }));
   const none = `${setSection({ id: 'plan', title: t(locale, 'billing.row.plan'), rows: [
     fieldRow({ label: t(locale, 'billing.row.plan'), control: `<span class="fr-value">${esc(t(locale, 'billing.value.noPlan'))}</span>` }),
+    ...offered,
     fieldRow({ label: t(locale, 'billing.row.charged'), desc: t(locale, 'billing.noChargeUntil'), control: `<span class="fr-value">${esc(t(locale, 'billing.value.nothing'))}</span>` }),
   ] })}${setSection({ id: 'usage', title: t(locale, 'billing.usage.title'), rows: [
-    fieldRow({ label: t(locale, 'billing.usage.answered'), control: `<span class="fr-value">${esc(show.isolate(locale, String(v.state.customersThisMonth)))}</span>` }),
+    fieldRow({ label: t(locale, 'billing.usage.answered'), desc: t(locale, 'j3.usage.rule'), control: `<span class="fr-value">${esc(show.isolate(locale, String(v.state.customersThisMonth)))}</span>` }),
     fieldRow({ label: t(locale, 'billing.usage.people'), control: `<span class="fr-value">${esc(show.isolate(locale, String(v.people)))}</span>` }),
   ] })}`;
   // F47 kept in part: why there is no plan, said ON the page in one line (payments are not switched on, or this
@@ -78,7 +82,11 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
     : `<p>${esc(t(locale, 'billing.status.none'))}</p>`;
   // 4.1 — the trial as it stands (N days, or on request), the card asked first, and what the trial's end does: said
   // from the rows (`trial_days_for`, `billing_card_needed()`), never a figure typed here. Not once it is over.
+  // J3 (0263) — the trial's clock starts when a channel can reach customers: while every channel connected waits on
+  // Meta it has not started, said so; once it has, the day it ends, from the rows (`trial_clock_at` + the days).
   const trial = s.status !== 'none' || trialOver || s.trialStartedAt ? ''
+    : s.waitsOnMeta ? `<p class="muted">${esc(t(locale, 'j3.trial.waitsMeta'))}</p>`
+    : s.trialDays && s.firstChannelAt ? `<p>${esc(t(locale, 'j3.trial.endsOn', { date: date(new Date(s.firstChannelAt.getTime() + s.trialDays * 86_400_000)) }))}</p>`
     : s.trialDays ? `<p class="muted">${esc(t(locale, 'billing.trial', { days: s.trialDays }))}</p>`
     : `<p class="muted">${esc(t(locale, 'billing.trial.onRequest'))}</p>`;
   const cardFirst = v.cardFirst && !trialOver && s.status === 'none' ? `<p>${esc(t(locale, 'billing.cardFirst'))}</p>` : '';
@@ -117,8 +125,18 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
     : each && s.status === 'active' ? t(locale, 'billing.extra.pending', { limit: plan.customersAMonth, price: each })
     : each ? t(locale, 'billing.extra.afterTrial', { limit: plan.customersAMonth, price: each })
     : t(locale, 'billing.extra.held', { limit: plan.customersAMonth });
+  // J3 (0263) — the owner's ceiling on further customers: where the plan charges one, a field; empty is no ceiling.
+  const ceilingNow = plan && each && s.extraCeiling !== null
+    ? `<li class="row">${esc(t(locale, 'j3.extra.ceiling', { extra: s.extraThisMonth, n: s.extraCeiling }))}</li>` : '';
+  const ceiling = plan && each ? setSection({ id: 'ceiling', title: t(locale, 'j3.ceiling.title'), rows: `<form method="post" action="${BILLING_CEILING_ACTION}" class="pform">
+      ${fieldRow({ label: t(locale, 'j3.ceiling.label'), desc: t(locale, 'j3.ceiling.desc', { limit: plan.customersAMonth, price: each }), forId: 'extra-ceiling',
+        control: `<input id="extra-ceiling" name="ceiling" type="number" min="0" max="1000000" step="1" inputmode="numeric" value="${s.extraCeiling === null ? '' : String(s.extraCeiling)}" />` })}
+      <button class="btn send" type="submit">${esc(t(locale, 'j3.ceiling.save'))}</button>
+    </form>` }) : '';
   const usage = plan ? setSection({ id: 'usage', title: t(locale, 'billing.usage.title'), rows: `<ul class="rows">
       <li class="row">${esc(counted)}</li>
+      <li class="row muted">${esc(t(locale, 'j3.usage.rule'))}</li>
+      ${ceilingNow}
       <li class="row muted">${esc(past)}</li>
       <li class="row">${esc(plan.seats ? t(locale, 'billing.usage.seats', { n: v.people, limit: plan.seats }) : t(locale, 'billing.usage.seatsAny', { n: v.people }))}</li>
       <li class="row">${esc(plan.assistants ? t(locale, 'billing.usage.assistants', { n: v.assistants, limit: plan.assistants }) : t(locale, 'billing.usage.assistantsAny', { n: v.assistants }))}</li>
@@ -131,5 +149,9 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   // page): neither is a field of this page, so the page has no Save.
   return `${head}
     ${setSection({ id: 'plan', title: t(locale, 'billing.row.plan'), rows: `${returned}${status}${trial}${cardFirst}${trialEnd}${plans}${portal}` })}
-    ${usage}`;
+    ${usage}
+    ${ceiling}`;
 }
+
+/** J3 (0263) — where the owner's ceiling on further customers is saved (owner-only, as Billing is). */
+export const BILLING_CEILING_ACTION = '/app/settings/billing/ceiling';

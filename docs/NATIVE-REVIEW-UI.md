@@ -17385,6 +17385,21 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
     "Réglages › Alertes".
 
+## Sign-up and the terms (jury fixes, thread J, J1 and J5, 2026-12-07)
+
+- Six lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `signup.adult`, `signup.problem.adult_missing`,
+  `signup.kind.hint`, `signup.inviteAsk.link`, `legal.terms.books.title`, `legal.terms.books.body`. To read first:
+  - `signup.adult` is the owner speaking ("I am 18 or older"). The fr says "Je confirme avoir 18 ans ou plus"
+    because the catalogue test refuses the letters "ai" on their own (as in "J'ai"); the ar «عمري 18 عامًا أو أكثر»
+    has no gender.
+  - `legal.terms.books.body` is a legal sentence: the four promises are "prepared for you to check", "never files
+    anything with any authority", "not tax, legal or accounting advice", "you or your accountant check every figure".
+    A lawyer's read replaces it when the company exists.
+- The legal pages' "advisor" became "Copilot" (the product's name in every language) in the privacy, deletion and
+  terms keys (`legal.privacy.who.advisor`, `…advisorKept`, `legal.privacy.advisor.*`, `legal.privacy.owner.what/who`,
+  `legal.deletion.erased.advisor`, `legal.deletion.kept.advisorUnlinked`, `legal.terms.service.advisor`). To read
+  first: zh puts a space on each side of "Copilot"; ar uses "Copilot" in Latin letters, as the app does.
+
 ## Customers, Products, Orders and Calendar (jury fix, thread G, 2026-12-07)
 
 - **Owner-facing, Products** (`src/core/owner/i18n/juryG.ts`, `juryG.products.*`, `juryG.add.*`, `juryG.product.*`):
@@ -17488,6 +17503,15 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     "without you", never as a machine.
   - `booksArea.accounts` is now "Chart of accounts" (zh 科目表, ar دليل الحسابات, es Plan de cuentas, fr Plan
     comptable) and `area1.results.setup` "Setup progress" (fr « Avancement de la mise en place »).
+
+## Team invitations (jury fix J2, 2026-12-07)
+
+- Twenty lines in `src/core/owner/i18n/juryDoor.ts`, in zh, ar, es and fr: `invite.email.label`, `invite.issued.*`,
+  `invite.whatsapp.text`, `invite.mail.subject`, `invite.mail.body`, `invite.relink.*`, `invite.flash.*`; and the
+  reworded `team.invite.lede` (`settingsPages.ts`) and `account.lost.code`. To read first:
+  - `invite.mail.body` and `invite.whatsapp.text` are read by the person invited, not the owner: they name the
+    business and say the link chooses a password. The fr avoids "invité·e" with "Voici une invitation".
+  - ar uses nouns, not commands (the pronoun rule): «دعوة للانضمام إلى …», «يُرجى فتح هذا الرابط».
 
 ## Thread E, PR 3: an article per page, the books help by country, sidebar counts (jury fixes E6, IA-M7, 2026-12-08)
 

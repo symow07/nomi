@@ -46,6 +46,11 @@ describe('KS6 · the card', () => {
       const waiting = renderApprovalCard({ needed: true, ask: { page: 'https://facebook.com/x', askedAt: when, decision: null } }, l, OWNER_VIEW, null);
       expect(waiting).not.toContain('<form');
       expect(waiting).toContain('https://facebook.com/x');
+      // J8 (STRAT-18) — the wait is Nomi's team's: a way to ask, where the installation has an address (no time: Q-D3).
+      expect(waiting).not.toContain('mailto:');
+      const askable = renderApprovalCard({ needed: true, ask: { page: 'https://facebook.com/x', askedAt: when, decision: null } }, l, OWNER_VIEW, 'legal@nomi.example');
+      expect(askable).toContain('href="mailto:legal@nomi.example?subject=');
+      expect(askable).toContain(t(l, 'goLive.ask'));
       const refused = renderApprovalCard({ needed: true, ask: { page: 'https://facebook.com/x', askedAt: when, decision: 'refused' } }, l, OWNER_VIEW, 'legal@nomi.example');
       expect(refused).toContain(t(l, 'approval.refused'));
       expect(refused).toContain(t(l, 'approval.refusedContact', { email: 'legal@nomi.example' }));

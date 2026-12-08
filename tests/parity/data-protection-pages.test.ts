@@ -120,7 +120,7 @@ describe('D20 · the wording items', () => {
     expect(t('en', 'legal.privacy.who.botCheck', { botCheck: 'X' })).toMatch(/sign-up form/);
   });
   it('the translations promise what English does', () => {
-    expect(t('zh', 'legal.privacy.advisor.customers')).toContain('顾问对话中提到该客户的内容也会被删除');
+    expect(t('zh', 'legal.privacy.advisor.customers')).toContain('Copilot 对话中提到该客户的内容也会被删除');
     expect(t('zh', 'legal.privacy.ai')).not.toContain('有些回复');
     expect(t('ar', 'legal.privacy.ai')).not.toContain('بعض الردود');
     expect(t('ar', 'legal.privacy.who.advisorKept')).not.toContain('مسبق');

@@ -8,6 +8,7 @@ import { OWNER_ONLY } from '../../src/core/conversation/people.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { t as said } from '../../src/api/web/say.js';
+import * as show from '../../src/api/web/values.js';
 
 /**
  * BILL (0117) — what billing decides, said once: Stripe's states in ours, the
@@ -76,7 +77,7 @@ describe('BILL · the hold, the unit, the gate', () => {
 describe('BILL · the page', () => {
   const plan = { id: 'starter', name: 'Starter', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 100, seats: 3, assistants: null, stripePriceId: 'price_x', extraAmountMinor: null };
   const state = { billed: true, exempt: false, planId: null, status: 'none' as const, cardSavedAt: null, trialDays: 14, trialStartedAt: null,
-    trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0 };
+    trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0, waitsOnMeta: false, extraCeiling: null };
   const view = (over: Partial<BillingView> = {}): BillingView => ({ configured: true, state, plans: [plan], people: 1, assistants: 1, returned: null, ...over });
   for (const l of LOCALES) {
     it(`${l} · not set up; not billed; a plan and a card, nothing charged; the trial on offer`, () => {
@@ -107,6 +108,24 @@ describe('BILL · the page', () => {
       expect(lapsed).toContain('/app/settings/billing/portal');
       expect(renderBilling(view({ state: { ...state, planId: 'starter', status: 'past_due', hasCustomer: true } }), l, null, 'Back'))
         .toContain(`role="alert">${said(l, 'billing.status.past_due')}`);
+    });
+    it(`${l} · J3 (0263): the trial waits for Meta, or says the day it ends; only replies that left count; the ceiling only where a further customer is charged`, () => {
+      expect(renderBilling(view({ state: { ...state, waitsOnMeta: true } }), l, null, 'Back')).toContain(said(l, 'j3.trial.waitsMeta'));
+      const started = renderBilling(view({ state: { ...state, firstChannelAt: new Date('2026-12-01T10:00:00Z') } }), l, null, 'Back');
+      expect(started).toContain(said(l, 'j3.trial.endsOn', { date: show.date(l, new Date('2026-12-15T10:00:00Z')) }));
+      expect(started).not.toContain(said(l, 'billing.trial', { days: 14 }));
+      const own = { ...state, planId: 'starter', status: 'active' as const, hasCustomer: true };
+      const flat = renderBilling(view({ state: own }), l, null, 'Back');
+      expect(flat).toContain(said(l, 'j3.usage.rule'));
+      expect(flat, 'no price for a further customer: no ceiling to set').not.toContain('action="/app/settings/billing/ceiling"');
+      const charged = renderBilling(view({ state: { ...own, extraCharged: true, extraCeiling: 7, extraThisMonth: 2 }, plans: [{ ...plan, extraAmountMinor: 20 }] }), l, null, 'Back');
+      expect(charged).toContain('action="/app/settings/billing/ceiling"');
+      expect(charged).toContain('name="ceiling" type="number"');
+      expect(charged).toContain('value="7"');
+      expect(charged).toContain(said(l, 'j3.extra.ceiling', { extra: 2, n: 7 }));
+      expect(renderBilling(view({ configured: false }), l, null, 'Back'), 'payments off: the rule beside the count').toContain(said(l, 'j3.usage.rule'));
+      expect(renderBilling(view({ configured: false }), l, null, 'Back'), 'Q12: a plan set is priced before payments are on').toContain(`Starter · ${said(l, 'billing.price.month', { price: priceText(l, 4900, 'usd') })}`);
+      expect(renderBilling(view({ configured: false, plans: [] }), l, null, 'Back'), 'none set: no price said').not.toContain('Starter');
     });
   }
 });

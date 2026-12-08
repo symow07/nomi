@@ -28,7 +28,7 @@ const PILOT = `a1f10000-0000-4000-8000-${RUN}0001`;
 const A = parseInt(RUN.slice(0, 2), 16);
 const B = parseInt(RUN.slice(2, 4), 16);
 const net = (n: number, host: number) => `10.${A}.${(B + n) % 256}.${host}`;
-const ABOUT = { kind: 'brand', sells: 'Candles', country: 'AE', website: '', teamSize: '2-5', terms: 'on', age: '34' };
+const ABOUT = { kind: 'brand', sells: 'Candles', country: 'AE', website: '', teamSize: '2-5', terms: 'on', adult: 'on' };
 const shop = (n: string, email: string) => ({ ...ABOUT, factory: `Risk ${n} ${RUN}`, name: 'Mona', email, password: `risk-password-${RUN}-${n}` });
 
 d('Phase 1 · open sign-up, scored (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {

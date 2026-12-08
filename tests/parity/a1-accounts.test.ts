@@ -26,7 +26,7 @@ const good = {
   // CUR — Morocco's own money is not on the list, so the owner picks one.
   currency: 'usd',
   // G1 — the terms box, ticked.
-  terms: 'on', age: '34',
+  terms: 'on', adult: 'on',
 };
 // TZ — Morocco keeps one time zone, so sign-up gives it without asking.
 const profile = { kind: 'manufacturer', sells: 'Custom canvas bags', country: 'MA', website: 'https://atlas.example', teamSize: '2-5', channels: ['whatsapp', 'email'], zone: 'Africa/Casablanca', currency: 'USD' };
@@ -71,7 +71,9 @@ describe('A1 · who may create a workspace', () => {
 
   it('names the field that is wrong, one sentence each', () => {
     const v = validateSignup({ ...good, factory: ' ', name: '', email: 'not-an-address', password: 'short' }, opts('open'));
-    expect(v).toEqual({ ok: false, problems: { factory: 'factory_missing', name: 'name_missing', email: 'email_invalid', password: 'password_short' } });
+    // J1 — the owner's own name is no longer asked at sign-up (Team asks it), so an empty one is not a problem.
+    expect(v).toEqual({ ok: false, problems: { factory: 'factory_missing', email: 'email_invalid', password: 'password_short' } });
+    expect(validateSignup({ ...good, name: '' }, opts('open'))).toMatchObject({ ok: true, value: { name: 'Atlas Canvas' } });
     expect(validateSignup({ ...good, password: 'x'.repeat(PASSWORD_MAX + 1) }, opts('open'))).toMatchObject({ problems: { password: 'password_long' } });
     expect(validateSignup({ ...good, password: 'MEI@atlas.example' }, opts('open'))).toMatchObject({ problems: { password: 'password_is_email' } });
   });
@@ -107,13 +109,14 @@ describe('A1 · how often the door may be tried', () => {
 });
 
 describe('A1 · the two pages a stranger may see', () => {
-  it('the door asks for an e-mail and a password; the access code is a small door at its foot (UI-PASS 10)', () => {
+  it('the door asks for an e-mail and a password, and offers no other way in (UI-PASS 10; jury fix J2: one door)', () => {
     const html = loginPage({ locale: 'en', path: '/login' });
     expect(html).toContain('name="email"');
     expect(html).toContain('autocomplete="current-password"');
     expect(html).not.toContain('name="code"');   // not a question on the page any more
     const foot = html.slice(html.indexOf('</div>', html.indexOf('<div class="card">')));
-    expect(foot).toContain(`<p class="other small"><a href="/login?with=code">${t('en', 'login.codeToggle')}</a></p>`);
+    // J2 (SELLER-36) — the code's door is not drawn; /login?with=code still opens for whoever holds one.
+    expect(foot).not.toContain('href="/login?with=code"');
     expect(html).toContain('href="/signup"');
     expect(loginPage({ locale: 'en', path: '/login', signupOpen: false })).not.toContain('href="/signup"');
   });

@@ -49,7 +49,7 @@ export async function groupEvent(tx: Tx, bid: BusinessId, groupId: string | null
 export async function makeCode(tx: Tx, bid: BusinessId, purpose: 'group' | 'member', personId: string | null, by: string, now: Date = new Date()): Promise<string> {
   if (purpose === 'member') {
     const ok = (await sql<{ id: string }>`select id::text from people where id = ${personId}::uuid and business_id = ${bid}::uuid
-      and archived_at is null and kind = 'team'`.execute(tx)).rows[0];
+      and archived_at is null and kind in ('team', 'lead')`.execute(tx)).rows[0];
     if (!ok) throw new Error('team groups: no such team member');
   }
   const code = newTeamCode();
@@ -68,7 +68,7 @@ export type Member = {
 };
 
 const MEMBER_COLS = sql`m.id::text as id, m.group_id::text as group_id, m.platform_user_id, m.display_name, m.person_id::text as person_id,
-  p.name as person_name, coalesce(p.archived_at is null and p.kind = 'team', false) as is_team, coalesce(p.is_owner and p.archived_at is null, false) as is_owner,
+  p.name as person_name, coalesce(p.archived_at is null and p.kind in ('team', 'lead'), false) as is_team, coalesce(p.is_owner and p.archived_at is null, false) as is_owner,
   m.trusted and coalesce(p.archived_at is null, false) as trusted`;
 type MemberRow = { id: string; group_id: string; platform_user_id: string; display_name: string; person_id: string | null; person_name: string | null; is_team: boolean; is_owner: boolean; trusted: boolean };
 const memberOf = (r: MemberRow): Member => ({
@@ -88,8 +88,8 @@ export async function meetMember(tx: Tx, bid: BusinessId, groupId: string, platf
 /** Who Nomi has met in the group, for the head count (`levelNow`). */
 export async function presence(tx: Tx, groupId: string): Promise<{ matchedTeam: number; allMetAreTeam: boolean }> {
   const r = (await sql<{ team: number; others: number }>`
-    select count(*) filter (where p.id is not null and p.archived_at is null and p.kind = 'team')::int as team,
-           count(*) filter (where p.id is null or p.archived_at is not null or p.kind <> 'team')::int as others
+    select count(*) filter (where p.id is not null and p.archived_at is null and p.kind in ('team', 'lead'))::int as team,
+           count(*) filter (where p.id is null or p.archived_at is not null or p.kind not in ('team', 'lead'))::int as others
       from team_group_members m left join people p on p.id = m.person_id where m.group_id = ${groupId}::uuid`.execute(tx)).rows[0]!;
   return { matchedTeam: r.team, allMetAreTeam: r.others === 0 };
 }
@@ -97,7 +97,7 @@ export async function presence(tx: Tx, groupId: string): Promise<{ matchedTeam: 
 /** A member's own code, typed in the group: matched to that person. The person's name, or null. */
 export async function useMemberCode(tx: Tx, bid: BusinessId, member: Member, code: string, now: Date = new Date()): Promise<string | null> {
   const c = (await sql<{ id: string; person_id: string; name: string }>`
-    select c.id::text, c.person_id::text, p.name from team_group_codes c join people p on p.id = c.person_id and p.archived_at is null and p.kind = 'team'
+    select c.id::text, c.person_id::text, p.name from team_group_codes c join people p on p.id = c.person_id and p.archived_at is null and p.kind in ('team', 'lead')
      where c.business_id = ${bid}::uuid and c.purpose = 'member' and c.code_hash = ${codeHash(code)} and c.used_at is null and c.expires_at > ${now}
      for update of c`.execute(tx)).rows[0];
   if (!c) return null;

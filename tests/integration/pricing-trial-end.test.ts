@@ -71,10 +71,12 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
   let pilotCookie = '';
   let defaultDays: number | null = null;
   const row = async (id: string) => (await admin.query(`select * from workspace_billing where business_id = $1`, [id])).rows[0];
+  // J3 (0263) — a mailbox, not a Page: a Page starts the trial only once Meta has approved Nomi (tests/integration/
+  // j3-billing.test.ts holds that), and this file is about the trial's end, not Meta.
   const connect = (id: string, at: Date) => admin.query(
-    `insert into meta_accounts (business_id, page_id, page_name, token_ciphertext, fingerprint, scopes, connected_by, connected_at)
-     values ($1, $2, 'Shop Page', 'v1.not-a-real-token', '0123456789ab', 'pages_messaging', 'test', $3)`,
-    [id, `41${randomUUID().replace(/[^0-9]/g, '').slice(0, 12)}`, at]);
+    `insert into mail_accounts (business_id, provider, address, refresh_token_ciphertext, fingerprint, scopes, connected_by, connected_at)
+     values ($1, 'google', $2, 'v1.not-a-real-token', '0123456789ab', 'x', 'test', $3)`,
+    [id, `p41-${randomUUID().slice(0, 8)}-${RUN}@shop.example`, at]);
   const inTenant = async <T>(id: string, fn: (tx: import('../../src/db/client.js').Tx) => Promise<T>) => {
     const { withTenantTx } = await import('../../src/db/client.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
@@ -309,6 +311,40 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
       expect(none).not.toMatch(/\$49|a month|customers included/);
     } finally {
       await admin.query(`update plans set active = true where id = any($1)`, [active]);
+    }
+  });
+
+  it('J3 · THE TRIAL WAITS FOR META (0263): a Page alone starts no clock until Meta approved Nomi; then the later of the two; any other channel at once', async () => {
+    const { recordMetaOpen, billingState } = await import('../../src/db/billing.js');
+    const saved = (await admin.query(`select meta_open_on::text as on from billing_settings where id`)).rows[0]?.on ?? null;
+    const id = randomUUID();
+    await admin.query(`insert into businesses (id, name, owner_locale, signed_up_at) values ($1, $2, 'en', now())`, [id, `J3 meta ${RUN}`]);
+    const clock = async () => (await admin.query(`select trial_clock_at($1) as at, trial_waits_on_meta($1) as waits, first_channel_at($1) as first`, [id])).rows[0];
+    const pageAt = new Date(Date.now() - 10 * DAY);
+    try {
+      await recordMetaOpen(db, null);
+      await admin.query(`insert into meta_accounts (business_id, page_id, page_name, token_ciphertext, fingerprint, scopes, connected_by, connected_at)
+        values ($1, $2, 'Shop Page', 'v1.not-a-real-token', '0123456789ab', 'pages_messaging', 'test', $3)`, [id, `43${randomUUID().replace(/[^0-9]/g, '').slice(0, 12)}`, pageAt]);
+      expect(await clock(), 'a Page while Meta has not approved: connected, no clock').toMatchObject({ at: null, waits: true });
+      expect(new Date((await clock()).first).getTime(), 'KS6 still sees a connection').toBe(pageAt.getTime());
+      const st = await inTenant(id, (tx) => billingState(tx));
+      expect([st.waitsOnMeta, st.firstChannelAt]).toEqual([true, null]);
+      // Approved five days ago: the clock from that day, not from the Page's connection.
+      const fiveAgo = new Date(Date.now() - 5 * DAY);
+      const day = new Date(Date.UTC(fiveAgo.getUTCFullYear(), fiveAgo.getUTCMonth(), fiveAgo.getUTCDate()));
+      await recordMetaOpen(db, day);
+      expect(new Date((await clock()).at).getTime()).toBe(day.getTime());
+      // Approved before the Page connected: the clock from the connection.
+      await recordMetaOpen(db, new Date(Date.now() - 40 * DAY));
+      expect(new Date((await clock()).at).getTime()).toBe(pageAt.getTime());
+      // Not approved again, and a mailbox two days ago: the mailbox starts it.
+      await recordMetaOpen(db, null);
+      const mailAt = new Date(Date.now() - 2 * DAY);
+      await connect(id, mailAt);
+      expect(await clock()).toMatchObject({ waits: false });
+      expect(new Date((await clock()).at).getTime()).toBe(mailAt.getTime());
+    } finally {
+      await admin.query(`update billing_settings set meta_open_on = $1::date where id`, [saved]);
     }
   });
 });

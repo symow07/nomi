@@ -104,7 +104,7 @@ describe('the privacy page · the advisor\'s history, in every language', () => 
   it('the plan\'s honest limits are in the words: at most 180 days in backups, 12 months unopened, nobody at Nomi reads it', () => {
     expect(t('en', 'legal.privacy.advisor.basis')).toMatch(/at most 180 days/);
     expect(t('en', 'legal.privacy.advisor.basis')).toMatch(/12 months/);
-    expect(t('en', 'legal.privacy.advisor.nobody')).toMatch(/^No one at Nomi reads stored advisor conversations/);
+    expect(t('en', 'legal.privacy.advisor.nobody')).toMatch(/^No one at Nomi reads stored Copilot conversations/);
     expect(t('en', 'legal.privacy.advisor.nobody')).toMatch(/not a technical impossibility/);
     for (const l of LOCALES) {
       expect(t(l, 'legal.privacy.advisor.basis'), l).toContain('180');
@@ -212,8 +212,8 @@ describe('the terms · one sentence: Nomi keeps the history as the business\'s p
     expect(t('en', 'legal.terms.service.advisor')).toMatch(/as your processor/);
     // (both moved again on 8 October: the terms' age line, and the privacy page's age cookie; the privacy page
     // again on 9 October: what every first e-mail and follow-up carries)
-    expect(t('en', 'legal.updated.terms')).toBe('Last updated 12 October 2026.'); // D7 — the fees paragraph says what the download holds
-    expect(t('en', 'legal.updated.privacy')).toBe('Last updated 5 November 2026.'); // what the second language service keeps
+    expect(t('en', 'legal.updated.terms')).toBe('Last updated 7 December 2026.'); // jury fix J5 — the Books section
+    expect(t('en', 'legal.updated.privacy')).toBe('Last updated 7 December 2026.'); // jury fix J5: Copilot and Team by today's names
     // The deletion page carries its own date.
     expect(renderDataDeletion('en', null)).toContain(esc(t('en', 'legal.updated.deletion')));
   });

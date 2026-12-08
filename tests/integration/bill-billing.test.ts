@@ -181,8 +181,9 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     expect(await subscribeSweep(db, stripe, new Date()), 'no channel yet').toBeGreaterThanOrEqual(0);
     expect((await row(shops.a.id)).stripe_subscription_id).toBeNull();
     const connected = new Date(Date.now() - 86_400_000);
-    await admin.query(`insert into meta_accounts (business_id, page_id, page_name, token_ciphertext, fingerprint, scopes, connected_by, connected_at)
-                       values ($1, $2, 'Tea Page', 'v1.not-a-real-token', '0123456789ab', 'pages_messaging', 'test', $3)`, [shops.a.id, `71${RUN.replace(/[^0-9]/g, '1')}`, connected]);
+    // J3 (0263) — a mailbox: a Page would start the trial only once Meta approved Nomi.
+    await admin.query(`insert into mail_accounts (business_id, provider, address, refresh_token_ciphertext, fingerprint, scopes, connected_by, connected_at)
+                       values ($1, 'google', $2, 'v1.not-a-real-token', '0123456789ab', 'x', 'test', $3)`, [shops.a.id, `bill-a-${RUN}@shop.example`, connected]);
     await subscribeSweep(db, stripe, new Date());
     const sub = calls.filter((c) => c.op === 'subscription' && (c.args as { businessId: string }).businessId === shops.a.id);
     expect(sub).toHaveLength(1);
@@ -239,10 +240,13 @@ d('BILL · billing (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
       const m = `bill-${randomUUID()}`;
       await admin.query(`insert into turns (message_id, business_id, conversation_id, state_before, input, decision, engine, engine_version)
                          values ($1, $2, $3, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'service', 'test')`, [m, business, c]);
-      await admin.query(`insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
-                         values ($1, $2, 'quote', 'A reply', $3, 'pending')`, [business, c, m]);
+      return (await admin.query(`insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
+                         values ($1, $2, 'quote', 'A reply', $3, 'pending') returning id`, [business, c, m])).rows[0].id as string;
     };
-    await answered(shops.a.id, c1); await drafted(shops.a.id, c1); await drafted(shops.a.id, c2);
+    // J3 (0263) — a draft counts when the owner's yes sends it; one only written, or thrown away, never does.
+    const decide = (id: string, status: string) => admin.query(`update drafts set status = $2, decided_at = now() where id = $1`, [id, status]);
+    await answered(shops.a.id, c1); await decide(await drafted(shops.a.id, c1), 'approved'); await decide(await drafted(shops.a.id, c2), 'edited');
+    await drafted(shops.a.id, c3); await decide(await drafted(shops.a.id, c3), 'rejected');
     expect((await admin.query(`select count(*)::int as n from customers_answered where business_id = $1`, [shops.a.id])).rows[0].n, 'once a month each').toBe(2);
     expect(await inTenant(shops.a.id, (tx) => planLimitReached(tx, c3))).toBe(true);
     expect(await inTenant(shops.a.id, (tx) => planLimitReached(tx, c1))).toBe(false);

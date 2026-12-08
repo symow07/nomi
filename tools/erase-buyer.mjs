@@ -393,6 +393,7 @@ export const RULES = Object.freeze({
   ad_spend_day_history: { do: 'unrelated' },
   ad_spend_reads: { do: 'unrelated' },
   ad_spend_recorded: { do: 'unrelated' },
+  first_look_verdicts: { do: 'unrelated' }, // 0264 (J4) — the owner's "would you send this?": no customer, no words
   site_requests: { do: 'unrelated' },   // 0253 — a business asking for an invitation from the site, before any workspace; no customer of one
   desk_alert_claims: { do: 'unrelated' },   // 0249 — what the desk's batched alerts told, as an md5 of an id; no customer in it
   undelivered_alerts: { do: 'unrelated' },   // 0217 — an operator alert or account letter that reached nobody; no customer in it

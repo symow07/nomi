@@ -18,7 +18,7 @@ import * as show from './values.js';
  * discarding and reversing are the owner's (`post`); an accountant sees all of it and acts on none (A5). A posted
  * entry offers one thing only: its reversal — never an edit.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const mayPost = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const amount = (locale: Locale, d: Decimal | null, currency: string): string => {
   if (d === null) return '';

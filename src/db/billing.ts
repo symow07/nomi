@@ -32,6 +32,10 @@ export type BillingState = {
   /** 0246 — this month's further customers, and what they come to at the price each was recorded at. */
   readonly extraThisMonth: number;
   readonly extraOwedMinor: number;
+  /** J3 (0263) — a channel is connected, but every one waits on Meta: the trial's clock has not started. */
+  readonly waitsOnMeta: boolean;
+  /** J3 (0263) — the owner's most further customers in a month; null = no ceiling. */
+  readonly extraCeiling: number | null;
 };
 
 export type Plan = {
@@ -48,6 +52,7 @@ export async function billingState(tx: Tx): Promise<BillingState> {
     trial_days: number | null; trial_started_at: Date | null; trial_ends_at: Date | null; current_period_end: Date | null;
     has_customer: boolean; customers_this_month: number; first_channel_at: Date | null;
     extra_charged: boolean; extra_this_month: number; extra_owed_minor: number;
+    waits_on_meta: boolean; extra_ceiling: number | null;
   }>`select * from billing_state()`.execute(tx)).rows[0];
   return {
     billed: r?.billed === true, exempt: r?.exempt === true, planId: r?.plan_id ?? null, status: r?.status ?? 'none',
@@ -55,6 +60,7 @@ export async function billingState(tx: Tx): Promise<BillingState> {
     trialEndsAt: r?.trial_ends_at ?? null, currentPeriodEnd: r?.current_period_end ?? null, hasCustomer: r?.has_customer === true,
     customersThisMonth: Number(r?.customers_this_month ?? 0), firstChannelAt: r?.first_channel_at ?? null,
     extraCharged: r?.extra_charged === true, extraThisMonth: Number(r?.extra_this_month ?? 0), extraOwedMinor: Number(r?.extra_owed_minor ?? 0),
+    waitsOnMeta: r?.waits_on_meta === true, extraCeiling: r?.extra_ceiling ?? null,
   };
 }
 
@@ -62,6 +68,16 @@ export async function billingState(tx: Tx): Promise<BillingState> {
  * The plans a workspace may choose: those on offer that the refund terms describe (core/billing/refunds.ts). The
  * database already refuses any other (0134); this keeps the page's promise if that ever changes first.
  */
+/** J3 (0263) — the owner's ceiling on the month's further customers; null clears it. False: not a billed workspace. */
+export async function setExtraCeiling(tx: Tx, ceiling: number | null, by: string): Promise<boolean> {
+  return (await sql<{ ok: boolean }>`select billing_set_extra_ceiling(${ceiling}::int, ${by}) as ok`.execute(tx)).rows[0]?.ok === true;
+}
+
+/** J3 (0263) — the day Meta approved Nomi's app (META_APP_REVIEW), recorded at boot: Instagram and Messenger start the trial from it. */
+export async function recordMetaOpen(db: Db, on: Date | null): Promise<void> {
+  await sql`select billing_meta_open(${on ? on.toISOString().slice(0, 10) : null}::date)`.execute(db);
+}
+
 export async function plansOnOffer(tx: Tx | Db): Promise<Plan[]> {
   return (await sql<{ id: string; name: string; amount_minor: number; currency: string; period: 'month' | 'year';
     customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null }>`

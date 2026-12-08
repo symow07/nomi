@@ -16,7 +16,7 @@ import { booksDoors } from './booksOverview.js';
  * D10 (0211) — each year shows ITS OWN lock and its own reopening; the books' start is set here once (the day and the
  * period length); a Moroccan workspace is told that Avis 24's periods are kept by Nomi as each one begins.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const owner = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const day = (locale: Locale, iso: string) => esc(show.dateYear(locale, new Date(`${iso}T12:00:00Z`)));
 const ITEM_DOOR: Record<ChecklistItem, string> = {

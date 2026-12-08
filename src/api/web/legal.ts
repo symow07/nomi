@@ -338,8 +338,8 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
       facts.webPush ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.webPush'))}` : ''}${
       l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.who.nobody'))}</p>
     <p>${esc(t(l, 'legal.privacy.owner.howLong'))}${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.howLongBooks'))}</p>
-    <p>${esc(t(l, 'legal.privacy.owner.export', { data: t(l, 'data.title') }))}</p>
-    <p>${esc(t(l, 'legal.privacy.owner.delete', { data: t(l, 'data.title'), people: t(l, 'people.title') }))}</p>
+    <p>${esc(t(l, 'legal.privacy.owner.export', { data: t(l, 'settingsArea.data') }))}</p>
+    ${/* J5 (DESIGN-48) — the pages by the names the Settings menu draws today, not "Who works here". */ ''}<p>${esc(t(l, 'legal.privacy.owner.delete', { data: t(l, 'settingsArea.data'), people: t(l, 'settingsArea.team') }))}</p>
     ${/* A6 (PHASE-5.md §6) — THE BOOKS, before they are switched on for anyone: what they hold and who sees them, the
          shop's own Odoo they read from and write to (D18 names it), the provider that reads a paper the owner asks it
          to (D6, the same provider as the replies), and what closure keeps, for how long, why, and that the owner
@@ -381,6 +381,8 @@ export function renderLegalTerms(l: Locale, email: string | null, home = '/site'
     <p>${k('legal.terms.use.after')}</p>
     <h2>${k('legal.terms.ours.title')}</h2>
     ${list(['legal.terms.ours.we1', 'legal.terms.ours.we2', 'legal.terms.ours.we3', 'legal.terms.ours.we4'])}
+    ${/* Jury fix J5 (STRAT-8) — Books: figures prepared for the owner to check, never filed, no tax advice. Governing
+         law, the legal entity and a processing agreement wait on the company (docs/JURY-FIXES.md, blocked: company). */ ''}<h2 id="books">${k('legal.terms.books.title')}</h2><p>${k('legal.terms.books.body')}</p>
     <h2>${k('legal.terms.fees.title')}</h2><p>${k('legal.terms.fees.body')}</p>
     <h2>${k('legal.terms.liability.title')}</h2><p>${k('legal.terms.liability.body')}</p>
     <h2>${k('legal.terms.changes.title')}</h2><p>${k('legal.terms.changes.body')}</p>

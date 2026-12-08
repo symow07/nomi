@@ -156,6 +156,6 @@ describe('A5.4 · handing one buyer to another assistant', () => {
     expect(step).toMatch(/archived_at is null/);
     const app = read('src/api/web/app.ts');
     const route = app.slice(app.indexOf("app.post('/app/inbox/:conversationId/assistant'"));
-    expect(route.slice(0, 400)).toContain("ownerOnly(req, reply, 'people', back)");
+    expect(route.slice(0, 400)).toContain("ownerOnly(req, reply, 'assign_assistant', back)");
   });
 });

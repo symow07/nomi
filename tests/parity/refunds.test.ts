@@ -66,7 +66,7 @@ describe('PRE-LAUNCH 5 · the refund terms', () => {
     it(`${l} · beside the subscribe button: the renewal line, then the refund terms`, () => {
       const plan = { id: 'starter', name: 'Starter', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 100, seats: null, assistants: null, stripePriceId: 'price_x', extraAmountMinor: null };
       const state = { billed: true, exempt: false, planId: null, status: 'none' as const, cardSavedAt: null, trialDays: null, trialStartedAt: null,
-        trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0 };
+        trialEndsAt: null, currentPeriodEnd: null, hasCustomer: false, customersThisMonth: 0, firstChannelAt: null, extraCharged: false, extraThisMonth: 0, extraOwedMinor: 0, waitsOnMeta: false, extraCeiling: null };
       const view: BillingView = { configured: true, state, plans: [plan], people: 1, assistants: 1, returned: null };
       const page = renderBilling(view, l, null, 'Back');
       const renews = `<p>${esc(t(l, 'billing.renews', { portal: t(l, 'billing.portal') }))}</p>`;

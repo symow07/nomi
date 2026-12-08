@@ -5,7 +5,7 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, withWorkspace } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { OWNER_ONLY } from '../../src/core/conversation/people.js';
+import { OWNER_ONLY, LEAD_MAY } from '../../src/core/conversation/people.js';
 
 /**
  * UI Block 7 · F36 — Team, as RULE 104 (the settings overhaul, 2026-11-27) draws it. The people are still a concise
@@ -114,11 +114,14 @@ describe('F36 · roles are one table to read; a person\'s place in the turn is i
       expect(roles, l).toContain(`<h2 class="set-h">${esc(t(l, 'team.roles.title'))}</h2>`);
       expect(roles.match(/<table\b/g)?.length, l).toBe(1);
       for (const k of ['ws.team.can.col', 'team.role.owner', 'team.role.team', 'people.kind.accountant'] as MessageKey[]) expect(roles, `${l} ${k}`).toContain(`<th scope="col">${esc(t(l, k))}</th>`);
-      for (const a of OWNER_ONLY) {
+      // J7 — the lead's three things are one row of their own (below); every other owner-only ability is a row.
+      expect(roles, l).toContain(esc(t(l, 'j7.can.teamReport')));
+      for (const a of OWNER_ONLY.filter((x) => !(LEAD_MAY as readonly string[]).includes(x))) {
         const row = new RegExp(`<tr class="tm"><th scope="row">${esc(t(l, `people.ownerOnly.${a}` as MessageKey)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</th>([\\s\\S]*?)</tr>`).exec(roles)?.[1] ?? '';
-        // the owner: yes; the team member and the accountant: no
+        // the owner: yes; the team lead (J7): yes on the lead's three things; the team member and the accountant: no
+        const lead = 'ws.team.no';
         expect([...row.matchAll(/<span(?: class="muted")?>([^<]+)<\/span><\/td>/g)].map((m) => m[1]), `${l} ${a}`)
-          .toEqual([esc(t(l, 'ws.team.yes')), esc(t(l, 'ws.team.no')), esc(t(l, 'ws.team.no'))]);
+          .toEqual([esc(t(l, 'ws.team.yes')), esc(t(l, lead)), esc(t(l, 'ws.team.no')), esc(t(l, 'ws.team.no'))]);
       }
       // the accountant: the books and nothing else, and never a conversation in turn
       expect(roles, l).toContain(esc(t(l, 'team.role.accountantWhat')));

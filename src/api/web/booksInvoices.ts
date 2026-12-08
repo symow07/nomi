@@ -24,7 +24,7 @@ import * as show from './values.js';
  * payments and what is still owed, and a new one. Issuing, discarding and recording a payment are the owner's; the
  * accountant sees all of it. An issued invoice offers no edit: what it says is what was issued.
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const mayPost = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const plainMoney = (locale: Locale, d: Decimal, currency: string): string => { const m = moneyFromRow(d, currency); return m ? show.money(locale, m) : d; };
 const money = (locale: Locale, d: Decimal, currency: string) => esc(plainMoney(locale, d, currency));

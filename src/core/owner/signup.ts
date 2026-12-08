@@ -66,31 +66,38 @@ export type SignupInput = {
   readonly currency?: string;
   /** G1 — the terms box: 'on' when she agreed. */
   readonly terms?: string;
-  /** AGE (2026-10-08) — the age typed, in years: asked plainly, the threshold not shown before it is answered. */
-  readonly age?: string;
+  /**
+   * AGE — jury fix J1 (2026-12-07; SELLER-16, STRAT-29): "I am 18 or older", one tick. The number asked before was
+   * personal data with no reason given; the terms already require an adult, and only whether it was confirmed is kept.
+   */
+  readonly adult?: string;
 };
 
 export type SignupField = 'factory' | 'name' | 'email' | 'password' | 'invite'
-  | 'kind' | 'sells' | 'country' | 'website' | 'teamSize' | 'zone' | 'currency' | 'terms' | 'age';
+  | 'kind' | 'sells' | 'country' | 'website' | 'teamSize' | 'zone' | 'currency' | 'terms' | 'adult';
 export type SignupProblem =
   | 'factory_missing' | 'name_missing' | 'email_invalid'
   | 'password_short' | 'password_long' | 'password_is_email' | 'invite_missing'
   | 'kind_missing' | 'sells_missing' | 'country_missing' | 'website_invalid' | 'team_size_missing'
   | 'zone_missing' | 'currency_missing' | 'terms_missing'
-  /** AGE — no age in years; or under the minimum, which refuses the sign-up itself (the route, not the field). */
-  | 'age_missing' | 'age_under';
+  /** AGE — the "18 or older" box was not ticked: refused by name, and nothing is sent. */
+  | 'adult_missing';
 
-/**
- * AGE (docs/PRE-LAUNCH.md item 1, 2026-10-08) — the youngest who may sign a business up. Signing up agrees to
- * terms for a business, so the age is an adult's, which also keeps every child under COPPA's thirteen out. The
- * age is asked plainly, and only whether it passed is kept (`businesses.owner_adult_at`), never the age.
+/*
+ * AGE (docs/PRE-LAUNCH.md item 1, 2026-10-08) — the youngest who may sign a business up is 18: signing up agrees to
+ * terms for a business, so the age is an adult's, which also keeps every child under COPPA's thirteen out. Since jury
+ * fix J1 it is one tick that names the age ("I am 18 or older", `signup.adult`); only that it was ticked is kept
+ * (`businesses.owner_adult_at`).
  */
-export const MIN_AGE = 18;
 
 /** What sign-up learned about the business, in the shape `provision_workspace` takes. */
 export type BusinessProfile = {
-  readonly kind: BusinessKind; readonly sells: string; readonly country: string;
-  readonly website: string | null; readonly teamSize: TeamSize; readonly channels: readonly ChannelUsed[];
+  /**
+   * Jury fix J1 — sign-up asks the kind, the country and nothing else about the business. What it sells, its website,
+   * its team size and its channels are asked in context later (Business profile), so they may be empty here.
+   */
+  readonly kind: BusinessKind; readonly sells: string | null; readonly country: string;
+  readonly website: string | null; readonly teamSize: TeamSize | null; readonly channels: readonly ChannelUsed[];
   /** TZ — the workspace's own time zone: the country's only one, or the one picked. */
   readonly zone: string;
   /** CUR — the workspace's one currency: the country's own, or the one picked. */
@@ -121,7 +128,9 @@ export function validateSignup(
   const problems: Partial<Record<SignupField, SignupProblem>> = {};
 
   if (!factory) problems.factory = 'factory_missing';
-  if (!name) problems.name = 'name_missing';
+  // J1 — the owner's own name is asked later, where people see it (Team asks whoever is called by the business's
+  // name); until then the owner is called by the business's name, as before a name was given.
+  const ownerName = name || factory.slice(0, 80);
   if (email.length > 254 || !EMAIL.test(email)) problems.email = 'email_invalid';
   if (input.password.length < opts.passwordMin) problems.password = 'password_short';
   else if (input.password.length > opts.passwordMax) problems.password = 'password_long';
@@ -129,25 +138,18 @@ export function validateSignup(
   if (opts.mode === 'invite' && !UUID.test(invite)) problems.invite = 'invite_missing';
   // G1 — the terms, agreed in so many words: a box she ticks, never a default.
   if (input.terms !== 'on') problems.terms = 'terms_missing';
-  // AGE — whole years, as typed; under the minimum is a refusal of the sign-up, which the route makes.
-  const ageText = (input.age ?? '').trim();
-  const age = /^[0-9]{1,3}$/.test(ageText) ? Number(ageText) : NaN;
-  if (!(age >= 1 && age <= 130)) problems.age = 'age_missing';
-  else if (age < MIN_AGE) problems.age = 'age_under';
+  // AGE — one tick that names the age (J1); never a default.
+  if (input.adult !== 'on') problems.adult = 'adult_missing';
 
-  // A2 — about the business. Asked once, here; every answer is a choice from a
-  // list or one short line, so nothing she types can be "wrong" in a way she
-  // has to guess at.
+  // A2 — about the business. Since J1 only the kind and the country are asked here (the country decides the time
+  // zone, the currency and the EU/UK hold); the rest is optional and, when a form still sends it, kept if usable.
   const kind = input.kind.trim();
   const sells = input.sells.trim().replace(/\s+/g, ' ').slice(0, 300);
   const country = input.country.trim().toUpperCase();
   const teamSize = input.teamSize.trim();
   const website = normalizeWebsite(input.website);
   if (!isBusinessKind(kind)) problems.kind = 'kind_missing';
-  if (!sells) problems.sells = 'sells_missing';
   if (!isCountryCode(country)) problems.country = 'country_missing';
-  if (!website.ok) problems.website = 'website_invalid';
-  if (!isTeamSize(teamSize)) problems.teamSize = 'team_size_missing';
   // TZ — a country with one zone gets it; one with several is asked which, the
   // form coming back with the question like any answer still missing.
   const zone = isCountryCode(country) ? zoneForSignup(canonicalCountry(country), (input.zone ?? '').trim()) : null;
@@ -159,12 +161,15 @@ export function validateSignup(
   // Channels are optional and cannot be wrong: what is not on the list is dropped.
   const channels = [...new Set(input.channels.map((c) => c.trim()).filter(isChannelUsed))];
 
-  if (Object.keys(problems).length > 0 || !isBusinessKind(kind) || !isTeamSize(teamSize) || !website.ok || !zone || !currency) return { ok: false, problems };
+  if (Object.keys(problems).length > 0 || !isBusinessKind(kind) || !zone || !currency) return { ok: false, problems };
   return {
     ok: true,
     value: {
-      factory, name, email, password: input.password, invite: UUID.test(invite) ? invite.toLowerCase() : null,
-      profile: { kind, sells, country: canonicalCountry(country), website: website.value, teamSize, channels, zone, currency },
+      factory, name: ownerName, email, password: input.password, invite: UUID.test(invite) ? invite.toLowerCase() : null,
+      profile: {
+        kind, sells: sells || null, country: canonicalCountry(country), website: website.ok ? website.value : null,
+        teamSize: isTeamSize(teamSize) ? teamSize : null, channels, zone, currency,
+      },
     },
   };
 }

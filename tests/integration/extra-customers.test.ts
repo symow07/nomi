@@ -81,11 +81,15 @@ d('EXTRA · further customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
   };
   const SENT = `insert into conversation_events (business_id, conversation_id, type, payload) values ($1, $2, 'auto_sent', '{}')`;
   const answered = (business: string, c: string, by: pg.Client = admin) => by.query(SENT, [business, c]);
-  const drafted = (business: string, c: string) => admin.query(
-    `insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'qualify', 'Hello', 'pending')`, [business, c]);
-  /** A draft Nomi writes unasked — the owner's follow-up or an invoice reminder (0251): never a customer answered. */
-  const followUp = (business: string, c: string) => admin.query(
-    `insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'follow_up', 'Still interested?', 'pending')`, [business, c]);
+  /** J3 (0263) — a draft counts once the owner approves it and it is sent, never when it is only written. */
+  const draftSent = async (business: string, c: string, capability: string, text: string) => {
+    const id = (await admin.query(`insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, $3, $4, 'pending') returning id`,
+      [business, c, capability, text])).rows[0].id;
+    await admin.query(`update drafts set status = 'approved', decided_at = now(), sent_text = draft_text where id = $1`, [id]);
+  };
+  const drafted = (business: string, c: string) => draftSent(business, c, 'qualify', 'Hello');
+  /** A draft Nomi writes unasked — the owner's follow-up or an invoice reminder (0251): never a customer answered, sent or not. */
+  const followUp = (business: string, c: string) => draftSent(business, c, 'follow_up', 'Still interested?');
   /** `n` customers answered this month, each a new customer. */
   const seed = async (business: string, n: number) => { for (let i = 0; i < n; i++) await answered(business, (await conv(business)).id); };
   const rows = async (business: string) => (await admin.query(`select client_id::text as client, month::text as month, extra_price_id, extra_amount_minor, extra_currency, extra_meter_event, extra_reported_at
@@ -132,6 +136,50 @@ d('EXTRA · further customers (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
     await admin?.query(`delete from workspace_billing where business_id = any($1::uuid[])`, [mine]).catch(() => undefined);
     await admin?.query(`update plans set active = false where id = any($1::text[])`, [[PLAN, PLAN5]]).catch(() => undefined);
     await db?.destroy(); await admin?.end();
+  });
+
+  it('J3 · ONLY A REPLY THAT LEFT COUNTS (0263): a draft written, thrown away, expired or overtaken never counts; approved or edited, it does', async () => {
+    const a = await shop('j3-left', {});
+    const write = async (c: string) => (await admin.query(`insert into drafts (business_id, conversation_id, capability, draft_text, status) values ($1, $2, 'qualify', 'Hello', 'pending') returning id`, [a, c])).rows[0].id as string;
+    const decide = (id: string, status: string) => admin.query(`update drafts set status = $2, decided_at = now() where id = $1`, [id, status]);
+    const [w, r, e, o, ok, ed] = [await conv(a), await conv(a), await conv(a), await conv(a), await conv(a), await conv(a)];
+    await write(w.id);
+    await decide(await write(r.id), 'rejected');
+    await decide(await write(e.id), 'expired');
+    await decide(await write(o.id), 'superseded');
+    expect(await rows(a), 'nothing left: nobody counted').toEqual([]);
+    await decide(await write(ok.id), 'approved');
+    await decide(await write(ed.id), 'edited');
+    expect((await rows(a)).map((x) => x.client).sort()).toEqual([ok.client, ed.client].sort());
+  });
+
+  it('J3 · THE OWNER\'S CEILING (0263): further customers stop at it — the month holds there, nobody past it is marked; none set, none applies', async () => {
+    const a = await shop('j3-ceiling', {});
+    await seed(a, 2);
+    const { setExtraCeiling } = await import('../../src/db/billing.js');
+    expect(await inTenant(a, (tx) => setExtraCeiling(tx, 1, 'owner:test'))).toBe(true);
+    expect((await billing(a)).extra_ceiling).toBe(1);
+    const c3 = await conv(a);
+    expect(await held(a, c3.id), 'room under the ceiling: answered and charged').toBeNull();
+    await answered(a, c3.id);
+    expect((await marked(a)).length).toBe(1);
+    const c4 = await conv(a);
+    expect(await held(a, c4.id), 'at the ceiling: the month holds').toBe('plan_limit');
+    // A reply that left anyway (an approval of a draft written before) counts the customer, never charges them.
+    await answered(a, c4.id);
+    expect((await rows(a)).length).toBe(4);
+    expect((await marked(a)).length, 'never marked past the ceiling').toBe(1);
+    const st = await state(a);
+    expect([st.extraCeiling, st.extraThisMonth]).toEqual([1, 1]);
+    // Cleared: no ceiling, the next further customer is charged again.
+    expect(await inTenant(a, (tx) => setExtraCeiling(tx, null, 'owner:test'))).toBe(true);
+    const c5 = await conv(a);
+    expect(await held(a, c5.id)).toBeNull();
+    await answered(a, c5.id);
+    expect((await marked(a)).length).toBe(2);
+    // A workspace that is not billed has no ceiling to set.
+    const pilot = await shop('j3-pilot', {}, { pilot: true });
+    expect(await inTenant(pilot, (tx) => setExtraCeiling(tx, 3, 'owner:test'))).toBe(false);
   });
 
   it('A DRAFT is a first answer too: the third customer\'s draft is the further one, once; a second conversation of the same customer adds nothing', async () => {

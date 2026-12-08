@@ -23,7 +23,7 @@ import { PASSWORD_MIN, PASSWORD_MAX } from '../../src/security/password.js';
 const opts = { mode: 'open' as const, passwordMin: PASSWORD_MIN, passwordMax: PASSWORD_MAX };
 const good = {
   factory: 'Corner Bakery', name: 'Sam', email: 'sam@bakery.example', password: 'correct horse battery', invite: '',
-  kind: 'retail', sells: 'Bread and cakes', country: 'US', website: '', teamSize: '2-5', channels: ['instagram'], terms: 'on', age: '34',
+  kind: 'retail', sells: 'Bread and cakes', country: 'US', website: '', teamSize: '2-5', channels: ['instagram'], terms: 'on', adult: 'on',
 };
 
 describe('TZ · the zones offered are real', () => {
@@ -39,7 +39,7 @@ describe('TZ · the zones offered are real', () => {
     const stuck = countryCodes().filter((c) => {
       if (onlyZoneOf(c)) return false;
       const page = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, values: { country: c } });
-      return !page.includes('name="zone"') || zoneChoices(c).length < 2;
+      return !page.includes(`name="zone_${c}"`) || zoneChoices(c).length < 2;
     });
     expect(stuck).toEqual([]);
     expect(onlyZoneOf('XK')).toBe('Europe/Belgrade');
@@ -80,11 +80,13 @@ describe('TZ · sign-up asks only where the country has several', () => {
 
   it('the form shows the question for a several-zone country, and not for a one-zone one', () => {
     const us = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, values: { country: 'US' } });
-    expect(us).toMatch(/<select id="su-zone" name="zone" required>/);
+    expect(us).toMatch(/<div class="su-follow su-zone on" data-c="US">\s*<label for="su-zone">[^<]*<\/label>\s*<select id="su-zone" name="zone_US">/);
     expect(us).toContain('value="America/New_York"');
     expect(us).not.toContain('value="Europe/London"');
     const ma = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, values: { country: 'MA' } });
-    expect(ma).not.toContain('name="zone"');
+    // Morocco has one zone: no box of its own, and no other country's box is the server's.
+    expect(ma).not.toContain('name="zone_MA"');
+    expect(ma).not.toContain('su-zone on');
   });
 
   it('a zone reads as the place, then the time it keeps, in the owner\'s language', () => {

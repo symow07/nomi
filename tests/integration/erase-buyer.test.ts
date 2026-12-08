@@ -285,7 +285,9 @@ d('CC-02b · tools/erase-buyer.mjs carries out one buyer\'s deletion request (re
       await ins('quotes', { id: A.q1, business_id: B1, conversation_id: A.c1, product_id: P1, quantity: 500, inputs: J({ tiers: [] }), unit_price_usd: 2, total_usd: 1000, engine_version: 'test' });
       await ins('turns', { message_id: W_IN, business_id: B1, conversation_id: A.c1, state_before: J({}), input: J({ text: SAID_A }), decision: J({}), engine_version: 'test', quote_id: A.q1 }, 'message_id');
       await ins('quote_proofs', { token: A.proof1, business_id: B1, quote_id: A.q1, conversation_id: A.c1 }, 'token');
-      await ins('drafts', { id: A.d1, business_id: B1, conversation_id: A.c1, turn_message_id: W_IN, capability: 'quote', draft_text: `Dear ${NAME_A}`, status: 'approved', decided_at: now });
+      // J3 (0263) — written, then approved and sent: the owner's yes is what counts the customer.
+      await ins('drafts', { id: A.d1, business_id: B1, conversation_id: A.c1, turn_message_id: W_IN, capability: 'quote', draft_text: `Dear ${NAME_A}`, status: 'pending' });
+      await db.query(`update drafts set status = 'approved', decided_at = $2 where id = $1`, [A.d1, now]);
       await ins('message_fragments', { id: A.frag, business_id: B1, conversation_id: A.c1, text: SAID_A, processed_in: W_IN });
       await ins('conversation_signals', { id: A.sig, conversation_id: A.c1, business_id: B1, kind: 'human_requested' });
       A.ev1 = await ins('conversation_events', { business_id: B1, conversation_id: A.c1, type: 'handed_to', payload: J({ to: 'owner' }) });
@@ -673,7 +675,7 @@ d('CC-02b · tools/erase-buyer.mjs carries out one buyer\'s deletion request (re
       `pilot_allowlist:${k(A.pl)}`,
       ...[W_IN, `${W_OUT}#delivered`, `mid.ig.${RUN}`].map((x) => `channel_events:${k(x)}`),
       ...[A.jobIn, A.jobDone].map((x) => `pgboss.job:${k(x)}`),
-      // BILL (0117) — their drafts counted them among the month's customers answered: that goes too.
+      // BILL (0117) — the reply that left counted them among the month's customers answered (J3, 0263): that goes too.
       `customers_answered:${k(B1, `${new Date().toISOString().slice(0, 7)}-01`, A.client)}`,
     ].sort());
     expect(change.changed).toEqual([

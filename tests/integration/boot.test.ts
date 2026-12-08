@@ -372,7 +372,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     expect(login.statusCode).toBe(200);
     // UI-PASS 10: the e-mail first; the access code behind a small door.
     expect(login.body).toContain('name="email"');
-    expect(login.body).toContain('href="/login?with=code"');
+    // Jury fix J2 — one door: the code's card still opens, but the e-mail door no longer links to it.
+    expect(login.body).not.toContain('href="/login?with=code"');
     expect((await prod.app.inject({ method: 'GET', url: '/login?with=code' })).body).toContain('name="code"');
   });
 
@@ -427,15 +428,16 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     // default English
     const en = await prod.app.inject({ method: 'GET', url: '/login' });
     expect(en.body).toContain('<html lang="en" dir="ltr">');
-    expect(en.body).toContain('I have an access code');
+    // Jury fix J2 — one door: the code is no longer offered on the page, in any language.
+    expect(en.body).not.toContain('I have an access code');
     // Accept-Language Arabic → RTL
     const ar = await prod.app.inject({ method: 'GET', url: '/login', headers: { 'accept-language': 'ar-SA,ar;q=0.9' } });
     expect(ar.body).toContain('<html lang="ar" dir="rtl">');
-    expect(ar.body).toContain('لديّ رمز وصول');   // w4-public-11: the access code, not «الدخول» twice
+    expect(ar.body).not.toContain('لديّ رمز وصول');
     // yf_locale cookie → Chinese
     const zh = await prod.app.inject({ method: 'GET', url: '/login', headers: { cookie: 'yf_locale=zh' } });
     expect(zh.body).toContain('<html lang="zh"');
-    expect(zh.body).toContain('我有访问码');   // Phase 9 (V1-036): the code is not the password's 密码
+    expect(zh.body).not.toContain('我有访问码');
     // /locale sets the cookie and honors next; open-redirect is rejected
     const set = await prod.app.inject({ method: 'GET', url: '/locale?set=zh&next=/login' });
     expect(set.statusCode).toBe(302);

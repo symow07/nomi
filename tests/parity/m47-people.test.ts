@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  OWNER_ONLY, mayDo, heldByName, validatePerson, type Person,
+  OWNER_ONLY, LEAD_MAY, mayDo, heldByName, validatePerson, type Person,
 } from '../../src/core/conversation/people.js';
 import {
   ownershipOf, aiMaySpeak, canTransition, WAITING_HUMAN_AGENT, OWNER_AGENT,
@@ -78,6 +78,8 @@ describe('M47 · one distinction, and it is named in code', () => {
       'answers_given',
       // E2 (0206) — the business's ICE, IF and RC.
       'business_identifiers',
+      // J7 (0265) — a team lead may do these two (and answers_given) as well: LEAD_MAY.
+      'assign_assistant', 'teach_rules',
     ]);
   });
 
@@ -86,6 +88,12 @@ describe('M47 · one distinction, and it is named in code', () => {
       expect(mayDo(owner, action), action).toBe(true);
       expect(mayDo(staff, action), action).toBe(false);
     }
+  });
+
+  it('J7 · a team lead may do the lead\'s three, and nothing else of the owner\'s', () => {
+    const lead = { ...staff, kind: 'lead' as const };
+    for (const action of OWNER_ONLY) expect(mayDo(lead, action), action).toBe((LEAD_MAY as readonly string[]).includes(action));
+    expect([...LEAD_MAY]).toEqual(['answers_given', 'assign_assistant', 'teach_rules']);
   });
 
   // G9a — "every owner-only route calls the gate" and "a sales assistant can
@@ -205,10 +213,15 @@ describe('M47 · the page', () => {
     expect(html).not.toContain('/app/settings/people/p-owner/remove');
   });
 
-  it('shows a new code once, and says that is the only time', () => {
-    const html = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', code: 'ABCDE-FGHJK' } }, 'en', null);
-    expect(html).toContain('ABCDE-FGHJK');
-    expect(html).toContain(t('en', 'people.issued.once'));
+  it('shows a new invitation once — the link, where it was mailed, and a WhatsApp share (jury fix J2)', () => {
+    const link = 'https://app.example/login/set-password?t=abc&l=en';
+    const html = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', link, mailedTo: 'xiao@example.com' } }, 'en', null);
+    expect(html).toContain(link.replace('&', '&amp;'));
+    expect(html).toContain('<bdi>xiao@example.com</bdi>');
+    expect(html).toContain('https://wa.me/?text=');
+    expect(html).toContain(t('en', 'invite.issued.once', { days: '7' }));
+    const unmailed = renderPeople({ ...view, justIssued: { name: 'Xiao Chen', link, mailedTo: null } }, 'en', null);
+    expect(unmailed).toContain(t('en', 'invite.issued.notMailed'));
   });
 
   it('states the four owner-only things ON THE PAGE, in every locale', () => {
@@ -217,19 +230,22 @@ describe('M47 · the page', () => {
       // Jury fix S4 — the whole table is Team's sub-page "See exactly what each role can do".
       const html = renderPeople(view, locale, null, new Date(), 'roles');
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
-      for (const a of OWNER_ONLY) {
+      // J7 — the team lead's three things are one row of their own; every other owner-only thing is named.
+      for (const a of OWNER_ONLY.filter((x) => !(LEAD_MAY as readonly string[]).includes(x))) {
         expect(visible, `${locale} ${a}`).toContain(t(locale, `people.ownerOnly.${a}` as MessageKey));
       }
+      expect(visible, locale).toContain(t(locale, 'j7.can.teamReport'));
       // Rule 104 — "everything else, anyone here can do" is the table's first row: what everyone does.
       expect(visible, locale).toContain(t(locale, 'ws.team.can.everyday'));
     }
   });
 
-  it('a name is all that is asked for — no role, no email, no phone', () => {
+  it('a name and an e-mail are what is asked for — no role, no phone (jury fix J2: invited by e-mail)', () => {
     const html = renderPeople(view, 'en', null, new Date(), 'invite');
     const form = html.slice(html.indexOf('action="/app/settings/people"'));
     expect(form).toContain('name="name"');
-    expect(form.slice(0, 400)).not.toMatch(/name="(role|email|phone|permission)"/);
+    expect(form.slice(0, form.indexOf('</form>'))).toContain('name="email"');
+    expect(form.slice(0, 400)).not.toMatch(/name="(role|phone|permission)"/);
   });
 
   it('what she typed wrong is refused', () => {

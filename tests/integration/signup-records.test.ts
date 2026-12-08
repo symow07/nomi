@@ -24,7 +24,7 @@ const d = DATABASE_URL && MIGRATE_URL ? describe : describe.skip;
 
 const RUN = randomUUID().slice(0, 8);
 const PILOT = `d1a50000-0000-4000-8000-${RUN}0001`;
-const ABOUT = { kind: 'brand', sells: 'Leather goods', country: 'MA', currency: 'USD', website: '', teamSize: '1', terms: 'on', age: '34' };
+const ABOUT = { kind: 'brand', sells: 'Leather goods', country: 'MA', currency: 'USD', website: '', teamSize: '1', terms: 'on', adult: 'on' };
 const A = { factory: `Kept Not ${RUN}`, name: 'Lina', email: `lina-${RUN}@signup.example`, password: `signup-password-${RUN}`, ...ABOUT };
 const B = { ...A, factory: `Left Half ${RUN}`, name: 'Omar', email: `omar-${RUN}@signup.example` };
 

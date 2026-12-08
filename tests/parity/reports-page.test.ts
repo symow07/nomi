@@ -243,3 +243,13 @@ function withPeriod(period: 'today' | 'week' | 'month'): Report {
 function EMPTY_REPORT_WITH_ACTIVITY(): Report {
   return { ...FIXTURE_REPORT, assistant: { ...FIXTURE_REPORT.assistant, gaps: [] } };
 }
+
+describe('J7 · who answered what, person by person, is the owner\'s and a team lead\'s', () => {
+  it('the owner and a lead read each person; a member of the team reads the line that says whose it is', () => {
+    expect(plain(section(draw(FIXTURE_REPORT, 'en', { owner: true }), 'desk'))).toContain('Samira');
+    expect(plain(section(draw(FIXTURE_REPORT, 'en', { owner: false, team: true }), 'desk'))).toContain('Samira');
+    const member = plain(section(draw(FIXTURE_REPORT, 'en', { owner: false, team: false }), 'desk'));
+    expect(member).not.toContain('Samira');
+    expect(member).toContain(L('en', 'j7.report.teamOnly'));
+  });
+});

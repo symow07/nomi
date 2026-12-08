@@ -50,7 +50,7 @@ export function renderBooksReportsHome(locale:Locale,advanced=false,moroccanBook
  * one group: profit says it is not cash. A figure the records cannot give is its "choose / check / not available"
  * link, never a zero. Each figure's full basis is kept word for word under "How these figures are worked out".
  */
-export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'accountant'},o:BooksOverview,scope:BooksOverviewOptions,accounts:readonly ScopeAccount[],recent:readonly EntryRow[],setup:{year:boolean;accounts:boolean},checklist:BooksSetupState|null=null):string {
+export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'lead'|'accountant'},o:BooksOverview,scope:BooksOverviewOptions,accounts:readonly ScopeAccount[],recent:readonly EntryRow[],setup:{year:boolean;accounts:boolean},checklist:BooksSetupState|null=null):string {
  const text=(key:MessageKey,p:Record<string,string|number>={})=>esc(t(locale,key,p));
  const asOf=booksDay(locale,o.today),from=booksDay(locale,o.month.from),to=booksDay(locale,o.month.to);
  const missing=(state:BooksOverview['cash']['state'],href:string)=>`<a href="${esc(state==='needs_setup'?'#figure-accounts':href)}">${text(state==='needs_setup'?'booksArea.chooseAccounts':state==='needs_review'?'booksArea.reviewNeeded':'booksArea.notAvailable')}</a>`;

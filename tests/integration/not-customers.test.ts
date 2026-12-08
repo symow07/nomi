@@ -96,9 +96,12 @@ d('C7 · spam, blocked, not a customer (requires DATABASE_URL + MIGRATE_DATABASE
 
   let waiting = '';
 
-  it('before: the newsletter needs you, a draft waits, and it counts toward the plan', async () => {
+  it('before: the newsletter needs you, a draft waits, and a reply that left counts toward the plan', async () => {
     waiting = await draft(news);
     expect(await rows('pending')).toEqual(expect.arrayContaining([news, real]));
+    // J3 (0263) — a draft only written is not counted; a reply that left (here the assistant's own) is.
+    expect(await counted(), 'a draft waiting counts nothing').toBe(0);
+    await admin.query(`insert into conversation_events (business_id, conversation_id, type, payload) values ($1, $2, 'auto_sent', '{}')`, [BIZ, news]);
     expect(await counted()).toBe(1);
     const html = await get(`/app/inbox/${news}`);
     expect(html).toContain(`action="/app/inbox/${news}/not-customer"`);

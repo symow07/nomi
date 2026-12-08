@@ -74,8 +74,8 @@ export async function provisionAccount(db: Db, input: {
   readonly invite: string | null; readonly inviteRequired: boolean;
   /** A2 — what sign-up asked about the business. Checked again by the columns of 0056. */
   readonly profile: {
-    readonly kind: string; readonly sells: string; readonly country: string;
-    readonly website: string | null; readonly teamSize: string; readonly channels: readonly string[];
+    readonly kind: string; readonly sells: string | null; readonly country: string;
+    readonly website: string | null; readonly teamSize: string | null; readonly channels: readonly string[];
     /** TZ — the workspace's own zone; a pending sign-up from before TZ has none, and gets UTC (0100). */
     readonly zone?: string;
     /** CUR — the workspace's one currency; a pending sign-up from before CUR has none, and keeps the column's (USD). */
@@ -83,7 +83,7 @@ export async function provisionAccount(db: Db, input: {
   };
   /** G1 — the terms she agreed to (their digest); a pending sign-up from before G1 has none. */
   readonly termsVersion?: string | null;
-  /** AGE — the one who signed up gave an age of at least MIN_AGE; a pending sign-up from before AGE did not say. */
+  /** AGE — the one who signed up ticked "18 or older" (J1); a pending sign-up from before AGE did not say. */
   readonly adultConfirmed?: boolean;
   /** G1 — how many self-serve workspaces may exist; null: no cap. Counted under one lock. */
   readonly cap?: number | null;
@@ -152,6 +152,21 @@ export async function setupLinkEmail(db: Db, tokenHash: string): Promise<string 
 export async function requestRecoveryLink(db: Db, email: string, tokenHash: string, minutes: number): Promise<string | null> {
   const r = (await sql<{ email: string }>`select email from login_setup_request(${email}, ${tokenHash}, ${minutes})`.execute(db)).rows[0];
   return r?.email ?? null;
+}
+
+/**
+ * Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way the
+ * application makes a login for someone who already exists. The token is the caller's; only its hash is passed.
+ */
+export type InviteOutcome = 'made' | 'again' | 'signed_in' | 'taken' | 'other_email' | 'no_person' | 'bad';
+export async function inviteLogin(db: Db, input: {
+  readonly businessId: string; readonly personId: string; readonly email: string; readonly passwordHash: string;
+  readonly tokenHash: string; readonly minutes: number; readonly madeBy: string;
+}): Promise<InviteOutcome> {
+  const r = (await sql<{ outcome: InviteOutcome }>`
+    select invite_login(${input.businessId}::uuid, ${input.personId}::uuid, ${input.email}, ${input.passwordHash},
+                        ${input.tokenHash}, ${input.minutes}, ${input.madeBy}) as outcome`.execute(db)).rows[0];
+  return r?.outcome ?? 'bad';
 }
 
 export async function spendSetupLink(db: Db, tokenHash: string, passwordHash: string): Promise<string | null> {

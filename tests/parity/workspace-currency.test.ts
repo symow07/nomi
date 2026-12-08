@@ -40,7 +40,7 @@ import { decimal } from '../../src/core/types/decimal.js';
 const opts = { mode: 'open' as const, passwordMin: PASSWORD_MIN, passwordMax: PASSWORD_MAX };
 const good = {
   factory: 'Oud House', name: 'Rana', email: 'rana@oud.example', password: 'correct horse battery', invite: '',
-  kind: 'retail', sells: 'Perfume oils', country: 'AE', website: '', teamSize: '2-5', channels: ['instagram'], terms: 'on', age: '34',
+  kind: 'retail', sells: 'Perfume oils', country: 'AE', website: '', teamSize: '2-5', channels: ['instagram'], terms: 'on', adult: 'on',
 };
 const one = (line: string, c: Currency) => parsePriceLines(line, c)[0]!;
 
@@ -68,11 +68,13 @@ describe('CUR · the currency sign-up gives', () => {
 
   it('the form asks only where it must, and offers the list', () => {
     const ma = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, values: { country: 'CH' } });
-    expect(ma).toContain('<select id="su-currency" name="currency" required>');
+    expect(ma).toContain('<div class="su-follow on" id="su-currency-box">');
+    expect(ma).toContain('<select id="su-currency" name="currency">');
     for (const c of CURRENCIES) expect(ma).toContain(`value="${c}"`);
     expect(ma).not.toContain('value="CHF"');
     const ae = signupPage({ locale: 'en', path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, values: { country: 'AE' } });
-    expect(ae).not.toContain('name="currency"');
+    // Drawn on every page, shown only where asked (FOLLOW_CSS): the UAE's box is not the server's.
+    expect(ae).toContain('<div class="su-follow" id="su-currency-box">');
   });
 
   it('a currency reads as its name in the owner\'s language, then its code', () => {

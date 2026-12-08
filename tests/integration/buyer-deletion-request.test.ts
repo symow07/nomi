@@ -9,6 +9,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
 import { formatDate } from '../../src/core/owner/i18n/format.js';
 import { deletionDueBy } from '../../src/core/ops/deletions.js';
 import { esc } from '../../src/api/web/layout.js';
+import { inviteTeammate } from './teamInvite.js';
 
 /**
  * CC-02a — A BUYER'S DELETION REQUEST CAN BE MADE, AND ITS DEADLINE IS KEPT.
@@ -170,14 +171,9 @@ d('CC-02a · a buyer\'s deletion request, and its deadline (requires DATABASE_UR
     ownerCookie = await login(CODE);
     expect(ownerCookie).not.toBe('');
 
-    const added = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
-    const issued = String(added.headers['set-cookie'] ?? '').split(';')[0]!;
-    const people = await app.inject({
-      method: 'GET', url: settingsHref(String(added.headers['location'])),
-      headers: { cookie: `${ownerCookie}; ${issued}` },
-    });
-    const code = people.body.match(/<p class="code"><bdi>([A-Z2-9]{5}-[A-Z2-9]{5})<\/bdi><\/p>/)?.[1] ?? '';
-    if (code) staffCookie = await login(code);
+    // J2 — a teammate is invited by e-mail and signs in with a password of their own.
+    staffCookie = (await inviteTeammate(app, ownerCookie, 'Xiao Chen', { outbox: notices })).cookie;
+    expect(staffCookie).not.toBe('');
   }, 60_000);
 
   afterAll(async () => {
