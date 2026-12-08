@@ -111,22 +111,22 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
   afterAll(async () => { await prod?.close(); });
 
   it('THE HUB: a brand is asked a shop\'s questions; a question that is not its own is no page; hours, words and certifications are values with their home', async () => {
-    const hub = await get('/app/settings/business/selling');
+    const hub = await get('/app/assistant/selling');
     expect(hub.statusCode).toBe(200);
     for (const question of ['payment', 'product-claims']) {
-      expect(hub.body, question).toContain(`href="/app/settings/business/selling/${question}"`);
+      expect(hub.body, question).toContain(`href="/app/assistant/selling/${question}"`);
     }
     // Jury fix D16 — returns and delivery are promises, answered on Promises and words: values here, with that home.
-    for (const question of ['returns', 'delivery']) expect(hub.body, question).not.toContain(`href="/app/settings/business/selling/${question}"`);
-    expect((await get('/app/business/selling/returns')).headers['location']).toBe('/app/settings/assistant/promises#returns');
+    for (const question of ['returns', 'delivery']) expect(hub.body, question).not.toContain(`href="/app/assistant/selling/${question}"`);
+    expect((await get('/app/business/selling/returns')).headers['location']).toBe('/app/assistant/promises#returns');
     // Jury fix D8 (SELLER-11) — price first and the minimum are a wholesaler's questions.
     for (const question of ['price', 'minimum', 'offered', 'hours', 'words', 'certifications']) {
-      expect(hub.body, question).not.toContain(`href="/app/settings/business/selling/${question}"`);
+      expect(hub.body, question).not.toContain(`href="/app/assistant/selling/${question}"`);
     }
     // Jury fix D7 — a brand is not shown factory certifications (no row for them here).
-    expect(hub.body).not.toContain('href="/app/settings/assistant/promises#certs"');
-    for (const home of ['/app/settings/business/hours', '/app/settings/assistant/promises#words',
-      '/app/settings/assistant/promises#returns', '/app/settings/assistant/promises#delivery']) {
+    expect(hub.body).not.toContain('href="/app/assistant/promises#certs"');
+    for (const home of ['/app/settings/business/hours', '/app/assistant/promises#words',
+      '/app/assistant/promises#returns', '/app/assistant/promises#delivery']) {
       expect(hub.body, home).toContain(`href="${home}"`);
     }
     const notOurs = await get('/app/business/selling/offered');
@@ -135,12 +135,12 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect((await get('/app/business/selling/price')).headers['location']).toBe('/app/business/selling');
     // D8 (S3) — an old step of a fact kept elsewhere opens its home.
     expect((await get('/app/business/selling/hours')).headers['location']).toBe('/app/settings/business/hours');
-    expect((await get('/app/business/selling/words')).headers['location']).toBe('/app/settings/assistant/promises#words');
-    expect((await get('/app/business/selling/certifications')).headers['location']).toBe('/app/settings/assistant/promises#certs');
+    expect((await get('/app/business/selling/words')).headers['location']).toBe('/app/assistant/promises#words');
+    expect((await get('/app/business/selling/certifications')).headers['location']).toBe('/app/assistant/promises#certs');
     // Jury fix S1 (rule 111): How you sell is the assistant's, reached from the Assistant area's Settings group;
     // the Settings menu has one "Your assistant" row that opens that area.
     expect((await get('/app/settings/business')).body).toContain('href="/app/assistant"');
-    expect((await get('/app/settings/business/selling')).body).toContain('href="/app/settings/business/selling"');
+    expect((await get('/app/assistant/selling')).body).toContain('href="/app/assistant/selling"');
   });
 
   it('A STEP IS SAVED BY ITS OWN SAVE (a wholesaler\'s price question): to its own row, audited, and the next question opens', async () => {
@@ -188,14 +188,14 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     const said = 'Free returns within 14 days, unworn and with the tags on.';
     const saved = await post('/app/business/selling/returns', `offer:returns=on&told=${encodeURIComponent(said)}`);
     expect(saved.statusCode).toBe(302);
-    expect(saved.headers['location']).toBe('/app/settings/assistant/promises#returns');
+    expect(saved.headers['location']).toBe('/app/assistant/promises#returns');
     const told = await q((tx) => sql<{ id: string; label: string; content: string; kind: string; product_id: string | null; source_language: string }>`
       select id::text as id, label, content, kind, product_id, source_language from product_knowledge
        where business_id = ${BIZ}::uuid and status = 'active'`.execute(tx).then((x) => x.rows));
     expect(told).toEqual([{ id: expect.any(String), label: 'Returns and refunds', content: said, kind: 'faq', product_id: null, source_language: 'en' }]);
     expect((await answer('returns'))?.told_id).toBe(told[0]!.id);
     // Jury fix D16 — Promises and words shows the words in its returns form.
-    expect((await get('/app/settings/assistant/promises')).body).toContain(`name="told_returns" rows="3" dir="auto" maxlength="1000">${said}</textarea>`);
+    expect((await get('/app/assistant/promises')).body).toContain(`name="told_returns" rows="3" dir="auto" maxlength="1000">${said}</textarea>`);
 
     analyzer.next = {
       language: { detected: 'en', replyIn: 'en' },
@@ -231,10 +231,10 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
   it('AN ANSWER THAT PROMISES WHAT IS OFF is saved, stays on its page, and says it is not sent until allowed', async () => {
     const held = await post('/app/business/selling/delivery', `told=${encodeURIComponent('Free shipping on every order.')}`);
     expect(held.statusCode).toBe(302);
-    expect(held.headers['location']).toBe('/app/settings/assistant/promises#delivery');
+    expect(held.headers['location']).toBe('/app/assistant/promises#delivery');
     expect(flashSaid(held, webSecret)).toContain('not sent until you allow it');
     expect((await answer('delivery'))?.state).toBe('answered');
-    const page = await get('/app/settings/assistant/promises');
+    const page = await get('/app/assistant/promises');
     expect(page.body).toMatch(/<p class="fwarn" role="note">It promises Free shipping or delivery, which /);
   });
 
@@ -248,12 +248,12 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect(await q((tx) => sql<{ n: number }>`select count(*)::int as n from trade_terms where business_id = ${BIZ}::uuid`
       .execute(tx).then((x) => x.rows[0]!.n))).toBe(0);
     expect((await answer('payment'))?.state).toBe('answered');
-    const hub = await get('/app/settings/business/selling');
+    const hub = await get('/app/assistant/selling');
     expect(hub.body).toContain('Answered');
     expect(hub.body).toContain('Left for later');
-    const how = await get('/app/settings/business/selling');
+    const how = await get('/app/assistant/selling');
     expect(how.body).not.toMatch(/\d+ of \d+ answered/);   // D1, D8 (jury fixes): no count
-    expect(how.body).toContain('href="/app/settings/business/selling"');
+    expect(how.body).toContain('href="/app/assistant/selling"');
     const menu = await get('/app/settings/business');
     expect(menu.body).toContain('href="/app/assistant"');
     // The Settings menu (jury fix S1, rule 111) opens the assistant's area, where How you sell is listed.
@@ -262,21 +262,21 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
   });
 
   it('Jury fix D16 · Promises and words answers returns and delivery in one form, with one Save', async () => {
-    const page = (await get('/app/settings/assistant/promises')).body;
-    expect(page).toContain('<form method="post" action="/app/settings/assistant/promises/answers" class="set-form" data-save>');
+    const page = (await get('/app/assistant/promises')).body;
+    expect(page).toContain('<form method="post" action="/app/assistant/promises/answers" class="set-form" data-save>');
     expect(page).toContain('<section class="set-sec" id="returns">');
     expect(page).toContain('<section class="set-sec" id="delivery">');
     const said = 'Free returns within 7 days.';
-    const r = await post('/app/settings/assistant/promises/answers', `offer:returns=on&told_returns=${encodeURIComponent(said)}&offer:express=on&told_delivery=`);
+    const r = await post('/app/assistant/promises/answers', `offer:returns=on&told_returns=${encodeURIComponent(said)}&offer:express=on&told_delivery=`);
     expect(r.statusCode).toBe(302);
-    expect(r.headers['location']).toBe('/app/settings/assistant/promises#returns');
+    expect(r.headers['location']).toBe('/app/assistant/promises#returns');
     const allowed = await q((tx) => sql<{ claim_key: string; allowed: boolean }>`
       select claim_key, allowed from claims_policy where business_id = ${BIZ}::uuid and claim_key in ('returns', 'express') order by claim_key`
       .execute(tx).then((x) => x.rows));
     expect(allowed).toEqual([{ claim_key: 'express', allowed: true }, { claim_key: 'returns', allowed: true }]);
-    expect((await get('/app/settings/assistant/promises')).body).toContain(`>${said}</textarea>`);
+    expect((await get('/app/assistant/promises')).body).toContain(`>${said}</textarea>`);
     // Too long for a word-for-word answer: nothing past the limit is kept, and it says so.
-    const long = await post('/app/settings/assistant/promises/answers', `told_returns=${'x'.repeat(1001)}`);
+    const long = await post('/app/assistant/promises/answers', `told_returns=${'x'.repeat(1001)}`);
     expect(flashSaid(long, webSecret)).toContain('longer than 1,000 characters');
   });
 });

@@ -76,7 +76,7 @@ const STAFF_JOB = new Set([
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
-  'POST /app/settings/people', 'POST /app/settings/people/:id/remove', 'POST /app/settings/assistant/autonomy', 'POST /app/products/:id/edit',
+  'POST /app/settings/people', 'POST /app/settings/people/:id/remove', 'POST /app/assistant/permissions/autonomy', 'POST /app/products/:id/edit',
   'POST /app/settings/rate', 'POST /app/settings/samples', 'POST /app/business/deactivate', 'POST /app/business/allowlist/add',
   'POST /app/channels/domain', 'POST /app/onboarding/assistant-name', 'POST /app/books/chart/cgnc', 'POST /app/settings/books/invoices-out',
   'GET /app/conversations/:conversationId/copy.csv', 'POST /app/settings/identifiers',
@@ -119,11 +119,11 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/assistant/knowledge/procedures/:id/archive',
   'POST /app/inbox/:conversationId/follow-ups/:runId/skip',
   'POST /app/inbox/:conversationId/testing',
-  'POST /app/settings/assistant/autonomy',
-  'POST /app/settings/assistant/capability/:capability/promote',
-  'POST /app/settings/assistant/capability/:capability/revoke',
-  'POST /app/settings/assistant/follow-ups',
-  'POST /app/settings/assistant/save',
+  'POST /app/assistant/permissions/autonomy',
+  'POST /app/assistant/permissions/capability/:capability/promote',
+  'POST /app/assistant/permissions/capability/:capability/revoke',
+  'POST /app/assistant/permissions/follow-ups',
+  'POST /app/assistant/permissions/save',
   // capability_grant,messaging_activation
   'POST /app/settings/business/shopify/disconnect',
   // data_rights
@@ -203,8 +203,8 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/settings/team',
   // price_rules
   'GET /app/products/import/:importId/photo/:n',
-  'GET /app/settings/business/selling/:q',
-  'GET /app/settings/business/selling/:q/confirm',
+  'GET /app/assistant/selling/:q',
+  'GET /app/assistant/selling/:q/confirm',
   'POST /app/business/prices',
   'POST /app/business/prices/volume',
   'POST /app/business/prices/volume/:id/archive',
@@ -231,7 +231,7 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/products/import/:importId/save',
   'POST /app/products/prices-to-me',
   'POST /app/settings/business/currency',
-  'POST /app/settings/business/selling',
+  'POST /app/assistant/selling',
   'POST /app/settings/rate',
   'POST /app/settings/samples',
   'POST /app/settings/terms',

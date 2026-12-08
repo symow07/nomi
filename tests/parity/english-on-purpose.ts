@@ -5,7 +5,7 @@
  * page). Read by
  * the A3 "english" check (build-checks.test.ts) and by its walk over real rows (tests/integration/surface-walk.test.ts).
  */
-export const ENGLISH_ON_PURPOSE: readonly RegExp[] = [/^Admin API access token$/, /^name,phone,language,notes\b/, /^(ICE|IF) \((Identifiant|identifiant) /];
+export const ENGLISH_ON_PURPOSE: readonly RegExp[] = [/^Admin API access token$/, /^name,phone,language,notes\b/, /^name,phone,email,instagram,country,labels,language,notes\b/, /^(ICE|IF) \((Identifiant|identifiant) /];
 
 /** Product and channel names a page may show in any language. */
 export const BRANDS = /^(WhatsApp|Instagram|Messenger|Facebook|Shopify|Stripe|TikTok|Telegram|Meta|Nomi|Lily|Google|Gmail|Outlook|PDF|CSV|USD|EUR)$/;

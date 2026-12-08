@@ -317,6 +317,16 @@ Instant switches were not counted in this first run (the shared switch is a `but
   is now a door at the top to Go live's one control, as E3 asks ("every other mention links to it").
 - Next (PR 2): E2, E8–E13, E15 and the rest of E14. Overlaps checked: PR 530 (D9/D14) adds a sidebar item in the
   Assistant area; PR 529 adds no navigation.
+- PR 2 (no migration, rule 139): E2 the Assistant area holds the assistant's whole life, every page under
+  `/app/assistant` with redirects from the old addresses; E8 one Apps and connections page, payment links under
+  Books › Get paid; E9/E10 credit notes, orders into the books and the workbook are Books entries; E11 payment links
+  listed only where live; E12 one-item groups merged, one meaning per label, profile menu in two blocks with Billing;
+  E13 Labels, Possible same person, sample requests and the reply checks folded into their parent page with counts;
+  E14 the count rule written (conversations in the Inbox, people in Customers); E15 one sending mark on Today, the
+  Inbox, a conversation and the Assistant overview, one wording, one source.
+- Left open: counts in the section sidebars (IA-M7), the Inbox sidebar's "With your team" (DESK-43, thread C's list),
+  Block 5 tested only against fakes (STRAT-37, live tests), "Check replies" wording beside Today's (IA-15) and
+  Today's "View all" doors (IA-32) — checked, not changed in this PR.
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
@@ -495,6 +505,15 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - New questions: Q-B1. New strings: 29 (sandbox labels and the held-draft lines; hand-off sentences are fixed text in
   six languages and need a native read).
 
+### 2026-12-07 · thread G
+
+- Built in PR #537 (rule 132, migration 0259): **G1** (an "Add product" button first; one product typed in one form with its photo; the four imports as visible cards), **G2** (the row's status links to the field that fixes it; no "/item" or minimum for a shop; the product page is one form with one Save; the photo box uploads), and **G3** (order lines with options and prices, "#1001" numbers per workspace, the payment mark, an editable address, the order page shows its summary without folds, and the stage is recorded with buttons).
+- Way back for 0259: `businesses.order_numbering = 'year'`; issued references are never rewritten.
+- Next: G4 and G5 (Customers), then G6–G8.
+- Later the same day: PR #537's first CI run found two faults, both fixed: the erasure did not count an order's kept lines (0259 now wraps `erase_customer_rows`; 0259 was applied nowhere yet), and the security walk did not reach the one-product form and the line remove (listed with their reasons).
+- Built in the second PR (rule 134, migration 0261): **G4** (Customers: filters, sort, saved lists, CSV file, Add customer, Edit details, the business's own fields, the profile in two columns, compact phone rows), **G5** (the import reads e-mail, Instagram, country, labels and any column as a field; a phone is no longer required), **G6** (the WhatsApp catalogue as a list with a box per product, the counts, brand / availability / condition filled once for the ticked products, each product's details on its own page, the update button disabled until something is ready), **G7** (one list date, "14:02 / Yesterday / Sep 28", and one pager for Inbox, Customers and Orders), **G8** (a calendar cell says what the date is; closed conversations and samples dealt with stay off the calendar; "Add a date" is its own button; a follow-up says who does it).
+- Way back for 0261: the three tables are new and nothing else reads them; hiding the pages takes the routes away and nothing else changes.
+- New strings: 75, queued for native review.
 ### 2026-12-07 · thread F
 
 - Built (PR from `claude/project-thread-ve45aw`, no migration, rule 128): **F1** the phone conversation is full screen
@@ -745,7 +764,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" | the misaligned columns fixed in #514 (A7; `today-alignment.test.ts`); the rest is C8's | 5-design:382 |
 | DESIGN-49 | C15 | P2 | open | The saved-reply form offers five fixed languages, not the business's own |  | 5-design:868 |
 | DESIGN-M6 | C3 | P1 | done (#511) | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
-| DESIGN-M7 | C13 | P2 | open | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
+| DESIGN-M7 | C13 | P2 | open (catalogue part built in G6) | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
 | DESIGN-M9 | F1 | P1 | done (F PR, rule 128) | A phone conversation layout. The phone uses the desktop page squeezed, not a full-screen thread (finding 2). |  | 5-design:911 |
 | AGENT-28 | C21 | P3 | open | Instagram comments tells a shop owner to open Meta's developer dashboard, and never replies on its own |  | 6-assistant:414 |
 | AGENT-M13 |  | — | won't fix: outreach is off by the owner's decision; broadcasts parked (§4) | Comment-to-DM by keyword; story-reply flows beyond caption matching; broadcasts (outreach off by decision). |  | 6-assistant:542 |
@@ -785,42 +804,42 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | SELLER-M10 | E6 | P1 | open | Help written for each page; a way to ask a person in the app other than "Write to us". |  | 1-seller:611 |
 | IA-4 | E3 | P1 | built (thread E, PR 1) | The emergency Stop has three homes, none of them on Today, the rail or the phone bar |  | 2-ia:107 |
 | IA-5 | E1 | P1 | built (thread E, PR 1) | The rail is unlabeled icons, and two of the icons are speech bubbles |  | 2-ia:121 |
-| IA-6 | E14 | P1 | open | Customers and Inbox are two lists of the same people with different totals, and "Search customers" lands in the Inbox |  | 2-ia:134 |
-| IA-8 | E2 | P1 | open | "What your assistant knows" is spread over five places, and every product has two product pages |  | 2-ia:161 |
-| IA-10 | E8 | P2 | open | Integrations are scattered over four areas; the "Channels" page lists accounting software |  | 2-ia:188 |
-| IA-11 | E12 | P2 | open | The "shortcut" items throw the owner out of the area they were in |  | 2-ia:205 |
+| IA-6 | E14 | P1 | built (thread E, PRs 1–2) | Customers and Inbox are two lists of the same people with different totals, and "Search customers" lands in the Inbox |  | 2-ia:134 |
+| IA-8 | E2 | P1 | built (thread E, PR 2) | "What your assistant knows" is spread over five places, and every product has two product pages |  | 2-ia:161 |
+| IA-10 | E8 | P2 | built (thread E, PR 2) | Integrations are scattered over four areas; the "Channels" page lists accounting software |  | 2-ia:188 |
+| IA-11 | E12 | P2 | built (thread E, PR 2) | The "shortcut" items throw the owner out of the area they were in |  | 2-ia:205 |
 | IA-15 | E12 | P2 | open | "Check replies", "Reply to review" and "Ready for your attention" contradict each other |  | 2-ia:279 |
 | IA-16 | E4 | P1 | built (thread E, PR 1) | The phone bar spends a slot on Books and none on what the owner does daily |  | 2-ia:293 |
 | IA-17 | E5 | P1 | built (thread E, PR 1) | There is no search, no notification list and no help centre; the utility corner holds a full-page chat | E6, E7 | 2-ia:306 |
-| IA-18 | E12 | P2 | open | Sidebars never show where work waits; the rail has one badge |  | 2-ia:324 |
-| IA-20 | E9 | P2 | open | Real work buried in Settings |  | 2-ia:351 |
-| IA-21 | E9 | P2 | open | Settings hidden inside work areas |  | 2-ia:362 |
-| IA-24 | E10 | P2 | open | Pages reachable only from a link inside another page |  | 2-ia:396 |
-| IA-28 | E11 | P2 | open | Channel menu items follow the "only if connectable" rule for three channels and ignore it for four |  | 2-ia:450 |
-| IA-29 | E12 | P2 | open | Groups with one item, and a Customers list with no groups |  | 2-ia:456 |
-| IA-30 | E12 | P2 | open | One word, many meanings |  | 2-ia:466 |
-| IA-31 | E12 | P2 | open | The profile menu repeats Settings › You and confuses the person with the business |  | 2-ia:481 |
+| IA-18 | E12 | P2 | built (thread E, PR 2) | Sidebars never show where work waits; the rail has one badge |  | 2-ia:324 |
+| IA-20 | E9 | P2 | built (thread E, PR 2) | Real work buried in Settings |  | 2-ia:351 |
+| IA-21 | E9 | P2 | built (thread E, PR 2) | Settings hidden inside work areas |  | 2-ia:362 |
+| IA-24 | E10 | P2 | built (thread E, PR 2) | Pages reachable only from a link inside another page |  | 2-ia:396 |
+| IA-28 | E11 | P2 | built (thread E, PR 2) | Channel menu items follow the "only if connectable" rule for three channels and ignore it for four |  | 2-ia:450 |
+| IA-29 | E12 | P2 | built (thread E, PR 2) | Groups with one item, and a Customers list with no groups |  | 2-ia:456 |
+| IA-30 | E12 | P2 | built (thread E, PR 2) | One word, many meanings |  | 2-ia:466 |
+| IA-31 | E12 | P2 | built (thread E, PR 2) | The profile menu repeats Settings › You and confuses the person with the business |  | 2-ia:481 |
 | IA-32 | E12 | P2 | open | Today's "View all" doors lead somewhere other than their heading |  | 2-ia:493 |
-| IA-33 | E12 | P2 | open | The address bar contradicts the navigation |  | 2-ia:499 |
-| IA-35 | E13 | P3 | open | Near-empty pages occupy full menu slots |  | 2-ia:533 |
+| IA-33 | E12 | P2 | built (thread E, PR 2) | The address bar contradicts the navigation |  | 2-ia:499 |
+| IA-35 | E13 | P3 | built (thread E, PR 2) | Near-empty pages occupy full menu slots |  | 2-ia:533 |
 | IA-M2 | E5 | P1 | built (thread E, PR 1) | Global search; notification centre; help centre; "What's new". |  | 2-ia:721 |
-| IA-M4 | E8 | P2 | open | A single integrations page. |  | 2-ia:723 |
-| IA-M5 | E10 | P2 | open | A list of credit notes. |  | 2-ia:724 |
+| IA-M4 | E8 | P2 | built (thread E, PR 2) | A single integrations page. |  | 2-ia:723 |
+| IA-M5 | E10 | P2 | built (thread E, PR 2) | A list of credit notes. |  | 2-ia:724 |
 | IA-M7 | E12 | P2 | open | Counts in section sidebars. |  | 2-ia:726 |
 | IA-M8 | E4 | P1 | built (thread E, PR 1) | A phone profile/account entry; push notifications on phone or computer. | push is C0 | 2-ia:727 |
 | DESK-43 | E12 | P2 | open | The Inbox sidebar leaves out "With your team"; the labels page points to a panel that no longer exists |  | 3-desk:572 |
 | DESK-M16 |  | — | parked: embeddable web chat widget (§4); E11 hides the page | An embeddable chat widget. The web chat is a hosted page at /chat/<key> that polls every 20 seconds |  | 3-desk:606 |
-| BOOKS-31 | E8 | P2 | open | Payment links, the way chat sellers actually get paid, are not under "Get paid" |  | 4-books:614 |
-| BOOKS-36 | E12 | P2 | open | Two different things are both called "Invoices" |  | 4-books:680 |
-| DESIGN-19 | E15 | P1 | open | Whether the assistant can send is stated three ways in three places |  | 5-design:399 |
+| BOOKS-31 | E8 | P2 | built (thread E, PR 2) | Payment links, the way chat sellers actually get paid, are not under "Get paid" |  | 4-books:614 |
+| BOOKS-36 | E12 | P2 | built (thread E, PR 2) | Two different things are both called "Invoices" |  | 4-books:680 |
+| DESIGN-19 | E15 | P1 | built (thread E, PR 2) | Whether the assistant can send is stated three ways in three places |  | 5-design:399 |
 | DESIGN-21 | E4 | P1 | built (thread E, PR 1) | On the phone, Products is behind "More" while Books is in the tab bar |  | 5-design:427 |
-| DESIGN-37 | E11 | P2 | open | Settings has pages that say there is nothing here |  | 5-design:670 |
+| DESIGN-37 | E11 | P2 | built (thread E, PR 2) | Settings has pages that say there is nothing here |  | 5-design:670 |
 | DESIGN-39 | E6 | P1 | built (thread E, PR 1) | The help panel covers what it explains, and the /app/help address is a 404 |  | 5-design:697 |
 | DESIGN-40 | E6 | P1 | built (thread E, PR 1) | The 404 says "Back to Home"; no area is called Home |  | 5-design:713 |
 | DESIGN-M8 | E5 | P1 | built (thread E, PR 1) | Search beyond customers. The only sidebar search box is "Search customers". Apart from it, the crawl found only |  | 5-design:908 |
 | DESIGN-M10 | E6 | P1 | built (thread E, PR 1) | A help home. `/app/help` is a 404, and the help panel has no search (finding 39). |  | 5-design:912 |
 | AGENT-23 | E3 | P1 | built (thread E, PR 1) | Stop is four to five taps from Today on a phone |  | 6-assistant:364 |
-| AGENT-33 | E13 | P3 | open | "Check your assistant's work" says nine words and nothing about how it works |  | 6-assistant:464 |
+| AGENT-33 | E13 | P3 | built (thread E, PR 2) | "Check your assistant's work" says nine words and nothing about how it works |  | 6-assistant:464 |
 | STRAT-37 | E11 | P2 | open | Block 5 (payment links, follow-ups, WhatsApp catalogue, Instagram comments, Shopify orders, ad spend) is built against fakes and presented as features |  | 7-strategy:551 |
 
 ### J · Door, accounts, billing, public pages (20)
@@ -852,23 +871,23 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| IA-27 | G1 | P1 | open | Adding one product needs an import wizard; adding one customer has no button |  | 2-ia:439 |
-| IA-M6 | G1 | P1 | open | A single-product "Add" form, and "Add" buttons on the Products and Customers lists. |  | 2-ia:725 |
-| DESK-37 | G4 | P2 | open | Customers is a list, not a CRM |  | 3-desk:511 |
-| DESK-38 | G5 | P2 | open | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
-| DESK-39 | G3 | P1 | open | Orders are one product and one quantity, built for proformas |  | 3-desk:533 |
-| DESK-44 | G8 | P3 | open | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
-| DESK-M17 | G4 | P2 | open | Custom customer fields, saved segments, and customer-level notes. |  | 3-desk:608 |
-| DESIGN-9 | G2 | P1 | open | Products has no "Add product" button and shows "Name missing" on every row |  | 5-design:234 |
-| DESIGN-10 | G2 | P1 | open | The product page splits editing into four folds, and the empty photo box does nothing |  | 5-design:251 |
-| DESIGN-11 | G1 | P1 | open | Adding products: four hidden import methods and no way to type in one product |  | 5-design:271 |
-| DESIGN-12 | G6 | P2 | open | The WhatsApp catalogue page is 3,700px of identical blocks, all forced into English and left-to-right |  | 5-design:286 |
-| DESIGN-15 | G4 | P2 | open | Customers on the phone: 7,561px of 140px cards that repeat empty labels |  | 5-design:344 |
-| DESIGN-16 | G7 | P2 | open | Inbox and Customers disagree on dates and pagination for the same people |  | 5-design:354 |
-| DESIGN-28 | G8 | P3 | open | The Calendar shows who, not what, and November is a log |  | 5-design:540 |
-| DESIGN-41 | G4 | P2 | open | The customer profile is six folds with no conversation in sight |  | 5-design:723 |
-| DESIGN-42 | G3 | P1 | open | Orders expose internal IDs and draw status as plain text; the order page is all folds |  | 5-design:737 |
-| DESIGN-M4 | G1 | P1 | open | Product images in lists, and a single "Add product" form (findings 9 and 11). |  | 5-design:904 |
+| IA-27 | G1 | P1 | built (#537 products; Customers' Add with G4 part 1) | Adding one product needs an import wizard; adding one customer has no button |  | 2-ia:439 |
+| IA-M6 | G1 | P1 | built (#537 products; Customers with G4 part 1) | A single-product "Add" form, and "Add" buttons on the Products and Customers lists. |  | 2-ia:725 |
+| DESK-37 | G4 | P2 | built (G4 part 1: filters, sort, add, edit details, export; rule 134) | Customers is a list, not a CRM |  | 3-desk:511 |
+| DESK-38 | G5 | P2 | built (G5: any column; e-mail, Instagram, country, labels; phone not required; rule 134, 0261) | Import takes four columns: name, phone, language, notes |  | 3-desk:525 |
+| DESK-39 | G3 | P1 | built (#537, migration 0259) | Orders are one product and one quantity, built for proformas |  | 3-desk:533 |
+| DESK-44 | G8 | P3 | built (G4–G8 PR) | Calendar mixes tasks with dates, and nobody owns a reminder |  | 3-desk:580 |
+| DESK-M17 | G4 | P2 | built (G4 part 2: own fields, saved lists, customer note; rule 134, 0261) | Custom customer fields, saved segments, and customer-level notes. |  | 3-desk:608 |
+| DESIGN-9 | G2 | P1 | built (#537) | Products has no "Add product" button and shows "Name missing" on every row |  | 5-design:234 |
+| DESIGN-10 | G2 | P1 | built (#537) | The product page splits editing into four folds, and the empty photo box does nothing |  | 5-design:251 |
+| DESIGN-11 | G1 | P1 | built (#537) | Adding products: four hidden import methods and no way to type in one product |  | 5-design:271 |
+| DESIGN-12 | G6 | P2 | built (G4–G8 PR) | The WhatsApp catalogue page is 3,700px of identical blocks, all forced into English and left-to-right |  | 5-design:286 |
+| DESIGN-15 | G4 | P2 | built (G4 part 1: one compact row on a phone) | Customers on the phone: 7,561px of 140px cards that repeat empty labels |  | 5-design:344 |
+| DESIGN-16 | G7 | P2 | built (G4–G8 PR) | Inbox and Customers disagree on dates and pagination for the same people |  | 5-design:354 |
+| DESIGN-28 | G8 | P3 | built (G4–G8 PR) | The Calendar shows who, not what, and November is a log |  | 5-design:540 |
+| DESIGN-41 | G4 | P2 | built (G4 part 1: timeline in the middle, facts beside it) | The customer profile is six folds with no conversation in sight |  | 5-design:723 |
+| DESIGN-42 | G3 | P1 | built (#537) | Orders expose internal IDs and draw status as plain text; the order page is all folds |  | 5-design:737 |
+| DESIGN-M4 | G1 | P1 | built (#537) | Product images in lists, and a single "Add product" form (findings 9 and 11). |  | 5-design:904 |
 
 ### F · Phone shell, languages, accessibility (5)
 

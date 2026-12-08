@@ -149,14 +149,14 @@ get /app/assistant/go-live "$SK/app-onboard.html" '<h1 class="page">Going live' 
 get /app/assistant/practice "$SK/app-sandbox.html" "Practice only."                   "Practice did not render"
 get /app/settings        "$SK/app-settings.html" 'href="/app/settings/business/profile"' "The Settings menu page did not render"
 #  Reply permissions: the assistant's levels, a choice of three that waits for the page's one Save
-get /app/settings/assistant "$SK/app-permissions.html" 'name="level" value="waits" form="reply-permissions"' "Reply permissions did not render its levels"
+get /app/assistant/permissions "$SK/app-permissions.html" 'name="level" value="waits" form="reply-permissions"' "Reply permissions did not render its levels"
 #  Promises and words: what the assistant may promise, and the words it never says
-get /app/settings/assistant/promises "$SK/app-promises.html" '<h1 class="page">Promises and words</h1>' "Promises and words did not render"
+get /app/assistant/promises "$SK/app-promises.html" '<h1 class="page">Promises and words</h1>' "Promises and words did not render"
 
 #  Each page is a door to the pages it names, and they must stay reachable.
 for pair in app-home.html:/app/products app-settings.html:/app/settings/channels \
-            app-settings.html:/app/settings/assistant/promises app-promises.html:/app/settings/assistant/name \
-            app-permissions.html:/app/settings/assistant/promises; do
+            app-settings.html:/app/assistant/promises app-promises.html:/app/assistant/name \
+            app-permissions.html:/app/assistant/promises; do
   f="${pair%%:*}"; r="${pair#*:}"
   grep -q "href=\"$r\"" "$SK/$f" || fail "$f no longer links to $r"
   [ "$(curl -sS -b "$J" -o /dev/null -w '%{http_code}' "$BASEURL$r")" = "200" ] || fail "$r stopped rendering"

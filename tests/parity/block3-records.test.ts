@@ -60,8 +60,9 @@ describe('Block 3 F15 — compact records retain their scoped work',()=>{
  });
  it('keeps the order editor and proforma on request, with the same update and document controls',()=>{
   const html=renderOrder(order,'en',null);
-  expect(html).toMatch(/<details\b[^>]*id="order-update"[^>]*>/);
-  expect(html).not.toMatch(/<details\b[^>]*id="order-update"[^>]*\bopen\b/);
+  // Jury fix G3 (DESIGN-42) — the stage is recorded on the page, by buttons, not in a fold.
+  expect(html).toMatch(/<section\b[^>]*id="order-update"[^>]*>/);
+  expect(html).not.toMatch(/<details\b[^>]*id="order-update"/);
   expect(html).toContain('action="/app/orders/order-1/update"');
   for(const name of ['state','tracking','note'])expect(html).toContain(`name="${name}"`);
   expect(html).toContain('maxlength="200"');
@@ -69,7 +70,7 @@ describe('Block 3 F15 — compact records retain their scoped work',()=>{
   expect(html).toContain('/app/orders/order-1/proforma.txt');
   expect(html).toContain('/app/orders/order-1/proforma-link');
   expect(html).toContain('TRACK-123');expect(html).toContain('Keep this note');
-  expect(html).not.toContain('<option value="pending_confirmation"');
+  expect(html).not.toContain('value="pending_confirmation"');
   const progression=html.match(/<ol class="order-progress"[\s\S]*?<\/ol>/)?.[0]??'';
   expect(progression).toContain('Confirmed');expect(progression).toContain('Shipped');
   expect(progression).not.toContain('Being prepared');

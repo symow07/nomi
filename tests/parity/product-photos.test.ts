@@ -96,17 +96,18 @@ describe('Phase 2d · the pages', () => {
   };
   const staff: Viewer = { id: 'staff-1', isOwner: false };
 
-  it('the owner: "no photo yet", one form to add it (a file, the three types); with one, replace and a confirmed remove', () => {
+  it('the owner: the photo box is the form that adds it (a file, the three types); with one, change and a confirmed remove', () => {
     for (const l of LOCALES) {
       const none = renderProductDetail(product, l);
       expect(none, l).toContain('id="photo"');
-      expect(none, l).toContain(t(l, 'product.photo.none'));
+      // Jury fix G2 (DESIGN-10) — the empty box says what to do with it, and the file box is inside it.
+      expect(none, l).toMatch(new RegExp(`<label class="pd-photo pd-drop"><span class="pd-drop-w">${t(l, 'juryG.add.one.photoPick')}</span>\\s*<input type="file" name="photo"`));
       expect(none, l).toContain('action="/app/products/p1/photo" enctype="multipart/form-data"');
       expect(none, l).toContain('accept="image/jpeg,image/png,image/webp"');
       expect(none, l).not.toContain('/photo/remove');
       const one = renderProductDetail({ ...product, images: [`/media/${TOKEN}`], photo: { token: TOKEN } }, l);
       expect(one, l).toContain(`<img src="/media/${TOKEN}"`);
-      expect(one, l).toContain(t(l, 'product.photo.replace'));
+      expect(one, l).toContain(t(l, 'juryG.product.photoChange'));
       expect(one, l).toContain('action="/app/products/p1/photo/remove"');
       expect(one, l).toContain(`data-confirm="${t(l, 'product.photo.removeConfirm')}"`);
     }

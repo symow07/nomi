@@ -1,4 +1,5 @@
 import { extractNumerals, near } from '../../core/safety/numerals.js';
+import { listDate } from './listPager.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
 import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core/types/money.js';
@@ -64,6 +65,7 @@ import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
 import type { ReminderWithheld } from '../../outbound/invoiceReminders.js';
 import { stateOfPlay, type Speaker } from '../../core/conversation/stateOfPlay.js';
 import type { CatchUp } from '../../db/catchUp.js';
+import { sendingMarkHere } from './sendingStatus.js';
 
 /** 0229 — the procedure step the turn wrote beside the draft, read defensively from the event's payload. */
 const procedureOf = (raw: unknown): { readonly title: string; readonly step: number; readonly of: number } | null => {
@@ -1574,8 +1576,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
 }
 
 /** A date in the band: the month and day, with the year once it is far enough back to need one. */
-export const sinceDate = (locale: Locale, d: Date, now: Date): string =>
-  now.getTime() - d.getTime() > 330 * 86_400_000 ? show.dateYear(locale, d) : show.shortWhen(locale, d, now);
+export const sinceDate = listDate;
 
 /** "What happened last?" — a localized one-liner: kind + who + when. No body. */
 function lastActionLine(a: LastHumanAction, locale: Locale, now: Date, people: readonly Person[], viewer: Viewer): string {
@@ -2612,7 +2613,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
-      ${whoLine}
+      ${whoLine}${sendingMarkHere(locale)}
     </header>`;
 }
 
@@ -2954,7 +2955,7 @@ export function renderConversationDetail(
         ${stateHead('bad', t(locale, 'herwords.title'))}
         ${d.herWords.map((w) => `<div class="rf">
           <div class="rf-y muted"><bdi>${esc(t(locale, `herwords.${w.path}` as MessageKey, { terms: quoted(locale, w.terms), name: assistantName(locale) }))}</bdi></div>
-          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/settings/assistant/words'}">${
+          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/assistant/words'}">${
             esc(t(locale, `herwords.action.${w.path}` as MessageKey))}</a></div>
         </div>`).join('')}
       </div>`

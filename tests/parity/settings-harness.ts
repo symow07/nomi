@@ -23,7 +23,7 @@ export const SETTINGS_MENU_PAGES: readonly { readonly href: string; readonly lab
  */
 export const SETTINGS_SUB_PAGES: readonly string[] = [
   '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify',
-  '/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling',
+  '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling',
   // Jury fixes S4 and S5 (2026-12-04): the parts split off Team and Business profile.
   '/app/settings/team/invite', '/app/settings/team/roles', '/app/settings/business/profile/details', '/app/settings/business/profile/contact', '/app/settings/business/hours/holiday',
 ];
