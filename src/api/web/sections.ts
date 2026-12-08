@@ -350,10 +350,17 @@ export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyH
   const here = currentItem(area, path);
   const name = t(locale, here?.label ?? AREA_TITLE[area]);
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(bodyHtml)?.[1]?.replace(/<[^>]+>/g, '').trim();
-  const titled = h1 !== undefined && h1 === esc(name) ? ' data-titled' : '';
+  // Jury fix F2 — one phone header: the chooser is the page's title wherever the h1 says the page's name or the area's
+  // (Products' "Products" over "All products" was the same title drawn twice).
+  const titled = h1 !== undefined && (h1 === esc(name) || h1 === esc(t(locale, AREA_TITLE[area]))) ? ' data-titled' : '';
   const groups = visible(area).map((g) =>
     `${g.label ? `<p class="sect-head">${wordsHtml(locale, g.label)}</p>` : ''}${g.items.map((i) => link(locale, area, i, here)).join('')}`).join('');
-  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${wordsHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${groups}</div></details></nav>`;
+  // Jury fix F2 — on a phone the Settings chooser opens on the Settings search, as the menu page does (S2).
+  const find = area === 'settings'
+    ? `<form class="sect-search ac-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic', 'magnifier', 20)}`
+      + `<span class="sr">${esc(t(locale, 'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'ss.label'))}" /></label></form>`
+    : '';
+  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${wordsHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
 }
 
 /** Is this address one of the area's own entries (so it needs no "‹ back" link: the sidebar is the way)? */
