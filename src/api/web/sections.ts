@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
 import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
@@ -60,6 +60,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'inbox.filter.pending', href: '/app/inbox?filter=pending' },
       { label: 'inbox.view.quiet', href: '/app/inbox?filter=quiet' },
       { label: 'inbox.view.assistant', href: '/app/inbox?filter=assistant' },
+      // Jury fix DESK-43: the Inbox's own five views, in its order; "With your team" where its tab is, when someone holds one.
+      { label: 'inbox.view.team', href: '/app/inbox?filter=team', show: () => teamHolds() > 0 },
       { label: 'inbox.view.all', href: '/app/inbox?filter=all' },
     ] },
     { label: 'side.tools', items: [
@@ -265,7 +267,7 @@ type Shape = Parameters<typeof solarSvg>[1];
  */
 const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app': 'home-2', '/app/calendar': 'calendar', '/app/assistant/go-live': 'checklist',
-  '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots',
+  '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots', '/app/inbox?filter=team': 'users-group-two-rounded',
   '/app/inbox?filter=all': 'inbox', '/app/channels/instagram/comments': 'chat-square', '/app/inbox/replies': 'copy',
   '/app/customers': 'users-group-rounded', '/app/customers/orders': 'delivery', '/app/customers/samples': 'gift',
   '/app/customers/outreach': 'restart', '/app/customers/labels': 'tag', '/app/customers/feedback': 'quote',

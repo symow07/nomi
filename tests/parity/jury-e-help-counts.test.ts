@@ -7,6 +7,7 @@
  *   E6 · the books guides name Morocco's rules (CNC Avis n° 24, the CGNC chart) only in a workspace in Morocco.
  *   IA-M7 · a count beside a sidebar item where work waits on its page; nothing waiting draws nothing.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PAGE_ARTICLES, articleFor, articleLines, forCountry, guideLines } from '../../src/api/web/helpTopics.js';
 import { renderHelp } from '../../src/api/web/helpPanel.js';
@@ -93,5 +94,29 @@ describe('IA-M7 · counts in the section sidebars where work waits', () => {
 
   it('nothing waiting, or no count read, draws nothing', () => {
     expect(asOwner({}, () => sectionSidebar('en', 'books', '/app/books'))).not.toContain('sect-count');
+  });
+});
+
+describe('the navigation bundle (DESK-43, IA-15, IA-32)', () => {
+  it('DESK-43 · the Inbox sidebar lists "With your team" where the Inbox\'s own tab is: when someone holds a conversation', () => {
+    const team = 'href="/app/inbox?filter=team"';
+    expect(asOwner({ teamHolds: 2 }, () => sectionSidebar('en', 'inbox', '/app/inbox/replies'))).toContain(team);
+    expect(asOwner({ teamHolds: 0 }, () => sectionSidebar('en', 'inbox', '/app/inbox/replies'))).not.toContain(team);
+  });
+
+  it('IA-15 · a draft waits for the owner\'s OK; a reply already sent is checked: two words, never the same one', () => {
+    for (const l of LOCALES) {
+      const draft = t(l, 'ops.card.approvals' as MessageKey);
+      for (const k of ['assistantArea.checks', 'assistantArea.review', 'assistantArea.none']) expect(t(l, k as MessageKey), `${l} ${k}`).not.toBe(draft);
+    }
+    expect(t('en', 'assistantArea.checks' as MessageKey)).toBe('Sent replies to check');
+    expect(t('en', 'ops.card.approvals' as MessageKey)).toBe('Replies waiting for your OK');
+  });
+
+  it('IA-32 · Today\'s doors: Sales opens Reports\' Sales, the year opens Year end, Copilot its own address', () => {
+    const src = readFileSync('src/api/web/splitToday.ts', 'utf8');
+    expect(src).toContain(`deeper('/app/results#sales', t(locale, 'split.viewAll'))`);
+    expect(src).not.toContain('/app/books/closing');
+    expect(src).not.toContain(`'/app/advisor'`);
   });
 });
