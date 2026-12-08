@@ -230,6 +230,9 @@ describe('where it is drawn', () => {
     expect(layout.indexOf('<aside class="sect"')).toBeLessThan(layout.indexOf('class="content'));
     // The text pass (the owner, 2026-11-26): "Search customers" is not drawn on a page that is not about customers.
     expect(html).not.toContain('class="sect-search"');
+    // Jury fix F2: on a phone the Settings chooser opens on the Settings search (not the customer search).
+    expect(html).toMatch(/<details class="area-chooser"[^>]*><summary>[\s\S]*?<\/summary><div><form class="sect-search ac-find" method="get" action="\/app\/settings" role="search">/);
+    expect(page('/app/calendar')).not.toContain('ac-find');
     // Jury fix E1: the area's name heads the sidebar, once.
     expect(html).toMatch(/<aside class="sect" aria-label="In this area"><p class="sect-title">Settings<\/p><nav aria-label="[^"]+"><div class="sect-group"><p class="sect-head">[^<]+<\/p>/);
     // Jury fix E14 (Q7): the customer search opens Customers.
