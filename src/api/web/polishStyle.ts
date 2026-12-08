@@ -81,7 +81,7 @@ body.owner-shell { overscroll-behavior:none; }
 .owner-shell button.sp-me { inline-size:100%; margin:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .owner-shell button.sp-me:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 .owner-shell .layout > nav.side button.sp-me { border-radius:var(--radius-panel); }
-.me-pop { position:fixed; inset:auto; inset-block-end:var(--space-16); inset-inline-start:calc(84px + var(--space-8)); margin:0; inline-size:min(280px, calc(100vw - 96px));
+.me-pop { position:fixed; inset:auto; inset-block-end:var(--space-16); inset-inline-start:calc(72px + var(--space-8)); margin:0; inline-size:min(280px, calc(100vw - 96px));
   padding:var(--space-8); border:0; border-radius:var(--radius-panel); background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT_UP}; }
 .me-pop .mp-who { display:flex; align-items:center; gap:var(--space-12); padding:var(--space-12); }
 .me-pop .mp-who p { display:flex; flex-direction:column; min-inline-size:0; margin:0; line-height:1.3; }
