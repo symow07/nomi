@@ -6,7 +6,7 @@ import type { Analyzer, ReplyWriter } from '../llm/ports.js';
 import { tenantRepos } from '../db/repos.js';
 import { hybridRetriever } from '../retrieval/hybrid.js';
 import { recordSpendAlone } from '../db/usage.js';
-import { allowanceOf, allowanceUsed } from '../db/allowance.js';
+import { copilotAllowanceOf } from '../db/allowance.js';
 import { computeTurn } from './turn.js';
 
 /**
@@ -64,7 +64,7 @@ export async function suggestReply(d: SuggestDeps): Promise<Suggestion> {
     run.reverse();
     const said = run.filter((r) => (r.text ?? '').trim().length > 0);
     if (said.length === 0) return { refused: 'nothing_to_answer' as const };
-    if (allowanceUsed(await allowanceOf(tx))) return { refused: 'allowance' as const };
+    if ((await copilotAllowanceOf(tx)).used) return { refused: 'allowance' as const };
     return { run: said };
   });
   if ('refused' in first) return { ok: false, reason: first.refused };
@@ -89,7 +89,7 @@ export async function suggestReply(d: SuggestDeps): Promise<Suggestion> {
     if (!(e instanceof RolledBack)) throw e;
     out = e.value;
   }
-  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false });
+  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false, copilot: true });
   const text = out.reply?.trim() ?? '';
   return WORDED.has(out.path) && text.length > 0 ? { ok: true, text } : { ok: false, reason: 'no_reply' };
 }

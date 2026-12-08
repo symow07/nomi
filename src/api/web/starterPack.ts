@@ -50,7 +50,7 @@ export function renderStarterPack(v: StarterView, locale: Locale): string {
   const open = STARTER_QUESTIONS[pack]
     .map((q) => t(locale, `d7.q.${pack}.${q}` as MessageKey))
     .filter((q) => !v.taught.has(fold(q)));
-  const claims = pack === 'services' ? '' : deeper('/app/settings/business/selling/product-claims', t(locale, pack === 'beauty' ? 'd7.pack.claims' : 'd7.pack.claimsClothing'));
+  const claims = pack === 'services' ? '' : deeper('/app/assistant/selling/product-claims', t(locale, pack === 'beauty' ? 'd7.pack.claims' : 'd7.pack.claimsClothing'));
   if (open.length === 0 && !claims) return '';
   return `<section class="ak-starter" id="starter"><h2>${esc(t(locale, `d7.pack.${pack}` as MessageKey))}</h2>
     ${open.length ? `<p class="muted">${esc(t(locale, 'd7.pack.help'))}</p><ul class="ak-starter-qs">${open.map((q) =>

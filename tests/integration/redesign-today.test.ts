@@ -58,7 +58,7 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
     // Jury fixes D1/D2/D3 — the one list (its one count) on Going live; the name opens its own page, the owner's
     // confirmations stay forms on the list.
     expect(page.body.match(/data-readiness-count/g)).toHaveLength(1);
-    expect(page.body).toContain('href="/app/settings/assistant/name"');
+    expect(page.body).toContain('href="/app/assistant/name"');
     expect(page.body).toContain('action="/app/onboarding/attest"');
     expect(page.body).not.toContain('<video');
   });
@@ -91,7 +91,7 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
   });
 
   it('moves the assistant\'s month and "How it is going" to Reports without dropping queries (jury K1)', async () => {
-    for (const [oldPath, hash] of [['/app/settings/assistant/month', '#assistant'], ['/app/onboarding/activity', '']]) {
+    for (const [oldPath, hash] of [['/app/assistant/permissions/month', '#assistant'], ['/app/onboarding/activity', '']]) {
       const old = await app.inject({ url: `${oldPath}?period=week`, headers: { cookie } });
       expect(old.statusCode).toBe(302);
       const target = new URL(old.headers.location!, 'http://localhost');

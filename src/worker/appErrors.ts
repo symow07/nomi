@@ -1,3 +1,4 @@
+import { metered } from '../llm/meter.js';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { CompiledQuery } from 'kysely';
@@ -243,7 +244,8 @@ export function reportJobFailures(
     const handler = rest[rest.length - 1] as Handler;
     const reported: Handler = async (jobs) => {
       try {
-        return await handler(jobs);
+        // B11 — each job's paid calls are noted in a scope of its own (src/llm/meter.ts).
+        return await metered(() => handler(jobs));
       } catch (e) {
         if (!skip(name, jobs)) {
           const businessId = (jobs[0]?.data as { businessId?: unknown } | undefined)?.businessId;

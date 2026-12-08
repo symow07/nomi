@@ -41,7 +41,8 @@ describe('ui-block9 r3 · 1 · a figure, a quantity with its unit or an ID never
   });
   it('Customers: the person has the whole first line on a phone; facts break only between words', () => {
     const phone = media('max-width:600px', '.ca-customers .ca-customer{');
-    expect(phone).toContain('grid-template-areas:"p p" "s s" "v o" "l l" "n n";');
+    // Jury fix G4 (DESIGN-15): the last contact, a short date, shares the first line; the value and orders still have their own.
+    expect(phone).toContain('grid-template-areas:"p l" "s s" "v o" "n n";');
     expect(everyWidth()).toContain('.ca-customers .ca-row-facts dd,.customer-orders .ca-order-facts dd{overflow-wrap:normal;}');
     // a contact (a phone number, an address) breaks only when it is wider than the whole line
     expect(everyWidth()).toContain('.ca-customers .ca-contact{overflow-wrap:break-word;}');

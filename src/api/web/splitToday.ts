@@ -19,6 +19,7 @@ import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, renderWaitingPeople, shortName, type TodayData } from './today.js';
 import { workspaceZone } from './zone.js';
 import * as show from './values.js';
+import { sendingMarkHere } from './sendingStatus.js';
 
 /**
  * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
@@ -335,7 +336,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   return `<div class="sp">
   <header class="sp-head">
     <span class="sp-headmark">${markSmall(32, null)}</span>
-    <div class="sp-headt"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${LIVE_SLOT}</div>
+    <div class="sp-headt"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${sendingMarkHere(locale)}${LIVE_SLOT}</div>
     ${newMessage}
   </header>
   ${setup}

@@ -23,6 +23,7 @@ import { computeTurn, commitTurn } from '../pipeline/turn.js';
 import { hearVoiceNote, recordVoiceMessage } from '../pipeline/voiceTurn.js';
 import { isPracticeMediaId, practiceMediaFetchers, practicePayerOf } from '../db/practiceMedia.js';
 import { recordSpendAlone } from '../db/usage.js';
+import { noteCall } from '../llm/meter.js';
 import { seeImage, recordImageMessage, productionImageDeps } from '../pipeline/imageIntake.js';
 import { mediaPortsFor, type MediaPorts } from './mediaPorts.js';
 import { inboundDisposition, unlistedDuringPilot } from '../core/conversation/inbound.js';
@@ -31,6 +32,7 @@ import { attributeCommentReply } from '../db/commentPrivateReplies.js';
 import { catalogueNames } from '../db/productAliases.js';
 import { enqueueOutboundRow, pilotFactsFor } from '../db/channels.js';
 import { turnHold, HOLD_REASON, type TurnHold } from '../db/assistantStop.js';
+import { allowanceHandoffLine } from '../pipeline/holdLine.js';
 import { practiceOf, conversationExists } from '../db/practice.js';
 import { notePracticeChecks } from '../trust/practiceChecks.js';
 import {
@@ -202,6 +204,7 @@ export async function startWorker(
       const res = await anthropic.messages.create({
         model: llm.model, ...extras, max_tokens: 8, messages: [{ role: 'user', content: 'Reply with the word OK.' }],
       }, { timeout: 20_000, maxRetries: 0 });
+      noteCall('other', llm.model, usageOf(res.usage));
       if (env.PILOT_BUSINESS_ID) {
         await recordSpendAlone(db, env.PILOT_BUSINESS_ID,
           { llmCalls: 1, ...usageOf(res.usage) }, { turn: false });
@@ -581,6 +584,13 @@ export async function startWorker(
         const d = inboundDisposition(type, job.data.received);
         if (d.kind === 'ignore' && waiting.length === 0) return null;   // a reaction asks nothing of anyone
         const repos = tenantRepos(tx, businessId.value);
+        // B4 (jury fix) — the day's allowance used: the customer is still told a person will reply, and roughly when.
+        // Read before the hand-off below moves the conversation, so it is said once (pipeline/holdLine.ts).
+        const line = hold === 'allowance' && d.kind !== 'ignore'
+          ? await allowanceHandoffLine(tx, repos, conversationId.value,
+              [...waiting.map((f) => f.text), ...(job.data.text ? [job.data.text] : [])],
+              { released: rehearsal.autonomyReleased ? () => rehearsal.autonomyReleased!() : autonomyReleasedFor, now: new Date() })
+          : null;
         /*
          * THE HOLD IS A TURN (the owner, 2026-09-30). The lines still waiting
          * in his batch are marked processed IN a turn — `processed_in`
@@ -602,7 +612,8 @@ export async function startWorker(
           decision: { action: { kind: 'held', reason: HOLD_REASON[hold] } },
           quoteId: null, promptVersion: null, modelId: null, latencyMs: Date.now() - started,
           // The plan's HF: a hold is the silent path — nobody answered, nothing was sent.
-          measure: { path: 'silent', analyserAvoidable: false, llmCalls: 0, inputTokens: 0, outputTokens: 0 },
+          // B4 — unless the allowance's hand-off line was said: Nomi's fixed sentence, no model.
+          measure: { path: line ? 'handoff' : 'silent', analyserAvoidable: false, llmCalls: 0, inputTokens: 0, outputTokens: 0 },
         });
         await markFragmentsProcessed(tx, waiting.map((f) => f.id), job.data.messageId);
         // Jury fix C7 — a sender set aside is held in silence: nobody is handed anything, nobody alerted.
@@ -610,11 +621,14 @@ export async function startWorker(
         // 0076 — his words, and the lines still waiting in his batch: a
         // deletion request among them is written down now, not filed under
         // "stopped" for the owner to notice.
-        return handToPerson(repos, conversationId.value,
+        const handed = await handToPerson(repos, conversationId.value,
           { kind: HOLD_REASON[hold] },
           [{ messageId: job.data.messageId, text: job.data.text || null },
            ...waiting.map((f) => ({ messageId: f.id, text: f.text }))]);
+        const queued = line !== null && (await enqueueOutboundRow(tx, businessId.value, conversationId.value, line, 'employee')) !== null;
+        return { ...handed, queued };
       });
+      if (effects?.queued) await boss.send(QUEUES.outbound, { businessId: businessId.value, conversationId: conversationId.value }, { singletonKey: conversationId.value });
       await alertHandoff(businessId.value, conversationId.value, effects);
       return;
     }

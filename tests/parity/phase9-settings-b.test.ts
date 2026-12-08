@@ -418,7 +418,7 @@ describe('V1-534, V1-541 · Samples and Terms are sections of How you sell, save
   it('in every locale', () => {
     for (const l of LOCALES) {
       const html = terms(l);
-      const form = html.indexOf('<form method="post" action="/app/settings/business/selling" class="set-form" data-save id="selling-form">');
+      const form = html.indexOf('<form method="post" action="/app/assistant/selling" class="set-form" data-save id="selling-form">');
       expect(form, l).toBe(0);
       expect(html.indexOf(`<section class="set-sec" id="terms"><h2 class="set-h">${esc(t(l, 'terms.title'))}</h2>`), l).toBeGreaterThan(form);
       expect(html.indexOf('<section class="set-sec" id="samples"><h2 class="set-h">'), l).toBeGreaterThan(html.indexOf('id="terms"'));

@@ -8,9 +8,11 @@ import {
   type ContactImportPreview,
 } from '../core/onboard/setupMinutes.js';
 import {
-  candidatePhones, contactColumnsView, contactsPreview, guessColumns, readContacts,
-  type ContactRecords, type ExistingCustomer,
+  candidateEmails, candidatePhones, contactColumnsView, contactsPreview, guessColumns, readContacts,
+  type ContactRecords, type ContactRowRead, type ExistingCustomer,
 } from '../core/onboard/contactImport.js';
+import { putLabel } from './labels.js';
+import { addField, listFields, saveFieldValues } from './customerFields.js';
 
 /**
  * BLOCK 4.4 — CUSTOMERS FROM A FILE, KEPT WHILE THE OWNER CHECKS IT (0232). The rules are
@@ -58,11 +60,13 @@ const recordsOf = (v: unknown): ContactRecords =>
 const mappingOf = (v: unknown): ContactImportMapping => {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   const at = (k: string): number | null => (Number.isSafeInteger(o[k]) && (o[k] as number) >= 0 ? (o[k] as number) : null);
-  return { name: at('name'), phone: at('phone'), language: at('language'), notes: at('notes') };
+  const picked = Object.fromEntries(CONTACT_IMPORT_COLUMNS.map((k) => [k, at(k)])) as Record<(typeof CONTACT_IMPORT_COLUMNS)[number], number | null>;
+  const keep = Array.isArray(o['keep']) ? (o['keep'] as unknown[]).filter((n): n is number => Number.isSafeInteger(n) && (n as number) >= 0) : [];
+  return { ...picked, keep };
 };
 
 const mappingJson = (m: ContactImportMapping): string =>
-  JSON.stringify(Object.fromEntries(CONTACT_IMPORT_COLUMNS.map((k) => [k, m[k]])));
+  JSON.stringify({ ...Object.fromEntries(CONTACT_IMPORT_COLUMNS.map((k) => [k, m[k] ?? null])), keep: m.keep ?? [] });
 
 /** A file read, kept with the columns pre-chosen from its header. Returns its id. */
 export async function createContactImport(tx: Tx, businessId: BusinessId,
@@ -150,12 +154,28 @@ export async function contactMatches(tx: Tx, businessId: BusinessId, phones: rea
   return out;
 }
 
+/**
+ * Jury fix G5 — the customers already on record for a file's rows: by phone (above), and for a row with no phone, by
+ * e-mail (`clients.email`, case set aside). An e-mail hit is filed under `email:` and the address (`matchKey`).
+ */
+async function rowMatches(tx: Tx, businessId: BusinessId, rows: readonly ContactRowRead[]): Promise<ReadonlyMap<string, readonly ExistingCustomer[]>> {
+  const out = new Map(await contactMatches(tx, businessId, candidatePhones(rows)));
+  const emails = candidateEmails(rows);
+  if (emails.length) {
+    const hits = (await sql<{ email: string; id: string; name: string | null }>`
+      select lower(cl.email) as email, cl.id::text as id, cl.display_name as name from clients cl
+       where cl.business_id = ${businessId}::uuid and lower(cl.email) = any(${[...emails]}::text[]) order by email, id`.execute(tx)).rows;
+    for (const h of hits) out.set(`email:${h.email}`, [...(out.get(`email:${h.email}`) ?? []), { id: h.id, name: h.name }]);
+  }
+  return out;
+}
+
 /** The Check step: every row of a kept file, and what adding would make of it now. */
 export async function previewContactImport(tx: Tx, businessId: BusinessId, id: string): Promise<ContactImportPreview | null> {
   const imp = await loadContactImport(tx, businessId, id);
-  if (!imp || imp.mapping.phone === null) return null;
+  if (!imp || ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null)) return null;
   const rows = readContacts(imp.records, imp.hasHeader, imp.mapping);
-  return contactsPreview(imp.id, rows, await contactMatches(tx, businessId, candidatePhones(rows)), imp.selected);
+  return contactsPreview(imp.id, rows, await rowMatches(tx, businessId, rows), imp.selected);
 }
 
 /**
@@ -168,9 +188,9 @@ export async function confirmContactImport(tx: Tx, businessId: BusinessId, id: s
   input: { readonly selected: readonly number[]; readonly actor: string }): Promise<ContactImportConfirmResult | 'none_ticked' | null> {
   await lockNewCustomers(tx, businessId);
   const imp = await loadContactImport(tx, businessId, id, { forUpdate: true });
-  if (!imp || imp.mapping.phone === null) return null;
+  if (!imp || ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null)) return null;
   const rows = readContacts(imp.records, imp.hasHeader, imp.mapping);
-  const preview = contactsPreview(imp.id, rows, await contactMatches(tx, businessId, candidatePhones(rows)), input.selected);
+  const preview = contactsPreview(imp.id, rows, await rowMatches(tx, businessId, rows), input.selected);
   const ticked = new Set(input.selected);
   const toAdd = preview.rows.flatMap((r) => (r.verdict.kind === 'to_add' && r.verdict.selected ? [r.verdict.contact] : []));
   if (toAdd.length === 0 && preview.counts.toAdd > 0) return 'none_ticked';
@@ -180,17 +200,27 @@ export async function confirmContactImport(tx: Tx, businessId: BusinessId, id: s
     // inserted by a sibling CTE of the same statement is not visible to it — the business came out NULL and row
     // security refused the address (found by the integration run, 2026-11-08). No `on conflict`: under the lock a
     // number taken meanwhile was matched above, and anything else is an error that leaves nothing written.
-    const made = (await sql<{ id: string; phone: string }>`
-      insert into clients (business_id, display_name, phone, stated_language, notes)
-      select ${businessId}::uuid, i.name, i.phone, i.language, i.notes
-        from unnest(${toAdd.map((c) => c.phone)}::text[], ${toAdd.map((c) => c.name)}::text[],
-                    ${toAdd.map((c) => c.language)}::text[], ${toAdd.map((c) => c.notes)}::text[])
-          as i(phone, name, language, notes)
-      returning id::text as id, phone`.execute(tx)).rows;
-    await sql`
-      insert into client_channels (business_id, client_id, channel, channel_user_id)
-      select ${businessId}::uuid, m.id, 'whatsapp', m.phone
-        from unnest(${made.map((m) => m.id)}::uuid[], ${made.map((m) => m.phone)}::text[]) as m(id, phone)`.execute(tx);
+    // G5: an e-mail and a country too, then each customer's labels and the business's own fields from the file. One
+    // customer at a time, so each is matched to its own row for certain (5,000 rows at most, in this transaction).
+    const ids = new Map<string, string>();
+    for (const c of toAdd) {
+      const id = (await sql<{ id: string }>`
+        insert into clients (business_id, display_name, phone, stated_language, notes, email, country)
+        values (${businessId}::uuid, ${c.name}, ${c.phone}, ${c.language}, ${c.notes}, ${c.email ?? null}, ${c.country ?? null})
+        returning id::text as id`.execute(tx)).rows[0]!.id;
+      if (c.phone) await sql`insert into client_channels (business_id, client_id, channel, channel_user_id)
+        values (${businessId}::uuid, ${id}::uuid, 'whatsapp', ${c.phone})`.execute(tx);
+      for (const label of c.labels ?? []) await putLabel(tx, businessId, id, label, input.actor);
+      for (const f of c.fields ?? []) {
+        const key = f.name.toLowerCase();
+        if (!ids.has(key)) {
+          const got = await addField(tx, businessId, f.name, input.actor);
+          ids.set(key, got.ok ? got.id : (await listFields(tx, businessId)).find((x) => x.name.toLowerCase() === key)?.id ?? '');
+        }
+        const fieldId = ids.get(key);
+        if (fieldId) await saveFieldValues(tx, businessId, id, { [fieldId]: f.value });
+      }
+    }
   }
   const n = (k: string): number => preview.rows.filter((r) => r.verdict.kind === k).length;
   const result: ContactImportConfirmResult = {

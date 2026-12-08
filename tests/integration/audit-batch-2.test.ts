@@ -74,8 +74,8 @@ d('audit batch 2 · shop screens and Moroccan books (requires DATABASE_URL + MIG
       expect((await post('/app/settings/samples', 'price=5&credited=on')).statusCode, kind).toBe(404);
       // Rule 104 — the two are sections of How you sell where they are kept: not drawn here, and the page's one Save
       // states nothing of them.
-      expect((await post('/app/settings/business/selling', 'payment=T%2FT&incoterm=FOB&price=5&credited=on')).statusCode, kind).toBe(302);
-      const how = await get('/app/settings/business/selling');
+      expect((await post('/app/assistant/selling', 'payment=T%2FT&incoterm=FOB&price=5&credited=on')).statusCode, kind).toBe(302);
+      const how = await get('/app/assistant/selling');
       expect(how.statusCode, kind).toBe(200);
       for (const url of EXPORT_PAGES) expect(how.body, `${kind} how-you-sell ${url}`).not.toContain(`href="${url}"`);
       for (const id of ['terms', 'samples', 'selling-form']) expect(how.body, `${kind} how-you-sell #${id}`).not.toContain(`id="${id}"`);
@@ -93,9 +93,9 @@ d('audit batch 2 · shop screens and Moroccan books (requires DATABASE_URL + MIG
       // Rule 104 — each older address opens its section of How you sell, where the two are drawn in the page's one form.
       for (const url of EXPORT_PAGES) {
         const moved = await get(url);
-        expect([moved.statusCode, moved.headers['location']], `${kind} GET ${url}`).toEqual([302, `/app/settings/business/selling#${url.split('/').pop()}`]);
+        expect([moved.statusCode, moved.headers['location']], `${kind} GET ${url}`).toEqual([302, `/app/assistant/selling#${url.split('/').pop()}`]);
       }
-      const how = (await get('/app/settings/business/selling')).body;
+      const how = (await get('/app/assistant/selling')).body;
       for (const id of ['terms', 'samples']) expect(how, `${kind} how-you-sell #${id}`).toContain(`<section class="set-sec" id="${id}">`);
       expect(how, `${kind} how-you-sell`).toContain('id="selling-form"');
       expect((await get(`/app/inbox/${conv}`)).body, `${kind} sample card`).toContain('href="/app/settings/business/samples"');
