@@ -10,10 +10,10 @@ import type { ProductId } from '../core/types/ids.js';
  * tenant at roughly 100 SKUs — and ingestion (Milestone 2) is precisely the
  * feature that breaks it.
  *
- * Hybrid = trigram (exact-ish, typos, aliases — search_product_by_text already
- * exists in SQL) fused with pgvector cosine (semantic: "something for a gift
- * shop"), combined by Reciprocal Rank Fusion. No external vector DB: pgvector
- * with an HNSW index carries millions of rows.
+ * Hybrid = names first (trigram and 0156's character pairs: typos, aliases),
+ * then products near in meaning that no name found (0268, jury fix B2: "rouge
+ * à lèvres" finds "Lipstick"). Meanings are plain arrays compared in SQL, the
+ * same in CI, on a laptop and in production.
  */
 
 export type RetrievedProduct = {
@@ -37,6 +37,15 @@ export interface Retriever {
 
   /** Discovery: "products for my gift shop" — semantic-only, wider net. */
   explore(useCase: string, k?: number): Promise<RetrievedProduct[]>;
+
+  /**
+   * B2 (0268) — the meaning of a text, made once per text (the same one the product search used): the taught facts
+   * are searched with it too. Null: no provider, no answer, or nothing in the workspace to compare it with.
+   */
+  meaningOf?(text: string): Promise<readonly number[] | null>;
+
+  /** B2 — what the meanings asked so far cost: calls and input tokens, for the turn's ledger (rule 29). */
+  spent?(): { readonly calls: number; readonly inputTokens: number };
 }
 
 /** Ingestion side: called by the catalog pipeline after upsert. */

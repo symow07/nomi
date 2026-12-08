@@ -17373,6 +17373,8 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   مساحة العمل {n}, Espacio de trabajo {n}, Espace de travail {n}).
 - **B8, owner-facing:** `inbox.draft.held.several_products` and `reports.held.several_products` (a reply that prices several products together, with
   their total, waits for the owner) in zh, ar, es, fr. ar uses the noun «مراجعة», not an imperative.
+- **B2, operator-facing:** `b11.kind.search`, the cost page's line for meanings made (按意思查找, البحث بالمعنى,
+  Búsqueda por significado, Recherche par le sens). A noun phrase in every language; "meaning", never "embedding".
 
 ## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
 

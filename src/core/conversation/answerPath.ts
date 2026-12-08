@@ -71,6 +71,8 @@ export const MODEL_PRICES_PER_MTOK: Readonly<Record<string, {
   'gpt-6-luna': { input: usd('0.1'), cachedInput: usd('0.01'), output: usd('0.5'), asOf: '2026-11-04' },
   // Anthropic's list price, with its 1.1× for running in the United States (`anthropicsOwnFetch` asks for that).
   'claude-haiku-5-5': { input: usd('0.11'), output: usd('0.55'), asOf: '2026-11-05' },
+  // B2 (0268) — the meanings: OpenAI's model page for text-embedding-3-small, read 2026-12-07 ($0.02 per million tokens; no output).
+  'text-embedding-3-small': { input: usd('0.02'), output: usd('0'), asOf: '2026-12-07' },
 };
 
 /** The currency travels with the amount (M43a): an estimate is money, not a bare number. */

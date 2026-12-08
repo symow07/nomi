@@ -327,6 +327,7 @@ export const JURY_ONBOARDING_EN = {
   'b11.kind.reading': "Lists and papers read",
   'b11.kind.staff_group': "Staff groups",
   'b11.kind.transcription': "Voice notes",
+  'b11.kind.search': "Search by meaning",
   'b11.kind.other': "Other",
   // Jury fix B9 — procedures with choices, and three examples to start from.
   "procedures.field.steps.branches": "A step can be a choice: \"If they want a refund: hand to me\", then \"If they want an exchange: ask the size they want instead\", and \"Otherwise: …\" if you like. The assistant does the one that fits their answer.",
@@ -667,6 +668,7 @@ export const JURY_ONBOARDING_ZH: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.reading': "读取清单和文件",
   'b11.kind.staff_group': "团队群组",
   'b11.kind.transcription': "语音消息",
+  'b11.kind.search': "按意思查找",
   'b11.kind.other': "其他",
   // Jury fix B9 — procedures with choices, and three examples to start from.
   "procedures.field.steps.branches": "一步可以是选择：“如果客户要退款：转给我”，接着“如果客户要换货：问客户想换的尺码”，也可以加“否则：……”。助手按客户的回答做相应的那一步。",
@@ -1007,6 +1009,7 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.reading': "قراءة القوائم والمستندات",
   'b11.kind.staff_group': "مجموعات الفريق",
   'b11.kind.transcription': "الرسائل الصوتية",
+  'b11.kind.search': "البحث بالمعنى",
   'b11.kind.other': "أخرى",
   // Jury fix B9 — procedures with choices, and three examples to start from.
   "procedures.field.steps.branches": "يمكن أن تكون الخطوة اختيارًا: «إذا أراد العميل استرجاع المبلغ: حوّلها إلي»، ثم «إذا أراد العميل الاستبدال: السؤال عن المقاس المطلوب بدلًا منه»، و«وإلا: …» عند الحاجة. ينفّذ المساعد ما يناسب جواب العميل.",
@@ -1347,6 +1350,7 @@ export const JURY_ONBOARDING_ES: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.reading': "Listas y documentos leídos",
   'b11.kind.staff_group': "Grupos del equipo",
   'b11.kind.transcription': "Notas de voz",
+  'b11.kind.search': "Búsqueda por significado",
   'b11.kind.other': "Otras",
   // Jury fix B9 — procedures with choices, and three examples to start from.
   "procedures.field.steps.branches": "Un paso puede ser una elección: «Si quieren un reembolso: pásamelo», luego «Si quieren un cambio: pregunta qué talla quieren», y «Si no: …» si quieres. El asistente hace la que encaja con su respuesta.",
@@ -1687,6 +1691,7 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   'b11.kind.reading': "Listes et documents lus",
   'b11.kind.staff_group': "Groupes de l’équipe",
   'b11.kind.transcription': "Messages vocaux",
+  'b11.kind.search': "Recherche par le sens",
   'b11.kind.other': "Autres",
   // Jury fix B9 — procedures with choices, and three examples to start from.
   "procedures.field.steps.branches": "Une étape peut être un choix : « Si le client veut un remboursement : passe-le-moi », puis « Si le client veut un échange : demander quelle taille à la place », et « Sinon : … » au besoin. L’assistant fait celle qui correspond à la réponse.",

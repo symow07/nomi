@@ -39,9 +39,11 @@ describe('B11 · the meter', () => {
       expect(takeNotes()[0]!.model).toBe('unknown');
     });
   });
-  it('the kinds are the ones migration 0262 allows', () => {
-    const sql = readFileSync('migrations/0262_usage_calls.sql', 'utf8');
-    for (const k of CALL_KINDS) expect(sql).toContain(`'${k}'`);
+  it('the kinds are the ones the latest check allows (0262, then 0268 with "search")', () => {
+    const sql = readFileSync('migrations/0268_meaning_search.sql', 'utf8');
+    const check = /add constraint usage_calls_kind_check check \(kind in \(([^)]*)\)\)/.exec(sql)?.[1] ?? '';
+    const allowed = [...check.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
+    expect(allowed).toEqual([...CALL_KINDS].sort());
   });
 });
 

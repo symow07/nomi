@@ -193,7 +193,7 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
     id: string; name: string; name_zh: string | null; sku: string; moq: number | null; unit: string;
     is_active: boolean; price: string | null; currency: string;
     entry_qty: number | null; entry_price: string | null; extras: number; has_limits: boolean; has_alias: boolean;
-    aliases: string[]; photo_token: string | null;
+    aliases: string[]; photo_token: string | null; has_meaning: boolean;
   }>`
     select (select i.token from product_images i where i.product_id = p.id and i.token is not null limit 1) as photo_token,
            p.id, p.name, p.name_zh, p.sku, p.moq, p.unit, p.is_active, p.price_usd_per_unit as price,
@@ -203,7 +203,8 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
                     and (pp.product_id = p.id or pp.product_id is null)) as has_limits,
            (select count(*) from product_aliases a where a.product_id = p.id)
              + (select count(*) from product_images i where i.product_id = p.id) as extras,
-           exists (select 1 from product_aliases a where a.product_id = p.id) as has_alias
+           exists (select 1 from product_aliases a where a.product_id = p.id) as has_alias,
+           p.meaning is not null as has_meaning
       from products p
       left join lateral (select min_qty, unit_price_usd from price_tiers pt
                           where pt.product_id = p.id order by min_qty asc limit 1) t on true
@@ -220,11 +221,12 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
       // G18 — her product's own currency, not an assumed dollar.
       entryPrice: entryPrice === null ? null : moneyFromRow(entryPrice, r.currency),
       learned: r.is_active && entryPrice !== null,
-      status: productStatus({ isActive: r.is_active, hasPrice: entryPrice !== null, hasLimits: r.has_limits, findable: r.has_alias }),
+      status: productStatus({ isActive: r.is_active, hasPrice: entryPrice !== null, hasLimits: r.has_limits, findable: r.has_alias || r.has_meaning }),
       imageMatchable: r.is_active && Number(r.extras) > 0,
       isActive: r.is_active, photoToken: r.photo_token,
-      namesWanted: r.is_active ? namesWanted(needs.required, [r.name, r.name_zh, ...r.aliases]) : [],
-      namesSuggested: r.is_active ? namesWanted(needs.suggested, [r.name, r.name_zh, ...r.aliases]) : [],
+      // B2 (0268) — a product with its meaning made is found in every language by what it is: no name is missing.
+      namesWanted: r.is_active && !r.has_meaning ? namesWanted(needs.required, [r.name, r.name_zh, ...r.aliases]) : [],
+      namesSuggested: r.is_active && !r.has_meaning ? namesWanted(needs.suggested, [r.name, r.name_zh, ...r.aliases]) : [],
     };
   });
 }
@@ -314,9 +316,10 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       unit: string; moq: number | null; lead_time_days: number | null; customizable: boolean;
       is_active: boolean; price: string | null; currency: string; has_limits: boolean;
       source_line: string | null; source_import_id: string | null; photo: number | null; kind: string | null;
-      options: unknown; every_alias: string[];
+      options: unknown; every_alias: string[]; has_meaning: boolean;
     }>`select id, name, name_zh, sku, category, unit, moq, lead_time_days, customizable, is_active, options,
               (select coalesce(array_agg(a.alias), '{}') from product_aliases a where a.product_id = products.id) as every_alias,
+              products.meaning is not null as has_meaning,
               price_usd_per_unit as price, currency, source_line, source_import_id,
               (select b.kind from businesses b where b.id = products.business_id) as kind,
               (select ph.position from catalog_import_photos ph where ph.id = products.source_photo_id) as photo,
@@ -361,10 +364,11 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       id: p.id, name: p.name, nameZh: p.name_zh, sku: p.sku,
       category: p.category, unit: p.unit, moq: p.moq, leadTimeDays: p.lead_time_days, businessKind: p.kind,
       customizable: p.customizable, learned, isActive: p.is_active,
-      status: productStatus({ isActive: p.is_active, hasPrice: tiers.length > 0 || p.price !== null, hasLimits: p.has_limits, findable: aliases.length > 0 }),
+      status: productStatus({ isActive: p.is_active, hasPrice: tiers.length > 0 || p.price !== null, hasLimits: p.has_limits, findable: aliases.length > 0 || p.has_meaning }),
       imageMatchable: p.is_active && aliases.length + images.length > 0,
-      namesWanted: p.is_active ? namesWanted(needs.required, [p.name, p.name_zh, ...p.every_alias]) : [],
-      namesSuggested: p.is_active ? namesWanted(needs.suggested, [p.name, p.name_zh, ...p.every_alias]) : [],
+      // B2 (0268) — found by its meaning in every language: no name is missing.
+      namesWanted: p.is_active && !p.has_meaning ? namesWanted(needs.required, [p.name, p.name_zh, ...p.every_alias]) : [],
+      namesSuggested: p.is_active && !p.has_meaning ? namesWanted(needs.suggested, [p.name, p.name_zh, ...p.every_alias]) : [],
       tiers, aliases, images, recentQuotes,
       photo: await productPhotoToken(tx, productId).then((token) => (token ? { token } : null)),
       currency: await currencyOf(tx, bid.value),

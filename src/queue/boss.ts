@@ -202,6 +202,8 @@ export const QUEUES = {
   provider: 'ops.provider',
   /** …and every hour, where the provider has a balance to read (DeepSeek): the low-balance steps. */
   providerBalance: 'ops.provider_balance',
+  /** B2 (0268) — every five minutes: the meanings of products and taught facts whose words changed (src/retrieval/meanings.ts). */
+  meanings: 'search.meanings',
 } as const;
 
 /** CH3 — an echo, as the webhook carried it. Dates as ISO strings. */

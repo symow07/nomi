@@ -99,7 +99,8 @@ export interface OpsRepo {
  * and correcting live in the owner UI (src/api/web/knowledge.ts), not here.
  */
 export interface KnowledgeRepo {
-  retrieve(input: { query: string; productId: string | null; k: number }): Promise<KnowledgeSnippet[]>;
+  /** B2 — `meaning`: the message's meaning (0268); absent or null, the facts are found by their words alone. */
+  retrieve(input: { query: string; productId: string | null; k: number; meaning?: readonly number[] | null }): Promise<KnowledgeSnippet[]>;
 }
 
 /** autonomy_policy rows for this business — the draft/auto routing (migration 0009). */
