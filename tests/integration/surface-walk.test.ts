@@ -7,6 +7,7 @@ import { buttonsAndDoors } from '../parity/buttons-and-doors.js';
 import { unisolatedFigures, unisolatedLatin } from '../parity/isolates.js';
 import { thirdPartyIn, pageRequests, cssRequests, scriptRequests, offList } from '../parity/third-party.js';
 import { messages } from '../../src/core/owner/i18n/messages.js';
+import { ENGLISH_ON_PURPOSE, BRANDS } from '../parity/english-on-purpose.js';
 
 /**
  * M36.0 — EVERY SURFACE, AGAINST A TENANT THAT HAS ROWS IN IT.
@@ -404,6 +405,62 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
     expect(pages, 'the walk drew no owner page').toBeGreaterThan(40);
     expect(problems).toEqual([]);
   }, 180_000);
+
+  /**
+   * Jury fix F4 (2026-12-07) — the A3 "english" check (tests/parity/build-checks.test.ts) over REAL rows: every owner
+   * page drawn in zh, ar, es and fr shows no run of three or more English words that the English page shows. The
+   * parity walk reads empty pages; the words a page says only about a conversation, an order or a draft are read here.
+   * What a person wrote or named is theirs and stays as written: it is in its own isolate (`<bdi>` or `dir="auto"`),
+   * the buyer chooser's options and any option standing for a record (a product) are names, and a field's value is the
+   * seller's.
+   */
+  it('F4 · every owner page in zh, ar, es and fr, on real rows: no English the English page shows', async () => {
+    const runs = (html: string): Set<string> => {
+      const i = html.indexOf('<main'); const j = html.indexOf('</main>');
+      const main = i < 0 ? html : html.slice(i, j < 0 ? undefined : j);
+      return new Set(main
+        .replace(/<(script|style|template|textarea|svg)\b[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<bdi\b[^>]*>[\s\S]*?<\/bdi>/g, ' ')
+        .replace(/<(\w+)\b[^>]*\sdir="auto"[^>]*>[\s\S]*?<\/\1>/g, ' ')
+        .replace(/<select\b[^>]*\bname="who"[^>]*>[\s\S]*?<\/select>/g, ' ')
+        // an option that stands for a record (its value is the record's id) is that record's name: a product, a person
+        .replace(/<option value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"[^>]*>[\s\S]*?<\/option>/g, ' ')
+        .replace(/\svalue="[^"]*"/g, ' ')
+        .replace(/<[^>]+>/g, '\u0001')
+        .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+        .split('\u0001').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean));
+    };
+    const draw = async (target: string, locale: string): Promise<string | null> => {
+      const res = await app.inject({ method: 'GET', url: settingsHref(target), headers: { cookie: `${cookie}; yf_locale=${locale}` } });
+      if (res.statusCode !== 200 || !String(res.headers['content-type'] ?? '').includes('text/html')) return null;
+      return res.body.includes('<nav class="side">') ? res.body : null;
+    };
+    const english: string[] = [];
+    let pages = 0;
+    for (const url of [...new Set(routes)]) {
+      if (!url.startsWith('/app') || url.startsWith('/app/live')) continue;
+      let target = url; let skip = false;
+      for (const m of url.matchAll(/:([A-Za-z]+)/g)) {
+        const v = real[m[1]!];
+        if (!v) { skip = true; break; }
+        target = target.replace(`:${m[1]}`, encodeURIComponent(v));
+      }
+      if (skip) continue;
+      const en = await draw(target, 'en'); if (!en) continue;
+      const said = runs(en);
+      pages++;
+      for (const locale of ['zh', 'ar', 'es', 'fr'] as const) {
+        const html = await draw(target, locale); if (!html) continue;
+        for (const run of runs(html)) {
+          const latin = (run.match(/[A-Za-z][A-Za-z'’-]+/g) ?? []).filter((w) => !BRANDS.test(w));
+          if (latin.length < 3 || !said.has(run) || ENGLISH_ON_PURPOSE.some((r) => r.test(run))) continue;
+          english.push(`${locale} ${target}: "${run.slice(0, 80)}"`);
+        }
+      }
+    }
+    expect(pages, 'the walk drew too few owner pages').toBeGreaterThan(30);
+    expect(english, `English on a page in another language:\n  ${english.join('\n  ')}`).toEqual([]);
+  }, 300_000);
 
   /**
    * RIGHT TO LEFT, BY DESIGN (the design pass §9, 2026-09-30): every owner
