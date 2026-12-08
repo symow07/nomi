@@ -78,7 +78,10 @@ describe('F09 — long lists: one header, figures in columns, the pager at the t
     expect(LISTS_CSS).toContain('.ca-customer .ca-row-facts dt,.pa-products .prod-k{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)');
     // Pin moved (tester round 2): a customer's value no longer shares the first line with the person, which squeezed a
     // 13-digit number until it broke at 320; the person has the whole line, value and orders the next (ui-block9-r3).
-    expect(LISTS_CSS).toContain('grid-template-areas:"p p" "s s" "v o" "l l" "n n"');
+    // Jury fix G4 (DESIGN-15): one compact row on a phone. The last contact (a short date) sits beside the person; a value
+    // or an order count shows only when there is one (`is-none`), so no row repeats an empty label.
+    expect(LISTS_CSS).toContain('grid-template-areas:"p l" "s s" "v o" "n n"');
+    expect(LISTS_CSS).toContain('.ca-customer .ca-row-facts>.is-none{display:none;}');
     expect(LISTS_CSS).toContain('grid-template-areas:"t t" "p a" "c s"');
     expect(LISTS_CSS).not.toMatch(/\/\*|token|stack/);
   });

@@ -530,9 +530,15 @@ import type { Db } from './client.js';
 // 258 = Copilot's own daily allowance: `usage_ledger.copilot_calls` / `copilot_tokens` (the part of the totals that was
 //       Copilot's), `allowance_today()` and the 80%/100% alerts leave that part out, `copilot_allowance_today()`
 //       (0258; jury fix H3). 0257 is thread J's.
+// 259 = an order is lines, a short number and a payment mark (0259; jury fix G3): `order_lines` (line 1 written by a
+//       trigger from the order's own columns, and following them), the running count from #1001 (`order_numbers`
+//       year 0; `businesses.order_numbering` 'year' is the way back), `orders.payment_status`. 0257 and 0258 are other
+//       branches' and may land after it.
 // 260 = "how did we do?" also after a conversation is closed: `survey_asks.trigger` ('order' | 'closed'), the
 //       business's `surveys_after_close` (off), an order asked about once per conversation (0260; jury fix K4;
 //       0257–0259 are held by other branches and may land after it).
+// 261 = Customers the owner can grow (0261; jury fix G4/G5): the business's own customer fields and their values,
+//       saved lists of customers.
 // 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
 //       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0259 and 0261 are held by other
 //       branches and may land after it).

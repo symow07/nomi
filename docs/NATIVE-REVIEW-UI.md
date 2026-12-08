@@ -17385,6 +17385,35 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
     "Réglages › Alertes".
 
+## Customers, Products, Orders and Calendar (jury fix, thread G, 2026-12-07)
+
+- **Owner-facing, Products** (`src/core/owner/i18n/juryG.ts`, `juryG.products.*`, `juryG.add.*`, `juryG.product.*`):
+  "Add product" on the list; the one-product form (name, price with its currency, "leave it empty if you give prices
+  only in private messages", the photo box "choose a photo, or drop it here"); the four import cards' one line each;
+  "is added" and "already here" notices; the product page's photo box (change, upload) and the chip's "Take … off".
+  To read first: ar uses verbal nouns, never an imperative («إضافة منتج», «اختيار صورة»); zh «去掉“{alias}”»;
+  fr «Retirer « {alias} »» keeps the French spaces inside the guillemets.
+- **Owner-facing, Orders (G3)** (`juryG.order.*`): the order page's "Items", "Option", "Line total", "Add a line" and
+  its form, "Take this line off" and its question, the payment marks (not paid, partly paid, paid, refunded), "Shipping
+  address", "Record a stage" and its line, the five notices, and the list's "and {n} more". To read first: ar «مدفوع
+  جزئيًا» / «مُسترد» describe the order, not a person; zh «另有 {n} 项»; fr «Payé en partie» agrees with «paiement»
+  only by sense (the word stands alone as a mark).
+- **Owner-facing, Customers (G4)** (`juryG.customers.*`, `juryG.customer.*`): "Add customer"; the list's filters
+  (channel, country, language, orders, last contact, order by) and their choices; "Download this list"; the add and
+  "Edit details" forms (name, phone with its hint, e-mail, country, language, note "only your team reads it"), their
+  refusals and notices; "About them" beside the timeline. To read first: ar phone hint keeps the number isolated
+  (\u2066…\u2069); es «Se añadió a {name}» avoids an agreeing participle; fr «Note interne», «Adresse e-mail».
+- **Owner-facing, Customers' fields, saved lists and the import (G4 part 2, G5)** (`juryG.fields.*`,
+  `juryG.customers.saved.*`, `juryG.import.*`, and the import's reworded `contactImport.example`,
+  `contactImport.columns.phone`, `contactImport.refused.no_phone_column`, `contactImport.refused.row.no_phone`,
+  `…duplicate_in_file` in `setupMinutes.ts` and `redesign{Zh,Ar,Es,Fr}.ts`): "Your fields" and its page, "Save this
+  list", "Other columns", the four new refusals. To read first: fr avoids «elle(s)» (rule 6); ar uses verbal nouns
+  («إزالة», «إضافة»); zh «移除» for "take off".
+
+- **Owner-facing, the WhatsApp catalogue list and the calendar (G6, G8)** (`juryG.wa.*`, `juryG.cal.*`, and the
+  reworded `calendar.tools` "Show only"): the counts, "Fill in once for the ticked products", "Keep as it is", "Apply
+  to the ticked products", the notices, "Who: {name}", "the team". To read first: ar avoids «هو» and imperatives
+  («دون تغيير», «يلزم تحديد…»); fr «Laisser tel quel»; zh «只看».
 ## The redesign's words, translated (rule 122, 2026-12-04) — queued by jury fix F4 (2026-12-07)
 
 **Not a gate.** Until rule 122 these 1,483 lines were shown in English on every non-English page (Copilot, help, the

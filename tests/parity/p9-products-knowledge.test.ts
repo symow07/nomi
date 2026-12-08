@@ -74,11 +74,11 @@ describe('Products — the list', () => {
   it('V1-301 / V1-304 — the way to add says "add", under the title, in the list\'s column, in every language', () => {
     for (const l of LOCALES) {
       const html = renderProductList([item()], l);
-      // The title stands alone in its row; the door follows it, before the list.
-      expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'nav.products'))}</h1></div>`);
-      // The text audit (2026-11-26) — the way to add is in the section menu and on the empty list, not a link over the rows.
+      // Jury fix G1 (IA-27, DESIGN-9) — the title, then the list's own act beside it: "Add product", once, before the rows.
+      expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'nav.products'))}</h1><a class="btn send" data-list-add href="/app/products/add">${esc(t(l, 'juryG.products.add'))}</a></div>`);
       expect(html, l).not.toContain('prod-add');
-      expect(html, l).not.toContain('href="/app/products/add"');
+      expect(html.split('href="/app/products/add"').length - 1, l).toBe(1);
+      expect(renderProductList([item()], l, null, { isOwner: false }), l).not.toContain('href="/app/products/add"');
       expect(renderProductList([], l), l).toContain('href="/app/products/add"');
     }
     expect(t('en', 'product.teach')).toBe('Add your products');
@@ -98,7 +98,8 @@ describe('Products — the list', () => {
 
   it('V1-302 — each row that opens ends in the chevron', () => {
     const html = renderProductList([item(), item({ id: 'p2' })], 'en');
-    expect(html.match(/<a class="prod" id="p-p\d" href="\/app\/products\/p\d">[\s\S]*?<span class="go" aria-hidden="true"><svg class="gi sl"[^>]*>[\s\S]*?<\/svg><\/span><\/a>/g)).toHaveLength(2);
+    // Jury fix G2 — the row's name is the link, stretched over the row (so a mark in it can open its own fix).
+    expect(html.match(/<div class="prod" id="p-p\d">[\s\S]*?<a class="prod-open" href="\/app\/products\/p\d">[\s\S]*?<span class="go" aria-hidden="true"><svg class="gi sl"[^>]*>[\s\S]*?<\/svg><\/span><\/div>/g)).toHaveLength(2);
   });
 
   it('V1-303 / V1-379 — the list leads to the price limits, to what the assistant knows, and to a copy', () => {
@@ -190,11 +191,11 @@ describe('Products — one product', () => {
     expect(css).toContain('.q-fact { white-space:nowrap; }');
   });
 
-  it('w4-products-knowledge-09 — taking a name off is a labelled field like the rest, and its button is red, as throwing away is', () => {
+  it('w4-products-knowledge-09, jury fix G2 — a name is taken off where it is shown: its chip\'s ×, labelled with the name, asking first', () => {
     for (const l of LOCALES) {
       const html = page(l);
-      expect(html, l).toContain(`class="pform alias-remove">\n        <label class="pq"><span>${esc(t(l, 'product.alias.remove.label'))}</span>`);
-      expect(html, l).toMatch(/<button class="btn danger" type="submit" onclick="return confirm\(this\.dataset\.confirm\)"\s+data-confirm="[^"]*">/);
+      expect(html, l).not.toContain('alias-remove');
+      expect(html, l).toMatch(/<form method="post" action="\/app\/products\/[^"]+\/names\/remove" class="chip chip-off"><input type="hidden" name="alias" value="[^"]+" \/><span dir="auto">[^<]+<\/span><button class="btn ghost" type="submit" aria-label="[^"]+" onclick="return confirm\(this\.dataset\.confirm\)" data-confirm="[^"]+">×<\/button><\/form>/);
     }
   });
 
