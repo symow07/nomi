@@ -94,6 +94,7 @@ body.owner-shell { overscroll-behavior:none; }
 .send-mark:hover .pill { text-decoration:underline; }
 .sp-headt .send-mark, .il-header .send-mark { margin-inline-start:var(--space-8); }
 .catchup .send-mark { justify-self:end; }
+.sect-count { margin-inline-start:auto; flex:none; color:var(--color-cue); font-weight:600; }
 .folds { display:flex; flex-wrap:wrap; gap:var(--space-8) var(--space-16); margin:0 0 var(--space-12); }
 .folds a { display:inline-flex; align-items:center; min-block-size:44px; gap:var(--space-4); color:var(--color-ink-secondary); text-decoration:none; }
 .folds a:hover span:first-child { text-decoration:underline; }

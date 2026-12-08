@@ -17512,3 +17512,13 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
   - `invite.mail.body` and `invite.whatsapp.text` are read by the person invited, not the owner: they name the
     business and say the link chooses a password. The fr avoids "invité·e" with "Voici une invitation".
   - ar uses nouns, not commands (the pronoun rule): «دعوة للانضمام إلى …», «يُرجى فتح هذا الرابط».
+
+## Thread E, PR 3: an article per page, the books help by country, sidebar counts (jury fixes E6, IA-M7, 2026-12-08)
+
+- Source: `src/core/owner/i18n/pageHelp.ts` (`pageHelp.*`, `side.waiting.*`, `help.g.booksStart.titleAny`,
+  `help.g.booksStart.2any`, `help.g.booksAccounts.1any`, `help.g.booksAccounts.2any`), zh / ar / es / fr.
+- Points for the reader:
+  - `pageHelp.*` are one or two lines each, written for one page; check they read as a description, not a sales line,
+    and that the Arabic stays out of the imperative (`pageHelp.knowledge.2`, `pageHelp.practice.1` use a noun).
+  - fr `pageHelp.feedback.1` « les fois où vous avez pris la main vous-même » avoids a gendered participle.
+  - `side.waiting.*` is read after an item's name by a screen reader ("Get paid, 3 waiting"); ar «{n} بانتظارك».

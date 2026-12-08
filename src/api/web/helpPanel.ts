@@ -10,7 +10,8 @@ import { hasVideo } from './guide.js';
 import { makeThrottle } from './throttle.js';
 import { answerHelp, type HelpAnswer, type HelpTopic } from '../../advisor/help.js';
 import type { AdvisorAnswer, AdvisorSpent } from '../../advisor/answer.js';
-import { GUIDES, helpFor, notesFor, guideTitle, guideDoor, guideLines, pageFrom, type GuideId, type PageNote } from './helpTopics.js';
+import { GUIDES, helpFor, notesFor, articleFor, articleLines, forCountry, guideTitle, guideDoor, guideLines as rawGuideLines, pageFrom, type GuideId, type PageNote, type PageArticle } from './helpTopics.js';
+import { workspaceCountry } from './zone.js';
 import { wordsHtml } from './layout.js';
 import { HELP_MAIL_FIELDS, helpNoticeKey } from '../../core/owner/helpMail.js';
 import { searchHelp } from './globalSearch.js';
@@ -31,6 +32,10 @@ import { searchHelp } from './globalSearch.js';
  */
 
 export const HELP_MAX = 1000;
+
+/** A guide's lines and title as this workspace reads them: the books guides' Moroccan lines only in Morocco (helpTopics.ts). */
+const guideLines = (id: GuideId): MessageKey[] => rawGuideLines(id).map((k) => forCountry(k, workspaceCountry()));
+const titleOf = (id: GuideId): MessageKey => forCountry(guideTitle(id), workspaceCountry());
 
 export type HelpViewer = { readonly businessId: string; readonly personId: string; readonly role: 'owner' | 'staff' | 'accountant' };
 
@@ -59,7 +64,7 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
   // The page's own guides first, then every other one, so a question about another page still finds its guide.
   for (const id of Object.keys(GUIDES) as GuideId[]) if (!ids.includes(id)) ids.push(id);
   return ids.map((id) => ({
-    id, title: t('en', guideTitle(id)), lines: guideLines(id).map((k) => t('en', k)), shown: guideLines(id).map((k) => t(locale, k)),
+    id, title: t('en', titleOf(id)), lines: guideLines(id).map((k) => t('en', k)), shown: guideLines(id).map((k) => t(locale, k)),
   }));
 };
 
@@ -78,7 +83,7 @@ export const helpForCopilot = (model: AdvisorModel) =>
     const id = a.topic.id as GuideId;
     const keys = guideLines(id);
     const text = a.kind === 'answer' ? a.lines.map((i) => t(locale, keys[i]!)).join(' ')
-      : [t(locale, 'help.ask.fromGuide', { guide: t(locale, guideTitle(id)) }), ...keys.map((k) => t(locale, k))].join(' ');
+      : [t(locale, 'help.ask.fromGuide', { guide: t(locale, titleOf(id)) }), ...keys.map((k) => t(locale, k))].join(' ');
     return { answer: { kind: 'fact', text, lines: [], phrased: true, door: { href: GUIDES[id].door, label: guideDoor(id) } }, spent: r.spent };
   };
 
@@ -95,10 +100,15 @@ function guideHtml(locale: Locale, id: GuideId, open = false, from: string | nul
   const video = g.video && hasVideo(g.video, locale)
     ? `<details class="help-video"><summary dir="auto">${esc(t(locale, 'help.video'))}</summary><video controls preload="none" playsinline poster="/assets/guide/${g.video}.${locale}.jpg" src="/assets/guide/${g.video}.${locale}.webm"><track kind="captions" default srclang="${locale}" src="/assets/guide/${g.video}.${locale}.vtt"></video></details>`
     : '';
-  return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, guideTitle(id)))}</h2></summary>
+  return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, titleOf(id)))}</h2></summary>
     <div class="help-guide-body"><ul class="help-lines">${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>${video}
     ${here(from, g.door) ? '' : deeper(g.door, t(locale, guideDoor(id)))}</div></details></li>`;
 }
+
+/** Jury fix E6 — the page's own article (helpTopics.ts `PAGE_ARTICLES`): first, open, no door (it is this page). */
+const articleHtml = (locale: Locale, a: PageArticle): string =>
+  `<li class="help-guide help-article" id="page-${a.id}"><details open><summary><h2 dir="auto">${esc(t(locale, 'pageHelp.title'))}</h2></summary>
+    <div class="help-guide-body"><ul class="help-lines">${articleLines(a).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul></div></details></li>`;
 
 /** A settings page's longer explanation (helpTopics.ts `PAGE_NOTES`): drawn as a guide is, before the guides. */
 const noteHtml = (locale: Locale, n: PageNote, open = false): string =>
@@ -112,7 +122,7 @@ function answerHtml(locale: Locale, a: HelpAnswer): string {
       const keys = guideLines(a.topic.id as GuideId);
       return a.lines.map((i) => `<p dir="auto">${esc(t(locale, keys[i]!))}</p>`).join('');
     }
-    case 'guide': return `<p dir="auto">${esc(t(locale, 'help.ask.fromGuide', { guide: t(locale, guideTitle(a.topic.id as GuideId)) }))}</p>
+    case 'guide': return `<p dir="auto">${esc(t(locale, 'help.ask.fromGuide', { guide: t(locale, titleOf(a.topic.id as GuideId)) }))}</p>
       <ul>${guideLines(a.topic.id as GuideId).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>`;
     case 'notYet': return `<p dir="auto">${esc(t(locale, 'help.ask.notYet'))}</p>`;
     case 'unknown': return `<p dir="auto">${esc(t(locale, 'help.ask.unknown'))}</p>`;
@@ -160,7 +170,7 @@ export function renderHelp(locale: Locale, v: HelpView): string {
     ${v.from ? `<a class="back pc-open" href="${esc(v.from)}">${BACK}${esc(t(locale, 'help.back'))}</a>` : ''}
     <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1></header>
     ${v.flash ? flashBanner(v.flash) : ''}
-    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
+    <ol class="help-guides">${((a) => a ? articleHtml(locale, a) : '')(articleFor(v.from ?? '/app'))}${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
     ${ask}${write}
   </article>`;
 }
