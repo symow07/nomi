@@ -217,3 +217,18 @@ describe('LG · what the card says', () => {
     });
   }
 });
+
+describe('B7 · Arabic in Latin letters, named', () => {
+  it('Darija and Arabizi read as Arabic in Latin letters; English, French and Spanish do not', async () => {
+    const { writesArabicInLatin } = await import('../../src/core/conversation/gateLanguage.js');
+    for (const s of ['wach kayn f lkhal?', 'bghit wa7ed', 'chhal taman dyal had sac?', 'salam, kam el si3r?', 'labas 3lik khoya', 'mzyan bzaf, wakha'])
+      expect(writesArabicInLatin(s), s).toBe(true);
+    for (const s of ['Do you have it in black?', 'Bonjour, vous livrez à Casablanca ?', '¿Cuánto cuesta?', 'I need 3 pcs by the 2nd', 'B2B prices please', 'مرحبا كم السعر'])
+      expect(writesArabicInLatin(s), s).toBe(false);
+  });
+  for (const l of LOCALES) {
+    it(`${l} · the card names it`, () => {
+      expect(t(l, 'inbox.draft.held.language_latin_arabic' as MessageKey)).not.toBe('inbox.draft.held.language_latin_arabic');
+    });
+  }
+});
