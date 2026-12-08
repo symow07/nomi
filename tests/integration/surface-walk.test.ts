@@ -612,7 +612,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // Today's accessible data chart is a plot, not an icon. Its real values and time direction are
           // checked in split-today.test.ts; every actual icon still belongs to the one family.
           if (target === '/app' && /role="img"/.test(attrs) && /aria-label="[^"]+"/.test(attrs)
-              && /class="sp-tline"/.test(body) && res.body.includes(`<figure class="sp-trend" dir="ltr">${whole}`)) continue;
+              && /class="dy-now"/.test(body) && /<figure class="dy-chart" dir="ltr">\s*<svg/.test(res.body) && res.body.includes(whole)) continue;
           // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
           // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
           // lines and the last point's dot.
