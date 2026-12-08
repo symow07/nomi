@@ -1834,6 +1834,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
         <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
         <button class="${act}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
+        ${/* H4 (jury fix) — the box's own tools wherever a person can type, before the conversation is taken. */ ''}<div class="reply-tools">${rewriteTools(d.conversationId, locale)}</div>
         ${handBack}
         <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
       </form>`;
@@ -1864,7 +1865,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
                Block 3 PR 4 — the words the assistant would write now, put in the box after what is typed; nothing is sent. */ ''}<div class="reply-tools"><button class="btn ghost" type="submit" formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate>${esc(t(locale, 'copilot.suggest'))}</button>
-          ${savedReplyPick(d, locale)}</div>
+          ${savedReplyPick(d, locale)}${rewriteTools(d.conversationId, locale)}</div>
           <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
@@ -1892,6 +1893,18 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
  * goes with it). It never sends: the person reads, edits, and sends with the box's own button. No saved reply yet:
  * the door to make one.
  */
+/**
+ * H4 (jury fix, DESK-7) — the reply box's own tools, folded under one word: the words typed made warmer, shorter or more
+ * formal, put into the customer's language, or written out. Each is a submit of the reply form to its own address, so
+ * the typed words go with it and come back in the box; nothing is sent (src/advisor/rewrite.ts checks every figure).
+ */
+function rewriteTools(conversationId: string, locale: Locale): string {
+  const to = `/app/conversations/${encodeURIComponent(conversationId)}/copilot/rewrite`;
+  const actions = ['friendly', 'short', 'formal', 'translate', 'expand'] as const;
+  return `<details class="rewrite-tools"><summary class="btn ghost">${esc(t(locale, 'copilot.rewrite.label'))}</summary><div class="rw-list">${
+    actions.map((a) => `<button class="btn ghost" type="submit" formaction="${to}" formnovalidate name="action" value="${a}">${esc(t(locale, `copilot.rewrite.${a}`))}</button>`).join('')}</div></details>`;
+}
+
 function savedReplyPick(d: ConversationDetail, locale: Locale): string {
   const replies = d.savedReplies ?? [];
   const door = `<a class="caption" href="/app/replies">${esc(t(locale, replies.length === 0 ? 'savedReplies.make' : 'savedReplies.manage'))}</a>`;

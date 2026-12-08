@@ -37,7 +37,7 @@ export const normalise = (s: string): string => s.normalize('NFKC').replace(ISOL
   .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
   .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 /** Each figure, its separators (, . ' spaces ٬ ٫) dropped: "1,250.00" and "1 250,00" are both 125000. */
-const figures = (s: string): string[] =>
+export const figures = (s: string): string[] =>
   [...normalise(s).matchAll(/\d(?:[\d.,'  ٫٬ ]*\d)?/g)].map((m) => m[0].replace(/\D/g, ''));
 
 const WORDS: Readonly<Record<Locale, readonly string[]>> = {
