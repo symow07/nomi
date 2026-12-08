@@ -414,6 +414,14 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - Next: thread D's go-live page in Settings once #507 merges; S4/S5 page by page when A's helpers land; S2 search.
 - New strings: 0 (two pointer strings removed in five languages).
 
+### 2026-12-08 · thread D (D9's live check)
+- **Done:** D9. With OpenAI answering again in production, three questions were asked in "Ask it as a customer" on the
+  live workspace: a price (two products fit: it asked which, by name), a person (it would come to the owner: "the
+  customer asked for a person", and the fixed sentence), shipping to Canada (it said it did not know; nothing made up).
+  Nothing was sent or kept.
+- **Fixed on the way:** "Where the answer came from" said "no product" when the reply asked which of two products;
+  it now links every product the reply names (`productsNamedIn`, `tests/parity/d9-ask-products.test.ts`).
+
 ### 2026-12-04 · thread D (round 3)
 - **Built:** D9 — "Ask it as a customer" on Knowledge (the real turn rolled back: the reply, the product and the taught
   facts it was written from, or that it would come to the owner and why; nothing sent or kept; on the ledger); "Topics
@@ -673,7 +681,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-29 | D5 | P1 | built (#512) | The draft card's warnings are cryptic, and Send stays the strongest button |  | 3-desk:413 |
 | DESIGN-4 | D2 | P1 | built (#507) | Getting started sends the owner to menus that do not exist |  | 5-design:108 |
 | DESIGN-13 | D13 | P2 | built (round 2; merged #521) | Price limits: percent symbols in headers, a fold for the main setting, and an unreadable phone layout |  | 5-design:308 |
-| DESIGN-29 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
+| DESIGN-29 | D9 | P1 | done (#530; live check passed 2026-12-08) | Knowledge mixes three action styles in one header and hides links as body text |  | 5-design:561 |
 | DESIGN-31 | D1 | P1 | built (#507) | Getting started: two checklists on one page and four ways to say "done" |  | 5-design:595 |
 | DESIGN-33 | D8 | P1 | built (#507) | How you sell repeats other settings pages and speaks export trade |  | 5-design:620 |
 | DESIGN-34 | D15 | P1 | built (D15; merged #512) | Name and identity: buttons on opposite sides, and an eight-field form always open |  | 5-design:635 |
@@ -694,7 +702,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-25 | D5 | P1 | built (#512) | The draft card's explanation is written for the engineer |  | 6-assistant:382 |
 | AGENT-26 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Correcting a draft does not teach anything at the moment of correction |  | 6-assistant:393 |
 | AGENT-27 | D13 | P2 | built (round 2; merged #521) | Price limits: two floors and two percentages for one idea |  | 6-assistant:404 |
-| AGENT-29 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | No preview of "what will it answer, from where" before a customer asks |  | 6-assistant:425 |
+| AGENT-29 | D9 | P1 | done (#530; live check passed 2026-12-08) | No preview of "what will it answer, from where" before a customer asks |  | 6-assistant:425 |
 | AGENT-31 | D3 | P1 | built (#507) | Going live covers WhatsApp only and depends on "Nomi's team" |  | 6-assistant:445 |
 | AGENT-34 |  | P3 | open | The teach form gives no help on what to write or which Type to pick |  | 6-assistant:471 |
 | AGENT-35 | D18 | P2 | built in part (round 2: one place; the text, its languages and its channels unchanged); merged #521 | Follow-ups: one fixed text, one language, only after a quote, and never alone |  | 6-assistant:479 |
@@ -703,10 +711,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-39 | D8 | P1 | built (#507) | "How you sell" is nine pages of questions with a review step each, plus a long form underneath |  | 6-assistant:509 |
 | AGENT-40 | D8 | P1 | done: the owner set Westlake to Wholesale, 2026-12-02 (Q-D8) | The default for a business with no kind is "ask how many first" |  | 6-assistant:517 |
 | AGENT-M1 | D11 | P2 | built in part (round 2: whole site with read again by hand, PDF, Word, spreadsheets; no schedule, no Notion or Google Docs); merged #521 | Website crawl with scheduled re-sync; file upload (PDF, Doc, CSV) as knowledge; help-centre / Notion / Google Docs |  | 6-assistant:526 |
-| AGENT-M5 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
+| AGENT-M5 | D9 | P1 | done (#530; live check passed 2026-12-08) | A preview box: "ask as a customer, see the answer and its source". |  | 6-assistant:532 |
 | AGENT-M6 | D12 | P2 | built in part (round 2: five saved cases on demand; no runs against past real conversations); merged #521 | Batch tests and saved simulations run on demand; tests against past real conversations. |  | 6-assistant:533 |
 | AGENT-M7 |  | P2 | open | Per-channel rollout, audience targeting (new vs returning customers, hours), per-channel stop. | per-channel rollout: question Q-2 | 6-assistant:534 |
-| AGENT-M8 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
+| AGENT-M8 | D9 | P1 | done (#530; live check passed 2026-12-08) | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
 | AGENT-M11 |  | P2 | open | Suggestions that detect contradictory and duplicate facts. |  | 6-assistant:540 |
 | AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
 | STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product, merged #521; B5: cases by kind of business, rule 126) | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |

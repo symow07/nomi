@@ -36,7 +36,8 @@ export type AskAnswer =
       /** Why it would come to the owner instead, when it would: problem signal kinds, in the order the turn found them. */
       readonly toYou: readonly SignalKind[];
       readonly facts: readonly AskFact[];
-      readonly product: { readonly id: string; readonly name: string } | null }
+      /** The product it was about; or, where the reply asks which one, every product it names (live D9 check, 2026-12-08). */
+      readonly products: readonly { readonly id: string; readonly name: string }[] }
   | { readonly ok: false; readonly question: string; readonly reason: AskRefusal };
 
 export type AskDeps = {
@@ -48,6 +49,16 @@ export type AskDeps = {
 const PROBLEM: ReadonlySet<string> = new Set(PROBLEM_SIGNAL_KINDS);
 type Kept = Omit<Extract<AskAnswer, { ok: true }>, 'ok' | 'question'> & { readonly usage: { llmCalls: number; inputTokens: number; outputTokens: number; cachedInputTokens: number } };
 class RolledBack { constructor(readonly value: Kept) {} }
+
+/** The products found for the turn whose names the reply says ("Which one do you mean — A or B?"), once each, in the reply's order. */
+export function productsNamedIn(reply: string, found: readonly { readonly productId: string; readonly name: string }[]): { id: string; name: string }[] {
+  const said = reply.toLowerCase();
+  const seen = new Set<string>();
+  return found
+    .filter((p) => p.name.trim() !== '' && said.includes(p.name.toLowerCase()) && (seen.has(p.productId) ? false : (seen.add(p.productId), true)))
+    .sort((a, b) => said.indexOf(a.name.toLowerCase()) - said.indexOf(b.name.toLowerCase()))
+    .map((p) => ({ id: p.productId, name: p.name }));
+}
 
 /** The question as it is asked: spaces folded, nothing else changed. */
 export const askedQuestion = (raw: unknown): string => String(raw ?? '').replace(/\s+/g, ' ').trim();
@@ -71,10 +82,11 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
       const facts = r.knowledge.filter((k) => used.has(k.id)).map((k) => ({ id: k.id, label: k.label, productId: k.productId }));
       const pid = r.quote?.productId ?? r.decision.product?.productId ?? null;
       const named = pid ? r.retrieved.find((p) => p.productId === pid) : undefined;
+      const products = pid ? [{ id: pid, name: named?.name ?? '' }] : productsNamedIn(r.reply ?? '', r.retrieved);
       const handed = r.decision.action.kind === 'handoff' || r.answerPath === 'handoff' || r.answerPath === 'silent' || r.reply === null;
       const toYou = handed ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
       throw new RolledBack({ handed, reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
-        product: pid ? { id: pid, name: named?.name ?? '' } : null, usage: r.usage });
+        products, usage: r.usage });
     }));
     throw new Error('askAsCustomer: the reading was kept');
   } catch (e) {
