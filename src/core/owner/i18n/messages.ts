@@ -17,6 +17,7 @@ import { JURY_NAVIGATION_EN, JURY_NAVIGATION_ZH, JURY_NAVIGATION_AR, JURY_NAVIGA
 import { SETTINGS_JURY_EN, SETTINGS_JURY_ZH, SETTINGS_JURY_AR, SETTINGS_JURY_ES, SETTINGS_JURY_FR } from './settingsJury.js';
 import { TEAM_GROUPS_EN, TEAM_GROUPS_ZH, TEAM_GROUPS_AR, TEAM_GROUPS_ES, TEAM_GROUPS_FR } from './teamGroups.js';
 import { JURY_G_EN, JURY_G_ZH, JURY_G_AR, JURY_G_ES, JURY_G_FR } from './juryG.js';
+import { COPILOT_JURY_EN, COPILOT_JURY_ZH, COPILOT_JURY_AR, COPILOT_JURY_ES, COPILOT_JURY_FR } from './copilotJury.js';
 import { SETTINGS_PAGES_EN, SETTINGS_PAGES_ZH, SETTINGS_PAGES_AR, SETTINGS_PAGES_ES, SETTINGS_PAGES_FR } from './settingsPages.js';
 import { SETTINGS_SEARCH_EN, SETTINGS_SEARCH_ZH, SETTINGS_SEARCH_AR, SETTINGS_SEARCH_ES, SETTINGS_SEARCH_FR } from './settingsSearch.js';
 import { SETTINGS_CHANNELS_EN, SETTINGS_CHANNELS_ZH, SETTINGS_CHANNELS_AR, SETTINGS_CHANNELS_ES, SETTINGS_CHANNELS_FR } from './settingsChannels.js';
@@ -49,6 +50,7 @@ const EN = {
   ...SETTINGS_JURY_EN,
   ...TEAM_GROUPS_EN,
   ...JURY_G_EN,
+  ...COPILOT_JURY_EN,
   ...SETTINGS_PAGES_EN,
   ...SETTINGS_SEARCH_EN,
   ...SETTINGS_CHANNELS_EN,
@@ -213,7 +215,7 @@ const EN = {
   'advisor.unknown': 'That isn\'t something I can answer from your records yet. You can ask, for example:',
   'advisor.failed': 'I couldn\'t look that up just now. Please try again in a moment.',
   'advisor.unavailable': 'Copilot can\'t answer on this installation yet.',
-  'advisor.allowanceUsed': 'Today\'s allowance is used up, so nothing was looked up. Try again after it renews.',
+  'advisor.allowanceUsed': "Copilot’s allowance for today is used up, so nothing was looked up. Your assistant still answers customers.",
   // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'Keep your Copilot conversations?',
   'advisor.memory.ask': 'Allow Nomi to store your Copilot conversations to help analyse your business over time.',
@@ -732,7 +734,7 @@ const EN = {
   'inbox.flash.billing_trial_over': 'The workspace is frozen (the trial has ended and no card is saved), so this draft was not sent. It is still here: save a card in Billing to send it.',
   'inbox.flash.translate.gone': 'That reply is no longer waiting, so nothing was translated.',
   'inbox.flash.translate.unavailable': 'Translating is not switched on here.',
-  'inbox.flash.translate.allowance': 'Today\'s allowance is used up, so nothing was translated. Try again once it renews.',
+  'inbox.flash.translate.allowance': "Copilot’s allowance for today is used up, so nothing was translated. Your assistant still answers customers.",
   'inbox.flash.translate.failed': 'The translation did not come back. Try again in a moment.',
   'takeover.reason.ops_silenced': 'sending paused while we check something',
   'today.silenced.title': 'Sending from {name} is paused',
@@ -6066,6 +6068,7 @@ const ZH: Record<MessageKey, string> = {
   ...SETTINGS_JURY_ZH,
   ...TEAM_GROUPS_ZH,
   ...JURY_G_ZH,
+  ...COPILOT_JURY_ZH,
   ...SETTINGS_PAGES_ZH,
   ...SETTINGS_SEARCH_ZH,
   ...SETTINGS_CHANNELS_ZH,
@@ -6229,7 +6232,7 @@ const ZH: Record<MessageKey, string> = {
   'advisor.unknown': '这个问题还没法从你的记录里回答。可以这样问，例如：',
   'advisor.failed': '现在查不到，请稍后再试。',
   'advisor.unavailable': '这个安装还不能使用 Copilot 回答问题。',
-  'advisor.allowanceUsed': '今天的额度已经用完，所以没有查询。额度恢复后再试。',
+  'advisor.allowanceUsed': "Copilot 今天的额度已用完，所以没有查询。你的助手仍会回复客户。",
   // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': '保存你和 Copilot 的对话吗？',
   'advisor.memory.ask': '允许 Nomi 保存你和 Copilot 的对话，以便长期帮助分析你的生意。',
@@ -6746,7 +6749,7 @@ const ZH: Record<MessageKey, string> = {
   'inbox.flash.billing_trial_over': '工作台已冻结（试用已结束且没有保存银行卡），所以这条草稿没有发送。这条草稿仍在这里：在「账单」中保存银行卡后即可发送。',
   'inbox.flash.translate.gone': '这条回复已经不在等待了，所以没有翻译。',
   'inbox.flash.translate.unavailable': '这里还没有开通翻译。',
-  'inbox.flash.translate.allowance': '今天的额度已经用完，所以没有翻译。等额度恢复后再试。',
+  'inbox.flash.translate.allowance': "Copilot 今天的额度已用完，所以没有翻译。你的助手仍会回复客户。",
   'inbox.flash.translate.failed': '翻译没有回来，请稍后再试。',
   'takeover.reason.ops_silenced': '我们在查一件事，暂停了发送',
   'today.silenced.title': '{name}的发送已暂停',
@@ -12109,6 +12112,7 @@ const AR: Record<MessageKey, string> = {
   ...SETTINGS_JURY_AR,
   ...TEAM_GROUPS_AR,
   ...JURY_G_AR,
+  ...COPILOT_JURY_AR,
   ...SETTINGS_PAGES_AR,
   ...SETTINGS_SEARCH_AR,
   ...SETTINGS_CHANNELS_AR,
@@ -12272,7 +12276,7 @@ const AR: Record<MessageKey, string> = {
   'advisor.unknown': 'لا يمكن الإجابة عن هذا من سجلاتك بعد. يمكن مثلًا السؤال:',
   'advisor.failed': 'تعذّر البحث الآن. يُرجى المحاولة بعد قليل.',
   'advisor.unavailable': 'لا يمكن لـ Copilot الإجابة في هذا التثبيت بعد.',
-  'advisor.allowanceUsed': 'رصيد اليوم مستنفد، لذلك لم يُبحث عن شيء. يُرجى المحاولة بعد تجدّده.',
+  'advisor.allowanceUsed': "نفد رصيد Copilot لهذا اليوم، لذلك لم يُبحث عن شيء. الرد على العملاء مستمر.",
   // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'حفظ محادثات Copilot؟',
   'advisor.memory.ask': 'السماح لـ Nomi بحفظ محادثات Copilot للمساعدة في تحليل النشاط التجاري مع مرور الوقت.',
@@ -12789,7 +12793,7 @@ const AR: Record<MessageKey, string> = {
   'inbox.flash.billing_trial_over': 'مساحة العمل مجمّدة (انتهت التجربة ولم تُحفظ بطاقة)، فلم تُرسَل هذه المسودة. وهي ما زالت هنا: يمكن إرسالها بعد حفظ بطاقة من «الفوترة».',
   'inbox.flash.translate.gone': 'هذا الرد لم يعد بالانتظار، لذلك لم يُترجم شيء.',
   'inbox.flash.translate.unavailable': 'الترجمة غير مفعّلة هنا.',
-  'inbox.flash.translate.allowance': 'رصيد اليوم مستنفد، لذلك لم يُترجم شيء. يمكن المحاولة بعد تجدد الرصيد.',
+  'inbox.flash.translate.allowance': "نفد رصيد Copilot لهذا اليوم، لذلك لم يُترجم شيء. الرد على العملاء مستمر.",
   'inbox.flash.translate.failed': 'لم تصل الترجمة. يمكن المحاولة بعد قليل.',
   'takeover.reason.ops_silenced': 'إيقاف مؤقت للإرسال بينما نتحقّق من أمر ما',
   'today.silenced.title': 'الإرسال من {name} متوقّف مؤقتًا',
@@ -18154,6 +18158,7 @@ const ES: Record<MessageKey, string> = {
   ...SETTINGS_JURY_ES,
   ...TEAM_GROUPS_ES,
   ...JURY_G_ES,
+  ...COPILOT_JURY_ES,
   ...SETTINGS_PAGES_ES,
   ...SETTINGS_SEARCH_ES,
   ...SETTINGS_CHANNELS_ES,
@@ -18316,7 +18321,7 @@ const ES: Record<MessageKey, string> = {
   'advisor.unknown': 'Eso todavía no se puede responder con tus registros. Puedes preguntar, por ejemplo:',
   'advisor.failed': 'No se pudo consultar ahora. Inténtalo de nuevo en un momento.',
   'advisor.unavailable': 'Copilot todavía no puede responder en esta instalación.',
-  'advisor.allowanceUsed': 'El cupo diario de hoy se agotó, así que no se consultó nada. Vuelve a intentarlo cuando se renueve.',
+  'advisor.allowanceUsed': "El cupo de Copilot de hoy se agotó, así que no se consultó nada. Tu asistente sigue respondiendo a los clientes.",
   // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': '¿Guardar tus conversaciones con Copilot?',
   'advisor.memory.ask': 'Permite que Nomi guarde tus conversaciones con Copilot para ayudar a analizar tu negocio con el tiempo.',
@@ -18831,7 +18836,7 @@ const ES: Record<MessageKey, string> = {
   'inbox.flash.billing_trial_over': 'El espacio de trabajo está congelado (la prueba terminó y no hay ninguna tarjeta guardada), así que este borrador no se envió. Sigue aquí: guarda una tarjeta en Facturación para enviarlo.',
   'inbox.flash.translate.gone': 'Esa respuesta ya no está esperando, así que no se tradujo nada.',
   'inbox.flash.translate.unavailable': 'La traducción no está activada aquí.',
-  'inbox.flash.translate.allowance': 'Se agotó el cupo diario de hoy, así que no se tradujo nada. Vuelve a intentarlo cuando se renueve.',
+  'inbox.flash.translate.allowance': "El cupo de Copilot de hoy se agotó, así que no se tradujo nada. Tu asistente sigue respondiendo a los clientes.",
   'inbox.flash.translate.failed': 'La traducción no llegó. Vuelve a intentarlo en un momento.',
   'takeover.reason.ops_silenced': 'envíos en pausa mientras revisamos algo',
   'today.silenced.title': 'Los envíos de {name} están en pausa',
@@ -24139,6 +24144,7 @@ const FR: Record<MessageKey, string> = {
   ...SETTINGS_JURY_FR,
   ...TEAM_GROUPS_FR,
   ...JURY_G_FR,
+  ...COPILOT_JURY_FR,
   ...SETTINGS_PAGES_FR,
   ...SETTINGS_SEARCH_FR,
   ...SETTINGS_CHANNELS_FR,
@@ -24301,7 +24307,7 @@ const FR: Record<MessageKey, string> = {
   'advisor.unknown': 'Cette question ne trouve pas encore de réponse dans vos données. Vous pouvez demander par exemple :',
   'advisor.failed': 'La recherche n’a pas abouti. Réessayez dans un instant.',
   'advisor.unavailable': 'Copilot ne peut pas encore répondre sur cette installation.',
-  'advisor.allowanceUsed': 'Le quota du jour est épuisé : rien n’a été recherché. Réessayez après son renouvellement.',
+  'advisor.allowanceUsed': "Le quota de Copilot pour aujourd’hui est épuisé : rien n’a été recherché. Votre assistant continue de répondre aux clients.",
   // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'Conserver vos conversations avec Copilot ?',
   'advisor.memory.ask': 'Autoriser Nomi à conserver vos conversations avec Copilot pour aider à analyser votre activité dans la durée.',
@@ -24816,7 +24822,7 @@ const FR: Record<MessageKey, string> = {
   'inbox.flash.billing_trial_over': 'L’espace est gelé (l’essai a pris fin et aucune carte n’est enregistrée), ce brouillon n’a donc pas été envoyé. Ce brouillon est toujours là : enregistrez une carte dans Facturation pour l’envoyer.',
   'inbox.flash.translate.gone': 'Cette réponse n’est plus en attente, donc rien n’a été traduit.',
   'inbox.flash.translate.unavailable': 'La traduction n’est pas activée ici.',
-  'inbox.flash.translate.allowance': 'Le quota du jour est épuisé, donc rien n’a été traduit. Réessayez une fois le quota renouvelé.',
+  'inbox.flash.translate.allowance': "Le quota de Copilot pour aujourd’hui est épuisé : rien n’a été traduit. Votre assistant continue de répondre aux clients.",
   'inbox.flash.translate.failed': 'La traduction n’est pas revenue. Réessayez dans un instant.',
   'takeover.reason.ops_silenced': 'envois en pause le temps d’une vérification',
   'today.silenced.title': 'Les envois de {name} sont en pause',

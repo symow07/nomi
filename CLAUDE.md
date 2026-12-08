@@ -375,6 +375,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 132. **A product is added in one form, and changed in one form** — `docs/team/rules.md`
 134. **Customers is a list the owner can sort, filter, grow and take away** — `docs/team/rules.md`
 135. **What a customer costs, for the operator** — `docs/team/rules.md`
+131. **Copilot: its own allowance, starting questions from the records, answers from knowledge and past replies** — `docs/team/rules.md`
 
 ## 6 · What's next
 
