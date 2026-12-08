@@ -14,12 +14,20 @@ import { t, businessName, viewerRole } from './say.js';
 export function profileMenu(locale: Locale, person: { readonly id: string; readonly name: string }): string {
   const business = businessName();
   const alerts = viewerRole() !== 'accountant';
-  const row = (href: string, shape: 'key' | 'bell', label: string): string =>
+  const owner = viewerRole() === 'owner';
+  const row = (href: string, shape: 'key' | 'bell' | 'shop' | 'users-group-two-rounded' | 'card', label: string): string =>
     `<a class="mp-row" href="${href}">${solarSvg('mp-ic', shape, 20)}<span>${esc(label)}</span></a>`;
+  // Jury fix E12: two blocks — the person's own pages, then the workspace's (Billing among them, for the owner).
+  const workspace = alerts
+    ? `<nav class="mp-rows" aria-label="${esc(business || t(locale, 'settings.group.business'))}"><p class="mp-head">${esc(business || t(locale, 'settings.group.business'))}</p>`
+      + `${row('/app/settings/business/profile', 'shop', t(locale, 'settingsArea.profile'))}`
+      + `${owner ? row('/app/settings/team', 'users-group-two-rounded', t(locale, 'settingsArea.team')) + row('/app/settings/billing', 'card', t(locale, 'settingsArea.billing')) : ''}</nav>`
+    : '';
   return `<div class="me-menu"><button class="sp-me" type="button" data-profile-menu popovertarget="me-pop" aria-haspopup="true" aria-label="${esc(person.name)}">${face({ clientId: person.id, name: person.name }, 'xs')}<span dir="auto">${esc(person.name)}</span></button>
     <div class="me-pop" id="me-pop" popover>
       <div class="mp-who">${face({ clientId: person.id, name: person.name }, 'm')}<p><b dir="auto">${esc(person.name)}</b>${business ? `<bdi>${esc(business)}</bdi>` : ''}</p></div>
-      <nav class="mp-rows" aria-label="${esc(person.name)}">${row('/app/settings/personal/account', 'key', t(locale, 'settingsArea.account'))}${alerts ? row('/app/settings/personal/notifications', 'bell', t(locale, 'alerts.title')) : ''}</nav>
+      <nav class="mp-rows" aria-label="${esc(person.name)}"><p class="mp-head">${esc(t(locale, 'nav.you'))}</p>${row('/app/settings/personal/account', 'key', t(locale, 'settingsArea.account'))}${alerts ? row('/app/settings/personal/notifications', 'bell', t(locale, 'alerts.title')) : ''}</nav>
+      ${workspace}
       <form method="post" action="/logout" class="mp-out"><button class="mp-row" type="submit">${solarSvg('mp-ic', 'logout', 20)}<span>${esc(t(locale, 'header.logout'))}</span></button></form>
     </div></div>`;
 }

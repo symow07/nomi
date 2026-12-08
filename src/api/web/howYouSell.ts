@@ -44,11 +44,11 @@ export type QuestionView = HubView & { readonly q: Question; readonly state: Sel
 
 /** D8 (S3) — each fact How you sell no longer asks, and its one home. */
 export const KEPT_HOME: Readonly<Record<KeptElsewhere, string>> = {
-  returns: '/app/settings/assistant/promises#returns',
-  delivery: '/app/settings/assistant/promises#delivery',
+  returns: '/app/assistant/promises#returns',
+  delivery: '/app/assistant/promises#delivery',
   hours: '/app/settings/business/hours',
-  words: '/app/settings/assistant/promises#words',
-  certifications: '/app/settings/assistant/promises#certs',
+  words: '/app/assistant/promises#words',
+  certifications: '/app/assistant/promises#certs',
 };
 
 const bidOf = (raw: string): BusinessId | null => { const b = parseBusinessId(raw); return b.ok ? b.value : null; };
@@ -343,7 +343,7 @@ export function renderQuestion(
 
 /* ── D16 — the promises, answered on Promises and words ──────────────────── */
 
-export const PROMISES_SAVE = '/app/settings/assistant/promises/answers';
+export const PROMISES_SAVE = '/app/assistant/promises/answers';
 
 export type PromiseFormsView = {
   readonly asked: readonly PromiseQuestion[]; readonly state: SellingState; readonly progress: Progress;
@@ -364,7 +364,7 @@ export async function loadPromiseForms(db: Db, businessIdRaw: string): Promise<P
 /* ── Jury fix B12 (0256) — after how many days an order's stage is too old for the assistant to tell ───────────── */
 
 /** Its own small page, a door away from Promises (which has no room for a field on a phone: settings-length). */
-export const ORDERS_PAGE = '/app/settings/assistant/promises/orders';
+export const ORDERS_PAGE = '/app/assistant/promises/orders';
 
 /** The days an order's stage stays current: a whole number, 1 to 90 (the column's own check). */
 export const ORDER_STALE_DAYS_RANGE = { min: 1, max: 90 } as const;
@@ -398,10 +398,10 @@ export function ordersDoor(locale: Locale, days: number): string {
 export function renderOrdersPage(locale: Locale, days: number, flash: Flash | null, isOwner = true): string {
   const { min, max } = ORDER_STALE_DAYS_RANGE;
   // Staff read what is in force; only the owner changes it (the route is the owner's alone).
-  if (!isOwner) return `<div class="dhead">${back('/app/settings/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
+  if (!isOwner) return `<div class="dhead">${back('/app/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
     ${pageHead(t(locale, 'pr.b12.orders'), t(locale, 'pr.b12.staleDays.hint', { name: assistantName(locale) }))}${flashBanner(flash)}
     <p class="set-help">${esc(t(locale, 'pr.b12.door', { n: show.count(locale, days) }))}</p>`;
-  return `<div class="dhead">${back('/app/settings/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
+  return `<div class="dhead">${back('/app/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
     ${pageHead(t(locale, 'pr.b12.orders'), t(locale, 'pr.b12.staleDays.hint', { name: assistantName(locale) }))}${flashBanner(flash)}
     ${saveForm(ORDERS_PAGE, `<section class="set-sec" id="orders"><div class="set-rows">${setRow(locale, {
       label: t(locale, 'pr.b12.staleDays'), forId: 'order-stale-days',

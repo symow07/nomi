@@ -323,7 +323,7 @@ const INBOX: Door = { href: '/app/inbox', label: 'nav.inbox' };
 const WAITING: Door = { href: '/app/inbox?filter=pending', label: 'nav.inbox' };
 const CALENDAR: Door = { href: '/app/calendar', label: 'nav.calendar' };
 const resultsDoor = (range: Range): Door => ({ href: `/app/analytics?range=${range}`, label: 'today.results.link' });
-const ASSISTANT: Door = { href: '/app/settings/assistant', label: 'nav.employee' };
+const ASSISTANT: Door = { href: '/app/assistant/permissions', label: 'nav.employee' };
 const PRODUCTS: Door = { href: '/app/products', label: 'nav.products' };
 const KNOWLEDGE: Door = { href: '/app/knowledge', label: 'nav.knowledge' };
 const BUSINESS: Door = { href: '/app/business', label: 'nav.factory' };
