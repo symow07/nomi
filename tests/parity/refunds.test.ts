@@ -57,8 +57,8 @@ describe('PRE-LAUNCH 5 · the refund terms', () => {
     });
 
     it(`${l} · linked from the site's foot, after the cookie policy`, () => {
-      // V9 — the site is English whatever the visitor's language; its foot says "Refunds".
-      const foot = /<nav class="links"[\s\S]*?<\/nav>/.exec(renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false }))?.[0] ?? '';
+      // The site is English whatever the visitor's language; its foot's Legal column says "Refunds".
+      const foot = /<h2>Legal<\/h2>[\s\S]*?<\/ul>/.exec(renderSite({ locale: l, path: '/', contact: null, signIn: '/login', noindex: false }))?.[0] ?? '';
       expect(foot).toContain('<a href="/refunds">Refunds</a>');
       expect(foot.indexOf('/cookies')).toBeLessThan(foot.indexOf('/refunds'));
     });

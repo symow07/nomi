@@ -81,12 +81,12 @@ ${bot ? `<div class="${esc(bot.className)}" data-sitekey="${esc(bot.siteKey)}"><
 <p class="fine">We use these only to answer you, and delete them after 180 days. <a href="/privacy#site-request">Privacy</a></p>
 <button class="btn" type="submit">Send the request</button>
 </form>`;
-  return siteDocument({ title: 'Request an invitation · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
+  return siteDocument({ title: 'Request an invitation · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, script: false, body: frame(v.home, v.signIn, inner) });
 }
 
 export function renderRequestSent(v: { readonly home: string; readonly signIn: string }): string {
   const inner = `<div class="sent"><p class="for">Sent</p><h1>Thank you. Your request is with us.</h1>
 <p class="lead">We answer within one working day, by e‑mail.</p>
 <div class="acts"><a class="btn w" href="${esc(v.home)}">Back to the home page</a></div></div>`;
-  return siteDocument({ title: 'Sent · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, body: frame(v.home, v.signIn, inner) });
+  return siteDocument({ title: 'Sent · Nomi', noindex: true, css: SITE_CSS + REQUEST_CSS, script: false, body: frame(v.home, v.signIn, inner) });
 }
