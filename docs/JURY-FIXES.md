@@ -499,8 +499,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
   over real rows in zh/ar/es/fr (0 failures: rule 122 had translated the areas; only data and two runs kept on purpose),
   the machine translations queued for native readers, **F5** measured: no lone chevron at 320/360 px in fr/es/ar, **F6**
   measured: every status dot has a word (tap targets and 200 % zoom were PR 526's).
-- Reviewed F1 (thread C did not build it): built here, as above. Left for C: the phone head of a conversation is
-  still about 230 px tall (Done and Snooze over the name, the assignee on its own row); worth a compact one-row head.
+- Reviewed F1 (thread C did not build it): built here, as above. The phone head of a conversation (about 230 px; Done and Snooze over the name, the assignee on its own row) was then
+  handed back to F: fixed as **F7** (follow-up PR, two rows, 269 px to 135 px at 360/390 px in five languages).
 - Not done: STRAT-32 waits on native readers (the owner's to find). The conversation's small green dot on the seal
   repeats the band's "In Lily's hands"; it has a title, no visible word of its own.
 - Visual work: waits on the owner's "looks good" before merge.
