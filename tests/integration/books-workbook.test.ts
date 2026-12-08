@@ -241,7 +241,7 @@ d('B2 · the Nomi workbook, in and out (requires DATABASE_URL + MIGRATE_DATABASE
     const home = await app.inject({ method: 'GET', url: '/app/books/reports', headers: { cookie: accountant } });
     expect(home.body).toContain('href="/app/books/workbook.xlsx"');
     expect(home.body).not.toContain('action="/app/books/workbook"');
-    // Jury fix E10 (rule 136): the workbook is a Books page of its own, out of Connections.
+    // Jury fix E10 (rule 139): the workbook is a Books page of its own, out of Connections.
     const mine = await app.inject({ method: 'GET', url: '/app/books/workbook', headers: { cookie: owner } });
     expect(mine.body).toContain('action="/app/books/workbook"');
   });

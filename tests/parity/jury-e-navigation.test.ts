@@ -1,5 +1,5 @@
 /**
- * JURY FIXES, THREAD E, PR 2 (2026-12-07) — the areas' maps, rule 136.
+ * JURY FIXES, THREAD E, PR 2 (2026-12-07) — the areas' maps, rule 139.
  *
  *   E2 / E12 · the assistant's own pages live under /app/assistant; an address of before says where it went.
  *   E8 · one Apps and connections page; payment links only where they run live (E11).

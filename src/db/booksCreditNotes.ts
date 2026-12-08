@@ -310,7 +310,7 @@ export async function loadCreditNote(tx: Tx, businessId: string, id: string): Pr
   };
 }
 
-/** Jury fix E10 (rule 136) — every credit note of the workspace, newest first: the list the Books menu opens. */
+/** Jury fix E10 (rule 139) — every credit note of the workspace, newest first: the list the Books menu opens. */
 export type CreditNoteRow = {
   readonly id: string; readonly key: string | null; readonly state: CreditNoteView['state']; readonly issueDate: string;
   readonly party: string; readonly invoiceId: string; readonly invoiceKey: string; readonly total: Decimal; readonly currency: string;

@@ -53,7 +53,7 @@ export function settingsHref(path:string):string {
  return next.pathname+next.search+next.hash;
 }
 /**
- * Jury fix E12 (rule 136): one address prefix per area. The assistant's own pages (Reply permissions, its name, its
+ * Jury fix E12 (rule 139): one address prefix per area. The assistant's own pages (Reply permissions, its name, its
  * promises, How you sell) were under Settings' addresses while their menu was the Assistant's; they live under
  * /app/assistant now. An address of before answers with where it went: a page by a lasting redirect, a form posted
  * from a page drawn before the move by 308, method and fields kept.

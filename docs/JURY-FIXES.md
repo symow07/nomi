@@ -317,7 +317,7 @@ Instant switches were not counted in this first run (the shared switch is a `but
   is now a door at the top to Go live's one control, as E3 asks ("every other mention links to it").
 - Next (PR 2): E2, E8–E13, E15 and the rest of E14. Overlaps checked: PR 530 (D9/D14) adds a sidebar item in the
   Assistant area; PR 529 adds no navigation.
-- PR 2 (no migration, rule 136): E2 the Assistant area holds the assistant's whole life, every page under
+- PR 2 (no migration, rule 139): E2 the Assistant area holds the assistant's whole life, every page under
   `/app/assistant` with redirects from the old addresses; E8 one Apps and connections page, payment links under
   Books › Get paid; E9/E10 credit notes, orders into the books and the workbook are Books entries; E11 payment links
   listed only where live; E12 one-item groups merged, one meaning per label, profile menu in two blocks with Billing;
