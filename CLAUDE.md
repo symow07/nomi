@@ -377,6 +377,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 135. **What a customer costs, for the operator** — `docs/team/rules.md`
 131. **Copilot: its own allowance, starting questions from the records, answers from knowledge and past replies** — `docs/team/rules.md`
 139. **Each area holds its own pages; one sending status** — `docs/team/rules.md`
+140. **Help written for each page; the books help by country; counts where work waits** — `docs/team/rules.md`
 
 ## 6 · What's next
 
