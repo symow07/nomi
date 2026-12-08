@@ -527,6 +527,9 @@ import type { Db } from './client.js';
 // 256 = "where is my order?" is its own kind of reply: `order_status` in the capability lists, the business's
 //       `order_stale_days` (7 by default, on its own page from Promises), and the hand-off's own reason
 //       `order_status_unknown` (0256; jury fix B12).
+// 258 = Copilot's own daily allowance: `usage_ledger.copilot_calls` / `copilot_tokens` (the part of the totals that was
+//       Copilot's), `allowance_today()` and the 80%/100% alerts leave that part out, `copilot_allowance_today()`
+//       (0258; jury fix H3). 0257 is thread J's.
 // 260 = "how did we do?" also after a conversation is closed: `survey_asks.trigger` ('order' | 'closed'), the
 //       business's `surveys_after_close` (off), an order asked about once per conversation (0260; jury fix K4;
 //       0257–0259 are held by other branches and may land after it).
