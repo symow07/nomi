@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
-import { SURVEY_ANSWER_MS, SURVEY_DELAY_MS, SURVEY_SIGNED, freeToAsk, surveyFor, surveyScore, type SurveySigned } from '../core/conversation/survey.js';
+import { SURVEY_ANSWER_MS, SURVEY_CLOSED_SIGNED, SURVEY_DELAY_MS, SURVEY_SIGNED, freeToAsk, surveyFor, surveyScore, type SurveySigned } from '../core/conversation/survey.js';
 import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
 import { assistantNameOfConversation } from './assistants.js';
 import { assistantHold } from './assistantStop.js';
@@ -26,7 +26,7 @@ export async function noteSurveyDue(tx: Tx, businessId: BusinessId, conversation
     select c.business_id, c.client_id, c.id, ${new Date(now.getTime() + SURVEY_DELAY_MS)}
       from conversations c join businesses b on b.id = c.business_id
      where c.business_id = ${businessId}::uuid and c.id = ${conversationId}::uuid and b.surveys_on
-    on conflict (conversation_id) do nothing`.execute(tx);
+    on conflict (conversation_id) where trigger = 'order' do nothing`.execute(tx);
   return (r.numAffectedRows ?? 0n) > 0n;
 }
 
@@ -36,17 +36,19 @@ export async function surveyBusinessesDue(db: Db): Promise<readonly string[]> {
 }
 
 type Due = {
-  id: string; conversation_id: string; on: boolean; assigned_to: string | null; channel: string;
+  id: string; conversation_id: string; on: boolean; trigger: 'order' | 'closed'; assigned_to: string | null; channel: string;
   last_inbound: Date | null; language: string | null; business: string; disclosed: boolean;
 };
 
 /** Each survey due, asked or set aside. Returns the conversations whose question was queued, for the send kick. */
-export async function sendDueSurveys(tx: Tx, businessId: BusinessId, now: Date, signed: SurveySigned = SURVEY_SIGNED): Promise<readonly string[]> {
+export async function sendDueSurveys(tx: Tx, businessId: BusinessId, now: Date, signed: SurveySigned = SURVEY_SIGNED,
+  closedSigned: SurveySigned = SURVEY_CLOSED_SIGNED): Promise<readonly string[]> {
   // Stopped or silenced, the assistant asks nothing: the question waits (and lapses if the window does).
   const hold = await assistantHold(tx, businessId);
   if (hold === 'stopped' || hold === 'silenced') return [];
   const due = (await sql<Due>`
-    select s.id::text as id, s.conversation_id::text as conversation_id, b.surveys_on as on, c.assigned_to, c.channel,
+    select s.id::text as id, s.conversation_id::text as conversation_id, s.trigger,
+           case when s.trigger = 'closed' then b.surveys_after_close else b.surveys_on end as on, c.assigned_to, c.channel,
            -- the window the send gate reads: when the buyer last wrote on this channel
            (select max(cc.last_inbound_at) from client_channels cc where cc.client_id = c.client_id and cc.channel = c.channel) as last_inbound,
            coalesce(cl.preferred_language,
@@ -67,7 +69,7 @@ export async function sendDueSurveys(tx: Tx, businessId: BusinessId, now: Date, 
     if (!aiMaySpeak(ownershipOf(d.assigned_to))) { await skip(d.id, 'held'); continue; }
     if (!['whatsapp', 'instagram', 'messenger'].includes(d.channel)) { await skip(d.id, 'channel'); continue; }
     if (!freeToAsk(d.channel, d.last_inbound ? new Date(d.last_inbound) : null, now)) { await skip(d.id, 'not_free'); continue; }
-    const question = surveyFor(d.language, d.business, signed);
+    const question = surveyFor(d.language, d.business, d.trigger === 'closed' ? closedSigned : signed);
     if (!question) { await skip(d.id, 'unsigned'); continue; }
     // Sent without anyone pressing send: the first such message of a conversation says what is writing (rule 3).
     let body = question.text;
@@ -104,22 +106,27 @@ export async function recordSurveyAnswer(tx: Tx, businessId: BusinessId, convers
   return r.rows[0] ?? null;
 }
 
-export type SurveyFacts = { readonly on: boolean; readonly business: string; readonly asked: number; readonly answered: number; readonly average: number | null };
+export type SurveyFacts = { readonly on: boolean; readonly afterClose: boolean; readonly business: string; readonly asked: number; readonly answered: number; readonly average: number | null };
 
 /** For My business: the switch, and the last 90 days of it. */
 export async function surveyFacts(tx: Tx, businessId: BusinessId, now: Date): Promise<SurveyFacts> {
   const since = new Date(now.getTime() - 90 * 86_400_000);
-  const r = (await sql<{ on: boolean; business: string; asked: number; answered: number; average: string | null }>`
-    select b.surveys_on as on, b.name as business,
+  const r = (await sql<{ on: boolean; after_close: boolean; business: string; asked: number; answered: number; average: string | null }>`
+    select b.surveys_on as on, b.surveys_after_close as after_close, b.name as business,
            (select count(*)::int from survey_asks s where s.business_id = b.id and s.state in ('sent', 'answered') and s.asked_at >= ${since}) as asked,
            (select count(*)::int from survey_asks s where s.business_id = b.id and s.state = 'answered' and s.asked_at >= ${since}) as answered,
            (select round(avg(s.score), 1)::text from survey_asks s where s.business_id = b.id and s.state = 'answered' and s.asked_at >= ${since}) as average
       from businesses b where b.id = ${businessId}::uuid`.execute(tx)).rows[0];
-  return { on: r?.on === true, business: r?.business ?? '', asked: r?.asked ?? 0, answered: r?.answered ?? 0, average: r?.average === null || r?.average === undefined ? null : Number(r.average) };
+  return { on: r?.on === true, afterClose: r?.after_close === true, business: r?.business ?? '', asked: r?.asked ?? 0, answered: r?.answered ?? 0, average: r?.average === null || r?.average === undefined ? null : Number(r.average) };
 }
 
 export async function setSurveysOn(tx: Tx, businessId: BusinessId, on: boolean): Promise<void> {
   await sql`update businesses set surveys_on = ${on} where id = ${businessId}::uuid`.execute(tx);
+}
+
+/** Jury fix K4 — the after-close switch, the owner's (rule 11: it lets the assistant write on its own). */
+export async function setSurveysAfterClose(tx: Tx, businessId: BusinessId, on: boolean): Promise<void> {
+  await sql`update businesses set surveys_after_close = ${on} where id = ${businessId}::uuid`.execute(tx);
 }
 
 export type SurveyAnswer = { readonly conversationId: string; readonly buyer: string | null; readonly score: number; readonly answeredAt: Date };
