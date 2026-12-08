@@ -65,6 +65,7 @@ import { invoiceSendingOn, invoicesOfOrder } from '../../db/invoiceSending.js';
 import type { ReminderWithheld } from '../../outbound/invoiceReminders.js';
 import { stateOfPlay, type Speaker } from '../../core/conversation/stateOfPlay.js';
 import type { CatchUp } from '../../db/catchUp.js';
+import { sendingMarkHere } from './sendingStatus.js';
 
 /** 0229 — the procedure step the turn wrote beside the draft, read defensively from the event's payload. */
 const procedureOf = (raw: unknown): { readonly title: string; readonly step: number; readonly of: number } | null => {
@@ -2599,7 +2600,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
           with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
         pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
-      ${whoLine}
+      ${whoLine}${sendingMarkHere(locale)}
     </header>`;
 }
 
@@ -2941,7 +2942,7 @@ export function renderConversationDetail(
         ${stateHead('bad', t(locale, 'herwords.title'))}
         ${d.herWords.map((w) => `<div class="rf">
           <div class="rf-y muted"><bdi>${esc(t(locale, `herwords.${w.path}` as MessageKey, { terms: quoted(locale, w.terms), name: assistantName(locale) }))}</bdi></div>
-          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/settings/assistant/words'}">${
+          <div class="rf-d"><a href="${w.path === 'taught_answer' ? '/app/assistant/knowledge' : '/app/assistant/words'}">${
             esc(t(locale, `herwords.action.${w.path}` as MessageKey))}</a></div>
         </div>`).join('')}
       </div>`

@@ -201,7 +201,7 @@ describe('phase 4 · Setup says which values are states', () => {
 
   it('done or on ✓, waiting ○, did not happen ✕ — and a value that only names something carries none', () => {
     expect(valueOf('/app/get-started')).toBe(' warn');               // 2 of 5 done
-    expect(valueOf('/app/settings/assistant/name')).toBe(' warn');          // name not confirmed
+    expect(valueOf('/app/assistant/name')).toBe(' warn');          // name not confirmed
     expect(valueOf('/app/settings/personal/notifications')).toBe(' ok');       // a phone gets them
     expect(valueOf('/app/settings/billing')).toBe(' bad');     // a payment failed
     expect(valueOf('/app/settings/business/data')).toBe(' warn');       // two requests wait

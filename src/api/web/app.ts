@@ -55,7 +55,7 @@ import { booksArea } from './booksArea.js';
 import { renderNameIdentity, channelsFromForm } from './assistants.js';
 import { settingsArea,settingsPageLinks,renderSettingsIndex,type SettingsMenuFacts } from './settingsArea.js';
 import { settingsFacts } from '../../db/settingsStates.js';
-import { settingsGroup,settingsHref,SETTINGS_MOVES } from './settingsNavigation.js';
+import { settingsGroup,settingsHref,SETTINGS_MOVES,ASSISTANT_OLD_PREFIXES,assistantMoved } from './settingsNavigation.js';
 import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
 import { guideFileAt } from './guide.js';
 import { renderGoLiveList } from './goLive.js';
@@ -109,6 +109,9 @@ import { safeInboxReturn } from './inboxNavigation.js';
 import { stageOf } from '../../db/customerStage.js';
 import { face } from './faces.js';
 import { profileMenu } from './profileMenu.js';
+import { APPS_PAGE, renderAppsPage } from './appsPage.js';
+import { readSendingState, SENDING_PAGES } from './sendingStatus.js';
+import { foldDoors } from './folds.js';
 import { loadProof, renderProof, notFoundPage, issueProofLink, revokeProofLink, loadProofLinkState } from './proof.js';
 import { loadProformaPage, renderProformaPage } from './proforma.js';
 import { makeProformaLink, stopProformaLink, proformaUrl } from '../../db/proformaLinks.js';
@@ -355,7 +358,7 @@ import { csvFile, csvFilename } from '../../core/owner/csv.js';
 import { exportSubjectOf, downloadName, loadExport, recordExport, EXPORT_SUBJECTS } from './dataExport.js';
 import { zipWrite } from '../../net/zip.js';
 import { makeBooksFile, booksHoldingTx } from '../../db/booksExport.js';
-import { taxStartForm, renderBooksOff, ACCOUNTANT_ALSO, booksRouteOf, renderBooksConnections, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy } from './books.js';
+import { taxStartForm, renderBooksOff, ACCOUNTANT_ALSO, booksRouteOf, renderBooksConnections, renderWorkbookPage, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy } from './books.js';
 import { qboAuthorizeUrl, qboConnector, type QboCall, type QboClient } from '../../books/connectors/quickbooks.js';
 import { xeroAuthorizeUrl, xeroConnector, type XeroClient } from '../../books/connectors/xero.js';
 import { booksConnector } from '../../books/connectors/registry.js';
@@ -409,8 +412,8 @@ import { renderPaper, renderSpending, renderSpendingDraft, type PaperChoices } f
 import { draftFromReading, keepReading, paperOf } from '../../db/booksDocuments.js';
 import { checkReading, parseReadingAnswer } from '../../core/books/reading.js';
 import { discardInvoice, draftInvoice, draftInvoiceForm, issueInvoice, loadInvoice, previewInvoiceTotals, recordPayment, redraftInvoice } from '../../db/booksInvoices.js';
-import { INVOICE_FORM_LINES, invoiceReturnHref, renderBank, renderStatementColumns, renderInvoice, renderInvoices, renderNewInvoice, renderCreditNote, renderNewCreditNote } from './booksInvoices.js';
-import { creditable, creditPreview, discardCreditNote, draftCreditForm, draftCreditNote, issueCreditNote, loadCreditNote, redraftCreditNote, type CreditLineInput } from '../../db/booksCreditNotes.js';
+import { INVOICE_FORM_LINES, invoiceReturnHref, renderBank, renderStatementColumns, renderInvoice, renderInvoices, renderNewInvoice, renderCreditNote, renderNewCreditNote, renderCreditNotesList } from './booksInvoices.js';
+import { creditable, creditPreview, discardCreditNote, draftCreditForm, draftCreditNote, issueCreditNote, listCreditNotes, loadCreditNote, redraftCreditNote, type CreditLineInput } from '../../db/booksCreditNotes.js';
 import { bankAccounts, importStatement, keepStatementLayout, lineForBill, lineMatchCount, matchBillToLine, matchedLines, matchLine, openLines, paymentAccounts, statementLayoutFor, unmatch } from '../../db/bankStatements.js';
 import { csvRows, DATE_FORMATS, guessLayout, headerKey, layoutOf, readCsvWithLayout, readStatement, statementFormatOf, type CsvLayout, type DateFormat, type StatementRead } from '../../core/books/statements.js';
 import { readTypedAmount } from '../../core/commerce/amount.js';
@@ -1147,7 +1150,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const viewerRole = who.isOwner ? 'owner' as const : who.kind === 'accountant' ? 'accountant' as const : 'team' as const;
     const withNeeds = (f0: WorkspaceFacts & { readonly business: string | null; readonly exportTrade?: boolean }) => {
       const f = { ...f0, viewerRole, ads: adsReady() !== null,
-        channelsHere: { chat: deps.chatIngest !== undefined, telegram: deps.telegramBot !== undefined, tiktok: tiktokReady() !== null } };
+        channelsHere: { chat: deps.chatIngest !== undefined, telegram: deps.telegramBot !== undefined, tiktok: tiktokReady() !== null },
+        paymentLinks: deps.stripeConnect?.config.live === true };
       // An accountant has no "Needs you": the books' rail does not count customers, and the database shows them none.
       if (req.method !== 'GET' || req.url.startsWith('/app/live') || viewerRole === 'accountant') return withWorkspace(f, done);
       // Phase 9 (V1-163) — counted for this reader, as their "Needs you" tab is.
@@ -1157,8 +1161,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         newestWaiting(deps.db, bid.value).catch(() => null),
         // D4 — frozen or not, read fresh like the count: a page must never say frozen after a renewal, or miss a lapse.
         withTenantTx(deps.db, bid.value, (tx) => billingHoldReason(tx)).catch(() => f.frozenWhy),
+        // Jury fix E15 — the one sending mark, read fresh for the pages that show it (Today, the Inbox, a conversation).
+        SENDING_PAGES.test(req.url) ? withTenantTx(deps.db, bid.value, (tx) => readSendingState(tx, bid.value)).catch(() => undefined) : undefined,
       ]).then(
-        ([c, newest, frozenWhy]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy }, done),
+        ([c, newest, frozenWhy, sending]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+          ...(sending ? { sending } : {}) }, done),
         () => withWorkspace(f, done),
       );
     };
@@ -1472,6 +1479,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const query = oldQuery.toString();
     return reply.redirect(target.pathname + (query ? `?${query}` : '') + target.hash, 302);
   };
+
+  // Jury fix E12: the assistant's pages moved under /app/assistant. Pages answer with a redirect (302, as every
+  // moved page here, `movedPage`), forms with 308 (method and fields kept), so a bookmark or a page drawn before the move still lands where it should.
+  for (const prefix of ASSISTANT_OLD_PREFIXES) for (const url of [prefix, `${prefix}/*`]) {
+    app.route({ method: ['GET', 'HEAD', 'POST'], url, handler: async (req, reply) => {
+      // A stranger is sent to log in, as from every other address (M35): where a page went is not told to them.
+      if (!sessionOf(req)) return reply.redirect('/login');
+      const to = assistantMoved(req.url) ?? '/app/assistant';
+      return reply.redirect(to, req.method === 'POST' ? 308 : 302);
+    } });
+  }
 
   const customerTool = (title: MessageKey, render: Parameters<typeof authed>[1]) =>
     authed('customers', async (s, req, locale, reply) => {
@@ -3001,14 +3019,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     } catch { bytes = null; }
     const excel = booksConnector('excel', { bookCurrency: await bookCurrencyOf(bid.value) });
     const values = { workbook: bytes ?? undefined };
-    if (configProblems(excel.config, values).length > 0) return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (configProblems(excel.config, values).length > 0) return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     const opened = await excel.connect(values);
-    if (opened.kind === 'refused') return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (opened.kind === 'refused') return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     const read = await excel.changedSince(opened.source, null);
     const refuse = (problems: Parameters<typeof renderWorkbookRefused>[1], before?: BeforeBooks) => reply.code(422).type('text/html; charset=utf-8')
       .send(page(req, { title: t(locale, 'books.workbook.refused.title'), active: 'settings',
         bodyHtml: renderWorkbookRefused(locale, problems, undefined, before ? { ...before, from: 'workbook' } : undefined) }));
-    if (read.kind === 'refused') return flashTo(reply, '/app/settings/books/connections#workbook', 'books.flash.notWorkbook');
+    if (read.kind === 'refused') return flashTo(reply, '/app/books/workbook', 'books.flash.notWorkbook');
     if (read.problems.length > 0) return refuse(read.problems);
     // E3 (0207) — entries dated before the books' open window are history, not in the books: the workbook itself is
     // kept with the papers, marked so. Without a store for papers, they stay a problem to fix, as before.
@@ -3353,7 +3371,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     const got = await withTenantTx(deps.db, bid, async (tx) => ({ orders: await ordersToEnter(tx, bid), a: await booksAccountsOf(tx, bid), c: await entryChoices(tx, bid) }));
     const set = Boolean(got.a.salesJournalId && got.a.receivableAccountId && got.a.salesAccountId);
-    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.orders.title'), active: 'settings',
+    // Jury fix E9: a Books work page, lit under Books (it was drawn as a setting).
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.orders.title'), active: 'books',
       bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderBooksOrders(locale, got.orders, set, got.c)}` }));
   });
   app.post('/app/books/orders/:id/draft', async (req, reply) => {
@@ -3831,6 +3850,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const draft = await withTenantTx(deps.db, bid, (tx) => draftCreditForm(tx, bid, id));
     if (!draft) return reply.callNotFound();
     return creditForm(req, reply, draft.values, [], 200, { id, invoiceId: draft.invoiceId });
+  });
+  // Jury fix E10: the credit notes have a list of their own, an entry of Books' menu.
+  app.get('/app/books/credit-notes', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const locale = localeOf(req);
+    const rows = await withTenantTx(deps.db, bid, (tx) => listCreditNotes(tx, bid));
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.cn.list'), active: 'books',
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderCreditNotesList(locale, rows)}` }));
+  });
+  // Jury fix E9: the workbook's own Books page (it was a section of the connections settings).
+  app.get('/app/books/workbook', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    if (!bidOf(s)) return reply.callNotFound();
+    const locale = localeOf(req);
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.workbook.title'), active: 'books',
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderWorkbookPage(locale, personOf(s))}` }));
   });
   app.get('/app/books/credit-notes/:id', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -7401,7 +7437,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // ── HS (0096) How you sell: one question a page, every line ticked ────────
   // Money and going live are the owner's (rule 11): every route is `price_rules`.
   // Phase 9 — the tab says "How you sell", like its heading and its questions' pages.
-  app.get('/app/settings/business/selling', async (req, reply) => {
+  app.get('/app/assistant/selling', async (req, reply) => {
     const s = sessionOf(req);if(!s)return reply.redirect('/login');
     const locale = localeOf(req);
     if(!personOf(s).isOwner){const view=await loadFactory(deps.db,s.businessId,whatsappConfigured,await businessOffer(s.businessId),{rehearse:false});const menu=await loadBusinessMenu(deps.db,s.businessId,false);return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'hs.title'),active:'settings',bodyHtml:renderBusinessScreen('how',{...view,menu},locale,takeFlash(req,reply),personOf(s))
@@ -7456,7 +7492,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
   const hsQuestion = (req: FastifyRequest): Question | null => questionOf(String((req.params as { q?: string }).q ?? ''));
   const hsPageQuestion = (req: FastifyRequest): Question | null => questionOf(String((req.params as { q?: string }).q ?? '').replaceAll('-','_'));
-  app.get('/app/settings/business/selling/:q', async (req, reply) => {
+  app.get('/app/assistant/selling/:q', async (req, reply) => {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
@@ -7488,7 +7524,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: v ? renderQuestion(v, locale, null, r.errors, body) : '' }));
   });
   // D8 — the separate "check what will be saved" step is gone: an old address opens the question itself.
-  app.get('/app/settings/business/selling/:q/confirm', async (req, reply) => {
+  app.get('/app/assistant/selling/:q/confirm', async (req, reply) => {
     const q = hsPageQuestion(req);
     const s = await ownerOnly(req, reply, 'price_rules', HS_BASE);
     if (!s) return reply;
@@ -7895,10 +7931,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.get('/app/employee', async (req, reply) => sessionOf(req) ? reply.redirect(ASSISTANT_HOME, 302) : reply.redirect('/login'));
   app.get('/app/employee/*', (req, reply) => {
     const suffix=(req.params as {'*':string})['*'];
-    return movedPage(dailyAssistantScreen(suffix) ?? `${ASSISTANT_HOME}/${suffix}`)(req,reply);
+    return movedPage(dailyAssistantScreen(suffix) ?? assistantMoved(`/app/settings/${'assistant'}/${suffix}`) ?? ASSISTANT_HOME)(req,reply);
   });
   app.post('/app/employee/*', async (req, reply) => !sessionOf(req) ? reply.redirect('/login')
-    : reply.redirect(`${ASSISTANT_HOME}/${(req.params as { '*': string })['*']}`, 308));
+    : reply.redirect(assistantMoved(`/app/settings/${'assistant'}/${(req.params as { '*': string })['*']}`) ?? ASSISTANT_HOME, 308));
 
   // ── M34.7 抽查: the owner answers a spot check ────────────────────────────
   // The buttons post the wire words parseSpotCheckReply already understands
@@ -8150,7 +8186,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   app.get('/app/business/prices', movedPage(PRICES_PATH));
   for(const [old,destination] of Object.entries(SETTINGS_MOVES)) app.get(old,movedPage(destination));
-  for(const suffix of ['', '/confirm'])app.get('/app/business/selling/:q'+suffix,(req,reply)=>movedPage('/app/settings/business/selling/'+encodeURIComponent(String((req.params as {q:string}).q).replaceAll('_','-'))+suffix)(req,reply));
+  for(const suffix of ['', '/confirm'])app.get('/app/business/selling/:q'+suffix,(req,reply)=>movedPage('/app/assistant/selling/'+encodeURIComponent(String((req.params as {q:string}).q).replaceAll('_','-'))+suffix)(req,reply));
   app.get('/app/replies', movedPage('/app/inbox/replies'));
   app.get('/app/replies/:id', (req, reply) => movedPage(`/app/inbox/replies/${encodeURIComponent((req.params as { id: string }).id)}`)(req, reply));
   app.get('/app/analytics', movedPage('/app/results'));
@@ -8172,14 +8208,20 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!bid.ok) { reply.code(404); return missingPage(locale, t(locale, 'inbox.notFound'), {href:'/app',label:t(locale,'nav.home')}); }
     const query = customerQuery(req);
     const filters = customerFilters(query);
-    const [data, labels, choices, segments] = await withTenantTx(deps.db, bid.value, async (tx) => [
+    const [data, labels, choices, segments, pairs] = await withTenantTx(deps.db, bid.value, async (tx) => [
       await readCustomersPage(tx, {businessId:bid.value,viewerId:personOf(s).id,...query,filters}), await listLabels(tx,bid.value),
       await customerFilterChoices(tx, bid.value), await listSegments(tx, bid.value),
+      // Jury fix E13 — Labels and "Possible same person" fold into this page: a door each, with its count.
+      (await suggestedPairs(tx, 50)).length,
     ] as const);
+    const folds = foldDoors(locale, [
+      { href: '/app/customers/labels', label: 'customers.labels', count: labels.length, keep: true },
+      { href: '/app/customers/same-person', label: 'samePerson.nav', count: pairs },
+    ]);
     reply.header('cache-control','private, no-store');
     // Block 4.4 — the notice a route left on its way here (staff sent away from the customer import, "the owner
     // decides"): drawn above the list, as Labels and Feedback draw theirs, and cleared once read.
-    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,choices,owner:personOf(s).isOwner,segments})}`,locale,'all')};
+    return {title:t(locale,'customers.all'),bodyHtml:customerArea(`${flashBanner(takeFlash(req, reply))}${renderCustomers(data,locale,new Date(),{labels,returnHref:req.url,choices,owner:personOf(s).isOwner,segments,folds})}`,locale,'all')};
   }));
   // Jury fix G4 (IA-27) — one customer typed in, by the owner (the customer list is theirs to grow, as the import is).
   app.get('/app/customers/add', async (req, reply) => {
@@ -8367,7 +8409,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const data = await withTenantTx(deps.db,bid.value,(tx)=>readCustomerOrdersPage(tx,{businessId:bid.value,...query,
       ...(query.client !== undefined ? {clientId:query.client} : {})}));
     reply.header('cache-control','private, no-store');
-    return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url}),locale,'orders')};
+    // Jury fix E13 — sample requests fold into Orders: a door, with how many wait, where samples are a thing at all.
+    const samples = exportSettingsShown() ? (await loadSamples(deps.db, s.businessId)).waiting.length : 0;
+    const folds = foldDoors(locale, [{ href: '/app/customers/samples', label: 'settingsArea.sampleRequests', count: samples }]);
+    return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url,folds}),locale,'orders')};
   }));
 
   app.get('/app/assistant', authed('assistant', async (s, req, locale, reply) => {
@@ -8562,7 +8607,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/JURY-FIXES.md, the
   // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
   app.get('/app/get-started', movedPage(GO_LIVE_PATH));
-  app.get('/app/settings/assistant/ready', movedPage(GO_LIVE_PATH));
+  app.get('/app/assistant/permissions/ready', movedPage(GO_LIVE_PATH));
   /** What Go live draws besides the factory's facts: the one list (D1) and the waits that are not the owner's (D3). */
   async function goLiveExtras(s: OwnerSession, bid: BusinessId, locale: Locale): Promise<GoLiveExtras> {
     const list = await loadGoLiveList(deps.db, bid);
@@ -8809,6 +8854,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const locale = localeOf(req);
     return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:await settingsIndexBody(s,req,reply,locale)}));
   });
+  // Jury fix E8: one page for everything that is not a channel. A team member and the accountant are sent away, as
+  // from any other owner-only Settings page.
+  app.get(APPS_PAGE, authed('settings', async (_s, _req, locale) => ({ title: t(locale, 'side.apps'), bodyHtml: renderAppsPage(locale) })));
   // Rule 104: the older group addresses show the one Settings menu page.
   app.get('/app/settings/personal', authed('settings',async (s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   // Rule 104 — the language is ONE select on You › Account (`#language`), saved with that page's Save. The older
@@ -9622,7 +9670,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   // A5 — who answers buyers. Owner-only by the same rule as people: it is the team.
   const teamFlash = (reply: FastifyReply, key: MessageKey, params?: Record<string, string | number>) =>
-    flashTo(reply, '/app/settings/assistant/name#assistants', key, params);
+    flashTo(reply, '/app/assistant/name#assistants', key, params);
 
   app.post('/app/settings/people/assistants', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
