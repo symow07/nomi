@@ -830,17 +830,20 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   // Read-only in the turn: the identified product's active rows + business-level,
   // ranked by relevance then confidence tier. retrieve_knowledge runs under RLS.
   const knowledge: import('./ports.js').KnowledgeRepo = {
-    async retrieve({ query, productId, k }) {
+    async retrieve({ query, productId, k, meaning }) {
       const rows = await sql<{
         id: string; product_id: string | null; kind: string;
-        label: string; content: string; source: string; relevance: number;
+        label: string; content: string; source: string; relevance: number; via: string;
       }>`
-        select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k})
+        select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k},
+                                         ${meaning ? [...meaning] : null}::real[])
       `.execute(tx);
       return rows.rows.map((r) => ({
         id: r.id, productId: r.product_id, kind: r.kind as KnowledgeSnippet['kind'],
         label: r.label, content: r.content, source: r.source as KnowledgeSnippet['source'],
         relevance: Number(r.relevance),
+        // B2 (0268) — found by meaning: it informs the writer, it never answers alone.
+        ...(r.via === 'semantic' ? { via: 'semantic' as const } : {}),
       }));
     },
   };

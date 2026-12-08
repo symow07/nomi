@@ -37,6 +37,11 @@ export type KnowledgeSnippet = {
   readonly source: KnowledgeSource;
   /** 0..1 match score for this turn's query. */
   readonly relevance: number;
+  /**
+   * B2 (0268) — 'semantic': found by meaning, not by its words (relevance is then the closeness, another scale). Such a
+   * fact informs the writer; it never answers alone (the FAQ path in src/pipeline/turn.ts). Absent: found by its words.
+   */
+  readonly via?: 'semantic';
 };
 
 /** The two kinds that can drive a deterministic, owner-authored reply. */
