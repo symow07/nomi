@@ -34,7 +34,7 @@ import { renderBooksCashReport, renderBooksProfitReport, renderBooksSupplierRepo
 import { readBooksWaiting, readBooksOverview, readOverviewInvoices, readOverviewPapers, readOverviewPaper, readOverviewHistoryPapers, readOverviewBankLines, readOverviewCashEntries, readOverviewSuppliers, readOverviewSupplierEntries, readOverviewProfitEntries, type BooksOverviewOptions } from '../../db/booksOverview.js';
 import { renderSpendingBook, type BillPrefill } from './booksSpending.js';
 import { renderOwnerReport, ownerReportSheet, OWNER_REPORT_KINDS, type OwnerReport, type OwnerReportKind } from './booksOwnerReports.js';
-import { periodFor, isSpan, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type Span } from '../../db/booksOwnerReports.js';
+import { periodFor, pickOf, pickName, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type PeriodPick } from '../../db/booksOwnerReports.js';
 import { listProcedures, addProcedure, archiveProcedure } from '../../db/procedures.js';
 import { casesFor, startCheck, listChecks, checkById, caseTexts, decideCheck } from '../../db/cases.js';
 import { renderChecksPage, renderCheckPage } from './cases.js';
@@ -120,7 +120,7 @@ import { loadProformaPage, renderProformaPage } from './proforma.js';
 import { makeProformaLink, stopProformaLink, proformaUrl } from '../../db/proformaLinks.js';
 import { resolveInvoiceLink } from '../../db/invoiceLinks.js';
 import { zoneOf } from '../../db/zone.js';
-import { invoicePdfViewOf, invoiceSendHistory, invoiceSendingOn, sendableInvoice, setInvoiceSending } from '../../db/invoiceSending.js';
+import { invoicePdfViewOf, invoiceSendHistory, invoiceSendingOn, invoiceSettingsOf, saveInvoiceSettings, sendableInvoice } from '../../db/invoiceSending.js';
 import { invoicePdf, invoicePdfFilename } from '../../core/books/invoicePdf.js';
 import { invoiceConversation, sendInvoice } from '../../outbound/invoiceSend.js';
 import { proofUrl } from '../../db/proofs.js';
@@ -378,7 +378,7 @@ import { readConnectedSystem, silentSince } from '../../books/readIn.js';
 import { discardEntry, draftEntry, draftEntryForm, entryChoices, listEntries, loadEntry, postEntry, redraftEntry, reverseEntry, type DraftLine, type EntryRefusal } from '../../db/booksEntries.js';
 import { ENTRY_CUSTOM, ENTRY_FORM_LINES, formLines, lineCustom, renderBooksOrders, renderEntries, renderEntry, renderNewEntry } from './booksEntries.js';
 import { addField, customFromForm, listFields, setFieldInUse } from '../../db/booksFields.js';
-import { renderFields } from './booksFields.js';
+import { renderFields, customInputs } from './booksFields.js';
 import { renderSavedReplies, renderSavedReply } from './savedReplies.js';
 import { renderLabels } from './labels.js';
 import { rotationOf, setPersonTurn, setRotationOn } from '../../db/rotation.js';
@@ -399,7 +399,9 @@ import { addSavedReply, buyerLanguageOf, listSavedReplies, savedReplyOf, setSave
 import { SAVED_REPLY_LANGUAGES, boxWithSaved, savedReplyFor, savedReplyTexts } from '../../core/owner/savedReplies.js';
 import type { Suggestion } from '../../pipeline/suggestReply.js';
 import { fieldsOf } from '../../db/booksInterchange.js';
-import { applyCgncChart, booksAccountsOf, draftInvoiceFromOrder, ordersToEnter, saveBooksAccounts } from '../../db/booksOrders.js';
+import { applyCgncChart, booksAccountsOf, draftInvoiceFromOrder, invoiceTermsOf, ordersToEnter, saveBooksAccounts } from '../../db/booksOrders.js';
+import { loadParty, mergeParties, nextPartyCode, partiesList, partyForClient, salesCustomersFor, saveParty, setPartyActive } from '../../db/booksParties.js';
+import { partyValues, renderNewParty, renderParty, renderPartyList } from './booksParties.js';
 import { defaultPeriod, fecData, packData, trialBalanceOf } from '../../db/booksReports.js';
 import { fecFile, fecFileName, fecFileNameProblem, numberingProblems, FEC_FILENAME_DEFAULT } from '../../core/books/fec.js';
 import { accountantPack, type PackWords } from '../../core/books/pack.js';
@@ -407,6 +409,7 @@ import { adsDialogUrl, adsStateSecret, exchangeAdsCode, listAdAccounts, type Ads
 import { archiveAdConnection, connectAdAccount, lastRead as lastAdRead, openRead as openAdRead, linkRecorded, liveAdConnection, lockAdRecord, monthComparison, recordOffer, spendMonths } from '../../db/adSpend.js';
 import { renderAdSpendCard, renderAdAccountPicker, chosenMonth, adsAsked, placeName, type AdSpendView } from './adSpend.js';
 import { parseDecimal } from '../../core/types/decimal.js';
+import { formFigure } from '../../db/booksEntries.js';
 import { dayIn, monthDays } from '../../core/ads/spend.js';
 import { REQUIRED_SCHEMA_VERSION } from '../../db/schemaVersion.js';
 import { xlsxWrite } from '../../net/xlsx.js';
@@ -417,7 +420,7 @@ import { renderPaper, renderSpending, renderSpendingDraft, type PaperChoices } f
 import { draftFromReading, keepReading, paperOf } from '../../db/booksDocuments.js';
 import { checkReading, parseReadingAnswer } from '../../core/books/reading.js';
 import { discardInvoice, draftInvoice, draftInvoiceForm, issueInvoice, loadInvoice, previewInvoiceTotals, recordPayment, redraftInvoice } from '../../db/booksInvoices.js';
-import { INVOICE_FORM_LINES, invoiceReturnHref, renderBank, renderStatementColumns, renderInvoice, renderInvoices, renderNewInvoice, renderCreditNote, renderNewCreditNote, renderCreditNotesList } from './booksInvoices.js';
+import { INVOICE_FORM_LINES, PARTY_CUSTOM, invoiceReturnHref, renderBank, renderStatementColumns, renderInvoice, renderInvoices, renderNewInvoice, renderCreditNote, renderNewCreditNote, renderCreditNotesList } from './booksInvoices.js';
 import { creditable, creditPreview, discardCreditNote, draftCreditForm, draftCreditNote, issueCreditNote, listCreditNotes, loadCreditNote, redraftCreditNote, type CreditLineInput } from '../../db/booksCreditNotes.js';
 import { bankAccounts, importStatement, keepStatementLayout, lineForBill, lineMatchCount, matchBillToLine, matchedLines, matchLine, openLines, paymentAccounts, statementLayoutFor, unmatch } from '../../db/bankStatements.js';
 import { csvRows, DATE_FORMATS, guessLayout, headerKey, layoutOf, readCsvWithLayout, readStatement, statementFormatOf, type CsvLayout, type DateFormat, type StatementRead } from '../../core/books/statements.js';
@@ -426,8 +429,8 @@ import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import { configProblems } from '../../core/books/connector.js';
 import { iceAsTyped, isIce, ICE_COUNTRY } from '../../core/books/identifiers.js';
 import { checkRegistry } from '../../core/books/registry.js';
-import { COUNTRY_PACKS, einAsTyped, isBooksCountry, isEin, taxRateOf, usStateOf } from '../../core/books/countryPacks.js';
-import { addStateTax, countryBooksOf, loadCountryPack, moneyAccountChoices, saveBooksCountry, saveCountryIdentifier, setMoneyAccounts, stateTaxesOf } from '../../db/booksCountry.js';
+import { COUNTRY_PACKS, einAsTyped, isBooksCountry, isEin, taxRateOf, usStateOf, isTaxBasis, vatNumberOf } from '../../core/books/countryPacks.js';
+import { addLocalTax, addStateTax, changeSalesTaxRate, countryBooksOf, loadCountryPack, moneyAccountChoices, salesTaxesOf, saveBooksCountry, saveCountryIdentifier, saveTaxBasis, setMoneyAccounts } from '../../db/booksCountry.js';
 import { renderBooksCountry, type CountryForm } from './booksCountry.js';
 import type { DocumentStores } from '../../db/documents.js';
 import { loadBuyerCopy } from './buyerCopy.js';
@@ -3430,8 +3433,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, '/app/books/orders', 'books.flash.entryRefused', { why });
   });
   // Block 2 PR 5 — the five reports in the owner's words (`src/db/booksOwnerReports.ts`), a page and a spreadsheet each.
-  const ownerReportOf=async(tx:Tx,bid:BusinessId,kind:OwnerReportKind,span:Span):Promise<OwnerReport>=>{
-    const today=booksToday();const period=await periodFor(tx,bid,today,span);
+  const ownerReportOf=async(tx:Tx,bid:BusinessId,kind:OwnerReportKind,pick:PeriodPick):Promise<OwnerReport>=>{
+    const today=booksToday();const period=await periodFor(tx,bid,today,pick);
     switch(kind){
       case 'made':return {kind,data:await madeReport(tx,bid,period)};
       case 'money':return {kind,data:await moneyReport(tx,bid,period)};
@@ -3443,17 +3446,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   for(const kind of OWNER_REPORT_KINDS){
     app.get('/app/books/reports/'+kind,async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
-      const q=(req.query as {period?:unknown}).period;const span:Span=isSpan(q)?q:'month';
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,span),currency:await bookCurrencyOf(bid)}));
-      return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,`ownerReport.${kind}` as MessageKey),active:'settings',bodyHtml:renderOwnerReport(locale,got.report,span,got.currency)}));
+      const pick=pickOf(req.query as Record<string,unknown>);
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
+      return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,`ownerReport.${kind}` as MessageKey),active:'settings',bodyHtml:renderOwnerReport(locale,got.report,pick,got.currency)}));
     });
     app.get('/app/books/reports/'+kind+'.xlsx',async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
       if(!exportThrottle.allow(`export:${s.businessId}`,Date.now()))return flashTo(reply,'/app/books/reports','data.export.flash.tooMany');
-      const q=(req.query as {period?:unknown}).period;const span:Span=isSpan(q)?q:'month';
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,span),currency:await bookCurrencyOf(bid)}));
+      const pick=pickOf(req.query as Record<string,unknown>);
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
       const sheet=ownerReportSheet(locale,got.report,got.currency);
-      return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition',`attachment; filename="${kind}-${span}-${booksToday()}.xlsx"`).header('cache-control','no-store').send(xlsxWrite([sheet]));
+      return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition',`attachment; filename="${kind}-${pickName(pick)}-${booksToday()}.xlsx"`).header('cache-control','no-store').send(xlsxWrite([sheet]));
     });
   }
   for(const kind of ['cash','profit','suppliers','suppliers/entries'] as const)app.get('/app/books/reports/'+kind,async(req,reply)=>{
@@ -3546,17 +3549,31 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const locale = localeOf(req);
-    const on = await withTenantTx(deps.db, bid, (tx) => invoiceSendingOn(tx, bid));
-    const body = renderInvoicesOutPage(locale, on, booksMay(personOf(s), 'post'));
+    const v = await withTenantTx(deps.db, bid, (tx) => invoiceSettingsOf(tx, bid));
+    const body = renderInvoicesOutPage(locale, v, booksMay(personOf(s), 'post'));
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'side.booksInvoices'), active: 'settings', bodyHtml: flashBanner(takeFlash(req, reply)) + body }));
   });
   app.post('/app/settings/books/invoices-out', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     if (!booksMay(personOf(s), 'post')) return flashTo(reply, '/app/settings/books/invoices-out', 'invoice.flash.ownerOnly');
-    const on = ((req.body ?? {}) as Record<string, unknown>)['on'] === '1';
-    await withTenantTx(deps.db, bid, (tx) => setInvoiceSending(tx, bid, on));
-    return flashTo(reply, '/app/settings/books/invoices-out', on ? 'invoice.flash.switchedOn' : 'invoice.flash.switchedOff');
+    const f = (req.body ?? {}) as Record<string, unknown>;
+    const str = (k: string) => (typeof f[k] === 'string' ? (f[k] as string).trim() : '');
+    const on = str('on') === '1';
+    // Jury fixes I2–I3 (0267): the terms (0 to 365 days), the payment details (600 characters), the paper, who an order's
+    // invoice is for. A form from before these fields (or another client) keeps what is stored.
+    const was = await withTenantTx(deps.db, bid, (tx) => invoiceSettingsOf(tx, bid));
+    const days = 'termsDays' in f ? Number(str('termsDays')) : was.termsDays;
+    const payment = 'paymentDetails' in f ? str('paymentDetails').replace(/\r\n/g, '\n') : was.paymentDetails ?? '';
+    if (!Number.isInteger(days) || days < 0 || days > 365 || payment.length > 600) {
+      const locale = localeOf(req);
+      return reply.code(422).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'side.booksInvoices'), active: 'settings',
+        bodyHtml: renderInvoicesOutPage(locale, { ...was, on }, true, t(locale, 'booksSend.settings.problem')) }));
+    }
+    const paper = 'paper' in f ? (str('paper') === 'a4' || str('paper') === 'letter' ? str('paper') as 'a4' | 'letter' : null) : was.paper;
+    const orderTo = 'orderTo' in f ? (str('orderTo') === 'stand_in' ? 'stand_in' as const : 'customer' as const) : was.orderTo;
+    await withTenantTx(deps.db, bid, (tx) => saveInvoiceSettings(tx, bid, { on, termsDays: days, paymentDetails: payment || null, paper, orderTo }));
+    return flashTo(reply, '/app/settings/books/invoices-out', on === was.on ? 'booksSend.flash.settingsSaved' : on ? 'invoice.flash.switchedOn' : 'invoice.flash.switchedOff');
   });
   /**
    * C2 (item 5) — INVOICES AND PAYMENTS. The list and each invoice are the books' to see; drafting, issuing,
@@ -3566,7 +3583,21 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const invoiceChoices = (bid: BusinessId) => withTenantTx(deps.db, bid, async (tx) => {
     const c = await entryChoices(tx, bid);
     const a = await booksAccountsOf(tx, bid);
-    return { parties: c.parties, accounts: c.accounts, taxCodes: c.taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields };
+    // Jury fix I1 — a sale carries a sales code (never one for purchases), in the version in force today: a rate that
+    // changed is offered once, at its new rate (0170's versions; the database still checks the invoice's own day).
+    const today = booksToday();
+    const taxCodes = (await sql<{ id: string; code: string; label: string }>`select id::text as id, code, label from tax_codes
+      where business_id = ${bid}::uuid and kind in ('collected', 'exempt') and valid_from <= ${today}::date and (valid_to is null or valid_to > ${today}::date)
+      order by code`.execute(tx)).rows;
+    const country = (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null;
+    // Jury fix I4 (BOOKS-M5) — the catalogue's products, each with its price where it has one, to pick a line from.
+    const products = (await sql<{ id: string; name: string; price: string | null; currency: string | null }>`select id::text as id, name,
+        price_usd_per_unit::text as price, currency from products where business_id = ${bid}::uuid and is_active order by lower(name) limit 500`.execute(tx)).rows;
+    const terms = await invoiceTermsOf(tx, bid);
+    // I2 — customers only (a supplier is not invoiced), active, newest-named first by name.
+    const parties = (await sql<{ id: string; code: string; name: string }>`select id::text as id, code, name from parties
+      where business_id = ${bid}::uuid and is_active and kind = 'customer' order by lower(name), code`.execute(tx)).rows;
+    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products, termsDays: terms.days };
   });
   const invoiceRefusedWhy = (locale: Locale, r: { reason: string; detail: string | null }) =>
     r.reason === 'accounts_not_set' ? t(locale, 'books.orders.setFirst')
@@ -3599,8 +3630,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const locale = localeOf(req);
+    // I2 — "New invoice" from a customer's page names them.
+    const party = String(((req.query ?? {}) as Record<string, unknown>)['party'] ?? '');
+    const c = await invoiceChoices(bid);
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.invoices.new'), active: 'settings',
-      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderNewInvoice(locale, await invoiceChoices(bid), {}, [], booksToday(), null, invoiceContext(req))}` }));
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderNewInvoice(locale, c, c.parties.some((p) => p.id === party) ? { party } : {}, [], booksToday(), null, invoiceContext(req))}` }));
   });
   /** A new invoice's draft, or (0216 (a)) a draft saved over. */
   /**
@@ -3609,7 +3643,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const readInvoiceForm = async (req: FastifyRequest, bid: BusinessId, locale: Locale) => {
     const values: Record<string, string> = {};
-    for (const [k, v] of Object.entries((req.body ?? {}) as Record<string, unknown>)) if (typeof v === 'string') values[k] = v.slice(0, 300);
+    for (const [k, v] of Object.entries((req.body ?? {}) as Record<string, unknown>)) if (typeof v === 'string') values[k] = v.slice(0, k === 'terms' ? 1100 : 300);
     const c = await invoiceChoices(bid);
     const problems: string[] = [];
     const has = (rows: readonly { id: string }[], id: string | undefined) => !!id && rows.some((r) => r.id === id);
@@ -3644,9 +3678,15 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (compareDecimal(r, COLUMN_LIMIT) >= 0) { problems.push(t(locale, price ? 'books.invoice.problem.priceLarge' : 'books.invoice.problem.quantityLarge', { n })); return null; }
       return r;
     };
-    const lines: { label: string; quantity: Decimal; unitPrice: Decimal; accountId: string; taxCodeId: string | null }[] = [];
-    for (let i = 0; i < formLines(values, INVOICE_FORM_LINES, 'label'); i++) {
+    const lines: { label: string; quantity: Decimal; unitPrice: Decimal; accountId: string; taxCodeId: string | null; discountPercent: Decimal }[] = [];
+    for (let i = 0; i < Math.max(formLines(values, INVOICE_FORM_LINES, 'label'), formLines(values, INVOICE_FORM_LINES, 'product')); i++) {
       const n = i + 1;
+      // Jury fix I4 (BOOKS-M5) — a product picked for the line gives its name where none was typed, and its price
+      // where none was typed and the product is priced in the invoice's currency.
+      const product = c.products.find((p) => p.id === values[`product${i}`]);
+      if (product && !(values[`label${i}`] ?? '').trim()) values[`label${i}`] = product.name.slice(0, 200);
+      if (product && !(values[`price${i}`] ?? '').trim() && product.price !== null && (product.currency ?? c.bookCurrency) === (values['currency'] ?? c.bookCurrency)) values[`price${i}`] = formFigure(product.price);
+      if (product && !(values[`quantity${i}`] ?? '').trim()) values[`quantity${i}`] = '1';
       const label = (values[`label${i}`] ?? '').trim();
       if (!label && !(values[`quantity${i}`] ?? '').trim() && !(values[`price${i}`] ?? '').trim()) continue;
       if (!label) { problems.push(t(locale, 'books.invoice.problem.lineLabel', { n })); continue; }
@@ -3658,12 +3698,23 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       if (quantity === null || unitPrice === null) continue;
       // The line's net is numeric(18,2): sixteen digits before the point, after its own rounding to the cent.
       if (compareDecimal(roundDecimal(mulDecimal(quantity, unitPrice), 2), NET_LIMIT) >= 0) { problems.push(t(locale, 'books.invoice.problem.lineLarge', { n })); continue; }
-      lines.push({ label, quantity, unitPrice, accountId: account!, taxCodeId: tax });
+      // I4 — a discount in percent: from 0 to under 100, two decimals at most (0267's column).
+      const rawDiscount = (values[`discount${i}`] ?? '').trim().replace(/\s*%$/, '');
+      const discount = rawDiscount === '' ? decimal('0') : readTypedAmount(rawDiscount);
+      if (discount === null || discount === 'ambiguous' || signOf(discount) < 0 || compareDecimal(discount, decimal('100')) >= 0 || compareDecimal(roundDecimal(discount, 2), discount) !== 0) {
+        problems.push(t(locale, 'booksInvoiceForm.problem.discount', { n })); continue;
+      }
+      lines.push({ label, quantity, unitPrice, accountId: account!, taxCodeId: tax, discountPercent: discount });
     }
     if (problems.length === 0 && lines.length === 0) problems.push(t(locale, 'books.invoice.problem.noLines'));
     // 0184: the invoice's own label is 200 characters at most.
     if ([...(values['label'] ?? '').trim()].length > 200) problems.push(t(locale, 'books.invoice.problem.noteLong'));
-    return { values, c, problems, lines, due, currency };
+    // I4 — the customer's order number and the terms printed on the invoice (0267's lengths).
+    const poNumber = (values['po'] ?? '').trim(); const terms = (values['terms'] ?? '').trim();
+    if ([...poNumber].length > 60) problems.push(t(locale, 'booksInvoiceForm.problem.po'));
+    if ([...terms].length > 1000) problems.push(t(locale, 'booksInvoiceForm.problem.terms'));
+    const pricesIncludeTax = values['pricesIncludeTax'] === '1';
+    return { values, c, problems, lines, due, currency, poNumber: poNumber || null, terms: terms || null, pricesIncludeTax };
   };
   const saveInvoice = async (req: FastifyRequest, reply: FastifyReply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -3671,11 +3722,12 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const editing = (req.params as { id?: string }).id ?? null;
     if (editing !== null && !/^[0-9a-f-]{36}$/i.test(editing)) return reply.callNotFound();
     const locale = localeOf(req);
-    const { values, c, problems, lines, due, currency } = await readInvoiceForm(req, bid, locale);
+    const { values, c, problems, lines, due, currency, poNumber, terms, pricesIncludeTax } = await readInvoiceForm(req, bid, locale);
     const again = (list: readonly string[]) => reply.code(422).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, editing ? 'books.draft.editTitle' : 'books.invoices.new'), active: 'settings', bodyHtml: renderNewInvoice(locale, c, values, list, booksToday(), editing, invoiceContext(req)) }));
     if (problems.length > 0) return again(problems);
-    const input = { partyId: values['party']!, issueDate: values['issueDate']!, dueDate: due || null, currency, label: (values['label'] ?? '').trim() || null, lines };
+    const input = { partyId: values['party']!, issueDate: values['issueDate']!, dueDate: due || null, currency, label: (values['label'] ?? '').trim() || null, lines,
+      poNumber, terms, pricesIncludeTax };
     const out = await withTenantTx(deps.db, bid, (tx) => (editing ? redraftInvoice(tx, bid, editing, input) : draftInvoice(tx, bid, personOf(s).id, input)));
     if (out.kind === 'refused') return again([entryRefusedWhy(locale, out)]);
     return editing ? flashTo(reply, invoiceDestination(req,`/app/books/invoices/${out.id}`), 'books.flash.draftSaved') : reply.redirect(invoiceDestination(req,`/app/books/invoices/${out.id}`), 303);
@@ -3698,7 +3750,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // Wrapped so the page's script takes exactly this element out of the answer and nothing else.
     const body = (inner: string) => `<div data-total-body>${inner}</div>`;
     if (lineTrouble || !currencyOk) return reply.send(body(renderInvoiceTotal(locale, null)));
-    const sums = await withTenantTx(deps.db, bid, (tx) => previewInvoiceTotals(tx, bid, f.lines));
+    const sums = await withTenantTx(deps.db, bid, (tx) => previewInvoiceTotals(tx, bid, f.lines, f.pricesIncludeTax));
     return reply.send(body(renderInvoiceTotal(locale, { ...sums, currency: f.currency })));
   });
   app.post('/app/books/invoices/:id/edit', saveInvoice);
@@ -3714,6 +3766,22 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.draft.editTitle'), active: 'settings',
       bodyHtml: renderNewInvoice(locale, await invoiceChoices(bid), v, [], booksToday(), id, { ...invoiceContext(req), ...(savedTotal ? { savedTotal } : {}) }) }));
   });
+  /**
+   * Jury fix I4 (DESIGN-M5) — WHAT THE CUSTOMER RECEIVES: the invoice as its PDF, a draft marked as one. Read by anyone
+   * who may read the books; nothing is sent. Where the PDF cannot be drawn (a script its font lacks, too many lines),
+   * the page says so instead.
+   */
+  app.get('/app/books/invoices/:id/document.pdf', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const id = (req.params as { id: string }).id;
+    const view = await withTenantTx(deps.db, bid, (tx) => invoicePdfViewOf(tx, bid, id, booksToday(), { draft: true }));
+    if (!view) return reply.callNotFound();
+    const bytes = invoicePdf(view);
+    if (!bytes) return flashTo(reply, `/app/books/invoices/${id}`, 'booksSend.flash.noPdf');
+    return reply.header('cache-control', 'no-store').header('content-disposition', `inline; filename="${invoicePdfFilename(view.key || 'draft')}"`)
+      .type('application/pdf').send(Buffer.from(bytes));
+  });
   app.get('/app/books/invoices/:id', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -3726,7 +3794,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       // 0226 — sending it: the switch, the conversation its order names, and what went before.
       const sendable = v ? await sendableInvoice(tx, bid, id) : null;
       const sending = v ? { on: await invoiceSendingOn(tx, bid), conversationId: sendable?.conversationId ?? null, channel: sendable?.channel ?? null,
-        history: await invoiceSendHistory(tx, bid, id) } : null;
+        history: await invoiceSendHistory(tx, bid, id), email: sendable?.partyEmail ?? null } : null;
       const paymentLinks=Boolean(deps.stripeConnect)&&(await sql`select 1 from businesses where id=${bid}::uuid and country in ('GB','US') and practice_of is null`.execute(tx)).rows.length>0;
       const links=paymentLinks&&v&&booksMay(personOf(s),'post')?await invoiceLinkState(tx,bid,id):undefined;
       return { v, pay: { journals, accounts: await paymentAccounts(tx, bid) }, sending, paymentLinks, links };
@@ -3745,7 +3813,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const id = (req.params as { id: string }).id;
     const to = invoiceDestination(req, `/app/books/invoices/${encodeURIComponent(id)}#send`);
     if (!booksMay(personOf(s), 'post')) return flashTo(reply, to, 'invoice.flash.ownerOnly');
-    const key = await sendInvoiceFrom(bid, id, personOf(s).id);
+    const via = String((req.body as { via?: unknown } | undefined)?.via ?? '');
+    const key = await sendInvoiceFrom(bid, id, personOf(s).id, via === 'email' || via === 'chat' ? via : undefined);
     return flashTo(reply, to, key);
   });
   app.post('/app/books/invoices/:id/issue', async (req, reply) => {
@@ -4471,7 +4540,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const countryPage = async (req: FastifyRequest, reply: FastifyReply, bid: BusinessId, status: number, form: CountryForm | null) => {
     const locale = localeOf(req);
-    const v = await withTenantTx(deps.db, bid, async (tx) => ({ view: await countryBooksOf(tx, bid), states: await stateTaxesOf(tx, bid),
+    const v = await withTenantTx(deps.db, bid, async (tx) => ({ view: await countryBooksOf(tx, bid), states: await salesTaxesOf(tx, bid, booksToday()),
       // Tax, the page's second subject (rule 104): the dates the owner confirmed for a connected source's taxes.
       confirmed: await sql<{system:string;code:string;label:string;day:string}>`select d.system,d.code,coalesce((select t.label from tax_codes t where t.business_id=d.business_id and t.code=d.code order by valid_from desc limit 1),d.code) as label,d.valid_from::text as day from tax_start_dates d where d.business_id=${bid}::uuid and d.system in ('odoo','xero') order by d.system,d.code`.execute(tx).then(r=>r.rows) }));
     const forms=(['odoo','xero'] as const).map(system=>{const rows=v.confirmed.filter(r=>r.system===system);return rows.length?taxStartForm(locale,system,rows,Object.fromEntries(rows.map(r=>[r.code,r.day])),'tax-start-'+system):'';}).join('');
@@ -4491,13 +4560,19 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // a country the packs do not cover: nothing to load, nothing written
     if (!isBooksCountry(country)) return flashTo(reply, '/app/settings/books/country', 'books.flash.countryNotYet');
     const pack = COUNTRY_PACKS[country];
-    const form: CountryForm = { values: { country, period: str('period'), year_start: str('year_start'), company_number: str('company_number'), ein: str('ein') }, errors: {} };
+    const form: CountryForm = { values: { country, period: str('period'), year_start: str('year_start'), company_number: str('company_number'), ein: str('ein'), vat_number: str('vat_number'), tax_basis: str('tax_basis') }, errors: {} };
     // the pack's identifier, checked before anything is written; a refusal is said under its field
     let ident: { readonly field: 'company_number' | 'ein'; readonly value: string | null } | null = null;
+    let vatIdent: string | null | undefined;
     if (pack.identifier === 'company_number') {
       const r = checkRegistry({ country: 'GB', registry: str('company_number'), siret: '', registro: '', taxNumber: '' });
       if (!r.ok) return countryPage(req, reply, bid, 422, { ...form, errors: { company_number: t(locale, 'books.country.err.companyNumber') } });
       ident = { field: 'company_number', value: r.value.registry };
+      // Jury fix I1 (BOOKS-18) — the seller's VAT number, optional, printed on every invoice
+      const vatTyped = str('vat_number').trim();
+      const vat = vatTyped === '' ? null : vatNumberOf(vatTyped);
+      if (vatTyped !== '' && vat === null) return countryPage(req, reply, bid, 422, { ...form, errors: { vat_number: t(locale, 'booksTax.vatNumberBad') } });
+      vatIdent = vat;
     } else if (pack.identifier === 'ein') {
       const e = einAsTyped(str('ein'));
       if (e !== '' && !isEin(e)) return countryPage(req, reply, bid, 422, { ...form, errors: { ein: t(locale, 'books.country.err.ein') } });
@@ -4524,6 +4599,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           if (r.kind === 'refused') throw new Refused('books.flash.countryRefused', { why: closeWhy(locale, r as CloseRefusal) });
         }
         if (ident) await saveCountryIdentifier(tx, bid, ident.field, ident.value, by);
+        if (vatIdent !== undefined) await saveCountryIdentifier(tx, bid, 'vat_number', vatIdent, by);
+        // Jury fix I1 (BOOKS-4) — when tax is due: Morocco's choice; the page sends it only there
+        const basis = str('tax_basis');
+        if (country === 'MA' && isTaxBasis(basis)) await saveTaxBasis(tx, bid, basis, by);
         return loadCountryPack(tx, bid, pack, year.startsOn);
       });
       return flashTo(reply, '/app/settings/books/country', 'books.flash.countrySaved',
@@ -4543,6 +4622,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'no_account' as const : addStateTax(tx, bid, state, rate, booksToday()));
     if (r === 'added') return flashTo(reply, '/app/settings/books/country#states', 'books.flash.stateAdded', { state, rate: `${rate}%` });
     return flashTo(reply, '/app/settings/books/country#states', r === 'exists' ? 'books.flash.stateExists' : 'books.flash.stateNoAccount', { state });
+  });
+  /** Jury fix I1 (BOOKS-3) — a local rate (a county, a city, a district) on the sales-tax account; the United States only. */
+  app.post('/app/books/country/local-tax', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const str = closeForm(req);
+    const state = usStateOf(str('state')); const rate = taxRateOf(str('rate')); const place = str('place').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!state || rate === null || !place) return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.bad');
+    const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'no_account' as const : addLocalTax(tx, bid, state, place, rate, booksToday()));
+    if (r === 'added') return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.localAdded', { place, rate: `${rate}%` });
+    return flashTo(reply, '/app/settings/books/country#states', r === 'no_account' ? 'books.flash.stateNoAccount' : 'booksTax.flash.bad', { state });
+  });
+  /** Jury fix I1 (BOOKS-3) — a state or local rate that changes from a day: the old rate keeps every invoice before it. */
+  app.post('/app/books/country/tax-rate', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const locale = localeOf(req); const str = closeForm(req);
+    const rate = taxRateOf(str('rate')); const from = str('from'); const code = str('code');
+    if (rate === null || !isDayStr(from)) return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.bad');
+    const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'unknown' as const : changeSalesTaxRate(tx, bid, code, rate, from));
+    if (r === 'changed') return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.changed', { date: show.dateYear(locale, new Date(`${from}T12:00:00Z`)) });
+    return flashTo(reply, '/app/settings/books/country#states', r === 'too_early' ? 'booksTax.flash.tooEarly' : r === 'used' ? 'booksTax.flash.used' : 'booksTax.flash.bad');
   });
   /** Which accounts hold money: the owner's ticks on the accounts page (the chart's marker; the code's rule still applies). */
   app.post('/app/books/accounts/money', async (req, reply) => {
@@ -4744,42 +4845,164 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const ok = await withTenantTx(deps.db, bid, (tx) => unmatch(tx, bid, personOf(s).id, str('match')));
     return flashTo(reply, `/app/books/bank?account=${encodeURIComponent(str('account'))}`, ok ? 'books.flash.unmatched' : 'books.flash.matchRefused');
   });
-  /** C2 — a customer, added as a party of the books (no link to a buyer: a party is the books' own record). */
+  /**
+   * Jury fix I2 (0267, rule 142) — A BOOKS CUSTOMER OR SUPPLIER, read from its form once (new and changed alike): the
+   * name, the e-mail its invoices go to, the language they are written in, the address, the identifiers (the books'
+   * country's by name, every other under "Customer abroad"), whether a US customer is tax-exempt, the custom fields.
+   * The customer's country is the books' own unless another is chosen. A refusal is said in words, never a code.
+   */
+  type PartyRead = { ok: true; edit: import('../../db/booksParties.js').PartyEdit; custom: Record<string, unknown>; code: string } | { ok: false; why: string; values: Record<string, string> };
+  async function readPartyForm(req: FastifyRequest, bid: BusinessId): Promise<PartyRead> {
+    const locale = localeOf(req);
+    const f = (req.body ?? {}) as Record<string, unknown>;
+    const values: Record<string, string> = {};
+    for (const [key, v] of Object.entries(f)) if (typeof v === 'string') values[key] = v.trim();
+    const str = (key: string) => values[key] ?? '';
+    const books = await withTenantTx(deps.db, bid, async (tx) => (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null);
+    const country = (str('country').toUpperCase() || books || '');
+    const [name, ice, taxNumber, address, email, language, code] = [str('name').replace(/\s+/g, ' ').slice(0, 200), iceAsTyped(str('ice')), str('taxNumber'), str('address'),
+      str('email'), str('language').toLowerCase(), str('code')];
+    const bad = (key: MessageKey, vars?: Record<string, string>): PartyRead => ({ ok: false, why: t(locale, key, vars), values });
+    if (!name) return bad('booksParty.problem.name');
+    if (email && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) return bad('booksParty.problem.email');
+    if (country && !/^[A-Z]{2}$/.test(country)) return bad('books.flash.partyRefused');
+    if (language && !/^[a-z]{2}$/.test(language)) return bad('books.flash.partyRefused');
+    if (code && !/^[0-9A-Za-z][0-9A-Za-z.\-]{0,19}$/.test(code)) return bad('books.flash.partyRefused');
+    if (ice && (!isIce(ice) || country !== ICE_COUNTRY)) return bad('booksParty.problem.ice');
+    if (taxNumber.length > 40 || address.length > 400) return bad('books.flash.partyRefused');
+    // R3 (0210) — the company registry number, country by country: hard rules refused, a doubtful check asked again
+    const reg = checkRegistry({ country: country || null, registry: str('registry'), siret: str('siret'), registro: str('registro'), taxNumber });
+    if (!reg.ok) return bad('books.flash.partyRegistryRefused', { why: reg.errors.map((e) => t(locale, `books.registry.problem.${e}` as MessageKey)).join(' ') });
+    if (reg.warnings.length > 0 && str('registryConfirmed') !== '1') return bad('books.flash.partyRegistryCheck', { why: reg.warnings.map((w) => t(locale, `books.registry.check.${w}` as MessageKey)).join(' ') });
+    // D7 — the party's custom values, every required one there (the database checks the same).
+    const form = Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith('cf_')).map(([key, v]) => [key, v.slice(0, 600)]));
+    const custom = customFromForm((await withTenantTx(deps.db, bid, (tx) => fieldsOf(tx, bid))).filter((x) => !x.retired), 'party', form, 'cf_party_');
+    const wrong = custom.wrong[0];
+    if (wrong) return bad('books.flash.partyFieldRefused', { why: t(locale, wrong.why === 'required_field' ? 'books.fields.problem.required' : 'books.fields.problem.value', { label: wrong.label }) });
+    return { ok: true, code, custom: custom.values, edit: { name, email: email || null, country: country || null, language: language || null, address: address || null,
+      ice: ice || null, taxNumber: taxNumber || null, registry: reg.value.registry, siret: reg.value.siret, registro: reg.value.registro,
+      // Jury fix I1 (0266): a US customer who resells is tax-exempt, and their invoices carry no sales tax
+      taxExempt: str('taxExempt') === '1' } };
+  }
+  const booksCountryOf = (bid: BusinessId) => withTenantTx(deps.db, bid, async (tx) => (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null);
+  /** C2 — a customer, added to the books (I2: from the invoice form, or from the customers list). */
   app.post('/app/books/parties', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
-    const f = (req.body ?? {}) as Record<string, unknown>;
-    const str = (k: string) => (typeof f[k] === 'string' ? (f[k] as string).trim() : '');
-    const [code, name, country, ice] = [str('code'), str('name').slice(0, 200), str('country').toUpperCase(), iceAsTyped(str('ice'))];
-    const [taxNumber, address] = [str('taxNumber'), str('address')];
-    // R3 (0210) — the company registry number, country by country: hard rules refused, a doubtful check asked again
-    const reg = checkRegistry({ country: country || null, registry: str('registry'), siret: str('siret'), registro: str('registro'), taxNumber });
-    {
-      const locale = localeOf(req);
-      if (!reg.ok) return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRegistryRefused',
-        { why: reg.errors.map((e) => t(locale, `books.registry.problem.${e}` as MessageKey)).join(' ') });
-      if (reg.warnings.length > 0 && str('registryConfirmed') !== '1') return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRegistryCheck',
-        { why: reg.warnings.map((w) => t(locale, `books.registry.check.${w}` as MessageKey)).join(' ') });
+    const fromList = String((req.body as { return?: unknown } | undefined)?.return ?? '') === 'customers';
+    const r = await readPartyForm(req, bid);
+    if (!r.ok) {
+      if (fromList) return partyNewPage(req, reply, bid, r.values, [r.why], 422);
+      return flashTo(reply, '/app/books/invoices/new#customer', 'booksParty.flash.refused', { why: r.why });
     }
-    // D7 — the party's custom values, every required one there (the database checks the same).
-    const form = Object.fromEntries(Object.entries(f).filter(([k, v]) => k.startsWith('cf_') && typeof v === 'string').map(([k, v]) => [k, (v as string).slice(0, 600)]));
-    const custom = customFromForm((await withTenantTx(deps.db, bid, (tx) => fieldsOf(tx, bid))).filter((x) => !x.retired), 'party', form, 'cf_party_');
-    const wrong = custom.wrong[0];
-    if (wrong) {
-      const locale = localeOf(req);
-      return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyFieldRefused',
-        { why: t(locale, wrong.why === 'required_field' ? 'books.fields.problem.required' : 'books.fields.problem.value', { label: wrong.label }) });
-    }
-    if (!/^[0-9A-Za-z][0-9A-Za-z.\-]{0,19}$/.test(code) || !name || (country && !/^[A-Z]{2}$/.test(country)) || (ice && (!isIce(ice) || country !== ICE_COUNTRY))
-        || taxNumber.length > 40 || address.length > 400) {
-      return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused');
-    }
+    const e = r.edit;
+    let made: string | null = null;
     try {
-      await withTenantTx(deps.db, bid, (tx) => sql`insert into parties (business_id, code, name, kind, country, ice, tax_number, address, custom, registry_number, siret, registro_mercantil)
-        values (${bid}::uuid, ${code}, ${name}, 'customer', ${country || null}, ${ice || null}, ${taxNumber || null}, ${address || null}, ${JSON.stringify(custom.values)}::jsonb,
-                ${reg.value.registry}, ${reg.value.siret}, ${reg.value.registro})`.execute(tx));
-    } catch { return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused'); }
-    return flashTo(reply, '/app/books/invoices/new', 'books.flash.partyAdded');
+      made = await withTenantTx(deps.db, bid, async (tx) => (await sql<{ id: string }>`insert into parties (business_id, code, name, kind, country, ice, tax_number, address, custom,
+          registry_number, siret, registro_mercantil, tax_exempt, email, language)
+        values (${bid}::uuid, ${r.code || await nextPartyCode(tx, bid, 'customer')}, ${e.name}, 'customer', ${e.country}, ${e.ice}, ${e.taxNumber}, ${e.address}, ${JSON.stringify(r.custom)}::jsonb,
+                ${e.registry}, ${e.siret}, ${e.registro}, ${e.taxExempt}, ${e.email}, ${e.language}) returning id::text as id`.execute(tx)).rows[0]!.id);
+    } catch { made = null; }
+    if (!made) return fromList ? partyNewPage(req, reply, bid, r.ok ? {} : {}, [t(localeOf(req), 'books.flash.partyRefused')], 422)
+      : flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused');
+    return fromList ? flashTo(reply, `/app/books/customers/${made}`, 'books.flash.partyAdded') : flashTo(reply, '/app/books/invoices/new', 'books.flash.partyAdded');
+  });
+  /** I2 — a books customer started from a Sales customer: their name, e-mail, country and language copied, linked. */
+  app.post('/app/books/parties/from-customer', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const client = String((req.body as { client?: unknown } | undefined)?.client ?? '');
+    const id = await withTenantTx(deps.db, bid, (tx) => partyForClient(tx, bid, client));
+    if (!id) return flashTo(reply, '/app/books/customers/new', 'booksParty.flash.fromSalesRefused');
+    return flashTo(reply, `/app/books/customers/${id}`, 'booksParty.flash.fromSales');
+  });
+  /** I2 — the lists: customers, and suppliers (with the "other" parties an older chart made). */
+  for (const kind of ['customer', 'supplier'] as const) {
+    app.get(kind === 'customer' ? '/app/books/customers' : '/app/books/suppliers', async (req, reply) => {
+      const s = sessionOf(req); if (!s) return reply.redirect('/login');
+      const bid = bidOf(s); if (!bid) return reply.callNotFound();
+      const locale = localeOf(req);
+      const q = (req.query ?? {}) as Record<string, string | undefined>;
+      const o = { q: (q['q'] ?? '').trim().slice(0, 200), archived: q['archived'] === '1' };
+      const rows = await withTenantTx(deps.db, bid, (tx) => partiesList(tx, bid, kind, o.q, o.archived));
+      return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, kind === 'customer' ? 'booksParty.customers' : 'booksParty.suppliers'), active: 'books',
+        bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderPartyList(locale, personOf(s), kind, rows, o)}` }));
+    });
+  }
+  const partyNewPage = async (req: FastifyRequest, reply: FastifyReply, bid: BusinessId, values: Record<string, string>, problems: readonly string[], code = 200) => {
+    const locale = localeOf(req);
+    const q = String(((req.query ?? {}) as Record<string, unknown>)['q'] ?? '').trim().slice(0, 200);
+    const got = await withTenantTx(deps.db, bid, async (tx) => ({ rows: await salesCustomersFor(tx, bid, q), fields: (await fieldsOf(tx, bid)).filter((x) => !x.retired) }));
+    return reply.code(code).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'booksParty.add'), active: 'books',
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderNewParty(locale, await booksCountryOf(bid), values, problems, { q, rows: got.rows }, customInputs(locale, got.fields, 'party', PARTY_CUSTOM, values))}` }));
+  };
+  app.get('/app/books/customers/new', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    return partyNewPage(req, reply, bid, {}, []);
+  });
+  const partyPage = async (req: FastifyRequest, reply: FastifyReply, kind: 'customer' | 'supplier', values: Record<string, string> | null, problems: readonly string[], code = 200) => {
+    const s = sessionOf(req)!; const bid = bidOf(s)!; const locale = localeOf(req);
+    const id = (req.params as { id: string }).id;
+    const got = await withTenantTx(deps.db, bid, async (tx) => {
+      const p = await loadParty(tx, bid, id);
+      if (!p) return null;
+      const others = (await partiesList(tx, bid, kind)).filter((o) => o.id !== p.id).map((o) => ({ id: o.id, name: o.name, code: o.code }));
+      return { p, others, fields: (await fieldsOf(tx, bid)).filter((x) => !x.retired),
+        custom: (await sql<{ c: Record<string, unknown> }>`select custom as c from parties where id = ${p.id}::uuid`.execute(tx)).rows[0]?.c ?? {} };
+    });
+    if (!got || (kind === 'customer') !== (got.p.kind === 'customer')) return reply.callNotFound();
+    const shown = values ?? { ...partyValues(got.p), ...Object.fromEntries(Object.entries(got.custom).map(([key, v]) => [`${PARTY_CUSTOM}${key}`, String(v ?? '')])) };
+    return reply.code(code).type('text/html; charset=utf-8').send(page(req, { title: got.p.name, active: 'books',
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderParty(locale, personOf(s), await booksCountryOf(bid), got.p, shown, problems, got.others, customInputs(locale, got.fields, 'party', PARTY_CUSTOM, shown))}` }));
+  };
+  for (const kind of ['customer', 'supplier'] as const) {
+    app.get(`${kind === 'customer' ? '/app/books/customers' : '/app/books/suppliers'}/:id`, async (req, reply) => {
+      const s = sessionOf(req); if (!s) return reply.redirect('/login');
+      if (!bidOf(s)) return reply.callNotFound();
+      return partyPage(req, reply, kind, null, []);
+    });
+  }
+  const partyKindOf = (bid: BusinessId, id: string) => withTenantTx(deps.db, bid, async (tx) => (await loadParty(tx, bid, id))?.kind ?? null);
+  const partyHref = (kind: string, id: string) => `${kind === 'customer' ? '/app/books/customers' : '/app/books/suppliers'}/${id}`;
+  app.post('/app/books/parties/:id', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const id = (req.params as { id: string }).id;
+    const kind = await partyKindOf(bid, id);
+    if (!kind) return reply.callNotFound();
+    const asKind = kind === 'customer' ? 'customer' as const : 'supplier' as const;
+    const r = await readPartyForm(req, bid);
+    if (!r.ok) return partyPage(req, reply, asKind, r.values, [r.why], 422);
+    const ok = await withTenantTx(deps.db, bid, async (tx) => {
+      const saved = await saveParty(tx, bid, id, r.edit);
+      if (saved) await sql`update parties set custom = ${JSON.stringify(r.custom)}::jsonb where business_id = ${bid}::uuid and id = ${id}::uuid`.execute(tx);
+      return saved;
+    }).catch(() => false);
+    if (!ok) return partyPage(req, reply, asKind, null, [t(localeOf(req), 'books.flash.partyRefused')], 422);
+    return flashTo(reply, partyHref(kind, id), 'booksParty.flash.saved');
+  });
+  for (const act of ['archive', 'restore'] as const) {
+    app.post(`/app/books/parties/:id/${act}`, async (req, reply) => {
+      const s = sessionOf(req); if (!s) return reply.redirect('/login');
+      const bid = bidOf(s); if (!bid) return reply.callNotFound();
+      const id = (req.params as { id: string }).id;
+      const kind = await partyKindOf(bid, id);
+      if (!kind) return reply.callNotFound();
+      const ok = await withTenantTx(deps.db, bid, (tx) => setPartyActive(tx, bid, id, act === 'restore'));
+      return flashTo(reply, partyHref(kind, id), ok ? (act === 'archive' ? 'booksParty.flash.archived' : 'booksParty.flash.restored') : 'booksParty.flash.notChanged');
+    });
+  }
+  app.post('/app/books/parties/:id/merge', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const id = (req.params as { id: string }).id;
+    const kind = await partyKindOf(bid, id);
+    if (!kind) return reply.callNotFound();
+    const into = String((req.body as { into?: unknown } | undefined)?.into ?? '');
+    const out = await withTenantTx(deps.db, bid, (tx) => mergeParties(tx, bid, id, into));
+    if (out !== 'merged') return flashTo(reply, partyHref(kind, id), 'booksParty.flash.notMerged');
+    return flashTo(reply, partyHref(kind, into), 'booksParty.flash.merged');
   });
   app.post('/app/books/odoo/disconnect', async (req, reply) => {
     const s = sessionOf(req);
@@ -6194,8 +6417,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * photo: a closed window is a refusal the owner reads at once, and the reopening template carries no document), then
    * the one path (outbound/invoiceSend.ts). The flash key for what happened.
    */
-  const sendInvoiceFrom = async (bid: BusinessId, invoiceId: string, actor: string): Promise<MessageKey> => {
-    const cid = await invoiceConversation(deps.db, bid, invoiceId);
+  const sendInvoiceFrom = async (bid: BusinessId, invoiceId: string, actor: string, via?: 'chat' | 'email'): Promise<MessageKey> => {
+    const cid = via === 'email' ? null : await invoiceConversation(deps.db, bid, invoiceId);
     if (cid) {
       const { verdict, reopening } = await ownerSendWindow(bid, cid);
       if (verdict !== 'ok') return `inbox.blocked.${verdict}` as MessageKey;
@@ -6203,9 +6426,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     }
     const r = await sendInvoice(
       { db: deps.db, now: () => new Date(), kickDrive: deps.kickDrive ?? (async () => {}), publicBaseUrl: deps.publicBaseUrl },
-      { businessId: bid, invoiceId, actor },
+      { businessId: bid, invoiceId, actor, ...(via ? { via } : {}) },
     );
     if (r.outcome === 'queued') return messagingEnabled ? (r.carried === 'pdf' ? 'invoice.flash.sentPdf' : 'invoice.flash.sentLink') : 'inbox.flash.sentNotLive';
+    if (r.outcome === 'no_email') return 'booksSend.flash.noEmail';
     return `invoice.flash.${r.outcome}` as MessageKey;
   };
   app.post('/app/inbox/:conversationId/invoice/send', async (req, reply) => {

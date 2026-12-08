@@ -184,6 +184,9 @@ export const BOOKS_INVOICE_CSS = String.raw`
  .bb-map-fields{grid-template-columns:minmax(0,1fr);}
  .books-bank .bb-account{align-items:stretch;}.bb-account .pq{flex-basis:100%;}.bb-account .btn{width:100%;}
 }
+.bp-list .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) auto;gap:var(--space-16);align-items:center;}
+.bp-list .row>span:last-child{text-align:end;}
+@media (max-width:640px){.bp-list .row{grid-template-columns:minmax(0,1fr) auto;}.bp-list .row>span:nth-child(2){grid-column:1/-1;grid-row:2;}}
 @media print{
  body:has(.book-document){background:var(--color-surface);}
  body:has(.book-document) nav,body:has(.book-document) .area-chooser,body:has(.book-document) .skip,body:has(.book-document) dialog,body:has(.book-document) .flash,body:has(.book-document) .live,.bd-outside,.bd-summary,.bd-notes{display:none!important;}

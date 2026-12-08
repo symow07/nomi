@@ -563,6 +563,10 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
           'Use only the figures, amounts, dates and names that appear in the FACTS, copied exactly as written there, in digits. ' +
           'Never compute anything: no sums, averages, differences, comparisons as numbers, or percentages. ' +
           'Never add a figure, an amount, a date or a name that is not in the FACTS. If the FACTS say something is not recorded, say so. ' +
+          // The live check (2026-12-08): a customer's English words came back whole inside a French or Arabic summary
+          // ("$34 for 30 ml", "by Friday"). Only the figures and names are copied; every other word is the reader's language.
+          `Some FACTS quote a customer or a reply in another language: say what they mean in ${language}, never quote them. ` +
+          `Copy as written only the figures, amounts, units and names; every other word, a day of the week included, is in ${language}. ` +
           (opinion
             ? 'This question asks for advice: give a short suggestion based only on these FACTS, and say which facts it rests on. Never promise anything on the owner\'s behalf. '
             : 'Answer the question with these facts. ') +
