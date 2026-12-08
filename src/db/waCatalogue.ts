@@ -72,6 +72,35 @@ export async function saveCatalogueProduct(tx: Tx, business: BusinessId, product
   return true;
 }
 
+/** What an update would do with this product now — the one reading the preview and the list's "ready" count share. */
+export function catalogueOperation(p: CatalogueRow): CatalogueMethod | null {
+  if (!p.itemId || ['pending','unknown'].includes(p.state)) return null;
+  return p.acceptedFingerprint
+    ? p.reasons.length ? 'DELETE' : p.fingerprint !== p.acceptedFingerprint || p.state !== 'synced' ? 'UPDATE' : null
+    : p.reasons.length ? null : 'CREATE';
+}
+export const CATALOGUE_AVAILABILITY = ['in stock','out of stock','available for order','discontinued'] as const;
+export const CATALOGUE_CONDITION = ['new','refurbished','used'] as const;
+export type CatalogueShared = { brand: string; availability: string; condition: string };
+/** Jury fix G6 (DESIGN-12) — the fields most products share, filled once for the ticked ones. An empty field keeps what
+ * each product has; every other detail of each product is kept as it is. Returns how many products changed, or why not. */
+export async function saveCatalogueShared(tx: Tx, business: BusinessId, ids: readonly string[], s: CatalogueShared): Promise<{ok:true;n:number}|Refusal> {
+  if (!ids.length) return refusal('none');
+  if (!s.brand && !s.availability && !s.condition) return refusal('empty');
+  if (s.brand.length > 100 || (s.availability && !(CATALOGUE_AVAILABILITY as readonly string[]).includes(s.availability))
+    || (s.condition && !(CATALOGUE_CONDITION as readonly string[]).includes(s.condition))) return refusal('invalid');
+  const wanted = new Set(ids);
+  const rows = (await catalogueProducts(tx,business)).filter(p => wanted.has(p.id));
+  if (rows.length !== wanted.size) return refusal('changed');
+  if (rows.some(p => p.practice)) return refusal('practice');
+  for (const p of rows) {
+    const saved = await saveCatalogueProduct(tx,business,p.id,{ description:p.description, link:p.link, imageId:p.imageId,
+      brand:s.brand || p.brand, availability:s.availability || p.availability, condition:s.condition || p.condition });
+    // Checked above, so this cannot happen short of a race; it throws so the transaction keeps none of the others.
+    if (!saved) throw new Error('catalogue product changed while saving shared fields');
+  }
+  return { ok:true, n:rows.length };
+}
 async function connected(deps: CatalogueDeps, business: BusinessId) {
   return withTenantTx(deps.db,business,async tx => {
     const eligible = (await sql`select id from businesses where id=${business}::uuid and practice_of is null and is_active`.execute(tx)).rows.length;
@@ -92,10 +121,7 @@ export async function previewCatalogue(deps: CatalogueDeps, business: BusinessId
     const batch = (await sql<{id:string}>`insert into wa_catalogue_batches(business_id,account_id,catalog_id,created_by,created_at)
       values(${business}::uuid,${account.id}::uuid,${linked.catalogId},${actor},${deps.now()}) returning id`.execute(tx)).rows[0]!;
     for (const p of products) {
-      if (!p.itemId || ['pending','unknown'].includes(p.state)) continue;
-      const operation: CatalogueMethod | null = p.acceptedFingerprint
-        ? p.reasons.length ? 'DELETE' : p.fingerprint !== p.acceptedFingerprint || p.state !== 'synced' ? 'UPDATE' : null
-        : p.reasons.length ? null : 'CREATE';
+      const operation = catalogueOperation(p);
       if (!operation) continue;
       await sql`insert into wa_catalogue_batch_items(business_id,batch_id,item_id,operation,fingerprint,snapshot)
         values(${business}::uuid,${batch.id}::uuid,${p.itemId}::uuid,${operation},${p.fingerprint},${json(p)}::jsonb)`.execute(tx);

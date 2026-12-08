@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
+import { renderCalendar, parseCalendarQuery, LOG_KINDS } from '../../src/api/web/calendar.js';
 import { shell } from '../../src/api/web/layout.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -73,6 +73,9 @@ const containsBanned = (s: string, banned: string): boolean => {
 const plain = (html: string): string => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 const nameIn = (x: CalendarEntry): string => x.kind === 'closure' ? x.detail.closureLabel ?? '' : x.buyer?.name ?? x.identity ?? '';
 
+// Jury fix G8 — what already happened (a conversation closed, a sample dealt with) is not drawn on the calendar.
+const SHOWN = ENTRIES.filter((x) => !LOG_KINDS.has(x.kind));
+
 describe('V2 · the calendar page, by structure', () => {
   for (const locale of LOCALES) {
     it(`${locale}: title, tabs, rows and day headings — every date a face and a sentence (the warmth run)`, () => {
@@ -82,16 +85,16 @@ describe('V2 · the calendar page, by structure', () => {
       // Phase 9 (V1-202, inbox-calendar-new-15) — one kind or one customer: every kind is offered, whatever the range holds.
       const kinds0 = /<select name="category">([\s\S]*?)<\/select>/.exec(html)?.[1] ?? '';
       expect([...kinds0.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])).toEqual(
-        ['', 'promised', 'samples', 'orders', 'negotiation', 'followups', 'yours', 'closures', 'conversations']);
+        ['', 'promised', 'samples', 'orders', 'negotiation', 'followups', 'yours', 'closures']);   // jury fix G8: no log to choose
       expect(html).not.toContain('cal-tabs');
       // the owner's correction — one screen: no views to switch between
       expect(html).not.toMatch(/<a class="tab on"/);
       // One row per entry in the list (what is owed, then the month's other dates), each naming its source row and its kind.
       const rows = [...html.matchAll(/<li class="dl-row (?:solid|dashed)(?: done)?" data-src="([^"]+)" data-col="([^"]+)" data-cat="([^"]+)">[\s\S]*?<\/li>/g)];
       expect(rows.map((r) => `${r[1]}#${r[2]}`).sort()).toEqual(
-        ENTRIES.map((x) => `${x.source.table}:${x.source.id}#${x.source.column}`).sort());
-      expect(rows.map((r) => r[3]).sort()).toEqual(ENTRIES.map((x) => x.category).sort());
-      for (const x of ENTRIES) {
+        SHOWN.map((x) => `${x.source.table}:${x.source.id}#${x.source.column}`).sort());
+      expect(rows.map((r) => r[3]).sort()).toEqual(SHOWN.map((x) => x.category).sort());
+      for (const x of SHOWN) {
         const row = rows.find((r) => r[1] === `${x.source.table}:${x.source.id}` && r[2] === x.source.column)![0];
         // one sentence of context, the customer named in it and isolated
         const say = /<span class="dl-say">([\s\S]*?)<\/span>(?:<span class="small">|<\/span>)/.exec(row)?.[1] ?? '';
@@ -105,9 +108,11 @@ describe('V2 · the calendar page, by structure', () => {
         expect(row, 'never a pill: a pill is a state').not.toMatch(/class="(?:tag|chip|pill)\b/);
       }
       // A heading per day of the month's other dates (what is owed has its own); today named in words.
-      const days = new Set(ENTRIES.filter((x) => x.kind !== 'reply_due').map((x) => x.day));
+      const days = new Set(SHOWN.filter((x) => x.kind !== 'reply_due').map((x) => x.day));
       expect([...html.matchAll(/<h3 class="cal-day"/g)]).toHaveLength(days.size);
-      expect(html).toContain(`<h3 class="cal-day" aria-current="date"><span class="cal-now">${t(locale, 'calendar.this.day')}</span> `);
+      // today's heading is there when today holds a date (jury fix G8: its only one here was a log)
+      if (days.has(TODAY)) expect(html).toContain(`<h3 class="cal-day" aria-current="date"><span class="cal-now">${t(locale, 'calendar.this.day')}</span> `);
+      else expect(html).not.toContain('<h3 class="cal-day" aria-current="date">');
     });
 
     it(`${locale}: under one kind every entry still says what it is, and the page says what is shown`, () => {

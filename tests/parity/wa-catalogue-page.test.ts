@@ -1,6 +1,6 @@
 import { WA_CATALOGUE_CSS } from '../../src/api/web/waCatalogueStyle.js';
 import { describe,expect,it } from 'vitest';
-import { renderCatalogue,renderCatalogueReview } from '../../src/api/web/waCatalogue.js';
+import { renderCatalogue,renderCatalogueItem,renderCatalogueReview } from '../../src/api/web/waCatalogue.js';
 import { tickedLines } from '../../src/api/web/waCatalogueRoutes.js';
 import { saidFlash } from '../../src/api/web/flash.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
@@ -23,13 +23,31 @@ describe('WhatsApp catalogue owner pages',()=>{
       const html=renderCatalogue(locale,[product],true,false,null);
       expect(html).toContain(messages[locale]['waCatalog.update']);
       expect(html).toContain('name="availability"');
-      expect(html).toContain('name="imageId"');
+      expect(html).toContain('name="product:product"');
+      expect(html).not.toContain('name="imageId"');
+      const item=renderCatalogueItem(locale,product,true,false,null);
+      expect(item).toContain('name="imageId"');expect(item).toContain('name="description"');
+      expect(item).not.toContain('lang="en"');expect(buttonsAndDoors(item)).toEqual([]);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html.match(/class="btn send"/g)).toHaveLength(1);
       // Rule 121: every word on the page is in the page's language, so none is marked as English.
       expect(html).not.toContain('lang="en"');
       expect(html).not.toMatch(/<span[^>]*dir="auto"[^>]*>\s*<bdi/);
       expect(buttonsAndDoors(html)).toEqual([]);
+    });
+    it(`${locale}: G6 — a list with a box per product, its counts, and the update disabled until something is ready`,()=>{
+      const needs={...product,id:'other',name:'Wool hat',itemId:null,reasons:['availability','link']};
+      const html=renderCatalogue(locale,[product,needs],true,false,null);
+      expect(html.match(/<li class="wc-row">/g)).toHaveLength(2);
+      expect(html).toContain('name="product:other"');
+      expect(html).toContain('href="/app/products/other/whatsapp"');
+      expect(html).toContain(messages[locale]['juryG.wa.shared']);
+      expect(html).not.toMatch(/<button class="btn send"[^>]*disabled/);
+      expect(html).not.toContain('<section class="wc-item"');
+      const none=renderCatalogue(locale,[needs],true,false,null);
+      expect(none).toMatch(/<button class="btn send" type="submit" disabled aria-describedby="wc-none">/);
+      expect(none).toContain(messages[locale]['juryG.wa.nothingReady']);
+      expect(buttonsAndDoors(none)).toEqual([]);
     });
     it(`${locale}: no review checkbox starts checked`,()=>{
       const html=renderCatalogueReview(locale,review,true);
@@ -57,7 +75,8 @@ describe('WhatsApp catalogue owner pages',()=>{
       }
     });
     it(`${locale}: staff and Practice have no write controls`,()=>{
-      for(const html of [renderCatalogue(locale,[product],false,false,null),renderCatalogue(locale,[product],true,true,null),renderCatalogueReview(locale,review,false)]){
+      for(const html of [renderCatalogue(locale,[product],false,false,null),renderCatalogue(locale,[product],true,true,null),renderCatalogueReview(locale,review,false),
+        renderCatalogueItem(locale,product,false,false,null),renderCatalogueItem(locale,product,true,true,null)]){
         expect(html).not.toMatch(/<form\b|<button\b/);
       }
     });

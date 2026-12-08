@@ -67,14 +67,14 @@ describe('the rows', () => {
   const opened = conv('2', { awaitingReview: true, unopened: false });
   const quiet = conv('3', { stage: 'order', value: moneyFromRow('1450.50', 'USD') });
 
-  it('photo or initial, name, product photo, stage, value, days quiet: in that order', () => {
+  it('photo or initial, name, product photo, stage, value, the date (G7): in that order', () => {
     const [row] = rowsOf(withoutIsolates(draw(list({ conversations: [needing] }))));
     const at = (needle: string): number => { const i = row!.indexOf(needle); expect(i, needle).toBeGreaterThan(-1); return i; };
     expect(at('class="face-link si-face"')).toBeLessThan(at('class="sp-rname"'));
     expect(at('class="sp-rname"')).toBeLessThan(at('class="sp-thumb sp-thumb-s"'));
     expect(at('class="sp-thumb sp-thumb-s"')).toBeLessThan(at('>Price given<'));
     expect(at('>Price given<')).toBeLessThan(at('$3,900'));
-    expect(at('$3,900')).toBeLessThan(at('3d'));
+    expect(at('$3,900')).toBeLessThan(at('Nov 2'));
   });
 
   it('the dot and the bold: only what needs the owner, and bold only until it is opened', () => {

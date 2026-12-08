@@ -3,6 +3,7 @@ import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.j
 import { withZone } from '../../src/api/web/zone.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import type { CalendarEntry, CalendarView } from '../../src/db/calendar.js';
+import { t } from '../../src/api/web/say.js';
 
 const now = new Date('2026-11-16T04:00:00Z');
 const buyer = { id: '11111111-1111-4111-8111-111111111111', name: 'أحمد Chen', country: 'AE', photo: null };
@@ -33,7 +34,9 @@ describe('Block 3 F40 — connected calendar context', () => {
       expect(html).toContain(`/app/calendar/promises/${entry.source.id}/kept`);
       expect(html).toContain(`href="/app/customers/${buyer.id}"`);
       expect(html).toContain('aria-label="أحمد Chen" title="أحمد Chen"');
-      expect(html).toContain('<span class="mo-n"><bdi>أحمد Chen</bdi></span>');
+      // Jury fix G8 — the cell says what the date is; the face says who, and the name is read out after the kind.
+      expect(html).toContain(`<span class="mo-n"><bdi>${t(locale, 'calendar.kind.promise_delivery')}</bdi></span>`);
+      expect(html).toContain('<span class="sr"> · أحمد Chen</span>');
       expect(html).toContain('data-src="promised_dates:33333333-3333-4333-8333-333333333333" data-col="due_on"');
     });
   });

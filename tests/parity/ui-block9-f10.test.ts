@@ -128,19 +128,13 @@ describe('rule 104 · Business profile: every field on the page, one Save', () =
 const item: ProductListItem = { id: '11111111-1111-4111-8111-111111111111', name: 'Canvas tote', nameZh: null, sku: 'TOTE', unit: 'item', moq: null, entryQty: 1, entryPrice: usd('20'), learned: true, status: 'learned', imageMatchable: true, isActive: true };
 const detail: ProductDetail = { ...item, currency: 'USD', category: null, customizable: false, leadTimeDays: null, tiers: [{ minQty: 1, maxQty: null, unitPrice: usd('20') }], aliases: ['Canvas tote', 'shop tote'], images: [], recentQuotes: [], businessKind: 'retail' };
 
-describe('F10 · a product\'s change folds each carry a Cancel beside their Save', () => {
-  it('every change fold is an edit fold, closed at rest, with one Cancel', () => {
+describe('F10, then jury fix G2 · a product has no change folds left: one form, one Save, no Cancel to hunt for', () => {
+  it('no change fold, one edit form, one Save', () => {
     for (const l of LOCALES) {
       const html = renderProductDetail(detail, l, null, {}, {}, OWNER_VIEW, new Date('2026-11-06T09:00:00Z'));
-      // the prices fold holds a nested fold of its own (the optional fields), so each change fold is read from its
-      // opening tag to the next one's
-      const folds = html.split('<details class="pd-change"').slice(1);
-      expect(folds.length, l).toBe(4);
-      for (const f of folds) {
-        expect(f.slice(0, f.indexOf('>')), l).toBe(' data-edit');
-        expect(f.split(CANCEL(l)).length - 1, l).toBe(1);
-      }
-      expect(html.split(CANCEL(l)).length - 1, l).toBe(4);
+      expect(html, l).not.toContain('<details class="pd-change"');
+      expect(html.match(/action="\/app\/products\/[^"]+\/edit"/g), l).toHaveLength(1);
+      expect(html.split(CANCEL(l)).length - 1, l).toBe(0);
     }
   });
 });

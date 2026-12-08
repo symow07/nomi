@@ -213,6 +213,8 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .si-emptydoor { padding-block-end:var(--space-24); }
 .si-pager { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); min-block-size:44px; padding-inline:var(--space-20); font-size:var(--font-size-small); }
 .si-pager .deeper, .si-pager .back { margin:0; }
+.list-pager { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); min-block-size:44px; font-size:var(--font-size-small); }
+.list-pager .deeper, .list-pager .back { margin:0; }
 .si-doors { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-20); padding-block-start:var(--space-16); font-size:var(--font-size-small); }
 .si-doors .deeper { margin:0; }
 

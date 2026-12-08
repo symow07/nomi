@@ -38,7 +38,7 @@ describe('rule 122 · the redesign speaks each owner\'s language', () => {
   it('no owner page hard-codes lang="en" around catalogue words', () => {
     const dir = join(process.cwd(), 'src/api/web');
     // Each of these decides per key (or per sentence) whether the words are still English; the sample CSV is data.
-    const decides = /\? ?`<bdi lang="en" dir="ltr"|banner\.endsWith\(words\)|messageLocale|labelLang|fallbackHtml|saidInEnglish|englishFallback|english \?|ENGLISH\.some|catalogue\(locale,key\)===catalogue\('en',key\)|name,phone,language,notes|Style\.ts$/;
+    const decides = /\? ?`<bdi lang="en" dir="ltr"|banner\.endsWith\(words\)|messageLocale|labelLang|fallbackHtml|saidInEnglish|englishFallback|english \?|ENGLISH\.some|catalogue\(locale,key\)===catalogue\('en',key\)|name,phone,language,notes|name,phone,email,instagram,country,labels,language,notes|Style\.ts$/;
     const found: string[] = [];
     for (const f of readdirSync(dir).filter((n) => n.endsWith('.ts'))) {
       if (/Style\.ts$/.test(f)) continue;

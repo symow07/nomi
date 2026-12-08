@@ -342,6 +342,8 @@ describe('M49 · buttons and empty states', () => {
       ['layout.ts  .mo thead th', 'the weekday over its narrow column, on a phone where the week fits the screen'],
       ['layout.ts  .mo td.today .cal-now', 'today\'s word under its date, centred in the day\'s narrow cell on a phone'],
       // The owner's correction (2026-10-04) — "+2 / more" on two lines under the centred faces, clear of the chosen day's ring.
+      // Jury fix G1/G2 — the product's photo box: its one line, "Choose a photo, or drop it here", centred in the square.
+      ['productsStyle.ts  .pd-drop', 'the empty photo box\'s invitation, centred in its square drop target'],
       ['layout.ts  .mo-more', '"+N more" in a day\'s narrow cell on a phone, centred under the faces it follows when it takes two lines'],
     ]);
     const rogue: string[] = [];

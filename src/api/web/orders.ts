@@ -8,7 +8,7 @@ import {
 } from '../../core/commerce/orderState.js';
 import { buildInvoice, renderInvoiceEn } from '../../core/commerce/invoice.js';
 import { moneyFromRow, type Money } from '../../core/types/money.js';
-import { type Decimal, decimal, signOf } from '../../core/types/decimal.js';
+import { type Decimal, decimal, signOf, mulDecimal, roundDecimal } from '../../core/types/decimal.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
@@ -24,6 +24,7 @@ import { faceLink } from './faces.js';
 import { faceVersions } from '../../db/faces.js';
 import * as show from './values.js';
 import { icon } from './icons.js';
+import { readOrderLines, isPaymentState, PAYMENT_STATES, type OrderLine, type PaymentState } from '../../db/orderLines.js';
 
 /**
  * M46 — one order, everything she knows about it, and the one thing she can do.
@@ -76,6 +77,12 @@ export type OrderView = {
   readonly recordedState?: ReportedOrderState | null;
   /** Phase 2c (0151) — the live token of the proforma's link for the customer, or null. */
   readonly proformaToken?: string | null;
+  /** Jury fix G3 (0259) — what was bought, line by line; line 1 is the order's own. */
+  readonly lines?: readonly OrderLine[];
+  readonly paymentStatus?: PaymentState;
+  readonly shippingAddress?: string | null;
+  /** The workspace's products a line can name (id, name), for "Add a line". */
+  readonly products?: readonly { readonly id: string; readonly name: string }[];
 };
 
 export async function loadOrder(db: Db, businessIdRaw: string, orderId: string): Promise<OrderView | null> {
@@ -88,8 +95,9 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
       unit_price: string | null; total: string | null; currency: string;
       client_email: string | null; payment_terms: string | null; incoterm: string | null; confirmed_at: Date | null;
       proforma_token: string | null; seller_kind: string | null; status: string;
+      payment_status: string; shipping_address: string | null;
     }>`
-      select o.id, o.status, o.order_reference as reference, o.conversation_id::text as conversation_id,
+      select o.id, o.status, o.payment_status, o.shipping_address, o.order_reference as reference, o.conversation_id::text as conversation_id,
              cl.display_name as buyer, cl.id::text as client_id, p.name, p.name_zh, p.sku, o.quantity, o.unit,
              o.agreed_unit_price_usd as unit_price, o.total_value_usd as total, o.currency,
              o.client_email, o.payment_terms, o.incoterm, o.confirmed_at, o.proforma_token, b.name as seller, b.kind as seller_kind
@@ -150,6 +158,10 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
        where order_id = ${orderId} order by at desc, id desc limit 50`.execute(tx);
 
     const photos = o.client_id ? await faceVersions(tx, [o.client_id]) : new Map<string, string>();
+    const lines = await readOrderLines(tx, bid.value, orderId);
+    const products = (await sql<{ id: string; name: string }>`
+      select id::text, name from products where business_id = ${bid.value} and name is not null
+       order by lower(name) limit 300`.execute(tx)).rows;
     return {
       orderId: o.id, reference: o.reference, conversationId: o.conversation_id,
       buyer: o.buyer, clientId: o.client_id, photo: o.client_id ? photos.get(o.client_id) ?? null : null, productName: o.name, productNameZh: o.name_zh, productSku: o.sku,
@@ -172,6 +184,9 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
         trackingReference: r.tracking_reference, by: r.by_actor,
       }] : []),
       proformaToken: o.proforma_token,
+      lines, products,
+      paymentStatus: isPaymentState(o.payment_status) ? o.payment_status : 'unpaid',
+      shippingAddress: o.shipping_address,
     };
   });
 }
@@ -289,12 +304,13 @@ export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
   const confirmedNow = latest !== null && latest.state === 'confirmed';
   const facts = [
     // Phase 9 of the warmth run (V1-184) — the reference is a fact of the order, not its name: the heading names the customer.
-    [t(locale, 'order.field.reference'), v.reference],
-    // Phase 9 (V1-192) — the product's name in the page's language, as the Customers list gives it.
-    [t(locale, 'order.field.product'), productName(locale, { name: v.productName, nameZh: v.productNameZh ?? null }) ?? v.productSku],
-    // CC-13 — the unit in the page's language, spaced the locale's way ("5,000 pcs", "5000个").
-    [t(locale, 'order.field.quantity'), show.quantityOf(locale, v.quantity, unitFor(locale, v.unit, v.quantity))],
-    ...(total ? [[t(locale, 'order.field.total'), show.money(locale, total)]] : []),
+    // Jury fix G3 — the number is the mark at the top; the product, quantity and total are the lines' (the table).
+    // An order the lines do not show yet (an older page drawn without them) keeps its product and quantity here.
+    ...((v.lines ?? []).length ? [] : [
+      [t(locale, 'order.field.product'), productName(locale, { name: v.productName, nameZh: v.productNameZh ?? null }) ?? v.productSku],
+      [t(locale, 'order.field.quantity'), show.quantityOf(locale, v.quantity, unitFor(locale, v.unit, v.quantity))],
+      ...(total ? [[t(locale, 'order.field.total'), show.money(locale, total)]] : []),
+    ]),
     // Phase 9 (V1-193) — with its year: an order outlives the year it was confirmed in.
     ...(v.confirmedAt && !confirmedNow ? [[t(locale, 'order.field.confirmed'), show.dateYear(locale, v.confirmedAt)]] : []),
   ].map(([l, val]) => `<div class="frow"><span class="flabel">${esc(l!)}</span><span class="fval"><bdi>${esc(val!)}</bdi></span></div>`).join('');
@@ -339,38 +355,87 @@ export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
           ${deeper('/app/settings/terms', t(locale, 'terms.title'))}</details>`
       : '';
 
+  // Jury fix G3 (DESIGN-42) — the order's summary is the page: number, stage and payment as marks, the lines, the
+  // address; the actions are buttons on the page, not forms in folds. The history and the proforma stay below.
+  const oid = esc(encodeURIComponent(v.orderId));
+  const from = opts.returnHref ? `<input type="hidden" name="from" value="${esc(customerReturnHref(opts.returnHref))}">` : '';
+  const pay = v.paymentStatus ?? 'unpaid';
+  const payName = (p: PaymentState) => t(locale, `juryG.order.pay.${p}` as MessageKey);
+  const marks = `<p class="ord-marks"><span class="ord-number">${esc(show.orderNumber(locale, v.reference))}</span>${latest
+    ? ` <span class="pill ${stateTone(latest.state)}">${esc(stateName(latest.state))}</span>` : ''} <span class="pill ${payTone(pay)}">${esc(payName(pay))}</span>${latest?.at
+    ? ` <span class="muted">${esc(t(locale, 'order.since', { date: confirmedNow ? show.dateYear(locale, latest.at) : show.date(locale, latest.at) }))}</span>` : ''}</p>`;
+
+  const lines = v.lines ?? [];
+  const lineName = (l: OrderLine) => productName(locale, { name: l.productName, nameZh: l.productNameZh }) ?? l.description ?? v.productSku;
+  const lineRows = lines.map((l) => {
+    const price = l.unitPrice === null ? null : moneyFromRow(l.unitPrice, v.currency);
+    const lineTotal = l.unitPrice === null ? null : moneyFromRow(roundDecimal(mulDecimal(decimal(l.unitPrice), decimal(String(l.quantity))), 2), v.currency);
+    return `<tr><td><bdi>${esc(lineName(l))}</bdi>${l.option ? `<div class="muted"><bdi>${esc(l.option)}</bdi></div>` : ''}</td>
+      <td class="num">${esc(show.quantityOf(locale, l.quantity, unitFor(locale, l.unit, l.quantity)))}</td>
+      <td class="num">${price ? esc(show.money(locale, price)) : ''}</td>
+      <td class="num">${lineTotal ? esc(show.money(locale, lineTotal)) : ''}</td>
+      <td class="ord-line-act">${l.position > 1 ? `<form method="post" action="/app/orders/${oid}/lines/${l.position}/remove">${from}<button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'juryG.order.removeLine.confirm'))}">${esc(t(locale, 'juryG.order.removeLine'))}</button></form>` : ''}</td></tr>`;
+  }).join('');
+  const itemsTable = lines.length ? `<table class="ord-lines"><thead><tr><th scope="col">${esc(t(locale, 'order.field.product'))}</th><th scope="col" class="num">${esc(t(locale, 'order.field.quantity'))}</th><th scope="col" class="num">${esc(t(locale, 'order.field.unitPrice'))}</th><th scope="col" class="num">${esc(t(locale, 'juryG.order.lineTotal'))}</th><th scope="col"><span class="sr">${esc(t(locale, 'juryG.order.removeLine'))}</span></th></tr></thead>
+    <tbody>${lineRows}</tbody>${total ? `<tfoot><tr><th scope="row" colspan="3">${esc(t(locale, 'order.field.total'))}</th><td class="num"><b>${esc(show.money(locale, total))}</b></td><td></td></tr></tfoot>` : ''}</table>` : '';
+  const addLine = `<form method="post" action="/app/orders/${oid}/lines" class="ord-add">${from}
+      <label class="fld"><span class="muted">${esc(t(locale, 'juryG.order.addLine.product'))}</span><select name="product"><option value="">${esc(t(locale, 'juryG.order.addLine.pick'))}</option>${(v.products ?? []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
+      <label class="fld"><span class="muted">${esc(t(locale, 'juryG.order.addLine.describe'))}</span><input name="description" maxlength="200"></label>
+      <label class="fld"><span class="muted">${esc(t(locale, 'juryG.order.option'))}</span><input name="option" maxlength="200" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}"></label>
+      <label class="fld"><span class="muted">${esc(t(locale, 'order.field.quantity'))}</span><input name="quantity" inputmode="numeric" value="1" required></label>
+      <label class="fld"><span class="muted">${esc(t(locale, 'order.field.unitPrice'))}</span><input name="price" inputmode="decimal"></label>
+      <button class="btn" type="submit">${esc(t(locale, 'juryG.order.addLine.submit'))}</button>
+    </form>`;
+
+  const payment = `<section class="ord-block" aria-labelledby="ord-pay"><h2 id="ord-pay">${esc(t(locale, 'juryG.order.payment'))}</h2>
+    <div class="ord-acts">${PAYMENT_STATES.map((p) => p === pay
+      ? `<span class="pill ${payTone(p)}" aria-current="true">${esc(payName(p))}</span>`
+      : `<form method="post" action="/app/orders/${oid}/payment">${from}<input type="hidden" name="state" value="${p}"><button class="btn" type="submit">${esc(payName(p))}</button></form>`).join('')}</div></section>`;
+
+  const address = `<section class="ord-block" aria-labelledby="ord-addr"><h2 id="ord-addr">${esc(t(locale, 'juryG.order.address'))}</h2>
+    <form method="post" action="/app/orders/${oid}/address" class="ord-addr">${from}
+      <label class="fld"><span class="sr">${esc(t(locale, 'juryG.order.address'))}</span><textarea name="address" rows="3" maxlength="500" placeholder="${esc(t(locale, 'juryG.order.address.none'))}">${esc(v.shippingAddress ?? '')}</textarea></label>
+      <button class="btn" type="submit">${esc(t(locale, 'juryG.order.address.save'))}</button></form></section>`;
+
+  const stage = `<section class="ord-block" aria-labelledby="ord-stage" id="order-update"><h2 id="ord-stage">${esc(t(locale, 'juryG.order.stage'))}</h2>
+    <p class="muted">${esc(t(locale, 'juryG.order.stage.hint'))}</p>
+    <form method="post" action="/app/orders/${oid}/update" class="ord-stage">${from}
+      <label class="fld"><span class="muted">${esc(t(locale, 'order.update.tracking'))}</span>
+        <input name="tracking" placeholder="${esc(t(locale, 'order.update.tracking.placeholder'))}" /></label>
+      <label class="fld"><span class="muted">${esc(t(locale, 'order.update.note'))}</span>
+        <input name="note" maxlength="200" placeholder="${esc(t(locale, 'order.update.note.placeholder'))}" /></label>
+      <div class="ord-acts">${ORDER_STATES.map((st) => `<button class="btn" type="submit" name="state" value="${esc(st)}"${latest?.state === st ? ' aria-current="true"' : ''}>${esc(stateName(st))}</button>`).join('')}</div>
+    </form></section>`;
+
   return `<div class="order-record"><div class="dhead">${back(opts.returnHref ? customerReturnHref(opts.returnHref) : conversationUrl(v.conversationId), t(locale, opts.returnHref ? 'customers.ordersBack' : 'order.back'))}</div>
-    ${/* Phase 9 (V1-184) — the page says what it is; the reference alone read as a code. The warmth run's phase 9 —
-         whose order it is, with their face (the one customer page that had none, w4-customers-10); the reference is a row below. */ ''}<div class="ord-head">${v.clientId
+    <div class="ord-head">${v.clientId
       ? faceLink({ clientId: v.clientId, name: v.buyer, photo: v.photo ?? null }, { size: 'l', label: t(locale, 'buyers.row.card', { who: v.buyer ?? t(locale, 'common.buyer') }) })
       : ''}<h1 class="page">${orderHeading(locale, v)}</h1></div>
+    ${marks}
     ${flashBanner(flash)}
     <section class="order-overview">
-      ${latest ? `<p class="stated-now">${esc(stateName(latest.state))}${latest.at ? ` <span class="muted">${
-        esc(t(locale, 'order.since', { date: confirmedNow ? show.dateYear(locale, latest.at) : show.date(locale, latest.at) }))}</span>` : ''}</p>` : ''}
-    <details class="record-section order-editor" id="order-update"${flash ? ' open' : ''}>
-      <summary>${esc(t(locale, 'order.update.title'))}</summary>
-      <p class="muted">${esc(t(locale, 'order.update.intro', { name }))}</p>
-      <form method="post" action="/app/orders/${esc(v.orderId)}/update" class="pform">${opts.returnHref ? `<input type="hidden" name="from" value="${esc(customerReturnHref(opts.returnHref))}">` : ''}
-        <label class="fld"><span class="muted">${esc(t(locale, 'order.update.state'))}</span>
-          <select name="state">${ORDER_STATES.map((s) =>
-            `<option value="${esc(s)}"${latest?.state === s ? ' selected' : ''}>${esc(stateName(s))}</option>`).join('')}</select></label>
-        <label class="fld"><span class="muted">${esc(t(locale, 'order.update.tracking'))}</span>
-          <input name="tracking" placeholder="${esc(t(locale, 'order.update.tracking.placeholder'))}" /></label>
-        <label class="fld"><span class="muted">${esc(t(locale, 'order.update.note'))}</span>
-          <input name="note" maxlength="200" placeholder="${esc(t(locale, 'order.update.note.placeholder'))}" /></label>
-        <button class="btn send" type="submit">${esc(t(locale, 'order.update.save'))}</button>
-      </form>
-    </details>
-      <div class="facts order-facts">${facts}</div>
+      ${facts ? `<div class="facts order-facts">${facts}</div>` : ''}
+      <section class="ord-block" aria-labelledby="ord-items"><h2 id="ord-items">${esc(t(locale, 'juryG.order.items'))}</h2>
+        ${itemsTable}
+        <details class="ord-add-fold"><summary>${esc(t(locale, 'juryG.order.addLine'))}</summary>
+        ${addLine}</details></section>
+      ${payment}
+      ${address}
+      ${stage}
     </section>
-    <details class="record-section order-history" id="order-history">
-      <summary>${esc(t(locale, 'order.history.title'))}</summary>
+    <section class="record-section order-history" id="order-history" aria-labelledby="ord-hist">
+      <h2 id="ord-hist">${esc(t(locale, 'order.history.title'))}</h2>
       ${trail}
       ${history}
-    </details>
+    </section>
     ${proforma}</div>`;
 }
+
+/** Jury fix G3 — a stage and a payment as marks, in the shell's own pill tones. */
+export const stateTone = (s: ReportedOrderState): string =>
+  s === 'cancelled' ? 'muted' : s === 'shipped' ? 'ok' : s === 'pending_confirmation' ? 'warn' : 'wait';
+export const payTone = (p: PaymentState): string =>
+  p === 'paid' ? 'ok' : p === 'part_paid' ? 'wait' : p === 'refunded' ? 'muted' : 'warn';
 
 /** The order's heading and its tab: whose order it is, the customer's name isolated ("Order from Khalid Mansoor"). */
 export function orderHeading(locale: Locale, v: Pick<OrderView, 'buyer'>): string {

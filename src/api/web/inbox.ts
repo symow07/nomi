@@ -1,4 +1,5 @@
 import { extractNumerals, near } from '../../core/safety/numerals.js';
+import { listDate } from './listPager.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
 import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core/types/money.js';
@@ -1574,8 +1575,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
 }
 
 /** A date in the band: the month and day, with the year once it is far enough back to need one. */
-export const sinceDate = (locale: Locale, d: Date, now: Date): string =>
-  now.getTime() - d.getTime() > 330 * 86_400_000 ? show.dateYear(locale, d) : show.shortWhen(locale, d, now);
+export const sinceDate = listDate;
 
 /** "What happened last?" — a localized one-liner: kind + who + when. No body. */
 function lastActionLine(a: LastHumanAction, locale: Locale, now: Date, people: readonly Person[], viewer: Viewer): string {

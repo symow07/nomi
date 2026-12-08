@@ -149,7 +149,9 @@ function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
     const id = idOf(req);
     const b = bodyOf(req);
     const hasHeader = field(b, 'header') === 'on';
-    const fields = { name: field(b, 'name'), phone: field(b, 'phone'), language: field(b, 'language'), notes: field(b, 'notes') };
+    // Jury fix G5 — every column, and the repeated `keep` (the other columns kept as the business's own fields).
+    const fields = { name: field(b, 'name'), phone: field(b, 'phone'), language: field(b, 'language'), notes: field(b, 'notes'),
+      email: field(b, 'email'), instagram: field(b, 'instagram'), country: field(b, 'country'), labels: field(b, 'labels'), keep: b['keep'] };
     const out = await withTenantTx(io.db, o.bid, async (tx) => {
       const imp = await loadContactImport(tx, o.bid, id, { forUpdate: true });
       if (!imp) return { kind: 'gone' } as const;
@@ -177,7 +179,7 @@ function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
     const out = await withTenantTx(io.db, o.bid, async (tx) => {
       const imp = await loadContactImport(tx, o.bid, id);
       if (!imp) return 'gone' as const;
-      if (imp.mapping.phone === null) return 'columns' as const;
+      if ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null) return 'columns' as const;
       return previewContactImport(tx, o.bid, id);
     });
     if (out === 'gone' || out === null) return gone(reply);

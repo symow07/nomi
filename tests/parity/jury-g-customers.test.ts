@@ -1,0 +1,85 @@
+// Jury fix G4 — the customer list's filters read only closed values; the file never hands a spreadsheet a formula.
+import { describe, expect, it } from 'vitest';
+import { customerFilters, NO_FILTERS } from '../../src/db/customers.js';
+import { csvCell, readCustomerDetails } from '../../src/db/customerEdits.js';
+import { renderCustomerAdd, renderAbout, renderCustomerFields } from '../../src/api/web/customerAdd.js';
+import { segmentQuery } from '../../src/db/customerFields.js';
+import { guessColumns, readContactMapping, readContacts, readCountry, readInstagram, readLabels } from '../../src/core/onboard/contactImport.js';
+
+describe('jury fix G4 — customers', () => {
+  it('a filter value outside its closed set is dropped, and the order defaults to last contact', () => {
+    expect(customerFilters({})).toEqual(NO_FILTERS);
+    expect(customerFilters({ country: 'fr', channel: 'whatsapp', sort: 'new', seen: '30' })).toMatchObject({ country: 'FR', channel: 'whatsapp', sort: 'new', seen: '30' });
+    expect(customerFilters({ country: "FR' or 1=1", channel: '<b>', sort: 'sideways', seen: '9999' })).toEqual(NO_FILTERS);
+  });
+  it('a cell that starts like a formula is written as text; commas and quotes are quoted', () => {
+    expect(csvCell('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(csvCell('+33 6 12')).toBe("'+33 6 12");
+    expect(csvCell('Smith, "Jo"')).toBe('"Smith, ""Jo"""');
+    expect(csvCell('Camille')).toBe('Camille');
+  });
+  it('a customer needs a phone or an e-mail; a phone needs its country code', () => {
+    const blank = { name: '', phone: '', email: '', country: '', language: '', notes: '' };
+    expect(readCustomerDetails({ ...blank, name: 'Amara' }, true)).toEqual({ ok: false, error: 'contact' });
+    expect(readCustomerDetails({ ...blank, email: 'amara@example.com' }, true).ok).toBe(true);
+    expect(readCustomerDetails({ ...blank, email: 'nope' }, true)).toEqual({ ok: false, error: 'email' });
+    expect(readCustomerDetails({ ...blank, name: 'Amara' }, false).ok).toBe(true);
+  });
+  it('the add form keeps what was typed and says what is wrong under its field', () => {
+    const html = renderCustomerAdd('en', { name: 'Amara', phone: '', email: 'nope', country: 'NG', language: '', notes: '' }, 'email');
+    expect(html).toContain('value="Amara"');
+    expect(html).toMatch(/name="email"[^>]*value="nope"[^]*?role="alert"/);
+    expect(html).toContain('<option value="NG" selected>');
+  });
+  it('"About them" leaves out what is not known, and only the owner is offered the edit', () => {
+    const d = { name: 'Amara', phone: '+2348012345678', email: '', country: 'NG', language: 'en', notes: '' };
+    expect(renderAbout('en', 'c1', d, true)).toContain('href="/app/customers/c1/details"');
+    expect(renderAbout('en', 'c1', d, false)).not.toContain('/details');
+    expect(renderAbout('en', 'c1', d, true)).not.toContain('E-mail');
+    expect(renderAbout('ar', 'c1', d, true)).toContain('dir="ltr"');
+  });
+
+  it('a saved list keeps only the list\'s own keys, never a cursor', () => {
+    expect(segmentQuery({ channel: 'whatsapp', after: 'x', evil: '1', country: 'FR' })).toBe('channel=whatsapp&country=FR');
+    expect(segmentQuery({})).toBe('');
+  });
+  it('the fields page takes each field off with a question first', () => {
+    const html = renderCustomerFields('en', [{ id: 'f1', name: 'Skin type' }]);
+    expect(html).toContain('action="/app/customers/fields/f1/remove"');
+    expect(html).toMatch(/onclick="return confirm\(this\.dataset\.confirm\)" data-confirm=/);
+  });
+});
+
+describe('jury fix G5 — the import reads any column', () => {
+  const FILE = [
+    ['Name', 'Email', 'Instagram', 'Country', 'Tags', 'Skin type', 'Phone'],
+    ['Amara', 'Amara@Example.com', '@amara.glow', 'Nigeria', 'VIP; wholesale', 'Oily', ''],
+    ['Bo', '', 'https://instagram.com/bo_b/', 'fr', '', 'Dry', '+33612345678'],
+    ['Cy', '', '', '', '', 'Normal', ''],
+    ['Di', 'not-an-address', '', '', '', '', ''],
+    ['Amara again', 'amara@example.com', '', '', '', '', ''],
+  ];
+  it('pre-chooses e-mail, Instagram, country and labels, and keeps every other named column as a field', () => {
+    const g = guessColumns(FILE);
+    expect(g.mapping).toMatchObject({ name: 0, email: 1, instagram: 2, country: 3, labels: 4, phone: 6, keep: [5] });
+  });
+  it('a customer needs a phone, an e-mail or an Instagram handle; the rest is read or the row says why', () => {
+    const rows = readContacts(FILE, true, guessColumns(FILE).mapping);
+    expect(rows[0]!.verdict).toEqual({ kind: 'candidate', contact: { name: 'Amara', phone: null, language: null, notes: null, email: 'amara@example.com',
+      country: 'NG', labels: ['VIP', 'wholesale'], fields: [{ name: 'Instagram', value: '@amara.glow' }, { name: 'Skin type', value: 'Oily' }] } });
+    expect(rows[1]!.verdict).toMatchObject({ kind: 'candidate', contact: { phone: '33612345678', country: 'FR', fields: [{ name: 'Instagram', value: '@bo_b' }, { name: 'Skin type', value: 'Dry' }] } });
+    expect(rows[2]!.verdict).toEqual({ kind: 'refused', reason: 'no_phone' });
+    expect(rows[3]!.verdict).toEqual({ kind: 'refused', reason: 'bad_email' });
+    expect(rows[4]!.verdict).toEqual({ kind: 'duplicate_in_file', firstRow: 2 });
+  });
+  it('a mapping needs one way to reach a customer, and keeps only columns not already chosen', () => {
+    expect(readContactMapping({ email: '1', keep: ['1', '2', '9'] as unknown as string }, 4)).toMatchObject({ ok: true, mapping: { email: 1, keep: [2] } });
+    expect(readContactMapping({ name: '0' }, 4)).toEqual({ ok: false, reason: 'no_phone_column' });
+  });
+  it('reads countries, handles and labels as people write them', () => {
+    expect(readCountry('United Kingdom')).toBe('GB'); expect(readCountry('uk')).toBe('GB'); expect(readCountry('Maroc')).toBe('MA');
+    expect(readCountry('Atlantis')).toBeUndefined(); expect(readCountry('')).toBeNull();
+    expect(readInstagram('@Glow.Shop')).toBe('glow.shop'); expect(readInstagram('not a handle!')).toBeUndefined();
+    expect(readLabels('VIP, vip; Wholesale | ')).toEqual(['VIP', 'Wholesale']);
+  });
+});

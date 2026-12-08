@@ -235,7 +235,8 @@ describe('M46 · the owner page', () => {
       const html = renderOrder(view({ history: [], confirmedAt: null }), locale, null);
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
       expect(visible, locale).toContain(t(locale, 'order.history.empty'));
-      expect(visible, locale).toContain(t(locale, 'order.update.save'));
+      // Jury fix G3 — the stage is recorded by its own buttons, under "Record a stage".
+      expect(visible, locale).toContain(t(locale, 'juryG.order.stage'));
       // Phase 9 (V1-189) — a confirmed order has a story already: its confirmation, not "nothing recorded".
       const confirmed = renderOrder(view({ history: [], confirmedAt: new Date('2026-09-30T06:00:00Z') }), locale, null);
       expect(confirmed, locale).not.toContain(t(locale, 'order.history.empty'));

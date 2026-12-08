@@ -11,6 +11,7 @@ import { face, faceLink } from './faces.js';
 import { asksSomething, buyersHref, channelName, isNew, markHit, needsWhy, preview, productName, rowState, sinceDate, waitingGroups, type ConversationSummary, type InboxFilter, type InboxList } from './inbox.js';
 import { quietWords, whole } from './splitToday.js';
 import { workspaceZone } from './zone.js';
+import { listPager, listDate } from './listPager.js';
 import * as show from './values.js';
 import type { AttentionItem } from '../../db/inboxAttention.js';
 import type { BuyersLens } from '../../db/buyersList.js';
@@ -108,7 +109,7 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
   // "needs you" out of sight, and "Gone quiet" then said nothing of why a customer was listed there.
   // Jury fix C2 (DESK-11) — a row that needs a person says how long the customer has waited, where the time stands.
   const when = needs && c.waitingSince ? t(locale, 'inbox.row.waitingFor', { time: show.waited(locale, c.waitingSince, o.now) })
-    : quietWords(locale, c.latestAt, o.now, o.zone);
+    : c.latestAt ? listDate(locale, c.latestAt, o.now) : '';
   const returnToRow = `${o.returnHref.split('#')[0]}#inbox-${c.conversationId}`;
   const door = `${conversationUrl(c.conversationId).split('#')[0]}?from=${encodeURIComponent(returnToRow)}#latest`;
   const theFace = c.clientId
@@ -248,10 +249,9 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   // Jury fix D18 (IA-23) — Gone quiet is the one place for follow-ups: the people, and a door to the rule.
   const quietRule = data.filter === 'quiet' ? `<p class="si-found si-rule">${esc(t(locale, 'inbox.d18.quietRule', { name: assistantName(locale) }))} <a class="clear" href="${FOLLOW_UPS_HREF}">${esc(t(locale, 'perm.d6.followUps'))}</a></p>` : '';
   const page = data.page;
-  const pager = page && (page.prev || page.next) ? `<nav class="pager si-pager" aria-label="${esc(t(locale, 'buyers.page.nav'))}">
-      ${page.prev ? back(esc(hrefOf(view, { before: page.prev.cursor })), t(locale, 'buyers.page.prev')) : ''}
-      <span class="sp-rday">${esc(t(locale, 'buyers.page.position', { from: show.quantity(locale, page.from), to: show.quantity(locale, page.to), total: show.quantity(locale, page.total) }))}</span>
-      ${page.next ? deeper(esc(hrefOf(view, { after: page.next })), t(locale, 'buyers.page.next')) : ''}</nav>` : '';
+  // Jury fix G7 — the one pager every list draws.
+  const pager = page ? listPager(locale, { cls: 'si-pager', label: t(locale, 'buyers.page.nav'), from: page.from, to: page.to, total: page.total,
+    prevHref: page.prev ? hrefOf(view, { before: page.prev.cursor }) : null, nextHref: page.next ? hrefOf(view, { after: page.next }) : null }) : '';
   const selected = [view.channel ? channelName(locale, view.channel) : '', view.stage ? t(locale, `split.stage.${view.stage}`) : '', lens === 'value' ? t(locale, 'buyers.lens.value') : '', data.label?.name ?? ''].filter(Boolean);
   const newMessage = outreachShown() ? `<form class="sp-new" method="get" action="/app/customers/outreach/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   const business = businessName();

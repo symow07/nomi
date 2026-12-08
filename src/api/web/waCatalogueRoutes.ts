@@ -11,8 +11,8 @@ import { saidFlash } from './flash.js';
 import { liveWhatsAppAccount, type WhatsAppAccount } from '../../db/whatsappAccounts.js';
 import { whatsAppAccountToken } from '../../channels/whatsapp/connect.js';
 import { catalogueClient as makeClient, type CatalogueClient } from '../../net/waCatalogue.js';
-import { catalogueProducts, catalogueReview, saveCatalogueProduct, previewCatalogue, submitCatalogue, checkCatalogue, catalogueImage, type CatalogueDeps } from '../../db/waCatalogue.js';
-import { renderCatalogue, renderCatalogueReview, LINE, TICKED } from './waCatalogue.js';
+import { catalogueProducts, catalogueReview, saveCatalogueProduct, saveCatalogueShared, previewCatalogue, submitCatalogue, checkCatalogue, catalogueImage, type CatalogueDeps } from '../../db/waCatalogue.js';
+import { renderCatalogue, renderCatalogueItem, renderCatalogueReview, LINE, PRODUCT, TICKED } from './waCatalogue.js';
 import { productArea } from './productArea.js';
 import { t } from './say.js';
 
@@ -46,12 +46,12 @@ const notice=(reason:string):MessageKey=>({
  * line had its own field, whose ticks the form reader would have cut to one). Whether each id is on this review, in
  * this workspace, is submitCatalogue's to refuse.
  */
-export function tickedLines(body:Record<string,unknown>):string[]|null {
+export function tickedLines(body:Record<string,unknown>,prefix:string=LINE):string[]|null {
   if('selected' in body)return null;
   const ids:string[]=[];
   for(const [key,value] of Object.entries(body)){
-    if(!key.startsWith(LINE))continue;
-    const id=key.slice(LINE.length);
+    if(!key.startsWith(prefix))continue;
+    const id=key.slice(prefix.length);
     if(!UUID.test(id)||typeof value!=='string')return null;
     if(value===TICKED)ids.push(id);
   }
@@ -90,6 +90,23 @@ export function registerCatalogueRoutes(app:FastifyInstance,deps:CatalogueWebDep
     return {title:t(locale,'waCatalog.review'),bodyHtml:productArea(review?renderCatalogueReview(locale,review,h.viewer(s).isOwner,h.takeFlash(req,reply)):
       renderCatalogue(locale,[],false,false,saidFlash(locale,'waCatalog.flash.changed')),locale,'whatsapp',h.viewer(s))};
   }));
+  app.get('/app/products/:productId/whatsapp',h.authed(async(s,req,locale,reply)=>{
+    const bid=parseBusinessId(s.businessId),id=(req.params as {productId:string}).productId;
+    const rows=bid.ok&&UUID.test(id)?await withTenantTx(deps.db,bid.value,tx=>catalogueProducts(tx,bid.value)):[];
+    const p=rows.find(r=>r.id===id);
+    if(!p){reply.code(404);return {title:t(locale,'waCatalog.title'),bodyHtml:productArea(renderCatalogue(locale,[],false,false,saidFlash(locale,'waCatalog.flash.changed')),locale,'whatsapp',h.viewer(s))};}
+    return {title:p.name,bodyHtml:productArea(renderCatalogueItem(locale,p,h.viewer(s).isOwner,p.practice,h.takeFlash(req,reply)),locale,'whatsapp',h.viewer(s))};
+  }));
+  app.post(HOME+'/shared',async(req,reply)=>{
+    const s=await h.owner(req,reply);if(!s)return reply;
+    const bid=parseBusinessId(s.businessId);if(!bid.ok)return h.flash(reply,HOME,'waCatalog.flash.changed');
+    const body=(req.body??{}) as Record<string,unknown>,value=(key:string)=>typeof body[key]==='string'?(body[key] as string).trim():'';
+    const ids=tickedLines(body,PRODUCT);
+    if(!ids)return h.flash(reply,HOME,'waCatalog.flash.changed');
+    const saved=await withTenantTx(deps.db,bid.value,tx=>saveCatalogueShared(tx,bid.value,ids,{brand:value('brand'),availability:value('availability'),condition:value('condition')}));
+    if(saved.ok)return h.flash(reply,HOME,saved.n===1?'juryG.wa.flash.shared.one':'juryG.wa.flash.shared.other',{n:saved.n});
+    return h.flash(reply,HOME,saved.reason==='none'?'juryG.wa.flash.none':saved.reason==='empty'?'juryG.wa.flash.empty':saved.reason==='invalid'?'waCatalog.flash.refused':'waCatalog.flash.changed');
+  });
   app.post('/app/products/:productId/whatsapp',async(req,reply)=>{
     const s=await h.owner(req,reply);if(!s)return reply;
     const bid=parseBusinessId(s.businessId),id=(req.params as {productId:string}).productId;
@@ -99,9 +116,10 @@ export function registerCatalogueRoutes(app:FastifyInstance,deps:CatalogueWebDep
     const saved=await withTenantTx(deps.db,bid.value,tx=>saveCatalogueProduct(tx,bid.value,id,config));
     if(!saved){
       const locale=h.locale(req),rows=await withTenantTx(deps.db,bid.value,tx=>catalogueProducts(tx,bid.value));
-      const kept=rows.map(p=>p.id===id?{...p,...config}:p);
-      return reply.code(400).type('text/html').send(h.page(req,{title:t(locale,'waCatalog.title'),bodyHtml:productArea(
-        renderCatalogue(locale,kept,true,rows.some(p=>p.practice),saidFlash(locale,'waCatalog.flash.refused')),locale,'whatsapp',h.viewer(s))}));
+      const found=rows.find(p=>p.id===id);
+      if(!found)return h.flash(reply,HOME,'waCatalog.flash.changed');
+      return reply.code(400).type('text/html').send(h.page(req,{title:found.name,bodyHtml:productArea(
+        renderCatalogueItem(locale,{...found,...config},true,found.practice,saidFlash(locale,'waCatalog.flash.refused')),locale,'whatsapp',h.viewer(s))}));
     }
     return h.flash(reply,HOME,'waCatalog.flash.saved');
   });

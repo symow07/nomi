@@ -82,7 +82,7 @@ describe('Customers area presents the stored records without changing commands',
   const order:OrderView={orderId:'o-1',reference:'REF-1',conversationId:cid,buyer:'A',productName:null,productSku:'',quantity:4,unit:'pcs',unitPriceAmount:null,totalAmount:null,currency:'EUR',email:null,paymentTerms:null,sellerName:'Shop',confirmedAt:null,history:[{state:'pending_confirmation',at:now,note:null,trackingReference:null,by:'owner'}]};
   const contextual=renderOrder(order,'en',null,{returnHref:'/app/customers/orders?state=shipped&after=cursor'});
   expect(contextual.split('action="/app/orders/o-1/update"')[1]?.split('</form>')[0]).toContain('name="from" value="/app/customers/orders?state=shipped&amp;after=cursor"');
-  const detail=renderOrder(order,'en',null);expect(detail).not.toContain('name="from"');expect(detail).toContain('Waiting to be confirmed');expect(detail).not.toContain('<option value="pending_confirmation"');
-  expect(renderOrder({...order,history:[],recordedState:'pending_confirmation',confirmedAt:now},'en',null)).toContain('<p class="stated-now">Waiting to be confirmed');
+  const detail=renderOrder(order,'en',null);expect(detail).not.toContain('name="from"');expect(detail).toContain('Waiting to be confirmed');expect(detail).not.toContain('value="pending_confirmation"');
+  expect(renderOrder({...order,history:[],recordedState:'pending_confirmation',confirmedAt:now},'en',null)).toContain('<span class="pill warn">Waiting to be confirmed</span>');
  });
 });

@@ -16,6 +16,7 @@ import { JURY_ONBOARDING_EN, JURY_ONBOARDING_ZH, JURY_ONBOARDING_AR, JURY_ONBOAR
 import { JURY_NAVIGATION_EN, JURY_NAVIGATION_ZH, JURY_NAVIGATION_AR, JURY_NAVIGATION_ES, JURY_NAVIGATION_FR } from './juryNavigation.js';
 import { SETTINGS_JURY_EN, SETTINGS_JURY_ZH, SETTINGS_JURY_AR, SETTINGS_JURY_ES, SETTINGS_JURY_FR } from './settingsJury.js';
 import { TEAM_GROUPS_EN, TEAM_GROUPS_ZH, TEAM_GROUPS_AR, TEAM_GROUPS_ES, TEAM_GROUPS_FR } from './teamGroups.js';
+import { JURY_G_EN, JURY_G_ZH, JURY_G_AR, JURY_G_ES, JURY_G_FR } from './juryG.js';
 import { COPILOT_JURY_EN, COPILOT_JURY_ZH, COPILOT_JURY_AR, COPILOT_JURY_ES, COPILOT_JURY_FR } from './copilotJury.js';
 import { SETTINGS_PAGES_EN, SETTINGS_PAGES_ZH, SETTINGS_PAGES_AR, SETTINGS_PAGES_ES, SETTINGS_PAGES_FR } from './settingsPages.js';
 import { SETTINGS_SEARCH_EN, SETTINGS_SEARCH_ZH, SETTINGS_SEARCH_AR, SETTINGS_SEARCH_ES, SETTINGS_SEARCH_FR } from './settingsSearch.js';
@@ -48,6 +49,7 @@ const EN = {
   ...JURY_NAVIGATION_EN,
   ...SETTINGS_JURY_EN,
   ...TEAM_GROUPS_EN,
+  ...JURY_G_EN,
   ...COPILOT_JURY_EN,
   ...SETTINGS_PAGES_EN,
   ...SETTINGS_SEARCH_EN,
@@ -5242,7 +5244,7 @@ const EN = {
   'calendar.filter.category': 'Show one kind',
   'calendar.filter.choose': 'Show one kind or one customer',
   'calendar.filter.chosen': 'Showing: {what}',
-  'calendar.tools': 'Filter or add a date',
+  'calendar.tools': 'Show only',
   'calendar.filter.kind': 'Kind',
   'calendar.filter.window': 'Other weeks',
   'calendar.buyer.choose': 'One customer only',
@@ -6065,6 +6067,7 @@ const ZH: Record<MessageKey, string> = {
   ...CASES_ZH,
   ...SETTINGS_JURY_ZH,
   ...TEAM_GROUPS_ZH,
+  ...JURY_G_ZH,
   ...COPILOT_JURY_ZH,
   ...SETTINGS_PAGES_ZH,
   ...SETTINGS_SEARCH_ZH,
@@ -11294,7 +11297,7 @@ const ZH: Record<MessageKey, string> = {
   'calendar.filter.category': '按类别查看',
   'calendar.filter.choose': '只看一类或一位客户',
   'calendar.filter.chosen': '正在看：{what}',
-  'calendar.tools': '筛选或添加日期',
+  'calendar.tools': '只看',
   'calendar.filter.kind': '类别',
   'calendar.filter.window': '其他周',
   'calendar.buyer.choose': '只看一位客户',
@@ -12108,6 +12111,7 @@ const AR: Record<MessageKey, string> = {
   ...CASES_AR,
   ...SETTINGS_JURY_AR,
   ...TEAM_GROUPS_AR,
+  ...JURY_G_AR,
   ...COPILOT_JURY_AR,
   ...SETTINGS_PAGES_AR,
   ...SETTINGS_SEARCH_AR,
@@ -17333,7 +17337,7 @@ const AR: Record<MessageKey, string> = {
   'calendar.filter.category': 'عرض نوع واحد',
   'calendar.filter.choose': 'عرض نوع واحد أو عميل واحد',
   'calendar.filter.chosen': 'المعروض: {what}',
-  'calendar.tools': 'تصفية أو إضافة موعد',
+  'calendar.tools': 'عرض فقط',
   'calendar.filter.kind': 'النوع',
   'calendar.filter.window': 'أسابيع أخرى',
   'calendar.buyer.choose': 'عميل واحد فقط',
@@ -18153,6 +18157,7 @@ const ES: Record<MessageKey, string> = {
   ...CASES_ES,
   ...SETTINGS_JURY_ES,
   ...TEAM_GROUPS_ES,
+  ...JURY_G_ES,
   ...COPILOT_JURY_ES,
   ...SETTINGS_PAGES_ES,
   ...SETTINGS_SEARCH_ES,
@@ -23320,7 +23325,7 @@ const ES: Record<MessageKey, string> = {
   'calendar.filter.category': 'Mostrar un tipo',
   'calendar.filter.choose': 'Ver un solo tipo o un solo cliente',
   'calendar.filter.chosen': 'Mostrando: {what}',
-  'calendar.tools': 'Filtrar o añadir una fecha',
+  'calendar.tools': 'Mostrar solo',
   'calendar.filter.kind': 'Tipo',
   'calendar.filter.window': 'Otras semanas',
   'calendar.buyer.choose': 'Filtrar por cliente',
@@ -24138,6 +24143,7 @@ const FR: Record<MessageKey, string> = {
   ...CASES_FR,
   ...SETTINGS_JURY_FR,
   ...TEAM_GROUPS_FR,
+  ...JURY_G_FR,
   ...COPILOT_JURY_FR,
   ...SETTINGS_PAGES_FR,
   ...SETTINGS_SEARCH_FR,
@@ -29306,7 +29312,7 @@ const FR: Record<MessageKey, string> = {
   'calendar.filter.category': 'Afficher un seul type',
   'calendar.filter.choose': 'Voir un seul type ou un seul client',
   'calendar.filter.chosen': 'Affichage : {what}',
-  'calendar.tools': 'Filtrer ou ajouter une date',
+  'calendar.tools': 'Afficher seulement',
   'calendar.filter.kind': 'Type',
   'calendar.filter.window': 'Autres semaines',
   'calendar.buyer.choose': 'Un seul client',

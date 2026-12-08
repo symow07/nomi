@@ -5,12 +5,19 @@
  * and importing grants no consent. These types do not replace the five Setup steps.
  */
 
-export const CONTACT_IMPORT_COLUMNS = ['name', 'phone', 'language', 'notes'] as const;
+// Jury fix G5 (DESK-38): an e-mail, an Instagram handle, a country and labels too; a phone is no longer required.
+export const CONTACT_IMPORT_COLUMNS = ['name', 'phone', 'email', 'instagram', 'country', 'labels', 'language', 'notes'] as const;
 export type ContactImportColumn = typeof CONTACT_IMPORT_COLUMNS[number];
 
-/** Zero-based source column indexes; null means unmapped. Phone must be mapped before Check. */
-export type ContactImportMapping = Readonly<Record<ContactImportColumn, number | null>>;
-export type ContactImportFields = Readonly<Record<ContactImportColumn, string>>;
+/**
+ * Zero-based source column indexes; null means unmapped. A phone, an e-mail or an Instagram column must be mapped
+ * before Check. `keep`: the other columns kept as the business's own customer fields, named by their header (G5).
+ */
+/** The four columns the import first read; the rest (G5) may be absent from a file kept before them, read as unmapped. */
+type FirstColumn = 'name' | 'phone' | 'language' | 'notes';
+export type ContactImportMapping = Readonly<Record<FirstColumn, number | null>> & Readonly<Partial<Record<Exclude<ContactImportColumn, FirstColumn>, number | null>>>
+  & { readonly keep?: readonly number[] };
+export type ContactImportFields = Readonly<Record<FirstColumn, string>> & Readonly<Partial<Record<Exclude<ContactImportColumn, FirstColumn>, string>>>;
 
 /** The kept table as shown on Columns, before row validation. */
 export type ContactImportColumns = {
@@ -37,13 +44,25 @@ export type ContactImportRowRefusal =
   | 'language_not_recognised'
   | 'long_name'
   | 'long_notes'
-  | 'ambiguous_existing';
+  | 'ambiguous_existing'
+  // Jury fix G5 (DESK-38).
+  | 'bad_email'
+  | 'bad_instagram'
+  | 'bad_country'
+  | 'long_value';
 
 /** Validated values. Blank optional fields become null; nothing is truncated. */
 export type ImportedContact = {
   readonly name: string | null;
-  /** Canonical digits only, as normalizePhone returns; input must explicitly use + or 00. */
-  readonly phone: string;
+  /** Canonical digits only, as normalizePhone returns; input must explicitly use + or 00. Null: no phone (G5). */
+  readonly phone: string | null;
+  /** Lower-cased; null when the row has none. */
+  readonly email?: string | null;
+  /** Two-letter, upper-case. */
+  readonly country?: string | null;
+  readonly labels?: readonly string[];
+  /** The business's own fields from the file: the Instagram handle and every kept column, by name. */
+  readonly fields?: readonly { readonly name: string; readonly value: string }[];
   /** Recognised two-letter code; an unrecognised nonempty language refuses the row. */
   readonly language: string | null;
   readonly notes: string | null;

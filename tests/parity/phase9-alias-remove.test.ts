@@ -24,14 +24,16 @@ const form = (html: string): string => /<form method="post" action="\/app\/produ
 describe('Phase 9 · a name customers use, taken off a product', () => {
   it('offers the customers\' names only, never the product\'s own, and asks first — in every language', () => {
     for (const l of LOCALES) {
-      const f = form(renderProductDetail(detail(), l));
-      expect(f, l).not.toBe('');
-      expect(f, l).toContain('<option value="tote bag">tote bag</option>');
-      expect(f, l).toContain('<option value="حقيبة قماش">');
-      expect(f, l).not.toContain('value="Canvas Tote Bag"');
-      expect(f, l).not.toContain('value="帆布袋"');
-      expect(f, l).toContain('onclick="return confirm(this.dataset.confirm)"');
-      expect(f, l).toContain(esc(t(l, 'product.alias.remove.button')));
+      // Jury fix G2 — each name customers use carries its own small form (its chip's ×); the product's own names none.
+      const html = renderProductDetail(detail(), l);
+      const forms = [...html.matchAll(/<form method="post" action="\/app\/products\/[^"]+\/names\/remove"[\s\S]*?<\/form>/g)].map((m) => m[0]);
+      expect(forms, l).toHaveLength(2);
+      expect(forms.join(''), l).toContain('<input type="hidden" name="alias" value="tote bag" />');
+      expect(forms.join(''), l).toContain('<input type="hidden" name="alias" value="حقيبة قماش" />');
+      expect(forms.join(''), l).not.toContain('value="Canvas Tote Bag"');
+      expect(forms.join(''), l).not.toContain('value="帆布袋"');
+      for (const f of forms) expect(f, l).toContain('onclick="return confirm(this.dataset.confirm)"');
+      expect(forms[0], l).toContain(`aria-label="${esc(t(l, 'juryG.product.nameOff', { alias: 'tote bag' }))}"`);
     }
   });
   it('is the owner\'s: a colleague sees the names, not the control; nothing to take off, no control', () => {

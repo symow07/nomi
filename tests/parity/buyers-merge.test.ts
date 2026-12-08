@@ -114,7 +114,7 @@ describe('A · paging — the doors either side keep the tab and the search, and
   it('Previous and Next are doors (links), with the cursors, in every locale', () => {
     for (const l of LOCALES) {
       const h = html(l);
-      const pager = /<nav class="pager si-pager" aria-label="([^"]+)">([\s\S]*?)<\/nav>/.exec(h);
+      const pager = /<nav class="pager list-pager si-pager" aria-label="([^"]+)">([\s\S]*?)<\/nav>/.exec(h);
       expect(pager, l).not.toBeNull();
       expect(pager![1], l).toBe(shown(l, 'buyers.page.nav'));
       // phase 4 — the whole list writes no `filter=all`
@@ -144,7 +144,7 @@ describe('A · paging — the doors either side keep the tab and the search, and
     expect(last).toContain('before=');
     expect(last).not.toContain('after=');
     const one = html('en', { page: { from: 1, to: 6, total: 6, next: null, prev: null } });
-    expect(one).not.toContain('class="pager si-pager"');
+    expect(one).not.toContain('class="pager list-pager si-pager"');
   });
 
   it('search scope survives paging, ordering and view changes without altering typed words', () => {

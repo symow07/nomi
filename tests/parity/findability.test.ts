@@ -96,7 +96,8 @@ describe('T3 · the owner names the product, and sees whether customers can find
     for (const l of LOCALES) {
       const html = renderProductDetail({ ...detail, aliases: [], status: 'not_findable' }, l);
       expect(html, l).toContain(t(l, 'product.detail.notFindable'));
-      expect(html, l).toContain(`<span class="pill warn">${t(l, 'product.status.notFindable')}</span>`);
+      // Jury fix G2 — the mark is the way to the fix: the box for the names customers use.
+      expect(html, l).toContain(`<a class="pill warn p-fix" href="/app/products/p1#f-names">${t(l, 'product.status.notFindable')}</a>`);
     }
     const found = renderProductDetail(detail, 'en');
     expect(found).not.toContain(t('en', 'product.detail.notFindable'));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderCalendar, parseCalendarQuery, legacyCalendarAddress, MONTH_SHOWN, MONTH_WHOLE } from '../../src/api/web/calendar.js';
+import { renderCalendar, parseCalendarQuery, legacyCalendarAddress, MONTH_SHOWN, MONTH_WHOLE, LOG_KINDS } from '../../src/api/web/calendar.js';
 import { shell } from '../../src/api/web/layout.js';
 import { withZone } from '../../src/api/web/zone.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
@@ -148,27 +148,28 @@ describe('nothing chosen: the list is what is owed, then the month\'s other date
       expect(withoutIsolates(owed[0]!.html), l).toContain(`<span class="dl-hour"><span class="dl-on">${withoutIsolates(withZone(ZONE, () => show.dayMonth(l, addDays(TODAY, -3))))}</span>`);
       expect(owed[1]!.html, l).toContain(`<span class="dl-hour"><span class="dl-on"><span class="cal-now">${t(l, 'calendar.this.day')}</span></span>`);
       // the rest: today's other dates, then forward, in time order; each date exactly once in the list
-      expect(rows.slice(OWED.length).map((r) => r.src), l).toEqual(['sample_requests:s0', 'quotes:q1', 'order_updates:u1', 'sequence_enrollments:f1',
-        'conversations:c9', 'promised_dates:p1', 'promised_dates:p2', 'promised_dates:p3', 'factory_closures:cl1',
+      // jury fix G8: a sample dealt with and a conversation closed are logs, not dates: the calendar leaves them out
+      expect(rows.slice(OWED.length).map((r) => r.src), l).toEqual(['quotes:q1', 'order_updates:u1', 'sequence_enrollments:f1',
+        'promised_dates:p1', 'promised_dates:p2', 'promised_dates:p3', 'factory_closures:cl1',
         'calendar_entries:66666666-6666-4666-8666-666666666666']);
-      expect(rows.map((r) => r.src).sort(), l).toEqual(DATES.map((x) => `${x.source.table}:${x.source.id}`).sort());
+      expect(rows.map((r) => r.src).sort(), l).toEqual(DATES.filter((x) => !LOG_KINDS.has(x.kind)).map((x) => `${x.source.table}:${x.source.id}`).sort());
       // the month's own days have their headings; today's in magenta
       expect(list, l).toContain(`<h3 class="cal-day" aria-current="date"><span class="cal-now">${t(l, 'calendar.this.day')}</span> `);
     }
   });
 
   it('the days of the month behind today are folded under "Before today", greyed where done; a month wholly behind is drawn as it is', () => {
-    const done = e({ category: 'samples', kind: 'sample_handled', at: at('2026-10-01', '10:00'), source: { table: 'sample_requests', id: 'old', column: 'handled_at' } });
+    const done = e({ category: 'yours', kind: 'own', at: at('2026-10-01', '10:00'), detail: { title: 'Kiln' }, source: { table: 'calendar_entries', id: 'old', column: 'starts_at' } });
     for (const l of LOCALES) {
       const html = listOf(draw(l, {}, { entries: [...DATES, done] }));
       const fold = html.indexOf(`<details class="cal-earlier"><summary>${t(l, 'calendar.earlier.fold')}</summary>`);
       expect(fold, l).toBeGreaterThan(html.indexOf('<h3 class="cal-day" aria-current="date">'));
-      expect(html.indexOf('data-src="sample_requests:old"'), l).toBeGreaterThan(fold);
-      expect(rowsOf(html).find((r) => r.src === 'sample_requests:old')!.done, l).toBe(true);
+      expect(html.indexOf('data-src="calendar_entries:old"'), l).toBeGreaterThan(fold);
+      expect(rowsOf(html).find((r) => r.src === 'calendar_entries:old')!.done, l).toBe(true);
       // September, all behind today: no fold
       const sept = draw(l, { month: '2026-09' }, { entries: [e({ ...done, at: at('2026-09-10', '10:00'), day: '2026-09-10' })] });
       expect(sept, l).not.toContain('cal-earlier');
-      expect(sept, l).toContain('data-src="sample_requests:old"');
+      expect(sept, l).toContain('data-src="calendar_entries:old"');
     }
   });
 
@@ -199,11 +200,10 @@ describe('selecting a day: a real link, and the list focuses on that day', () =>
       const html = draw(l, { month: '2026-10', day: TODAY });
       const list = listOf(html);
       const rows = rowsOf(list);
-      expect(rows.map((r) => r.src), l).toEqual(['sample_requests:s0', 'sample_requests:s1', 'quotes:q1', 'handoffs:h1']);
-      // 08:00 dealt with: done. 09:12 asked, not dealt with: owed. 15:40 and 16:00 are still to come.
-      expect(rows.map((r) => r.done), l).toEqual([true, false, false, false]);
-      expect(rows[0]!.html, l).toContain('<span class="dot ok shape s-ok" aria-hidden="true"></span>');
-      expect(rows[1]!.html, l).toContain('<span class="dot warn shape s-waiting" aria-hidden="true"></span>');
+      // jury fix G8: 08:00's sample dealt with is a log, not a date. 09:12 asked, not dealt with: owed. 15:40 and 16:00 are still to come.
+      expect(rows.map((r) => r.src), l).toEqual(['sample_requests:s1', 'quotes:q1', 'handoffs:h1']);
+      expect(rows.map((r) => r.done), l).toEqual([false, false, false]);
+      expect(rows[0]!.html, l).toContain('<span class="dot warn shape s-waiting" aria-hidden="true"></span>');
       for (const r of rows) expect(r.html, l).toMatch(/^\s*<span class="dl-hour">[^<]+<\/span><span class="dl-who[\s\S]*<svg class="kind-icon/);
       // the day's name heads it, today in magenta; the way back is to the whole month, a door
       expect(list, l).toContain(`<h2 class="cal-day cal-lh" aria-current="date"><span class="cal-now">${t(l, 'calendar.this.day')}</span> `);
@@ -314,7 +314,11 @@ describe('every date carries a face and a sentence, never a bare dot', () => {
       expect(items.length, l).toBeGreaterThan(0);
       for (const [, src, body] of items) {
         const x = DATES.find((d) => `${d.source.table}:${d.source.id}` === src)!;
-        expect(body, `${l}/${x.kind}`).toContain(`<span class="mo-n"><bdi>${nameOf(x)}</bdi></span>`);
+        // jury fix G8 (DESIGN-28): a customer's date says what it is in the cell, its face says who, its name is read out
+        if (x.buyer || x.identity) {
+          expect(body, `${l}/${x.kind}`).toContain(`<span class="mo-n"><bdi>${t(l, `calendar.kind.${x.kind}` as MessageKey)}</bdi></span>`);
+          expect(body, `${l}/${x.kind}`).toContain(`<span class="sr"> · ${nameOf(x)}</span>`);
+        } else expect(body, `${l}/${x.kind}`).toContain(`<span class="mo-n"><bdi>${nameOf(x)}</bdi></span>`);
         if (x.buyer) expect(body, `${l}/${x.kind}`).toMatch(new RegExp(`^<a class="face-link" href="/app/customers/${x.buyer.id}" data-card aria-label="[^"]+" title="[^"]+"><span class="face face-xs `));
         else expect(body, `${l}/${x.kind}`).toMatch(/^<svg class="kind-icon/);
       }
@@ -373,7 +377,8 @@ describe('a crowded day says "+N more" instead of stretching', () => {
 });
 
 describe('the chrome folds away', () => {
-  it('choosing one kind or one customer, and adding a date are in ONE closed fold; the mark key stays with the month context', () => {
+  // Jury fix G8 (DESK-44): "Add a date" is its own button now, a fold of its own beside the choice of what to show.
+  it('choosing one kind or one customer is one closed fold, adding a date another; the mark key stays with the month context', () => {
     for (const l of LOCALES) for (const q of [{}, { month: '2026-10', day: TODAY }]) {
       const html = draw(l, q);
       const open = html.indexOf('<details class="cal-tools">');
@@ -385,12 +390,17 @@ describe('the chrome folds away', () => {
       // existing mark semantics beside the month/date/filter context instead.
       expect(html.indexOf('<p class="cal-legend small">'), l).toBeGreaterThan(html.indexOf('<div class="cal-context">'));
       expect(html.indexOf('<p class="cal-legend small">'), l).toBeLessThan(html.indexOf('<div class="cal-screen">'));
-      for (const part of ['<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>',
-        '<form method="post" action="/app/calendar/entries" class="pform">', '<p class="muted cal-lede">']) {
-        const i = html.indexOf(part);
-        expect(i > open && i < close, `${l}: ${part}`).toBe(true);
-      }
+      const i = html.indexOf('<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>');
+      expect(i > open && i < close, l).toBe(true);
       expect(html.slice(open, html.indexOf('</summary>', open)), l).toContain(t(l, 'calendar.tools'));
+      const add = html.indexOf('<details class="cal-tools cal-add-own">');
+      expect(add, l).toBeGreaterThan(close);
+      expect(html.slice(add, html.indexOf('</summary>', add)), l).toContain(`<summary class="btn">${t(l, 'calendar.add')}`);
+      const addClose = html.indexOf('</details>', add);
+      for (const part of ['<form method="post" action="/app/calendar/entries" class="pform">', '<p class="muted cal-lede">']) {
+        const j = html.indexOf(part);
+        expect(j > add && j < addClose, `${l}: ${part}`).toBe(true);
+      }
     }
   });
 
@@ -411,7 +421,8 @@ describe('the chrome folds away', () => {
       const one = DATES.filter((x) => x.source.id === 'h1');
       const html = draw(l, {}, { entries: one, buyers: [PEDRO], categories: ['negotiation'] });
       expect(html, l).not.toContain('cal-filter');
-      expect(html, l).toContain(`<details class="cal-tools">\n      <summary>${t(l, 'calendar.add')}</summary>`);
+      expect(html, l).not.toContain('<details class="cal-tools">');
+      expect(html, l).toContain(`<details class="cal-tools cal-add-own">\n      <summary class="btn">${t(l, 'calendar.add')}</summary>`);
       expect(draw(l, {}, { entries: one, buyers: [PEDRO], categories: ['negotiation'], buyer: PEDRO }), l).toContain('cal-filter');
     }
   });

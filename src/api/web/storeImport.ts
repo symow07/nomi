@@ -317,7 +317,7 @@ export function renderStoreForms(locale: Locale, currency: string, refused: Stor
   };
   const way = (id: 'store' | 'file') => `class="pa-method" name="pa-method" data-way="${id}"${opened === id ? ' open' : ''}`;
   return `<details ${way('store')}>
-      <summary><h2>${esc(t(locale, 'import.store.title'))}</h2></summary><span class="pa-at" id="store"></span>
+      <summary><h2>${esc(t(locale, 'import.store.title'))}</h2><span class="pa-card-line">${esc(t(locale, 'juryG.add.card.store'))}</span></summary><span class="pa-at" id="store"></span>
       <p>${esc(t(locale, 'import.store.intro'))}</p>
       <form method="post" action="/app/products/add/store">
         <label class="pq"><span>${esc(t(locale, 'import.store.address'))}</span> <input type="text" name="address" inputmode="url" autocomplete="url" placeholder="myshop.com" dir="ltr" required${
@@ -329,7 +329,7 @@ export function renderStoreForms(locale: Locale, currency: string, refused: Stor
       ${renderShopifyCredentials(locale, currency, credentials)}
     </details>
     <details ${way('file')}>
-      <summary><h2>${esc(t(locale, 'import.file.title'))}</h2></summary><span class="pa-at" id="file"></span>
+      <summary><h2>${esc(t(locale, 'import.file.title'))}</h2><span class="pa-card-line">${esc(t(locale, 'juryG.add.card.file'))}</span></summary><span class="pa-at" id="file"></span>
       <p>${esc(t(locale, 'import.file.intro'))}</p>
       <form method="post" action="/app/products/add/file" enctype="multipart/form-data">
         ${filePick(locale, `<input class="photo-in" type="file" name="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required${
