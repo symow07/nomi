@@ -328,6 +328,15 @@ Instant switches were not counted in this first run (the shared switch is a `but
   Block 5 tested only against fakes (STRAT-37, live tests), "Check replies" wording beside Today's (IA-15) and
   Today's "View all" doors (IA-32) — checked, not changed in this PR.
 
+### 2026-12-08 · thread E
+
+- PR 2 merged (ae98add). PR 3 (no migration, rule 140): E6 one short article per page, first in the "?" (28 pages,
+  five languages; settings pages keep their guides); the books guides name Morocco's rules only for a workspace in
+  Morocco; IA-M7 counts beside the Inbox's "Needs you" and Books' Get paid, Bank and Spending.
+- Videos: only the recorded ones show; a guide with none shows no placeholder to the owner. Recording the rest is the
+  owner's (the guide's steps, `guide.ts`).
+- Still open: DESK-43 (thread C's list), IA-15, IA-32, "Ask a question" into Copilot (with thread H).
+
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
 ### 2026-12-01 · thread L
@@ -798,10 +807,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| SELLER-14 | E6 | P1 | open | The help button answers a different page |  | 1-seller:241 |
+| SELLER-14 | E6 | P1 | built (thread E, PR 3) | The help button answers a different page |  | 1-seller:241 |
 | SELLER-26 | E1 | P1 | built (thread E, PR 1) | The desktop rail is icons only, and two of them are speech bubbles |  | 1-seller:393 |
 | SELLER-34 | E4 | P1 | built (thread E, PR 1) | The phone bar gives a slot to Books, not to Products or my assistant |  | 1-seller:474 |
-| SELLER-M10 | E6 | P1 | open | Help written for each page; a way to ask a person in the app other than "Write to us". |  | 1-seller:611 |
+| SELLER-M10 | E6 | P1 | built in part (thread E, PR 3: an article per page; asking a person stays "Write to us") | Help written for each page; a way to ask a person in the app other than "Write to us". |  | 1-seller:611 |
 | IA-4 | E3 | P1 | built (thread E, PR 1) | The emergency Stop has three homes, none of them on Today, the rail or the phone bar |  | 2-ia:107 |
 | IA-5 | E1 | P1 | built (thread E, PR 1) | The rail is unlabeled icons, and two of the icons are speech bubbles |  | 2-ia:121 |
 | IA-6 | E14 | P1 | built (thread E, PRs 1–2) | Customers and Inbox are two lists of the same people with different totals, and "Search customers" lands in the Inbox |  | 2-ia:134 |
@@ -825,7 +834,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-M2 | E5 | P1 | built (thread E, PR 1) | Global search; notification centre; help centre; "What's new". |  | 2-ia:721 |
 | IA-M4 | E8 | P2 | built (thread E, PR 2) | A single integrations page. |  | 2-ia:723 |
 | IA-M5 | E10 | P2 | built (thread E, PR 2) | A list of credit notes. |  | 2-ia:724 |
-| IA-M7 | E12 | P2 | open | Counts in section sidebars. |  | 2-ia:726 |
+| IA-M7 | E12 | P2 | built (thread E, PR 3) | Counts in section sidebars. |  | 2-ia:726 |
 | IA-M8 | E4 | P1 | built (thread E, PR 1) | A phone profile/account entry; push notifications on phone or computer. | push is C0 | 2-ia:727 |
 | DESK-43 | E12 | P2 | open | The Inbox sidebar leaves out "With your team"; the labels page points to a panel that no longer exists |  | 3-desk:572 |
 | DESK-M16 |  | — | parked: embeddable web chat widget (§4); E11 hides the page | An embeddable chat widget. The web chat is a hosted page at /chat/<key> that polls every 20 seconds |  | 3-desk:606 |
