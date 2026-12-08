@@ -10,7 +10,8 @@
  *     the same four deductible on 34552 (T.V.A. récupérable sur les charges), and an exempt code; the ICE, IF and RC
  *     on the profile (0206); months by default (D10, Avis 24's periods); ten years (0172).
  *   · United Kingdom — `uk-plain`; VAT collected on 2100 (VAT control) at 20 and 5 %, a zero rate (collected, 0 — not
- *     exempt: a zero-rated sale is still a VAT sale), and an exempt code; the Companies House number by R3's rule
+ *     exempt: a zero-rated sale is still a VAT sale), and an exempt code; the same three rates on purchases (0266),
+ *     deductible on the same 2100; the seller's VAT number (0266); the Companies House number by R3's rule
  *     (src/core/books/registry.ts); six years (0218).
  *   · United States — `us-plain`; no VAT; sales tax as a rate per state the owner types (`ST_<STATE>`, collected on
  *     2100, Sales tax payable); the EIN; seven years (0225, Nomi's own choice).
@@ -19,6 +20,19 @@
  * for. Nothing here files anything with any authority.
  */
 export type BooksCountry = 'MA' | 'GB' | 'US';
+/**
+ * Jury fix I1 (0266, BOOKS-4) — when tax is due: on the invoice (the accrual or "débits" basis) or when the money comes in
+ * (the cash or "encaissement" basis). Morocco's default is cash (CGI art. 95); the UK and US packs count on the invoice.
+ */
+export type TaxBasis = 'cash' | 'invoice';
+export const defaultTaxBasis = (country: string | null): TaxBasis => (country === 'MA' ? 'cash' : 'invoice');
+export const isTaxBasis = (v: unknown): v is TaxBasis => v === 'cash' || v === 'invoice';
+/** The UK VAT registration number as HMRC writes it: "GB" and 9 or 12 digits (or GD/HA and 3); spaces and case forgiven. */
+export const vatNumberOf = (raw: string): string | null => {
+  const s = raw.replace(/[\s.-]/g, '').toUpperCase();
+  const v = /^\d{9}$|^\d{12}$/.test(s) ? `GB${s}` : s;
+  return /^GB(\d{9}|\d{12}|GD\d{3}|HA\d{3})$/.test(v) ? v : null;
+};
 export const BOOKS_COUNTRIES: readonly BooksCountry[] = ['MA', 'GB', 'US'];
 export const isBooksCountry = (c: string | null | undefined): c is BooksCountry => c === 'MA' || c === 'GB' || c === 'US';
 
@@ -65,6 +79,10 @@ export const COUNTRY_PACKS: Readonly<Record<BooksCountry, CountryPack>> = {
       { code: 'VAT5', label: 'VAT reduced rate 5%', rate: '5', kind: 'collected', account: '2100' },
       { code: 'VAT0', label: 'VAT zero rate', rate: '0', kind: 'collected', account: '2100' },
       { code: 'EXEMPT', label: 'VAT exempt', rate: '0', kind: 'exempt', account: null },
+      // Jury fix I1 (0266, BOOKS-1): VAT on purchases, on the same VAT control account, so a bill's VAT is reclaimed.
+      { code: 'VAT20_D', label: 'VAT 20% on purchases', rate: '20', kind: 'deductible', account: '2100' },
+      { code: 'VAT5_D', label: 'VAT 5% on purchases', rate: '5', kind: 'deductible', account: '2100' },
+      { code: 'VAT0_D', label: 'VAT zero rate on purchases', rate: '0', kind: 'deductible', account: '2100' },
     ],
   },
   US: {
@@ -94,6 +112,22 @@ export const usStateOf = (raw: string): string | null => {
 /** One tax code per state: `ST_` and the state. */
 export const stateTaxCode = (state: string): string => `ST_${state}`;
 export const stateOfTaxCode = (code: string): string | null => (/^ST_([A-Z]{2})$/.exec(code)?.[1] ?? null);
+/**
+ * Jury fix I1 (BOOKS-3) — a local rate (a county, a city, a district) is one more code on the same account, `LT_`, the
+ * state and a number: the owner names the place; Nomi never looks a rate up.
+ */
+export const localTaxCode = (state: string, n: number): string => `LT_${state}${n}`;
+export const stateOfLocalTaxCode = (code: string): string | null => (/^LT_([A-Z]{2})\d{1,3}$/.exec(code)?.[1] ?? null);
+/** The states' names, as the USPS lists them (proper nouns, the same in every language the owner reads). */
+export const US_STATE_NAMES: Readonly<Record<string, string>> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
+  DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon',
+  PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah',
+  VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
 
 /** A sales-tax rate as typed: a percentage from 0 to 100 with at most four decimals, kept exact ("8.25"). */
 export const taxRateOf = (raw: string): string | null => {

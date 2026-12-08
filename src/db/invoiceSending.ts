@@ -112,13 +112,16 @@ export async function invoiceSendHistory(tx: Tx, businessId: BusinessId, invoice
 export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId: string, today: string): Promise<InvoicePdfView | null> {
   const v = await loadInvoice(tx, businessId, invoiceId, today);
   if (!v || v.key === null || v.status === 'draft' || v.status === 'discarded') return null;
-  const b = (await sql<{ name: string; address: string | null; ice: string | null; tax_id: string | null; rc: string | null; court: string | null }>`
-    select name, postal_address as address, legal_ice as ice, legal_if as tax_id, legal_rc as rc, legal_rc_court as court
+  const b = (await sql<{ name: string; address: string | null; ice: string | null; tax_id: string | null; rc: string | null; court: string | null;
+    vat_number: string | null; company_number: string | null; ein: string | null }>`
+    select name, postal_address as address, legal_ice as ice, legal_if as tax_id, legal_rc as rc, legal_rc_court as court, vat_number, company_number, ein
       from businesses where id = ${businessId}::uuid`.execute(tx)).rows[0];
   if (!b) return null;
   const sellerLines = [
     ...(b.ice ? [`ICE ${b.ice}`] : []), ...(b.tax_id ? [`IF ${b.tax_id}`] : []),
     ...(b.rc ? [`RC ${b.rc}${b.court ? ` (${b.court})` : ''}`] : []),
+    // Jury fix I1 (BOOKS-18): a UK VAT invoice carries the seller's VAT number; the company number and EIN where held
+    ...(b.vat_number ? [`VAT ${b.vat_number}`] : []), ...(b.company_number ? [`Company number ${b.company_number}`] : []), ...(b.ein ? [`EIN ${b.ein}`] : []),
   ];
   const bt = v.billedTo;
   const partyLines = [

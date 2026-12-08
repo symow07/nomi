@@ -34,7 +34,7 @@ const PILL: Record<InvoiceStatus, string> = { draft: 'warn', open: '', partly_pa
 const status = (locale: Locale, s: InvoiceStatus) => `<span class="pill ${PILL[s]}">${esc(t(locale, `books.invoice.status.${s}` as MessageKey))}</span>`;
 
 export type BooksDocumentContext = {
-  readonly issuer?: Pick<BusinessProfile, 'name' | 'postalAddress' | 'contactEmail' | 'contactPhone' | 'identifiers'>;
+  readonly issuer?: Pick<BusinessProfile, 'name' | 'postalAddress' | 'contactEmail' | 'contactPhone' | 'identifiers' | 'packIds'>;
   readonly returnHref?: string;
   /** 0226 — sending the invoice to its customer: the switch, where it would go, and what went before. */
   readonly sending?: InvoiceSendingView;
@@ -171,6 +171,8 @@ function issuerDetails(locale: Locale, issuer: BooksDocumentContext['issuer'], i
   const identifiers: readonly [MessageKey, string | null | undefined][] = [
     ['settings.ids.ice',issuer?.identifiers?.ice], ['settings.ids.if',issuer?.identifiers?.taxId],
     ['settings.ids.rc',issuer?.identifiers?.rc], ['settings.ids.rcCourt',issuer?.identifiers?.rcCourt],
+    // Jury fix I1 (BOOKS-18): the UK seller's VAT number and company number, the US seller's EIN
+    ['books.invoice.vatNumber',issuer?.packIds?.vatNumber], ['books.invoice.companyNumber',issuer?.packIds?.companyNumber], ['books.invoice.ein',issuer?.packIds?.ein],
   ];
   return `<section class="bd-issuer"><h2>${esc(t(locale,'booksDocs.issuer'))}</h2>${issuer?`<p><strong><bdi>${esc(issuer.name)}</bdi></strong></p>${issuer.postalAddress?`<p class="bd-address-text">${esc(issuer.postalAddress)}</p>`:''}${issuer.contactEmail?`<p><bdi>${esc(issuer.contactEmail)}</bdi></p>`:''}${issuer.contactPhone?`<p><bdi>${esc(issuer.contactPhone)}</bdi></p>`:''}<dl class="bd-address">${identifiers.filter(([,value])=>!!value).map(([key,value])=>`<div class="row"><dt>${esc(t(locale,key))}</dt><dd><bdi>${esc(value!)}</bdi></dd></div>`).join('')}</dl>${note?`<p class="caption muted">${esc(t(locale,issued?'booksDocs.currentIssuer':'booksDocs.currentIssuerDraft'))}</p>`:''}`:`<p>${esc(t(locale,'booksDocs.issuerMissing'))}</p>`}</section>`;
 }
@@ -284,6 +286,8 @@ export type InvoiceChoices = {
   readonly salesAccountId: string | null;
   /** D7 — the custom fields in use (the party form asks for the parties'). */
   readonly fields?: readonly import('../../core/books/interchange.js').BooksField[];
+  /** The books' country (the party form asks a US seller whether a customer is tax-exempt; jury fix I1). */
+  readonly country?: string | null;
 };
 /** D7 — a party's custom value's name in its form. */
 export const PARTY_CUSTOM = 'cf_party_';
@@ -347,6 +351,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
         <label class="pq"><span>${esc(t(locale, 'books.party.registro'))}</span><input name="registro" maxlength="200" /></label>
         <label class="pq"><span><input type="checkbox" name="registryConfirmed" value="1" /> ${esc(t(locale, 'books.party.registryConfirm'))}</span></label>
         <label class="pq"><span>${esc(t(locale, 'books.party.address'))}</span><textarea name="address" maxlength="400" rows="3"></textarea></label>
+        ${c.country === 'US' ? `<label class="pq"><span><input type="checkbox" name="taxExempt" value="1" /> ${esc(t(locale, 'booksTax.exempt'))}</span></label><p class="caption muted">${esc(t(locale, 'booksTax.exemptWhy'))}</p>` : ''}
         ${customInputs(locale, c.fields ?? [], 'party', PARTY_CUSTOM, {})}
         <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>`;

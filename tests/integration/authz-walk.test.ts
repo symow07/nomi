@@ -167,6 +167,9 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/knowledge/from-page/:id/confirm': { 'line:k1': 'on' },
   '/app/settings/data/withdraw': { id: '@deletionRequest' },
   '/app/books/country/state-tax': { state: 'CA' },
+  // Jury fix I1: a local rate names its state, place and rate; a rate change its code, rate and day — none is an id.
+  '/app/books/country/local-tax': { state: 'CA', place: 'Los Angeles', rate: '1' },
+  '/app/books/country/tax-rate': { code: 'ST_CA', rate: '8', from: walkDay('2026-01-01') },
   '/app/books/taxes/start': { system: 'odoo', code: 'T20', from: walkDay('2026-01-01') },
   // An answer the owner gave, taught or set aside by its question (no id: the question is the key).
   '/app/knowledge/answers/teach': { question: 'How long is delivery?', label: 'Delivery', content: 'Three days' },
@@ -497,6 +500,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/books/sheets/again": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/sheets/stale": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/country/state-tax": ["refused: books.flash.stateNoAccount", "the state and the rate are read; a state's sales tax is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/local-tax": ["refused: books.flash.stateNoAccount", "jury fix I1: the state, the place and the rate are read; a local rate is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/tax-rate": ["refused: booksTax.flash.bad", "jury fix I1: the code, the rate and the day are read; a rate change is the United States pack's alone, and the walk's books are Moroccan: nothing changes. Takes no id"],
   "GET /app/books/xero/callback": ["refused: books.flash.xeroNotConnected", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "GET /app/books/xero/start": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "POST /app/books/xero/read": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],

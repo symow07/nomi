@@ -152,8 +152,21 @@ export async function previewInvoiceTotals(tx: Tx, businessId: string, lines: In
   return { net, tax, total: addDecimal(net, tax) };
 }
 
-async function writeInvoiceLines(tx: Tx, businessId: string, id: string, lines: InvoiceInput['lines']): Promise<void> {
+/**
+ * Jury fix I1 (BOOKS-3, 0266) — a tax-exempt customer (a resale or exemption certificate) is charged no sales tax: a
+ * line's collected tax code is dropped when the invoice's customer is exempt. Deductible and exempt codes stay.
+ */
+async function exemptLines(tx: Tx, businessId: string, invoiceId: string, lines: InvoiceInput['lines']): Promise<InvoiceInput['lines']> {
+  const exempt = (await sql<{ e: boolean }>`select p.tax_exempt as e from invoices i join parties p on p.id = i.party_id and p.business_id = i.business_id
+    where i.business_id = ${businessId}::uuid and i.id = ${invoiceId}::uuid`.execute(tx)).rows[0]?.e ?? false;
+  if (!exempt) return lines;
+  const collected = new Set((await sql<{ id: string }>`select id::text as id from tax_codes where business_id = ${businessId}::uuid and kind = 'collected'`.execute(tx)).rows.map((r) => r.id));
+  return lines.map((l) => (l.taxCodeId !== null && collected.has(l.taxCodeId) ? { ...l, taxCodeId: null } : l));
+}
+
+async function writeInvoiceLines(tx: Tx, businessId: string, id: string, given: InvoiceInput['lines']): Promise<void> {
   let n = 0;
+  const lines = await exemptLines(tx, businessId, id, given);
   for (const l of lines) {
     const { net, tax } = await invoiceLineFigures(tx, businessId, l);
     await sql`insert into invoice_lines (business_id, invoice_id, line_no, label, quantity, unit_price, account_id, tax_code_id, net, tax)

@@ -49,6 +49,8 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   {method:'GET',url:'/app/settings/books/country',action:'post'},
   {method:'POST',url:'/app/books/country',action:'post'},
   {method:'POST',url:'/app/books/country/state-tax',action:'post'},
+  {method:'POST',url:'/app/books/country/local-tax',action:'post'},
+  {method:'POST',url:'/app/books/country/tax-rate',action:'post'},
   {method:'POST',url:'/app/books/accounts/money',action:'post'},
   // Rule 104 — the same ticks one row at a time, and the chart to look at: the owner's, like the accounts page.
   {method:'POST',url:'/app/books/accounts/money/add',action:'post'},

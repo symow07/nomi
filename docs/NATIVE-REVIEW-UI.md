@@ -17529,3 +17529,13 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
   enviadas, fr envoyées), so a reply already sent and checked is never worded as a draft; es `ops.card.approvals`
   «Respuestas que esperan tu visto bueno» (it said «por revisar», the same as the checks). Check the Arabic plural
   agreement of مرسل in `today.spotChecks.*`.
+
+## Thread I, bundle 1: tax right in each country (rule 141, 2026-12-08)
+
+- Source: `src/core/owner/i18n/booksJury.ts` (`ownerReport.span.last_*`, `ownerReport.range.*`, `ownerReport.tax.*`,
+  `ownerReport.vat.*`, `booksTax.*`, `books.invoice.vatNumber/companyNumber/ein`), zh / ar / es / fr. 52 new strings.
+- Points for the reader:
+  - fr `booksTax.basis.*` uses the Moroccan terms « encaissement » and « débits »; check a Moroccan accountant reads
+    « À la facturation (débits) » as the option of CGI art. 95.
+  - The UK VAT return's box names (`ownerReport.vat.box*`) are HMRC's in English; the other languages describe them.
+  - ar keeps out of the imperative: `booksTax.vatNumberWhy` «يُترك فارغًا», `booksTax.flash.used` «يُرجى اختيار».

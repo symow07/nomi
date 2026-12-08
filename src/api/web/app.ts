@@ -34,7 +34,7 @@ import { renderBooksCashReport, renderBooksProfitReport, renderBooksSupplierRepo
 import { readBooksWaiting, readBooksOverview, readOverviewInvoices, readOverviewPapers, readOverviewPaper, readOverviewHistoryPapers, readOverviewBankLines, readOverviewCashEntries, readOverviewSuppliers, readOverviewSupplierEntries, readOverviewProfitEntries, type BooksOverviewOptions } from '../../db/booksOverview.js';
 import { renderSpendingBook, type BillPrefill } from './booksSpending.js';
 import { renderOwnerReport, ownerReportSheet, OWNER_REPORT_KINDS, type OwnerReport, type OwnerReportKind } from './booksOwnerReports.js';
-import { periodFor, isSpan, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type Span } from '../../db/booksOwnerReports.js';
+import { periodFor, pickOf, pickName, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type PeriodPick } from '../../db/booksOwnerReports.js';
 import { listProcedures, addProcedure, archiveProcedure } from '../../db/procedures.js';
 import { casesFor, startCheck, listChecks, checkById, caseTexts, decideCheck } from '../../db/cases.js';
 import { renderChecksPage, renderCheckPage } from './cases.js';
@@ -426,8 +426,8 @@ import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import { configProblems } from '../../core/books/connector.js';
 import { iceAsTyped, isIce, ICE_COUNTRY } from '../../core/books/identifiers.js';
 import { checkRegistry } from '../../core/books/registry.js';
-import { COUNTRY_PACKS, einAsTyped, isBooksCountry, isEin, taxRateOf, usStateOf } from '../../core/books/countryPacks.js';
-import { addStateTax, countryBooksOf, loadCountryPack, moneyAccountChoices, saveBooksCountry, saveCountryIdentifier, setMoneyAccounts, stateTaxesOf } from '../../db/booksCountry.js';
+import { COUNTRY_PACKS, einAsTyped, isBooksCountry, isEin, taxRateOf, usStateOf, isTaxBasis, vatNumberOf } from '../../core/books/countryPacks.js';
+import { addLocalTax, addStateTax, changeSalesTaxRate, countryBooksOf, loadCountryPack, moneyAccountChoices, salesTaxesOf, saveBooksCountry, saveCountryIdentifier, saveTaxBasis, setMoneyAccounts } from '../../db/booksCountry.js';
 import { renderBooksCountry, type CountryForm } from './booksCountry.js';
 import type { DocumentStores } from '../../db/documents.js';
 import { loadBuyerCopy } from './buyerCopy.js';
@@ -3430,8 +3430,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, '/app/books/orders', 'books.flash.entryRefused', { why });
   });
   // Block 2 PR 5 — the five reports in the owner's words (`src/db/booksOwnerReports.ts`), a page and a spreadsheet each.
-  const ownerReportOf=async(tx:Tx,bid:BusinessId,kind:OwnerReportKind,span:Span):Promise<OwnerReport>=>{
-    const today=booksToday();const period=await periodFor(tx,bid,today,span);
+  const ownerReportOf=async(tx:Tx,bid:BusinessId,kind:OwnerReportKind,pick:PeriodPick):Promise<OwnerReport>=>{
+    const today=booksToday();const period=await periodFor(tx,bid,today,pick);
     switch(kind){
       case 'made':return {kind,data:await madeReport(tx,bid,period)};
       case 'money':return {kind,data:await moneyReport(tx,bid,period)};
@@ -3443,17 +3443,17 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   for(const kind of OWNER_REPORT_KINDS){
     app.get('/app/books/reports/'+kind,async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
-      const q=(req.query as {period?:unknown}).period;const span:Span=isSpan(q)?q:'month';
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,span),currency:await bookCurrencyOf(bid)}));
-      return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,`ownerReport.${kind}` as MessageKey),active:'settings',bodyHtml:renderOwnerReport(locale,got.report,span,got.currency)}));
+      const pick=pickOf(req.query as Record<string,unknown>);
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
+      return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,`ownerReport.${kind}` as MessageKey),active:'settings',bodyHtml:renderOwnerReport(locale,got.report,pick,got.currency)}));
     });
     app.get('/app/books/reports/'+kind+'.xlsx',async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
       if(!exportThrottle.allow(`export:${s.businessId}`,Date.now()))return flashTo(reply,'/app/books/reports','data.export.flash.tooMany');
-      const q=(req.query as {period?:unknown}).period;const span:Span=isSpan(q)?q:'month';
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,span),currency:await bookCurrencyOf(bid)}));
+      const pick=pickOf(req.query as Record<string,unknown>);
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
       const sheet=ownerReportSheet(locale,got.report,got.currency);
-      return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition',`attachment; filename="${kind}-${span}-${booksToday()}.xlsx"`).header('cache-control','no-store').send(xlsxWrite([sheet]));
+      return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition',`attachment; filename="${kind}-${pickName(pick)}-${booksToday()}.xlsx"`).header('cache-control','no-store').send(xlsxWrite([sheet]));
     });
   }
   for(const kind of ['cash','profit','suppliers','suppliers/entries'] as const)app.get('/app/books/reports/'+kind,async(req,reply)=>{
@@ -3566,7 +3566,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const invoiceChoices = (bid: BusinessId) => withTenantTx(deps.db, bid, async (tx) => {
     const c = await entryChoices(tx, bid);
     const a = await booksAccountsOf(tx, bid);
-    return { parties: c.parties, accounts: c.accounts, taxCodes: c.taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields };
+    // Jury fix I1 — a sale carries a sales code (never one for purchases), in the version in force today: a rate that
+    // changed is offered once, at its new rate (0170's versions; the database still checks the invoice's own day).
+    const today = booksToday();
+    const taxCodes = (await sql<{ id: string; code: string; label: string }>`select id::text as id, code, label from tax_codes
+      where business_id = ${bid}::uuid and kind in ('collected', 'exempt') and valid_from <= ${today}::date and (valid_to is null or valid_to > ${today}::date)
+      order by code`.execute(tx)).rows;
+    const country = (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null;
+    return { parties: c.parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country };
   });
   const invoiceRefusedWhy = (locale: Locale, r: { reason: string; detail: string | null }) =>
     r.reason === 'accounts_not_set' ? t(locale, 'books.orders.setFirst')
@@ -4471,7 +4478,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    */
   const countryPage = async (req: FastifyRequest, reply: FastifyReply, bid: BusinessId, status: number, form: CountryForm | null) => {
     const locale = localeOf(req);
-    const v = await withTenantTx(deps.db, bid, async (tx) => ({ view: await countryBooksOf(tx, bid), states: await stateTaxesOf(tx, bid),
+    const v = await withTenantTx(deps.db, bid, async (tx) => ({ view: await countryBooksOf(tx, bid), states: await salesTaxesOf(tx, bid, booksToday()),
       // Tax, the page's second subject (rule 104): the dates the owner confirmed for a connected source's taxes.
       confirmed: await sql<{system:string;code:string;label:string;day:string}>`select d.system,d.code,coalesce((select t.label from tax_codes t where t.business_id=d.business_id and t.code=d.code order by valid_from desc limit 1),d.code) as label,d.valid_from::text as day from tax_start_dates d where d.business_id=${bid}::uuid and d.system in ('odoo','xero') order by d.system,d.code`.execute(tx).then(r=>r.rows) }));
     const forms=(['odoo','xero'] as const).map(system=>{const rows=v.confirmed.filter(r=>r.system===system);return rows.length?taxStartForm(locale,system,rows,Object.fromEntries(rows.map(r=>[r.code,r.day])),'tax-start-'+system):'';}).join('');
@@ -4491,13 +4498,19 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // a country the packs do not cover: nothing to load, nothing written
     if (!isBooksCountry(country)) return flashTo(reply, '/app/settings/books/country', 'books.flash.countryNotYet');
     const pack = COUNTRY_PACKS[country];
-    const form: CountryForm = { values: { country, period: str('period'), year_start: str('year_start'), company_number: str('company_number'), ein: str('ein') }, errors: {} };
+    const form: CountryForm = { values: { country, period: str('period'), year_start: str('year_start'), company_number: str('company_number'), ein: str('ein'), vat_number: str('vat_number'), tax_basis: str('tax_basis') }, errors: {} };
     // the pack's identifier, checked before anything is written; a refusal is said under its field
     let ident: { readonly field: 'company_number' | 'ein'; readonly value: string | null } | null = null;
+    let vatIdent: string | null | undefined;
     if (pack.identifier === 'company_number') {
       const r = checkRegistry({ country: 'GB', registry: str('company_number'), siret: '', registro: '', taxNumber: '' });
       if (!r.ok) return countryPage(req, reply, bid, 422, { ...form, errors: { company_number: t(locale, 'books.country.err.companyNumber') } });
       ident = { field: 'company_number', value: r.value.registry };
+      // Jury fix I1 (BOOKS-18) — the seller's VAT number, optional, printed on every invoice
+      const vatTyped = str('vat_number').trim();
+      const vat = vatTyped === '' ? null : vatNumberOf(vatTyped);
+      if (vatTyped !== '' && vat === null) return countryPage(req, reply, bid, 422, { ...form, errors: { vat_number: t(locale, 'booksTax.vatNumberBad') } });
+      vatIdent = vat;
     } else if (pack.identifier === 'ein') {
       const e = einAsTyped(str('ein'));
       if (e !== '' && !isEin(e)) return countryPage(req, reply, bid, 422, { ...form, errors: { ein: t(locale, 'books.country.err.ein') } });
@@ -4524,6 +4537,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           if (r.kind === 'refused') throw new Refused('books.flash.countryRefused', { why: closeWhy(locale, r as CloseRefusal) });
         }
         if (ident) await saveCountryIdentifier(tx, bid, ident.field, ident.value, by);
+        if (vatIdent !== undefined) await saveCountryIdentifier(tx, bid, 'vat_number', vatIdent, by);
+        // Jury fix I1 (BOOKS-4) — when tax is due: Morocco's choice; the page sends it only there
+        const basis = str('tax_basis');
+        if (country === 'MA' && isTaxBasis(basis)) await saveTaxBasis(tx, bid, basis, by);
         return loadCountryPack(tx, bid, pack, year.startsOn);
       });
       return flashTo(reply, '/app/settings/books/country', 'books.flash.countrySaved',
@@ -4543,6 +4560,28 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'no_account' as const : addStateTax(tx, bid, state, rate, booksToday()));
     if (r === 'added') return flashTo(reply, '/app/settings/books/country#states', 'books.flash.stateAdded', { state, rate: `${rate}%` });
     return flashTo(reply, '/app/settings/books/country#states', r === 'exists' ? 'books.flash.stateExists' : 'books.flash.stateNoAccount', { state });
+  });
+  /** Jury fix I1 (BOOKS-3) — a local rate (a county, a city, a district) on the sales-tax account; the United States only. */
+  app.post('/app/books/country/local-tax', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const str = closeForm(req);
+    const state = usStateOf(str('state')); const rate = taxRateOf(str('rate')); const place = str('place').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!state || rate === null || !place) return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.bad');
+    const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'no_account' as const : addLocalTax(tx, bid, state, place, rate, booksToday()));
+    if (r === 'added') return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.localAdded', { place, rate: `${rate}%` });
+    return flashTo(reply, '/app/settings/books/country#states', r === 'no_account' ? 'books.flash.stateNoAccount' : 'booksTax.flash.bad', { state });
+  });
+  /** Jury fix I1 (BOOKS-3) — a state or local rate that changes from a day: the old rate keeps every invoice before it. */
+  app.post('/app/books/country/tax-rate', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const locale = localeOf(req); const str = closeForm(req);
+    const rate = taxRateOf(str('rate')); const from = str('from'); const code = str('code');
+    if (rate === null || !isDayStr(from)) return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.bad');
+    const r = await withTenantTx(deps.db, bid, async (tx) => (await countryBooksOf(tx, bid)).country !== 'US' ? 'unknown' as const : changeSalesTaxRate(tx, bid, code, rate, from));
+    if (r === 'changed') return flashTo(reply, '/app/settings/books/country#states', 'booksTax.flash.changed', { date: show.dateYear(locale, new Date(`${from}T12:00:00Z`)) });
+    return flashTo(reply, '/app/settings/books/country#states', r === 'too_early' ? 'booksTax.flash.tooEarly' : r === 'used' ? 'booksTax.flash.used' : 'booksTax.flash.bad');
   });
   /** Which accounts hold money: the owner's ticks on the accounts page (the chart's marker; the code's rule still applies). */
   app.post('/app/books/accounts/money', async (req, reply) => {
@@ -4775,9 +4814,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused');
     }
     try {
-      await withTenantTx(deps.db, bid, (tx) => sql`insert into parties (business_id, code, name, kind, country, ice, tax_number, address, custom, registry_number, siret, registro_mercantil)
+      // Jury fix I1 (0266): a US customer who resells is tax-exempt, and their invoices carry no sales tax
+      await withTenantTx(deps.db, bid, (tx) => sql`insert into parties (business_id, code, name, kind, country, ice, tax_number, address, custom, registry_number, siret, registro_mercantil, tax_exempt)
         values (${bid}::uuid, ${code}, ${name}, 'customer', ${country || null}, ${ice || null}, ${taxNumber || null}, ${address || null}, ${JSON.stringify(custom.values)}::jsonb,
-                ${reg.value.registry}, ${reg.value.siret}, ${reg.value.registro})`.execute(tx));
+                ${reg.value.registry}, ${reg.value.siret}, ${reg.value.registro}, ${str('taxExempt') === '1'})`.execute(tx));
     } catch { return flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused'); }
     return flashTo(reply, '/app/books/invoices/new', 'books.flash.partyAdded');
   });
