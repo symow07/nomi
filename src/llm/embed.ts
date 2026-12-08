@@ -3,9 +3,9 @@ import { noteCall } from './meter.js';
 /**
  * Jury fix B2 (0268) — THE MEANING OF WORDS, from the provider already on /privacy (the owner's Q-B2, 2026-12-08).
  *
- * A product, a taught fact and a customer's message are each given a meaning: 512 numbers from OpenAI's
- * `text-embedding-3-small`, made unit length here so that comparing two is one dot product (`meaning_closeness`, 0268).
- * The model and the size are fixed: 0268's SQL names them in `meaning_of`, so a change is a migration, never an
+ * A product, a taught fact and a customer's message are each given a meaning: 1,024 numbers from OpenAI's
+ * `text-embedding-3-large` (0270; 0268 had the small model at 512), made unit length here so that comparing two is one dot product (`meaning_closeness`, 0268).
+ * The model and the size are fixed: the SQL names them in `meaning_key()` (0270), so a change is a migration, never an
  * environment variable that would leave every stored meaning silently incomparable.
  *
  * FAILING IS ALLOWED. A meaning is an addition to the search by names, never its replacement: a refused or failed call
@@ -13,8 +13,16 @@ import { noteCall } from './meter.js';
  * is reported by status code only (a provider's error body can echo the words sent).
  */
 
-export const MEANING_MODEL = 'text-embedding-3-small';
-export const MEANING_DIMENSIONS = 512;
+// 0270 — the large model at 1,024: the small one at 512 failed the live check across languages (2026-12-08). The
+// same two are named in SQL by `meaning_key()`; changing either is a migration.
+export const MEANING_MODEL = 'text-embedding-3-large';
+export const MEANING_DIMENSIONS = 1024;
+/**
+ * 0270 — how close a meaning must be to be offered: a product as a candidate the analyser may choose, a taught fact
+ * as something the writer may read. Passed to retrieve_products / retrieve_knowledge, so it is set from the live
+ * check's real numbers (tools/check-meaning-search.mjs) without a migration.
+ */
+export const MEANING_FLOOR = 0.30;
 /** One request's inputs at most (the provider takes more; a smaller batch fails smaller). */
 export const MEANING_BATCH = 100;
 

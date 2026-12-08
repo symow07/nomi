@@ -33,7 +33,7 @@ const CONCEPTS: readonly RegExp[] = [
   /refund|rembours|reembolso/i,
 ];
 const meaningOf = (text: string): number[] => {
-  const v = new Array(512).fill(0) as number[];
+  const v = new Array(1024).fill(0) as number[];
   CONCEPTS.forEach((c, i) => { if (c.test(text)) v[i] = 1; });
   v[100] = 0.2; // a little of "everything else", so no text is the zero vector
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
@@ -48,7 +48,7 @@ class FakeMeanings implements EmbeddingProvider {
     this.calls++;
     this.texts.push(...texts);
     // As the real adapter does (src/llm/embed.ts): each call is noted for the ledger's split.
-    noteCall('search', 'text-embedding-3-small', { inputTokens: texts.length * 10, outputTokens: 0 });
+    noteCall('search', 'text-embedding-3-large', { inputTokens: texts.length * 10, outputTokens: 0 });
     return { vectors: texts.map(meaningOf), inputTokens: texts.length * 10 };
   }
 }
@@ -128,7 +128,7 @@ d('B2 · found by meaning (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { tim
     expect(after.getTime()).toBe(before.getTime());
     const split = await as(BIZ, (t) => sql<{ kind: string; model: string; calls: number; input_tokens: string }>`
       select kind, model, calls, input_tokens::text from usage_calls where business_id = ${BIZ}`.execute(t).then((r) => r.rows));
-    expect(split).toEqual([{ kind: 'search', model: 'text-embedding-3-small', calls: 1, input_tokens: '30' }]);
+    expect(split).toEqual([{ kind: 'search', model: 'text-embedding-3-large', calls: 1, input_tokens: '30' }]);
     const ledger = await as(BIZ, (t) => sql<{ llm_calls: number; turns: number }>`
       select llm_calls, turns from usage_ledger where business_id = ${BIZ}`.execute(t).then((r) => r.rows[0]));
     expect(ledger).toEqual({ llm_calls: 1, turns: 0 });
@@ -146,6 +146,20 @@ d('B2 · found by meaning (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { tim
     fake.texts = [];
     expect(await refreshWorkspace(db, await bid(BIZ), fake)).toBe(1);
     expect(fake.texts).toEqual([expect.stringContaining('A soft matte finish.')]);
+  });
+
+  it('0270 — a meaning made by the old model (small, 512) is made again by the large one, and never compared meanwhile', async () => {
+    const { refreshWorkspace } = await import('../../src/retrieval/meanings.js');
+    // As 0268 left it: the old key, 512 numbers. The app's role may not write meaning_of by hand except as the sweep does,
+    // so the old state is set as the owner of the schema would find it after 0270.
+    const { createDb } = await import('../../src/db/client.js');
+    const admin = createDb(MIGRATE_URL!);
+    await sql`update products set meaning = array_fill(0.04::real, array[512]),
+                meaning_of = md5('text-embedding-3-small:512:' || product_meaning_text(id)) where id = ${LIPSTICK}::uuid`.execute(admin);
+    await admin.destroy();
+    expect((await search(BIZ, 'vous avez un rouge à lèvres ?')).found).toEqual([]);
+    expect(await refreshWorkspace(db, await bid(BIZ), fake)).toBe(1);
+    expect((await search(BIZ, 'vous avez un rouge à lèvres ?')).found.map((p) => p.productId)).toEqual([LIPSTICK]);
   });
 
   it('"rouge à lèvres" finds the Lipstick by meaning, after the names, and never as a close call', async () => {

@@ -2,10 +2,10 @@ import { sql } from 'kysely';
 import type { Tx } from '../db/client.js';
 import type { BusinessId, ProductId } from '../core/types/ids.js';
 import type { RetrievedProduct, Retriever } from './ports.js';
-import { installedEmbeddings, type EmbeddingProvider } from '../llm/embed.js';
+import { installedEmbeddings, MEANING_FLOOR, type EmbeddingProvider } from '../llm/embed.js';
 
 /**
- * Hybrid retriever over 0268's retrieve_products(): the names first (0156's alias_match), then the products near in
+ * Hybrid retriever over retrieve_products() (0268, 0270): the names first (0156's alias_match), then the products near in
  * meaning that no name found (jury fix B2).
  *
  * The message's meaning is asked of the provider at most once per text per retriever, and only when the workspace has
@@ -65,7 +65,8 @@ export function hybridRetriever(
         ${businessId}::uuid,
         ${text},
         ${meaning ? [...meaning] : null}::real[],
-        ${k}
+        ${k},
+        ${MEANING_FLOOR}::real
       )`.execute(tx);
 
     return res.rows.map((r) => ({

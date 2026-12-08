@@ -73,6 +73,8 @@ export const MODEL_PRICES_PER_MTOK: Readonly<Record<string, {
   'claude-haiku-5-5': { input: usd('0.11'), output: usd('0.55'), asOf: '2026-11-05' },
   // B2 (0268) — the meanings: OpenAI's model page for text-embedding-3-small, read 2026-12-07 ($0.02 per million tokens; no output).
   'text-embedding-3-small': { input: usd('0.02'), output: usd('0'), asOf: '2026-12-07' },
+  // 0270 — the large model, from the same page ($0.13 per million tokens), read 2026-12-08.
+  'text-embedding-3-large': { input: usd('0.13'), output: usd('0'), asOf: '2026-12-08' },
 };
 
 /** The currency travels with the amount (M43a): an estimate is money, not a bare number. */
