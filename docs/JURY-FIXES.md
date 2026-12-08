@@ -104,6 +104,7 @@ Answer any time; work goes on with the other items meanwhile.
   "not a product price".
 - **Answered 2026-12-07 (decision card, thread B): the "a person will reply" line goes out alone** even when replies
   wait for you, like the stop line (rule 126).
+- **Answered 2026-12-08 (the owner asked the coordinator to decide): Q-B2 = 1, OpenAI's `text-embedding-3-small`**, the provider already on /privacy: no new processor or agreement. Built as B2 (rule 143, 0268).
 - **Q-B2 · Meaning-based search (B2, Q9): which way to make the meaning of a message? (thread B, 2026-12-07).** Today a
   product or a taught fact is found by letter overlap only, so "rouge à lèvres" never finds "lipstick". Two ways, as
   Q9 asked:
@@ -517,7 +518,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - PR 532 merged 18:45 UTC and deployed (0256 applied, backup first). Then **B4's allowance case**: a customer held by
   the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). **B5**: Practice's "Try this" adds the questions
   a customer of this kind of business asks first (cosmetics: a shade, sensitive skin; clothing: a size, a return if it
-  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. B2 waits on Q-B2 (which embeddings: the provider's, or a local model).
+  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. B2 built with the provider's embeddings (Q-B2 answered 2026-12-08, rule 143); waits on a live model check.
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
   customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
@@ -797,22 +798,22 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
 | AGENT-1 | B1 | P1 | built, merged #532 (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
-| AGENT-2 | B2 | P1 | waits on Q-B2 (measured: provider cost; the local model could not be measured from the cloud) | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
+| AGENT-2 | B2 | P1 | built (rule 143, 0268): products and taught facts found by meaning with OpenAI's embeddings (Q-B2 answered 2026-12-08); waits on a live model check (`tools/check-meaning-search.mjs`) | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
 | AGENT-3 | B6 | P2 | built and switched off: es / fr / pt go alone the day a named reader signs each disclosure (rule 67), proven by `tests/pipeline/b6-es-fr-pt-alone.test.ts`; until then their customers go to a person; the readings are the owner's | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
 | AGENT-4 | B12 | P1 | built, merged #532 and deployed 2026-12-07 (rule 127, migration 0256); done after a live model check | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
 | AGENT-11 | B3 | P1 | built, merged #532 (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
-| AGENT-17 | B9 | P2 | built (rule 100, B9): choices (If / Otherwise) chosen by the analyser, asking about a refund allowed, 12 lines; waits on a live model check | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
+| AGENT-17 | B9 | P2 | done (rule 100, B9): choices (If / Otherwise) chosen by the analyser, asking about a refund allowed, 12 lines; confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13) | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
 | AGENT-19 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
-| AGENT-30 | B8 | P2 | built, waits on a live model check | One product per conversation and no cart | Several products asked together are priced as one order: each line by the quote engine, the total their sum, held for the owner (`several_products`); rule 126 | 6-assistant:434 |
+| AGENT-30 | B8 | P2 | done: confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13) | One product per conversation and no cart | Several products asked together are priced as one order: each line by the quote engine, the total their sum, held for the owner (`several_products`); rule 126 | 6-assistant:434 |
 | AGENT-M2 |  | — | parked: live Shopify sync (§4) | Continuous Shopify sync of products, prices, stock and policies by OAuth (today: a one-time read, and an API token |  | 6-assistant:528 |
 | AGENT-M3 |  | — | parked: Shopify order actions (§4) | Order actions: cancel, change address, exchange, refund within limits, reship. |  | 6-assistant:530 |
 | AGENT-M4 |  | — | won't fix: rule 69 kept for stock in this run (Q5); stock sync parked | Stock answers of any kind. |  | 6-assistant:531 |
 | AGENT-M9 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
-| AGENT-M12 | B8 | P2 | part built | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). | The cart (up to five lines, one currency) is built (rule 126 B8); product cards and carousels in DMs are not | 6-assistant:541 |
-| AGENT-M15 | B9 | P2 | built for procedures (B9): a return, a size exchange, a late delivery, in 5 languages; templates for facts not built | Templates for procedures and facts. |  | 6-assistant:544 |
-| STRAT-16 | B11 | P2 | built, waits on a live week | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
+| AGENT-M12 | B8 | P2 | part built: the cart confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13); cards and carousels not built | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). | The cart (up to five lines, one currency) is built (rule 126 B8); product cards and carousels in DMs are not | 6-assistant:541 |
+| AGENT-M15 | B9 | P2 | built for procedures (B9): a return, a size exchange, a late delivery, in 5 languages; confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13); templates for facts not built | Templates for procedures and facts. |  | 6-assistant:544 |
+| STRAT-16 | B11 | P2 | built; the cost split by kind and engine confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13); waits on a live week of figures | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
 | STRAT-21 | B7 | P2 | built in part (rule 126): Darija and Arabizi detected (`writesArabicInLatin`, Darija words added) and named on the card ("Arabic written in Latin letters") instead of "language unclear"; sending alone in it needs a sentence read by a native reader, as B6 | The repo's home market writes in the one script the product refuses to automate |  | 7-strategy:376 |
-| STRAT-M7 | B11 | P2 | part built (B11): model cost per customer; WhatsApp and Stripe fees not in it yet | A unit-economics sheet: cost per answered customer by model, with WhatsApp fees and Stripe fees. |  | 7-strategy:672 |
+| STRAT-M7 | B11 | P2 | part built (B11): model cost per customer, confirmed live 2026-12-08 (gpt-6-luna, `tools/check-thread-b-model.mjs` 13/13); WhatsApp and Stripe fees not in it yet | A unit-economics sheet: cost per answered customer by model, with WhatsApp fees and Stripe fees. |  | 7-strategy:672 |
 
 ### E · Navigation, search, help (43)
 
