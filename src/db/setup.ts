@@ -92,7 +92,8 @@ async function namesMissing(tx: Tx, businessId: BusinessId, langs: readonly Scri
   for (const lang of langs) {
     const pat = scriptPattern(lang);
     const r = (await sql<{ missing: number; of: number }>`
-      select count(*) filter (where not (p.name ~ ${pat} or coalesce(p.name_zh ~ ${pat}, false)
+      -- B2 (0268) — a product whose meaning is made is found by what it is in every language: no name is missing.
+      select count(*) filter (where p.meaning is null and not (p.name ~ ${pat} or coalesce(p.name_zh ~ ${pat}, false)
                                          or exists (select 1 from product_aliases a
                                                      where a.product_id = p.id and a.alias ~ ${pat})))::int as missing,
              count(*)::int as of
@@ -126,11 +127,11 @@ export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<Set
       coalesce((select (description is not null and location is not null
                         and (contact_email is not null or contact_phone is not null))
                   from businesses where id = ${businessId}::uuid), false) as profile_done,
-      -- T3 — a product counts once customers can reach it: offered, priced, found by a name.
+      -- T3 — a product counts once customers can reach it: offered, priced, found by a name (or, B2, by its meaning).
       -- K5 — or the owner chose "prices go to me": there is nothing to price.
       (exists(select 1 from products p
               where p.business_id = ${businessId}::uuid and p.is_active and p.price_usd_per_unit is not null
-                and exists (select 1 from product_aliases a where a.product_id = p.id))
+                and (exists (select 1 from product_aliases a where a.product_id = p.id) or p.meaning is not null))
        or coalesce((select prices_to_owner from businesses where id = ${businessId}::uuid), false)) as products_done,
       exists(select 1 from onboarding_state
               where business_id = ${businessId}::uuid and assistant_named_at is not null) as name_done,
