@@ -14,8 +14,8 @@ import type { Analysis } from '../../src/core/conversation/decide.js';
  *   · The soft-warn line and 100% are claimed once each a day — and, since
  *     phase 8 of the warmth run, wait in the app: the owner hears of the
  *     customers it holds, each one handed over (an interruption), instead.
- *   · At the cap: the message is recorded, the customer handed to a person in
- *     silence (`allowance_used`), no model asked, nothing sent.
+ *   · At the cap: the message is recorded, the customer handed to a person
+ *     (`allowance_used`), no model asked; B4: Nomi's fixed hand-off line goes, once.
  *   · Handing back and approving are refused while it lasts; the draft waits.
  *   · Photos of a list: none read past the cap, and never more than 20 a day.
  *   · A practice copy spends its owner's allowance.
@@ -160,7 +160,7 @@ d('G3 · the day\'s allowance (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
     expect(t('en', 'notify.allowance_reached', { time: '04:00' })).toContain('Needs you');
   }, 60_000);
 
-  it('AT THE CAP: recorded, handed to a person in silence, no model asked, nothing sent', async () => {
+  it('AT THE CAP: recorded, handed to a person, no model asked; a first message nobody can place in a language hears nothing', async () => {
     const from = `9715${runDigits(RUN, 6)}2`;
     expect((await writes(from, 'Do you ship to Sharjah?')).statusCode).toBe(200);
     const conv = await until(async () => {
@@ -179,10 +179,34 @@ d('G3 · the day\'s allowance (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
              (select count(*)::int from outbound_messages where conversation_id = ${conv}::uuid) as outbound,
              (select decision->'action'->>'reason' from turns where conversation_id = ${conv}::uuid order by created_at desc limit 1) as held,
              (select assigned_to::text from conversations where id = ${conv}::uuid) as owner`.execute(tx)).rows[0]!);
+    // B4 — with no model to read it, a short Latin-script first message is in no language the gate can name (rule 65),
+    // so the hand-off line is not said: the gate never guesses a language to speak in.
     expect(row).toMatchObject({ msgs: 1, outbound: 0, held: 'allowance_used' });
     expect(row.owner, 'the conversation is with a person').not.toBeNull();
     // Phase 8 — this hand-over is what reaches the owner outside Nomi: e-mail, the default before Meta's approval.
     await until(async () => mails(t('en', 'notify.handoff.subject')).find((m) => m.text.includes(conv)), 'the hand-over e-mail');
+  }, 120_000);
+
+  it('B4 — AT THE CAP, a customer whose language is known is told a person will reply, once', async () => {
+    // The first customer: an analysed turn recorded their language (en) below the cap.
+    const from = `9715${runDigits(RUN, 6)}1`;
+    expect((await writes(from, 'Is it in stock?')).statusCode).toBe(200);
+    const said = await until(async () => q(async (tx) => (await sql<{ body: string }>`
+      select body from outbound_messages where conversation_id = ${firstConv}::uuid`.execute(tx)).rows[0]?.body), 'the hand-off line');
+    expect(analyzer.texts, 'no model was asked').not.toContain('Is it in stock?');
+    // Nomi's fixed sentence (no hours set: the one it always was), behind the disclosure: nothing has gone to them yet.
+    expect(said).toContain("I'm Lily, Cedar Lamps's AI assistant");
+    expect(said).toContain('someone from our team will reply to you personally');
+    expect(await q(async (tx) => (await sql<{ p: string | null }>`
+      select answer_path as p from turns where conversation_id = ${firstConv}::uuid order by created_at desc limit 1`.execute(tx)).rows[0]?.p)).toBe('handoff');
+    // Said once: a second message that night finds the conversation already with a person, and nothing more goes.
+    expect((await writes(from, 'Hello?')).statusCode).toBe(200);
+    await until(async () => q(async (tx) => (await sql<{ n: number }>`
+      select count(*)::int as n from messages where conversation_id = ${firstConv}::uuid and direction = 'inbound' and text_content = 'Hello?'`.execute(tx)).rows[0]!.n > 0 ? true : undefined), 'the second message');
+    await until(async () => q(async (tx) => (await sql<{ n: number }>`
+      select count(*)::int as n from turns where conversation_id = ${firstConv}::uuid and decision->'action'->>'reason' = 'allowance_used'`.execute(tx)).rows[0]!.n >= 2 ? true : undefined), 'the second hold');
+    expect(await q(async (tx) => (await sql<{ n: number }>`
+      select count(*)::int as n from outbound_messages where conversation_id = ${firstConv}::uuid`.execute(tx)).rows[0]!.n)).toBe(1);
   }, 120_000);
 
   it('C7 (0248) — a sender set aside is held first and in silence: recorded, no model, nobody handed anything more', async () => {

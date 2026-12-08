@@ -408,6 +408,7 @@ export const RULES = Object.freeze({
   workspace_billing: { do: 'unrelated' },
   workspace_suspensions: { do: 'unrelated' },
   usage_ledger: { do: 'unrelated' },
+  usage_calls: { do: 'unrelated' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).
