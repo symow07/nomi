@@ -94,7 +94,8 @@ export function renderGoLiveList(v: GoLiveRender, locale: Locale, name: string):
         renderSetupMilestones(v.milestones.milestones, locale, v.milestones)}</details>`
     : `<p class="gs-progress" data-readiness-count>${progress}</p>`;
   const verdict = l.complete ? `<p class="verdict ok">${shape('ok')} ${esc(t(locale, 'pilot.allReady'))}</p>` : '';
-  return `${head}${verdict}<ol class="guide setup-steps">${items}</ol>
+  // Jury fix J4 — before any card or channel: the drafts for the owner's own customer messages, one tap from the list.
+  return `${head}${verdict}<p>${deeper('/app/assistant/first-look', t(locale, 'j4.door'))}</p><ol class="guide setup-steps">${items}</ol>
     <p class="muted">${esc(t(locale, 'guide.after.body', { name }))}</p>`;
 }
 

@@ -260,7 +260,8 @@ describe('M9 + ADR-0008 · command-center shell', () => {
     const form = zh.slice(zh.indexOf('<form'), zh.indexOf('</form>'));
     expect(form).toContain('<label for="login-code">访问码</label>');
     expect(form).not.toContain('密码');
-    expect(loginPage({ locale: 'zh', path: '/login' })).toContain('我有访问码');
+    // Jury fix J2 — one door: the page no longer offers the code.
+    expect(loginPage({ locale: 'zh', path: '/login' })).not.toContain('我有访问码');
 
     const ar = loginPage({ locale: 'ar', path: '/login' });
     expect(ar).toContain('<html lang="ar" dir="rtl">');

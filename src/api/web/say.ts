@@ -60,7 +60,7 @@ export type RequestScope = {
   readonly books?: boolean;
   readonly exportTrade?: boolean;
   /** A6 — who is looking, for which mode's switch the shell offers: the owner, the team, or the accountant. */
-  readonly viewerRole?: 'owner' | 'team' | 'accountant';
+  readonly viewerRole?: 'owner' | 'team' | 'lead' | 'accountant';
   /** The navigation block — this installation can read a Meta ad account, so Reports offers Ad spend. */
   readonly ads?: boolean;
   /**
@@ -128,7 +128,7 @@ export const workspaceFrozenWhy = (): 'lapsed' | 'trial_over' => scope.getStore(
 export const exportSettingsShown = (): boolean => scope.getStore()?.exportTrade ?? true;
 export const booksShown = (): boolean => scope.getStore()?.books ?? false;
 /** A6 — who is looking. Outside a scope (a fragment drawn in a test): the owner, as every page was before roles. */
-export const viewerRole = (): 'owner' | 'team' | 'accountant' => scope.getStore()?.viewerRole ?? 'owner';
+export const viewerRole = (): 'owner' | 'team' | 'lead' | 'accountant' => scope.getStore()?.viewerRole ?? 'owner';
 
 /** Is the outreach area shown for this workspace? Outside a scope: no. */
 export const adsShown = (): boolean => scope.getStore()?.ads ?? false;

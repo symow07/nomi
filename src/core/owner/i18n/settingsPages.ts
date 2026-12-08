@@ -5,7 +5,7 @@
  */
 export const SETTINGS_PAGES_EN = {
   'team.invite': 'Invite someone',
-  'team.invite.lede': 'They get a code to sign in with. It is shown once, here; hand it to them yourself.',
+  'team.invite.lede': 'They get an e-mail with a link to choose a password, and you can share the same link on WhatsApp.',
   'team.roles.lines': 'Roles',
   'team.roles.owner': 'Owner: everything, including the plan, the team and closing the workspace',
   'team.roles.team': 'Team member: answers customers, takes conversations over, records orders',
@@ -44,7 +44,7 @@ export const SETTINGS_PAGES_EN = {
   'account.you': 'You',
   'account.name': 'Your name',
   'billing.noChargeUntil': 'There is no charge yet. Before anything is charged, the price is shown here and a card is asked for.',
-  'billing.usage.answered': 'Customers answered this month',
+  'billing.usage.answered': 'Customers sent a reply this month',
   'billing.usage.people': 'People on the team',
 } as const;
 
@@ -52,7 +52,7 @@ type Key = keyof typeof SETTINGS_PAGES_EN;
 
 export const SETTINGS_PAGES_ZH: Record<Key, string> = {
   'team.invite': '邀请一个人',
-  'team.invite.lede': '对方会得到一个登录码，只在这里显示一次，请你亲手交给对方。',
+  'team.invite.lede': '对方会收到一封邮件，里面的链接用来设置密码；你也可以通过 WhatsApp 分享同一个链接。',
   'team.roles.lines': '角色',
   'team.roles.owner': '所有者：所有事情，包括套餐、团队和关闭工作台',
   'team.roles.team': '团队成员：回复客户、接手对话、记录订单',
@@ -97,7 +97,7 @@ export const SETTINGS_PAGES_ZH: Record<Key, string> = {
 
 export const SETTINGS_PAGES_AR: Record<Key, string> = {
   'team.invite': 'دعوة شخص',
-  'team.invite.lede': 'يحصل الشخص على رمز لتسجيل الدخول، يظهر هنا مرة واحدة فقط ويُسلَّم يدويًا.',
+  'team.invite.lede': 'يصل إلى الشخص بريد فيه رابط لاختيار كلمة المرور، ويمكن مشاركة الرابط نفسه عبر WhatsApp.',
   'team.roles.lines': 'الأدوار',
   'team.roles.owner': 'المالك: كل شيء، بما في ذلك الخطة والفريق وإغلاق مساحة العمل',
   'team.roles.team': 'فرد من الفريق: الرد على العملاء، وتولّي المحادثات، وتسجيل الطلبات',
@@ -142,7 +142,7 @@ export const SETTINGS_PAGES_AR: Record<Key, string> = {
 
 export const SETTINGS_PAGES_ES: Record<Key, string> = {
   'team.invite': 'Invitar a alguien',
-  'team.invite.lede': 'Recibe un código para entrar. Se muestra una sola vez, aquí; entrégaselo tú.',
+  'team.invite.lede': 'Recibe un correo con un enlace para elegir su contraseña, y puedes compartir el mismo enlace por WhatsApp.',
   'team.roles.lines': 'Los roles',
   'team.roles.owner': 'Propietario: todo, incluidos el plan, el equipo y cerrar el espacio de trabajo',
   'team.roles.team': 'Miembro del equipo: responde a clientes, toma conversaciones, registra pedidos',
@@ -187,7 +187,7 @@ export const SETTINGS_PAGES_ES: Record<Key, string> = {
 
 export const SETTINGS_PAGES_FR: Record<Key, string> = {
   'team.invite': 'Inviter quelqu\'un',
-  'team.invite.lede': 'La personne reçoit un code pour se connecter. Le code s\'affiche une seule fois, ici ; remettez-le vous-même.',
+  'team.invite.lede': 'La personne reçoit un e-mail avec un lien pour choisir son mot de passe ; le même lien peut se partager sur WhatsApp.',
   'team.roles.lines': 'Les rôles',
   'team.roles.owner': 'Propriétaire : tout, y compris l\'offre, l\'équipe et la fermeture de l\'espace de travail',
   'team.roles.team': 'Membre de l\'équipe : répond aux clients, reprend des conversations, enregistre des commandes',

@@ -20,7 +20,9 @@ export function renderApprovalCard(state: ApprovalState, locale: Locale, viewer:
     ? `<p>${esc(t(locale, 'approval.refused'))}</p>${contact ? `<p class="muted">${esc(t(locale, 'approval.refusedContact', { email: contact }))}</p>` : ''}`
     : ask
       ? `<p>${esc(t(locale, 'approval.asked', { when: show.when(locale, ask.askedAt, new Date()) }))}</p>
-        <p class="muted">${esc(t(locale, 'approval.where'))} <span dir="ltr">${esc(ask.page)}</span></p>`
+        <p class="muted">${esc(t(locale, 'approval.where'))} <span dir="ltr">${esc(ask.page)}</span></p>${
+        /* J8 (STRAT-18) — a wait on Nomi's team says whose it is and offers a way to ask, as Going live does (Q-D3: no time). */
+        contact ? `<p><a class="blink" href="mailto:${esc(contact)}?subject=${encodeURIComponent(t(locale, 'goLive.ask.subject', { topic: t(locale, 'approval.title') }))}">${esc(t(locale, 'goLive.ask'))}</a></p>` : ''}`
       : !viewer.isOwner
         ? `<p class="muted ch-desc">${esc(t(locale, 'staff.ownerDecides'))}</p>`
         : `<form method="post" action="/app/channels/approval" class="ownerform">
