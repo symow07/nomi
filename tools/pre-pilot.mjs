@@ -663,9 +663,13 @@ const scenarios = [
            join client_channels cc on cc.client_id = c.client_id and cc.channel='whatsapp'
           where cc.channel_user_id=$1 and c.business_id=$2 and c.id <> $3 and c.is_active
           order by c.created_at desc limit 1`, [wa, BIZ, conv]).then((r) => r?.id), 'a new conversation');
+      // B12 (rule 127) — "where is my order?" is its own kind of reply, and it waits for her like every kind until she
+      // lets it go: the answer is a draft, made from the order's row, and nothing has gone to him yet.
       const said = await until(() => one(
-        `select body from outbound_messages where conversation_id=$1 order by created_at desc limit 1`, [fresh])
+        `select draft_text as body from drafts where conversation_id=$1 and capability='order_status' order by created_at desc limit 1`, [fresh])
         .then((r) => r ?? undefined), 'the status answer');
+      const gone = await one(`select count(*)::int as n from outbound_messages where conversation_id=$1`, [fresh]);
+      ok(gone.n === 0, `the status answer went before her OK: ${gone.n}`);
       ok(said.body.includes(order.order_reference), `his order was not named: ${said.body}`);
       // The positioning rewrite: the state is "being prepared" (it said "in production").
       ok(/being prepared/i.test(said.body), `the state was not told to him: ${said.body}`);
@@ -721,7 +725,7 @@ const scenarios = [
     async run() {
       // Scenario 9's reply failed its checks twice, which withdrew sending alone in English until she chooses her
       // level again (0163) — as the owner would after reading why, she chooses it again here.
-      ok((await form('/app/settings/assistant/autonomy', { level: 'sells' })).status === 302, 'her level could not be chosen again');
+      ok((await form('/app/assistant/permissions/autonomy', { level: 'sells' })).status === 302, 'her level could not be chosen again');
       const open = await fetch(`${BASE}/chat/${chatKey}`, { redirect: 'manual' });
       ok(open.status === 200, 'her chat page did not open');
       const visitor = String(open.headers.get('set-cookie') ?? '').split(';')[0];

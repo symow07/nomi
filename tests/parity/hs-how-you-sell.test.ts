@@ -151,15 +151,15 @@ describe('HS · the pages, in every language', () => {
       expect(hub, l).toContain(`<p class="set-help">${esc(t(l, 'hs.d8.help'))}</p>`);
       // Rule 104: the page's title is its menu label, word for word ("How you sell"; it was "The questions").
       expect(hub, l).toContain(`<h1 class="page">${t(l, 'settingsArea.selling')}</h1>`);
-      for (const q of SHOP_QUESTIONS) expect(hub, `${l} ${q}`).toContain(`href="/app/settings/business/selling/${q.replaceAll('_','-')}"`);
+      for (const q of SHOP_QUESTIONS) expect(hub, `${l} ${q}`).toContain(`href="/app/assistant/selling/${q.replaceAll('_','-')}"`);
       // D8 (S3) — the facts kept elsewhere: each its value and the page that changes it.
       expect(hub, l).toContain('href="/app/settings/business/hours"');
-      expect(hub, l).toContain('href="/app/settings/assistant/promises#words"');
+      expect(hub, l).toContain('href="/app/assistant/promises#words"');
       // Jury fix D7 (SELLER-9) — a brand is not asked for factory certifications; a factory is.
-      expect(hub, l).not.toContain('href="/app/settings/assistant/promises#certs"');
+      expect(hub, l).not.toContain('href="/app/assistant/promises#certs"');
       const factory = renderHub({ facts: { ...view('returns').facts, kind: 'manufacturer' }, order: SHOP_QUESTIONS, progress: {}, state: STATE }, l, null);
-      expect(factory, l).toContain('href="/app/settings/assistant/promises#certs"');
-      expect(hub, l).toContain('href="/app/settings/assistant/promises#returns"');
+      expect(factory, l).toContain('href="/app/assistant/promises#certs"');
+      expect(hub, l).toContain('href="/app/assistant/promises#returns"');
       expect(hub, l).toContain(esc(t(l, 'hs.d8.kept.where', { page: t(l, 'settingsArea.hours') })));
       for (const q of [...WHOLESALE_QUESTIONS, ...SERVICE_STEPS]) {
         const html = renderQuestion(view(q, q === 'offered' || q === 'area' || q === 'duration' || q === 'next_step'
@@ -198,19 +198,19 @@ describe('HS · the pages, in every language', () => {
   });
   it('phase 7 · My business › How you sell shows the owner the door and where she is; staff do not see it; Setup does not hold it', () => {
     const owner = renderBusinessScreen('how', SET_UP, 'en');
-    expect(owner).toContain('href="/app/settings/business/selling"');
+    expect(owner).toContain('href="/app/assistant/selling"');
     expect(owner).not.toContain('3 of 8 answered');   // D1: a state in words, no count
     expect(owner).toContain(t('en', 'setup.state.toDo'));
     expect(renderBusinessScreen('how', { ...SET_UP, menu: { ...SET_UP.menu!, howYouSell: null } }, 'en', null, { isOwner: false }))
-      .not.toContain('href="/app/settings/business/selling"');
-    expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/settings/business/selling"');
+      .not.toContain('href="/app/assistant/selling"');
+    expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/assistant/selling"');
   });
   it('every route is the owner\'s (rule 11)', () => {
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     // Phase 9 — the hub draws its own tab title ("How you sell"), so it calls the same gate directly.
-    expect(app).toContain("app.get('/app/settings/business/selling',");
+    expect(app).toContain("app.get('/app/assistant/selling',");
     expect(app).toContain("if(!personOf(s).isOwner)");
-    expect(app).toContain("app.get('/app/settings/business/selling/:q',");
+    expect(app).toContain("app.get('/app/assistant/selling/:q',");
     for (const route of ['`${HS_BASE}/:q`', '`${HS_BASE}/:q/confirm`', '`${HS_BASE}/:q/skip`']) {
       const at = app.indexOf(`app.post(${route}`);
       expect(at, route).toBeGreaterThan(0);
@@ -238,7 +238,7 @@ describe('Phase 9 · B5 · How you sell', () => {
       expect(html, l).not.toContain(bare(t(l, 'hs.count', { done: '0', total: '9' })));   // D1
       // every question is a row with its door and its state — never the waiting colour for a setting
       // Jury fix D16 — four steps for a wholesaler now: returns and delivery are answered on Promises and words.
-      expect(html.match(/<a class="srow sr-menu" href="\/app\/settings\/business\/selling\/[a-z-]+">/g), l).toHaveLength(4);
+      expect(html.match(/<a class="srow sr-menu" href="\/app\/assistant\/selling\/[a-z-]+">/g), l).toHaveLength(4);
       expect(html.split(`<span class="sr-value"><bdi>${t(l, 'hs.state.open')}</bdi></span>`).length - 1, l).toBe(4);
       expect(html, l).not.toContain('sr-value warn');
       const some = hub(l, { price: { state: 'answered', answer: { q: 'price', quantityFirst: true } } });

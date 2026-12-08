@@ -85,7 +85,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
  * into Settings. Each screen sits under it (`employee.ts` `screenHref`). `/app/employee` and everything under it
  * redirect here, so a bookmark, an alert's link or a tab left open still arrives.
  */
-export const ASSISTANT_HOME = '/app/settings/assistant';
+export const ASSISTANT_HOME = '/app/assistant/permissions';
 
 /**
  * THE WARMTH RUN — each entry's shape (icons.ts), so the eye finds it before
@@ -133,7 +133,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // they are not named here; Team, Billing, Data, Shopify and the books' pages are the owner's.
   { hub: '/app/settings', routes: [
     ...['profile','hours','currency','data'].map(s=>'/app/settings/business/'+s), '/app/settings/team', '/app/settings/billing',
-    '/app/settings/channels',
+    '/app/settings/channels', '/app/settings/apps',
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
   ] },
@@ -145,7 +145,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
   { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/knowledge/checks','/app/assistant/knowledge/to-you','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
-    ASSISTANT_HOME, ASSISTANT_HOME+'/name', ASSISTANT_HOME+'/promises', '/app/settings/business/selling'] },
+    ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },
@@ -1521,6 +1521,16 @@ const STYLE_PAGES = `
   dialog.sheet .help-head { position:sticky; z-index:1; inset-block-start:0; margin-block-end:calc(-1 * var(--space-8));
     padding-block:var(--space-12) var(--space-8); padding-inline-end:var(--space-48); background:var(--color-surface); }
   .help .help-head h1.page { margin:0; font-size:var(--font-size-title); line-height:1.2; }
+  /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
+  .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
+  dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
+  .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
+  .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
+  .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
+  .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
+  .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
+  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }
@@ -2870,6 +2880,7 @@ const STYLE_PAGES = `
   .chk .lbl { font-size:var(--font-size-small); }
   .chk .dt { grid-column:2; font-size:var(--font-size-caption); word-break:break-word; }
   .sbx-try .chk.try { grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; }
+  .sbx-try .sbx-pack { font-size:var(--font-size-small); margin:var(--space-16) 0 var(--space-8); }
   .card.draft { border-color:var(--color-border); }
   /* .timeline/.msg/.bubble/.ts/.proposed are the shell's — the speech components live in one place so the two voices cannot fork per page. */
   .takeover.owner { flex-direction:column; align-items:stretch; }
@@ -3189,18 +3200,20 @@ export function hubFor(path: string, active: string): string {
   const belongs: readonly [string, readonly string[]][] = [
     ['home', ['/app/calendar']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
-    ['reports', ['/app/results', '/app/analytics', '/app/settings/assistant/month']],
+    ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
     ['customers', ['/app/customers', '/app/conversations', '/app/orders', '/app/contacts', '/app/prospects', '/app/sequences', '/app/labels', '/app/surveys']],
-    ['products', ['/app/products', '/app/business/prices', '/app/payments/stripe']],
+    ['products', ['/app/products', '/app/business/prices']],
+    // Jury fix E8: payment links are getting paid, Books' own (Products keeps a door).
+    ['books', ['/app/payments/stripe']],
     ['ask', ['/app/assistant/ask', '/app/advisor']],
     // Jury fix E5–E7: the rail's three utilities.
     ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
-    // What stays lit under Assistant at an address under /app/settings/assistant is what is not a setting: Going
+    // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/settings/assistant', '/app/settings/business/selling',
+    ['assistant', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
     ['settings', ['/app/settings']],
@@ -3338,13 +3351,13 @@ export function shell(input: {
   const { locale } = input;
   const here = hubFor(input.path, input.active);
   const role = viewerRole();
-  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '') => {
+  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
     const waiting = id === 'inbox' ? needsYouCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
-    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
+    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
@@ -3358,7 +3371,12 @@ export function shell(input: {
   // with the person's own entry (their account), since the face at the rail's foot is not drawn on a phone.
   const behindMore = ['customers', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
   const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
-  const draw = (n: typeof NAV[number]) => entry(n.id, n.href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '');
+  // H5 (jury fix, approved pattern) — away from its own page, Copilot's sparkle opens it as a side panel over the page
+  // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
+  const from = pageFrom(input.path);
+  const side = (n: typeof NAV[number]) => n.id === 'ask' && here !== 'ask'
+    ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
+  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
   const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;

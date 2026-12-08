@@ -151,7 +151,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/settings/closures': { from: walkDay('2026-12-01'), to: walkDay('2026-12-02') },
   // Rule 104 — no page draws the follow-up rule's older form (Reply permissions saves it with its one Save), so the walk
   // sends that command what the form sent: on, after two days, in the owner's words.
-  '/app/settings/assistant/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
+  '/app/assistant/permissions/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
   // Rule 104 — the accounts that hold money gain one row at a time, by a search field: an asset account not yet among
   // them (the seeded bank is counted by its number, so it is no choice); and the posting accounts, as the page draws them.
   '/app/books/accounts/money/add': { account: '@deposit' },
@@ -233,8 +233,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4);
   // since D8 only payment is on every list (hours is kept on its own page).
   '/app/business/selling/:q': { q: '=payment' }, '/app/business/selling/:q/confirm': { q: '=payment' }, '/app/business/selling/:q/skip': { q: '=payment' },
-  '/app/settings/business/selling/:q': { q: '=payment' }, '/app/settings/business/selling/:q/confirm': { q: '=payment' },
-  '/app/settings/assistant/capability/:capability/promote': { capability: '=greet' },
+  '/app/assistant/selling/:q': { q: '=payment' }, '/app/assistant/selling/:q/confirm': { q: '=payment' },
+  '/app/assistant/permissions/capability/:capability/promote': { capability: '=greet' },
   '/app/connect/:provider/start': { provider: '=gmail' }, '/app/connect/:provider/callback': { provider: '=gmail' },
   '/app/settings/alerts/phone/:id/remove': { id: 'phone' },
   '/app/books/spending/bills/:id/pay': { id: 'bill' }, '/app/books/spending/proposals/:id/post': { id: 'spendingProposal' },
@@ -419,6 +419,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/products/add/store": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
   "POST /app/products/add/shopify": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
   "POST /app/settings/business/shopify/connect": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
+  "POST /app/products/add/one": ["400", "jury fix G1: takes no id; the form reads at most eight parts, so the walk's multipart call carries the photo alone, without the product's name, and it is refused as nameless (400) before anything of the workspace is read"],
+  "POST /app/orders/:id/lines/:n/remove": ["refused: order.flash.failed", "jury fix G3: the seeded order has one line, and the first line of an order is never taken off (order_lines_first_stays): refused before any line is changed"],
   "POST /app/products/add/photo": ["400", "takes no id; the walk's multipart call carries the file without the form's 'printed or handwritten?' answer, so it is refused as unanswered (400) before the allowance, the page reader or anything of the workspace is read"],
   "POST /app/knowledge/from-page": ["400", "takes no id; reading a page needs the page reader, which the walk does not compose (no model): 'not configured', before anything is read"],
   "POST /app/knowledge/from-page/:id/again": ["400", "reading a page again needs the page reader, which the walk does not compose (no model): 'not configured', before the reading's id is read"],
@@ -437,6 +439,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/payments/stripe/payouts/:id/receive": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
   "POST /app/business/selling/:q/confirm": ["redirect to /app/business/selling/payment, no notice, nothing written", "jury fix D8: an answer is saved by its own question's Save; the old confirm address only opens the question"],
   "POST /request": ["redirect to /request/sent, no notice, nothing written", "the site's invitation request (rule 115): takes no id and reads nothing of any workspace; the walk fills every field, the hidden trap field (hp_leave_empty) too, so it is turned away as a robot's with the same 'Sent' a person sees, before the throttle, the bot check or the store"],
+  "POST /app/settings/assistant": ["redirect to /app/assistant/permissions, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
+  "POST /app/settings/business/selling": ["redirect to /app/assistant/selling, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
   "POST /app/sandbox/message": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/try": ["redirect to /app/assistant/practice, no notice, nothing written", "jury fix D12: takes no id; the item is one of the workspace's own checklist, and saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/knowledge/from-site/read": ["refused: d11.site.flash.none", "jury fix D11: takes no id; the pages to read are the ticked `page:N` addresses of a site (read over the public internet, which the walk never touches), and the walk ticks none: nothing is read"],
@@ -695,6 +699,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('sample', `insert into sample_requests (business_id, conversation_id, asked_text) values ($W, $conv, 'Sample ' || $MARK) returning id::text as id`);
     await one('label', `insert into labels (business_id, name, created_by) values ($W, 'Label ' || $MARK, 'owner') returning id::text as id`);
     await one('buyerLabel', `insert into buyer_labels (business_id, client_id, label_id, added_by) values ($W, $client, $label, 'owner') returning id::text as id`);
+    // Jury fix G4 (0261): a saved Customers list for the remove route (a foreign label is dropped on save, so the walk's
+    // own calls can no longer make one). Not the label's list: that page's "Save this list" form is the save route's.
+    await one('segment', `insert into customer_segments (business_id, name, query, created_by) values ($W, 'List ' || $MARK, 'country=MA', 'owner') returning id::text as id`);
     await one('calendar', `insert into calendar_entries (business_id, title, starts_at) values ($W, 'Entry ' || $MARK, now() + interval '1 day') returning id::text as id`);
     await one('closure', `insert into factory_closures (business_id, label, starts_on, ends_on) values ($W, 'Closed ' || $MARK, current_date + 30, current_date + 31) returning id::text as id`);
     await one('term', `insert into forbidden_terms (business_id, term) values ($W, 'term' || $MARK) returning id::text as id`);

@@ -101,6 +101,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'procedures.flash.refused.title_missing', 'procedures.flash.refused.title_long', 'procedures.flash.refused.steps_missing', 'procedures.flash.refused.steps_many',
   'procedures.flash.refused.step_long', 'procedures.flash.refused.money', 'procedures.flash.refused.price', 'procedures.flash.refused.promise',
   'procedures.flash.refused.injection', 'procedures.flash.refused.after_handoff',
+  'procedures.flash.refused.branch_first', 'procedures.flash.refused.otherwise_alone',
   // 5.5 — a switch or disconnect asked of a workspace with no store connected.
   'shopifyOrders.flash.nothing',
   'cases.flash.notDone', 'cases.flash.gone', 'cases.flash.failed',
@@ -108,6 +109,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'help.write.empty', 'help.write.cannot', 'help.write.limit', 'help.write.failed',
   'copilot.flash.notSuggested.nothing_to_answer', 'copilot.flash.notSuggested.deletion', 'copilot.flash.notSuggested.allowance',
   'copilot.flash.notSuggested.no_reply', 'copilot.flash.notSuggested.unavailable',
+  'copilot.flash.rewrite.empty', 'copilot.flash.rewrite.language', 'copilot.flash.rewrite.refused', 'copilot.flash.rewrite.failed', 'copilot.flash.rewrite.allowance',
   // Block 4.3 — the month page's two owner-only forms: minutes refused, a colleague's post.
   'monthMail.flash.minutesInvalid', 'monthMail.flash.ownerOnly',
   'assistants.flash.name_missing', 'channel.flash.already_connected', 'channel.flash.failed',
@@ -146,6 +148,11 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'employee.flash.failed', 'forbidden.flash.duplicate', 'forbidden.flash.empty', 'forbidden.flash.failed',
   'inbox.flash.already_resolved', 'inbox.flash.not_found', 'inbox.flash.sentNotLive',
   'inbox.flash.unknown', 'inbox.flash.empty', 'knowledge.flash.invalid', 'knowledge.flash.notRestored', 'order.flash.failed', 'order.flash.unknown_state',
+  // Jury fix G1 — a product with this name is already here: nothing was added.
+  'juryG.add.flash.exists',
+  'juryG.order.flash.lineRefused',
+  'juryG.customer.flash.exists', 'juryG.customer.flash.gone', 'juryG.customers.saved.flash.refused',
+  'juryG.wa.flash.none', 'juryG.wa.flash.empty',
   'outreach.flash.failed', 'tgPage.flash.notSaved', 'people.flash.failed', 'people.flash.name_missing',
   // Not a failure of hers — the product is not ready to offer it yet. Still
   // a refusal in tone: she asked for something and did not get it.
@@ -242,7 +249,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Block 4.3 — the month page: the minutes saved or removed, the monthly e-mail stopped or started.
   'monthMail.flash.minutesSaved', 'monthMail.flash.minutesCleared', 'monthMail.flash.mailOff', 'monthMail.flash.mailOn',
   'account.flash.changed', 'activation.flash.activated', 'activation.flash.deactivated',
-  'allowlist.flash.added', 'allowlist.flash.removed', 'assistants.flash.added', 'procedures.flash.added', 'procedures.flash.archived', 'd9.topics.flash.added', 'd9.topics.flash.removed', 'copilot.flash.suggested', 'cases.flash.started', 'cases.flash.kept', 'cases.flash.reverted', 'adSpend.flash.connected', 'adSpend.flash.disconnected', 'adSpend.flash.recorded', 'help.write.sent',
+  'allowlist.flash.added', 'allowlist.flash.removed', 'assistants.flash.added', 'procedures.flash.added', 'procedures.flash.archived', 'd9.topics.flash.added', 'd9.topics.flash.removed', 'copilot.flash.suggested', 'copilot.flash.rewrite.done', 'cases.flash.started', 'cases.flash.kept', 'cases.flash.reverted', 'adSpend.flash.connected', 'adSpend.flash.disconnected', 'adSpend.flash.recorded', 'help.write.sent',
   // 5.5 — Shopify order questions: connected, switched on or off, disconnected.
   'shopifyOrders.flash.connected', 'shopifyOrders.flash.on', 'shopifyOrders.flash.off', 'shopifyOrders.flash.disconnected',
   'assistants.flash.archived', 'assistants.flash.saved', 'autonomy.flash.saved', 'autonomy.flash.savedHeld', 'channel.flash.connected',
@@ -272,6 +279,11 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'inbox.flash.edited_sent', 'inbox.flash.revoked', 'inbox.flash.sent', 'inbox.flash.skipped',
   'knowledge.flash.archived', 'knowledge.flash.restored', 'knowledge.flash.cert', 'knowledge.flash.corrected',
   'knowledge.flash.taught', 'order.flash.recorded', 'outreach.flash.cap', 'outreach.flash.off',
+  // Jury fix G1 — one product added.
+  'juryG.add.flash.added',
+  'juryG.customer.flash.added', 'juryG.customer.flash.saved', 'juryG.customers.saved.flash.saved', 'juryG.customers.saved.flash.removed', 'juryG.fields.flash.added', 'juryG.fields.flash.removed',
+  'juryG.wa.flash.shared.one', 'juryG.wa.flash.shared.other',
+  'juryG.order.flash.payment', 'juryG.order.flash.address', 'juryG.order.flash.lineAdded', 'juryG.order.flash.lineRemoved',
   'outreach.flash.on', 'tgPage.flash.saved', 'tgPage.flash.unlinked', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested',
   'pilot.flash.validated', 'prices.flash.saved', 'prices.flash.savedActivated',
   'prices.flash.savedAndLive', 'prices.flash.unchanged', 'prices.flash.volumeAdded',

@@ -110,7 +110,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
       expect(p.body).toContain(`<a class="help-door" href="/app/help/page?from=${page}" data-card`);
       const h = await app.inject({ method: 'GET', url: `/app/help/page?from=${page}`, headers: { cookie } });
       expect(h.statusCode).toBe(200);
-      expect(h.body).toContain('action="/app/help/ask"');
+      expect(h.body).toContain('action="/app/advisor" data-card-form');
       expect(h.body).toContain('action="/app/help/write"');
     }
     const h = await app.inject({ method: 'GET', url: '/app/help/page?from=/app/settings/channels', headers: { cookie: owner } });
@@ -123,7 +123,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
     const h = await app.inject({ method: 'GET', url: '/app/help/page?from=/app/books', headers: { cookie: accountant } });
     expect(h.statusCode).toBe(200);
     expect(h.body).toContain(esc(t('en', 'help.g.books.title')));
-    expect(h.body).not.toContain('action="/app/help/ask"');
+    expect(h.body).not.toContain('action="/app/advisor" data-card-form');
     calls.length = 0; const sent = outbox.length; const before = await ledger(OTHER);
     for (const [url, body] of [['/app/help/ask', { q: 'How does practice work?' }], ['/app/help/write', { words: 'Help me' }]] as const) {
       const r = await post(accountant, url, body);
@@ -189,14 +189,16 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
   });
 
   it('today\'s allowance used up: nothing asked, nothing written, and the owner reads why', async () => {
-    await admin.query(`insert into tenant_budgets (business_id, daily_llm_calls, daily_tokens, soft_warn_pct, on_exceeded) values ($1, 1, 1000000, 80, 'pause')`, [OTHER]);
+    // Jury fix H3: Help's answers are Copilot's work, held to Copilot's own allowance (200 a day).
+    await admin.query(`insert into usage_ledger (business_id, day, llm_calls, copilot_calls) values ($1, (now() at time zone 'UTC')::date, 200, 200)
+      on conflict (business_id, day) do update set llm_calls = usage_ledger.llm_calls + 200, copilot_calls = 200`, [OTHER]);
     try {
       calls.length = 0; const before = await ledger(OTHER);
       const r = await post(staff, '/app/help/ask', { q: 'How does practice work?' });
       expect(r.body).toContain(esc(t('en', 'help.ask.allowance')));
       expect(calls).toEqual([]);
       expect(await ledger(OTHER)).toEqual(before);
-    } finally { await admin.query(`delete from tenant_budgets where business_id = $1`, [OTHER]); }
+    } finally { await admin.query(`update usage_ledger set llm_calls = llm_calls - 200, copilot_calls = 0 where business_id = $1 and day = (now() at time zone 'UTC')::date`, [OTHER]); }
   });
 
   it('Write to us: the operator\'s mailbox gets the words, the page, the workspace\'s id and who asked — nothing else of theirs', async () => {

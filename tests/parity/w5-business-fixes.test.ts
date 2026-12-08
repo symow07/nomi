@@ -270,8 +270,8 @@ describe('w4-business-assistant-31 · the assistant\'s "can talk about" rows are
     it(`${l}`, () => {
       const html = lily(() => renderEmployeeScreen('talk', ASSISTANT, l, null, QUIET, undefined, { talk }));
       expect(html).toMatch(new RegExp(`href="/app/settings/business/profile">[\\s\\S]*?<span class="sr-value"><bdi>${esc(t(l, 'setup.state.toDo'))}</bdi>`));
-      expect(html).toContain('href="/app/settings/business/selling"');
-      expect(html).not.toContain('href="/app/settings/business/selling/price"');
+      expect(html).toContain('href="/app/assistant/selling"');
+      expect(html).not.toContain('href="/app/assistant/selling/price"');
       expect(menu({ ...SET_UP, profile: { ...SET_UP.profile, location: null } }, l)).toContain(`<bdi>${esc(t(l, 'setup.state.toDo'))}</bdi>`);
     });
   }
@@ -314,7 +314,7 @@ it('no software words or raw keys on any of the new screens', () => {
     const all = [
       ...(['whatsapp', 'meta', 'email', 'alerts'] as const).map((s) => inScope(() => renderChannelScreen(s, BARE, l, null))),
       screen('channels', SET_UP, l), screen('ready', SET_UP, l), lily(() => renderEmployee(ASSISTANT, l, null)),
-      lily(() => renderHelp(l, { from: '/app/settings/assistant', role: 'owner', canAsk: false, canWrite: false })),
+      lily(() => renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false })),
     ].join('');
     expect(all, l).not.toMatch(/\b(her|reach|channels|golive|factory|autonomy)\.[a-z]+\.[a-zA-Z.]+/);
   }

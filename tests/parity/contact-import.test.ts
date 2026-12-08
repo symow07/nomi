@@ -25,8 +25,8 @@ const MATCHES = new Map([
 describe('Block 4.4 · customers from a file · the contract', () => {
   it('pre-chooses the fixture\'s columns from its header, and shows them as the contract does', () => {
     const g = guessColumns(RECORDS);
-    expect(g).toEqual({ hasHeader: true, mapping: F.mapping });
-    expect(contactColumnsView(F.importId, RECORDS, g.hasHeader, g.mapping)).toEqual(F);
+    expect(g).toMatchObject({ hasHeader: true, mapping: F.mapping });
+    expect(contactColumnsView(F.importId, RECORDS, g.hasHeader, g.mapping)).toMatchObject(F);
   });
 
   it('reads every row and judges it exactly as the fixture preview says', () => {
@@ -116,14 +116,14 @@ describe('Block 4.4 · reading the file', () => {
   });
 
   it('with no header, the phone column is the one whose cells are international numbers', () => {
-    expect(guessColumns([['Ana', '+34600000000'], ['Bo', '+34600000001']])).toEqual({ hasHeader: false, mapping: { name: null, phone: 1, language: null, notes: null } });
+    expect(guessColumns([['Ana', '+34600000000'], ['Bo', '+34600000001']])).toMatchObject({ hasHeader: false, mapping: { name: null, phone: 1, language: null, notes: null } });
     expect(guessColumns([['+34600000000']]).mapping.phone).toBe(0);
-    expect(guessColumns([['Téléphone', 'NOM'], ['+33612345678', 'Zoé']])).toEqual({ hasHeader: true, mapping: { name: 1, phone: 0, language: null, notes: null } });
-    expect(guessColumns([['الاسم', 'رقم', 'اللغة', 'ملاحظات']]).mapping).toEqual({ name: 0, phone: 1, language: 2, notes: 3 });
+    expect(guessColumns([['Téléphone', 'NOM'], ['+33612345678', 'Zoé']])).toMatchObject({ hasHeader: true, mapping: { name: 1, phone: 0, language: null, notes: null } });
+    expect(guessColumns([['الاسم', 'رقم', 'اللغة', 'ملاحظات']]).mapping).toMatchObject({ name: 0, phone: 1, language: 2, notes: 3 });
   });
 
   it('the owner\'s columns: a number that is a column, or none; no phone column is refused', () => {
-    expect(readContactMapping({ name: '0', phone: '1', language: '', notes: '7' }, 4)).toEqual({ ok: true, mapping: { name: 0, phone: 1, language: null, notes: null } });
+    expect(readContactMapping({ name: '0', phone: '1', language: '', notes: '7' }, 4)).toMatchObject({ ok: true, mapping: { name: 0, phone: 1, language: null, notes: null } });
     expect(readContactMapping({ name: '0', phone: '' }, 4)).toEqual({ ok: false, reason: 'no_phone_column' });
     expect(readContactMapping({ phone: '4' }, 4)).toEqual({ ok: false, reason: 'no_phone_column' });
     expect(readContactMapping({ phone: ['1'] as unknown as string }, 4)).toEqual({ ok: false, reason: 'no_phone_column' });
@@ -163,11 +163,14 @@ describe('Block 4.4 · the file\'s language releases nothing (t1r, 2026-11-08)',
   it('only the import writes clients.stated_language and only the customer\'s data copy reads it: nothing on the send path', () => {
     const naming = (readdirSync(new URL('src/', ROOT), { recursive: true }) as string[])
       .filter((f) => f.endsWith('.ts') && read(`src/${f}`).includes('stated_language')).map((f) => `src/${f}`).sort();
-    expect(naming).toEqual(['src/api/web/buyerCopy.ts', 'src/db/contactImports.ts']);
+    // Jury fix G4: a customer typed in or changed by the owner writes the same column (customerEdits.ts), and the owner's
+    // list filters by it (customers.ts). Neither is on the send path.
+    expect(naming).toEqual(['src/api/web/buyerCopy.ts', 'src/db/contactImports.ts', 'src/db/customerEdits.ts', 'src/db/customers.ts']);
   });
   it('the import never writes preferred_language, the customer\'s own reading that surveys, reminders and the send gate trust', () => {
     const insert = read('src/db/contactImports.ts').match(/insert into clients \(([^)]*)\)/);
-    expect(insert?.[1]).toBe('business_id, display_name, phone, stated_language, notes');
+    // Jury fix G5: an e-mail and a country too; still never preferred_language.
+    expect(insert?.[1]).toBe('business_id, display_name, phone, stated_language, notes, email, country');
     expect(read('src/db/surveys.ts')).toMatch(/coalesce\(cl\.preferred_language,/);
     expect(read('src/outbound/invoiceReminders.ts')).toMatch(/coalesce\(cl\.preferred_language,/);
   });

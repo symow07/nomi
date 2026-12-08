@@ -79,20 +79,40 @@ d('A4 · the advisor asks the allowance first and writes what it used (requires 
       .toEqual({ calls: 2, i: 1000, o: 100, turns: 0 });
   });
 
-  it('a question it does not know still made one call, and that call is recorded', async () => {
+  // Jury fix H5: one Copilot — a question its records do not know is asked of Help's guides too (a second call), and
+  // both calls are recorded.
+  it('a question it does not know still made its calls, and they are recorded', async () => {
     calls.length = 0;
     const before = await ledger();
     const r = await ask('What is the meaning of life?');
     expect(r.body).toContain(esc(t('en', 'advisor.unknown')));
-    expect(calls).toEqual(['recognise']);
+    expect(calls).toEqual(['recognise', 'recognise']);
     const after = await ledger();
-    expect({ calls: after.calls - before.calls, i: after.i - before.i, o: after.o - before.o }).toEqual({ calls: 1, i: 700, o: 40 });
+    expect({ calls: after.calls - before.calls, i: after.i - before.i, o: after.o - before.o }).toEqual({ calls: 2, i: 1400, o: 80 });
   });
 
-  it('today\'s allowance used up: the model is asked nothing, the owner reads why, and the ledger does not move', async () => {
+  // Jury fix H3 (0258) — the assistant's cap no longer holds Copilot: its four calls (H5: the guides asked too) are Copilot's part of the ledger,
+  // which the assistant's allowance leaves out. Copilot stops at its OWN cap.
+  it('the assistant\'s cap reached by Copilot\'s own calls holds nothing: they are Copilot\'s part, not the assistant\'s', async () => {
     await admin.query(`insert into tenant_budgets (business_id, daily_llm_calls, daily_tokens, soft_warn_pct, on_exceeded) values ($1, 3, 1000000, 80, 'pause')`, [BIZ]);
-    // Three calls are already on today's ledger (the two tests above): the cap of 3 is reached.
-    expect((await ledger()).calls).toBe(3);
+    expect((await ledger()).calls).toBe(4);
+    const part = (await admin.query(`select copilot_calls::int as c, copilot_tokens::int as t from usage_ledger where business_id = $1`, [BIZ])).rows[0];
+    expect(part).toEqual({ c: 4, t: 2580 });
+    const { allowanceOf, copilotAllowanceOf } = await import('../../src/db/allowance.js');
+    const { withTenantTx } = await import('../../src/db/client.js');
+    const { parseBusinessId } = await import('../../src/core/types/ids.js');
+    const bid = parseBusinessId(BIZ); if (!bid.ok) throw new Error('id');
+    const [mine, copilot] = await withTenantTx(db, bid.value, async (tx) => [await allowanceOf(tx), await copilotAllowanceOf(tx)] as const);
+    expect(mine.usage).toEqual({ llmCalls: 0, tokens: 0 });
+    expect(mine.verdict.kind).toBe('ok');
+    expect(copilot).toMatchObject({ usedCalls: 4, usedTokens: 2580, left: 196, used: false });
+    calls.length = 0;
+    await ask('How many customers do I have?');
+    expect(calls).toEqual(['recognise', 'phrase']);
+  });
+
+  it('Copilot\'s allowance used up: the model is asked nothing, the owner reads why, and the ledger does not move', async () => {
+    await admin.query(`update usage_ledger set copilot_calls = 200, llm_calls = greatest(llm_calls, 200) where business_id = $1`, [BIZ]);
     calls.length = 0;
     const before = await ledger();
     const r = await ask('How many customers do I have?');
@@ -104,7 +124,7 @@ d('A4 · the advisor asks the allowance first and writes what it used (requires 
   });
 
   it('under the cap again: answered and recorded as before', async () => {
-    await admin.query(`update tenant_budgets set daily_llm_calls = 1000 where business_id = $1`, [BIZ]);
+    await admin.query(`update usage_ledger set copilot_calls = 10 where business_id = $1`, [BIZ]);
     calls.length = 0;
     const before = await ledger();
     await ask('How many customers do I have?');

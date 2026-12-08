@@ -9,7 +9,7 @@ import { purgeBusinesses } from './books-db.js';
 /**
  * The authorization audit (Block 7), fix round — L2, a capability by a name that is not one.
  *
- * `POST /app/settings/assistant/capability/<name>/{promote,revoke}` with a name that is not a capability answered 500
+ * `POST /app/assistant/permissions/capability/<name>/{promote,revoke}` with a name that is not a capability answered 500
  * (the write threw). Now it is an address that does not exist: 404, and nothing is written; a real one works as before.
  */
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -66,13 +66,13 @@ d('Authorization audit · fix round: a capability that is not one (requires DATA
     const was = await policy();
     for (const name of ['not_a_capability', randomUUID(), 'quote%27--']) {
       for (const verb of ['promote', 'revoke']) {
-        const r = await app.inject({ method: 'POST', url: `/app/settings/assistant/capability/${name}/${verb}`, payload: '', headers: { cookie: cookies.owner, 'content-type': 'application/x-www-form-urlencoded' } });
+        const r = await app.inject({ method: 'POST', url: `/app/assistant/permissions/capability/${name}/${verb}`, payload: '', headers: { cookie: cookies.owner, 'content-type': 'application/x-www-form-urlencoded' } });
         expect(r.statusCode, `${verb} ${name}`).toBe(404);
       }
     }
     expect(await policy()).toBe(was);
     // A real capability still goes through the route as before.
-    const ok = await app.inject({ method: 'POST', url: '/app/settings/assistant/capability/greet/revoke', payload: '', headers: { cookie: cookies.owner, 'content-type': 'application/x-www-form-urlencoded' } });
+    const ok = await app.inject({ method: 'POST', url: '/app/assistant/permissions/capability/greet/revoke', payload: '', headers: { cookie: cookies.owner, 'content-type': 'application/x-www-form-urlencoded' } });
     expect(ok.statusCode).toBe(302);
   });
 });

@@ -170,7 +170,7 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(html).toContain('<table class="pr-table">');
     expect(html).not.toContain('name="mode"');
     expect(html).toContain('Your assistant gives a price without asking how many first.');
-    expect(html).toContain('href="/app/settings/business/selling/price"');
+    expect(html).toContain('href="/app/assistant/selling/price"');
   });
 
   it('found on the way: the answer for everything is ONE row, and a second save changes it (0254)', async () => {

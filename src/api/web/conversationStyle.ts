@@ -217,6 +217,8 @@ export const CONVERSATION_CSS = `
 }
 .conv-more-menu form.testing { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-4); margin:0; }
 .conv-more-menu .btn { justify-content:flex-start; inline-size:100%; color:var(--color-ink); }
+/* The owner's button rule (.owner-shell :is(.btn, .sp-btn)) centred these: a menu's items read down its start edge, like every other menu. */
+.owner-shell .conv-more-menu .btn { justify-content:flex-start; text-align:start; }
 /* The thread: the page's own heading is the region's name, so it is kept for a reader and not drawn. */
 .conversation-workspace .conv-thread { padding-block:var(--space-8); outline-offset:-2px; }
 .conversation-workspace .conv-thread .block > h2 { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -234,6 +236,10 @@ export const CONVERSATION_CSS = `
 .conversation-workspace #order .answer > form:first-child .btn { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
 .conversation-workspace .replyform .reply-tools .btn { background:transparent; color:var(--color-ink); border:1px solid var(--color-control-line); }
 .conversation-workspace .replyform .reply-tools .btn:not(:disabled):hover { background:var(--color-sand); border-color:var(--color-ink); }
+.conversation-workspace .rewrite-tools { position:relative; }
+.conversation-workspace .rewrite-tools > summary { list-style:none; cursor:pointer; }
+.conversation-workspace .rewrite-tools > summary::-webkit-details-marker { display:none; }
+.conversation-workspace .rewrite-tools .rw-list { display:flex; flex-wrap:wrap; gap:var(--space-8); margin-block-start:var(--space-8); }
 .conversation-workspace .draft .acts-more .btn:not(:disabled):hover, .conversation-workspace .draft .acts .btn:not(:first-child):not(:disabled):hover, .conversation-workspace .draft .fixes .btn:hover, .conversation-workspace .draft .acts .btn[value="send"]:not(.send):hover { background:var(--color-sand); border-color:var(--color-ink); }
 .conversation-tools { display:none; min-width:0; padding:var(--space-16); background:var(--color-paper); border-inline-start:1px solid var(--color-border); }
 .conversation-workspace[data-tool-open] > .conversation-tools, .conversation-workspace:has(#customer:target) > .conversation-tools { display:block; }
