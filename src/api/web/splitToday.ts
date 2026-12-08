@@ -4,19 +4,19 @@ import { moneyFromRow } from '../../core/types/money.js';
 import { dayKey } from '../../core/owner/i18n/format.js';
 import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
-import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { zoneOf } from '../../db/zone.js';
 import { openSuggestionCount } from '../../db/persons.js';
-import { RECENT_CUSTOMERS, decisionExtras, loadSplitBooks, loadSplitSales, type DecisionExtras, type BooksEntry, type RecentCustomer, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
+import { decisionExtras, loadDayLine, loadSplitBooks, loadSplitSales, type DayLine, type DecisionExtras, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
+import { ADVISOR_MAX } from './advisor.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
 import { t, tn, assistantName, businessName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
-import { approvalChecks, channelName, loadConversationDetail, replyRows, productName, type ConversationDetail } from './inbox.js';
+import { approvalChecks, channelName, loadConversationDetail, needsWhy, replyRows, rowState, productName, type ConversationDetail, type ConversationSummary } from './inbox.js';
 import { homeParts, type OperationsSnapshot } from './operations.js';
-import { renderSending, renderWaitingPeople, shortName, type TodayData } from './today.js';
+import { renderSending, shortName, type TodayData } from './today.js';
 import { workspaceZone } from './zone.js';
 import * as show from './values.js';
 import { sendingMarkHere } from './sendingStatus.js';
@@ -41,6 +41,8 @@ export type SplitData = {
   readonly samePerson?: number;
   /** Jury fix I5 (rule 144) — Books is off and this person is the owner: a door to turn it on. */
   readonly booksOffer?: boolean;
+  /** Rule 147 — the day, hour by hour. Absent: not read (the band says the figure alone). */
+  readonly day?: DayLine;
 };
 
 export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean }[] }, now: Date): Promise<SplitData> {
@@ -56,6 +58,7 @@ export async function loadSplitData(db: Db, businessId: string, opts: { readonly
       sales: await loadSplitSales(tx, B, zone, now),
       books: opts.showBooks ? await loadSplitBooks(tx, businessId, dayKey(now, zone)) : null,
       samePerson: await openSuggestionCount(tx),
+      day: await loadDayLine(tx, B, zone, now),
     };
   });
 }
@@ -134,23 +137,31 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
   </article>`;
 }
 
-/** A stage's state, in shape as well as colour: filled when there is any, a ring when it waits or has none. */
-const stageRow = (cls: string, label: string, n: number, value: string | null, locale: Locale): string =>
-  `<li class="${cls}"><span class="sp-dot" aria-hidden="true"></span><span class="sp-stage">${esc(label)}</span>`
-  + `<span class="sp-fig">${esc(show.count(locale, n))}</span>${value ? `<span class="sp-val">${esc(value)}</span>` : ''}</li>`;
+/** A share of the widest row, drawn as one thin bar: the figure beside it says the number, the bar only how it compares. */
+const bar = (share: number, tone = ''): string => {
+  const w = Math.max(0, Math.min(100, Math.round(share * 100)));
+  return `<progress class="dy-bar${tone ? ` ${tone}` : ''}" max="100" value="${w}" aria-hidden="true"></progress>`;
+};
 
-function stageStrip(sales: SplitSales, ordersWaiting: number, locale: Locale): string {
-  const done = (n: number): string => (n > 0 ? 'is-done' : '');
+const stageRow = (cls: string, label: string, n: number, value: string | null, share: number, locale: Locale): string =>
+  `<li class="${cls}"><span class="sp-stage">${esc(label)}</span>`
+  + `<span class="sp-fig">${esc(show.count(locale, n))}</span>${value ? `<span class="sp-val">${esc(value)}</span>` : ''}${bar(share)}</li>`;
+
+/** Sales this month: each stage a row with its count, its value where there is one, and a bar against the first. */
+function salesBlock(sales: SplitSales, ordersWaiting: number, locale: Locale): string {
   const money = (m: SplitSales['price']['value']): string | null => (m ? whole(show.money(locale, m)) : null);
   // A sample is a stage of a business that sells by quantity, or of one whose customers asked for one (docs/DESIGN-SYSTEM.md).
   const sampled = sellsByQuantity(sales.kind) || sales.sample.count > 0;
-  return `<section class="sp-card" aria-labelledby="sp-month">
-    <h3 class="sp-cap" id="sp-month">${esc(t(locale, 'split.month'))}</h3>
-    <ol class="sp-stages">
-      ${stageRow(done(sales.asked), t(locale, 'split.stage.asked'), sales.asked, null, locale)}
-      ${stageRow(done(sales.price.count), t(locale, 'split.stage.price'), sales.price.count, money(sales.price.value), locale)}
-      ${sampled ? stageRow(sales.sample.open > 0 ? 'is-waiting' : done(sales.sample.count), t(locale, 'split.stage.sample'), sales.sample.count, null, locale) : ''}
-      ${stageRow(ordersWaiting > 0 ? 'is-waiting' : done(sales.order.count), t(locale, 'split.stage.order'), sales.order.count, money(sales.order.value), locale)}
+  const counts = [sales.asked, sales.price.count, sales.sample.count, sales.order.count];
+  const top = counts.reduce((a, b) => (b > a ? b : a), 1);
+  const of = (n: number): number => n / top;
+  return `<section class="dy-block sp-sales" aria-labelledby="sp-sales">
+    ${/* Jury fix IA-32: a heading's "View all" opens the page with that heading's name. */ ''}<div class="sp-phead"><h2 id="sp-sales">${esc(t(locale, 'split.sales'))} <span class="dy-when">${esc(t(locale, 'split.month'))}</span></h2>${deeper('/app/results#sales', t(locale, 'split.viewAll'))}</div>
+    <ol class="dy-bars">
+      ${stageRow('', t(locale, 'split.stage.asked'), sales.asked, null, of(sales.asked), locale)}
+      ${stageRow('', t(locale, 'split.stage.price'), sales.price.count, money(sales.price.value), of(sales.price.count), locale)}
+      ${sampled ? stageRow(sales.sample.open > 0 ? 'is-waiting' : '', t(locale, 'split.stage.sample'), sales.sample.count, null, of(sales.sample.count), locale) : ''}
+      ${stageRow(ordersWaiting > 0 ? 'is-waiting' : '', t(locale, 'split.stage.order'), sales.order.count, money(sales.order.value), of(sales.order.count), locale)}
     </ol>
     ${sales.price.otherCurrency > 0 ? `<p class="sp-note">${esc(t(locale, sales.price.otherCurrency === 1 ? 'area1.sales.quotesOther.one' : 'area1.sales.quotesOther.other', { n: show.count(locale, sales.price.otherCurrency) }))}</p>` : ''}
     ${sales.order.otherCurrency > 0 ? `<p class="sp-note">${esc(t(locale, sales.order.otherCurrency === 1 ? 'area1.sales.ordersOther.one' : 'area1.sales.ordersOther.other', { n: show.count(locale, sales.order.otherCurrency) }))}</p>` : ''}
@@ -164,74 +175,16 @@ export function quietWords(locale: Locale, lastAt: Date | null, now: Date, zone:
   return days <= 0 ? t(locale, 'split.title') : tn(locale, 'split.days', days);
 }
 
-function recentRow(r: RecentCustomer, waiting: ReadonlySet<string>, locale: Locale, now: Date, zone: string): string {
-  const name = r.name ?? t(locale, 'common.buyer');
-  const isWaiting = waiting.has(r.conversationId);
-  // The cleanup (2026-11-26) - "Asked" stood on every row: a stage is said once a customer is past asking.
-  const chip = isWaiting
-    ? `<span class="sp-chip is-waiting">${esc(t(locale, 'split.chip.waiting'))}</span>`
-    : r.stage === 'asked' ? '<span class="sp-chip" aria-hidden="true"></span>'
-    : `<span class="sp-chip${r.stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${r.stage}`))}</span>`;
-  const when = quietWords(locale, r.lastAt, now, zone);
-  return `<li><a class="sp-row" href="${conversationUrl(r.conversationId)}">
-    ${face({ clientId: r.clientId, name: r.name, photo: r.photo }, 's')}
-    <bdi class="sp-rname">${esc(name)}</bdi>
-    ${thumbOf(r.thumb, true)}
-    ${chip}
-    <span class="sp-rval">${r.value ? esc(whole(show.money(locale, r.value))) : ''}</span>
-    <span class="sp-rday">${esc(when)}</span>
-    ${GO}
-  </a></li>`;
-}
-
 // ── Books ────────────────────────────────────────────────────────────────────
 
-/** The year's profit, month by month: one line, in jade, the last month marked. Time runs left to right on every page: a time chart never flips right to left. */
-function trendChart(b: SplitBooks, locale: Locale): string {
-  // The cleanup (2026-11-26) - a year with nothing in it draws no line: a flat rule at zero is not a chart.
-  if (b.trend.length < 2 || b.trend.every((p) => p.value === 0)) return '';
-  const W = 160, H = 76, PAD = 5;
-  const values = b.trend.map((p) => p.value);
-  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
-  const span = hi - lo || 1;
-  const x = (i: number): number => PAD + (i * (W - 2 * PAD)) / (b.trend.length - 1);
-  const y = (v: number): number => H - PAD - ((v - lo) * (H - 2 * PAD)) / span;
-  const pts = b.trend.map((p, i) => `${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`);
-  const line = `M${pts.join('L')}`;
-  const area = `${line}L${x(b.trend.length - 1).toFixed(1)} ${y(lo).toFixed(1)}L${x(0).toFixed(1)} ${y(lo).toFixed(1)}Z`;
-  const tell = (p: SplitBooks['trend'][number]): string => t(locale, 'split.trend.point', { month: show.month(locale, p.month), money: booksMoney(locale, p.value.toFixed(2), b.currency) });
-  const last = b.trend[b.trend.length - 1]!;
-  const hits = b.trend.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="7" fill="transparent"><title>${esc(tell(p))}</title></circle>`).join('');
-  return `<figure class="sp-trend" dir="ltr"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`${t(locale, 'split.trend.label')}. ${tell(last)}`)}">
-    <path class="sp-tarea" d="${area}"/>
-    <path class="sp-tline" d="${line}"/>
-    <circle cx="${x(b.trend.length - 1).toFixed(1)}" cy="${y(last.value).toFixed(1)}" r="3.5" class="sp-tdot"/>
-    ${hits}
-  </svg></figure>`;
-}
-
-/** One invoice, or money the bank received for no invoice yet, in the row Recent customers uses. Green is settled, ochre is late, the rest plain. */
-function entryRow(e: BooksEntry, locale: Locale): string {
-  const mood = e.status === null || e.status === 'paid' ? ' is-done' : e.status === 'overdue' ? ' is-waiting' : '';
-  const word = e.status === null ? t(locale, 'split.entry.payment') : t(locale, `books.invoice.status.${e.status}` as MessageKey);
-  const who = e.party ?? t(locale, 'split.entry.fromBank');
-  const door = e.kind === 'invoice' ? `/app/books/invoices/${esc(e.id)}` : '/app/books/bank';
-  return `<li><a class="sp-row sp-entry" href="${door}">
-    ${face({ clientId: e.clientId ?? e.id, name: who, photo: e.photo }, 's')}
-    <bdi class="sp-rname">${esc(who)}</bdi>
-    <span class="sp-chip${mood}">${esc(word)}</span>
-    <span class="sp-rval">${esc(booksMoney(locale, e.amount, e.currency))}</span>
-    <span class="sp-rday">${esc(show.dayMonth(locale, e.on))}</span>
-    ${GO}
-  </a></li>`;
-}
-
-function booksPanel(b: SplitBooks, locale: Locale): string {
+function booksBlock(b: SplitBooks, locale: Locale): string {
   const money = (amount: string): string => booksMoney(locale, amount, b.currency);
   const down = b.profit.startsWith('-');
   // The text pass (2026-11-26) — books with no year yet have no figure to show: three zeros read as a record of
   // nothing earned. "Not on record" is said instead, as on the books' own page; the door below says there is no year.
   const unset = !b.year && [b.moneyIn, b.moneyOut, b.profit].every((amount) => Number(amount) === 0);
+  const inN = Math.max(0, Number(b.moneyIn)), outN = Math.max(0, Number(b.moneyOut));
+  const top = Math.max(inN, outN, 1);
   const w = b.owed.worst;
   const remind = w
     ? `<form class="sp-remind" method="get" action="${w.conversationId ? conversationUrl(w.conversationId) : `/app/books/invoices/${esc(w.invoiceId)}`}"><button class="sp-btn sp-quiet" type="submit">${esc(t(locale, 'split.remind'))}</button></form>`
@@ -243,7 +196,7 @@ function booksPanel(b: SplitBooks, locale: Locale): string {
       <span class="sp-late-d">${esc(tn(locale, 'split.owed.late', w.daysLate))}</span>
       ${remind}
     </div>` : '';
-  // The cleanup (2026-11-26) - nothing owed and no year yet are not cards: each is drawn when there is something in it.
+  // The cleanup (2026-11-26) - nothing owed and no year yet are not drawn: each is said when there is something in it.
   const owed = b.owed.count === 0 && b.owed.otherCurrency === 0
     ? ''
     : `<p class="sp-owed">${esc(tn(locale, 'split.owed.invoices', b.owed.count))} · ${esc(money(b.owed.total))}</p>
@@ -255,28 +208,132 @@ function booksPanel(b: SplitBooks, locale: Locale): string {
       ? t(locale, 'split.year.open', { year: b.year.startsOn.slice(0, 4), month: show.month(locale, b.year.endsOn) })
       : t(locale, 'split.year.closed', { year: b.year.startsOn.slice(0, 4) })
     : '';
-  return `<section class="sp-panel sp-books" aria-labelledby="sp-books">
-    <div class="sp-phead"><h2 id="sp-books">${solarSvg('ni', 'notebook-minimalistic', 22)}${esc(t(locale, 'nav.books'))}</h2>${deeper('/app/books', t(locale, 'split.viewAll'))}</div>
-    <div class="sp-sheet">
-    <section class="sp-card sp-money" aria-labelledby="sp-mt">
-      <h3 id="sp-mt">${esc(t(locale, 'area1.money.title'))}</h3>
-      ${unset ? `<p class="sp-inout">${esc(t(locale, 'askPicture.notOnRecord'))}</p>` : `<div>
-        <p class="sp-inout"><bdi>${esc(t(locale, 'area1.money.income', { money: money(b.moneyIn) }))}</bdi> · <bdi>${esc(t(locale, 'area1.money.expenses', { money: money(b.moneyOut) }))}</bdi></p>
-        <p class="sp-profit${down ? ' is-down' : ''}"><span>${esc(t(locale, 'split.money.profit'))}</span> <span class="sp-big">${esc(money(b.profit))}</span></p>
-      </div>
-      ${trendChart(b, locale)}`}
-    </section>
-    ${owed ? `<section class="sp-card" aria-labelledby="sp-ot">
+  return `<section class="dy-block sp-books" aria-labelledby="sp-books">
+    <div class="sp-phead"><h2 id="sp-books">${esc(t(locale, 'nav.books'))} <span class="dy-when">${esc(t(locale, 'split.month'))}</span></h2>${deeper('/app/books', t(locale, 'split.viewAll'))}</div>
+    <div class="sp-money">
+      <h3 class="sr" id="sp-mt">${esc(t(locale, 'area1.money.title'))}</h3>
+      ${unset ? `<p class="sp-inout">${esc(t(locale, 'askPicture.notOnRecord'))}</p>` : `
+      <p class="sp-profit${down ? ' is-down' : ''}"><span class="sp-big">${esc(money(b.profit))}</span> <span>${esc(t(locale, 'split.money.profit'))}</span></p>
+      <ul class="dy-bars dy-inout">
+        <li><p class="sp-inout"><bdi>${esc(t(locale, 'area1.money.income', { money: money(b.moneyIn) }))}</bdi></p>${bar(inN / top, 'is-ink')}</li>
+        <li><p class="sp-inout"><bdi>${esc(t(locale, 'area1.money.expenses', { money: money(b.moneyOut) }))}</bdi></p>${bar(outN / top, 'is-soft')}</li>
+      </ul>`}
+    </div>
+    ${owed ? `<div class="dy-owed" role="group" aria-labelledby="sp-ot">
       <h3 id="sp-ot">${esc(t(locale, 'split.owed.title'))}</h3>
       ${owed}
-    </section>` : ''}
-    ${b.matched > 0 ? `<a class="sp-card sp-door" href="/app/books/bank">${signalMark('ok')}<span>${esc(tn(locale, 'split.matched', b.matched))}</span>${GO}</a>` : ''}
-    ${year ? `<a class="sp-card sp-door" href="/app/books/year-end">${solarSvg('ni', 'calendar', 22)}<span>${esc(year)}</span>${GO}</a>` : ''}
-    ${b.entries.length ? `<section class="sp-card sp-entries" aria-labelledby="sp-et">
-      <div class="sp-phead"><h3 class="sp-cap" id="sp-et">${esc(t(locale, 'split.entries'))}</h3></div>
-      <ul class="sp-rows">${b.entries.map((e) => entryRow(e, locale)).join('')}</ul>
-    </section>` : ''}
+    </div>` : ''}
+    ${b.matched > 0 ? `<a class="sp-door" href="/app/books/bank">${signalMark('ok')}<span>${esc(tn(locale, 'split.matched', b.matched))}</span>${GO}</a>` : ''}
+    ${year ? `<a class="sp-door" href="/app/books/year-end">${solarSvg('ni', 'calendar', 22)}<span>${esc(year)}</span>${GO}</a>` : ''}
+  </section>`;
+}
+
+// ── The day ──────────────────────────────────────────────────────────────────
+
+/** A line through its points that never dips between two of them: each span is one curve, level at both ends. */
+const curve = (pts: readonly (readonly [number, number])[]): string => pts.map(([x, y], i) => {
+  if (i === 0) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
+  const [px, py] = pts[i - 1]!;
+  const mid = ((px + x) / 2).toFixed(1);
+  return `C${mid} ${py.toFixed(1)} ${mid} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+}).join('');
+
+/** The running count at the end of each hour. */
+const running = (perHour: readonly number[], to: number): number[] => {
+  let n = 0;
+  return perHour.slice(0, to + 1).map((v) => (n += v));
+};
+
+/**
+ * The day as one line (rule 147): conversations the assistant answered, counted up through the day, today against
+ * yesterday, with a ring at each hour in which one was handed to a person. Time runs left to right in every language:
+ * a time chart never flips.
+ */
+function dayChart(day: DayLine, locale: Locale): string {
+  const W = 720, H = 168, L = 8, R = 8, T = 14, B = 26;
+  const now = running(day.today, day.hour), then = running(day.yesterday, 23);
+  const hi = Math.max(now[now.length - 1] ?? 0, then[23] ?? 0, 1);
+  const x = (h: number): number => L + ((h + 1) * (W - L - R)) / 24;
+  const y = (v: number): number => H - B - (v * (H - T - B)) / hi;
+  const line = (values: readonly number[]): string => curve([[L, y(0)], ...values.map((v, h): [number, number] => [x(h), y(v)])]);
+  const nowLine = line(now), thenLine = line(then);
+  const endX = x(day.hour), endY = y(now[now.length - 1] ?? 0);
+  const rings = day.handed.map((n, h) => (n > 0 && h <= day.hour
+    ? `<circle class="dy-ring" cx="${x(h).toFixed(1)}" cy="${y(now[h] ?? 0).toFixed(1)}" r="5"><title>${esc(`${show.hourOfDay(locale, h)} · ${t(locale, 'day.legend.handed')}: ${show.count(locale, n)}`)}</title></circle>` : '')).join('');
+  const ticks = [0, 6, 12, 18].map((h) =>
+    `<text class="dy-tick" x="${(L + (h * (W - L - R)) / 24).toFixed(1)}" y="${H - 6}">${esc(show.hourOfDay(locale, h))}</text>`).join('');
+  const label = `${t(locale, 'day.chart.label')}. ${t(locale, 'day.legend.today')}: ${show.count(locale, now[now.length - 1] ?? 0)}. ${t(locale, 'day.legend.yesterday')}: ${show.count(locale, then[23] ?? 0)}.`;
+  const anyHanded = day.handed.some((n, h) => n > 0 && h <= day.hour);
+  return `<figure class="dy-chart" dir="ltr">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+      <line class="dy-base" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
+      <path class="dy-then" d="${thenLine}"/>
+      <path class="dy-area" d="${nowLine}L${endX.toFixed(1)} ${H - B}L${L} ${H - B}Z"/>
+      <path class="dy-now" d="${nowLine}" pathLength="1"/>
+      ${rings}
+      <circle class="dy-end" cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="4.5"/>
+      ${ticks}
+    </svg>
+    <figcaption class="dy-legend" dir="${show.rtl(locale) ? 'rtl' : 'ltr'}">
+      <span class="dy-key is-now">${esc(t(locale, 'day.legend.today'))}</span>
+      <span class="dy-key is-then">${esc(t(locale, 'day.legend.yesterday'))}</span>
+      ${anyHanded ? `<span class="dy-key is-ring">${esc(t(locale, 'day.legend.handed'))}</span>` : ''}
+    </figcaption>
+  </figure>`;
+}
+
+/** The band: what the assistant did today, as one figure and one line. */
+function dayBand(today: TodayData, day: DayLine | undefined, locale: Locale): string {
+  const name = assistantName(locale);
+  const answered = day ? day.today.reduce((a, b) => a + b, 0) : today.winsScope === undefined || today.winsScope === 'today' ? today.handled?.total ?? 0 : 0;
+  const before = day ? running(day.yesterday, day.hour).pop() ?? 0 : 0;
+  const drawn = Boolean(day && (answered > 0 || day.yesterday.some((n) => n > 0)));
+  const delta = !day || !drawn ? '' : answered > before ? t(locale, 'day.more', { n: show.count(locale, answered - before) })
+    : answered < before ? t(locale, 'day.fewer', { n: show.count(locale, before - answered) }) : t(locale, 'day.same');
+  // The day's three figures are today's only when the wins are today's (the quiet-day run reads a wider period).
+  const tally = today.winsScope === undefined || today.winsScope === 'today' ? today.tally : undefined;
+  const facts = tally ? ([['orders', tally.orders], ['quotes', tally.quotes], ['late', tally.afterHours]] as const).filter(([, n]) => n > 0)
+    .map(([k, n]) => `<span><bdi>${esc(show.count(locale, n))}</bdi> ${esc(tn(locale, `today.tally.${k}`, n))}</span>`).join('') : '';
+  return `<section class="dy-band${drawn ? '' : ' is-still'}" aria-labelledby="dy-day">
+    <div class="dy-sum">
+      <h2 class="dy-cap" id="dy-day">${esc(t(locale, 'day.cap', { name }))}</h2>
+      <p class="dy-figure"><bdi>${esc(show.count(locale, answered))}</bdi></p>
+      <p class="dy-what">${esc(tn(locale, 'day.answered', answered))}${day && day.wrote > 0 ? `<span class="dy-of">${esc(tn(locale, 'day.wrote', day.wrote))}</span>` : ''}</p>
+      ${delta ? `<p class="dy-delta">${esc(delta)}</p>` : ''}
+      ${facts ? `<p class="dy-facts">${facts}</p>` : ''}
     </div>
+    ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
+  </section>`;
+}
+
+// ── Who waits ────────────────────────────────────────────────────────────────
+
+/** One person waiting: where they wrote, who, why they wait, and since when. The whole row opens the conversation. */
+function waitingRow(c: ConversationSummary, locale: Locale, now: Date): string {
+  const name = c.buyer ?? t(locale, 'common.buyer');
+  const why = rowState(c) === 'yours' ? t(locale, 'buyers.group.yours') : needsWhy(locale, c);
+  return `<li><a class="dy-row" href="${conversationUrl(c.conversationId)}">
+    <span class="dy-ch">${c.channel ? `${channelMark(c.channel)}<span class="sr">${esc(channelName(locale, c.channel))}</span>` : ''}</span>
+    <bdi class="dy-name">${esc(name)}</bdi>
+    <span class="dy-why"><bdi>${esc(why)}</bdi></span>
+    <span class="dy-age">${c.latestAt ? esc(show.shortWhen(locale, c.latestAt, now)) : ''}</span>
+    ${GO}
+  </a></li>`;
+}
+
+/** Copilot, where the day is read: one question box and two questions to start from. They post to the one Copilot. */
+function copilotBlock(locale: Locale): string {
+  const starters = (['advisor.example.1', 'advisor.example.2'] as const).map((k) =>
+    `<form method="post" action="/app/advisor"><input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="dy-starter" type="submit">${esc(t(locale, k))}</button></form>`).join('');
+  return `<section class="dy-block dy-copilot" aria-labelledby="dy-copilot">
+    <div class="sp-phead"><h2 id="dy-copilot">${esc(t(locale, 'nav.advisor'))}</h2>${deeper('/app/assistant/ask', t(locale, 'split.viewAll'))}</div>
+    <form method="post" action="/app/advisor" class="dy-ask">
+      <label class="sr" for="dy-q">${esc(t(locale, 'advisor.label'))}</label>
+      ${solarSvg('ni', 'stars-minimalistic', 20)}
+      <input id="dy-q" class="bare" name="q" type="text" dir="auto" maxlength="${ADVISOR_MAX}" required autocomplete="off" placeholder="${esc(t(locale, 'day.ask'))}">
+      <button class="sp-btn sp-send" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
+    </form>
+    <div class="dy-starters">${starters}</div>
   </section>`;
 }
 
@@ -308,66 +365,62 @@ const homeScreenCard = (locale: Locale): string => `<section class="sp-card sp-a
 
 // ── The page ─────────────────────────────────────────────────────────────────
 
+/**
+ * TODAY (rule 147, the owner's approved design, 2026-12-08). A head, the day as one band, then two columns: what to do
+ * (who needs you, the first reply open with Send) and how it is going (Sales, Books, Copilot).
+ */
 export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: TodayData, lead: string, data: SplitData, now: Date): string {
   const parts = homeParts(s, locale, today, lead);
   const decidedId = data.decision?.detail.conversationId ?? null;
-  const others = { ...today, needs: { ...today.needs, rows: today.needs.rows.filter((c) => c.conversationId !== decidedId) } };
-  const people = renderWaitingPeople(others, locale);
-  const waiting = new Set(today.needs.rows.filter((c) => c.needsAction || c.awaitingReview).map((c) => c.conversationId));
+  const others = today.needs.rows.filter((c) => c.conversationId !== decidedId);
+  const people = others.length ? `<ul class="dy-rows">${others.map((c) => waitingRow(c, locale, now)).join('')}</ul>` : '';
   const ordersWaiting = today.needs.rows.filter((c) => c.orderWaiting).length;
-  const zone = workspaceZone();
-  const business = businessName();
+  const name = assistantName(locale);
   // Every word of what is held, in Today's own sentences, first.
   const notices = `<div class="sp-notices">${parts.refusing}${parts.silenced}${parts.stopped}${parts.budget}${parts.notLive}</div>`;
-  const alsoHead = data.decision
-    ? people ? `<h3 class="sp-cap">${esc(t(locale, 'split.alsoWaiting'))}</h3>` : ''
-    : parts.head;
+  const needsHead = today.needs.total > 0
+    ? `<h2 class="dy-h" id="today-now">${esc(t(locale, 'day.needs'))} <span class="dy-n"><bdi>${esc(show.count(locale, today.needs.total))}</bdi></span></h2>` : parts.head;
   const team = (today.waiting?.byHolder.some((h) => h.holder !== null) ?? false) || (today.needs.rows.some((r) => r.heldBy !== undefined && r.heldBy !== null));
   const glance = today.waiting ? waitingGlance(today.waiting, locale, now, team) : '';
-  const also = alsoHead || parts.more || people
-    ? `<div class="sp-also">${alsoHead}${glance}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
-  const showBooks = data.books !== null;
-  // The customer on the decision card is not listed under it as well.
-  const recent = data.sales.recent.filter((r) => r.conversationId !== decidedId).slice(0, RECENT_CUSTOMERS);
+  const also = glance || parts.more || people
+    ? `<div class="sp-also">${glance}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
   // Jury fix C8 (DESK-28) — "New message" starts one where the workspace may write first; elsewhere it is not drawn
   // (it opened the Inbox, which starts nothing).
   const newMessage = outreachShown()
     ? `<form class="sp-new" method="get" action="/app/contacts/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   // Jury fix C8 (SELLER-25) — setting up comes first while there is any of it left.
   const setup = parts.startCard ? `<div class="sp-start">${parts.startCard}</div>` : parts.finishSetup ? `<div class="sp-setup">${parts.finishSetup}</div>` : '';
-  return `<div class="sp">
+  const answered = data.day ? data.day.today.reduce((a, b) => a + b, 0) : 0;
+  const said = [
+    today.needs.total > 0 ? tn(locale, 'day.lead.waiting', today.needs.total) : t(locale, 'day.lead.clear'),
+    answered > 0 ? tn(locale, 'day.lead.answered', answered, { name }) : '',
+  ].filter(Boolean).join(' ');
+  return `<div class="sp td">
   <header class="sp-head">
     <span class="sp-headmark">${markSmall(32, null)}</span>
     <div class="sp-headt"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${sendingMarkHere(locale)}${LIVE_SLOT}</div>
     ${newMessage}
   </header>
+  <p class="dy-lead"><span class="dy-date">${esc(show.dayLong(locale, now))}</span> <span>${esc(said)}</span></p>
   ${setup}
-  <div class="sp-priority">
-    ${notices}
-    ${homeScreenCard(locale)}
-    ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}
-    ${also ? `<section class="sp-attention">${also}</section>` : ''}
-  </div>
-  <div class="sp-panels${showBooks ? '' : ' is-one'}">
-    ${/* Jury fix IA-32: a heading's "View all" opens the page with that heading's name: Sales opens Reports' Sales, the
-      recent conversations the Inbox; the Books panel's own door is the Books page (its entries have no page of one kind). */ ''}
-    <section class="sp-panel sp-sales" aria-labelledby="sp-sales">
-      <div class="sp-phead"><h2 id="sp-sales">${solarSvg('ni', 'chat-round', 22)}${esc(t(locale, 'split.sales'))}</h2>${deeper('/app/results#sales', t(locale, 'split.viewAll'))}</div>
-      <div class="sp-sheet">
-      ${stageStrip(data.sales, ordersWaiting, locale)}
-      ${recent.length ? `<section class="sp-card" aria-labelledby="sp-recent">
-        <div class="sp-phead"><h3 class="sp-cap" id="sp-recent">${esc(t(locale, 'split.recent'))}</h3>${deeper('/app/inbox', t(locale, 'split.viewAll'))}</div>
-        <ul class="sp-rows">${recent.map((r) => recentRow(r, waiting, locale, now, zone)).join('')}</ul>
-      </section>` : ''}
-      ${data.samePerson ? `<a class="sp-card sp-door" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
-      ${data.booksOffer ? `<a class="sp-card sp-door" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : ''}
-      ${lead ? `<div class="sp-card today-worth">${lead}</div>` : ''}
-      ${/* The cleanup (2026-11-26) - which channels send is Settings' to say; here only when sending is paused. */ ''}${
-        parts.live && (s.assistantStoppedAt || s.opsSilenced) && today.sending.length > 0 ? `<div class="sp-card">${renderSending(today, locale, true)}</div>` : ''}
-      </div>
+  <div class="dy-top">${notices}${homeScreenCard(locale)}</div>
+  ${dayBand(today, data.day, locale)}
+  <div class="dy-grid">
+    <section class="dy-main" aria-labelledby="today-now">
+      ${needsHead}
+      ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}
+      ${also ? `<div class="sp-attention">${also}</div>` : ''}
     </section>
-    ${data.books ? booksPanel(data.books, locale) : ''}
+    <div class="dy-side">
+      ${salesBlock(data.sales, ordersWaiting, locale)}
+      ${data.books ? booksBlock(data.books, locale) : ''}
+      ${data.samePerson ? `<a class="sp-door dy-quiet" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
+      ${data.booksOffer ? `<a class="sp-door dy-quiet" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : ''}
+      ${lead ? `<div class="dy-block today-worth">${lead}</div>` : ''}
+      ${/* The cleanup (2026-11-26) - which channels send is Settings' to say; here only when sending is paused. */ ''}${
+        parts.live && (s.assistantStoppedAt || s.opsSilenced) && today.sending.length > 0 ? `<div class="dy-block">${renderSending(today, locale, true)}</div>` : ''}
+      ${copilotBlock(locale)}
+    </div>
   </div>
-  ${showBooks ? `<div class="sp-phonedoor">${deeper('/app/assistant/ask', t(locale, 'nav.advisor'))}</div>` : ''}
 </div>`;
 }

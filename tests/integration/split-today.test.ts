@@ -216,61 +216,32 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     expect(html).toContain('class="sp-over"');
   });
 
-  it('one row per invoice with where it stands now; a payment only when it belongs to no invoice', async () => {
-    const html = withoutIsolates(await today());
-    const rows = html.split('class="sp-row sp-entry"').slice(1).map((r) => r.split('</a>')[0]!);
-    expect(rows).toHaveLength(4);   // three invoices, and the 777 no payment answers
-    expect(rows.filter((r) => r.includes('<span class="sp-chip is-done">Paid</span>'))).toHaveLength(2);
-    const overdue = rows.filter((r) => r.includes('<span class="sp-chip is-waiting">Overdue</span>'));
-    expect(overdue).toHaveLength(1);
-    expect(overdue[0]).toContain('$2,100');
-    // The 1000 and the 300 are their invoices' "Paid": neither payment has a row, and the 1000 on the bank line is on offer to approve.
-    const payments = rows.filter((r) => r.includes('<span class="sp-chip is-done">Payment</span>'));
-    expect(payments).toHaveLength(1);
-    expect(payments[0]).toContain('Nobody');
-    expect(payments[0]).toContain('$777');
-    expect(html.match(/<a class="sp-row sp-entry" href="\/app\/books\/invoices\/[0-9a-f-]{36}"/g)).toHaveLength(3);
-    expect(html.match(/<a class="sp-row sp-entry" href="\/app\/books\/bank"/g)).toHaveLength(1);
-  });
-
-  it('the latest event\'s date: "Paid" under the day it was paid, "Overdue" under its issue date', async () => {
-    const html = withoutIsolates(await today());
-    const row = html.split('class="sp-row sp-entry"').slice(1).map((r) => r.split('</a>')[0]!).find((r) => r.includes('$300'));
-    expect(row).toContain('<span class="sp-chip is-done">Paid</span>');
-    expect(row).toContain(show.dayMonth('en', iso(new Date())));
-    expect(row).not.toContain(show.dayMonth('en', paidLateOn));
-    const rows = html.split('class="sp-row sp-entry"').slice(1).map((r) => r.split('</a>')[0]!);
-    expect(rows.find((r) => r.includes('$2,100'))).toContain(show.dayMonth('en', daysAgo(40)));
-    // Newest first by that date: the invoice paid today stands ahead of the one issued 40 days ago.
-    expect(rows.findIndex((r) => r.includes('$300'))).toBeLessThan(rows.findIndex((r) => r.includes('$2,100')));
-  });
-
-  it('at most five, however many there are', async () => {
-    await tx(async (x) => {
-      const imp = randomUUID();
-      await sql`insert into statement_imports (id, business_id, account_id, format, sha256, added, refused, imported_by) values (${imp}::uuid, ${BIZ}, ${bankAccount}, 'csv', ${createHash('sha256').update(`${RUN}-more`).digest('hex')}, 3, 0, 'owner')`.execute(x);
-      for (const n of [611, 622, 633]) {
-        await sql`insert into statement_lines (business_id, import_id, account_id, booked_on, amount, currency, wording, fingerprint) values (${BIZ}, ${imp}::uuid, ${bankAccount}, ${iso(new Date())}::date, ${n}, 'USD', 'Transfer', ${`split-${RUN}-${n}`})`.execute(x);
-      }
-    });
-    const html = withoutIsolates(await today());
-    expect(html.split('class="sp-row sp-entry"').slice(1)).toHaveLength(5);
-  });
-
-  it('a time chart never flips: in Arabic the year still runs left to right, the newest month on the right', async () => {
+  it('the day is one line: answered conversations counted up, and it never flips in Arabic', async () => {
     const html = await today(cookie, app, 'ar');
-    const line = /class="sp-tline" d="M([^"]+)"/.exec(html)?.[1];
-    expect(line).toBeDefined();
-    const points = line!.split('L').map((p) => p.split(' ').map(Number) as [number, number]);
-    expect(points.length).toBeGreaterThan(1);
-    for (let i = 1; i < points.length; i++) expect(points[i]![0]).toBeGreaterThan(points[i - 1]![0]);
-    // Profit rose this year: the newest point stands highest, on the right, as on an English page.
-    expect(points.at(-1)![1]).toBeLessThan(points[0]![1]);
-    expect(html).toContain('<figure class="sp-trend" dir="ltr">');
-    const css = linkedCss(html);
-    expect(css).not.toMatch(/sp-trend[^{}]*\{[^}]*(?:scaleX|transform)/);
-    const dot = /<circle cx="([\d.]+)" cy="[\d.]+" r="3\.5" class="sp-tdot"/.exec(html);
-    expect(Number(dot?.[1])).toBe(points.at(-1)![0]);
+    const band = html.split('<section class="dy-band')[1]?.split('</section>')[0] ?? '';
+    expect(band).not.toBe('');
+    // A day with a reply of the assistant's is drawn; one with none says so in a sentence. Either way, no flip.
+    if (band.includes('<figure class="dy-chart"')) {
+      expect(band).toContain('<figure class="dy-chart" dir="ltr">');
+      const xs = [...(/class="dy-now" d="([^"]+)"/.exec(band)?.[1] ?? '').matchAll(/(?:M|[\d.]+ [\d.]+ [\d.]+ [\d.]+ )([\d.]+) [\d.]+/g)].map((m) => Number(m[1]));
+      expect(xs.length).toBeGreaterThan(1);
+      for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeGreaterThan(xs[i - 1]!);
+    } else {
+      expect(band).toContain('class="dy-still"');
+    }
+    expect(linkedCss(html)).not.toMatch(/dy-chart[^{}]*\{[^}]*(?:scaleX|transform)/);
+  });
+
+  it('what left Today stays off it: no recent customers, no recent entries, no year trend', async () => {
+    const html = await today();
+    for (const gone of ['sp-entry', 'sp-trend', 'sp-tline', 'Recent customers', 'Recent entries']) expect(html, gone).not.toContain(gone);
+  });
+
+  it('Copilot is asked from Today: the box and two starting questions post to the one Copilot', async () => {
+    const html = await today();
+    const block = html.split('class="dy-block dy-copilot"')[1] ?? '';
+    expect(block.match(/<form method="post" action="\/app\/advisor"/g)).toHaveLength(3);
+    expect(block).toContain('name="q"');
   });
 
   it('the number matched is the number the bank page offers', async () => {
