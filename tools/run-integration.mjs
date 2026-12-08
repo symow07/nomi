@@ -18,7 +18,7 @@
  * a transcribed number drifts — this repo has been bitten by that nine times.
  * Zero stays correct as the suite grows.
  *
- * Run: node tools/run-integration.mjs [extra vitest args]
+ * Run: node tools/run-integration.mjs [--shard i/n] [extra vitest args]
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync, mkdtempSync } from 'node:fs';
@@ -26,6 +26,7 @@ import { toolClient } from './lib/db.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { requirePinnedNode } from './lib/pinned-node.mjs';
+import { integrationFiles, planShards, readTimings, shardArg, withoutShardArg } from './lib/shards.mjs';
 
 requirePinnedNode('run-integration');
 const dir = mkdtempSync(join(tmpdir(), 'nomi-int-'));
@@ -124,11 +125,21 @@ if (built.status !== 0) {
   process.exit(1);
 }
 
+/**
+ * ONE SHARD OF THE SUITE (`--shard i/n`, CI since 2026-12-08; tools/lib/shards.mjs). The files are this shard's share
+ * of tests/integration/, planned from the files on disk, and still run one at a time against this job's own database.
+ * Without `--shard`, the whole directory, as before.
+ */
+const shard = shardArg(process.argv.slice(2));
+const planned = shard ? planShards(integrationFiles(), shard.total, readTimings())[shard.index - 1].files : null;
+if (shard) console.log(`\n  integration shard ${shard.index}/${shard.total}: ${planned.length} files\n`);
+const targets = planned ? planned.map((f) => `tests/integration/${f}`) : ['tests/integration/'];
+
 const run = spawnSync(
   'npx',
-  ['vitest', 'run', 'tests/integration/', '--no-file-parallelism', `--hookTimeout=${HOOK_TIMEOUT_MS}`,
+  ['vitest', 'run', ...targets, '--no-file-parallelism', `--hookTimeout=${HOOK_TIMEOUT_MS}`,
    '--reporter=json', `--outputFile=${out}`,
-   '--reporter=default', ...process.argv.slice(2).filter((a) => a !== '--no-prune')],
+   '--reporter=default', ...withoutShardArg(process.argv.slice(2)).filter((a) => a !== '--no-prune')],
   { stdio: 'inherit', encoding: 'utf8' },
 );
 
@@ -173,6 +184,26 @@ try {
   keep('unparseable or absent — the raw file, if vitest wrote one');
   process.exit(1);
 }
+
+/**
+ * A SHARD RAN EXACTLY ITS FILES. vitest reads each path as a filter, so a file that matched nothing, or a filter that
+ * matched more than meant, would pass silently. The reported files must be the planned ones, no more and no fewer.
+ */
+const ranFiles = (report.testResults ?? []).map((t) => String(t.name ?? '').split('\\').join('/').replace(/^.*?tests\/integration\//, ''));
+if (planned) {
+  const missing = planned.filter((f) => !ranFiles.includes(f));
+  const extra = ranFiles.filter((f) => !planned.includes(f));
+  if (missing.length > 0 || extra.length > 0) {
+    console.error(`\n  ✗ integration shard ${shard.index}/${shard.total} did not run exactly its files`);
+    for (const f of missing) console.error(`      planned, not run: ${f}`);
+    for (const f of extra) console.error(`      run, not planned: ${f}`);
+    keep('the shard ran other files than it planned');
+    process.exit(1);
+  }
+}
+// Each file's seconds, on one line a CI log keeps: `node tools/integration-shards.mjs --refresh <log>` reads it back.
+console.log(`INTEGRATION-TIMINGS ${JSON.stringify(Object.fromEntries((report.testResults ?? []).map((t, i) =>
+  [ranFiles[i], Math.round(((t.endTime ?? 0) - (t.startTime ?? 0)) / 100) / 10])))}`);
 
 const total = report.numTotalTests ?? 0;
 const passed = report.numPassedTests ?? 0;
@@ -220,4 +251,4 @@ if (total === 0 || passed === 0) {
 
 // The only path that deletes it: everything ran and everything passed.
 rmSync(dir, { recursive: true, force: true });
-console.log(`\n  ✓ integration: ${passed} of ${total} ran, none skipped`);
+console.log(`\n  ✓ integration${shard ? ` shard ${shard.index}/${shard.total}` : ''}: ${passed} of ${total} ran in ${ranFiles.length} files, none skipped`);
