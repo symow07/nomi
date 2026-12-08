@@ -1192,7 +1192,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         f.books && /^\/app\/books(?:[/?]|$)/.test(req.url)
           ? withTenantTx(deps.db, bid.value, (tx) => readBooksWaiting(tx, bid.value, dayKey(new Date(), f.zone ?? 'UTC'))).catch(() => undefined) : undefined,
       ]).then(
-        ([c, newest, frozenWhy, sending, books]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+        ([c, newest, frozenWhy, sending, books]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
           ...(sending ? { sending } : {}),
           ...(books ? { sideCounts: { '/app/books/invoices': books.overdue, '/app/books/bank': books.unmatched, '/app/books/spending': books.papers } } : {}) }, done),
         () => withWorkspace(f, done),
