@@ -1,3 +1,4 @@
+import { MEANING_FLOOR } from '../llm/embed.js';
 import { optionsOf } from '../core/commerce/options.js';
 import { earnedRung } from './ramp.js';
 import { sellingAnswers } from '../core/owner/sellingStyle.js';
@@ -836,7 +837,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         label: string; content: string; source: string; relevance: number; via: string;
       }>`
         select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k},
-                                         ${meaning ? [...meaning] : null}::real[])
+                                         ${meaning ? [...meaning] : null}::real[], ${MEANING_FLOOR}::real)
       `.execute(tx);
       return rows.rows.map((r) => ({
         id: r.id, productId: r.product_id, kind: r.kind as KnowledgeSnippet['kind'],
