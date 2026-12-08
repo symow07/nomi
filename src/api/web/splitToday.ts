@@ -378,8 +378,8 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   const name = assistantName(locale);
   // Every word of what is held, in Today's own sentences, first.
   const notices = `<div class="sp-notices">${parts.refusing}${parts.silenced}${parts.stopped}${parts.budget}${parts.notLive}</div>`;
-  const needsHead = today.needs.total > 0
-    ? `<h2 class="dy-h" id="today-now">${esc(t(locale, 'day.needs'))} <span class="dy-n"><bdi>${esc(show.count(locale, today.needs.total))}</bdi></span></h2>` : parts.head;
+  // The head is Today's own sentence of who waits (`homeParts`): the one place the count is said.
+  const needsHead = parts.head;
   const team = (today.waiting?.byHolder.some((h) => h.holder !== null) ?? false) || (today.needs.rows.some((r) => r.heldBy !== undefined && r.heldBy !== null));
   const glance = today.waiting ? waitingGlance(today.waiting, locale, now, team) : '';
   const also = glance || parts.more || people
@@ -406,7 +406,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   <div class="dy-top">${notices}${homeScreenCard(locale)}</div>
   ${dayBand(today, data.day, locale)}
   <div class="dy-grid">
-    <section class="dy-main" aria-labelledby="today-now">
+    <section class="dy-main"${needsHead ? ' aria-labelledby="today-now"' : ''}>
       ${needsHead}
       ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}
       ${also ? `<div class="sp-attention">${also}</div>` : ''}

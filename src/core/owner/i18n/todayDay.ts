@@ -25,7 +25,6 @@ export const TODAY_DAY_EN = {
   'day.legend.today': 'Today',
   'day.legend.yesterday': 'Yesterday',
   'day.legend.handed': 'Handed to a person',
-  'day.needs': 'Needs you',
   'day.ask': 'Ask about your business',
 } as const;
 
@@ -44,7 +43,6 @@ export const TODAY_DAY_ZH: Record<keyof typeof TODAY_DAY_EN, string> = {
   'day.legend.today': '今天',
   'day.legend.yesterday': '昨天',
   'day.legend.handed': '已转给真人',
-  'day.needs': '需要你处理',
   'day.ask': '问问你的生意',
 } as Record<keyof typeof TODAY_DAY_EN, string>;
 
@@ -63,7 +61,6 @@ export const TODAY_DAY_AR: Record<keyof typeof TODAY_DAY_EN, string> = {
   'day.legend.today': 'اليوم',
   'day.legend.yesterday': 'أمس',
   'day.legend.handed': 'حُوّلت إلى شخص',
-  'day.needs': 'بانتظارك',
   'day.ask': 'اسأل عن عملك',
 } as Record<keyof typeof TODAY_DAY_EN, string>;
 
@@ -82,7 +79,6 @@ export const TODAY_DAY_ES: Record<keyof typeof TODAY_DAY_EN, string> = {
   'day.legend.today': 'Hoy',
   'day.legend.yesterday': 'Ayer',
   'day.legend.handed': 'Pasó a una persona',
-  'day.needs': 'Te necesitan',
   'day.ask': 'Pregunta sobre tu negocio',
 } as Record<keyof typeof TODAY_DAY_EN, string>;
 
@@ -101,6 +97,5 @@ export const TODAY_DAY_FR: Record<keyof typeof TODAY_DAY_EN, string> = {
   'day.legend.today': "Aujourd'hui",
   'day.legend.yesterday': 'Hier',
   'day.legend.handed': 'Passée à une personne',
-  'day.needs': 'Besoin de vous',
   'day.ask': 'Posez une question sur votre activité',
 } as Record<keyof typeof TODAY_DAY_EN, string>;
