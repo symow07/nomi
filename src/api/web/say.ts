@@ -81,6 +81,11 @@ export type RequestScope = {
    * invoices, unmatched bank lines, receipts to check). Read only on the area's own pages; absent elsewhere.
    */
   readonly sideCounts?: Readonly<Record<string, number>>;
+  /**
+   * Jury fix DESK-43 — how many conversations a person on the team holds, for the Inbox sidebar's "With your team",
+   * listed where the Inbox's own tab is: when someone holds one. Read with the rail's count.
+   */
+  readonly teamHolds?: number;
 };
 /** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
 export type SendingState = 'alone' | 'waits' | 'stopped';
@@ -156,6 +161,8 @@ export const businessName = (): string | null => {
 export const needsYouCount = (): number | null => scope.getStore()?.needsYou ?? null;
 /** Jury fix IA-M7 — the section sidebar's counts for this request (`RequestScope.sideCounts`). */
 export const sideCounts = (): Readonly<Record<string, number>> => scope.getStore()?.sideCounts ?? {};
+/** Jury fix DESK-43 — conversations a person on the team holds (`RequestScope.teamHolds`); 0 when not read. */
+export const teamHolds = (): number => scope.getStore()?.teamHolds ?? 0;
 /** When the latest customer began to wait (seconds), for the rail's mark; 0 when nobody does or it could not be read. */
 export const needsYouSince = (): number => scope.getStore()?.needsYouAt ?? 0;
 
