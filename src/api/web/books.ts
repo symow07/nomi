@@ -47,6 +47,9 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   {method:'GET',url:'/app/settings/books',action:'post'},
   // 0225 (Block 2 PR 1) — the country page and its writes: the owner's, like every other books setting.
   {method:'GET',url:'/app/settings/books/country',action:'post'},
+  // Jury fix I5 (rule 144) — Books on or off: the owner's alone.
+  {method:'GET',url:'/app/settings/books/switch',action:'post'},
+  {method:'POST',url:'/app/settings/books/switch',action:'post'},
   {method:'POST',url:'/app/books/country',action:'post'},
   {method:'POST',url:'/app/books/country/state-tax',action:'post'},
   {method:'POST',url:'/app/books/country/local-tax',action:'post'},
@@ -60,6 +63,9 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   {method:'GET',url:'/app/settings/books/accounts',action:'post'},
   {method:'GET',url:'/app/settings/books/tax',action:'post'},
   {method:'GET',url:'/app/settings/books/starting-balances',action:'post'},
+  // Jury fix I7 (rule 144) — the starting balances and "started with nothing": the owner's.
+  {method:'POST',url:'/app/books/closing/starting-balances',action:'post'},
+  {method:'POST',url:'/app/books/closing/start-nothing',action:'post'},
   {method:'GET',url:'/app/books/reports',action:'see'},
   {method:'GET',url:'/app/books/advanced',action:'see'},
   {method:'GET',url:'/app/books/reports/cash',action:'see'},

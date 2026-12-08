@@ -552,7 +552,8 @@ import type { Db } from './client.js';
 // 266 = tax right in each country: UK purchase VAT codes and the seller's VAT number, Morocco's cash or invoice basis, US tax-exempt customers (0266; jury fix I1).
 // 267 = one customer record with Sales, invoices by e-mail with terms and the owner's payment details, line discounts and prices with tax in, reminders keyed to the due date (0267; jury fixes I2–I4).
 // 268 = meanings: products and taught facts found by what they mean, retrieve_products/retrieve_knowledge re-made, usage kind 'search' (0268; jury fix B2).
-export const REQUIRED_SCHEMA_VERSION = 268;
+// 269 = starting balances that are balances: the opening entry from a guided form, and the owner's "started with nothing" (`books_settings.opening_none_at`) (0269; jury fix I7).
+export const REQUIRED_SCHEMA_VERSION = 269;
 
 export type SchemaState = {
   readonly required: number;

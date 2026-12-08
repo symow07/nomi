@@ -19,6 +19,8 @@ export type BooksSetupState = {
   /** The books' first day, when set; and how many fiscal years exist. */
   readonly start: string | null;
   readonly years: number;
+  /** Jury fix I7 (0269): the opening entry is posted, or the owner said the business started with nothing. */
+  readonly opening?: boolean;
   /** Where sales and payments are recorded: all three chosen (the rule the books' home uses). */
   readonly accounts: boolean;
   /** A business identifier on record: an EIN, a company number, or any of Morocco's three. */
@@ -35,12 +37,15 @@ export function booksSetupSteps(locale: Locale, s: BooksSetupState): readonly St
   return [
     { href: '/app/settings/books/country', title: 'books.country.nav', done: isBooksCountry(s.country),
       reading: !s.country ? t(locale, 'setupList.notChosen') : isBooksCountry(s.country) ? name(s.country) : t(locale, 'books.country.notYet', { country: name(s.country) }) },
-    { href: '/app/settings/books/starting-balances', title: 'booksArea.opening', done: !!s.start && s.years > 0,
-      reading: s.start && s.years > 0 ? t(locale, 'setupList.began', { day: show.dateYear(locale, new Date(`${s.start}T12:00:00Z`)) }) : t(locale, 'setupList.notSet') },
+    // Jury fix I7 (BOOKS-12): done only once the balances are in (the opening entry posted, or "started with nothing"),
+    // not when the books merely have a start day. A caller that does not read it (`opening` absent) keeps the old rule.
+    { href: '/app/settings/books/starting-balances', title: 'booksArea.opening', done: !!s.start && s.years > 0 && s.opening !== false,
+      reading: s.start && s.years > 0 ? s.opening === false ? t(locale, 'booksStart.title', { day: show.dateYear(locale, new Date(`${s.start}T12:00:00Z`)) }) : t(locale, 'setupList.began', { day: show.dateYear(locale, new Date(`${s.start}T12:00:00Z`)) }) : t(locale, 'setupList.notSet') },
     { href: '/app/settings/books/accounts', title: 'booksArea.accounts', done: s.accounts,
       reading: t(locale, s.accounts ? 'setupList.chosen' : 'setupList.notChosen') },
-    // Tax is a section of Country and tax (rule 104).
-    { href: '/app/settings/books/country#tax', title: 'booksArea.taxDetails', done: s.identifier,
+    // Jury fix I6 (BOOKS-28): the step opens the identifier's own row — on Country and tax (an EIN, a VAT and company
+    // number), or, for Morocco, the business profile where its three identifiers are kept.
+    { href: s.country === 'MA' ? '/app/settings/business/profile/details#identifiers' : '/app/settings/books/country#identifier', title: 'booksArea.taxDetails', done: s.identifier,
       reading: t(locale, s.identifier ? 'setupList.idSaved' : 'setupList.idNone') },
     { href: '/app/settings/books/accounts#money', title: 'setupList.bank', done: s.money > 0,
       reading: s.money > 0 ? t(locale, 'setupList.money', { n: show.count(locale, s.money) }) : t(locale, 'setupList.moneyNone') },
