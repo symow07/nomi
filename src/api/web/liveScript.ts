@@ -756,7 +756,28 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
           door.addEventListener('click', function (ev) { ev.preventDefault(); sheet.close(); });
         }
         if (!sheet.open) sheet.showModal();
+        latest(card);
       }).catch(function () { location.href = a.href; });
+    });
+    /* H5: a form in the card (Copilot's box) answers inside it; if it cannot, the form goes as a form. */
+    function latest(c) { var l = c.querySelector && c.querySelector('#latest'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest' }); }
+    sheet.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form || !form.hasAttribute || !form.hasAttribute('data-card-form') || !window.FormData || !window.URLSearchParams) return;
+      e.preventDefault();
+      var go = form.querySelector('[type=submit]');
+      if (go) go.setAttribute('aria-busy', 'true');
+      fetch(form.action, { method: 'POST', credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: String(new URLSearchParams(new FormData(form))) }).then(function (r) {
+        if (!r.ok || r.type === 'opaqueredirect') throw new Error('no card');
+        return r.text();
+      }).then(function (html) {
+        var card = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-card-body]');
+        if (!card) throw new Error('no card');
+        while (body.firstChild) body.removeChild(body.firstChild);
+        body.appendChild(doc.adoptNode(card));
+        latest(card);
+      }).catch(function () { form.removeAttribute('data-card-form'); form.submit(); });
     });
     sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
     /* Closed, the card sinks away whole; the next face's card replaces it. */

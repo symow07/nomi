@@ -327,7 +327,7 @@ import { gateLanguage } from '../../core/conversation/gateLanguage.js';
 import { discoverSite, readSitePages, readDocument, renderIntakeForms, renderSitePages, SITE_PAGES_AT_MOST, type DocumentRefusal } from './knowledgeIntake.js';
 import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept, type PageFactsRefusal } from './pageFacts.js';
 import { advisorRoutes, ownName, type AdvisorIO } from './advisor.js';
-import { helpRoutes } from './helpPanel.js';
+import { helpRoutes, helpForCopilot } from './helpPanel.js';
 import { conversationAdvisorRoutes } from './conversationAdvisor.js';
 import { renderCopilotPanel } from './copilotPanel.js';
 import { advisorHistoryRoutes } from './advisorHistory.js';
@@ -8582,6 +8582,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),
     allowance: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => ({ left: a.left, cap: a.cap }), () => null),
     spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),
+    // H5 (jury fix) — one Copilot: a question its records do not know is asked of Help's guides.
+    ...(deps.advisorModel ? { help: helpForCopilot(deps.advisorModel) } : {}),
     // 0130 — the advisor's memory: a narrow port (keep, open, forget), never a writable pool.
     memory: deps.advisorMemory ?? null,
     processor: (locale) => processorLabel(legalFacts.processor, locale),

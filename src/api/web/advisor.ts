@@ -11,6 +11,7 @@ import { copilotOrb, costLine, type Cost } from './copilotPanel.js';
 import { solarSvg } from './icons.js';
 import { askTools } from './composer.js';
 import { esc, deeper, back } from './layout.js';
+import { pageFrom } from './helpTopics.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
 import { answerFollowUp, answerFromRecords, knownQuestion, KNOWN_QUESTIONS, type AdvisorAnswer, type AdvisorSpent } from '../../advisor/answer.js';
@@ -83,6 +84,11 @@ export type AdvisorIO = {
    * (the line is then left out, never guessed).
    */
   readonly allowance?: (businessId: string) => Promise<{ readonly left: number; readonly cap: number } | null>;
+  /**
+   * H5 (jury fix) — Help's guides, asked when the records' catalogue knows no such question: "how do I…" goes to the
+   * same Copilot as "who is waiting". The guides' own lines only (src/advisor/help.ts); null: nothing in the guides.
+   */
+  readonly help?: (question: string, locale: Locale, from: string | null) => Promise<{ readonly answer: AdvisorAnswer | null; readonly spent: AdvisorSpent } | null>;
   /** A4 — what a question used of the model, recorded on the workspace's ledger. One write, of usage only; never throws. */
   readonly spent: (businessId: string, spent: AdvisorSpent) => Promise<void>;
   /** 0130 — each person's own history (src/advisor/memory.ts); null: this installation keeps none. */
@@ -225,6 +231,33 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
 }
 
 /**
+ * H5 (jury fix, approved pattern) — ONE Copilot, opened as a side panel from anywhere: the rail's sparkle and Help's
+ * "Ask a question" open this, over the page the reader is on (the shell's sheet, as Help's "?" opens). It is the same
+ * Copilot as its page: the same conversation going on (D3), kept in the same history when the person keeps one, and
+ * "Open the full page" carries on there. Without the page's script it is a page of its own.
+ */
+export function renderCopilotSide(locale: Locale, exchange: { readonly asked: string; readonly answer: AdvisorAnswer } | null, history: HistoryView, from: string | null): string {
+  const name = t(locale, 'assistantArea.ask'), turns = (history.turns ?? []).slice(-6), thread = history.threadId ?? null;
+  const atRest = exchange === null && turns.length === 0 && !history.unreadable;
+  const question = exchange?.answer.kind === 'failed' ? exchange.asked : '';
+  const full = thread ? `/app/assistant/ask/${esc(thread)}#latest` : '/app/assistant/ask';
+  const hidden = `<input type="hidden" name="panel" value="1">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}`;
+  const starters = atRest ? `<div class="cp-side-start">${STARTERS.map(([k]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="btn ghost" type="submit">${esc(t(locale, k))}</button></form>`).join('')}</div>` : '';
+  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h2>${copilotOrb('is-small')}<span>${esc(name)}</span></h2>${deeper(full, t(locale, 'copilot.side.full'))}</header>
+    ${flashBanner(history.flash ?? null)}${starters}
+    <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
+      ${turns.map((k, i) => { const newest = exchange === null && i === turns.length - 1; return exchangeHtml(locale, k.question, asAnswer(k), newest, newest ? history.cost ?? null : null); }).join('')}
+      ${exchange === null ? '' : exchangeHtml(locale, exchange.asked, exchange.answer, true, history.cost ?? null)}
+      ${history.card && exchange !== null ? consentCard(locale, history.card.processor) : ''}
+    </div>
+    <form method="post" action="/app/advisor" class="cp-side-form" data-card-form>${hidden}${thread ? `<input type="hidden" name="thread" value="${esc(thread)}">` : ''}
+      <label class="sr" for="cp-side-q">${esc(t(locale, 'advisor.label'))}</label>
+      <textarea id="cp-side-q" name="q" rows="2" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale, atRest ? 'assistantAsk.placeholder' : 'advisor.followUp'))}">${esc(question)}</textarea>
+      <button class="btn" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
+    </form></div>`;
+}
+
+/**
  * The owner, 2026-11-30: the conversations live in a side panel of their own that the reader opens and closes — no
  * links above the page's middle. Closed, it is one button at the page's edge; open, it lists a new conversation, the
  * earlier ones, all of them, and (rule 104) this person's Copilot history, which is reached from here.
@@ -250,11 +283,14 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
   app.get('/app/advisor/earlier',{logLevel:'warn'},moved(()=>'/app/assistant/ask/history'));
   app.get('/app/advisor/c/:id',{logLevel:'warn'},moved(req=>'/app/assistant/ask/'+encodeURIComponent((req.params as {id:string}).id)));
 
-  const draw = (req: FastifyRequest, reply: FastifyReply, exchange: Parameters<typeof renderAdvisor>[1], history: HistoryView = {}) => {
+  // H5 — `side`: the same Copilot drawn as the side panel (the page the panel is lifted from), with the page it was opened over.
+  const draw = (req: FastifyRequest, reply: FastifyReply, exchange: Parameters<typeof renderAdvisor>[1], history: HistoryView = {},
+    side: { readonly from: string | null } | null = null) => {
     const locale = io.locale(req);
+    const h = { ...history, flash: io.takeFlash(req, reply) };
     return reply.type('text/html; charset=utf-8').send(io.page(req, {
       title: t(locale, 'nav.advisor'), active: 'advisor',
-      bodyHtml: renderAdvisor(locale, exchange, { ...history, flash: io.takeFlash(req, reply) }),
+      bodyHtml: side ? renderCopilotSide(locale, exchange ?? null, h, side.from) : renderAdvisor(locale, exchange, h),
     }));
   };
   const OFF: MemoryState = { workspaceOn: false, consent: null, since: null, keep: false, ask: false, keyProblem: null, person: false };
@@ -264,16 +300,23 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
     io.memory && s.person ? io.memory.threads(v.businessId, v.viewerId).catch(() => []) : [];
 
   /** The page before a question: the conversation still going on, if one is kept (D3), else the page at rest. */
-  const atRest = async (req: FastifyRequest, reply: FastifyReply, viewer: AdvisorViewer, fresh: boolean) => {
+  const atRest = async (req: FastifyRequest, reply: FastifyReply, viewer: AdvisorViewer, fresh: boolean, side: { readonly from: string | null } | null = null) => {
     const now = new Date();
     const state = await stateOf(viewer, now);
     const earlier = await earlierOf(viewer, state);
     // D3: the conversation goes on until four hours of quiet, or "New conversation".
     const current = io.memory && state.keep && !fresh ? await io.memory.current(viewer.businessId, viewer.viewerId, now).catch(() => null) : null;
     const opened = current && io.memory ? await io.memory.open(viewer.businessId, viewer.viewerId, current) : null;
-    if (opened && opened !== 'unreadable') return draw(req, reply, null, { turns: opened.turns, threadId: opened.id, earlier });
-    return draw(req, reply, null, { earlier, ...(opened === 'unreadable' ? { unreadable: true } : {}) });
+    if (opened && opened !== 'unreadable') return draw(req, reply, null, { turns: opened.turns, threadId: opened.id, earlier }, side);
+    return draw(req, reply, null, { earlier, ...(opened === 'unreadable' ? { unreadable: true } : {}) }, side);
   };
+
+  // H5 — the side panel: the conversation going on, and the box. Registered before `/:id`, which would take "panel".
+  app.get('/app/assistant/ask/panel', { logLevel: 'warn' }, async (req, reply) => {
+    const viewer = io.viewer(req);
+    if (!viewer) return reply.redirect('/login');
+    return atRest(req, reply, viewer, false, { from: pageFrom((req.query as Record<string, unknown> | undefined)?.['from']) });
+  });
 
   // Quiet: the question is the owner's own words, and the request log would keep them.
   app.get('/app/assistant/ask', { logLevel: 'warn' }, async (req, reply) => {
@@ -310,10 +353,11 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
   app.post('/app/advisor', { logLevel: 'warn' }, async (req, reply) => {
     const viewer = io.viewer(req);
     if (!viewer) return reply.redirect('/login');
-    const body = (req.body ?? {}) as { q?: unknown; thread?: unknown; known?: unknown };
+    const body = (req.body ?? {}) as { q?: unknown; thread?: unknown; known?: unknown; panel?: unknown; from?: unknown };
     const q = String(body.q ?? '').trim().slice(0, ADVISOR_MAX);
     const now = new Date();
-    if (q === '') return atRest(req, reply, viewer, false);
+    const side = body.panel === '1' ? { from: pageFrom(body.from) } : null;
+    if (q === '') return atRest(req, reply, viewer, false, side);
     const locale = io.locale(req);
     const state = await stateOf(viewer, now);
     const memory = io.memory && state.keep ? io.memory : null;
@@ -328,12 +372,17 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
     const known = knownKey ? KNOWN_QUESTIONS[knownKey]! : knownQuestion(q);
     const able = io.db !== null && io.model !== null;
     const held = able && !known ? await io.allowanceUsed(viewer.businessId).then((u) => (u ? 'used' as const : null), () => 'unread' as const) : null;
-    const answered = known && io.db
+    const asked = known && io.db
       ? await answerFromRecords({ db: io.db, businessId: viewer.businessId, viewerId: viewer.viewerId, locale, now }, known).catch(() => null)
       : able && held === null
       ? await answerFollowUp({ db: io.db!, model: io.model!, businessId: viewer.businessId, viewerId: viewer.viewerId, locale, now }, q, earlierTurns)
         .catch(() => null)
       : null;
+    // H5 — a question the records' catalogue does not know is asked of Help's guides: one Copilot for both.
+    const guided = asked && asked.answer.kind === 'unknown' && io.help ? await io.help(q, locale, side?.from ?? null).catch(() => null) : null;
+    const answered = asked && guided ? { ...asked, answer: guided.answer ?? asked.answer, spent: {
+      llmCalls: asked.spent.llmCalls + guided.spent.llmCalls, inputTokens: asked.spent.inputTokens + guided.spent.inputTokens,
+      outputTokens: asked.spent.outputTokens + guided.spent.outputTokens, cachedInputTokens: asked.spent.cachedInputTokens + guided.spent.cachedInputTokens } } : asked;
     if (answered && answered.spent.llmCalls > 0) await io.spent(viewer.businessId, answered.spent);
     // H3 — what this answer used, and what is left of Copilot's day (read after it was written down).
     const left = answered && io.allowance ? await io.allowance(viewer.businessId).catch(() => null) : null;
@@ -352,13 +401,13 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
       const opened = thread ? await memory.open(viewer.businessId, viewer.viewerId, thread) : null;
       if (opened && opened !== 'unreadable') {
         return draw(req, reply, null, { turns: opened.turns, threadId: opened.id, earlier: await earlierOf(viewer, state), cost,
-          ...(a.kind === 'fact' && a.picture ? { picture: a.picture } : {}) });
+          ...(a.kind === 'fact' && a.picture ? { picture: a.picture } : {}) }, side);
       }
     }
     return draw(req, reply, { asked: q, answer }, {
       earlier: await earlierOf(viewer, state), cost,
       card: state.ask ? { processor: io.processor(locale) } : null,
-    });
+    }, side);
   });
 
   // D6 — the card's two answers. "Allow" keeps what is asked from now on; nothing before it is kept.

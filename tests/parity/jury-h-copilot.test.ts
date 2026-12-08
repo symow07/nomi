@@ -227,3 +227,85 @@ describe('H4 (DESK-7) · a real summary, drafts for any request, and the reply b
     for (const l of LOCALES) for (const a of ['friendly', 'short', 'formal', 'translate', 'expand']) expect(t(l, `copilot.rewrite.${a}` as MessageKey)).not.toBe('');
   });
 });
+
+describe('H5 (approved pattern) — ONE Copilot, a side panel from anywhere; Help\'s "Ask a question" uses it', () => {
+  const untouchable = new Proxy({}, { get: (_t, p) => { throw new Error(`the database was touched: ${String(p)}`); } }) as unknown as Db;
+  const unknownModel: AdvisorModel = {
+    recognise: async () => ({ pick: null, usage: { inputTokens: 5, outputTokens: 1 } }),
+    phrase: async () => ({ text: 'x', usage: { inputTokens: 0, outputTokens: 0 } }),
+  };
+  const spentLog: number[] = [];
+  const io = (o: Partial<AdvisorIO> = {}): AdvisorIO => ({
+    viewer: () => ({ businessId: '00000000-0000-4000-8000-000000000001', viewerId: 'p1' }),
+    locale: () => 'en', page: (_r, x) => x.bodyHtml, db: untouchable, model: unknownModel,
+    allowanceUsed: async () => false, spent: async (_b, s) => { spentLog.push(s.llmCalls); },
+    memory: null, processor: () => 'P', provider: null, flashTo: (reply, path) => reply.redirect(path), takeFlash: () => null, ...o,
+  });
+  const run = async (key: string, with_: AdvisorIO, req: { body?: Record<string, unknown>; query?: Record<string, unknown> }) => {
+    const handlers: Record<string, (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>> = {};
+    const fake = {
+      get: (p: string, _o: unknown, h: typeof handlers[string]) => { handlers[`GET ${p}`] = h; },
+      post: (p: string, _o: unknown, h: typeof handlers[string]) => { handlers[`POST ${p}`] = h; },
+    };
+    let drawn = '';
+    advisorRoutes(fake as unknown as FastifyInstance, { ...with_, page: (_r, o) => { drawn = o.bodyHtml; return 'PAGE'; } });
+    const reply = { redirect: () => reply, type: () => reply, send: () => reply };
+    await handlers[key]!({ ...req, url: '/x' } as unknown as FastifyRequest, reply as unknown as FastifyReply);
+    return drawn;
+  };
+
+  it('the panel is Copilot\'s own conversation and box, lifted into the shell\'s sheet, knowing the page it opened over', async () => {
+    const html = await run('GET /app/assistant/ask/panel', io(), { query: { from: '/app/inbox' } });
+    expect(html).toContain('<div class="help cp-side" data-card-body>');
+    expect(html).toContain('<input type="hidden" name="panel" value="1"><input type="hidden" name="from" value="/app/inbox">');
+    expect(html).toContain(esc(t('en', 'copilot.side.full')));
+    expect(html).toContain('href="/app/assistant/ask"');
+    // At rest, its three starting questions, each answered from the records (`known`), in the panel.
+    for (const k of ['advisor.example.1', 'advisor.example.2', 'advisor.example.3'] as const) expect(html).toContain(`name="known" value="${k}"`);
+  });
+
+  it('a question asked in the panel is answered in the panel; one the records do not know is asked of Help\'s guides', async () => {
+    const asked: (string | null)[] = [];
+    spentLog.length = 0;
+    const help: AdvisorIO['help'] = async (q, _l, from) => { asked.push(from); return { answer: { kind: 'fact', text: `GUIDE SAYS: ${q}`, lines: [], phrased: true, door: { href: '/app/settings/channels', label: 'help.g.channels.door' as MessageKey } }, spent: { llmCalls: 1, inputTokens: 3, outputTokens: 2, cachedInputTokens: 0 } }; };
+    const html = await run('POST /app/advisor', io({ help }), { body: { q: 'how do I connect instagram', panel: '1', from: '/app/inbox' } });
+    expect(html).toContain('data-card-body');
+    expect(html).toContain('GUIDE SAYS: how do I connect instagram');
+    expect(html).toContain('href="/app/settings/channels"');
+    expect(asked).toEqual(['/app/inbox']);
+    expect(spentLog).toEqual([2]);  // the catalogue's call and the guides', written once
+    // Not in a panel: the full page, the same answer.
+    expect(await run('POST /app/advisor', io({ help }), { body: { q: 'how do I connect instagram' } })).toContain('class="ask-page"');
+  });
+
+  it('nothing in the guides leaves Copilot\'s own answer; a starting question never asks the guides', async () => {
+    const none: AdvisorIO['help'] = async () => ({ answer: null, spent: { llmCalls: 1, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 } });
+    expect(await run('POST /app/advisor', io({ help: none }), { body: { q: 'zzz', panel: '1' } })).toContain(esc(t('en', 'advisor.example.1')));
+    let calls = 0;
+    const counted: AdvisorIO['help'] = async () => { calls++; return null; };
+    await run('POST /app/advisor', io({ help: counted, db: null }), { body: { q: t('en', 'advisor.example.1'), known: 'advisor.example.1', panel: '1' } });
+    expect(calls).toBe(0);
+  });
+
+  it('the rail\'s sparkle opens the panel over any page (not over Copilot\'s own), and the script answers inside it', async () => {
+    const { shell } = await import('../../src/api/web/layout.js');
+    const inbox = shell({ title: 'T', active: 'inbox', locale: 'en', path: '/app/inbox', bodyHtml: '<h1 class="page">T</h1>' });
+    expect(inbox).toMatch(/<a href="\/app\/assistant\/ask\/panel\?from=\/app\/inbox" class="navlink nav-desktop" data-nav="ask" data-card>/);
+    const own = shell({ title: 'T', active: 'advisor', locale: 'en', path: '/app/assistant/ask', bodyHtml: '<h1 class="page">T</h1>' });
+    expect(own).toMatch(/<a href="\/app\/assistant\/ask" class="navlink nav-desktop active" data-nav="ask"/);
+    const { LIVE_SCRIPT } = await import('../../src/api/web/liveScript.js');
+    expect(LIVE_SCRIPT).toContain("form.hasAttribute('data-card-form')");
+  });
+
+  it('Help\'s "Ask a question" goes to the same Copilot, and the guides answer through it', async () => {
+    const { renderHelp, helpForCopilot } = await import('../../src/api/web/helpPanel.js');
+    const html = renderHelp('en', { from: '/app/inbox', role: 'owner', canAsk: true, canWrite: true });
+    expect(html).toContain('action="/app/advisor" data-card-form><input type="hidden" name="panel" value="1">');
+    expect(html).toContain(esc(t('en', 'copilot.side.helpHint')));
+    expect(html).not.toContain(t('en', 'help.ask.hint'));
+    // Something Nomi does not do is said so, from the guides' own fixed sentence; the model is not asked.
+    const r = await helpForCopilot({ recognise: async () => { throw new Error('asked'); }, phrase: async () => { throw new Error('asked'); } } as unknown as AdvisorModel)('Can I connect WeChat?', 'en', null);
+    expect(r.answer).toEqual({ kind: 'none', text: t('en', 'help.ask.notYet') });
+    for (const l of LOCALES) for (const k of ['copilot.side.full', 'copilot.side.helpHint'] as const) expect(t(l, k), `${l} ${k}`).not.toBe('');
+  });
+});
