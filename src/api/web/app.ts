@@ -329,11 +329,13 @@ import { ownerReply, ownerPhoto, ownerFile, ownerProductCard } from '../../outbo
 import { saveProductPhoto, removeProductPhoto, servedProductPhoto } from '../../db/productPhotos.js';
 import { servedReplyFile } from '../../db/replyFiles.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
-import type { PageTranscriber, DocumentReader, DraftTranslator, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
+import type { PageTranscriber, DocumentReader, DraftTranslator, ReplyRewriter, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
+import { REWRITE_ACTIONS, checkRewrite } from '../../advisor/rewrite.js';
+import { gateLanguage } from '../../core/conversation/gateLanguage.js';
 import { discoverSite, readSitePages, readDocument, renderIntakeForms, renderSitePages, SITE_PAGES_AT_MOST, type DocumentRefusal } from './knowledgeIntake.js';
 import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept, type PageFactsRefusal } from './pageFacts.js';
 import { advisorRoutes, ownName, type AdvisorIO } from './advisor.js';
-import { helpRoutes } from './helpPanel.js';
+import { helpRoutes, helpForCopilot } from './helpPanel.js';
 import { conversationAdvisorRoutes } from './conversationAdvisor.js';
 import { renderCopilotPanel } from './copilotPanel.js';
 import { advisorHistoryRoutes } from './advisorHistory.js';
@@ -705,6 +707,8 @@ export type WebDeps = {
   readonly pageFactsReader?: PageFactsReader;
   /** G10 — translates a draft for its owner to check; never sent. Absent: the button says so. */
   readonly draftTranslator?: DraftTranslator;
+  /** H4 (jury fix) — the reply box's tools (src/advisor/rewrite.ts); never sent. Absent: the tools are not drawn. */
+  readonly replyRewriter?: ReplyRewriter;
   /** The advisor batch — the advisor's pool, read-only at the server (`createReadOnlyDb`). Absent: the advisor cannot answer here. */
   readonly advisorDb?: Db;
   /** The advisor batch — the model that words the advisor's facts. Absent: the advisor cannot answer here. */
@@ -5957,6 +5961,52 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
 
   /**
+   * H4 (jury fix, DESK-7) — THE REPLY BOX'S TOOLS: the words typed made warmer, shorter or more formal, put into the
+   * customer's language, or written out from a few words. Copilot's work, held to Copilot's allowance and on its ledger.
+   * The new words go back in the box (kept as CC-24 keeps a reply) only if they carry exactly the figures, currencies and
+   * links typed (src/advisor/rewrite.ts); otherwise the box keeps what was typed. NOTHING IS SENT. Owner and staff.
+   */
+  app.post('/app/conversations/:conversationId/copilot/rewrite', async (req, reply) => {
+    const s = sessionOf(req);
+    if (!s || personOf(s).kind === 'accountant') return reply.redirect('/login');
+    const cid = (req.params as { conversationId: string }).conversationId;
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok || !UUID.test(cid)) return reply.redirect('/app/inbox');
+    const body = req.body as { text?: unknown; action?: unknown } | undefined;
+    const typed = typeof body?.text === 'string' ? body.text.slice(0, 4000) : '';
+    const action = REWRITE_ACTIONS.find((a) => a === body?.action) ?? null;
+    const back = conversationUrl(cid);
+    const there = await withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ n: number }>`
+      select count(*)::int as n from conversations where id = ${cid}::uuid and business_id = ${bid.value}::uuid`.execute(tx)).rows[0]!.n > 0);
+    if (!there) return reply.redirect('/app/inbox');
+    const keep = (text: string) => withTenantTx(deps.db, bid.value, (tx) => keepUnsentReply(tx, bid.value, cid, text));
+    if (!typed.trim() || !action) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.empty'); }
+    if (!deps.replyRewriter) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.failed'); }
+    const read = await withTenantTx(deps.db, bid.value, async (tx) => ({
+      used: (await copilotAllowanceOf(tx)).used,
+      said: (await sql<{ text: string | null }>`select coalesce(transcription, text_content) as text from messages
+        where conversation_id = ${cid}::uuid and direction = 'inbound' order by sent_at desc, id desc limit 5`.execute(tx)).rows
+        .map((r) => (r.text ?? '').trim()).filter(Boolean),
+      // The language an earlier analysis recorded for this customer: Latin script is read only with it (rule 65).
+      known: (await sql<{ l: string | null }>`select cl.preferred_language as l from conversations c join clients cl on cl.id = c.client_id
+        where c.id = ${cid}::uuid`.execute(tx)).rows[0]?.l ?? null,
+    }));
+    if (read.used) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.allowance'); }
+    let language: string | null = null;
+    if (action === 'translate') {
+      const code = gateLanguage(read.said, read.known);
+      language = /^[a-z]{2,3}$/.test(code) && code !== 'und' ? new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? null : null;
+      if (!language) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.language'); }
+    }
+    const done = await deps.replyRewriter.rewrite({ text: typed, action, language, customerWrote: read.said[0] ?? null }).catch(() => null);
+    if (done) await recordSpendAlone(deps.db, s.businessId, { llmCalls: 1, ...done.usage }, { turn: false, copilot: true });
+    if (!done) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.failed'); }
+    if (!checkRewrite(typed, done.text, action).ok) { await keep(typed); return flashTo(reply, back, 'copilot.flash.rewrite.refused'); }
+    await keep(done.text.slice(0, 4000));
+    return flashTo(reply, back, 'copilot.flash.rewrite.done');
+  });
+
+  /**
    * S2 (Phase 5, item 19; 0196) — LABELS ON BUYERS, put on and taken off from the buyer's panel, kept on their own page
    * (renamed, archived, in use again). Owner and staff; the accountant never reaches a page outside the books, and the
    * database refuses them these rows. Back to the conversation the panel was beside.
@@ -8780,6 +8830,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),
     allowance: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => ({ left: a.left, cap: a.cap }), () => null),
     spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),
+    // H5 (jury fix) — one Copilot: a question its records do not know is asked of Help's guides.
+    ...(deps.advisorModel ? { help: helpForCopilot(deps.advisorModel) } : {}),
     // 0130 — the advisor's memory: a narrow port (keep, open, forget), never a writable pool.
     memory: deps.advisorMemory ?? null,
     processor: (locale) => processorLabel(legalFacts.processor, locale),
@@ -8808,7 +8860,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     takeFlash: (req, reply) => takeFlash(req, reply),
   });
   conversationAdvisorRoutes(app, {
-    ...advisorIO, renderCopilotPanel,
+    ...advisorIO, renderCopilotPanel, ...(deps.suggestReply ? { suggest: deps.suggestReply } : {}),
     viewer: (req) => { const s = sessionOf(req); return s && personOf(s).kind !== 'accountant' ? advisorIO.viewer(req) : null; },
   });
   // 0130 — Settings → Your data → the advisor's history: each person's own switch and download; the owner's

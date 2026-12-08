@@ -1521,6 +1521,16 @@ const STYLE_PAGES = `
   dialog.sheet .help-head { position:sticky; z-index:1; inset-block-start:0; margin-block-end:calc(-1 * var(--space-8));
     padding-block:var(--space-12) var(--space-8); padding-inline-end:var(--space-48); background:var(--color-surface); }
   .help .help-head h1.page { margin:0; font-size:var(--font-size-title); line-height:1.2; }
+  /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
+  .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
+  dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
+  .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
+  .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
+  .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
+  .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
+  .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
+  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }
@@ -3341,13 +3351,13 @@ export function shell(input: {
   const { locale } = input;
   const here = hubFor(input.path, input.active);
   const role = viewerRole();
-  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '') => {
+  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
     const waiting = id === 'inbox' ? needsYouCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
-    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
+    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
@@ -3361,7 +3371,12 @@ export function shell(input: {
   // with the person's own entry (their account), since the face at the rail's foot is not drawn on a phone.
   const behindMore = ['customers', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
   const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
-  const draw = (n: typeof NAV[number]) => entry(n.id, n.href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '');
+  // H5 (jury fix, approved pattern) — away from its own page, Copilot's sparkle opens it as a side panel over the page
+  // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
+  const from = pageFrom(input.path);
+  const side = (n: typeof NAV[number]) => n.id === 'ask' && here !== 'ask'
+    ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
+  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
   const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
