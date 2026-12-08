@@ -56,7 +56,7 @@ describe('F25 — a report and a download are told apart',()=>{
   expect(renderFec('ar',[y])).toContain('<bdi dir="ltr">.txt</bdi>');
  });
  it('an owner report\'s spreadsheet is a download, marked as one',()=>{
-  const html=renderOwnerReport('en',{kind:'made',data:{period:{from:'2026-11-01',to:'2026-11-06'},income:decimal('300'),spending:decimal('380'),result:decimal('-80'),rows:[]}},'month','USD');
+  const html=renderOwnerReport('en',{kind:'made',data:{period:{from:'2026-11-01',to:'2026-11-06'},income:decimal('300'),spending:decimal('380'),result:decimal('-80'),rows:[]}},{span:'month'},'USD');
   expect(html).toMatch(/<a class="dl-get" href="\/app\/books\/reports\/made\.xlsx\?period=month" download>/);
  });
 });

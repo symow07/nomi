@@ -328,6 +328,8 @@ describe('D19 · every business table is decided, so none escapes the erasure by
       // appends only tables that are erased, so it has none (its additions are still each checked against RULES below).
       const appended=extension.match(/select t,\s*'unrelated'[\s\S]*?unnest\(array\[([^\]]+)\]\)/)?.[1];
       if(/'unrelated'/.test(extension)) expect(appended,`${file}: classify every appended table`).toBeTruthy();
+      // An extension may re-decide a table: it filters the predecessor's row out (`c.tbl <> 'parties'`, 0267) and adds its own.
+      for (const m of extension.matchAll(/c\.tbl <> '([a-z_]+)'/g)) { const at = inSql.indexOf(m[1]!); if (at >= 0) inSql.splice(at, 1); }
       inSql.push(...[...(appended??'').matchAll(/'([a-z_]+)'/g)].map(m=>m[1]!));
       // Other appended actions are classified too, not silently mistaken for unrelated rows.
       const body = extension.match(/create function customer_erasure_contract\(\)[\s\S]*?\$\$([\s\S]*?)\$\$/i)?.[1] ?? '';

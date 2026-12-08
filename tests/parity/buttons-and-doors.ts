@@ -28,7 +28,7 @@
  * The components gallery (/app/settings/components) draws buttons as
  * specimens, outside any form, on purpose: callers skip it by name.
  */
-export const LIST_ADD_TARGETS: ReadonlySet<string> = new Set(['/app/products/add', '/app/customers/add']);
+export const LIST_ADD_TARGETS: ReadonlySet<string> = new Set(['/app/products/add', '/app/customers/add', '/app/books/customers/new']);
 export function buttonsAndDoors(html: string): string[] {
   const problems: string[] = [];
   const forms: { post: boolean; submit: boolean }[] = [];

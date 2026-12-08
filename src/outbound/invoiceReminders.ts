@@ -10,7 +10,7 @@ import { aiMaySpeak, ownershipOf } from '../core/conversation/ownership.js';
 import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
 import { channelSendPlan } from '../core/channel/window.js';
 import { CHANNEL_REGISTRY, type ChannelCapability } from '../core/channel/registry.js';
-import { invoiceReminderSubject, invoiceReminderText } from '../core/books/invoiceWords.js';
+import { invoiceLanguageOf, invoiceReminderSubject, invoiceReminderText, REMINDER_AFTER_DUE } from '../core/books/invoiceWords.js';
 
 /**
  * 0226 — REMINDERS AT +3 AND +10 DAYS for an invoice that went from Nomi and is still open, by the channel it went on.
@@ -85,10 +85,12 @@ export async function dueInvoiceReminders(tx: Tx, businessId: BusinessId, now: D
       select i.id as invoice_id, i.year, i.number, i.currency,
              (invoice_total(i.id) - invoice_credited(i.id) - invoice_paid(i.id))::text as owed,
              l.conversation_id,
-             case when l.sent_at <= ${now}::timestamptz - ${REMINDER_DAYS_2}::int * interval '1 day'
+             -- Jury fix I3 (BOOKS-20, 0267): keyed to the due date — the day after it, then a week after that; an invoice
+             -- with no due date keeps +3 and +10 days from when it went.
+             case when coalesce(i.due_date + ${REMINDER_AFTER_DUE[2]}::int, (l.sent_at + ${REMINDER_DAYS_2}::int * interval '1 day')::date) <= (${now}::timestamptz)::date
                        and not exists (select 1 from invoice_reminders r where r.invoice_id = i.id and r.nth = 2) then 2
-                  when l.sent_at <= ${now}::timestamptz - ${REMINDER_DAYS_1}::int * interval '1 day'
-                       and l.sent_at > ${now}::timestamptz - ${REMINDER_DAYS_2}::int * interval '1 day'
+                  when coalesce(i.due_date + ${REMINDER_AFTER_DUE[1]}::int, (l.sent_at + ${REMINDER_DAYS_1}::int * interval '1 day')::date) <= (${now}::timestamptz)::date
+                       and coalesce(i.due_date + ${REMINDER_AFTER_DUE[2]}::int, (l.sent_at + ${REMINDER_DAYS_2}::int * interval '1 day')::date) > (${now}::timestamptz)::date
                        and not exists (select 1 from invoice_reminders r where r.invoice_id = i.id and r.nth = 1) then 1
              end as nth
         from invoices i join latest l on l.invoice_id = i.id
@@ -111,8 +113,8 @@ export async function dueInvoiceReminders(tx: Tx, businessId: BusinessId, now: D
 }
 
 /** The sentence as it would go, so the page can show it beside a draft. */
-export const reminderBody = (d: Pick<Due, 'year' | 'number' | 'currency' | 'owed' | 'business'>): string =>
-  invoiceReminderText({ key: invoiceKey(d.year, d.number), currency: d.currency, owed: d.owed, business: d.business });
+export const reminderBody = (d: Pick<Due, 'year' | 'number' | 'currency' | 'owed' | 'business'> & { language?: string | null }): string =>
+  invoiceReminderText({ key: invoiceKey(d.year, d.number), currency: d.currency, owed: d.owed, business: d.business }, invoiceLanguageOf(d.language));
 
 export type ReminderSweep = { readonly sent: number; readonly drafted: number };
 

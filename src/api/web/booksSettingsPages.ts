@@ -169,15 +169,30 @@ export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<Clos
  * promises no invoice; that line is on the page, beside the switch. How an invoice goes and when it is reminded are one
  * line each; their long form is in the page's help (`help.g.booksInvoices`).
  */
-export function renderInvoicesOutPage(locale: Locale, on: boolean, mayChange: boolean): string {
+export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoiceSending.js').InvoiceSettings, mayChange: boolean, problem?: string): string {
+  const on = v.on;
   const lines = setNotice({ text: t(locale, on ? 'invoice.settings.stateOn' : 'invoice.settings.stateOff'), id: 'invoices-state' })
-    + setNotice({ text: t(locale, 'setBooks.inv.reminders') }) + setNotice({ text: t(locale, 'invoice.settings.promise') });
+    + setNotice({ text: t(locale, 'booksSend.settings.reminders') }) + setNotice({ text: t(locale, 'invoice.settings.promise') });
   const head = pageHead(t(locale, 'side.booksInvoices'), t(locale, 'setBooks.inv.lede'));
   if (!mayChange) return head + lines + `<p class="muted">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
-  return head + saveForm('/app/settings/books/invoices-out', setSection({ id: 'invoices-out', title: t(locale, 'invoice.settings.title'), rows: [
-    setRow(locale, { label: t(locale, 'invoice.settings.switch'), forId: 'inv-on', desc: t(locale, 'setBooks.inv.how'),
+  const paperDefault = t(locale, v.country === 'US' ? 'booksSend.settings.paperDefaultLetter' : 'booksSend.settings.paperDefaultA4');
+  // Jury fixes I2–I3 (rule 142): the terms that set every new invoice's due date, the owner's own payment details on
+  // every invoice and its e-mail, the paper, and who a confirmed order's invoice is drafted for.
+  const terms = setSection({ id: 'terms', title: t(locale, 'booksSend.settings.termsTitle'), rows: [
+    setRow(locale, { label: t(locale, 'booksSend.settings.terms'), forId: 'inv-terms', desc: t(locale, 'booksSend.settings.termsWhy'),
+      control: `<input id="inv-terms" type="number" name="termsDays" min="0" max="365" step="1" inputmode="numeric" value="${esc(String(v.termsDays))}" required />` }),
+    setRow(locale, { label: t(locale, 'booksSend.settings.payment'), forId: 'inv-payment', desc: t(locale, 'booksSend.settings.paymentWhy'),
+      control: `<textarea id="inv-payment" name="paymentDetails" rows="3" maxlength="600">${esc(v.paymentDetails ?? '')}</textarea>${problem ? `<span class="field-error" role="alert">${esc(problem)}</span>` : ''}` }),
+    setRow(locale, { label: t(locale, 'booksSend.settings.paper'), forId: 'inv-paper',
+      control: `<select id="inv-paper" name="paper"><option value="">${esc(paperDefault)}</option><option value="a4"${v.paper === 'a4' ? ' selected' : ''}>A4</option><option value="letter"${v.paper === 'letter' ? ' selected' : ''}>${esc(t(locale, 'booksSend.settings.letter'))}</option></select>` }),
+    setRow(locale, { label: t(locale, 'booksSend.settings.orderTo'), forId: 'inv-order-to', desc: t(locale, 'booksSend.settings.orderToWhy'),
+      control: `<select id="inv-order-to" name="orderTo"><option value="customer"${v.orderTo === 'customer' ? ' selected' : ''}>${esc(t(locale, 'booksSend.settings.orderToCustomer'))}</option><option value="stand_in"${v.orderTo === 'stand_in' ? ' selected' : ''}>${esc(t(locale, 'booksSend.settings.orderToStandIn'))}</option></select>` }),
+  ] });
+  // The state and what a reminder does stand above the form, so every field stays within a phone screen of its Save.
+  return head + lines + saveForm('/app/settings/books/invoices-out', terms + setSection({ id: 'invoices-out', title: t(locale, 'invoice.settings.title'), rows: [
+    setRow(locale, { label: t(locale, 'booksSend.settings.switch'), forId: 'inv-on', desc: t(locale, 'booksSend.settings.switchWhy'),
       control: `<label class="chkbox"><input id="inv-on" type="checkbox" name="on" value="1"${on ? ' checked' : ''} /> <span>${esc(t(locale, 'followUp.on'))}</span></label>` }),
-  ] }) + lines + saveActs(locale));
+  ] }) + saveActs(locale));
 }
 
 /**

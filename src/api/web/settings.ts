@@ -153,6 +153,11 @@ export type BusinessProfile = {
    * business in Morocco, and shown wherever one is held. Absent where neither.
    */
   readonly identifiers?: Identifiers | null;
+  /**
+   * Jury fix I1 (BOOKS-18) — the identifiers the UK and US packs keep (0225, 0266): the VAT registration number and the
+   * company number, or the EIN, printed on the business's invoices. Absent where none is held.
+   */
+  readonly packIds?: { readonly vatNumber: string | null; readonly companyNumber: string | null; readonly ein: string | null } | null;
 };
 
 
@@ -171,9 +176,10 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
       kind: string | null; prices_to_owner: boolean | null; product_category: string | null;
       postal_address: string | null; outreach_area: boolean | null;
       country: string | null; legal_ice: string | null; legal_if: string | null; legal_rc: string | null; legal_rc_court: string | null;
+      vat_number: string | null; company_number: string | null; ein: string | null;
     }>`select name, description, location, working_hours, contact_email, contact_phone, languages_served,
               kind, prices_to_owner, product_category, postal_address, outreach_area,
-              country, legal_ice, legal_if, legal_rc, legal_rc_court
+              country, legal_ice, legal_if, legal_rc, legal_rc_court, vat_number, company_number, ein
          from businesses where id = ${bid.value}`.execute(tx)).rows[0] ?? null;
     if (!b) return empty;
 
@@ -187,6 +193,7 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
       whatYouSell: asked ? { category: b.product_category && isProductCategory(b.product_category) ? b.product_category : null } : null,
       identifiers: keepsMoroccanBooks({ country: b.country, ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc })
         ? { ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc, rcCourt: b.legal_rc_court } : null,
+      packIds: b.vat_number || b.company_number || b.ein ? { vatNumber: b.vat_number, companyNumber: b.company_number, ein: b.ein } : null,
     };
   });
 }

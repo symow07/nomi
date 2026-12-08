@@ -12,6 +12,10 @@ import { offlineModels } from '../pipeline/fakes.js';
  * into the books (docs/PHASE-5.md, decision 17). And nothing the books refuse can stop the order: with the books not
  * set up, or the stand-in switched off, the order is confirmed and told to the customer all the same, and waits on
  * "Orders into the books" as before. Through the production composition (`buildProduction`), by the page's own route.
+ *
+ * Jury fix I2 (0267, rule 142): the stand-in is now one of two choices (`books_settings.order_invoice_to`). Workspaces
+ * that had books before 0267 keep it, so these tests set it; the last one switches to the order's own customer — one
+ * books customer linked to the Sales customer, drafted with the order's items and due on the owner's terms.
  */
 const DATABASE_URL = process.env['DATABASE_URL'];
 const d = DATABASE_URL ? describe : describe.skip;
@@ -85,7 +89,7 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
       await sql`insert into clients (id, business_id, display_name, email) values (${CLIENT}, ${BIZ}, ${BUYER}, 'mina@example.com')`.execute(t);
       await sql`insert into client_channels (client_id, channel, channel_user_id, last_inbound_at) values (${CLIENT}, 'whatsapp', ${'9719' + RUN.replace(/\D/g, '1').slice(0, 7)}, now())`.execute(t);
       // Four conversations, each with a customer's "yes" waiting (a conversation holds one open order).
-      for (const n of [0, 1, 2, 3, 4, 5, 6]) {
+      for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
         await sql`insert into conversations (id, business_id, client_id, channel, phase) values (${conv(n)}, ${BIZ}, ${CLIENT}, 'whatsapp', 'confirmation')`.execute(t);
         proposals[n] = (await sql<{ id: string }>`insert into order_proposals (business_id, conversation_id, client_id, product_id, quantity, unit, unit_price, total, currency, client_email)
           values (${BIZ}, ${conv(n)}, ${CLIENT}, ${PID}, 2, 'item', 12.50, 25, 'USD', 'mina@example.com') returning id::text as id`.execute(t)).rows[0]!.id;
@@ -137,10 +141,10 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
       const receivable = await one(sql<{ id: string }>`insert into accounts (business_id, code, name, kind) values (${BIZ}::uuid, '1100', 'Receivable', 'asset') returning id::text as id`);
       const sales = await one(sql<{ id: string }>`insert into accounts (business_id, code, name, kind) values (${BIZ}::uuid, '4000', 'Sales', 'income') returning id::text as id`);
       const journal = await one(sql<{ id: string }>`insert into journals (business_id, code, name, kind) values (${BIZ}::uuid, 'SA', 'Sales', 'sales') returning id::text as id`);
-      await sql`insert into books_settings (business_id, sales_journal_id, receivable_account_id, sales_account_id)
-        values (${BIZ}::uuid, ${journal}::uuid, ${receivable}::uuid, ${sales}::uuid)
+      await sql`insert into books_settings (business_id, sales_journal_id, receivable_account_id, sales_account_id, order_invoice_to)
+        values (${BIZ}::uuid, ${journal}::uuid, ${receivable}::uuid, ${sales}::uuid, 'stand_in')
         on conflict (business_id) do update set sales_journal_id = excluded.sales_journal_id, receivable_account_id = excluded.receivable_account_id,
-          sales_account_id = excluded.sales_account_id`.execute(tx);
+          sales_account_id = excluded.sales_account_id, order_invoice_to = 'stand_in'`.execute(tx);
     });
     const entriesBefore = await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from journal_entries where business_id = ${BIZ}::uuid`.execute(tx)).rows[0]!.n);
     const res = await confirm(1);
@@ -151,7 +155,8 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
     expect(got.invoices).toHaveLength(1);
     const inv = got.invoices[0]!;
     expect(inv).toMatchObject({ state: 'draft', number: null, entry: null, currency: 'USD', label: got.order[0]!.reference,
-      code: 'ORDERS', party: 'Order customer', lines: 1, line: got.order[0]!.reference, tax: null });
+      code: 'ORDERS', party: 'Order customer', lines: 1, line: 'Lip tint', tax: null });
+    // Rule 142: the line names what was sold (the order's own lines when they carry prices), the label keeps the reference.
     expect(Number(inv.total)).toBe(25);
     // A draft posts nothing.
     expect(await q(async (tx) => (await sql<{ n: number }>`select count(*)::int as n from journal_entries where business_id = ${BIZ}::uuid`.execute(tx)).rows[0]!.n)).toBe(entriesBefore);
@@ -251,5 +256,22 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
     expect(got.order).toHaveLength(1);
     expect(got.invoices).toHaveLength(1);
     expect(got.invoices[0]).toMatchObject({ state: 'draft', code: 'ORDERS' });
+  });
+
+  it('THE ORDER\'S OWN CUSTOMER (rule 142): switched on, the draft is for one books customer linked to the Sales customer — their name and e-mail, the order\'s items, due on the owner\'s terms', async () => {
+    await q((tx) => sql`update books_settings set order_invoice_to = 'customer', payment_terms_days = 14 where business_id = ${BIZ}::uuid`.execute(tx));
+    const res = await confirm(7);
+    expect(res.statusCode, res.body.slice(0, 200)).toBe(302);
+    const got = await after(7);
+    expect(got.invoices).toHaveLength(1);
+    expect(got.invoices[0]).toMatchObject({ state: 'draft', number: null, party: BUYER, code: 'C-0001' });
+    expect(Number(got.invoices[0]!.total)).toBe(25);
+    expect(got.invoices[0]!.line).toContain('Lip tint');
+    const linked = await q(async (tx) => (await sql<{ client: string | null; email: string | null; days: number }>`
+      select p.client_id::text as client, p.email, (i.due_date - i.issue_date)::int as days
+        from invoices i join parties p on p.id = i.party_id where i.id = ${got.invoices[0]!.id}::uuid`.execute(tx)).rows[0]!);
+    expect(linked).toEqual({ client: CLIENT, email: 'mina@example.com', days: 14 });
+    // The stand-in is still there, untouched; the customer is one more row, made once.
+    expect((await parties()).map((p) => p.code)).toEqual(['C-0001', 'ORDERS']);
   });
 });

@@ -45,7 +45,11 @@ export type BilledTo = {
 export type InvoiceView = InvoiceRow & {
   readonly entryId: string | null;
   readonly billedTo: BilledTo;
-  readonly lines: readonly { lineNo: number; label: string; quantity: string; unitPrice: string; account: string; taxCode: string | null; net: Decimal; tax: Decimal }[];
+  readonly lines: readonly { lineNo: number; label: string; quantity: string; unitPrice: string; account: string; taxCode: string | null; net: Decimal; tax: Decimal; discount?: Decimal }[];
+  /** Jury fix I4 (0267) — the customer's order number and the terms printed on it. */
+  readonly poNumber?: string | null; readonly terms?: string | null;
+  /** The party's e-mail and the language its documents are in (a draft: as the party now stands). */
+  readonly partyEmail?: string | null; readonly partyLanguage?: string | null; readonly partyId?: string;
   readonly payments: readonly { paidOn: string; amount: Decimal; account: string; entryId: string; refund: boolean; refundReversal?: boolean; paid: { currency: string; amount: Decimal } | null }[];
   readonly creditNotes: readonly { id: string; key: string | null; state: string; issueDate: string; total: Decimal }[];
 };
@@ -67,11 +71,13 @@ export async function loadInvoice(tx: Tx, businessId: string, id: string, today:
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const r = (await sql<{ year: number | null; number: number | null; party: string; issue_date: string; due_date: string | null; currency: string;
     total: string; credited: string; paid: string; state: string; label: string | null; entry_id: string | null; as_issued: boolean;
+    po: string | null; terms: string | null; p_email: string | null; p_language: string | null; party_id: string;
     b_code: string; b_address: string | null; b_country: string | null; b_ice: string | null; b_tax: string | null;
     b_registry: string | null; b_siret: string | null; b_registro: string | null }>`
     select i.year, i.number, i.issue_date::text as issue_date, i.due_date::text as due_date, i.currency,
            invoice_total(i.id)::text as total, invoice_credited(i.id)::text as credited, invoice_paid(i.id)::text as paid, i.state, i.label,
            i.entry_id::text as entry_id, i.party_name is not null as as_issued,
+           i.po_number as po, i.terms, p.email as p_email, p.language as p_language, i.party_id::text as party_id,
            -- issued: the copy, whole (0187); a draft: the party as it stands now, to be copied at issue
            case when i.party_name is not null then i.party_name else p.name end as party,
            case when i.party_name is not null then i.party_code else p.code end as b_code,
@@ -84,8 +90,9 @@ export async function loadInvoice(tx: Tx, businessId: string, id: string, today:
            case when i.party_name is not null then i.party_registro_mercantil else p.registro_mercantil end as b_registro
       from invoices i join parties p on p.id = i.party_id where i.business_id = ${businessId}::uuid and i.id = ${id}::uuid`.execute(tx)).rows[0];
   if (!r) return null;
-  const lines = (await sql<{ line_no: number; label: string; quantity: string; unit_price: string; account: string; tax_code: string | null; net: string; tax: string }>`
-    select l.line_no, l.label, l.quantity::text as quantity, l.unit_price::text as unit_price, a.code as account, t.code as tax_code, l.net::text as net, l.tax::text as tax
+  const lines = (await sql<{ line_no: number; label: string; quantity: string; unit_price: string; account: string; tax_code: string | null; net: string; tax: string; discount: string }>`
+    select l.line_no, l.label, l.quantity::text as quantity, l.unit_price::text as unit_price, a.code as account, t.code as tax_code, l.net::text as net, l.tax::text as tax,
+           l.discount_percent::text as discount
       from invoice_lines l join accounts a on a.id = l.account_id left join tax_codes t on t.id = l.tax_code_id
      where l.invoice_id = ${id}::uuid order by l.line_no`.execute(tx)).rows;
   const payments = (await sql<{ paid_on: string; amount: string; account: string; entry_id: string; kind: string; paid_currency: string | null; paid_amount: string | null }>`
@@ -95,10 +102,11 @@ export async function loadInvoice(tx: Tx, businessId: string, id: string, today:
   return {
     id, key: r.number === null ? null : invoiceKey(r.year!, r.number), party: r.party, issueDate: r.issue_date, dueDate: r.due_date,
     currency: r.currency, total: d(r.total), paid: d(r.paid), label: r.label, entryId: r.entry_id,
+    poNumber: r.po, terms: r.terms, partyEmail: r.p_email, partyLanguage: r.p_language, partyId: r.party_id,
     billedTo: { code: r.b_code, name: r.party, address: r.b_address, country: r.b_country, ice: r.b_ice, taxNumber: r.b_tax, asIssued: r.as_issued,
       registry: r.b_registry, siret: r.b_siret, registro: r.b_registro },
     credited: d(r.credited), status: statusOf(r.state, d(r.total), d(r.credited), d(r.paid), r.due_date, today),
-    lines: lines.map((l) => ({ lineNo: l.line_no, label: l.label, quantity: d(l.quantity), unitPrice: d(l.unit_price), account: l.account, taxCode: l.tax_code, net: d(l.net), tax: d(l.tax) })),
+    lines: lines.map((l) => ({ lineNo: l.line_no, label: l.label, quantity: d(l.quantity), unitPrice: d(l.unit_price), account: l.account, taxCode: l.tax_code, net: d(l.net), tax: d(l.tax), discount: d(l.discount) })),
     payments: payments.map((p) => ({ paidOn: p.paid_on, amount: d(p.amount), account: p.account, entryId: p.entry_id, refund: p.kind === 'refund', refundReversal: p.kind === 'refund_reversal',
       paid: p.paid_currency === null ? null : { currency: p.paid_currency, amount: d(p.paid_amount!) } })),
     creditNotes: (await sql<{ id: string; year: number | null; number: number | null; state: string; issue_date: string; total: string }>`
@@ -108,22 +116,36 @@ export async function loadInvoice(tx: Tx, businessId: string, id: string, today:
   };
 }
 
-export type InvoiceLineInput = { readonly label: string; readonly quantity: Decimal; readonly unitPrice: Decimal; readonly accountId: string; readonly taxCodeId: string | null };
+export type InvoiceLineInput = {
+  readonly label: string; readonly quantity: Decimal; readonly unitPrice: Decimal; readonly accountId: string; readonly taxCodeId: string | null;
+  /** Jury fix I4 (0267) — a discount on the line, in percent (0 to under 100); none is 0. */
+  readonly discountPercent?: Decimal;
+};
 export type InvoiceInput = {
   readonly sourceOrderId?: string;
   readonly partyId: string; readonly issueDate: string; readonly dueDate: string | null; readonly currency: string;
   readonly label: string | null; readonly lines: readonly InvoiceLineInput[];
+  /**
+   * Jury fix I4 (BOOKS-17, 0267) — the unit prices were typed WITH the tax in (what the customer pays): each is turned
+   * into its price before tax here, at its line's rate, to four places; what is stored is always before tax, and the
+   * database checks the line as ever. The total can then differ from the typed price by a cent; the form shows it.
+   */
+  readonly pricesIncludeTax?: boolean;
+  /** The customer's own order number, and the terms printed on the invoice. */
+  readonly poNumber?: string | null;
+  readonly terms?: string | null;
 };
 
 /** A draft: each line's net (quantity × price) and tax (net × its code's rate), to the cent — the database checks both. */
 export async function draftInvoice(tx: Tx, businessId: string, by: string, input: InvoiceInput): Promise<{ readonly kind: 'drafted'; readonly id: string } | EntryRefusal> {
   try {
     await sql`savepoint draft_invoice`.execute(tx);
-    const id = (await sql<{ id: string }>`insert into invoices (business_id, party_id, issue_date, due_date, currency, label, created_by, source_order_id)
+    const id = (await sql<{ id: string }>`insert into invoices (business_id, party_id, issue_date, due_date, currency, label, created_by, source_order_id,
+                                                                  prices_include_tax, po_number, terms)
       values (${businessId}::uuid, ${input.partyId}::uuid, ${input.issueDate}::date, ${input.dueDate}::date, ${input.currency}, ${input.label}, ${by},
-              ${input.sourceOrderId ?? null}::uuid)
+              ${input.sourceOrderId ?? null}::uuid, ${input.pricesIncludeTax === true}, ${input.poNumber ?? null}, ${input.terms ?? null})
       returning id::text as id`.execute(tx)).rows[0]!.id;
-    await writeInvoiceLines(tx, businessId, id, input.lines);
+    await writeInvoiceLines(tx, businessId, id, input.lines, input.pricesIncludeTax === true);
     await sql`release savepoint draft_invoice`.execute(tx);
     return { kind: 'drafted', id };
   } catch (e) {
@@ -137,44 +159,74 @@ export async function draftInvoice(tx: Tx, businessId: string, by: string, input
  * tax code's rate to the cent. Save writes exactly these (`writeInvoiceLines`), and the form's total preview reads them
  * (`previewInvoiceTotals`) — so what the owner is shown while typing is what Save will store, by construction.
  */
-async function invoiceLineFigures(tx: Tx, businessId: string, l: InvoiceInput['lines'][number]): Promise<{ net: Decimal; tax: Decimal }> {
+async function invoiceLineFigures(tx: Tx, businessId: string, l: InvoiceInput['lines'][number], inclusive = false): Promise<{ unitPrice: Decimal; net: Decimal; tax: Decimal }> {
   const rate = l.taxCodeId === null ? '0' : ((await sql<{ r: string }>`select rate::text as r from tax_codes where id = ${l.taxCodeId}::uuid and business_id = ${businessId}::uuid`
     .execute(tx)).rows[0]?.r ?? '0');
-  const net = roundDecimal(mulDecimal(l.quantity, l.unitPrice), 2);
-  const tax = roundDecimal(divDecimal(mulDecimal(net, d(rate)), d('100'), 6), 2);
-  return { net, tax };
+  return lineFigures(l.quantity, l.unitPrice, d(rate), l.discountPercent ?? d('0'), inclusive);
+}
+
+/**
+ * The figures of one line, as the database's line rule checks them (0267): the price before tax (from a price with tax
+ * in, at the rate, to four places), the net — quantity × price to the cent, less the discount, to the cent — and the
+ * tax, the net at the rate, to the cent.
+ */
+export function lineFigures(quantity: Decimal, typed: Decimal, rate: Decimal, discount: Decimal, inclusive: boolean): { unitPrice: Decimal; net: Decimal; tax: Decimal } {
+  const unitPrice = inclusive && signOf(rate) > 0 ? divDecimal(mulDecimal(typed, d('100')), addDecimal(d('100'), rate), 4) : typed;
+  const gross = roundDecimal(mulDecimal(quantity, unitPrice), 2);
+  const net = signOf(discount) === 0 ? gross : roundDecimal(divDecimal(mulDecimal(gross, subDecimal(d('100'), discount)), d('100'), 6), 2);
+  const tax = roundDecimal(divDecimal(mulDecimal(net, rate), d('100'), 6), 2);
+  return { unitPrice, net, tax };
 }
 
 /** F18 — what Save would store for these lines, written nowhere: each line through `invoiceLineFigures`, summed as `invoice_total` sums them. */
-export async function previewInvoiceTotals(tx: Tx, businessId: string, lines: InvoiceInput['lines']): Promise<{ net: Decimal; tax: Decimal; total: Decimal }> {
+export async function previewInvoiceTotals(tx: Tx, businessId: string, lines: InvoiceInput['lines'], inclusive = false): Promise<{ net: Decimal; tax: Decimal; total: Decimal }> {
   let net = d('0'), tax = d('0');
-  for (const l of lines) { const f = await invoiceLineFigures(tx, businessId, l); net = addDecimal(net, f.net); tax = addDecimal(tax, f.tax); }
+  for (const l of lines) { const f = await invoiceLineFigures(tx, businessId, l, inclusive); net = addDecimal(net, f.net); tax = addDecimal(tax, f.tax); }
   return { net, tax, total: addDecimal(net, tax) };
 }
 
-async function writeInvoiceLines(tx: Tx, businessId: string, id: string, lines: InvoiceInput['lines']): Promise<void> {
+/**
+ * Jury fix I1 (BOOKS-3, 0266) — a tax-exempt customer (a resale or exemption certificate) is charged no sales tax: a
+ * line's collected tax code is dropped when the invoice's customer is exempt. Deductible and exempt codes stay.
+ */
+async function exemptLines(tx: Tx, businessId: string, invoiceId: string, lines: InvoiceInput['lines']): Promise<InvoiceInput['lines']> {
+  const exempt = (await sql<{ e: boolean }>`select p.tax_exempt as e from invoices i join parties p on p.id = i.party_id and p.business_id = i.business_id
+    where i.business_id = ${businessId}::uuid and i.id = ${invoiceId}::uuid`.execute(tx)).rows[0]?.e ?? false;
+  if (!exempt) return lines;
+  const collected = new Set((await sql<{ id: string }>`select id::text as id from tax_codes where business_id = ${businessId}::uuid and kind = 'collected'`.execute(tx)).rows.map((r) => r.id));
+  return lines.map((l) => (l.taxCodeId !== null && collected.has(l.taxCodeId) ? { ...l, taxCodeId: null } : l));
+}
+
+async function writeInvoiceLines(tx: Tx, businessId: string, id: string, given: InvoiceInput['lines'], inclusive = false): Promise<void> {
   let n = 0;
+  const lines = await exemptLines(tx, businessId, id, given);
   for (const l of lines) {
-    const { net, tax } = await invoiceLineFigures(tx, businessId, l);
-    await sql`insert into invoice_lines (business_id, invoice_id, line_no, label, quantity, unit_price, account_id, tax_code_id, net, tax)
-      values (${businessId}::uuid, ${id}::uuid, ${++n}, ${l.label}, ${l.quantity}::numeric, ${l.unitPrice}::numeric, ${l.accountId}::uuid,
-              ${l.taxCodeId}::uuid, ${net}::numeric, ${tax}::numeric)`.execute(tx);
+    const { unitPrice, net, tax } = await invoiceLineFigures(tx, businessId, l, inclusive);
+    await sql`insert into invoice_lines (business_id, invoice_id, line_no, label, quantity, unit_price, account_id, tax_code_id, net, tax, discount_percent)
+      values (${businessId}::uuid, ${id}::uuid, ${++n}, ${l.label}, ${l.quantity}::numeric, ${unitPrice}::numeric, ${l.accountId}::uuid,
+              ${l.taxCodeId}::uuid, ${net}::numeric, ${tax}::numeric, ${l.discountPercent ?? '0'}::numeric)`.execute(tx);
   }
 }
 
 /** 0216 (a) — a draft invoice as its form's values (the names `renderNewInvoice` reads), or null when it is not a draft. */
 export async function draftInvoiceForm(tx: Tx, businessId: string, id: string): Promise<Record<string, string> | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const h = (await sql<{ party: string; issue: string; due: string | null; currency: string; label: string | null }>`
-    select party_id::text as party, issue_date::text as issue, due_date::text as due, currency, label
+  const h = (await sql<{ party: string; issue: string; due: string | null; currency: string; label: string | null; inclusive: boolean; po: string | null; terms: string | null }>`
+    select party_id::text as party, issue_date::text as issue, due_date::text as due, currency, label, prices_include_tax as inclusive, po_number as po, terms
       from invoices where business_id = ${businessId}::uuid and id = ${id}::uuid and state = 'draft'`.execute(tx)).rows[0];
   if (!h) return null;
-  const v: Record<string, string> = { party: h.party, issueDate: h.issue, dueDate: h.due ?? '', currency: h.currency, label: h.label ?? '' };
-  const lines = (await sql<{ label: string; quantity: string; price: string; account: string; tax: string | null }>`
-    select label, quantity::text as quantity, unit_price::text as price, account_id::text as account, tax_code_id::text as tax
-      from invoice_lines where invoice_id = ${id}::uuid and business_id = ${businessId}::uuid order by line_no`.execute(tx)).rows;
+  const v: Record<string, string> = { party: h.party, issueDate: h.issue, dueDate: h.due ?? '', currency: h.currency, label: h.label ?? '',
+    pricesIncludeTax: h.inclusive ? '1' : '', po: h.po ?? '', terms: h.terms ?? '' };
+  const lines = (await sql<{ label: string; quantity: string; price: string; account: string; tax: string | null; rate: string | null; discount: string }>`
+    select l.label, l.quantity::text as quantity, l.unit_price::text as price, l.account_id::text as account, l.tax_code_id::text as tax,
+           t.rate::text as rate, l.discount_percent::text as discount
+      from invoice_lines l left join tax_codes t on t.id = l.tax_code_id
+     where l.invoice_id = ${id}::uuid and l.business_id = ${businessId}::uuid order by l.line_no`.execute(tx)).rows;
   lines.forEach((l, i) => {
-    v[`label${i}`] = l.label; v[`quantity${i}`] = formFigure(l.quantity); v[`price${i}`] = formFigure(l.price); v[`account${i}`] = l.account; v[`tax${i}`] = l.tax ?? '';
+    // A price typed with tax in is shown as typed: the stored price before tax, at its rate, back to two places.
+    const shown = h.inclusive && l.rate !== null ? roundDecimal(divDecimal(mulDecimal(d(l.price), addDecimal(d('100'), d(l.rate))), d('100'), 6), 2) : d(l.price);
+    v[`label${i}`] = l.label; v[`quantity${i}`] = formFigure(l.quantity); v[`price${i}`] = formFigure(shown); v[`account${i}`] = l.account; v[`tax${i}`] = l.tax ?? '';
+    if (signOf(d(l.discount)) > 0) v[`discount${i}`] = formFigure(l.discount);
   });
   return v;
 }
@@ -186,9 +238,10 @@ export async function redraftInvoice(tx: Tx, businessId: string, id: string, inp
     const cleared = (await sql<{ ok: boolean }>`select books_clear_draft('invoice', ${id}::uuid) as ok`.execute(tx)).rows[0]!.ok;
     if (!cleared) { await sql`rollback to savepoint redraft_invoice`.execute(tx); return { kind: 'refused', reason: 'not_a_draft', detail: null }; }
     await sql`update invoices set party_id = ${input.partyId}::uuid, issue_date = ${input.issueDate}::date, due_date = ${input.dueDate}::date,
-        currency = ${input.currency}, label = ${input.label}
+        currency = ${input.currency}, label = ${input.label}, prices_include_tax = ${input.pricesIncludeTax === true},
+        po_number = ${input.poNumber ?? null}, terms = ${input.terms ?? null}
       where business_id = ${businessId}::uuid and id = ${id}::uuid and state = 'draft'`.execute(tx);
-    await writeInvoiceLines(tx, businessId, id, input.lines);
+    await writeInvoiceLines(tx, businessId, id, input.lines, input.pricesIncludeTax === true);
     await sql`release savepoint redraft_invoice`.execute(tx);
     return { kind: 'drafted', id };
   } catch (e) {
