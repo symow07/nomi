@@ -23,6 +23,8 @@ import { allowanceUsedFor } from './db/allowance.js';
 import { recordSpendAlone } from './db/usage.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';
+import { embeddingsFrom, installEmbeddings } from './llm/embed.js';
+import { refreshMeanings } from './retrieval/meanings.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
 import { readNewMail } from './channels/email/inboxReader.js';
 import { businessesReadingInbox, liveMailAccount } from './db/mailAccounts.js';
@@ -568,6 +570,8 @@ export async function buildProduction(
      * comes from, or a simulated voice note would be fetched from Meta.
      */
     media?: MediaPorts;
+    /** B2 (0268) — tests only: the meanings' provider (null: none). Production reads it from the environment (`embeddingsFrom`). */
+    embeddings?: import('./llm/embed.js').EmbeddingProvider | null;
     /** G2b — model ports, tests only; production builds them from the key. */
     models?: Parameters<typeof startWorker>[2];
     /**
@@ -720,6 +724,18 @@ export async function buildProduction(
   void health.check();   // once at boot, so /health is not "unknown" for the first five minutes
   await boss.schedule(QUEUES.providerBalance, '25 * * * *', {});
   await boss.work(QUEUES.providerBalance, async () => { await watch.balanceSweep(); });
+
+  // B2 (0268, the owner's Q-B2) — the meanings: made by the provider that answers, when that is OpenAI itself, and kept
+  // up to date every five minutes (src/retrieval/meanings.ts). With none, every search runs on names, as before.
+  const meanings = overrides?.embeddings !== undefined ? overrides.embeddings : embeddingsFrom(process.env);
+  installEmbeddings(meanings);
+  if (meanings) {
+    await boss.schedule(QUEUES.meanings, '*/5 * * * *', {});
+    await boss.work(QUEUES.meanings, async () => {
+      const r = await refreshMeanings(db, meanings);
+      if (r.made > 0) console.log(`[meaning] ${r.made} meaning(s) made in ${r.workspaces} workspace(s)`);
+    });
+  } else await boss.unschedule(QUEUES.meanings).catch(() => undefined);
 
   // /health is the one route both modes share. providerStatus reports the
   // messaging surface; db is probed live; the worker infra is up in both modes.
