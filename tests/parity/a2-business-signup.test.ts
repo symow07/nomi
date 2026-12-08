@@ -96,20 +96,12 @@ describe('A2 · the sign-up page asks about the business', () => {
     values: { kind: 'agency', country: 'AE', teamSize: '6-20', channels: ['instagram'], sells: '<i>ads</i>' },
   });
 
-  it('every answer but two is a choice from a list, and what she chose is still chosen after a mistake', () => {
-    for (const name of ['kind', 'country', 'teamSize']) expect(html, name).toMatch(new RegExp(`<select[^>]*name="${name}"[^>]*required`));
+  it('jury fix J1: the kind and the country, each a choice from a list, still chosen after a mistake; nothing else about the business', () => {
+    for (const name of ['kind', 'country']) expect(html, name).toMatch(new RegExp(`<select[^>]*name="${name}"[^>]*required`));
     expect(html).toContain('<option value="agency" selected>');
     expect(html).toContain('<option value="AE" selected>');
-    expect(html).toContain('<option value="6-20" selected>');
-    expect(html).toMatch(/name="channel_instagram" checked/);
-    expect(html).not.toMatch(/name="channel_whatsapp" checked/);
-    expect(html).toContain('&lt;i&gt;ads&lt;/i&gt;');
-    expect(html.match(/name="channel_[a-z]+"/g)?.length, 'one name per box: a shared name would keep only the last tick').toBe(CHANNELS_USED.length);
-  });
-
-  it('the website is the one question she may leave empty', () => {
-    expect(html).toMatch(/name="website"(?![^>]*required)/);
-    expect(html).toMatch(/name="sells"[^>]*required/);
+    // what it sells, its website, its team and its channels are asked in context later (Business profile)
+    for (const gone of ['name="teamSize"', 'name="website"', 'name="sells"', 'name="channel_']) expect(html, gone).not.toContain(gone);
   });
 });
 

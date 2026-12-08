@@ -27,7 +27,7 @@ const d = DATABASE_URL && MIGRATE_URL ? describe : describe.skip;
 
 const RUN = randomUUID().slice(0, 8);
 const PILOT = `c0de0000-0000-4000-8000-${RUN}0001`;
-const ABOUT = { kind: 'retail', sells: 'Perfume oils', website: '', teamSize: '2-5', terms: 'on', age: '34' };
+const ABOUT = { kind: 'retail', sells: 'Perfume oils', website: '', teamSize: '2-5', terms: 'on', adult: 'on' };
 
 d('CUR · one currency per workspace (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   let prod: import('../../src/main.js').Production;
@@ -88,7 +88,7 @@ d('CUR · one currency per workspace (requires DATABASE_URL + MIGRATE_DATABASE_U
     const asked = await form('/signup', M);
     expect(asked.statusCode).toBe(400);
     expect(asked.body).toContain(t('en', 'signup.problem.currency_missing'));
-    expect(asked.body).toMatch(/<select id="su-currency" name="currency" required[^>]*aria-invalid="true"[^>]*>/);
+    expect(asked.body).toMatch(/<select id="su-currency" name="currency"[^>]*aria-invalid="true"[^>]*>/);
     expect((await admin.query(`select 1 from businesses where name = $1`, [M.factory])).rowCount).toBe(0);
     const picked = await signUpWithCode(form, outbox, { ...M, currency: 'USD' });
     expect(picked.statusCode, picked.body.slice(0, 300)).toBe(302);

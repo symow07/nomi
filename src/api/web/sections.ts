@@ -99,6 +99,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true, also: ['/app/assistant/review', `${ASSISTANT_SETTINGS}/checks`] }] },
     { label: 'side.teach', show: notAccountant, items: [
       { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
+      // Jury fix J4 — the free first look: the owner's own customer messages, drafted, nothing kept.
+      { label: 'j4.title', href: '/app/assistant/first-look' },
       { label: 'settingsArea.selling', href: '/app/assistant/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
       { label: 'settingsArea.promises', href: '/app/assistant/promises', also: ['/app/assistant/words'] },
       // Jury fix D13 (E2) — the one Prices page: floors, discounts, "prices go to me", "ask how many first".
@@ -270,7 +272,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/customers/import': 'download-minimalistic', '/app/customers/same-person': 'user-id',
   '/app/products': 'box', '/app/products/add': 'download-minimalistic', '/app/assistant/prices': 'banknote',
   '/app/products/whatsapp': 'chat-round-line', '/app/settings/business/shopify': 'shop', '/app/payments/stripe': 'card',
-  '/app/assistant': 'widget-2', '/app/assistant/knowledge': 'notebook-minimalistic', '/app/assistant/knowledge/procedures': 'checklist', '/app/assistant/knowledge/checks': 'restart', '/app/assistant/knowledge/to-you': 'dialog',
+  '/app/assistant': 'widget-2', '/app/assistant/knowledge': 'notebook-minimalistic', '/app/assistant/knowledge/procedures': 'checklist', '/app/assistant/knowledge/checks': 'restart', '/app/assistant/knowledge/to-you': 'dialog', '/app/assistant/first-look': 'dialog',
   '/app/assistant/practice': 'play-circle', '/app/assistant/review': 'check-circle', [ASSISTANT_SETTINGS]: 'tuning-2',
   [`${ASSISTANT_SETTINGS}/name`]: 'user-id', [`${ASSISTANT_SETTINGS}/promises`]: 'shield-check', [`${ASSISTANT_SETTINGS}/ready`]: 'power',
   '/app/assistant/activity': 'flag',

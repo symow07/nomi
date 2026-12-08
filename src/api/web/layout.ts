@@ -18,7 +18,7 @@ import { PRODUCTS_CSS } from './productsStyle.js';
 import { WA_CATALOGUE_CSS } from './waCatalogueStyle.js';
 import { PRODUCT_IMPORT_CSS } from './productImportStyle.js';
 import { BUSINESS_KINDS, TEAM_SIZES, CHANNELS_USED, countryOptions } from '../../core/owner/business.js';
-import { zoneChoices, zoneLabelsAmong } from '../../core/owner/zones.js';
+import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js';
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
@@ -144,7 +144,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
-  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/knowledge/procedures','/app/assistant/knowledge/checks','/app/assistant/knowledge/to-you','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
+  { hub: '/app/assistant', routes: ['/app/assistant/knowledge','/app/assistant/first-look','/app/assistant/knowledge/procedures','/app/assistant/knowledge/checks','/app/assistant/knowledge/to-you','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/go-live','/app/assistant/prices',
     ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
@@ -3589,8 +3589,26 @@ ${markBefore('failed', ['.err', '.fld-err'])}
     min-width:44px; }
 ${LANGMENU_CSS}`;
 
+/**
+ * Sign-up's country follow-ups, shown the moment the country is chosen, with no script (the door runs none, CC-26):
+ * the live test, 2026-12-07, found Canada's time zone and currency appearing only after a failed first submit, which
+ * cleared the password. Each country with several zones has its own zone box; the currency box shows for every
+ * country whose money is not on the list. A browser without :has gets the server's boxes (`on`) and, as before, the
+ * question after the first try.
+ */
+const FOLLOW_CSS = (() => {
+  const codes = countryOptions('en').map((c) => c.code);
+  const chosen = (c: string): string => `form:has(#su-country option[value="${c}"]:checked)`;
+  return `
+  .su-follow { display:none; }
+  @supports not selector(:has(*)) { .su-follow.on { display:block; } }
+  ${codes.filter((c) => zoneChoices(c).length > 1).map((c) => `${chosen(c)} .su-zone[data-c="${c}"]`).join(',\n  ')} { display:block; }
+  form:has(#su-country option:checked:not([value=""])) #su-currency-box { display:block; }
+  ${codes.filter((c) => !asksCurrency(c)).map((c) => `${chosen(c)} #su-currency-box`).join(',\n  ')} { display:none; }`;
+})();
+
 /** The door's sheet: the base rules and the door's own — never the pages' sections. */
-const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE);
+const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS);
 
 /**
  * CC-20 — every door page has one heading, in its card: the task it asks
@@ -3614,12 +3632,6 @@ type DoorOptions = { readonly site?: string; readonly state?: 'error' | 'unavail
  */
 export const gapAfter = (sentence: string): string => (/[\u3002\uFF1F\uFF01\uFF1A]$/.test(sentence) ? '' : ' ');
 
-/**
- * w4-public-13 — the mail that asks for an invitation, prepared the same way wherever it is
- * offered (the site, sign-up): its subject and the three questions to answer. Unescaped.
- */
-export const inviteMailto = (l: Locale, contact: string): string =>
-  `mailto:${contact}?subject=${encodeURIComponent(t(l, 'site.invite.subject'))}&body=${encodeURIComponent(t(l, 'site.invite.mailBody'))}`;
 const doorFrame = (locale: Locale, path: string, title: string, card: string, other: string, o: DoorOptions = {}): string => withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3710,9 +3722,9 @@ export function loginPage(input: {
   const toSignup = input.signupMode === 'invite' ? 'login.toSignup.invite' : 'login.toSignup';
   const other = [
     input.signupOpen === false || input.signupMode === 'closed' || codeMode ? '' : `<p class="other"><a href="/signup">${esc(t(locale, toSignup))}</a></p>`,
-    codeMode
-      ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>`
-      : `<p class="other small"><a href="/login?with=code">${esc(t(locale, 'login.codeToggle'))}</a></p>`,
+    // Jury fix J2 (SELLER-36, DESK-24) — one door: e-mail and password. A code still works at /login?with=code for
+    // whoever holds one, but the page no longer offers it; a teammate is invited by e-mail (Team › Invite).
+    codeMode ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>` : '',
   ].join('');
   return doorFrame(locale, input.path, codeMode ? t(locale, 'login.code.title') : t(locale, 'login.title'), card, other);
 }
@@ -3726,14 +3738,12 @@ export type SignupPageInput = {
     readonly factory?: string; readonly name?: string; readonly email?: string; readonly invite?: string;
     readonly kind?: string; readonly sells?: string; readonly country?: string; readonly website?: string;
     readonly teamSize?: string; readonly channels?: readonly string[]; readonly zone?: string;
-    readonly currency?: string; readonly terms?: boolean; readonly age?: string;
+    readonly currency?: string; readonly terms?: boolean; readonly adult?: boolean;
   };
   /** Sentences, already chosen by the route: one per field, plus one for the whole form. */
   readonly problems?: Partial<Record<'factory' | 'name' | 'email' | 'password' | 'invite'
-    | 'kind' | 'sells' | 'country' | 'website' | 'teamSize' | 'zone' | 'currency' | 'terms' | 'age', string>>;
+    | 'kind' | 'country' | 'zone' | 'currency' | 'terms' | 'adult', string>>;
   readonly error?: string | null;
-  /** AGE — the age given was under the minimum: the page says the minimum, and there is no form to answer again. */
-  readonly ageRefused?: boolean;
   /**
    * Phase 1 (0148) — the sign-up scored high: refused, said plainly, and the way to a person who can open the
    * workspace by hand. Never a silent block, and never which mark it was.
@@ -3753,10 +3763,6 @@ export function signupPage(input: SignupPageInput): string {
   const v = input.values ?? {};
   const p = input.problems ?? {};
   const other = `<p class="other"><a href="/login">${esc(t(locale, 'signup.toLogin'))}</a></p>`;
-  if (input.ageRefused) {
-    return doorFrame(locale, input.path, t(locale, 'signup.title'),
-      `<h1>${esc(t(locale, 'signup.title'))}</h1><p class="lead" role="alert">${esc(t(locale, 'signup.problem.age_under'))}</p>`, other);
-  }
   if (input.riskRefused) {
     const contact = input.contact
       ? `<p class="lead">${esc(t(locale, 'signup.riskRefused.contact', { email: '\u0000' })).replace('\u0000',
@@ -3781,17 +3787,22 @@ export function signupPage(input: SignupPageInput): string {
   // its edge and tied to its sentence; the first one refused takes the cursor,
   // and a line at the top lists each, as a door to it.
   const FIELD_ID: Readonly<Record<keyof typeof p, string>> = {
-    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', sells: 'su-sells', country: 'su-country',
-    zone: 'su-zone', currency: 'su-currency', website: 'su-website', teamSize: 'su-team', name: 'su-name',
-    email: 'su-email', password: 'su-password', terms: 'su-terms', age: 'su-age',
+    invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', country: 'su-country',
+    zone: 'su-zone', currency: 'su-currency', name: 'su-name',
+    email: 'su-email', password: 'su-password', terms: 'su-terms', adult: 'su-adult',
   };
   const FIELD_LABEL: Readonly<Record<keyof typeof p, MessageKey>> = {
-    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', sells: 'signup.sells', country: 'signup.country',
-    zone: 'signup.zone', currency: 'signup.currency', website: 'signup.website', teamSize: 'signup.teamSize', name: 'signup.name',
-    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', age: 'signup.age',
+    invite: 'signup.invite', factory: 'signup.factory', kind: 'signup.kind', country: 'signup.country',
+    zone: 'signup.zone', currency: 'signup.currency', name: 'signup.name',
+    email: 'signup.email', password: 'signup.password', terms: 'signup.termsLink', adult: 'signup.adult',
   };
+  // Jury fix J1 (2026-12-07; SELLER-16, STRAT-29) — six things and two ticks, nothing else: the business's name, its
+  // kind (which says what it changes), its country (which sets the time zone and the currency, asked only where the
+  // country leaves them open, and holds the EU and the UK), an e-mail, a password, "18 or older" and the terms. What
+  // it sells, its website, its team and its channels are asked in context later (Business profile); the owner's own
+  // name where people see it (Team).
   const ORDER: readonly (keyof typeof p)[] = [...(input.mode === 'invite' ? ['invite' as const] : []),
-    'factory', 'kind', 'sells', 'country', 'zone', 'currency', 'website', 'teamSize', 'name', 'age', 'email', 'password', 'terms'];
+    'factory', 'kind', 'country', 'zone', 'currency', 'email', 'password', 'adult', 'terms'];
   const refused = ORDER.filter((k) => p[k]);
   const cameBack = refused.length > 0 || Boolean(input.error);
   // Where the cursor starts: the first refusal; else the invitation while it is empty; else the business's name.
@@ -3801,63 +3812,57 @@ export function signupPage(input: SignupPageInput): string {
   const fieldErr = (k: keyof typeof p): string => (p[k] ? `<div class="fld-err" id="${FIELD_ID[k]}-err" role="alert">${esc(p[k]!)}</div>` : '');
   const summary = refused.length ? `<div class="err" role="alert">${esc(t(locale, 'signup.problem.summary'))}<ul>${refused.map((k) =>
     `<li><a href="#${FIELD_ID[k]}">${esc(t(locale, FIELD_LABEL[k]))}</a></li>`).join('')}</ul></div>` : '';
-  // w4-public-13 — the mail opens prepared, like the site's: a subject and the questions.
-  const mailTo = (key: MessageKey): string => (input.contact
-    ? esc(t(locale, key, { email: '\u0000' })).replace('\u0000', `<a href="${esc(inviteMailto(locale, input.contact))}">${esc(input.contact)}</a>`) : '');
+  // J1 (SELLER-16) — an invitation is asked for on the site's request form, never by writing to the privacy address.
+  const askForInvite = `<a href="/request">${esc(t(locale, 'signup.inviteAsk.link'))}</a>`;
   // Phase 9 (V1-047) — in invite mode the code comes first: nothing else can be
   // sent without it. It says where it is, and how to ask for one.
   const invite = input.mode === 'invite' ? `
       <label for="su-invite">${esc(t(locale, 'signup.invite'))}</label>
       <input id="su-invite" type="text" name="invite" value="${esc(v.invite ?? '')}" required autocomplete="off" autocapitalize="none" spellcheck="false"${at('invite')} />
-      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${input.contact ? `${gapAfter(t(locale, 'signup.inviteHint'))}${mailTo('signup.inviteAsk')}` : ''}</div>`}` : '';
+      ${fieldErr('invite') || `<div class="hint">${esc(t(locale, 'signup.inviteHint'))}${gapAfter(t(locale, 'signup.inviteHint'))}${askForInvite}</div>`}` : '';
   // A2 — about the business. Every answer but two is a choice from a list.
   const option = (value: string, label: string, chosen: string | undefined): string =>
     `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(label)}</option>`;
   const pick = `<option value="">${esc(t(locale, 'signup.pick'))}</option>`;
-  const used = new Set(v.channels ?? []);
   const about = `
-      <h2>${esc(t(locale, 'signup.about'))}</h2>
       <label for="su-factory">${esc(t(locale, 'signup.factory'))}</label>
       <input id="su-factory" type="text" name="factory" value="${esc(v.factory ?? '')}" required maxlength="120" autocomplete="organization"${at('factory')} />
       ${fieldErr('factory')}
       <label for="su-kind">${esc(t(locale, 'signup.kind'))}</label>
-      <select id="su-kind" name="kind" required${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
+      <select id="su-kind" name="kind" required${p.kind ? '' : ' aria-describedby="su-kind-hint"'}${at('kind')}>${pick}${BUSINESS_KINDS.map((k) =>
         option(k, t(locale, `business.kind.${k}` as MessageKey), v.kind)).join('')}</select>
-      ${fieldErr('kind')}
-      <label for="su-sells">${esc(t(locale, 'signup.sells'))}</label>
-      <input id="su-sells" type="text" name="sells" value="${esc(v.sells ?? '')}" required maxlength="300"${at('sells')} />
-      ${/* V1-048 — the example is a line under the field: a placeholder was cut at every width. */
-        fieldErr('sells') || `<div class="hint">${esc(t(locale, 'signup.sells.hint'))}</div>`}
+      ${/* J1 (SELLER-M11) — what the choice changes, said before it is made. */
+        fieldErr('kind')}<div class="hint" id="su-kind-hint">${esc(t(locale, 'signup.kind.hint'))}</div>
       <label for="su-country">${esc(t(locale, 'signup.country'))}</label>
       <select id="su-country" name="country" required autocomplete="country"${at('country')}>${pick}${countryOptions(locale).map((c) =>
         option(c.code, c.name, v.country)).join('')}</select>
       ${fieldErr('country')}
       ${/* The owner (2026-10-30): said always, error or not — while EU_UK_SIGNUP holds those sign-ups (core/legal/transfer.ts). */ ''}<div class="hint">${esc(t(locale, 'signup.country.hint'))}</div>
-      ${/* TZ — asked only where the country has several zones; a country with one gets it. */
-        zoneChoices(v.country).length > 1 ? `
-      <label for="su-zone">${esc(t(locale, 'signup.zone'))}</label>
-      <select id="su-zone" name="zone" required${at('zone')}>${pick}${((zs) => zs.map((z) =>
-        option(z, zoneLabelsAmong(locale, zs)(z), v.zone)).join(''))(zoneChoices(v.country))}</select>
-      ${fieldErr('zone')}` : ''}
-      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */
-        asksCurrency(v.country) ? `
+      ${/* TZ — asked only where the country has several zones; a country with one gets it. Every such country has its
+          own box, named zone_<country>, shown as soon as it is chosen (FOLLOW_CSS); the one the server knows is `on`,
+          and carries the error. Nothing here is required by the browser: a hidden box must not block the form. */
+        // A country the zone table does not know (Bouvet Island) is offered every zone: its box is drawn only once the
+        // server knows the country, or the page would carry every zone for each of them.
+        ((known) => ((listed) => [...listed, ...(known && !listed.includes(known) && zoneChoices(known).length > 1 ? [known] : [])])(
+          countryOptions(locale).map((c) => c.code).filter((c) => zonesOf(c).length > 1)))((v.country ?? '').trim().toUpperCase()).map((code) => {
+          const c = { code };
+          const zs = zoneChoices(c.code);
+          const mine = c.code === (v.country ?? '').trim().toUpperCase();
+          const id = mine ? 'su-zone' : `su-zone-${c.code.toLowerCase()}`;
+          return `
+      <div class="su-follow su-zone${mine ? ' on' : ''}" data-c="${esc(c.code)}">
+      <label for="${id}">${esc(t(locale, 'signup.zone'))}</label>
+      <select id="${id}" name="zone_${esc(c.code)}"${mine ? at('zone') : ''}>${pick}${zs.map((z) =>
+        option(z, zoneLabelsAmong(locale, zs)(z), mine ? v.zone : undefined)).join('')}</select>
+      ${mine ? fieldErr('zone') : ''}</div>`;
+        }).join('')}
+      ${/* CUR — asked only where the country's own money is not on the list; a country whose is sells in it. */ `
+      <div class="su-follow${asksCurrency(v.country) ? ' on' : ''}" id="su-currency-box">
       <label for="su-currency">${esc(t(locale, 'signup.currency'))}</label>
-      <select id="su-currency" name="currency" required${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
+      <select id="su-currency" name="currency"${at('currency')}>${pick}${CURRENCY_CHOICES.map((c) =>
         option(c, currencyLabel(locale, c), v.currency)).join('')}</select>
       <div class="hint">${esc(t(locale, 'currency.locks'))}</div>
-      ${fieldErr('currency')}` : ''}
-      <label for="su-website">${esc(t(locale, 'signup.website'))}</label>
-      <input id="su-website" type="text" name="website" value="${esc(v.website ?? '')}" maxlength="200"
-        inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="url" placeholder="${esc(t(locale, 'signup.website.placeholder'))}"${at('website')} />
-      ${fieldErr('website')}
-      <label for="su-team">${esc(t(locale, 'signup.teamSize'))}</label>
-      <select id="su-team" name="teamSize" required${at('teamSize')}>${pick}${TEAM_SIZES.map((s) =>
-        option(s, t(locale, `business.team.${s}` as MessageKey), v.teamSize)).join('')}</select>
-      ${fieldErr('teamSize')}
-      <fieldset class="checks"><legend>${esc(t(locale, 'signup.channels'))}</legend>
-        ${CHANNELS_USED.map((c) => `<label class="check"><input type="checkbox" name="channel_${c}"${used.has(c) ? ' checked' : ''} />
-          <span>${esc(t(locale, `business.channel.${c}` as MessageKey))}</span></label>`).join('')}
-      </fieldset>`;
+      ${fieldErr('currency')}</div>`}`;
   const card = `
     <h1>${esc(t(locale, 'signup.title'))}</h1>
     <p class="lead">${esc(t(locale, 'signup.lead'))}</p>
@@ -3866,14 +3871,6 @@ export function signupPage(input: SignupPageInput): string {
     <form method="post" action="/signup">
       ${invite}
       ${about}
-      <h2>${esc(t(locale, 'signup.you'))}</h2>
-      <label for="su-name">${esc(t(locale, 'signup.name'))}</label>
-      <input id="su-name" type="text" name="name" value="${esc(v.name ?? '')}" required maxlength="80" autocomplete="name"${at('name')} />
-      ${fieldErr('name')}
-      <label for="su-age">${esc(t(locale, 'signup.age'))}</label>
-      <input id="su-age" type="number" name="age" value="${esc(v.age ?? '')}" required min="1" max="130" step="1" inputmode="numeric"
-        autocomplete="off"${at('age')} />
-      ${fieldErr('age')}
       <label for="su-email">${esc(t(locale, 'signup.email'))}</label>
       <input id="su-email" type="email" name="email" value="${esc(v.email ?? '')}" required maxlength="254"
         autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"${at('email')} />
@@ -3882,6 +3879,9 @@ export function signupPage(input: SignupPageInput): string {
       <input id="su-password" type="password" name="password" required minlength="${input.passwordMin}" autocomplete="new-password"${at('password')} />
       ${/* A typed password is never sent back; a page that came back says so (public-missed-12). */
         fieldErr('password') || `<div class="hint">${esc(t(locale, 'signup.passwordHint', { n: input.passwordMin }))}${cameBack ? ` ${esc(t(locale, 'signup.passwordAgain'))}` : ''}</div>`}
+      <label class="check terms"><input id="su-adult" type="checkbox" name="adult" required${v.adult ? ' checked' : ''}${at('adult')} />
+        <span>${esc(t(locale, 'signup.adult'))}</span></label>
+      ${fieldErr('adult')}
       <label class="check terms"><input id="su-terms" type="checkbox" name="terms" required${v.terms ? ' checked' : ''}${at('terms')} />
         <span>${esc(t(locale, 'signup.terms', { terms: '\u0000' })).replace('\u0000', `<a href="/terms" target="_blank" rel="noopener">${esc(t(locale, 'signup.termsLink'))}</a>`)}</span></label>
       ${fieldErr('terms')}
