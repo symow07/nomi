@@ -1350,7 +1350,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       let n = -1; const url = r.url.replace(/:(\w+)/g, () => { n++; return own[n]!; });
       const body = ownBody(ws.C, 0, r.url);
       const late = lateness(r.url);
-      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: -1 }); continue; }
+      // The invoice's PDF is drawn in a font without Chinese: C's seeded name (义乌…) declines it truthfully (noPdf) until
+      // C's own Business profile form has renamed the workspace in Latin letters, so it is asked after the forms.
+      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: /\/document\.pdf$/.test(r.url) ? 0.1 : -1 }); continue; }
       // A route that also reads its query (an account to import into) gets the own ids there too; a route that caps
       // its parts gets the file alone.
       const q = /req\.query/.test(r.source) ? `?${urlencoded(body)}` : '';
