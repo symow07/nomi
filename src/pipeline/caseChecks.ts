@@ -1,3 +1,4 @@
+import { asKind } from '../llm/meter.js';
 import { sql } from 'kysely';
 import type { Db, Tx } from '../db/client.js';
 import { withTenantTx } from '../db/client.js';
@@ -127,7 +128,8 @@ export async function runCheck(d: RunCheckDeps): Promise<CaseCheckOutcome> {
     if (!text) continue;                                                       // erased meanwhile: nothing to run
     const used = await withTenantTx(d.db, d.businessId, async (tx) => allowanceUsed(await allowanceOf(tx)));
     if (used) { stopped = true; break; }
-    const r = await runCase(d.db, d.businessId, 'case-check', change, text.question, d.models, d.publicBaseUrl, `${d.checkId}:${i}`);
+    // B11 — counted as replays on the cost report, whichever adapter the case calls.
+    const r = await asKind('replay', () => runCase(d.db, d.businessId, 'case-check', change, text.question, d.models, d.publicBaseUrl, `${d.checkId}:${i}`));
     calls += r.usage.llmCalls;
     if (r.usage.llmCalls > 0) await withTenantTx(d.db, d.businessId, (tx) => recordSpend(tx, d.businessId, r.usage, { turn: false }));
     results.push({ ref, reply: r.reply, path: r.path, touching: i < check.touching, ...compareCase(text.accepted, r.reply) });

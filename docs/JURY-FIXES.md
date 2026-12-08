@@ -104,6 +104,21 @@ Answer any time; work goes on with the other items meanwhile.
   "not a product price".
 - **Answered 2026-12-07 (decision card, thread B): the "a person will reply" line goes out alone** even when replies
   wait for you, like the stop line (rule 126).
+- **Q-B2 · Meaning-based search (B2, Q9): which way to make the meaning of a message? (thread B, 2026-12-07).** Today a
+  product or a taught fact is found by letter overlap only, so "rouge à lèvres" never finds "lipstick". Two ways, as
+  Q9 asked:
+  1. **The model provider already on /privacy (OpenAI, `text-embedding-3-small`)**: $0.02 per million tokens (pieces of words)
+     (OpenAI's own model page, read 2026-12-07). About 30 tokens a customer message and ten messages a customer: some
+     **$0.006 per 1,000 customers**, plus about $0.001 each time a 500-product catalogue is read again. No new
+     processor. It needs the OpenAI top-up, like the replies do, and every call goes on the ledger (rule 29).
+  2. **A small open model on Nomi's own server** (multilingual-e5-small, 384 numbers per text): no per-call cost and
+     nothing leaves the server, but the server holds the model in memory and does the work on its processor. **Not
+     measured**: this cloud session cannot download the model (the model host is blocked here). Published figures
+     for models of its size suggest roughly 120 MB on disk and a few hundred MB of memory; on Railway that is a few
+     dollars a month more, if the current plan has the room. It can be measured on your Mac or on a Railway test copy.
+  Recommended: **1**: the cost is tiny, nothing new appears on /privacy, and it can be switched on the day OpenAI is
+  topped up. Nothing is built that spends until you pick. The pick changes the database column's size (1,024 for 1,
+  384 for 2), so the switch is built after it.
 
 ### Answered (2026-12-02, in the project chat)
 
@@ -464,7 +479,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
   messages and knows a first message), **B3** (a taught price must be on today's list; word-for-word threshold 0.30 →
   0.45, measured), **B4** in part (every hand-off in a turn says when the business is open, and the line goes alone,
   the owner's choice). None is `done` until a live model check passes (OpenAI unfunded).
-- Not yet: B4's allowance-used case; B5, B2.
+- PR 532 merged 18:45 UTC and deployed (0256 applied, backup first). Then **B4's allowance case**: a customer held by
+  the day's allowance hears the hand-off line once, under the turn's own gates (`src/pipeline/holdLine.ts`). **B5**: Practice's "Try this" adds the questions
+  a customer of this kind of business asks first (cosmetics: a shade, sensitive skin; clothing: a size, a return if it
+  does not fit; services and agencies: an appointment, how long it takes), naming the seller's own product. B2 waits on Q-B2 (which embeddings: the provider's, or a local model).
 - **B12** built on the same branch after PR 532 (migration 0256, rule 127): "where is my order?" is its own kind of
   reply (`order_status`, waits until the owner lets it go; no level moves it), answered from the recorded stage in the
   customer's language; no order on record or a stage older than the business's days (7, its own page from Promises) hands over.
@@ -490,8 +508,8 @@ and "Billing" as names; "Your assistant" replaces four rows).
   over real rows in zh/ar/es/fr (0 failures: rule 122 had translated the areas; only data and two runs kept on purpose),
   the machine translations queued for native readers, **F5** measured: no lone chevron at 320/360 px in fr/es/ar, **F6**
   measured: every status dot has a word (tap targets and 200 % zoom were PR 526's).
-- Reviewed F1 (thread C did not build it): built here, as above. Left for C: the phone head of a conversation is
-  still about 230 px tall (Done and Snooze over the name, the assignee on its own row); worth a compact one-row head.
+- Reviewed F1 (thread C did not build it): built here, as above. The phone head of a conversation (about 230 px; Done and Snooze over the name, the assignee on its own row) was then
+  handed back to F: fixed as **F7** (follow-up PR, two rows, 269 px to 135 px at 360/390 px in five languages).
 - Not done: STRAT-32 waits on native readers (the owner's to find). The conversation's small green dot on the seal
   repeats the band's "In Lily's hands"; it has a title, no visible word of its own.
 - Visual work: waits on the owner's "looks good" before merge.
@@ -598,7 +616,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-13 | S3 | P1 | in part (#504: S's pages; D, I, J, K hold the rest) | The same setting lives in two or three places, with different descriptions |  | 6-assistant:234 |
 | STRAT-5 | S4 | P1 | built (PR 4a, rule 119: "Not submitted yet") | The app tells every owner that "Meta is still reviewing this connection", when nothing has been submitted |  | 7-strategy:118 |
 | STRAT-17 | S4 | P1 | built on WhatsApp's page (rule 120); site/onboarding open | WhatsApp now charges for every reply; the repo, the site and onboarding do not know it |  | 7-strategy:322 |
-| STRAT-20 | S4 | P1 | open | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
+| STRAT-20 | S4, B10 | P1 | B10 done: the page and rule 78 say the same thing (S4's #523 page; rule 78 now says a photo or voice clip on Instagram/Messenger reaches the owner; `b10-posts-page-agrees` pins page, parser and rule). Open: App Review; measuring a real brand's share of text DMs | Instagram, the core channel for clothing and beauty brands, cannot be used by any stranger, and much of what arrives there goes to the owner anyway | App Review is outside code | 7-strategy:363 |
 
 ### D · Onboarding, going live, teaching, Practice (63)
 
@@ -664,7 +682,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | AGENT-M8 | D9 | P1 | built (this PR); done only after a live model check (§0, 2) | Owner-defined hand-off topics ("always hand to me for wholesale / complaints / custom orders"). |  | 6-assistant:535 |
 | AGENT-M11 |  | P2 | open | Suggestions that detect contradictory and duplicate facts. |  | 6-assistant:540 |
 | AGENT-M14 | D10 | P2 | built (D10: "Also save this as the answer" on the draft card; merged #512) | Teach-from-the-draft on the card. |  | 6-assistant:543 |
-| STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product; B5's packs not built); merged #521 | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
+| STRAT-11 | D12 | P2 | built (round 2: cases from the seller's own product, merged #521; B5: cases by kind of business, rule 126) | Practice, the gate to sending alone, runs a bag factory's checks for every business | B5 | 7-strategy:212 |
 | STRAT-34 | D18 | P2 | built in part (round 2: one place; channels unchanged); merged #521 | Follow-ups, the "claimed differentiator", cannot fire on the channels the new persona lives on |  | 7-strategy:522 |
 | STRAT-M9 | D7 | P1 | built (D7b: starter packs on Knowledge; merged #512; Practice cases are thread B's) | Vertical starter packs (beauty: shades, ingredients, claims; clothing: size guide, exchanges) and Practice cases |  | 7-strategy:674 |
 
@@ -743,23 +761,23 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| AGENT-1 | B1 | P1 | built (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
-| AGENT-2 | B2 | P1 | open | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
-| AGENT-3 | B6 | P2 | open | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
-| AGENT-4 | B12 | P1 | built (rule 127, migration 0256); owner said looks good 2026-12-07; the days moved to their own page (Promises had no room on a phone) | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
-| AGENT-11 | B3 | P1 | built (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
-| AGENT-17 | B9 | P2 | open | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
-| AGENT-19 | B4 | P1 | partly built (rule 126: every hand-off in a turn says when, and goes alone); not yet: the day's allowance used | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
-| AGENT-30 | B8 | P2 | open | One product per conversation and no cart |  | 6-assistant:434 |
+| AGENT-1 | B1 | P1 | built, merged #532 (rule 126); done after a live model check | The reply writer never sees the conversation |  | 6-assistant:23 |
+| AGENT-2 | B2 | P1 | waits on Q-B2 (measured: provider cost; the local model could not be measured from the cloud) | Knowledge and products are found by letter-trigram overlap with the latest message only |  | 6-assistant:39 |
+| AGENT-3 | B6 | P2 | built and switched off: es / fr / pt go alone the day a named reader signs each disclosure (rule 67), proven by `tests/pipeline/b6-es-fr-pt-alone.test.ts`; until then their customers go to a person; the readings are the owner's | Sending alone works in English, Chinese and Arabic only; Spanish, French, Portuguese and every other language wait for ever |  | 6-assistant:58 |
+| AGENT-4 | B12 | P1 | built, merged #532 and deployed 2026-12-07 (rule 127, migration 0256); done after a live model check | "Is it in stock?" and "Where is my order?" can never be answered alone | stock stays with the owner (rule 69 kept, Q5); "where is my order?" is its own kind, answered from the recorded stage, handed over with no order or a stage over 7 days old | 6-assistant:77 |
+| AGENT-11 | B3 | P1 | built, merged #532 (rule 126); done after a live model check | A taught answer is sent word for word at a 0.30 trigram match, with its own figures licensed, and the suggestion loop invites stale prices into it |  | 6-assistant:201 |
+| AGENT-17 | B9 | P2 | built (rule 100, B9): choices (If / Otherwise) chosen by the analyser, asking about a refund allowed, 12 lines; waits on a live model check | Procedures: 8 straight-line steps, no branches, no actions, and the word "refund" is refused while the hint suggests "A return" |  | 6-assistant:291 |
+| AGENT-19 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | The customer hits a dead end or silence when the assistant cannot help |  | 6-assistant:318 |
+| AGENT-30 | B8 | P2 | built, waits on a live model check | One product per conversation and no cart | Several products asked together are priced as one order: each line by the quote engine, the total their sum, held for the owner (`several_products`); rule 126 | 6-assistant:434 |
 | AGENT-M2 |  | — | parked: live Shopify sync (§4) | Continuous Shopify sync of products, prices, stock and policies by OAuth (today: a one-time read, and an API token |  | 6-assistant:528 |
 | AGENT-M3 |  | — | parked: Shopify order actions (§4) | Order actions: cancel, change address, exchange, refund within limits, reship. |  | 6-assistant:530 |
 | AGENT-M4 |  | — | won't fix: rule 69 kept for stock in this run (Q5); stock sync parked | Stock answers of any kind. |  | 6-assistant:531 |
-| AGENT-M9 | B4 | P1 | partly built (rule 126); not yet: the day's allowance used | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
-| AGENT-M12 | B8 | P2 | open | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). |  | 6-assistant:541 |
-| AGENT-M15 | B9 | P2 | open | Templates for procedures and facts. |  | 6-assistant:544 |
-| STRAT-16 | B11 | P2 | open | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
-| STRAT-21 | B7 | P2 | open | The repo's home market writes in the one script the product refuses to automate |  | 7-strategy:376 |
-| STRAT-M7 | B11 | P2 | open | A unit-economics sheet: cost per answered customer by model, with WhatsApp fees and Stripe fees. |  | 7-strategy:672 |
+| AGENT-M9 | B4 | P1 | built, merged #532 + the allowance case (rule 126); waits on a live model check | A hand-off message to the customer with expected response time, in every hand-off case. |  | 6-assistant:536 |
+| AGENT-M12 | B8 | P2 | part built | A cart with several products; product cards or carousels in DMs (one image only, `attach_product_image`). | The cart (up to five lines, one currency) is built (rule 126 B8); product cards and carousels in DMs are not | 6-assistant:541 |
+| AGENT-M15 | B9 | P2 | built for procedures (B9): a return, a size exchange, a late delivery, in 5 languages; templates for facts not built | Templates for procedures and facts. |  | 6-assistant:544 |
+| STRAT-16 | B11 | P2 | built, waits on a live week | Unit economics were never modeled; the only cost measurement is nine turns on another provider in September |  | 7-strategy:296 |
+| STRAT-21 | B7 | P2 | built in part (rule 126): Darija and Arabizi detected (`writesArabicInLatin`, Darija words added) and named on the card ("Arabic written in Latin letters") instead of "language unclear"; sending alone in it needs a sentence read by a native reader, as B6 | The repo's home market writes in the one script the product refuses to automate |  | 7-strategy:376 |
+| STRAT-M7 | B11 | P2 | part built (B11): model cost per customer; WhatsApp and Stripe fees not in it yet | A unit-economics sheet: cost per answered customer by model, with WhatsApp fees and Stripe fees. |  | 7-strategy:672 |
 
 ### E · Navigation, search, help (43)
 
