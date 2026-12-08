@@ -28,7 +28,7 @@ import { renderAssistantOverview } from './assistantOverview.js';
 import { renderBooksHistory } from './booksHistory.js';
 import { safeBooksReturn } from './booksNavigation.js';
 import { renderBooksCashReport, renderBooksProfitReport, renderBooksSupplierReport, renderBooksSupplierEntries, renderBooksUnmatched } from './booksOverviewReports.js';
-import { readBooksOverview, readOverviewInvoices, readOverviewPapers, readOverviewPaper, readOverviewHistoryPapers, readOverviewBankLines, readOverviewCashEntries, readOverviewSuppliers, readOverviewSupplierEntries, readOverviewProfitEntries, type BooksOverviewOptions } from '../../db/booksOverview.js';
+import { readBooksWaiting, readBooksOverview, readOverviewInvoices, readOverviewPapers, readOverviewPaper, readOverviewHistoryPapers, readOverviewBankLines, readOverviewCashEntries, readOverviewSuppliers, readOverviewSupplierEntries, readOverviewProfitEntries, type BooksOverviewOptions } from '../../db/booksOverview.js';
 import { renderSpendingBook, type BillPrefill } from './booksSpending.js';
 import { renderOwnerReport, ownerReportSheet, OWNER_REPORT_KINDS, type OwnerReport, type OwnerReportKind } from './booksOwnerReports.js';
 import { periodFor, isSpan, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type Span } from '../../db/booksOwnerReports.js';
@@ -1167,9 +1167,13 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         withTenantTx(deps.db, bid.value, (tx) => billingHoldReason(tx)).catch(() => f.frozenWhy),
         // Jury fix E15 — the one sending mark, read fresh for the pages that show it (Today, the Inbox, a conversation).
         SENDING_PAGES.test(req.url) ? withTenantTx(deps.db, bid.value, (tx) => readSendingState(tx, bid.value)).catch(() => undefined) : undefined,
+        // Jury fix IA-M7 — Books' section sidebar counts what waits on its pages, read only on Books' own pages.
+        f.books && /^\/app\/books(?:[/?]|$)/.test(req.url)
+          ? withTenantTx(deps.db, bid.value, (tx) => readBooksWaiting(tx, bid.value, dayKey(new Date(), f.zone ?? 'UTC'))).catch(() => undefined) : undefined,
       ]).then(
-        ([c, newest, frozenWhy, sending]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
-          ...(sending ? { sending } : {}) }, done),
+        ([c, newest, frozenWhy, sending, books]) => withWorkspace({ ...f, needsYou: c.waiting, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+          ...(sending ? { sending } : {}),
+          ...(books ? { sideCounts: { '/app/books/invoices': books.overdue, '/app/books/bank': books.unmatched, '/app/books/spending': books.papers } } : {}) }, done),
         () => withWorkspace(f, done),
       );
     };

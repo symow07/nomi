@@ -154,6 +154,67 @@ export const PAGE_NOTES: Readonly<Record<string, readonly PageNote[]>> = {
 export const notesFor = (path: string): readonly PageNote[] =>
   PAGE_NOTES[((path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '')) || '/app'] ?? [];
 
+/**
+ * Jury fix E6, part 2 (2026-12-08) — ONE SHORT ARTICLE PER PAGE (DESIGN-39: the "?" explained other pages). The
+ * panel opens with the article written for the page it came from (`pageHelp.<id>.1`, `.2`; src/core/owner/i18n/
+ * pageHelp.ts), before the guides. The first pattern that matches the page's path wins; a page with none shows its
+ * guides only — never another page's article.
+ */
+export type PageArticle = { readonly id: string; readonly lines: 1 | 2 };
+const A = (id: string, lines: 1 | 2 = 2): PageArticle => ({ id, lines });
+export const PAGE_ARTICLES: readonly (readonly [RegExp, PageArticle])[] = [
+  [/^\/app$/, A('today')],
+  [/^\/app\/(inbox|conversations)$/, A('inbox')],
+  [/^\/app\/inbox\/replies(\/[^/]+)?$/, A('replies')],
+  [/^\/app\/(inbox|conversations)\/[^/]+(\/copilot)?$/, A('conversation')],
+  [/^\/app\/channels\/instagram\/comments$/, A('igComments', 1)],
+  [/^\/app\/customers$/, A('customers')],
+  [/^\/app\/customers\/orders$/, A('orders')],
+  [/^\/app\/customers\/outreach(\/.*)?$/, A('followUps')],
+  [/^\/app\/customers\/feedback$/, A('feedback', 1)],
+  [/^\/app\/customers\/(?!(add|fields|labels|same-person|samples|import|export\.csv)$)[^/]+(\/details)?$/, A('customer')],
+  [/^\/app\/products$/, A('products')],
+  [/^\/app\/products\/add$/, A('productAdd')],
+  [/^\/app\/products\/whatsapp$/, A('waCatalog')],
+  [/^\/app\/calendar$/, A('calendar')],
+  [/^\/app\/results$/, A('results')],
+  [/^\/app\/assistant$/, A('assistant')],
+  [/^\/app\/assistant\/knowledge$/, A('knowledge')],
+  [/^\/app\/assistant\/practice$/, A('practice')],
+  [/^\/app\/assistant\/go-live$/, A('goLive')],
+  [/^\/app\/books$/, A('books')],
+  [/^\/app\/books\/invoices$/, A('invoices')],
+  [/^\/app\/books\/spending$/, A('spending')],
+  [/^\/app\/books\/bank$/, A('bank')],
+  [/^\/app\/books\/reports$/, A('booksReports', 1)],
+  [/^\/app\/books\/year-end$/, A('yearEnd', 1)],
+  [/^\/app\/books\/orders$/, A('booksOrders')],
+  [/^\/app\/search$/, A('search')],
+  [/^\/app\/alerts$/, A('alerts')],
+];
+/** The article written for a page, by its path (a query or fragment is ignored), or null. */
+export function articleFor(path: string): PageArticle | null {
+  const url = ((path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '')) || '/app';
+  return PAGE_ARTICLES.find(([re]) => re.test(url))?.[1] ?? null;
+}
+export const articleLines = (a: PageArticle): MessageKey[] =>
+  Array.from({ length: a.lines }, (_, i) => `pageHelp.${a.id}.${i + 1}` as MessageKey);
+
+/**
+ * Jury fix E6 — THE BOOKS GUIDES SAY THE WORKSPACE'S OWN RULES. Two guides were written for Morocco (CNC Avis n° 24,
+ * the CGNC chart) and were shown to every country. Outside Morocco these lines give way to their neutral form
+ * (`<key>any`, or `titleAny`); in Morocco, and only there, the Moroccan text stands.
+ */
+const MOROCCAN_ONLY: Readonly<Partial<Record<string, MessageKey>>> = {
+  'help.g.booksStart.title': 'help.g.booksStart.titleAny' as MessageKey,
+  'help.g.booksStart.2': 'help.g.booksStart.2any' as MessageKey,
+  'help.g.booksAccounts.1': 'help.g.booksAccounts.1any' as MessageKey,
+  'help.g.booksAccounts.2': 'help.g.booksAccounts.2any' as MessageKey,
+};
+/** A guide line as this workspace reads it: the neutral form outside Morocco (`country`: the workspace's ISO code). */
+export const forCountry = (key: MessageKey, country: string | null): MessageKey =>
+  country === 'MA' ? key : (MOROCCAN_ONLY[key] ?? key);
+
 /** The longest page address the help panel takes. */
 export const FROM_MAX = 200;
 

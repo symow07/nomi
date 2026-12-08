@@ -76,6 +76,11 @@ export type RequestScope = {
    * pages that show it (Today, the Inbox, a conversation), from `aloneNow`; absent elsewhere.
    */
   readonly sending?: SendingState;
+  /**
+   * Jury fix IA-M7 — how many things wait on a section sidebar's own pages, by the item's address (Books' overdue
+   * invoices, unmatched bank lines, receipts to check). Read only on the area's own pages; absent elsewhere.
+   */
+  readonly sideCounts?: Readonly<Record<string, number>>;
 };
 /** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
 export type SendingState = 'alone' | 'waits' | 'stopped';
@@ -149,6 +154,8 @@ export const businessName = (): string | null => {
 
 /** How many customers need the owner now, for the rail; null outside a workspace or when it could not be read. */
 export const needsYouCount = (): number | null => scope.getStore()?.needsYou ?? null;
+/** Jury fix IA-M7 — the section sidebar's counts for this request (`RequestScope.sideCounts`). */
+export const sideCounts = (): Readonly<Record<string, number>> => scope.getStore()?.sideCounts ?? {};
 /** When the latest customer began to wait (seconds), for the rail's mark; 0 when nobody does or it could not be read. */
 export const needsYouSince = (): number => scope.getStore()?.needsYouAt ?? 0;
 
