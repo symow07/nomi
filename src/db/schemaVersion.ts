@@ -549,7 +549,8 @@ import type { Db } from './client.js';
 //       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
 // 264 = the free first look's verdicts: `first_look_verdicts` (as is, small edit, rewrite), no text kept (0264; jury fix J4).
 // 265 = a team lead: people.kind 'lead', team and lead change into each other, a lead is staff to the books (0265; jury fix J7).
-export const REQUIRED_SCHEMA_VERSION = 265;
+// 268 = meanings: products and taught facts found by what they mean, retrieve_products/retrieve_knowledge re-made, usage kind 'search' (0268; jury fix B2).
+export const REQUIRED_SCHEMA_VERSION = 268;
 
 export type SchemaState = {
   readonly required: number;

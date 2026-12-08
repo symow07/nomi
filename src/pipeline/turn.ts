@@ -334,6 +334,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   const t0 = Date.now();
   const timings = { retrievalMs: 0, analyzerMs: 0, replyMs: 0, totalMs: 0 };
   const usage = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
+  // B2 (0268) — what the retriever's meanings cost since last asked, added to the turn's calls: on the ledger (rule 29).
+  let searchCounted = { calls: 0, inputTokens: 0 };
+  const searchSpend = (): void => {
+    const now = retriever.spent?.();
+    if (!now) return;
+    usage.llmCalls += now.calls - searchCounted.calls;
+    usage.inputTokens += now.inputTokens - searchCounted.inputTokens;
+    searchCounted = now;
+  };
 
   const state = await tenant.conversations.loadState(req.conversationId);
   if (!state) throw new Error(`conversation not found: ${req.conversationId}`);
@@ -400,6 +409,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       }
     }
     timings.retrievalMs = Date.now() - tr;
+    searchSpend();
     const ta = Date.now();
     const a = await analyzer.analyze({
       text: req.text,
@@ -865,7 +875,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // license a number. Certifications are absent here (they gate via claims).
       const identifiedProductId = decision.product?.productId ?? null;
       productSearchedUnder = identifiedProductId;
-      knowledge = await tenant.knowledge.retrieve({ query: req.text, productId: identifiedProductId, k: 6 });
+      // B2 (0268) — with the message's meaning, made once for the product search above: a fact is found by what it
+      // means too ("do you deliver to Lyon?" finds "Shipping: all of France").
+      knowledge = await tenant.knowledge.retrieve({
+        query: req.text, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(req.text)) ?? null,
+      });
+      searchSpend();
       const knowledgeNumbers = identifiedProductId === null ? [] : knowledge
         .filter((s) => s.productId === identifiedProductId)
         .flatMap((s) => extractNumerals(`${s.label} ${s.content}`).map((n) => n.value));
@@ -1019,7 +1034,9 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // answer still cannot pass), no LLM, no tokens. This is what makes the
       // teach→answer→correct loop deterministic and provable in the sandbox.
       // 5.5 — verified order facts are answered by the writer, never by a taught answer that cannot hold them.
-      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE);
+      // B2 — a fact found by its meaning alone never answers by itself: its closeness is another scale, and a taught
+      // answer sent unchecked must have been found by the customer's own words.
+      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.via !== 'semantic' && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE);
       if (faq) {
         const answerAllow = [...numeralAllow, ...extractNumerals(faq.content).map((n) => n.value)];
         const claimed = guardClaims({ reply: faq.content, policy: claimsPolicy });

@@ -2,9 +2,9 @@ import { estimateCost, MODEL_PRICES_PER_MTOK } from '../conversation/answerPath.
 import { addDecimal, divDecimal, fromInteger } from '../types/decimal.js';
 import { usd, type Money } from '../types/money.js';
 
-/** B11 — what a paid call was for. The meter (src/llm/meter.ts) notes each call with one; 0262's check lists them. */
+/** B11 — what a paid call was for. The meter (src/llm/meter.ts) notes each call with one; 0262's check lists them (0268 adds 'search'). */
 export const CALL_KINDS = [
-  'analyser', 'writer', 'copilot', 'translation', 'replay', 'vision', 'reading', 'staff_group', 'transcription', 'other',
+  'analyser', 'writer', 'copilot', 'translation', 'replay', 'vision', 'reading', 'staff_group', 'transcription', 'search', 'other',
 ] as const;
 export type CallKind = (typeof CALL_KINDS)[number];
 
