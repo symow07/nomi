@@ -4,22 +4,24 @@
  *
  * No test may reach a provider, so the meanings the tests use are a fake vocabulary. Here the real ones are made
  * (dist/llm/embed.js, the adapter production uses) for a small cosmetics shop's products and taught facts and for
- * customers' messages in five languages, and compared exactly as 0268's SQL compares them: the dot product of unit
- * vectors, found at 0.40 or more (`retrieve_products`, `retrieve_knowledge`).
+ * customers' messages in five languages, and compared exactly as the SQL compares them (0268, 0270): the dot product
+ * of unit vectors, offered from `MEANING_FLOOR` (src/llm/embed.ts), up to five products and three facts.
  *
- *   · each message finds the product it means, first, at 0.40 or more — in a language the product's name is not in;
- *   · each question finds the taught fact it means, first, at 0.40 or more;
- *   · a message about nothing the shop sells finds nothing at 0.40.
+ *   · each message is offered the product it means — among the five, at the floor or above — in a language the
+ *     product's name is not in (a meaning offers a CANDIDATE: the analyser chooses among them);
+ *   · each question is offered the taught fact it means, among the three, at the floor or above;
+ *   · a message about nothing the shop sells is offered nothing.
  *
- * Every closeness is printed, so the 0.40 can be judged on real numbers. It touches no database and prints no secret.
+ * Every closeness is printed, with whether the meant one came first, so the floor can be judged on real numbers
+ * (2026-12-08: the small model at 512 failed 5 of 13 at 0.40; 0270 moved to the large model at 1,024). It touches no database and prints no secret.
  * EXIT 0 only when every check passed. Run it from a build, inside the service's environment:
  *
  *   npm run build && railway run --service nomi -- node tools/check-meaning-search.mjs
  */
-const { embeddingsFrom, MEANING_MODEL, MEANING_DIMENSIONS } = await import('../dist/llm/embed.js');
+const { embeddingsFrom, MEANING_MODEL, MEANING_DIMENSIONS, MEANING_FLOOR } = await import('../dist/llm/embed.js');
 const { metered, takeNotes } = await import('../dist/llm/meter.js');
 
-const FLOOR = 0.40; // 0268: retrieve_products and retrieve_knowledge
+const FLOOR = MEANING_FLOOR; // passed to retrieve_products and retrieve_knowledge (0270)
 const provider = embeddingsFrom(process.env);
 if (!provider) {
   console.error('No meanings here: the provider answering must be OpenAI itself (LLM_BASE_URL at api.openai.com with LLM_API_KEY).\n'
@@ -74,15 +76,17 @@ const notes = await metered(async () => {
   const ranked = (v, rows, vecs) => rows.map((r, j) => [r[0], dot(v, vecs[j])]).sort((a, b) => b[1] - a[1]);
   const line = (r) => r.map(([k, c]) => `${k} ${f2(c)}`).join(' · ');
 
-  console.log(`Products found by meaning (first, at ${FLOOR} or more):`);
+  const offered = (r, want, k) => r.slice(0, k).some(([n, c]) => n === want && c >= FLOOR);
+  const first = (r, want) => (r[0][0] === want ? 'first' : `not first (${r[0][0]} ahead)`);
+  console.log(`Products offered by meaning (among five, at ${FLOOR} or more):`);
   for (const [lang, text, want] of ASKS) {
     const r = ranked(m.vectors[i++], PRODUCTS, pv);
-    console.log(`  ${mark(r[0][0] === want && r[0][1] >= FLOOR)}[${lang}] ${text}\n       ${line(r)}`);
+    console.log(`  ${mark(offered(r, want, 5))}[${lang}] ${text} — ${first(r, want)}\n       ${line(r)}`);
   }
-  console.log(`\nTaught facts found by meaning (first, at ${FLOOR} or more):`);
+  console.log(`\nTaught facts offered by meaning (among three, at ${FLOOR} or more):`);
   for (const [lang, text, want] of QUESTIONS) {
     const r = ranked(m.vectors[i++], FACTS, fv);
-    console.log(`  ${mark(r[0][0] === want && r[0][1] >= FLOOR)}[${lang}] ${text}\n       ${line(r)}`);
+    console.log(`  ${mark(offered(r, want, 3))}[${lang}] ${text} — ${first(r, want)}\n       ${line(r)}`);
   }
   console.log(`\nNothing the shop sells: no product at ${FLOOR}:`);
   for (const [lang, text] of NOTHING) {

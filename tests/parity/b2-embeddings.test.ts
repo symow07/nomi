@@ -22,12 +22,12 @@ const okFetch = (seen: { url?: string; body?: Record<string, unknown>; auth?: st
 }) as unknown as typeof fetch;
 
 describe('B2 · the meanings adapter', () => {
-  it('asks the fixed model at 512, keeps the order, makes each unit length, and notes the call as "search"', async () => {
+  it('asks the fixed model at 1024, keeps the order, makes each unit length, and notes the call as "search"', async () => {
     const seen: { url?: string; body?: Record<string, unknown>; auth?: string } = {};
     const p = openAiEmbeddings({ apiKey: 'sk-test-0123456789abcdef', fetchImpl: okFetch(seen) });
     const { m, notes } = await metered(async () => ({ m: await p.embedMany(['lipstick', 'rouge à lèvres']), notes: takeNotes() }));
     expect(seen.url).toBe('https://api.openai.com/v1/embeddings');
-    expect(seen.body).toMatchObject({ model: MEANING_MODEL, dimensions: 512, input: ['lipstick', 'rouge à lèvres'] });
+    expect(seen.body).toMatchObject({ model: MEANING_MODEL, dimensions: 1024, input: ['lipstick', 'rouge à lèvres'] });
     expect(seen.auth).toBe('Bearer sk-test-0123456789abcdef');
     expect(m!.vectors).toHaveLength(2);
     expect(m!.vectors[1]).toEqual(unit(vec(1)));
