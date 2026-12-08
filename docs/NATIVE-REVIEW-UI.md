@@ -17483,3 +17483,13 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     "without you", never as a machine.
   - `booksArea.accounts` is now "Chart of accounts" (zh 科目表, ar دليل الحسابات, es Plan de cuentas, fr Plan
     comptable) and `area1.results.setup` "Setup progress" (fr « Avancement de la mise en place »).
+
+## Thread E, PR 3: an article per page, the books help by country, sidebar counts (jury fixes E6, IA-M7, 2026-12-08)
+
+- Source: `src/core/owner/i18n/pageHelp.ts` (`pageHelp.*`, `side.waiting.*`, `help.g.booksStart.titleAny`,
+  `help.g.booksStart.2any`, `help.g.booksAccounts.1any`, `help.g.booksAccounts.2any`), zh / ar / es / fr.
+- Points for the reader:
+  - `pageHelp.*` are one or two lines each, written for one page; check they read as a description, not a sales line,
+    and that the Arabic stays out of the imperative (`pageHelp.knowledge.2`, `pageHelp.practice.1` use a noun).
+  - fr `pageHelp.feedback.1` « les fois où vous avez pris la main vous-même » avoids a gendered participle.
+  - `side.waiting.*` is read after an item's name by a screen reader ("Get paid, 3 waiting"); ar «{n} بانتظارك».
