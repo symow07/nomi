@@ -139,6 +139,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/books/fields': { key: 'authz_g', label: 'Authz field', kind: 'text', appliesTo: 'entry', choices: '', required: '' },
   '/app/books/parties': { code: 'AUTHZ2', name: 'Authz party', country: '', ice: '', taxNumber: '', address: '' },
   '/app/books/parties/:id': { name: 'Authz party edited', email: '', language: '', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/closing/starting-balances': { payable: '100', payableAccount: '@loan', loans: '', loansAccount: '', equityAccount: '@resultAccount', receivable: '' /* one line with an amount: an empty form is refused for being empty */ },
   '/app/books/parties/:id/merge': { into: '@party' }, '/app/books/parties/from-customer': { client: '@client' },
   '/app/settings/alerts/channel': { channel: 'email' }, '/app/settings/personal/notifications': { channel: 'email' }, '/app/help/write': { words: 'authz' },
   '/app/books/spending/bills': { ref: 'B-2', date: walkDay('2026-04-21'), gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
@@ -214,7 +215,7 @@ const FIELD_TABLES: Record<string, readonly string[]> = {
   import: ['catalog_imports', 'contact_imports', 'statement_imports'], importId: ['catalog_imports', 'contact_imports'],
   saved: ['saved_replies'], sequence: ['sequences'], procedure: ['procedures'], case: ['case_checks'], check: ['case_checks'], subscription: ['push_subscriptions'],
   request: ['deletion_requests'], requestId: ['deletion_requests'], photo: ['product_images'], thread: ['advisor_threads'],
-  result: ['accounts'], salesJournal: ['journals'], receivable: ['accounts'], sales: ['accounts'], fxLoss: ['accounts'], fxGain: ['accounts'],
+  result: ['accounts'], payableAccount: ['accounts'], loansAccount: ['accounts'], equityAccount: ['accounts'], salesJournal: ['journals'], receivable: ['accounts'], sales: ['accounts'], fxLoss: ['accounts'], fxGain: ['accounts'],
   ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, ['businesses']])),
 };
 /**
@@ -224,7 +225,7 @@ const FIELD_TABLES: Record<string, readonly string[]> = {
  */
 const FIELD_OWN: Record<string, string | readonly string[]> = {
   account: 'bank', account_id: 'bank', payFrom: 'bank', pay_from: 'bank',
-  line: ['stmtLine', 'stmtLine2', 'stmtLine3'], journalLine: ['jline', 'jline_2', 'jline_3'], match: 'stmtMatch', request: 'deletionRequest', requestId: 'deletionRequest', result: 'resultAccount',
+  line: ['stmtLine', 'stmtLine2', 'stmtLine3'], journalLine: ['jline', 'jline_2', 'jline_3'], match: 'stmtMatch', request: 'deletionRequest', requestId: 'deletionRequest', result: 'resultAccount', payableAccount: 'loan', loansAccount: 'loan', equityAccount: 'resultAccount',
   category: 'category', category_id: 'category', party: 'party', partyId: 'party', party_id: 'party', supplier: 'party', supplierId: 'party',
   tax: 'tax', taxCode: 'tax', tax_code: 'tax', tax_code_id: 'tax', journal: 'journal', year: 'fy', entry: 'entry', entryId: 'entry',
   invoice: 'invoice', invoiceId: 'invoice', clientId: 'client', conversationId: 'conv', draftId: 'draft', orderId: 'order', label: 'label',
@@ -481,6 +482,7 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/assistant/first-look/verdicts": ["refused: j4.flash.none", "jury fix J4: takes no id; the answers are the radios drawn under each draft of a first look, and the walk's call carries none, so it is refused as no answer chosen before anything is written"],
   "POST /app/settings/billing/card": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
   "POST /app/settings/billing/portal": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
+  "POST /app/books/closing/starting-balances": ["refused: booksStart.flash.bad — the books refused the entry (period)", "jury fix I7 (rule 144): takes no id in its path; the accounts it names are checked against the caller's own leaf accounts first (another workspace's is 'an account is missing'), and the walk's own line then reaches the posting, where C's start day (months back, Morocco) already lies in a period Avis 24 closed when the books started: refused by the period lock before anything is written"],
   "POST /app/books/closing/lock": ["refused: books.flash.closeRefused — Not clear yet — Draft entries: 1.", "the close checklist is not clear (the walk keeps a draft entry on purpose)"],
   "POST /app/books/closing/journal": ["refused: books.flash.closeRefused — That could not be done as it is.", "takes no id; the chart the walk applied (the CGNC, an earlier call) already has its closing journal"],
   "POST /app/books/closing/opening-journal": ["refused: books.flash.closeRefused — That could not be done as it is.", "takes no id; the chart the walk applied (the CGNC, an earlier call) already has its opening journal"],
@@ -751,6 +753,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('receivable', `insert into accounts (business_id, code, name, kind) values ($W, '3421', 'Customers ' || $MARK, 'asset') returning id::text as id`);
     await one('expense', `insert into accounts (business_id, code, name, kind) values ($W, '6111', 'Costs ' || $MARK, 'expense') returning id::text as id`);
     await one('income', `insert into accounts (business_id, code, name, kind) values ($W, '7111', 'Sales ' || $MARK, 'income') returning id::text as id`);
+    // A loan no other form touches: the starting balances' debt picker lists leaf accounts only (rule 144), and the
+    // walk's own sub-account forms give `payable` children.
+    await one('loan', `insert into accounts (business_id, code, name, kind) values ($W, '1481', 'Loan ' || $MARK, 'liability') returning id::text as id`);
     // An asset account neither ticked nor counted by its name: the one "Add a bank or till" may add (rule 104).
     await one('deposit', `insert into accounts (business_id, code, name, kind) values ($W, '3489', 'Deposits ' || $MARK, 'asset') returning id::text as id`);
     await one('journal', `insert into journals (business_id, code, name, kind) values ($W, 'BQ', 'Banque', 'bank') returning id::text as id`);
@@ -1254,7 +1259,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
         const own = res.body.replace(/<aside class="sect"[\s\S]*?<\/aside>/, '').replace(/<nav class="area-nav"[\s\S]*?<\/nav>/, '');
         for (const h of own.matchAll(/href="(\/app[^"#]*)/g)) {
           const u = unescape(h[1]!);
-          if (!pages.has(u) && !/logout/.test(u) && pages.size + queue.length < 3000) queue.push(u);
+          if (!pages.has(u) && !queue.includes(u) && !/logout/.test(u) && pages.size + queue.length < 3000) queue.push(u);
         }
       }
       return { pages, forms, copies };
@@ -1325,7 +1330,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       // The pending draft's own routes before anything that may decide or set it aside (an opt-out, a reply).
       : /\/translate$/.test(url) ? -0.6 : /\/act$|^\/app\/sequences\/:id\/steps$|^\/app\/customers\/import\/:id\/select$/.test(url) ? -0.5
       // A refund follows the payment it gives back; the books start (and the periods behind them lock) last of all.
-      : /\/refunds(\/|$)/.test(url) ? 0.6 : /^\/app\/books\/closing\/start$/.test(url) ? 0.7 : /^\/app\/books\/country$/.test(url) ? 0.75 : 0;
+      : /\/refunds(\/|$)/.test(url) ? 0.6 : /^\/app\/books\/closing\/start$/.test(url) ? 0.7 : /^\/app\/books\/closing\/(starting-balances|start-nothing)$/.test(url) ? 0.8 : /^\/app\/books\/country$/.test(url) ? 0.75 : 0;
     const attempts: { r: { method: string; url: string }; method: string; url: string; body: Body; where: string; late: number }[] = [];
     const reachC = await crawl(ws.C);
     for (const [, all] of reachC.copies) {
@@ -1364,7 +1369,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       else attempts.push({ r, method: r.method, url: url + q, body: { kind: 'form', data: urlencoded(body) }, where: `reach ${key}`, late });
     }
     // Pages first, while C is as seeded: a page reads, and what a form changed must not decide whether it is drawn.
-    for (const a of [-1, -0.6, -0.5, 0, 0.4, 0.5, 0.6, 0.7, 0.75, 1, 2, 2.5, 2.6, 3, 4, 5, 6, 7].flatMap((k) => attempts.filter((x) => x.late === k))) {
+    for (const a of [-1, -0.6, -0.5, 0, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 1, 2, 2.5, 2.6, 3, 4, 5, 6, 7].flatMap((k) => attempts.filter((x) => x.late === k))) {
       if (reach.get(`${a.r.method} ${a.r.url}`) === 'reached') continue;
       await tried(a.r, a.method, a.url, a.body, a.where);
     }
