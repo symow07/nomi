@@ -58,6 +58,13 @@ export type Analysis = {
    * the live list before anything follows from it.
    */
   readonly procedureStarted?: string | null;
+  /** B9 — the number (1-based) of the procedure condition this message makes true, from PROCEDURE CHOICES; else null. */
+  readonly procedureChoice?: number | null;
+  /**
+   * B8 — two or more different catalogue products asked about together, each with the quantity heard (null when none
+   * was said): "2 lipsticks in rose and 1 blush". Empty or absent for one product.
+   */
+  readonly orderLines?: readonly { readonly productId: string; readonly quantity: number | null }[];
 };
 
 export type TurnInput = {

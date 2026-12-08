@@ -17353,6 +17353,26 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
 - **B12, owner-facing:** `capability.order_status`, `takeover.reason.order_status_unknown`, `pr.b12.orders`,
   `pr.b12.staleDays`, `pr.b12.staleDays.hint`, `pr.b12.flash.badDays`, `pr.b12.door`, `pr.b12.door.link` (ar «منذ {n} يوم» and «بعد {n} يوم» wants a read for the number's agreement); the Practice labels `sandbox.case.*` for the
   three new golden scenarios and `sandbox.inv.orderStatusFromRecord`.
+- **B5, owner-facing (the owner sends them to their own Practice copy):** `practice.b5.*`, the cases for a kind of
+  business (shade, sensitive skin, size, return if it does not fit, an appointment, how long it takes) in zh, ar, es,
+  fr. Each `say` line is a customer's own words, so it should sound like a customer of that shop: ar «مقاسي عادةً M»,
+  zh «我平时穿M码», es «Normalmente uso la M», fr «Je porte d’habitude du M». ar labels are nouns, not imperatives.
+- **B7, owner-facing:** `inbox.draft.held.language_latin_arabic` ("Arabic written in Latin letters (like Darija)")
+  in zh, ar, es, fr: ar «كتب العميل بالعربية بحروف لاتينية (كالدارجة)», es «dariya», fr «darija».
+- **B9, owner-facing:** `procedures.field.steps.branches`, `procedures.flash.refused.branch_first`,
+  `procedures.flash.refused.otherwise_alone`, `procedures.examples` and the three examples `procedures.example.*`
+  (a return with its two choices, a size exchange, a late delivery) in zh, ar, es, fr. The examples are saved as the
+  owner's own steps, so each line must still pass the page's checks in its language (a test holds that): ar uses the
+  noun «السؤال عن» and «حوّلها إلي»; fr «passe-le-moi»; es «pásamelo»; zh «转给我». "12" replaced "8" in the steps hint
+  and `steps_many` (ar «12 خطوة», singular after eleven).
+- **B11, operator-facing (one reader: the installation's owner):** `b11.*`, the cost report's 36 lines in zh, ar, es,
+  fr. "Engine" stands for the model (the owner's pages never say model: 引擎, المحرك, motor, moteur), "units read /
+  written" for tokens. ar uses nouns, never an imperative; fr «Photos lues» and «Questions à Copilot» differ from the
+  English on purpose.
+- **B11, `b11.otherWorkspace`:** another workspace is never named on the cost page, only numbered (工作区 {n},
+  مساحة العمل {n}, Espacio de trabajo {n}, Espace de travail {n}).
+- **B8, owner-facing:** `inbox.draft.held.several_products` and `reports.held.several_products` (a reply that prices several products together, with
+  their total, waits for the owner) in zh, ar, es, fr. ar uses the noun «مراجعة», not an imperative.
 
 ## Thread E: the rail, search, alerts and help (jury fixes E1, E4–E7, 2026-12-07)
 

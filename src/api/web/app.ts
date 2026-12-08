@@ -37,7 +37,7 @@ import { casesFor, startCheck, listChecks, checkById, caseTexts, decideCheck } f
 import { renderChecksPage, renderCheckPage } from './cases.js';
 import { touchWords } from '../../core/owner/cases.js';
 import { applyChange, hasSavedCases, stagedChangeOf, wouldApply, type StagedChange } from '../../pipeline/caseChecks.js';
-import { renderProceduresPage } from './procedures.js';
+import { renderProceduresPage, exampleOf } from './procedures.js';
 import { renderShopifyOrdersPage, SHOPIFY_ORDERS_PAGE, type ShopifyConnectRefusal } from './shopifyOrders.js';
 import { readShopifyForm } from '../../core/onboard/shopifyGraphql.js';
 import { readStoreGrant } from '../../net/shopifyOrders.js';
@@ -287,6 +287,10 @@ import {
   loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
+import { metered } from '../../llm/meter.js';
+import { COSTS_PAGE, renderCostsPage } from './costReport.js';
+import { loadCostReport } from '../../db/costReport.js';
+import { monthStart } from '../../core/owner/costReport.js';
 import { checkMetaReadiness } from '../../core/channel/metaReadiness.js';
 import {
   loadKnowledgeIndex, loadProductKnowledge, renderProductKnowledge, renderKnowledgeRefusal,
@@ -296,9 +300,10 @@ import { loadKnowledgeOps, loadUsageFacts, renderKnowledgeOps, renderKnowledgePe
 import { renderComponents } from './components.js';
 import {
   loadPracticeView, renderSandbox, sayInPractice, sayMediaInPractice, parseTotal,
-  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays,
+  renderPracticeChecklist, practiceUrl, tryItemsFor, trySays, packSays,
 } from './sandbox.js';
-import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName } from '../../db/practice.js';
+import { practiceCopyOf, refreshPractice, activePracticeConversation, startPracticeOver, setPractice, practiceSettings, PRACTICE_DAILY_LIMIT, practiceLinesToday, practiceProductName, practicePackOf, askedOnCopy } from '../../db/practice.js';
+import { packFor, isPackCase } from '../../core/owner/practicePack.js';
 import { observeChecklist, settleTotals } from '../../db/practiceChecklist.js';
 import { loadReadiness } from '../../db/readiness.js';
 import { SCENARIOS } from '../../trust/scenarios.js';
@@ -1107,6 +1112,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * Callback-style and before the facts hook, for the reason above: the handler, and every hook after this one, run
    * inside it.
    */
+  /**
+   * B11 (0262) — the paid calls a page or a post makes are noted in a scope of its own, and written with the spend it
+   * records, split by kind of call and model (src/llm/meter.ts). Callback-style, first, for the reason above.
+   */
+  app.addHook('preHandler', (req, _reply, done) => {
+    if (!req.url.startsWith('/app')) return done();
+    metered(done);
+  });
   app.addHook('preHandler', (req, _reply, done) => {
     const s = req.url.startsWith('/app') ? sessionOf(req) : null;
     if (!s) return done();
@@ -8387,6 +8400,24 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!s) return reply;
     return reply.redirect(`${CHANNELS_HOME}?open=technical#technical`, 302);
   });
+  // Jury fix B11 (0262) — what customers cost, every workspace, one UTC month: the technical details' reader only.
+  app.get(COSTS_PAGE, {
+    preHandler: async (req, reply) => {
+      const s = sessionOf(req);
+      if (s && s.businessId !== deps.businessId) return reply.callNotFound();
+    },
+  }, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
+    if (!s) return reply;
+    if (!technicalFor(s)) return reply.callNotFound();
+    const now = new Date();
+    const raw = (req.query as { month?: unknown } | undefined)?.month;
+    const start = monthStart(typeof raw === 'string' ? raw : null, now);
+    if (!start) return reply.redirect(COSTS_PAGE, 302);
+    const locale = localeOf(req);
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'b11.title'), active: 'settings',
+      bodyHtml: renderCostsPage(locale, start, await loadCostReport(deps.db, start), now, deps.businessId) }));
+  });
   /** Who the technical details are for: the owner of the installation's own workspace. */
   function technicalFor(s: OwnerSession): boolean {
     return s.businessId === deps.businessId && mayDo(personOf(s), 'messaging_activation');
@@ -10882,7 +10913,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
     // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
-    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply));
+    // Jury fix B9 — "Start from an example" fills the form; nothing is saved until the owner saves it.
+    const example = exampleOf((req.query as { example?: unknown } | undefined)?.example);
+    return renderProceduresPage(locale, mayDo(personOf(s), 'capability_grant'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply), example);
   }));
   app.post(PROCEDURES, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', PROCEDURES); if (!s) return reply;
@@ -10993,8 +11026,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         currency: await workspaceCurrency(deps.db, live.value),
       } : null;
       // Jury fix D12 — "Try this": five of the checklist's items, each a button, and the tries left today.
+      // Jury fix B5 — and the cases for this kind of business, each ticked once the copy was asked it.
+      const pack = live.ok && copy ? await (async () => {
+        const of = await practicePackOf(deps.db, live.value);
+        const cases = packFor(of.category, of.kind);
+        if (cases.length === 0) return [];
+        const product = await practiceProductName(deps.db, live.value);
+        const lines = cases.map((c) => ({ c, says: packSays(locale, c, product) }));
+        const asked = await askedOnCopy(deps.db, copy, lines.map((l) => l.says));
+        return lines.map(({ c, says }) => ({ c, asked: asked.has(says) }));
+      })() : [];
       const tryThis = checklist && live.ok ? { items: checklist.items, seen: checklist.seen, limit: PRACTICE_DAILY_LIMIT,
-        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)) } : null;
+        left: Math.max(0, PRACTICE_DAILY_LIMIT - await practiceLinesToday(deps.db, live.value)), pack } : null;
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.sandbox'), active: 'sandbox',
         // Phase 9 (V1-286) — the conversation first; the safety checks folded under it.
@@ -11082,6 +11125,14 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const live = liveOf(s0);
       if (!live.ok) return said(reply, 'empty');
       const item = String(((req.body ?? {}) as { item?: unknown }).item ?? '');
+      // B5 — a case for this kind of business: only one this workspace is offered.
+      if (item.startsWith('pack.')) {
+        const c = item.slice(5);
+        const of = await practicePackOf(deps.db, live.value);
+        const offeredCases = packFor(of.category, of.kind);
+        if (!isPackCase(c) || !offeredCases.includes(c)) return said(reply, 'empty');
+        return said(reply, await say(s0, packSays(localeOf(req), c, await practiceProductName(deps.db, live.value))));
+      }
       const offered = tryItemsFor((await loadReadiness(deps.db, live.value)).items);
       const chosen = offered.find((i) => i === item);
       if (!chosen) return said(reply, 'empty');

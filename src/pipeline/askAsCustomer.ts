@@ -1,3 +1,4 @@
+import { asKind } from '../llm/meter.js';
 import type { Db } from '../db/client.js';
 import { withTenantTx } from '../db/client.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
@@ -59,7 +60,8 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
 
   let out: Kept;
   try {
-    await withTenantTx(d.db, d.businessId, async (tx) => {
+    // B11 — a question asked as a customer is a replay on the cost report.
+    await asKind('replay', () => withTenantTx(d.db, d.businessId, async (tx) => {
       // A throwaway conversation for a customer who does not exist: rolled back with everything else.
       const conv = await ensureConversation(tx, d.businessId, `ask-as-customer:${Date.now()}`, 'Ask as a customer', 'web_chat');
       const ports = { tenant: tenantRepos(tx, d.businessId), retriever: hybridRetriever(tx, d.businessId), analyzer: d.models.analyzer,
@@ -73,7 +75,7 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
       const toYou = handed ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
       throw new RolledBack({ handed, reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
         product: pid ? { id: pid, name: named?.name ?? '' } : null, usage: r.usage });
-    });
+    }));
     throw new Error('askAsCustomer: the reading was kept');
   } catch (e) {
     if (!(e instanceof RolledBack)) return { ok: false, question, reason: 'failed' };

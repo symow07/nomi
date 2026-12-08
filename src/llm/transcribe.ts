@@ -1,3 +1,5 @@
+import { noteCall } from './meter.js';
+
 /**
  * M34 — the transcription port, and its one adapter.
  *
@@ -110,6 +112,8 @@ export function whisperTranscriber(cfg: {
           error: `transcription ${res.status}`,
         };
       }
+      // B11 — a transcription answered is paid for, words or not.
+      noteCall('transcription', model, { inputTokens: 0, outputTokens: 0 });
       const body = (await res.json()) as { text?: unknown; language?: unknown };
       const text = typeof body.text === 'string' ? body.text.trim() : '';
       // A blank transcript is NOT a successful transcription of silence: the

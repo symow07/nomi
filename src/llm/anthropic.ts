@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { DEFAULT_MODEL, modelOf } from './provider.js';
+import { noteCall } from './meter.js';
 import type { Speaker } from '../core/owner/assistants.js';
 import { readFileSync } from 'node:fs';
 import { readWriterOutput } from '../core/safety/rawOutput.js';
@@ -151,7 +152,7 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
   const prompt = loadPrompt('analysis.txt');
 
   return {
-    async analyze({ text, state, candidates, recentMessages, priceFirst, procedures }) {
+    async analyze({ text, state, candidates, recentMessages, priceFirst, procedures, procedureChoices }) {
       // RETRIEVAL, NOT THE CATALOG: only the top-k candidates enter the prompt.
       const catalog = candidates
         // 0081 — a product with no minimum says so; never "MOQ:null".
@@ -174,9 +175,12 @@ export function anthropicAnalyzer(client: Anthropic, model: string = MODEL, extr
             // RT — a shop or a brand gives its price first: no quantity is needed to reach it.
             (priceFirst ? '\n\nSELLING: price first' : '') +
             // 0229 — the owner's procedures, so the analyser can name the one this message starts.
-            (procedures?.length ? `\n\nPROCEDURES:\n${procedures.map((p) => `${p.id}|${p.title}`).join('\n')}` : ''),
+            (procedures?.length ? `\n\nPROCEDURES:\n${procedures.map((p) => `${p.id}|${p.title}`).join('\n')}` : '') +
+            // B9 — the conditions of the owner's branches the conversation stands before, numbered.
+            (procedureChoices?.length ? `\n\nPROCEDURE CHOICES:\n${procedureChoices.map((c, i) => `${i + 1}|${c}`).join('\n')}` : ''),
         }],
       }, ANALYSIS_REQUEST);
+      noteCall('analyser', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? stripFences(block.text) : '{}';
@@ -262,6 +266,18 @@ function parseAnalysis(j: Record<string, unknown>, currentPhase: Phase): Analysi
     wantsDeletion: typeof j['wants_deletion'] === 'boolean' ? j['wants_deletion'] : null,
     // 0229 — a string is a claim the turn checks against the live list; anything else is none.
     procedureStarted: typeof j['procedure_started'] === 'string' && j['procedure_started'].trim() !== '' ? j['procedure_started'].trim() : null,
+    // B9 — only a whole number is a choice; the turn checks it against the run's conditions.
+    procedureChoice: typeof j['procedure_choice'] === 'number' && Number.isInteger(j['procedure_choice']) && j['procedure_choice'] >= 1 ? j['procedure_choice'] : null,
+    // B8 — several products together: a product id and a whole positive quantity (or none) each; the turn checks
+    // every id against what retrieval found.
+    orderLines: Array.isArray(j['order_lines'])
+      ? (j['order_lines'] as unknown[]).flatMap((l) => {
+        const o = (typeof l === 'object' && l !== null ? l : {}) as Record<string, unknown>;
+        const id = typeof o['product_id'] === 'string' ? o['product_id'].trim() : '';
+        const q = o['quantity'];
+        return id ? [{ productId: id, quantity: typeof q === 'number' && Number.isInteger(q) && q > 0 ? q : null }] : [];
+      }).slice(0, 5)
+      : [],
   };
 }
 
@@ -295,9 +311,11 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
   const prompt = loadPrompt('response.txt');
   // 5.5 — read once, used only for a turn that carries CONTEXT.order.
   const orderSection = loadPrompt('response-order.txt');
+  // B8 — read once, used only for a turn that carries CONTEXT.basket.
+  const basketSection = loadPrompt('response-basket.txt');
 
   return {
-    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, recentMessages, firstMessage }) {
+    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage }) {
       const context = {
         phase: state.phase,
         // B1 — whether this is the customer's first message: the only one that may say hello.
@@ -336,6 +354,8 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         ...(procedure ? { procedure } : {}),
         // 5.5 — the verified order, last, and only when there is one.
         ...(order ? { order } : {}),
+        // B8 — several products priced as one order, only when there are.
+        ...(basket ? { basket } : {}),
       };
 
       const guard = violation === 'unkept_promise'
@@ -355,19 +375,20 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         max_tokens: 600,
         temperature: 0.3,
         output_config: { format: { type: 'json_schema', schema: WRITER_SCHEMA } },
-        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + guard,
+        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + (basket ? `\n\n${basketSection.text}` : '') + guard,
         messages: [{
           role: 'user',
           // B1 — the conversation so far, as the analyser reads it (rule 31). Absent when there is none.
           content: `CONTEXT:\n${JSON.stringify(context, null, 2)}\n\n${historyBlock(recentMessages)}CLIENT MESSAGE:\n${text || '[media]'}`,
         }],
       }, REPLY_REQUEST);
+      noteCall('writer', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       // Null when there are no words to send: a refusal, an empty answer, one cut
       // short. The turn hands it to a person; nothing stands in for an answer.
       const reply = readWriterOutput(block?.type === 'text' ? block.text : null, res.stop_reason);
-      return { reply, promptVersion: order ? `${prompt.version}+${orderSection.version}` : prompt.version, modelId: modelOf(res, model),
+      return { reply, promptVersion: `${prompt.version}${order ? `+${orderSection.version}` : ''}${basket ? `+${basketSection.version}` : ''}`, modelId: modelOf(res, model),
         usage: usageOf(res.usage) };
     },
   };
@@ -392,6 +413,7 @@ export function anthropicVision(client: Anthropic, model: string = MODEL, extra:
           ],
         }],
       }, REPLY_REQUEST);
+      noteCall('vision', modelOf(res, model), usageOf(res.usage));
 
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? stripFences(block.text) : '{}';
@@ -462,6 +484,7 @@ export function anthropicPageTranscriber(client: Anthropic, model: string = MODE
           ],
         }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       const text = block?.type === 'text' ? block.text.trim() : '';
       return {
@@ -516,6 +539,7 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
             : ''),
         messages: [{ role: 'user', content: question.slice(0, 1000) }],
       }, ADVISOR_REQUEST);
+      noteCall('copilot', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const raw = block?.type === 'text' ? block.text : '';
@@ -550,6 +574,7 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
           'Output only the answer.',
         messages: [{ role: 'user', content: `QUESTION: ${question.slice(0, 1000)}\n\nFACTS:\n${facts.map((f) => `- ${f}`).join('\n')}` }],
       }, ADVISOR_REQUEST);
+      noteCall('copilot', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
@@ -587,6 +612,7 @@ export function anthropicTeamGroupModel(client: Anthropic, model: string = MODEL
           'Reply with JSON only, on one line: {"kind":"calendar","title":"...","day":"...","from":null,"to":null} or {"kind":"draft","customer":"...","message":"..."} or {"kind":"none"}',
         messages: [{ role: 'user', content: text.slice(0, 1000) }],
       }, ADVISOR_REQUEST);
+      noteCall('staff_group', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const json = /\{[\s\S]*\}/.exec(block?.type === 'text' ? block.text : '')?.[0];
@@ -622,6 +648,7 @@ export function anthropicTeamGroupModel(client: Anthropic, model: string = MODEL
           'Output only the recap.',
         messages: [{ role: 'user', content: `LINES:\n${lines.map((l) => l.slice(0, 500)).join('\n').slice(0, 24_000)}` }],
       }, ADVISOR_REQUEST);
+      noteCall('staff_group', modelOf(res, model), usageOf(res.usage));
       const usage = usageOf(res.usage);
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
@@ -646,6 +673,7 @@ export function anthropicDraftTranslator(client: Anthropic, model: string = MODE
           'Do not add, explain, soften or correct anything. Output only the translation.',
         messages: [{ role: 'user', content: text }],
       }, OWNER_READ_REQUEST);
+      noteCall('translation', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       const out = block?.type === 'text' ? block.text.trim() : '';
       if (!out || res.stop_reason === 'max_tokens') return null;
@@ -681,6 +709,7 @@ export function anthropicCatalogExtractor(client: Anthropic, model: string = MOD
           '{"products":[{"line":"","name":"","price":"","unit":"","moq":null,"confidence":{"name":0,"price":0,"unit":0,"moq":0}}]}',
         messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify({ currency, lines }) }] }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         items: parseExtractorAnswer(block?.type === 'text' ? block.text : ''),
@@ -714,6 +743,7 @@ export function anthropicPageFactsReader(client: Anthropic, model: string = MODE
           'Reply with JSON only: {"facts":[{"fact":"","quote":""}]}',
         messages: [{ role: 'user', content: [{ type: 'text', text }] }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         facts: parseFactsAnswer(block?.type === 'text' ? block.text : ''),
@@ -754,6 +784,7 @@ export function anthropicDocumentReader(client: Anthropic, model: string = MODEL
           ],
         }],
       }, OWNER_READ_REQUEST);
+      noteCall('reading', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
       return {
         answer: block?.type === 'text' ? block.text : '',

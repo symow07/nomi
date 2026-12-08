@@ -38,6 +38,8 @@ export const HOLD_REASONS = [
   'quantity_heard_not_typed', 'contradicts_history', 'discount_needs_owner',
   // B3 (jury fix, AGENT-11) — a taught answer names a price that is not on the price list today (taughtFigures.ts).
   'taught_price_not_on_list',
+  // B8 (jury fix, AGENT-30) — several products priced as one order: a total nobody typed before, the owner's to see.
+  'several_products',
   // The identity guard's two, kept apart from `guards_failed_twice` and from
   // each other. They are not the same event to the owner: one is her employee
   // claiming to be a person, which is the thing that must never happen; the
@@ -70,6 +72,8 @@ export function holdReasonOf(input: {
   readonly orderWaiting?: boolean;
   /** B3 — the reply is a taught answer whose price is not on the price list today. */
   readonly taughtPriceStale?: boolean;
+  /** B8 — the reply prices several products together (src/core/commerce/basket.ts). */
+  readonly severalProducts?: boolean;
 }): HoldReason | null {
   // First: while the owner decides the order, every reply is theirs to see.
   if (input.orderWaiting) return 'order_waits_for_owner';
@@ -81,6 +85,7 @@ export function holdReasonOf(input: {
   if (input.quote?.requiresHuman) return 'discount_needs_owner';
   // B3 — a price she typed once, that her list no longer holds: hers to check before it goes.
   if (input.taughtPriceStale) return 'taught_price_not_on_list';
+  if (input.severalProducts) return 'several_products';
   // G8 — last: the price reasons say what she is deciding; these say the
   // wording is a plain stand-in, which she can see for herself. The identity
   // reasons are named ahead of the general one because they are the specific

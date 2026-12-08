@@ -27,7 +27,7 @@
  */
 
 import {
-  type Decimal, decimal, parseDecimal, storedDecimal, fromInteger, numeralOfDecimal, subDecimal, mulDecimal, divDecimal, compareDecimal, roundDecimal, signOf,
+  type Decimal, decimal, parseDecimal, storedDecimal, fromInteger, numeralOfDecimal, subDecimal, addDecimal, mulDecimal, divDecimal, compareDecimal, roundDecimal, signOf,
 } from './decimal.js';
 
 /**
@@ -135,13 +135,13 @@ function sameCurrency(a: Money, b: Money): Currency {
 }
 
 /**
- * Subtraction only, deliberately.
- *
- * `addMoney` was written here and then deleted: nothing in this product adds
- * two prices together — a total is a price SCALED by a quantity — and an unused
- * money helper is an invitation to reach for the wrong one. The symbol ratchet
- * caught it, which is what it is for.
+ * `addMoney` was written here once and deleted while nothing added two prices together (a total is a price SCALED by
+ * a quantity). Jury fix B8 is the first thing that does: several products priced as one order, whose total is the sum
+ * of its lines (src/core/commerce/basket.ts). Same currency or it throws, as subtraction does.
  */
+export const addMoney = (a: Money, b: Money): Money =>
+  ({ amount: addDecimal(a.amount, b.amount), currency: sameCurrency(a, b) });
+
 export const subMoney = (a: Money, b: Money): Money =>
   ({ amount: subDecimal(a.amount, b.amount), currency: sameCurrency(a, b) });
 

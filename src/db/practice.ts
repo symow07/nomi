@@ -202,3 +202,21 @@ export async function setPractice(db: Db, live: BusinessId, what: 'alone' | 'sto
   await refreshPractice(db, live);
 }
 
+
+/** Jury fix B5 — what the owner said the business sells (How you sell) and its kind: the pack of cases it is offered. */
+export async function practicePackOf(db: Db, live: BusinessId): Promise<{ readonly category: string | null; readonly kind: string | null }> {
+  return withTenantTx(db, live, async (tx) => {
+    const r = (await sql<{ category: string | null; kind: string | null }>`
+      select product_category as category, kind from businesses where id = ${live}::uuid`.execute(tx)).rows[0];
+    return { category: r?.category ?? null, kind: r?.kind ?? null };
+  });
+}
+
+/** Jury fix B5 — which of these customer lines the copy has been sent (a pack case is "asked" once it was tried). */
+export async function askedOnCopy(db: Db, copy: BusinessId, texts: readonly string[]): Promise<ReadonlySet<string>> {
+  if (texts.length === 0) return new Set();
+  return withTenantTx(db, copy, async (tx) => new Set((await sql<{ text: string }>`
+    select distinct m.text_content as text from messages m join conversations c on c.id = m.conversation_id
+     where c.business_id = ${copy}::uuid and m.direction = 'inbound' and m.text_content = any(${[...texts]}::text[])`
+    .execute(tx)).rows.map((r) => r.text)));
+}

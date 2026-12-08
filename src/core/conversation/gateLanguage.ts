@@ -63,7 +63,12 @@ const PERSIAN_WORDS = new Set(['است', 'برای', 'شما', 'دارید', 'ه
  */
 export const ROMANISED: Readonly<Record<'arabizi' | 'hinglish' | 'taglish' | 'malay' | 'pinyin', readonly string[]>> = {
   arabizi: ['shu', 'shou', 'shoo', 'kif', 'kifak', 'kifik', 'shlonak', 'shlonik', 'shlon', 'abi', 'abgha', 'bkam', 'bikam', 'kam',
-    'mafi', 'mesh', 'msh', 'enta', 'enti', 'inta', 'inti', 'tayeb', 'tamam', 'kteer', 'ktir', 'izzay', 'ezay', 'khalas', 'wayed', 'ahlain'],
+    'mafi', 'mesh', 'msh', 'enta', 'enti', 'inta', 'inti', 'tayeb', 'tamam', 'kteer', 'ktir', 'izzay', 'ezay', 'khalas', 'wayed', 'ahlain',
+    // B7 (jury fix, 2026-12-07) — Moroccan Darija in Latin letters, as a customer there writes it: "wach kayn", "bghit",
+    // "chhal", "dyal", "bzaf". None is an English, French or Spanish word.
+    'wach', 'wech', 'kayn', 'kayna', 'kayen', 'bghit', 'bghina', 'bghiti', 'chhal', 'chal', 'bchhal', 'dyal', 'dial', 'bzaf', 'bezzaf',
+    'labas', 'mzyan', 'mezyan', 'mzyana', 'wakha', 'chno', 'chnou', 'achno', 'imta', 'fokach', 'daba', 'khoya', 'khouya', 'khti',
+    'zwin', 'zwina', 'afak', 'lah', 'hna', 'ghadi', 'ghir'],
   hinglish: ['kya', 'kitna', 'kitne', 'kitni', 'chahiye', 'chahie', 'nahi', 'nahin', 'aap', 'mujhe', 'mera', 'meri', 'bhai', 'bhaiya',
     'kaise', 'kahan', 'hoga', 'karo', 'dijiye', 'bataiye', 'batao', 'theek', 'thik', 'accha', 'acha', 'haan', 'hain', 'rupaye', 'wala', 'wali'],
   taglish: ['magkano', 'naman', 'yung', 'mga', 'salamat', 'pwede', 'opo', 'meron', 'wala', 'ilan', 'gusto', 'paano', 'kayo', 'ninyo'],
@@ -72,6 +77,7 @@ export const ROMANISED: Readonly<Record<'arabizi' | 'hinglish' | 'taglish' | 'ma
   pinyin: ['duoshao', 'nihao', 'xiexie', 'zenme', 'shenme', 'meiyou', 'keyi', 'jiage', 'haode', 'qian', 'kuai'],
 };
 const ROMANISED_WORDS = new Set(Object.values(ROMANISED).flat());
+const ARABIZI_WORDS: ReadonlySet<string> = new Set(ROMANISED.arabizi);
 
 /**
  * ARABIZI'S DIGITS: Arabic sounds Latin has no letter for, written as figures
@@ -86,6 +92,17 @@ function arabiziDigits(token: string): boolean {
   const leading = /^[37]\p{L}{2,}$/u.exec(token);
   if (leading && COUNT_SUFFIX.test(token.slice(1))) return false;
   return inside || leading !== null;
+}
+
+/**
+ * B7 (jury fix, 2026-12-07; STRAT-21) — ARABIC WRITTEN IN LATIN LETTERS: Arabizi, Moroccan Darija. The gate still
+ * cannot name it as a language a sentence is signed in (it stays `und`: nothing goes alone), but it is no longer
+ * "language unclear": the owner's card says what it is, so the reply is read as Darija and not as a mystery.
+ */
+export function writesArabicInLatin(text: string): boolean {
+  const t = (text ?? '').normalize('NFKC').toLowerCase();
+  if (/[\u0600-\u06ff]/u.test(t)) return false;
+  return (t.match(/[\p{L}\d]+/gu) ?? []).some((w) => ARABIZI_WORDS.has(w) || arabiziDigits(w));
 }
 
 /**
