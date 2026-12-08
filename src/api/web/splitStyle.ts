@@ -618,9 +618,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 
 .dy-grid { display:grid; grid-template-columns:minmax(0, 1.75fr) minmax(0, 1fr); gap:var(--space-32) var(--space-48); align-items:start; padding:var(--space-32) ${GUT} 0; }
 .dy-main, .dy-side { min-inline-size:0; }
-.dy-h { display:flex; align-items:baseline; gap:var(--space-8); margin:0 0 var(--space-12); font-size:var(--font-size-title); font-weight:500; line-height:1.3; letter-spacing:0; color:var(--color-ink); }
-.dy-n { font-size:var(--font-size-small); font-weight:500; color:var(--color-ink-secondary); }
-.dy-main > .tw-head { margin:0 0 var(--space-12); }
+.dy-main > .tw-head { margin:0 0 var(--space-12); font-size:var(--font-size-title); font-weight:500; line-height:1.3; letter-spacing:0; }
 /* The reply that is open: the one card on the page, on white, marked at its start in the accent. */
 .dy-main > .sp-decide { position:relative; padding:var(--space-20) var(--space-24); border-radius:var(--radius-card); overflow:hidden; }
 .dy-main > .sp-decide::before { content:""; position:absolute; inset-block:0; inset-inline-start:0; inline-size:3px; background:var(--color-cue); }
