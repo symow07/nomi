@@ -16,7 +16,7 @@ import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
 import { parseSiteHosts, SITE_HOSTS_SHAPE } from './api/site/site.js';
-import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter, anthropicTeamGroupModel } from './llm/anthropic.js';
+import { anthropicPageTranscriber, anthropicDocumentReader, anthropicDraftTranslator, anthropicReplyRewriter, anthropicCatalogExtractor, anthropicPageFactsReader, anthropicAdvisorModel, anthropicAnalyzer, anthropicReplyWriter, anthropicTeamGroupModel } from './llm/anthropic.js';
 import { parseGroupUpdate, type GroupUpdate } from './teamGroups/telegramGroup.js';
 import { observeGroupUpdate, handleGroupUpdate, sweepGroups, type GroupPorts } from './teamGroups/handle.js';
 import { allowanceUsedFor } from './db/allowance.js';
@@ -590,6 +590,7 @@ export async function buildProduction(
     pushFetch?: PushFetch;
     /** G10 — tests only: the translator, instead of the model. */
     draftTranslator?: import('./llm/ports.js').DraftTranslator;
+    replyRewriter?: import('./llm/ports.js').ReplyRewriter;
     /** The advisor batch — tests only: the advisor's model, instead of the provider. */
     advisorModel?: import('./llm/ports.js').AdvisorModel;
     /** Block G — tests only: the staff groups' model. */
@@ -973,6 +974,8 @@ export async function buildProduction(
   const pageFactsReader = anthropicPageFactsReader(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // G10 — a draft in a language its owner may not read, translated on request (never sent).
   const draftTranslator = overrides?.draftTranslator ?? anthropicDraftTranslator(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
+  // H4 (jury fix) — the reply box's tools: warmer, shorter, more formal, the customer's language, written out (never sent).
+  const replyRewriter = overrides?.replyRewriter ?? anthropicReplyRewriter(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // THE ADVISOR BATCH — the owner's advisor: the same provider the assistant uses (the privacy page says so),
   // and its own small pool, read-only at the server, the only database it is given.
   const advisorModel = overrides?.advisorModel ?? anthropicAdvisorModel(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
@@ -1033,6 +1036,7 @@ export async function buildProduction(
       catalogExtractor,
       pageFactsReader,
       draftTranslator,
+      replyRewriter,
       advisorDb,
       advisorModel,
       advisorMemory: advisorHistory,

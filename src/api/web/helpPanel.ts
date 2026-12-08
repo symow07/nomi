@@ -9,7 +9,7 @@ import { flashBanner, type Flash } from './flash.js';
 import { hasVideo } from './guide.js';
 import { makeThrottle } from './throttle.js';
 import { answerHelp, type HelpAnswer, type HelpTopic } from '../../advisor/help.js';
-import type { AdvisorSpent } from '../../advisor/answer.js';
+import type { AdvisorAnswer, AdvisorSpent } from '../../advisor/answer.js';
 import { GUIDES, helpFor, notesFor, articleFor, articleLines, forCountry, guideTitle, guideDoor, guideLines as rawGuideLines, pageFrom, type GuideId, type PageNote, type PageArticle } from './helpTopics.js';
 import { workspaceCountry } from './zone.js';
 import { wordsHtml } from './layout.js';
@@ -67,6 +67,25 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
     id, title: t('en', titleOf(id)), lines: guideLines(id).map((k) => t('en', k)), shown: guideLines(id).map((k) => t(locale, k)),
   }));
 };
+
+/**
+ * H5 (jury fix) — Help's guides, asked by the one Copilot (advisor.ts `help`): a question its records' catalogue does
+ * not know is answered here, in the guides' own lines as the page shows them, with the door to where it is done. A
+ * guide that has no answer, or a failed call, leaves Copilot's own answer standing (`answer: null`); what was spent is
+ * written down either way.
+ */
+export const helpForCopilot = (model: AdvisorModel) =>
+  async (question: string, locale: Locale, from: string | null): Promise<{ readonly answer: AdvisorAnswer | null; readonly spent: AdvisorSpent }> => {
+    const r = await answerHelp(model, question, topicsFor(from, locale), locale);
+    const a = r.answer;
+    if (a.kind === 'notYet') return { answer: { kind: 'none', text: t(locale, 'help.ask.notYet') }, spent: r.spent };
+    if (a.kind !== 'answer' && a.kind !== 'guide') return { answer: null, spent: r.spent };
+    const id = a.topic.id as GuideId;
+    const keys = guideLines(id);
+    const text = a.kind === 'answer' ? a.lines.map((i) => t(locale, keys[i]!)).join(' ')
+      : [t(locale, 'help.ask.fromGuide', { guide: t(locale, titleOf(id)) }), ...keys.map((k) => t(locale, k))].join(' ');
+    return { answer: { kind: 'fact', text, lines: [], phrased: true, door: { href: GUIDES[id].door, label: guideDoor(id) } }, spent: r.spent };
+  };
 
 // `from` has passed `pageFrom`: plain path characters only.
 const helpHref = (from: string | null): string => `/app/help/page${from ? `?from=${from}` : ''}`;
@@ -128,11 +147,11 @@ export function renderHelp(locale: Locale, v: HelpView): string {
   const ask = !asks ? '' : `<section class="help-ask" id="ask" aria-label="${esc(t(locale, 'help.ask.label'))}">
       ${v.asked ? `<div class="help-answer" role="status"><p class="help-you"><span class="muted">${esc(t(locale, 'help.ask.you'))}</span> <bdi>${esc(v.asked.question)}</bdi></p>${v.asked.answer}</div>` : ''}
       ${v.refused ? `<p class="fwarn" role="alert" dir="auto">${esc(t(locale, v.refused))}</p>` : ''}
-      ${v.canAsk ? `<form method="post" action="/app/help/ask">${hidden}
+      ${/* H5 (jury fix) — the question goes to the one Copilot, which opens in this panel's place. */''}${v.canAsk ? `<form method="post" action="/app/advisor" data-card-form><input type="hidden" name="panel" value="1">${hidden}
         <label class="sr" for="help-q" dir="auto">${esc(t(locale, 'help.ask.label'))}</label>
         <div class="help-composer"><textarea id="help-q" name="q" rows="2" maxlength="${HELP_MAX}" dir="auto" placeholder="${esc(t(locale, 'help.ask.label'))}" required></textarea>
         <button class="btn" type="submit">${esc(t(locale, 'help.ask.go'))}</button></div>
-        <p class="hint" dir="auto">${esc(t(locale, 'help.ask.hint'))}</p></form>`
+        <p class="hint" dir="auto">${esc(t(locale, 'copilot.side.helpHint'))}</p></form>`
         : `<p class="muted">${esc(t(locale, 'help.ask.unavailable'))}</p>`}
     </section>`;
   // "Still stuck?" is the last resort: closed until it is wanted (open after an answer, with the question carried over).
