@@ -269,9 +269,9 @@ function booksPanel(b: SplitBooks, locale: Locale): string {
       ${owed}
     </section>` : ''}
     ${b.matched > 0 ? `<a class="sp-card sp-door" href="/app/books/bank">${signalMark('ok')}<span>${esc(tn(locale, 'split.matched', b.matched))}</span>${GO}</a>` : ''}
-    ${year ? `<a class="sp-card sp-door" href="/app/books/closing">${solarSvg('ni', 'calendar', 22)}<span>${esc(year)}</span>${GO}</a>` : ''}
+    ${year ? `<a class="sp-card sp-door" href="/app/books/year-end">${solarSvg('ni', 'calendar', 22)}<span>${esc(year)}</span>${GO}</a>` : ''}
     ${b.entries.length ? `<section class="sp-card sp-entries" aria-labelledby="sp-et">
-      <div class="sp-phead"><h3 class="sp-cap" id="sp-et">${esc(t(locale, 'split.entries'))}</h3>${deeper('/app/books/invoices', t(locale, 'split.viewAll'))}</div>
+      <div class="sp-phead"><h3 class="sp-cap" id="sp-et">${esc(t(locale, 'split.entries'))}</h3></div>
       <ul class="sp-rows">${b.entries.map((e) => entryRow(e, locale)).join('')}</ul>
     </section>` : ''}
     </div>
@@ -347,12 +347,14 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     ${also ? `<section class="sp-attention">${also}</section>` : ''}
   </div>
   <div class="sp-panels${showBooks ? '' : ' is-one'}">
+    ${/* Jury fix IA-32: a heading's "View all" opens the page with that heading's name: Sales opens Reports' Sales, the
+      recent conversations the Inbox; the Books panel's own door is the Books page (its entries have no page of one kind). */ ''}
     <section class="sp-panel sp-sales" aria-labelledby="sp-sales">
-      <div class="sp-phead"><h2 id="sp-sales">${solarSvg('ni', 'chat-round', 22)}${esc(t(locale, 'split.sales'))}</h2>${deeper('/app/inbox', t(locale, 'split.viewAll'))}</div>
+      <div class="sp-phead"><h2 id="sp-sales">${solarSvg('ni', 'chat-round', 22)}${esc(t(locale, 'split.sales'))}</h2>${deeper('/app/results#sales', t(locale, 'split.viewAll'))}</div>
       <div class="sp-sheet">
       ${stageStrip(data.sales, ordersWaiting, locale)}
       ${recent.length ? `<section class="sp-card" aria-labelledby="sp-recent">
-        <div class="sp-phead"><h3 class="sp-cap" id="sp-recent">${esc(t(locale, 'split.recent'))}</h3></div>
+        <div class="sp-phead"><h3 class="sp-cap" id="sp-recent">${esc(t(locale, 'split.recent'))}</h3>${deeper('/app/inbox', t(locale, 'split.viewAll'))}</div>
         <ul class="sp-rows">${recent.map((r) => recentRow(r, waiting, locale, now, zone)).join('')}</ul>
       </section>` : ''}
       ${data.samePerson ? `<a class="sp-card sp-door" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
@@ -363,6 +365,6 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     </section>
     ${data.books ? booksPanel(data.books, locale) : ''}
   </div>
-  ${showBooks ? `<div class="sp-phonedoor">${deeper('/app/advisor', t(locale, 'nav.advisor'))}</div>` : ''}
+  ${showBooks ? `<div class="sp-phonedoor">${deeper('/app/assistant/ask', t(locale, 'nav.advisor'))}</div>` : ''}
 </div>`;
 }

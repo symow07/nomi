@@ -336,6 +336,9 @@ Instant switches were not counted in this first run (the shared switch is a `but
 - Videos: only the recorded ones show; a guide with none shows no placeholder to the owner. Recording the rest is the
   owner's (the guide's steps, `guide.ts`).
 - Still open: DESK-43 (thread C's list), IA-15, IA-32, "Ask a question" into Copilot (with thread H).
+- PR 545 merged (21d9875). The navigation bundle (one PR, the owner's bundling rule): DESK-43 "With your team" in the
+  Inbox sidebar; IA-15 drafts "waiting for your OK", sent replies "to check"; IA-32 Today's doors open their heading's
+  page. "Ask a question" into Copilot was done by thread H (PR 544, H5): nothing more here. Thread E has nothing open.
 
 _Each thread adds a dated entry: merged (with PR links), blocked and on what, new questions, next items, new strings._
 
@@ -817,7 +820,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-8 | E2 | P1 | built (thread E, PR 2) | "What your assistant knows" is spread over five places, and every product has two product pages |  | 2-ia:161 |
 | IA-10 | E8 | P2 | built (thread E, PR 2) | Integrations are scattered over four areas; the "Channels" page lists accounting software |  | 2-ia:188 |
 | IA-11 | E12 | P2 | built (thread E, PR 2) | The "shortcut" items throw the owner out of the area they were in |  | 2-ia:205 |
-| IA-15 | E12 | P2 | open | "Check replies", "Reply to review" and "Ready for your attention" contradict each other |  | 2-ia:279 |
+| IA-15 | E12 | P2 | built (thread E, bundle) | "Check replies", "Reply to review" and "Ready for your attention" contradict each other |  | 2-ia:279 |
 | IA-16 | E4 | P1 | built (thread E, PR 1) | The phone bar spends a slot on Books and none on what the owner does daily |  | 2-ia:293 |
 | IA-17 | E5 | P1 | built (thread E, PR 1) | There is no search, no notification list and no help centre; the utility corner holds a full-page chat | E6, E7 | 2-ia:306 |
 | IA-18 | E12 | P2 | built (thread E, PR 2) | Sidebars never show where work waits; the rail has one badge |  | 2-ia:324 |
@@ -828,7 +831,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-29 | E12 | P2 | built (thread E, PR 2) | Groups with one item, and a Customers list with no groups |  | 2-ia:456 |
 | IA-30 | E12 | P2 | built (thread E, PR 2) | One word, many meanings |  | 2-ia:466 |
 | IA-31 | E12 | P2 | built (thread E, PR 2) | The profile menu repeats Settings › You and confuses the person with the business |  | 2-ia:481 |
-| IA-32 | E12 | P2 | open | Today's "View all" doors lead somewhere other than their heading |  | 2-ia:493 |
+| IA-32 | E12 | P2 | built (thread E, bundle) | Today's "View all" doors lead somewhere other than their heading |  | 2-ia:493 |
 | IA-33 | E12 | P2 | built (thread E, PR 2) | The address bar contradicts the navigation |  | 2-ia:499 |
 | IA-35 | E13 | P3 | built (thread E, PR 2) | Near-empty pages occupy full menu slots |  | 2-ia:533 |
 | IA-M2 | E5 | P1 | built (thread E, PR 1) | Global search; notification centre; help centre; "What's new". |  | 2-ia:721 |
@@ -836,7 +839,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | IA-M5 | E10 | P2 | built (thread E, PR 2) | A list of credit notes. |  | 2-ia:724 |
 | IA-M7 | E12 | P2 | built (thread E, PR 3) | Counts in section sidebars. |  | 2-ia:726 |
 | IA-M8 | E4 | P1 | built (thread E, PR 1) | A phone profile/account entry; push notifications on phone or computer. | push is C0 | 2-ia:727 |
-| DESK-43 | E12 | P2 | open | The Inbox sidebar leaves out "With your team"; the labels page points to a panel that no longer exists |  | 3-desk:572 |
+| DESK-43 | E12 | P2 | built (thread E, bundle; the labels line was already fixed) | The Inbox sidebar leaves out "With your team"; the labels page points to a panel that no longer exists |  | 3-desk:572 |
 | DESK-M16 |  | — | parked: embeddable web chat widget (§4); E11 hides the page | An embeddable chat widget. The web chat is a hosted page at /chat/<key> that polls every 20 seconds |  | 3-desk:606 |
 | BOOKS-31 | E8 | P2 | built (thread E, PR 2) | Payment links, the way chat sellers actually get paid, are not under "Get paid" |  | 4-books:614 |
 | BOOKS-36 | E12 | P2 | built (thread E, PR 2) | Two different things are both called "Invoices" |  | 4-books:680 |

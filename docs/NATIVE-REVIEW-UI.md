@@ -17498,3 +17498,10 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     and that the Arabic stays out of the imperative (`pageHelp.knowledge.2`, `pageHelp.practice.1` use a noun).
   - fr `pageHelp.feedback.1` « les fois où vous avez pris la main vous-même » avoids a gendered participle.
   - `side.waiting.*` is read after an item's name by a screen reader ("Get paid, 3 waiting"); ar «{n} بانتظارك».
+
+## Thread E, the navigation bundle (DESK-43, IA-15, IA-32, 2026-12-08)
+
+- Changed: `assistantArea.review` / `.checks` / `.none` and `today.spotChecks.*` now say "sent" (zh 已发回复, ar مرسلة, es
+  enviadas, fr envoyées), so a reply already sent and checked is never worded as a draft; es `ops.card.approvals`
+  «Respuestas que esperan tu visto bueno» (it said «por revisar», the same as the checks). Check the Arabic plural
+  agreement of مرسل in `today.spotChecks.*`.
