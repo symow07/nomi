@@ -42,6 +42,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // Bundle 2 (rule 142): a customer or supplier not added, not changed or not merged; an invoice with no e-mail to go to.
   'booksParty.flash.refused', 'booksParty.flash.fromSalesRefused', 'booksParty.flash.notChanged', 'booksParty.flash.notMerged',
   'booksSend.flash.noEmail', 'booksSend.flash.noPdf',
+  'booksOn.flash.ownerOnly',
+  'booksStart.flash.bad',
   // 0212 — a stale grant not yet given back, and one that ended the live connection with it: the owner has to act or wait
   'books.flash.staleNotYet', 'books.flash.staleEndedConnectAgain',
   // 0226 — an invoice that did not go, and a switch only the owner may touch.
@@ -223,6 +225,8 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'booksTax.flash.changed', 'booksTax.flash.localAdded',
   'booksParty.flash.fromSales', 'booksParty.flash.saved', 'booksParty.flash.archived', 'booksParty.flash.restored',
   'booksParty.flash.merged', 'booksSend.flash.settingsSaved',
+  'booksOn.flash.on', 'booksOn.flash.off',
+  'booksStart.flash.posted', 'booksStart.flash.none',
   // B2 — a workbook read in.
   'books.flash.workbookRead', 'books.flash.sheetsConnected', 'books.flash.sheetsDisconnected', 'books.flash.odooConnected', 'books.flash.odooDisconnected', 'books.flash.taxStartSaved',
   'books.flash.entryPosted', 'books.flash.entryDiscarded', 'books.flash.entryReversed', 'books.flash.orderDrafted', 'books.flash.accountsSaved',

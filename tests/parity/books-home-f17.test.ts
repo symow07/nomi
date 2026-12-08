@@ -59,7 +59,7 @@ describe('F17 · the Books home', () => {
     expect(cash).toMatch(/<\/dl><p class="ba-source"><a class="deeper" href="\/app\/books\/reports\/cash"/);
     expect(f[3]).toMatch(/<p class="ba-source"><a class="deeper" href="\/app\/books\/invoices\?state=unpaid"/);
     expect(f[4]).toMatch(/<p class="ba-source"><a class="deeper" href="\/app\/books\/reports\/suppliers"/);
-    expect(f[5]).toMatch(/<p class="ba-source"><a class="deeper" href="\/app\/books\/reports\/profit"/);
+    expect(f[5]).toMatch(/<p class="ba-source"><a class="deeper" href="\/app\/books\/reports\/made\?period=year"/); // jury fix I10: the profit figure opens the profit and loss
   });
   it('"Needs you" shows only when something waits', () => {
     expect(page(base)).toContain('id="ba-waiting"');
@@ -68,17 +68,37 @@ describe('F17 · the Books home', () => {
     expect(calm).not.toContain('Nothing waiting');
     expect(calm).toContain('class="ba-actions"');
   });
-  it('before the books have a year, a figure with nothing behind it is "Not on record", never a zero', () => {
+  // Jury fix I6 (BOOKS-30, DESIGN-24): before the books have a year and their accounts, the home is the setup alone —
+  // no figure (none can be true yet), no action, never a zero; the area says what it is in one sentence.
+  it('before the books are set up, the home is the setup steps alone: no figure, no action, never a zero', () => {
     const zero = decimal('0');
     const empty: BooksOverview = { ...base, customerOwed: { byCurrency: [] }, profit: { ...base.profit, amount: zero },
       cashToday: { ...base.cashToday, balance: zero }, cash: { ...base.cash, received: zero, paidOut: zero }, supplierOwed: { ...base.supplierOwed, owed: zero } };
     const before = page(empty, owner, { year: false, accounts: true });
     expect(before).not.toMatch(/\$0\.00/);
-    expect(before.match(/<span class="ba-none">Not on record<\/span>/g)).toHaveLength(6);
+    expect(before).not.toContain('class="ba-fig"');
+    expect(before).not.toContain('class="ba-actions"');
     expect(before).toContain('class="ba-setup"');
-    // With a year, zero is a real figure and is shown as one; and a real amount shows even before a year.
+    expect(before).toContain('Books keeps your invoices, receipts, bank lines and tax in one place, next to your sales.');
+    expect(page(base, accountant, { year: false, accounts: true })).toContain('The owner is setting up the books.');
+    // With a year, zero is a real figure and is shown as one.
     expect(page(empty)).toContain('$0.00');
-    expect(page(base, owner, { year: false, accounts: true })).toContain('$24,110.00');
+  });
+  // Jury fix I6 (BOOKS-15): the confirmed orders not in the books yet are the first thing waiting.
+  it('confirmed orders not in the books come first under "Needs you", with their total', () => {
+    const html = renderBooksOverview('en', owner, base, { today: base.today }, [], [], { year: true, accounts: true }, null, { n: 3, total: decimal('29950'), currency: 'USD' });
+    const waiting = html.slice(html.indexOf('class="ba-waiting"'));
+    expect(waiting.indexOf('href="/app/books/orders"')).toBeGreaterThan(-1);
+    expect(waiting.indexOf('href="/app/books/orders"')).toBeLessThan(waiting.indexOf('state=overdue'));
+    expect(waiting).toContain('3 confirmed orders are not in the books yet');
+    expect(waiting).toContain('$29,950.00');
+    expect(renderBooksOverview('en', accountant, base, { today: base.today }, [], [], { year: true, accounts: true }, null, { n: 3, total: null, currency: null })).not.toContain('href="/app/books/orders"');
+  });
+  it('one main action (New invoice); no "settings moved" line', () => {
+    const html = page(base);
+    expect(html).toContain('<a class="btn send" data-books-action href="/app/books/invoices/new">');
+    expect(html.match(/class="btn send"/g)).toHaveLength(1);
+    expect(html).not.toContain('Connections and setup now live in Books settings.');
   });
   it('cash and profit are apart, and profit says it is not cash', () => {
     const html = page(base);

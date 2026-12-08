@@ -175,7 +175,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   ask: [],
   settings: [
     // Jury fixes, thread S (2026-12-01; docs/JURY-FIXES.md "Settings map") — the groups are named by the seller's jobs.
-    // Ten entries with Books off, sixteen with it on. A page's menu label and its title are ONE key wherever the page
+    // Twelve entries with Books off (its switch), seventeen with it on (two under "For your accountant"). A page's menu label and its title are ONE key wherever the page
     // already had a title in every language (tests/parity/settings-safety-lines.test.ts holds them equal).
     { id: 'business', label: 'settings.group.business', show: notAccountant, items: [
       { label: 'settingsArea.profile', href: '/app/settings/business/profile' },
@@ -202,10 +202,20 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { id: 'books', label: 'settingsArea.books', show: () => owner() && booksShown(), items: [
       { label: 'books.country.nav', href: `${BOOKS_SETTINGS}/country`, also: [`${BOOKS_SETTINGS}/tax`] },
       { label: 'booksArea.opening', href: `${BOOKS_SETTINGS}/starting-balances` },
-      { label: 'booksArea.accounts', href: `${BOOKS_SETTINGS}/accounts` },
       { label: 'side.booksInvoices', href: `${BOOKS_SETTINGS}/invoices-out` },
       { label: 'booksArea.connections', href: `${BOOKS_SETTINGS}/connections` },
+    ] },
+    // Jury fix I11 (SELLER-15, BOOKS-21; rule 144) — the accounting pages behind "For your accountant": the accounts
+    // the books post to and the custom fields are an accountant's words, kept out of the owner's everyday group.
+    { id: 'books-accountant', label: 'side.forAccountant', show: () => owner() && booksShown(), items: [
+      { label: 'booksArea.accounts', href: `${BOOKS_SETTINGS}/accounts` },
       { label: 'books.fields.title', href: `${BOOKS_SETTINGS}/fields` },
+    ] },
+    // Jury fix I5 (rule 144): with Books off, the owner's Books group holds its switch alone, so an owner who signed up
+    // alone can find Books and turn it on. On, the menu keeps its seventeen (§3 target 9) and the switch is a door at
+    // the foot of Country and tax.
+    { id: 'books-off', label: 'settingsArea.books', show: () => owner() && !booksShown(), items: [
+      { label: 'booksOn.nav', href: `${BOOKS_SETTINGS}/switch` },
     ] },
     { id: 'you', label: 'side.you', items: [
       { label: 'settingsArea.account', href: '/app/settings/personal/account', also: ['/app/settings/personal/language'] },

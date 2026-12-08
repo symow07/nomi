@@ -15,7 +15,16 @@ import { SPANS, AGE_BUCKETS, pickQuery, vatBoxes, type PeriodPick, type Made, ty
  */
 export type OwnerReportKind = 'made' | 'money' | 'tax' | 'customers' | 'unpaid';
 export const OWNER_REPORT_KINDS: readonly OwnerReportKind[] = ['made', 'money', 'tax', 'customers', 'unpaid'];
-export type OwnerReport = { kind: 'made'; data: Made } | { kind: 'money'; data: Money } | { kind: 'tax'; data: Tax } | { kind: 'customers'; data: Customers } | { kind: 'unpaid'; data: Unpaid };
+export type OwnerReport = { kind: 'made'; data: Made; before?: Made } | { kind: 'money'; data: Money; before?: Money } | { kind: 'tax'; data: Tax } | { kind: 'customers'; data: Customers; before?: Customers } | { kind: 'unpaid'; data: Unpaid };
+
+/**
+ * Jury fix I10 (BOOKS-14, BOOKS-M3; rule 144) — each figure beside the same figure for the period before
+ * (`periodBefore`): "Before" and the earlier dates, so the owner sees whether the business grew.
+ */
+function compared(locale: Locale, before: { readonly period: { readonly from: string; readonly to: string } } | undefined, figures: readonly [MessageKey, Decimal][], cur: string): string {
+  if (!before) return '';
+  return `<h2 class="ba-compare-title">${say(locale, 'ownerReport.before')}</h2>${periodLine(locale, before.period.from, before.period.to)}<dl class="ba-money ba-compare">${figures.map(([k, v]) => metric(locale, k, v, cur)).join('')}</dl>`;
+}
 
 const say = (locale: Locale, key: MessageKey, p: Record<string, string | number> = {}) => esc(t(locale, key, p));
 const money = (locale: Locale, v: Decimal, cur: string) => booksMoney(locale, v, cur);
@@ -47,6 +56,7 @@ export function renderOwnerReport(locale: Locale, r: OwnerReport, pick: PeriodPi
       const d = r.data, loss = signOf(d.result) < 0;
       body = spanSwitch(locale, r.kind, pick, d.period.from, d.period.to) + periodLine(locale, d.period.from, d.period.to)
         + `<dl class="ba-money">${metric(locale, 'ownerReport.income', d.income, cur)}${metric(locale, 'ownerReport.spending', d.spending, cur)}${metric(locale, loss ? 'ownerReport.loss' : 'ownerReport.result', d.result, cur)}</dl>`
+        + (r.before ? compared(locale, r.before, [['ownerReport.income', r.before.income], ['ownerReport.spending', r.before.spending], [signOf(r.before.result) < 0 ? 'ownerReport.loss' : 'ownerReport.result', r.before.result]], cur) : '')
         + rows(locale, d.rows.map((x) => `<li class="row"><span><bdi>${esc(x.code)} · ${esc(x.name)}</bdi> <span class="caption muted">${say(locale, x.kind === 'income' ? 'ownerReport.income' : 'ownerReport.spending')}</span></span><b>${money(locale, x.amount, cur)}</b></li>`).join(''), 'ownerReport.none');
       break;
     }
@@ -55,6 +65,7 @@ export function renderOwnerReport(locale: Locale, r: OwnerReport, pick: PeriodPi
       body = spanSwitch(locale, r.kind, pick, d.period.from, d.period.to) + periodLine(locale, d.period.from, d.period.to)
         + (d.state === 'needs_setup' ? `<p>${say(locale, 'ownerReport.noMoneyAccounts')} <a href="/app/settings/books/accounts">${say(locale, 'booksArea.chooseAccounts')}</a></p>`
           : `<dl class="ba-money">${metric(locale, 'ownerReport.in', d.in, cur)}${metric(locale, 'ownerReport.out', d.out, cur)}${metric(locale, 'ownerReport.net', subDecimal(d.in, d.out), cur)}</dl>`
+            + (r.before && r.before.state !== 'needs_setup' ? compared(locale, r.before, [['ownerReport.in', r.before.in], ['ownerReport.out', r.before.out], ['ownerReport.net', subDecimal(r.before.in, r.before.out)]], cur) : '')
             + (signOf(d.opening) !== 0 ? `<p class="caption muted"><bdi>${esc(t(locale, 'ownerReport.opening', { amount: booksMoney(locale, d.opening, cur).replace(/<\/?bdi>/g, '') }))}</bdi></p>` : '')
             + rows(locale, d.rows.map((x) => `<li class="row"><span><a href="${esc(entryHref(x.id, here))}"><bdi>${esc(x.label)}</bdi></a> <span class="caption muted"><bdi>${esc(booksDay(locale, x.date))}</bdi></span></span><b>${signOf(x.in) !== 0 ? money(locale, x.in, cur) : ''}${signOf(x.out) !== 0 ? `−${money(locale, x.out, cur)}` : ''}</b></li>`).join(''), 'ownerReport.none'));
       break;
@@ -74,6 +85,7 @@ export function renderOwnerReport(locale: Locale, r: OwnerReport, pick: PeriodPi
       const d = r.data;
       body = spanSwitch(locale, r.kind, pick, d.period.from, d.period.to) + periodLine(locale, d.period.from, d.period.to)
         + `<dl class="ba-money">${metric(locale, 'ownerReport.total', d.total, cur)}</dl>`
+        + (r.before ? compared(locale, r.before, [['ownerReport.total', r.before.total]], cur) : '')
         + rows(locale, d.rows.map((x) => `<li class="row"><span><a href="/app/books/invoices?q=${encodeURIComponent(x.name)}"><bdi>${esc(x.name)}</bdi></a> <span class="caption muted">${x.invoices === 1 ? say(locale, 'ownerReport.oneInvoice') : say(locale, 'ownerReport.invoices', { n: x.invoices })}</span></span><b>${money(locale, x.billed, x.currency)}</b></li>`).join('')
           + (d.others ? `<li class="row"><span class="muted">${esc(t(locale, 'ownerReport.others', { n: d.others.customers, amount: booksMoney(locale, d.others.billed, cur).replace(/<\/?bdi>/g, '') }))}</span></li>` : ''), 'ownerReport.none');
       break;

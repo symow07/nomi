@@ -13,6 +13,7 @@ import { SETTINGS_ASSISTANT_EN, SETTINGS_ASSISTANT_ZH, SETTINGS_ASSISTANT_AR, SE
 import { SETTINGS_BOOKS_EN, SETTINGS_BOOKS_ZH, SETTINGS_BOOKS_AR, SETTINGS_BOOKS_ES, SETTINGS_BOOKS_FR } from './settingsBooks.js';
 import { BOOKS_JURY_EN, BOOKS_JURY_ZH, BOOKS_JURY_AR, BOOKS_JURY_ES, BOOKS_JURY_FR } from './booksJury.js';
 import { BOOKS_JURY2_EN, BOOKS_JURY2_ZH, BOOKS_JURY2_AR, BOOKS_JURY2_ES, BOOKS_JURY2_FR } from './booksJury2.js';
+import { BOOKS_JURY3_EN, BOOKS_JURY3_ZH, BOOKS_JURY3_AR, BOOKS_JURY3_ES, BOOKS_JURY3_FR } from './booksJury3.js';
 import { CASES_ZH, CASES_AR, CASES_ES, CASES_FR } from './cases.js';
 import { JURY_ONBOARDING_EN, JURY_ONBOARDING_ZH, JURY_ONBOARDING_AR, JURY_ONBOARDING_ES, JURY_ONBOARDING_FR } from './juryOnboarding.js';
 import { JURY_NAVIGATION_EN, JURY_NAVIGATION_ZH, JURY_NAVIGATION_AR, JURY_NAVIGATION_ES, JURY_NAVIGATION_FR } from './juryNavigation.js';
@@ -51,6 +52,7 @@ const EN = {
   ...SETTINGS_BOOKS_EN,
   ...BOOKS_JURY_EN,
   ...BOOKS_JURY2_EN,
+  ...BOOKS_JURY3_EN,
   ...JURY_ONBOARDING_EN,
   ...JURY_NAVIGATION_EN,
   ...PAGE_HELP_EN,
@@ -1668,7 +1670,7 @@ const EN = {
   'books.country.period.quarter': "Quarters",
   'books.country.periodStarted': "{length}, since {day}",
   'books.country.yearStart': "First financial year",
-  'books.country.yearStartWhy': "The first year runs twelve months from this day. The books start on it.",
+  'books.country.yearStartWhy': "The first year runs twelve months from this day.",
   'books.country.yearRange': "{from} – {to}",
   'books.country.tax': "Tax",
   'books.country.tax.MA': "TVA at 20%, 14%, 10% and 7%, plus an exempt code, added with the chart.",
@@ -6072,6 +6074,7 @@ const ZH: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ZH,
   ...BOOKS_JURY_ZH,
   ...BOOKS_JURY2_ZH,
+  ...BOOKS_JURY3_ZH,
   ...JURY_ONBOARDING_ZH,
   ...JURY_NAVIGATION_ZH,
   ...PAGE_HELP_ZH,
@@ -7763,7 +7766,7 @@ const ZH: Record<MessageKey, string> = {
   'books.country.period.quarter': "按季度",
   'books.country.periodStarted': "{length}，自 {day} 起",
   'books.country.yearStart': "第一个会计年度",
-  'books.country.yearStartWhy': "第一个年度从这一天起算十二个月。账簿也从这一天开始。",
+  'books.country.yearStartWhy': "第一个年度从这一天起算十二个月。",
   'books.country.yearRange': "{from} – {to}",
   'books.country.tax': "税",
   'books.country.tax.MA': "增值税（TVA）20%、14%、10%、7%，另加一个免税税码，随科目表一起添加。",
@@ -12120,6 +12123,7 @@ const AR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_AR,
   ...BOOKS_JURY_AR,
   ...BOOKS_JURY2_AR,
+  ...BOOKS_JURY3_AR,
   ...JURY_ONBOARDING_AR,
   ...JURY_NAVIGATION_AR,
   ...PAGE_HELP_AR,
@@ -13809,7 +13813,7 @@ const AR: Record<MessageKey, string> = {
   'books.country.period.quarter': "فصول",
   'books.country.periodStarted': "{length}، منذ {day}",
   'books.country.yearStart': "السنة المالية الأولى",
-  'books.country.yearStartWhy': "تمتد السنة الأولى اثني عشر شهرًا من هذا اليوم، وفيه تبدأ الدفاتر.",
+  'books.country.yearStartWhy': "تمتد السنة الأولى اثني عشر شهرًا من هذا اليوم.",
   'books.country.yearRange': "{from} – {to}",
   'books.country.tax': "الضريبة",
   'books.country.tax.MA': "ضريبة القيمة المضافة بنسب 20% و14% و10% و7%، مع رمز للإعفاء، تُضاف مع المخطط.",
@@ -18170,6 +18174,7 @@ const ES: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ES,
   ...BOOKS_JURY_ES,
   ...BOOKS_JURY2_ES,
+  ...BOOKS_JURY3_ES,
   ...JURY_ONBOARDING_ES,
   ...JURY_NAVIGATION_ES,
   ...PAGE_HELP_ES,
@@ -19851,7 +19856,7 @@ const ES: Record<MessageKey, string> = {
   'books.country.period.quarter': "Trimestres",
   'books.country.periodStarted': "{length}, desde {day}",
   'books.country.yearStart': "Primer ejercicio",
-  'books.country.yearStartWhy': "El primer ejercicio dura doce meses desde este día. Los libros empiezan ese día.",
+  'books.country.yearStartWhy': "El primer ejercicio dura doce meses desde este día.",
   'books.country.yearRange': "{from} – {to}",
   'books.country.tax': "Impuesto",
   'books.country.tax.MA': "TVA al 20%, 14%, 10% y 7%, más un código exento, añadidos con el plan.",
@@ -24160,6 +24165,7 @@ const FR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_FR,
   ...BOOKS_JURY_FR,
   ...BOOKS_JURY2_FR,
+  ...BOOKS_JURY3_FR,
   ...JURY_ONBOARDING_FR,
   ...JURY_NAVIGATION_FR,
   ...PAGE_HELP_FR,
@@ -25842,7 +25848,7 @@ const FR: Record<MessageKey, string> = {
   'books.country.period.quarter': "Trimestres",
   'books.country.periodStarted': "{length}, depuis le {day}",
   'books.country.yearStart': "Premier exercice",
-  'books.country.yearStartWhy': "Le premier exercice court douze mois à partir de ce jour. Les livres commencent ce jour-là.",
+  'books.country.yearStartWhy': "Le premier exercice court douze mois à partir de ce jour.",
   'books.country.yearRange': "{from} – {to}",
   'books.country.tax': "Taxe",
   'books.country.tax.MA': "TVA à 20 %, 14 %, 10 % et 7 %, plus un code exonéré, ajoutés avec le plan.",

@@ -74,7 +74,8 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // ── Settings › Books (the Books builder's block) ──────────────────────────────────────────────────────────────────
   // Chosen once; once an entry is posted the country stays; the period length is kept for good; nothing is sent to
   // any authority.
-  '/app/settings/books/country': { lines: ['setBooks.country.once', 'books.country.countryWhy', 'books.country.periodWhy'] },
+  // Jury fix I11 (rule 144): the period's line names Morocco to a Moroccan workspace only; this one is not.
+  '/app/settings/books/country': { lines: ['setBooks.country.once', 'books.country.countryWhy', 'booksCountry.periodWhyOther'] },
   // A payment can land only in an account that holds money (rule 91).
   '/app/settings/books/accounts': { lines: ['setBooks.acc.moneyRule'] },
   // Off: nothing is sent and no invoice is promised; on, the customer is told the invoice comes next.
@@ -144,9 +145,13 @@ describe('the harness draws every page of the Settings menu', () => {
 
   // Jury fixes E8 (Apps and connections) and E12 (Team merged into Your plan).
   it('the menu is grouped by the seller\'s jobs (jury fixes, S1): ten pages of its own, the assistant\'s door, six of Books', () => {
-    expect(SETTINGS_MENU_PAGES.filter((p) => p.group !== 'books')).toHaveLength(10);
-    expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books')).toHaveLength(6);
-    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'you']);
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group !== 'books' && p.group !== 'books-off' && p.group !== 'books-accountant')).toHaveLength(10);
+    // Jury fix I5 (rule 144): with Books off, its group holds one page — the switch
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books-off')).toHaveLength(1);
+    // Jury fix I11 (rule 144): four of Books for the owner, two behind "For your accountant"
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books')).toHaveLength(4);
+    expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books-accountant')).toHaveLength(2);
+    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'books-accountant', 'books-off', 'you']);
   });
 });
 

@@ -30,7 +30,7 @@ describe('the books of a Moroccan shop start with the advice', () => {
     for (const k of SHORT) expect(other, k).not.toContain(t('en', k));
     const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
     const setup = app.slice(app.indexOf("app.get('/app/settings/books/starting-balances'"), app.indexOf('  const closeForm'));
-    expect(setup).toContain('renderStartingBalances(locale, personOf(s), { ...got.state, today })');
+    expect(setup).toContain('renderStartingBalances(locale, personOf(s), { ...got.state, today }, got.sb)');
     expect(readFileSync(new URL('../../src/db/booksClose.ts', import.meta.url), 'utf8')).toContain("const morocco = st?.country === 'MA'");
   });
 

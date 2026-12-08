@@ -103,7 +103,8 @@ describe('the source of every page draws no link as a button', () => {
     const overview = found.filter(x=>x.startsWith('booksOverview.ts:'));
     expect(overview).toHaveLength(3);
     for(const href of ['/app/books/invoices/new','/app/books/spending#receipt-upload','/app/books/bank#read-statement']) {
-      expect(readFileSync(`${ROOT}src/api/web/booksOverview.ts`, 'utf8')).toContain(`<a class="btn" data-books-action href="${href}">`);
+      // Jury fix I6 (DESIGN-24): New invoice is the home's one main action (send), the other two its secondary acts.
+      expect(readFileSync(`${ROOT}src/api/web/booksOverview.ts`, 'utf8')).toContain(`<a class="btn${href === '/app/books/invoices/new' ? ' send' : ''}" data-books-action href="${href}">`);
     }
     expect(found.find(x=>x.startsWith('guide.ts:'))).toMatch(/^guide\.ts: <a class="btn send" data-first-step href="\$\{esc\(stepHref\(next\)\)\}">/);
     // It takes the step, never an address: it can only open the step it names.

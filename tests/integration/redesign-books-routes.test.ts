@@ -33,7 +33,9 @@ d('Approved Books destinations and bounded read-only overview',()=>{
    ids['supplier']=(await sql<{id:string}>`insert into parties(business_id,code,name,kind) values(${B}::uuid,'SUP','Recorded supplier','supplier') returning id::text`.execute(t)).rows[0]!.id;
    ids['party']=(await sql<{id:string}>`insert into parties(business_id,code,name,kind) values(${B}::uuid,'ONE','Recorded customer','customer') returning id::text`.execute(t)).rows[0]!.id;
    await sql`insert into fiscal_years(business_id,starts_on,ends_on) values(${B}::uuid,${year+'-01-01'}::date,${year+'-12-31'}::date)`.execute(t);
+   // Jury fix I6 (rule 144): the home shows its figures once the books have begun, so the fixture's books begin.
    await sql`insert into books_settings(business_id,sales_journal_id,receivable_account_id,sales_account_id) values(${B}::uuid,${ids['journal']}::uuid,${ids['receivable']}::uuid,${ids['sales']}::uuid)`.execute(t);
+   await sql`select books_start(${year+'-01-01'}::date,'month','owner')`.execute(t);
    const made=await draftInvoice(t,B,'owner',{partyId:ids['party']!,issueDate:today,dueDate:today,currency:'USD',label:'Unpaid recorded sale',lines:[{label:'Kept invoice item',quantity:decimal('1'),unitPrice:decimal('125'),accountId:ids['sales']!,taxCodeId:null}]});if(made.kind!=='drafted')throw Error('invoice');invoice=made.id;if((await issueInvoice(t,B,invoice,'owner')).kind!=='issued')throw Error('issue');
    paper=(await documentStoresFrom({},key).put(t,{businessId:B,name:'Original receipt.png',mediaType:'image/png',bytes:Buffer.from('89504e470d0a1a0a','hex'),by:'owner'})).id;
   });

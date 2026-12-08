@@ -40,6 +40,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     ...BOOKS_COUNTRIES.map((c) => option(c, name(c))),
   ].join('');
   const notYet = chosen && !isBooksCountry(chosen) ? `<span class="fr-need">${esc(t(locale, 'books.country.notYet', { country: name(chosen) }))}</span>` : '';
+  // Jury fix I11 (SELLER-15; rule 144) — help that matches the workspace's country: Morocco's month-by-month close is
+  // said to a Moroccan workspace only.
+  const periodWhy = t(locale, chosen === 'MA' ? 'books.country.periodWhy' : 'booksCountry.periodWhyOther');
   const periodLabel = (l: 'month' | 'quarter') => t(locale, `books.country.period.${l}` as MessageKey);
   const periodValue = form?.values['period'] ?? pack?.periodDefault ?? 'month';
   const yearValue = form?.values['year_start'] ?? `${today.slice(0, 4)}-01-01`;
@@ -51,9 +54,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
       control: value(v.currency ? `<bdi dir="ltr">${esc(v.currency)}</bdi>` : muted(t(locale, 'books.country.none'))) +
         (currencyFixed ? '' : ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>`) }),
     v.start
-      ? fieldRow({ label: t(locale, 'books.country.period'), desc: t(locale, 'books.country.periodWhy'),
+      ? fieldRow({ label: t(locale, 'books.country.period'), desc: periodWhy,
         control: value(esc(t(locale, 'books.country.periodStarted', { length: periodLabel(v.start.length), day: day(locale, v.start.day) }))) })
-      : fieldRow({ label: t(locale, 'books.country.period'), forId: 'bc-period', desc: t(locale, 'books.country.periodWhy'),
+      : fieldRow({ label: t(locale, 'books.country.period'), forId: 'bc-period', desc: periodWhy,
         control: `<select id="bc-period" name="period">${(['month', 'quarter'] as const).map((l) =>
           `<option value="${l}"${l === periodValue ? ' selected' : ''}>${esc(periodLabel(l))}</option>`).join('')}</select>` }),
     v.firstYear
@@ -61,12 +64,18 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
         control: value(esc(t(locale, 'books.country.yearRange', { from: day(locale, v.firstYear.startsOn), to: day(locale, v.firstYear.endsOn) }))) })
       : fieldRow({ label: t(locale, 'books.country.yearStart'), forId: 'bc-year', desc: t(locale, 'books.country.yearStartWhy'),
         control: `<input id="bc-year" name="year_start" type="date" value="${esc(yearValue)}" required />` }),
+    // Jury fix I7 (BOOKS-13): the books may begin on any day inside the first year; the time before comes in as starting
+    // balances. Empty: they begin with the year, as before.
+    // Folded, so the country stays one phone screen from Save (A3); open when the form came back with a day in it.
+    ...(v.start ? [] : [`<details class="bk-more" id="books-from"${form?.values['books_from'] ? ' open' : ''}><summary>${esc(t(locale, 'booksStart.fromOpen'))}</summary>${fieldRow({ label: t(locale, 'booksStart.from'), forId: 'bc-from', desc: t(locale, 'booksStart.fromWhy'),
+      control: `<input id="bc-from" name="books_from" type="date" value="${esc(form?.values['books_from'] ?? '')}" />` })}</details>`]),
     fieldRow({ label: t(locale, 'books.country.tax'),
       control: value(esc(pack ? t(locale, `books.country.tax.${pack.country}` as MessageKey) : t(locale, 'books.country.tax.none'))) }),
     fieldRow({ label: t(locale, 'books.country.chart'),
       control: value(v.accounts > 0 ? esc(t(locale, 'books.country.chartCount', { n: v.accounts })) : muted(t(locale, 'books.country.chartNone'))) }),
     ...(pack ? [fieldRow({ label: t(locale, 'books.country.kept'), control: value(esc(t(locale, 'books.country.keptYears', { n: pack.retentionYears }))) })] : []),
-    ...identifierRow(locale, pack?.country ?? null, v, form),
+    // Jury fix I6 (BOOKS-28): the setup step "Tax and business details" opens this row.
+    ...identifierRow(locale, pack?.country ?? null, v, form).map((r, i) => i === 0 ? `<div id="identifier">${r}</div>` : r),
     ...basisRow(locale, pack?.country ?? null, v, form),
   ];
   const statesBlock = v.country === 'US' && pack ? renderStateTaxes(locale, states, today) : '';
@@ -75,7 +84,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
   return pageHead(t(locale, 'books.country.nav'), t(locale, 'setBooks.country.lede'))
     + saveForm('/app/books/country', setSection({ id: 'country', title: t(locale, 'books.country.country'),
       rows: setNotice({ text: t(locale, 'setBooks.country.once') }) + rows.join('') }) + saveActs(locale))
-    + statesBlock;
+    + statesBlock
+    // Jury fix I5 (rule 144): Books on or off, at the foot of the books' first settings page.
+    + setNotice({ text: t(locale, 'booksOn.stateOn'), door: { href: '/app/settings/books/switch', label: t(locale, 'booksOn.nav') } });
 }
 
 function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {

@@ -60,6 +60,8 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/books/invoices-out':{desc:d('settings.desc.booksInvoices'),mark:bk(false)},
   '/app/settings/books/connections':{desc:d('settings.desc.booksConnections'),mark:bk(false)},
   '/app/settings/books/fields':{desc:d('settings.desc.booksFields'),mark:bk(false)},
+  // Jury fix I5 (rule 144): Books off, the group's one row is the switch, saying what Books is.
+  '/app/settings/books/switch':{desc:d('booksOn.lede'),mark:f===null?undefined:'off'},
  };
 }
 /** The navigation block: a group's pages are listed in the section sidebar, so the page draws no row of tabs. */

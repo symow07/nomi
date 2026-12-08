@@ -34,7 +34,7 @@ import { renderBooksCashReport, renderBooksProfitReport, renderBooksSupplierRepo
 import { readBooksWaiting, readBooksOverview, readOverviewInvoices, readOverviewPapers, readOverviewPaper, readOverviewHistoryPapers, readOverviewBankLines, readOverviewCashEntries, readOverviewSuppliers, readOverviewSupplierEntries, readOverviewProfitEntries, type BooksOverviewOptions } from '../../db/booksOverview.js';
 import { renderSpendingBook, type BillPrefill } from './booksSpending.js';
 import { renderOwnerReport, ownerReportSheet, OWNER_REPORT_KINDS, type OwnerReport, type OwnerReportKind } from './booksOwnerReports.js';
-import { periodFor, pickOf, pickName, madeReport, moneyReport, taxReport, customersReport, unpaidReport, type PeriodPick } from '../../db/booksOwnerReports.js';
+import { periodFor, pickOf, pickName, madeReport, periodBefore, moneyReport, taxReport, customersReport, unpaidReport, type PeriodPick } from '../../db/booksOwnerReports.js';
 import { listProcedures, addProcedure, archiveProcedure } from '../../db/procedures.js';
 import { casesFor, startCheck, listChecks, checkById, caseTexts, decideCheck } from '../../db/cases.js';
 import { renderChecksPage, renderCheckPage } from './cases.js';
@@ -52,6 +52,8 @@ import { spendingChoices, recordBill, payBill, addCategory, archiveCategory, add
 import { dayOf, isEvery } from '../../core/books/spending.js';
 import { renderBooksOverview, renderBooksReportsHome, booksDoors, booksDay, type ScopeAccount } from './booksOverview.js';
 import type { BooksSetupState } from './booksSetup.js';
+import { renderBooksSwitchPage, BOOKS_SWITCH_PATH } from './booksSwitch.js';
+import { postStartingBalances, startWithNothing, startingBalancesOf, startingBalancesDone } from '../../db/booksStart.js';
 import { renderBooksAccountsPage, renderBooksChartPage, renderStartingBalances, renderInvoicesOutPage, renderTaxSection, accountOption, moneyCandidates, POSTING_FIELDS, type AccountsDraft } from './booksSettingsPages.js';
 import { picked } from './settingsPage.js';
 import { booksArea } from './booksArea.js';
@@ -59,7 +61,7 @@ import { renderNameIdentity, channelsFromForm } from './assistants.js';
 import { settingsArea,settingsPageLinks,renderSettingsIndex,type SettingsMenuFacts } from './settingsArea.js';
 import { settingsFacts } from '../../db/settingsStates.js';
 import { settingsGroup,settingsHref,SETTINGS_MOVES,ASSISTANT_OLD_PREFIXES,assistantMoved } from './settingsNavigation.js';
-import { compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
+import { addDecimal, compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
 import { guideFileAt } from './guide.js';
 import { renderGoLiveList } from './goLive.js';
 import { loadGoLiveList, GO_LIVE_PATH } from '../../db/goLive.js';
@@ -414,7 +416,7 @@ import { formFigure } from '../../db/booksEntries.js';
 import { dayIn, monthDays } from '../../core/ads/spend.js';
 import { REQUIRED_SCHEMA_VERSION } from '../../db/schemaVersion.js';
 import { xlsxWrite } from '../../net/xlsx.js';
-import { addClosingJournal, addOpeningJournal, checklistFor as closeChecklistFor, closeState, closeYear, lockTo, openYear, reopenTo, startBooks, type CloseRefusal } from '../../db/booksClose.js';
+import { addClosingJournal, addOpeningJournal, checklistFor as closeChecklistFor, closeState, closeYear, lockTo, openYear, reopenTo, startBooks, statementGaps, type CloseRefusal } from '../../db/booksClose.js';
 import { renderClose } from './booksClose.js';
 import { renderFec, renderTrialBalance, type FecYearView } from './booksReports.js';
 import { renderPaper, renderSpending, renderSpendingDraft, type PaperChoices } from './booksPapers.js';
@@ -1272,7 +1274,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // A6 (0176) — where the books are off, they are not there: not found, as the outreach area is.
     // B18 — except to an accountant, whose every page leads to the books: a 404 there was a loop with no way out.
     // They land on the books' home, which says the books are off (`renderBooksOff`), and keep their own sign-in.
-    if ((req.url.startsWith('/app/books') || req.url.split('?')[0]==='/app/settings/books' || req.url.startsWith('/app/settings/books/')) && !booksShown()) {
+    // Jury fix I5 (rule 144): the switch itself answers with the books off — it is how an owner turns them on.
+    if ((req.url.startsWith('/app/books') || req.url.split('?')[0]==='/app/settings/books' || req.url.startsWith('/app/settings/books/')) && req.url.split('?')[0] !== BOOKS_SWITCH_PATH && !booksShown()) {
       if (who.kind !== 'accountant') return reply.callNotFound();
       if (req.method === 'GET' && route === '/app/books') return;
       if (req.method === 'GET' || req.method === 'HEAD') return reply.redirect('/app/books');
@@ -2984,8 +2987,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=parseBusinessId(s.businessId);if(!bid.ok)return reply.callNotFound();const locale=localeOf(req);
     if(!booksShown())return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'books.off.title'),active:'none',bodyHtml:renderBooksOff(locale,businessName()??'')}));
     const scope=booksScopeOf(req);
-    const data=await withTenantTx(deps.db,bid.value,async(tx)=>({overview:await readBooksOverview(tx,bid.value,scope),accounts:await overviewAccounts(tx,bid.value),recent:await listEntries(tx,bid.value),config:await booksAccountsOf(tx,bid.value),close:await closeState(tx,bid.value)}));
-    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'books.home.title'),active:'settings',bodyHtml:flashBanner(takeFlash(req,reply))+renderBooksOverview(locale,personOf(s),data.overview,scope,data.accounts,data.recent,{year:!!data.close.start&&data.close.years.length>0,accounts:!!data.config.salesJournalId&&!!data.config.receivableAccountId&&!!data.config.salesAccountId},booksMay(personOf(s),'post')?await booksSetupOf(bid.value):null)}));
+    const data=await withTenantTx(deps.db,bid.value,async(tx)=>({overview:await readBooksOverview(tx,bid.value,scope),accounts:await overviewAccounts(tx,bid.value),recent:await listEntries(tx,bid.value),config:await booksAccountsOf(tx,bid.value),close:await closeState(tx,bid.value),orders:booksMay(personOf(s),'post')?await ordersToEnter(tx,bid.value):[]}));
+    // Jury fix I6 (BOOKS-15): the confirmed orders not in the books yet, and their total where they share one currency.
+    const currencies=[...new Set(data.orders.map(x=>x.currency))];
+    const ordersWaiting={n:data.orders.length,currency:currencies.length===1?currencies[0]!:null,total:currencies.length===1?data.orders.reduce((sum,x)=>addDecimal(sum,decimal(x.total)),decimal('0')):null};
+    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'books.home.title'),active:'settings',bodyHtml:flashBanner(takeFlash(req,reply))+renderBooksOverview(locale,personOf(s),data.overview,scope,data.accounts,data.recent,{year:!!data.close.start&&data.close.years.length>0,accounts:!!data.config.salesJournalId&&!!data.config.receivableAccountId&&!!data.config.salesAccountId},booksMay(personOf(s),'post')?await booksSetupOf(bid.value):null,ordersWaiting)}));
   });
   app.get('/app/settings/books/connections', async (req, reply) => {
     const s = sessionOf(req);
@@ -3451,10 +3457,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   const ownerReportOf=async(tx:Tx,bid:BusinessId,kind:OwnerReportKind,pick:PeriodPick):Promise<OwnerReport>=>{
     const today=booksToday();const period=await periodFor(tx,bid,today,pick);
     switch(kind){
-      case 'made':return {kind,data:await madeReport(tx,bid,period)};
-      case 'money':return {kind,data:await moneyReport(tx,bid,period)};
+      // Jury fix I10 (rule 144) — the period before, for the comparison beside each figure
+      case 'made':return {kind,data:await madeReport(tx,bid,period),before:await madeReport(tx,bid,periodBefore(period,pick))};
+      case 'money':return {kind,data:await moneyReport(tx,bid,period),before:await moneyReport(tx,bid,periodBefore(period,pick))};
       case 'tax':return {kind,data:await taxReport(tx,bid,period)};
-      case 'customers':return {kind,data:await customersReport(tx,bid,period)};
+      case 'customers':return {kind,data:await customersReport(tx,bid,period),before:await customersReport(tx,bid,periodBefore(period,pick))};
       case 'unpaid':return {kind,data:await unpaidReport(tx,bid,today)};
     }
   };
@@ -3491,7 +3498,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
   /** The books' checklist as the Overview draws it: each step's state read from what is saved. */
   const booksSetupOf=(bid:BusinessId):Promise<BooksSetupState>=>withTenantTx(deps.db,bid,async(tx)=>{const v=await countryBooksOf(tx,bid),c=await closeState(tx,bid),a=await booksAccountsOf(tx,bid),m=await moneyAccountChoices(tx,bid);
-      return {country:v.country,start:c.start?.day??null,years:c.years.length,accounts:!!a.salesJournalId&&!!a.receivableAccountId&&!!a.salesAccountId,
+      return {country:v.country,start:c.start?.day??null,years:c.years.length,opening:await startingBalancesDone(tx,bid),accounts:!!a.salesJournalId&&!!a.receivableAccountId&&!!a.salesAccountId,
         identifier:!!v.ein||!!v.companyNumber||v.moroccanIds,money:m.filter(x=>x.marked||x.byRule).length};});
   // The settings overhaul (rule 104): the checklist is a card on Books › Overview until its five steps are done, and
   // the menu lists every books setting. This address, which drew both, opens the Overview.
@@ -3560,6 +3567,30 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * (`booksMay 'post'`): sending a document to a customer is going live with it, so staff and the accountant read the
    * page and change nothing.
    */
+  /**
+   * Jury fix I5 (IA-2, IA-M1; rule 144) — the owner turns Books on or off (`businesses.books_area`, 0176). Off deletes
+   * nothing. Only the owner: anyone else is not shown the page (with the books off, an accountant is sent to the books'
+   * own "off" page by the guard above; staff never see Books).
+   */
+  app.get(BOOKS_SWITCH_PATH, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    if (!personOf(s).isOwner) return reply.callNotFound();
+    const locale = localeOf(req);
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'booksOn.nav'), active: 'settings',
+      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksSwitchPage(locale, booksShown()) }));
+  });
+  app.post(BOOKS_SWITCH_PATH, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    if (!personOf(s).isOwner) return flashTo(reply, '/app', 'booksOn.flash.ownerOnly');
+    const state = ((req.body ?? {}) as Record<string, unknown>)['state'];
+    if (state !== 'on' && state !== 'off') return flashTo(reply, BOOKS_SWITCH_PATH, 'booksOn.flash.ownerOnly');
+    await withTenantTx(deps.db, bid, (tx) => sql`update businesses set books_area = ${state === 'on'} where id = ${bid}::uuid`.execute(tx));
+    // The rail, the menus and every Books page read the facts: forget them, so the next page says the new state.
+    facts.evict(s.businessId);
+    return flashTo(reply, state === 'on' ? '/app/books' : BOOKS_SWITCH_PATH, state === 'on' ? 'booksOn.flash.on' : 'booksOn.flash.off');
+  });
   app.get('/app/settings/books/invoices-out', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -3612,7 +3643,11 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // I2 — customers only (a supplier is not invoiced), active, newest-named first by name.
     const parties = (await sql<{ id: string; code: string; name: string }>`select id::text as id, code, name from parties
       where business_id = ${bid}::uuid and is_active and kind = 'customer' order by lower(name), code`.execute(tx)).rows;
-    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products, termsDays: terms.days };
+    // Jury fix I9 (BOOKS-9; rule 144) — another currency only where the owner stated a rate into the books' currency:
+    // without one the posting is refused (0173), so the form never offers it.
+    const rated = (await sql<{ c: string }>`select distinct from_currency as c from owner_rates where business_id = ${bid}::uuid
+      and to_currency = ${c.bookCurrency} and from_currency <> ${c.bookCurrency} order by 1`.execute(tx)).rows.map((r) => r.c);
+    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products, termsDays: terms.days, rated };
   });
   const invoiceRefusedWhy = (locale: Locale, r: { reason: string; detail: string | null }) =>
     r.reason === 'accounts_not_set' ? t(locale, 'books.orders.setFirst')
@@ -3676,6 +3711,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     if (due && (!iso(due) || due < (values['issueDate'] ?? ''))) problems.push(t(locale, 'books.invoice.problem.due'));
     const currency = values['currency'] ?? c.bookCurrency;
     if (!(CURRENCIES as readonly string[]).includes(currency)) problems.push(t(locale, 'books.entry.problem.date'));
+    else if (currency !== c.bookCurrency && c.rated && !c.rated.includes(currency)) problems.push(t(locale, 'booksInvoice.noRate', { currency, books: c.bookCurrency }));
     /* A figure the table would refuse is refused HERE, by the table's own rules, with the field named — it used to reach
        the table and come back as an error page (the UI correction's fix rounds, F-5 and R-2). The table is 0184's
        invoice_lines: quantity numeric(18,4) > 0, unit_price numeric(18,4) >= 0, net numeric(18,2). A numeric(18,4)
@@ -4047,9 +4083,9 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const prev = new Date(`${today.slice(0, 7)}-01T12:00:00Z`); prev.setUTCMonth(prev.getUTCMonth() - 1);
     const month = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : prev.toISOString().slice(0, 7);
     const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-    const got = await withTenantTx(deps.db, bid, async (tx) => ({ state: await closeState(tx, bid), checklist: await closeChecklistFor(tx, bid, end) }));
+    const got = await withTenantTx(deps.db, bid, async (tx) => ({ state: await closeState(tx, bid), checklist: await closeChecklistFor(tx, bid, end), gaps: await statementGaps(tx, bid, end) }));
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.close.title'), active: 'settings',
-      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderClose(locale, personOf(s), { ...got.state, month, monthEnd: end, checklist: got.checklist, today })}` }));
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderClose(locale, personOf(s), { ...got.state, month, monthEnd: end, checklist: got.checklist, today, statementGaps: got.gaps })}` }));
   });
   app.get('/app/settings/books/starting-balances', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -4060,9 +4096,31 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     const prev = new Date(`${today.slice(0, 7)}-01T12:00:00Z`); prev.setUTCMonth(prev.getUTCMonth() - 1);
     const month = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : prev.toISOString().slice(0, 7);
     const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-    const got = await withTenantTx(deps.db, bid, async (tx) => ({ state: await closeState(tx, bid), checklist: await closeChecklistFor(tx, bid, end) }));
+    const got = await withTenantTx(deps.db, bid, async (tx) => ({ state: await closeState(tx, bid), checklist: await closeChecklistFor(tx, bid, end), sb: await startingBalancesOf(tx, bid) }));
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'booksArea.opening'), active: 'settings',
-      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderStartingBalances(locale, personOf(s), { ...got.state, today })}` }));
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderStartingBalances(locale, personOf(s), { ...got.state, today }, got.sb)}` }));
+  });
+  // Jury fix I7 (BOOKS-12, 0269; rule 144) — the starting balances posted as the opening entry, or "started with nothing".
+  app.post('/app/books/closing/starting-balances', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const locale = localeOf(req);
+    const f = (req.body ?? {}) as Record<string, unknown>;
+    const str = (k: string) => (typeof f[k] === 'string' ? (f[k] as string) : '');
+    const money: Record<string, string> = {};
+    for (const [k, v] of Object.entries(f)) if (k.startsWith('m_') && typeof v === 'string') money[k.slice(2)] = v;
+    const out = await withTenantTx(deps.db, bid, (tx) => postStartingBalances(tx, bid, personOf(s).id, { money,
+      receivable: str('receivable'), payable: str('payable'), payableAccount: str('payableAccount'), loans: str('loans'), loansAccount: str('loansAccount'), equityAccount: str('equityAccount') }));
+    const back = '/app/settings/books/starting-balances#balances';
+    if (out.kind === 'posted') return flashTo(reply, back, 'booksStart.flash.posted', { key: out.key });
+    const why = out.kind === 'bad' ? t(locale, `booksStart.why.${out.why}` as MessageKey) : t(locale, 'booksStart.why.refused', { reason: out.reason });
+    return flashTo(reply, back, 'booksStart.flash.bad', { why });
+  });
+  app.post('/app/books/closing/start-nothing', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    await withTenantTx(deps.db, bid, (tx) => startWithNothing(tx, bid, personOf(s).id));
+    return flashTo(reply, '/app/settings/books/starting-balances#balances', 'booksStart.flash.none');
   });
   const closeForm = (req: FastifyRequest) => {
     const f = (req.body ?? {}) as Record<string, unknown>;
@@ -4391,9 +4449,18 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       journals: c.journals, accounts: c.accounts,
       parties: (await sql<{ id: string; code: string; name: string }>`select id::text as id, code, name from parties where business_id = ${bid}::uuid
         and is_active and kind in ('supplier', 'other') order by code`.execute(tx)).rows,
-      taxCodes: (await sql<{ id: string; code: string; label: string }>`select id::text as id, code, label from tax_codes where business_id = ${bid}::uuid
+      taxCodes: (await sql<{ id: string; code: string; label: string; rate: string }>`select id::text as id, code, label, rate::text as rate from tax_codes where business_id = ${bid}::uuid
         and kind = 'deductible' order by code`.execute(tx)).rows,
-      payableDefault: await one(sql<{ id: string }>`select id::text as id from accounts where business_id = ${bid}::uuid and code = '4411'`),
+      // Jury fix I8 (BOOKS-M14; rule 144) — what a read receipt proposes: each supplier's most-used cost account on its
+      // posted entries. A proposal only: the owner still chooses, and nothing read is posted from the page.
+      supplierAccounts: Object.fromEntries((await sql<{ party: string; account: string }>`select distinct on (p.party) p.party::text as party, x.account_id::text as account
+          from (select distinct l.entry_id, l.party_id as party from journal_lines l join journal_entries e on e.id = l.entry_id
+                 where e.business_id = ${bid}::uuid and e.state = 'posted' and l.party_id is not null) p
+          join journal_lines x on x.entry_id = p.entry_id join accounts a on a.id = x.account_id and a.kind = 'expense'
+         group by p.party, x.account_id order by p.party, count(*) desc, x.account_id`.execute(tx)).rows.map((r) => [r.party, r.account])),
+      // the suppliers' account of the workspace's chart: Morocco's 4411, else the UK / US 2000 (as Spending's bills do)
+      payableDefault: await one(sql<{ id: string }>`select id::text as id from accounts where business_id = ${bid}::uuid and is_active
+          and code in ('4411', '2000') order by case code when '4411' then 0 else 1 end limit 1`),
       purchasesDefault: await one(sql<{ id: string }>`select id::text as id from journals where business_id = ${bid}::uuid and kind = 'purchases' order by code limit 1`),
     };
   };
@@ -4610,7 +4677,10 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
           year = { startsOn: start, endsOn: end };
         }
         if (!cur.start) {
-          const r = await startBooks(tx, bid, year.startsOn, str('period') === 'quarter' ? 'quarter' : 'month', by);
+          // Jury fix I7 (BOOKS-13): the day the books begin, any day inside the first year (empty: the year's first day).
+          const from = str('books_from') || year.startsOn;
+          if (!isDayStr(from) || from < year.startsOn || from > year.endsOn) throw new Refused('books.flash.countryRefused', { why: t(locale, 'booksStart.fromBad') });
+          const r = await startBooks(tx, bid, from, str('period') === 'quarter' ? 'quarter' : 'month', by);
           if (r.kind === 'refused') throw new Refused('books.flash.countryRefused', { why: closeWhy(locale, r as CloseRefusal) });
         }
         if (ident) await saveCountryIdentifier(tx, bid, ident.field, ident.value, by);
@@ -5536,7 +5606,8 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     {
       const person = personOf(s);
       const now = new Date();
-      const data = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
+      const loaded = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
+      const data = { ...loaded, booksOffer: !booksShown() && person.isOwner };
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),
@@ -9166,7 +9237,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       const reach = !!ways && (!!ways.email || ways.whatsapp === 'open' || ways.whatsapp === 'early');
       // The Books rows' marks: the same three steps Books › Overview's setup card reads (null where it cannot be read).
       const books = await booksSetupOf(bid.value).then((b) => ({
-        country: isBooksCountry(b.country), opening: !!b.start && b.years > 0, accounts: b.accounts,
+        country: isBooksCountry(b.country), opening: !!b.start && b.years > 0 && b.opening !== false, accounts: b.accounts,
       })).catch(() => null);
       return { ...facts, alertsReach: reach || phones.phones.length > 0, named: who.name.trim() !== '', books };
     } catch { return null; }

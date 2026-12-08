@@ -8,9 +8,9 @@ import type { EntryRow } from '../../db/booksEntries.js';
 import { moneyFromRow } from '../../core/types/money.js';
 import { decimal, type Decimal } from '../../core/types/decimal.js';
 import { esc } from './layout.js';
-import { t } from './say.js';
+import { t, tn } from './say.js';
 import * as show from './values.js';
-import { booksSetupCard, type BooksSetupState } from './booksSetup.js';
+import { booksSetupCard, booksSetupSteps, type BooksSetupState } from './booksSetup.js';
 
 export type ScopeAccount={readonly id:string;readonly code:string;readonly name:string;readonly kind:string;readonly active:boolean};
 export const booksMoney=(locale:Locale,value:Decimal,currency:string):string=>{const money=moneyFromRow(value,currency);return `<bdi>${money?esc(show.money(locale,money)):`${esc(value)} ${esc(currency)}`}</bdi>`;};
@@ -50,10 +50,14 @@ export function renderBooksReportsHome(locale:Locale,advanced=false,moroccanBook
  * one group: profit says it is not cash. A figure the records cannot give is its "choose / check / not available"
  * link, never a zero. Each figure's full basis is kept word for word under "How these figures are worked out".
  */
-export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'lead'|'accountant'},o:BooksOverview,scope:BooksOverviewOptions,accounts:readonly ScopeAccount[],recent:readonly EntryRow[],setup:{year:boolean;accounts:boolean},checklist:BooksSetupState|null=null):string {
+/** Jury fix I6 (BOOKS-15) — the confirmed orders that are not in the books yet: how many, and their total where one currency. */
+export type OrdersWaiting={readonly n:number;readonly total:string|null;readonly currency:string|null};
+export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'lead'|'accountant'},o:BooksOverview,scope:BooksOverviewOptions,accounts:readonly ScopeAccount[],recent:readonly EntryRow[],setup:{year:boolean;accounts:boolean},checklist:BooksSetupState|null=null,orders:OrdersWaiting|null=null):string {
  const text=(key:MessageKey,p:Record<string,string|number>={})=>esc(t(locale,key,p));
  const asOf=booksDay(locale,o.today),from=booksDay(locale,o.month.from),to=booksDay(locale,o.month.to);
- const missing=(state:BooksOverview['cash']['state'],href:string)=>`<a href="${esc(state==='needs_setup'?'#figure-accounts':href)}">${text(state==='needs_setup'?'booksArea.chooseAccounts':state==='needs_review'?'booksArea.reviewNeeded':'booksArea.notAvailable')}</a>`;
+ // Jury fix I6 (BOOKS-30, DESIGN-24): a figure the records cannot give says so in figure type ("Not on record"); what to
+ // do about it is a door at caption size under it, never an instruction set as a number.
+ const missing=(state:BooksOverview['cash']['state'],href:string)=>`<span class="ba-none">${text('booksHome.notSet')}</span><a class="ba-fix caption" href="${esc(state==='needs_setup'?'#figure-accounts':href)}">${text(state==='needs_setup'?'booksArea.chooseAccounts':state==='needs_review'?'booksArea.reviewNeeded':'booksArea.notAvailable')}</a>`;
  const cashHref=booksHref('/app/books/reports/cash',scope),supplierHref=booksHref('/app/books/reports/suppliers',scope);
  const profitFrom=booksDay(locale,o.profit.from),profitTo=booksDay(locale,o.profit.to);
  // One figure: its name, its value, then its period and the report it is read from (the source, a door).
@@ -69,13 +73,15 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
  const span=(a:string,b:string)=>text('booksHome.span',{from:a.slice(0,4)===b.slice(0,4)?show.dayMonth(locale,a):show.dayMonthYear(locale,a),to:show.dayMonthYear(locale,b)});
  const month=text('booksArea.month');
  const needs:readonly [number,string,MessageKey][]=[[o.needsYou.overdueInvoices,'/app/books/invoices?state=overdue','booksArea.overdue'],[o.needsYou.unmatchedLines,'/app/books/bank?view=unmatched','booksArea.unmatched'],[o.needsYou.papers.pending,'/app/books/spending?state=pending','booksArea.receipts']];
+ // Jury fix I6 (BOOKS-15): the confirmed orders not in the books yet come first — Sales counts them, so the books say so.
+ const ordersLine=viewer.isOwner&&orders&&orders.n>0?`<li><a href="/app/books/orders">${esc(tn(locale,'booksHome.ordersWaiting',orders.n))}${orders.total!==null&&orders.currency?` <span class="caption muted">${booksMoney(locale,decimal(orders.total),orders.currency)}</span>`:''}<span class="pill warn">${show.count(locale,orders.n)}</span></a></li>`:'';
  const owed=o.customerOwed.byCurrency.length?o.customerOwed.byCurrency.map(r=>`<div>${booksMoney(locale,r.owed,r.currency)}${r.refundDue!=='0'?`<p>${text('booksArea.refundDue',{amount:(moneyFromRow(r.refundDue,r.currency)?show.money(locale,moneyFromRow(r.refundDue,r.currency)!):r.refundDue+' '+r.currency)})}</p>`:''}</div>`).join(''):amountOf(decimal('0'));
  const setupRows: [string,MessageKey][]=[];if(!setup.year)setupRows.push(['/app/settings/books/starting-balances','booksArea.setupYear']);if(!setup.accounts)setupRows.push(['/app/settings/books/accounts','booksArea.setupAccounts']);
  // One setup notice: the first step still missing, as a door. The rest wait in Books settings.
  // Rule 104: where the route gives the checklist (the owner's), the whole of it is drawn as a card until its five steps
  // are done, and the one-line notice is not said twice.
  const setupNotice=viewer.isOwner&&checklist?booksSetupCard(locale,checklist):viewer.isOwner&&setupRows.length?`<p class="ba-setup"><strong>${text('booksArea.setup')}</strong> <a href="${esc(setupRows[0]![0])}">${text(setupRows[0]![1])}</a></p>`:'';
- const actions=viewer.isOwner?`<div class="ba-actions" role="group" aria-label="${text('booksHome.actions')}"><a class="btn" data-books-action href="/app/books/invoices/new">${text('booksArea.newInvoice')}</a><a class="btn" data-books-action href="/app/books/spending#receipt-upload">${text('booksArea.addReceipt')}</a><a class="btn" data-books-action href="/app/books/bank#read-statement">${text('booksArea.readStatement')}</a></div>`:'';
+ const actions=viewer.isOwner?`<div class="ba-actions" role="group" aria-label="${text('booksHome.actions')}"><a class="btn send" data-books-action href="/app/books/invoices/new">${text('booksArea.newInvoice')}</a><a class="btn" data-books-action href="/app/books/spending#receipt-upload">${text('booksArea.addReceipt')}</a><a class="btn" data-books-action href="/app/books/bank#read-statement">${text('booksArea.readStatement')}</a></div>`:'';
  const cash=`<section class="ba-group" aria-labelledby="ba-cash"><h2 id="ba-cash">${text('booksHome.cash')}</h2><dl>${
   figure('booksArea.cashToday',o.cashToday.balance===null?missing(o.cashToday.state,cashHref):amountOf(o.cashToday.balance),null,null)}${
   figure('booksArea.received',o.cash.received===null?missing(o.cash.state,cashHref):amountOf(o.cash.received),month,null)}${
@@ -84,7 +90,7 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
   figure('booksArea.customerOwed',owed,null,['/app/books/invoices?state=unpaid','booksHome.srcUnpaid'])}${
   figure('booksArea.supplierOwed',o.supplierOwed.owed===null?missing(o.supplierOwed.state,supplierHref):amountOf(o.supplierOwed.owed),null,[supplierHref,'booksArea.supplierDetails'])}</dl></section>`;
  const profit=`<section class="ba-group" aria-labelledby="ba-profit"><h2 id="ba-profit">${text('booksHome.profit')}</h2><dl>${
-  figure('booksArea.profit',amountOf(o.profit.amount),span(o.profit.from,o.profit.to),['/app/books/reports/profit','booksArea.profitDetails'],`<p class="ba-period ba-note">${text('booksHome.notCash')}</p>`,text('booksHome.notCash'))}</dl></section>`;
+  figure('booksArea.profit',amountOf(o.profit.amount),span(o.profit.from,o.profit.to),['/app/books/reports/made?period=year','ownerReport.made'],`<p class="ba-period ba-note">${text('booksHome.notCash')}</p>`,text('booksHome.notCash'))}</dl></section>`;
  // The tester's pass (2026-11-26): "not cash received" is the figure's hover and a reader's line; in sight it is said once,
  // in the figure's basis under "How these figures are worked out" (booksArea.profitBasis), which a finger opens.
  // The basis of each figure, word for word as before (t1r, 2026-11-18): kept, behind one disclosure.
@@ -94,7 +100,13 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
   ['booksArea.customerOwed',text('booksArea.owedBasis',{date:asOf})],['booksArea.supplierOwed',text('booksArea.supplierBasis',{date:asOf})],
   ['booksArea.profit',text('booksArea.profitBasis',{from:profitFrom,to:profitTo})+(o.profit.basis==='calendar'?` ${text('booksArea.calendarBasis')}`:'')]];
  const how=`<details class="ba-how"><summary>${text('booksHome.how')}</summary><dl>${basis.map(([k,b])=>`<div><dt>${text(k)}</dt><dd>${b}</dd></div>`).join('')}</dl></details>`;
- return `<div class="ba-overview"><h1 class="page">${text('books.home.title')}</h1>${viewer.kind==='accountant'?`<p class="lede">${text('books.home.accountant')}</p>`:''}<p class="muted ba-asof">${text('booksArea.asOf',{date:asOf})}</p>${needs.some(([n])=>n>0)?`<section class="ba-work" aria-labelledby="ba-waiting"><div class="ba-work-head"><h2 id="ba-waiting">${text('booksArea.needsYou')}</h2></div><ul class="ba-waiting">${needs.filter(([n])=>n>0).map(([n,href,key])=>`<li><a href="${href}">${text(key)}<span class="pill warn">${show.count(locale,n)}</span></a></li>`).join('')}</ul></section>`:''}${actions}<div class="ba-sum">${cash}${owedGroup}${profit}</div>${setupNotice}${how}${booksScope(locale,accounts,scope)}<section><h2>${text('booksArea.recent')}</h2>${recent.length?`<ul class="rows">${recent.slice(0,5).map(r=>`<li class="row"><a href="/app/books/advanced/entries/${esc(r.id)}"><bdi>${esc(r.label)}</bdi><span class="caption muted"> · <bdi>${esc(booksDay(locale,r.date))}</bdi></span></a><span class="pill ${r.state==='posted'?'ok':''}">${text(r.state==='posted'?'booksArea.saved':r.state==='draft'?'booksArea.draft':'booksArea.paper.set_aside')}</span></li>`).join('')}</ul>`:`<p>${text('booksArea.noActivity')}</p>`}</section>${viewer.isOwner?`<p class="caption"><a href="/app/settings/books/connections">${text('booksArea.settingsMoved')}</a></p>`:''}</div>${viewer.isOwner?BOOKS_LEGACY_HASH:''}`;
+ // Jury fix I5/I6 (BOOKS-30, BOOKS-29): the area says what it is in one sentence; before the books have a country, a year
+ // and their accounts, the home is the setup steps alone (no figures, no actions); the "settings moved" line is gone.
+ const lede=viewer.kind==='accountant'?`<p class="lede">${text('books.home.accountant')}</p>`:`<p class="lede">${text('booksOn.lede')}</p>`;
+ const ready=setup.year&&setup.accounts&&(checklist===null||checklist.country!==null&&booksSetupSteps(locale,checklist)[0]!.done);
+ if(!ready)return `<div class="ba-overview"><h1 class="page">${text('books.home.title')}</h1>${lede}${viewer.isOwner?`<p class="ba-asof">${text('booksHome.setupFirst')}</p>${setupNotice}`:`<p class="ba-asof muted">${text('booksHome.setupOthers')}</p>`}</div>${viewer.isOwner?BOOKS_LEGACY_HASH:''}`;
+ const waiting=needs.filter(([n])=>n>0);
+ return `<div class="ba-overview"><h1 class="page">${text('books.home.title')}</h1>${lede}<p class="muted ba-asof">${text('booksArea.asOf',{date:asOf})}</p>${ordersLine||waiting.length?`<section class="ba-work" aria-labelledby="ba-waiting"><div class="ba-work-head"><h2 id="ba-waiting">${text('booksArea.needsYou')}</h2></div><ul class="ba-waiting">${ordersLine}${waiting.map(([n,href,key])=>`<li><a href="${href}">${text(key)}<span class="pill warn">${show.count(locale,n)}</span></a></li>`).join('')}</ul></section>`:''}${actions}<div class="ba-sum">${cash}${owedGroup}${profit}</div>${setupNotice}${how}${booksScope(locale,accounts,scope)}<section><h2>${text('booksArea.recent')}</h2>${recent.length?`<ul class="rows">${recent.slice(0,5).map(r=>`<li class="row"><a href="/app/books/advanced/entries/${esc(r.id)}"><bdi>${esc(r.label)}</bdi><span class="caption muted"> · <bdi>${esc(booksDay(locale,r.date))}</bdi></span></a><span class="pill ${r.state==='posted'?'ok':''}">${text(r.state==='posted'?'booksArea.saved':r.state==='draft'?'booksArea.draft':'booksArea.paper.set_aside')}</span></li>`).join('')}</ul>`:`<p>${text('booksArea.noActivity')}</p>`}</section></div>${viewer.isOwner?BOOKS_LEGACY_HASH:''}`;
 }
 
 /** Known bookmark fragments from the former all-in-one Books home. No arbitrary URL is accepted. */

@@ -34,7 +34,8 @@ describe('A5 · who may do what in the books', () => {
       cash:{state:'needs_setup',defaulted:false,received:null,paidOut:null,selectedIds:[],transferIds:[],reviewEntryIds:[],reviewCount:0,excludedTransferCount:0},
       supplierOwed:{state:'needs_setup',owed:null,advances:null,knownOwed:decimal('0'),knownAdvances:decimal('0'),unassignedOwed:decimal('0'),unassignedAdvances:decimal('0'),selectedIds:[]},
     };
-    const page=(isOwner:boolean)=>renderBooksOverview('en',isOwner?owner:accountant,b,{today:b.today},[],[],{year:false,accounts:false});
+    // Jury fix I6: the actions show once the books are set up (before, the home is the setup steps alone).
+    const page=(isOwner:boolean)=>renderBooksOverview('en',isOwner?owner:accountant,b,{today:b.today},[],[],{year:true,accounts:true});
     expect(page(false)).toContain('Only the owner can save changes to the books.');
     expect(page(true)).not.toContain('Only the owner can save changes to the books.');
     expect(page(false)).not.toContain('href="/app/books/invoices/new"');

@@ -33,9 +33,9 @@ const steps = (html: string) => [...(html.split('<ol class="bs-steps">')[1] ?? '
 const ALMOST: BooksSetupState = { ...FULL, identifier: false };
 
 describe('F46 · the checklist, read from what is saved', () => {
-  it('five steps, in order, one page each; tax is a section of Country and tax', () => {
+  it('five steps, in order, one page each; the identifier is a row of Country and tax (BOOKS-28)', () => {
     expect(steps(booksSetupCard('en', ALMOST)).map(([h]) => h)).toEqual([
-      '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/accounts', '/app/settings/books/country#tax', '/app/settings/books/accounts#money',
+      '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/accounts', '/app/settings/books/country#identifier', '/app/settings/books/accounts#money',
     ]);
   });
   it('progress counts only what is on record', () => {
@@ -88,7 +88,7 @@ describe('rule 104 · the checklist is a card on Books › Overview until 5 of 5
     expect(home({ isOwner: false, kind: 'accountant' }, null)).not.toContain('bs-setup');
   });
   it('the other books settings are pages of the Settings menu, and Payment links stays under Products', () => {
-    const menu = AREAS.settings.find((g) => g.id === 'books')!.items.map((i) => i.href);
+    const menu = AREAS.settings.filter((g) => g.id === 'books' || g.id === 'books-accountant').flatMap((g) => g.items).map((i) => i.href);
     for (const href of ['/app/settings/books/invoices-out', '/app/settings/books/connections', '/app/settings/books/fields']) expect(menu).toContain(href);
     expect(AREAS.products.flatMap((g) => g.items).map((i) => i.href)).toContain('/app/payments/stripe');
   });

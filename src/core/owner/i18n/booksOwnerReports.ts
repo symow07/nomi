@@ -1,15 +1,15 @@
 /** Block 2 PR 5 (the finishing roadmap, 2026-11-06) — reports in the owner's words. English only, listed in docs/NATIVE-REVIEW-UI.md. */
 export const BOOKS_OWNER_REPORTS_EN = {
-  'ownerReport.made': 'What you made', 'ownerReport.money': 'Money in and out', 'ownerReport.tax': 'Tax you owe',
+  'ownerReport.made': 'Profit and loss', 'ownerReport.money': 'Money in and out', 'ownerReport.tax': 'Tax you owe',
   'ownerReport.customers': 'Top customers', 'ownerReport.unpaid': 'Unpaid invoices by age',
-  'ownerReport.made.hint': 'What you sold less what you spent, from the entries saved for the period.',
+  'ownerReport.made.hint': 'What you made: what you sold less what you spent, from the entries saved for the period.',
   'ownerReport.money.hint': 'What came into and left your bank and cash accounts. Moving money between two of them counts on neither side.',
   'ownerReport.tax.hint': 'The tax you collected on sales less the tax you can deduct on purchases, from the lines that carry a tax code.',
   'ownerReport.customers.hint': 'What each customer was invoiced in the period, less any credit notes issued in it.',
   'ownerReport.unpaid.hint': 'What customers still owe you today, by how long it is past due.',
   'ownerReport.span.month': 'This month', 'ownerReport.span.quarter': 'This quarter', 'ownerReport.span.year': 'This year',
   'ownerReport.period': '{from} – {to}', 'ownerReport.download': 'Download as a spreadsheet', 'ownerReport.asOf': 'As of {date}',
-  'ownerReport.income': 'Sold', 'ownerReport.spending': 'Spent', 'ownerReport.result': 'What you made', 'ownerReport.loss': 'What you lost',
+  'ownerReport.income': 'Sold', 'ownerReport.spending': 'Spent', 'ownerReport.result': 'Profit', 'ownerReport.loss': 'Loss',
   'ownerReport.in': 'Came in', 'ownerReport.out': 'Went out', 'ownerReport.net': 'Difference',
   'ownerReport.opening': 'Brought forward at the start of the period: {amount}. Not counted as money that came in.',
   'ownerReport.noMoneyAccounts': 'The chart has no bank or cash account yet. Mark one on the accounts page.',

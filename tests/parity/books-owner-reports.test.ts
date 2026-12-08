@@ -17,7 +17,7 @@ describe('Block 2 PR 5 · reports in the owner\'s words', () => {
   it('the page names the report plainly, shows the figures and a download; a loss is called a loss; a refund is owed to you', () => {
     const period = { from: '2026-11-01', to: '2026-11-06' };
     const made = renderOwnerReport('en', { kind: 'made', data: { period, income: decimal('300'), spending: decimal('380'), result: decimal('-80'), rows: [{ code: '7111', name: 'Sales', kind: 'income', amount: decimal('300') }] } }, { span: 'month' }, 'USD');
-    expect(made).toContain('<h1 class="page">What you made</h1>'); expect(made).toContain('What you lost'); expect(made).toContain('$300.00'); expect(made).toContain('href="/app/books/reports/made.xlsx?period=month"');
+    expect(made).toContain('<h1 class="page">Profit and loss</h1>'); expect(made).toContain('Loss'); /* jury fix I10: one name for profit */ expect(made).toContain('$300.00'); expect(made).toContain('href="/app/books/reports/made.xlsx?period=month"');
     expect(made).toContain('aria-current="page">This month'); expect(made).toContain('?period=quarter'); expect(made).not.toMatch(/P&amp;L|P&L|debit|credit/i);
     const tax = renderOwnerReport('en', { kind: 'tax', data: { period, collected: decimal('10'), deductible: decimal('40'), owed: decimal('-30'), rows: [], basis: 'invoice', country: 'MA', ledger: null } }, { span: 'quarter' }, 'MAD');
     expect(tax).toContain('Owed to you'); expect(tax).not.toContain('>You owe<'); expect(tax).toContain('Nothing in this period.');

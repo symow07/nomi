@@ -2,7 +2,7 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import type { BooksStart, ChecklistItem, FiscalYear, LockEvent } from '../../db/booksClose.js';
-import { t } from './say.js';
+import { t, tn } from './say.js';
 import { esc } from './layout.js';
 import { statusPill } from './patterns.js';
 import * as show from './values.js';
@@ -29,6 +29,8 @@ export type CloseView = {
   readonly equity: readonly { id: string; code: string; name: string }[]; readonly closingJournals: readonly { id: string; code: string; name: string }[];
   readonly openingJournals?: readonly { id: string; code: string; name: string }[];
   readonly month: string; readonly monthEnd: string; readonly checklist: readonly { item: ChecklistItem; n: number }[]; readonly today: string;
+  /** Jury fix I7 (BOOKS-13): money accounts with entries in the month and no statement — never shown as "Clear". */
+  readonly statementGaps?: number;
 };
 
 export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
@@ -40,7 +42,9 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
   const pick = (name: string, rows: readonly { id: string; code: string; name: string }[]) =>
     `<select name="${name}" required>${rows.map((r) => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r.name)}</option>`).join('')}</select>`;
   const checklist = `<ul class="rows">${v.checklist.map((c) => `<li class="row"><span>${esc(t(locale, `books.close.item.${c.item}` as MessageKey))}</span>
-      <span>${c.n === 0 ? statusPill('ok', t(locale, 'books.close.clear'))
+      <span>${c.n === 0 && c.item === 'unmatched_statement_lines' && (v.statementGaps ?? 0) > 0
+        ? `<a href="/app/books/bank">${statusPill('warn', tn(locale, 'yearEnd.noStatement', v.statementGaps ?? 0))}</a>`
+        : c.n === 0 ? statusPill('ok', t(locale, 'books.close.clear'))
         : `<a href="${ITEM_DOOR[c.item]}">${statusPill('warn', t(locale, 'books.close.waiting', { n: c.n }))}</a>`}</span></li>`).join('')}</ul>`;
   // F25 (UI correction, Block 5) — what a lock covers, said before the button: the open year holding the day, from its
   // first day to that day (books_lock_to locks that year to the day); the days after it stay open.
@@ -84,6 +88,7 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
             <h3>${esc(t(locale, 'books.close.closeYear', { from: show.dateYear(locale, new Date(`${y.startsOn}T12:00:00Z`)), to: show.dateYear(locale, new Date(`${y.endsOn}T12:00:00Z`)) }))}</h3>
             <p>${esc(t(locale, 'books.close.closeExplain'))}</p>
             <label class="pq"><span>${esc(t(locale, 'books.close.resultAccount'))}</span>${pick('result', v.equity)}</label>
+            <p class="caption muted">${esc(t(locale, 'yearEnd.resultWhy'))}</p>
             <label class="pq"><span>${esc(t(locale, 'books.entry.journal'))}</span>${pick('journal', v.closingJournals)}</label>
             <button class="btn" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.close.closeAsk'))}">${esc(t(locale, 'books.close.closeNow'))}</button>
           </form>`).join('');

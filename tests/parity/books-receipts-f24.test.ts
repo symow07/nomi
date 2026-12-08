@@ -23,10 +23,11 @@ const reading = (o: Partial<ReadingRow['reading'] & object> = {}): ReadingRow =>
   reading: { kind: 'receipt', supplierName: 'Corner Print Shop', supplierTaxId: null, number: 'PRN-1', date: '2026-11-14', currency: 'USD', total: decimal('45.90'), lines: [{ label: 'Flyers', net: decimal('45.90'), taxRate: decimal('0'), tax: decimal('0') }], ...o } });
 
 describe('F24 · receipts', () => {
-  it('the title comes before the spending book; the receipts follow under their own heading', () => {
+  // Jury fix I8 (BOOKS-25; rule 144): the list first — the receipts under the title, the spending book's forms after.
+  it('the title comes first; the receipts follow under their own heading; the spending book after them', () => {
     const html = renderSpending('en', owner, pageOf([]), true, { book: '<section class="books-spending-book">BOOK</section>' });
-    expect(html.indexOf('<h1')).toBeLessThan(html.indexOf('BOOK'));
-    expect(html.indexOf('BOOK')).toBeLessThan(html.indexOf('id="receipts"'));
+    expect(html.indexOf('<h1')).toBeLessThan(html.indexOf('id="receipts"'));
+    expect(html.indexOf('id="receipts"')).toBeLessThan(html.indexOf('BOOK'));
     expect(html).toContain('<h2 id="receipts-title">Receipts and bills</h2>');
   });
   it('each receipt shows a thumbnail, what was read so far and its state; missing is said, never zero', () => {
