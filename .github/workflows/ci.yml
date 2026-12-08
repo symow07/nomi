@@ -21,7 +21,9 @@ concurrency:
 
 # How many jobs the integration suite is split into (tools/lib/shards.mjs). The matrix below lists 1..SHARDS.
 env:
-  SHARDS: 5
+  SHARDS: 6
+  # The authorization walk: in four parts at once on a pull request, whole (every pass in order) nightly and by hand.
+  WALK: ${{ github.event_name == 'pull_request' && 'parts' || 'whole' }}
 
 jobs:
   # Typecheck, core purity, and the suites that need no database. Split from the
@@ -74,7 +76,7 @@ jobs:
       # Every shard runs to its end: a failure in one never hides another's.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
 
     services:
       postgres:
@@ -149,7 +151,7 @@ jobs:
       # demotion. run-integration.mjs asserts ZERO skipped — not a minimum
       # count, which would be a transcribed number that drifts.
       - name: Integration suite
-        run: node tools/run-integration.mjs --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+        run: node tools/run-integration.mjs --shard ${{ matrix.shard }}/${{ env.SHARDS }} --walk "$WALK"
 
       # Proves the suite is repeatable (M22). It mutates the database it asserts
       # against, so a second pass is the only thing that catches an ordering
@@ -158,7 +160,7 @@ jobs:
       # at half the cost of every pull request's run.
       - name: Integration suite, again
         if: github.event_name != 'pull_request'
-        run: node tools/run-integration.mjs --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+        run: node tools/run-integration.mjs --shard ${{ matrix.shard }}/${{ env.SHARDS }} --walk "$WALK"
 
       # Where the authorization walk spends its time, pass by pass (it is most of one shard). Read-only: the walk
       # writes this report at its end when AUTHZ_WALK_REPORT names a file; nothing is judged from it here.
@@ -189,4 +191,4 @@ jobs:
           node-version-file: .nvmrc
 
       - name: The shards held every file exactly once
-        run: node tools/integration-shards.mjs --check "$SHARDS"
+        run: node tools/integration-shards.mjs --check "$SHARDS" --walk "$WALK"

@@ -26,7 +26,7 @@ import { toolClient } from './lib/db.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { requirePinnedNode } from './lib/pinned-node.mjs';
-import { integrationFiles, planShards, readTimings, shardArg, withoutShardArg } from './lib/shards.mjs';
+import { WALK_PARTS, integrationFiles, planShards, readTimings, shardArg, walkArg, withoutShardArg } from './lib/shards.mjs';
 
 requirePinnedNode('run-integration');
 const dir = mkdtempSync(join(tmpdir(), 'nomi-int-'));
@@ -131,9 +131,13 @@ if (built.status !== 0) {
  * Without `--shard`, the whole directory, as before.
  */
 const shard = shardArg(process.argv.slice(2));
-const planned = shard ? planShards(integrationFiles(), shard.total, readTimings())[shard.index - 1].files : null;
-if (shard) console.log(`\n  integration shard ${shard.index}/${shard.total}: ${planned.length} files\n`);
-const targets = planned ? planned.map((f) => `tests/integration/${f}`) : ['tests/integration/'];
+const walk = walkArg(process.argv.slice(2));
+const planned = shard ? planShards(integrationFiles({ walk }), shard.total, readTimings())[shard.index - 1].files : null;
+if (shard) console.log(`\n  integration shard ${shard.index}/${shard.total} (the authorization walk ${walk === 'parts' ? 'in parts' : 'whole'}): ${planned.length} files\n`);
+if (!shard && walk !== 'whole') { console.error('  ✗ --walk parts is for a shard: a run without shards runs the walk whole'); process.exit(2); }
+// Without shards: the whole directory but the walk's parts (the whole walk runs every pass they do, in order).
+const targets = planned ? planned.map((f) => `tests/integration/${f}`)
+  : ['tests/integration/', ...Object.keys(WALK_PARTS).map((f) => `--exclude=tests/integration/${f}`)];
 
 const run = spawnSync(
   'npx',

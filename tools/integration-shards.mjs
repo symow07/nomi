@@ -2,8 +2,8 @@
 /**
  * The integration suite's shards (tools/lib/shards.mjs explains them).
  *
- *   node tools/integration-shards.mjs --plan 5        each shard's files and expected seconds
- *   node tools/integration-shards.mjs --check 5       exit 1 unless the 5 shards hold every file exactly once
+ *   node tools/integration-shards.mjs --plan 5 [--walk parts]   each shard's files and expected seconds
+ *   node tools/integration-shards.mjs --check 5 [--walk parts]  exit 1 unless the 5 shards hold every file once
  *   node tools/integration-shards.mjs --refresh <log> [<log> …]
  *        rewrite tests/integration/timings.json from CI logs (each shard prints its files' seconds on a
  *        "INTEGRATION-TIMINGS {json}" line; a plain vitest log's "✓ tests/integration/x.test.ts (n tests) 123ms"
@@ -11,10 +11,11 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INTEGRATION_DIR, integrationFiles, planShards, readTimings } from './lib/shards.mjs';
+import { INTEGRATION_DIR, allIntegrationFiles, integrationFiles, planShards, readTimings, walkArg, withoutShardArg } from './lib/shards.mjs';
 
-const [mode, ...rest] = process.argv.slice(2);
-const files = integrationFiles();
+const [mode, ...rest] = withoutShardArg(process.argv.slice(2));
+const walk = walkArg(process.argv.slice(2));
+const files = mode === '--refresh' ? allIntegrationFiles() : integrationFiles({ walk });
 
 if (mode === '--plan' || mode === '--check') {
   const n = Number(rest[0]);
