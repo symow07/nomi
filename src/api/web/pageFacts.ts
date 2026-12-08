@@ -88,7 +88,11 @@ export function pageAddress(raw: string): string | null {
 
 export async function startPageFacts(
   db: Db, businessIdRaw: string, actor: string, deps: Deps,
-  input: { readonly address: string; readonly text: string },
+  input: {
+    readonly address: string; readonly text: string;
+    /** Jury fix D11 — the text came from a document she uploaded: its name is the reading's source, never its bytes. */
+    readonly fileName?: string;
+  },
 ): Promise<{ readonly ok: true; readonly id: string; readonly again?: 'waiting' | 'approved' } | { readonly ok: false; readonly reason: PageFactsRefusal }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { ok: false, reason: 'unreachable' };
@@ -100,7 +104,7 @@ export async function startPageFacts(
     const r = (await sql<{ id: string; decided: boolean }>`
       select id::text as id, decided_at is not null as decided from knowledge_proposals
        where business_id = ${bid.value} and source = ${source} and replaced_by is null
-         and (decided_at is null or not ${source.startsWith(`${PASTED}:`)})
+         and (decided_at is null or not ${isPasted(source)})
        order by created_at desc limit 1`.execute(tx)).rows[0];
     return r ? { id: r.id, again: r.decided ? 'approved' as const : 'waiting' as const } : null;
   });
@@ -108,7 +112,10 @@ export async function startPageFacts(
   if (input.text.trim()) {
     text = pageText(input.text);
     // B19 — text pasted is known again by its fingerprint (never kept itself): `pasted:` and 16 hex of its SHA-256.
-    source = `${PASTED}:${createHash('sha256').update(text).digest('hex').slice(0, 16)}`;
+    // D11 — a document's text the same way, with its name: `file:<16 hex>:<name>`.
+    const print = createHash('sha256').update(text).digest('hex').slice(0, 16);
+    const named = input.fileName?.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+    source = named ? `${FILE}:${print}:${named}` : `${PASTED}:${print}`;
     const again = await kept(source);
     if (again) return { ok: true, ...again };
   } else {
@@ -216,9 +223,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Text pasted rather than an address: `pasted` before B19, `pasted:<fingerprint>` since. */
 const PASTED = 'pasted';
-export const isPasted = (source: string): boolean => source === PASTED || source.startsWith(`${PASTED}:`);
-/** What a proposal's source is called on a page: the address's host, or "text you pasted". */
+/** Jury fix D11 — a document she uploaded. Like pasted text, it cannot be fetched again: it is read again by uploading. */
+const FILE = 'file';
+const fileName = (source: string): string | null => (source.startsWith(`${FILE}:`) ? source.split(':').slice(2).join(':') || null : null);
+export const isPasted = (source: string): boolean => source === PASTED || source.startsWith(`${PASTED}:`) || source.startsWith(`${FILE}:`);
+/** What a proposal's source is called on a page: the address's host, the document's name, or "text you pasted". */
 export const sourceLabel = (locale: Locale, source: string, whole = false): string => {
+  const file = fileName(source);
+  if (file) return file;
   if (isPasted(source)) return t(locale, 'pageFacts.pasted');
   if (whole) return source;
   try { return new URL(source).hostname; } catch { return source; }

@@ -95,9 +95,42 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state state"; }
   ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { padding-inline:0; margin-block-start:var(--space-4); }
 }
+/* Jury fix F7 (2026-12-07) — a phone's head in two rows, not five (it stood 269 px tall over a 390 px screen):
+   the way back, Done and snooze, Copilot, More and "?" in the first; the face, the name, where things stand and
+   who holds it in the second. The way back gives way first: its word ends in an ellipsis where a language's words
+   are long. Below 360 px, or when the conversation is set aside (its words are long), Done keeps a row of its own. */
 @media (max-width:720px) {
-  ${WS} .catchup > .cu-who { flex-basis:100%; margin-block-start:var(--space-8); }
+  ${WS} .conv-top { padding-block-end:var(--space-8); }
+  ${WS} .conv-top .dhead { display:grid; grid-template-columns:minmax(0, 1fr) auto auto auto auto; grid-template-areas:"back aside cp more help" "live live live live live";
+    align-items:center; column-gap:var(--space-4); row-gap:0; margin-block-end:var(--space-8); }
+  ${WS} .conv-top .dhead > .back { grid-area:back; display:block; justify-self:start; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:44px; margin:0; }
+  ${WS} .conv-top .dhead > .back > .go { vertical-align:middle; }
+  ${WS} .conv-top .dhead > .live { grid-area:live; }
+  ${WS} .conv-top .conversation-actions > .conv-setaside { grid-area:aside; margin:0; }
+  ${WS} .conv-top .conversation-actions > .cp-open { grid-area:cp; }
+  ${WS} .conv-top .conversation-actions > .conv-more { grid-area:more; }
+  ${WS} .conv-top .conversation-actions > .help-door { grid-area:help; }
+  ${WS} .conv-top .conv-setaside .btn.conv-done { padding-inline:var(--space-12) var(--space-8); }
+  ${WS} .conv-top:has(.conv-setaside.is-aside) .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
+  ${WS} .conv-top:has(.conv-setaside.is-aside) .conversation-actions > .conv-setaside { justify-self:start; max-inline-size:100%; }
+  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face lang assign" "face state assign";
+    align-items:center; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup.bare { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state assign"; }
+  ${WS} .conv-top > .catchup > .face-link { grid-area:face; align-self:center; }
+  ${WS} .conv-top > .catchup > h1.who { grid-area:who; min-inline-size:0; line-height:1.3; }
+  ${WS} .conv-top > .catchup > .cu-lang { grid-area:lang; grid-column:auto; margin-block-start:var(--space-4); }
+  ${WS} .conv-top > .catchup > .cu-line { grid-area:state; justify-self:start; inline-size:auto; max-inline-size:100%; min-inline-size:0; margin:var(--space-4) 0 0; padding:0; text-align:start; }
+  ${WS} .conv-top > .catchup .cu-state { justify-content:flex-start; flex-wrap:nowrap; margin:0; white-space:nowrap; }
+  ${WS} .conv-top > .catchup > .cu-who { grid-area:assign; justify-content:end; margin:0; }
   ${WS} .cu-assignee { min-block-size:44px; }
+  /* The snooze menu hangs from the head's row, as wide as it, like More's: hung from the clock it was 36 px wide. */
+  ${WS} .conv-top .conv-setaside, ${WS} .conv-top .conv-snooze { position:static; }
+}
+@media (max-width:359px) {
+  ${WS} .conv-top > .catchup { grid-template-areas:"face who assign" "face lang lang" "face state state"; }
+  ${WS} .conv-top > .catchup.bare { grid-template-areas:"who assign" "lang lang" "state state"; }
+  ${WS} .conv-top .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
+  ${WS} .conv-top .conversation-actions > .conv-setaside { justify-self:start; }
 }
 /* A narrow head (Copilot open beside it): who holds it is said whole; who spoke last is the thread's own last bubble. */
 @container (inline-size < 760px) { ${WS} .conv-top > .catchup .cu-state:has(> .pill) > .cu-story { display:none; } }
@@ -148,6 +181,13 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
 .copilot-panel .cp-fact > summary:hover, .copilot-panel .cp-fact[open] > summary { color:var(--color-cue); }
 .copilot-panel .cp-fact > :not(summary) { font-size:var(--font-size-caption); }
 .copilot-panel .cp-suggestion > h3 { margin:var(--space-16) 0 var(--space-8); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+/* H1 (jury fix) — a workspace answer's lines, where they come from, "Add to reply"; H3 — what it cost. */
+.copilot-panel .cp-lines { margin:0 0 var(--space-8); padding-inline-start:var(--space-16); font-size:var(--font-size-small); line-height:1.5; }
+.copilot-panel .cp-from { margin-block:var(--space-8); padding:var(--space-4) var(--space-12); border-radius:var(--radius-panel); background:var(--color-paper); }
+.copilot-panel .cp-from > h3 { margin:var(--space-8) 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
+.copilot-panel .cp-from ul { margin:0 0 var(--space-8); padding:0; list-style:none; font-size:var(--font-size-caption); }
+.copilot-panel .cp-insert { margin-block:var(--space-8); }
+.cp-cost { margin-block:var(--space-8) 0; font-size:var(--font-size-caption); }
 .copilot-panel .cp-suggestion blockquote { margin-block:0 var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
 .copilot-panel .cp-follow { padding:var(--space-4); border-radius:var(--radius-panel); background:var(--color-surface);
   box-shadow:0 0 0 1px var(--color-rail-bottom), 0 10px 24px -16px var(--color-rail-shadow); }

@@ -24,8 +24,8 @@ const STOP: Target = { form: '/app/business/stop-assistant' };
 export const SETTINGS_TASKS: readonly Task[] = [
   { name: 'change opening hours', target: { path: '/app/settings/business/hours' }, limit: 2 },
   { name: 'add a holiday', target: { path: '/app/settings/business/hours' }, limit: 2 },
-  { name: "change the assistant's name", target: { path: '/app/settings/assistant/name' }, limit: 2 },
-  { name: 'change what the assistant may send alone', target: { path: '/app/settings/assistant' }, limit: 2 },
+  { name: "change the assistant's name", target: { path: '/app/assistant/name' }, limit: 2 },
+  { name: 'change what the assistant may send alone', target: { path: '/app/assistant/permissions' }, limit: 2 },
   { name: 'invite a teammate', target: { path: '/app/settings/team' }, limit: 2 },
   { name: 'change my language', target: { path: '/app/settings/personal/account' }, limit: 2 },
   { name: 'download my customers', target: { path: '/app/settings/business/data' }, limit: 2 },
@@ -41,7 +41,7 @@ export const TODAY_JOBS: readonly (Task & { readonly plus?: number })[] = [
   { name: 'teach a fact', target: { path: '/app/assistant/knowledge' } },
   { name: 'connect Instagram', target: { path: '/app/settings/channels/meta' } },
   { name: 'see unpaid invoices', target: { path: '/app/books/invoices' } },
-  { name: 'change what the assistant sends alone', target: { path: '/app/settings/assistant' } },
+  { name: 'change what the assistant sends alone', target: { path: '/app/assistant/permissions' } },
   { name: 'invite a teammate', target: { path: '/app/settings/team' } },
   { name: 'see the bill', target: { path: '/app/settings/billing' } },
   { name: 'Stop', target: STOP, limit: 2 },
@@ -110,6 +110,10 @@ d('A4 · how many taps each job takes (requires DATABASE_URL)', () => {
       db: createDb(DATABASE_URL!), businessId: RUN_BIZ, accessCode: 'task-taps-code',
       sessionSecret: 'a-test-session-secret-of-sufficient-length', employeeName: 'Lily', avatar: '', provider: 'disabled',
       secureCookie: false, messagingEnabled: false, kickOutbound: async () => {}, kickDrive: async () => {},
+      // Rule 119: the board draws Instagram and Messenger only where this installation can connect a Page, so the
+      // job "connect Instagram" is walked on one that can (the login's ids are shapes, never called here).
+      metaLogin: { appId: '1234567', appSecret: 'task-taps-not-a-secret', configId: '7654321' },
+      publicBaseUrl: 'https://nomi.example.test', credentialKey: Buffer.alloc(32, 1), metaConnect: {},
     } as unknown as Parameters<typeof registerWebApp>[1]);
     await app.ready();
     const login = await app.inject({ method: 'POST', url: '/login', payload: 'code=task-taps-code', headers: { 'content-type': 'application/x-www-form-urlencoded' } });

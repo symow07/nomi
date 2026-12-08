@@ -13,7 +13,7 @@ import { assistantIdForChannel, chosenName } from './assistants.js';
 import type { AssistantRole, VoiceEmoji, VoiceLength, VoiceTone } from '../core/owner/assistants.js';
 import { activeProcedures } from './procedures.js';
 import { closureDate } from '../core/commerce/closures.js';
-import { isReportedOrderState } from '../core/commerce/orderState.js';
+import { isReportedOrderState, ORDER_STALE_DAYS_DEFAULT } from '../core/commerce/orderState.js';
 import { writeOrderState } from './orders.js';
 import { nextOrderReference } from './orderNumbers.js';
 import { moneyFromRow, moneyFromStored, usd } from '../core/types/money.js';
@@ -297,6 +297,15 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
     // VAR (0111) — read through product_options(): a practice copy's are its live product's.
     async productOptions(productId) {
       return optionsOf((await sql<{ o: unknown }>`select product_options(${productId}::uuid) as o`.execute(tx)).rows[0]?.o);
+    },
+
+    async livePrices() {
+      const rows = await sql<{ unit_price_usd: string | null; currency: string }>`
+        select t.unit_price_usd, t.currency from price_tiers t
+          join products p on p.id = t.product_id
+         where p.business_id = ${businessId} and p.is_active`.execute(tx);
+      // A currency this build cannot price is dropped, as priceTiers drops it: a taught price is then off the list.
+      return rows.rows.flatMap((r) => { const m = moneyFromRow(amountOf(r.unit_price_usd), r.currency); return m ? [m] : []; });
     },
 
     async priceTiers(productId) {
@@ -821,17 +830,20 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   // Read-only in the turn: the identified product's active rows + business-level,
   // ranked by relevance then confidence tier. retrieve_knowledge runs under RLS.
   const knowledge: import('./ports.js').KnowledgeRepo = {
-    async retrieve({ query, productId, k }) {
+    async retrieve({ query, productId, k, meaning }) {
       const rows = await sql<{
         id: string; product_id: string | null; kind: string;
-        label: string; content: string; source: string; relevance: number;
+        label: string; content: string; source: string; relevance: number; via: string;
       }>`
-        select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k})
+        select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k},
+                                         ${meaning ? [...meaning] : null}::real[])
       `.execute(tx);
       return rows.rows.map((r) => ({
         id: r.id, productId: r.product_id, kind: r.kind as KnowledgeSnippet['kind'],
         label: r.label, content: r.content, source: r.source as KnowledgeSnippet['source'],
         relevance: Number(r.relevance),
+        // B2 (0268) — found by meaning: it informs the writer, it never answers alone.
+        ...(r.via === 'semantic' ? { via: 'semantic' as const } : {}),
       }));
     },
   };
@@ -850,5 +862,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   return {
     businessId, conversations, clients, catalog, orders, samples, deletionAsks, optOuts, orderProposals, signals, events, audit, autonomy, ops, drafts, knowledge, proofs,
     zone: () => zoneOf(tx, businessId),
+    hours: async () => (await sql<{ h: string | null }>`select working_hours as h from businesses where id = ${businessId}`.execute(tx)).rows[0]?.h ?? null,
+    orderStaleDays: async () => (await sql<{ d: number }>`select order_stale_days as d from businesses where id = ${businessId}`.execute(tx)).rows[0]?.d ?? ORDER_STALE_DAYS_DEFAULT,
   };
 }

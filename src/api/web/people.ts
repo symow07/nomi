@@ -3,15 +3,17 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import { planLimits } from '../../db/billing.js';
 import { parseBusinessId } from '../../core/types/ids.js';
-import { type Person, type PersonError, validatePerson, OWNER_ONLY } from '../../core/conversation/people.js';
+import { type Person, type PersonError, validatePerson, OWNER_ONLY, LEAD_MAY } from '../../core/conversation/people.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, booksShown } from './say.js';
 
-import { esc } from './layout.js';
+import { esc, back, deeper } from './layout.js';
 import { fieldRow, cardActs } from './rows.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs, rowSwitch, dangerZone } from './settingsPage.js';
 import { flashBanner, type Flash } from './flash.js';
+import { plainRows } from './patterns.js';
+import { TEAM_GROUPS_PAGE } from './teamGroups.js';
 import type { Assistant } from '../../core/owner/assistants.js';
 import * as show from './values.js';
 import type { RotationView } from '../../db/rotation.js';
@@ -66,12 +68,22 @@ export const ISSUED_COOKIE = 'yf_issued';
 export const ISSUED_PATH = '/app/settings/team';
 /** Long enough to land on the page; short enough that a forgotten tab forgets it. */
 export const ISSUED_TTL_MS = 5 * 60 * 1000;
+/** Jury fix J2 — how long an invitation's link works: a week, once. */
+export const INVITE_DAYS = 7;
+/** Where "send a sign-in link" to someone already on the team is posted (J2). */
+export const TEAM_LINK_ACTION = '/app/settings/people/link';
 
 const issuedMac = (secret: string, payload: string): string =>
   createHmac('sha256', secret).update(`staffcode:${payload}`).digest('base64url');
 
-export function mintIssuedCode(secret: string, issued: { name: string; code: string }, now: number): string {
-  const payload = Buffer.from(JSON.stringify([issued.name, issued.code, now + ISSUED_TTL_MS]), 'utf8')
+/**
+ * Jury fix J2 (0257) — what the cookie carries now: the invited person's name, their one-time link to choose a password
+ * (a secret, as the code was), and the address it was e-mailed to (null: it could not be, so the owner shares it).
+ */
+export type IssuedInvite = { readonly name: string; readonly link: string; readonly mailedTo: string | null };
+
+export function mintIssuedCode(secret: string, issued: IssuedInvite, now: number): string {
+  const payload = Buffer.from(JSON.stringify([issued.name, issued.link, now + ISSUED_TTL_MS, issued.mailedTo]), 'utf8')
     .toString('base64url');
   return `${payload}.${issuedMac(secret, payload)}`;
 }
@@ -79,7 +91,7 @@ export function mintIssuedCode(secret: string, issued: { name: string; code: str
 /** Null for anything but a fresh token this installation minted for this purpose. */
 export function readIssuedCode(
   secret: string, token: string | undefined, now: number,
-): { name: string; code: string } | null {
+): IssuedInvite | null {
   if (!token) return null;
   const dot = token.lastIndexOf('.');
   if (dot <= 0) return null;
@@ -87,10 +99,11 @@ export function readIssuedCode(
   if (!sameHash(token.slice(dot + 1), issuedMac(secret, payload))) return null;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!Array.isArray(parsed) || parsed.length !== 3) return null;
-    const [name, code, exp] = parsed as unknown[];
-    if (typeof name !== 'string' || typeof code !== 'string' || typeof exp !== 'number' || exp < now) return null;
-    return { name, code };
+    if (!Array.isArray(parsed) || parsed.length !== 4) return null;
+    const [name, link, exp, mailedTo] = parsed as unknown[];
+    if (typeof name !== 'string' || typeof link !== 'string' || typeof exp !== 'number' || exp < now) return null;
+    if (mailedTo !== null && typeof mailedTo !== 'string') return null;
+    return { name, link, mailedTo };
   } catch { return null; }
 }
 
@@ -111,7 +124,7 @@ export const isOnline = (m: { readonly lastSeenAt: Date | null }, now: Date): bo
 export type PeopleView = {
   readonly people: readonly TeamMember[];
   /** Shown ONCE, immediately after creating someone. Never stored. */
-  readonly justIssued: { readonly name: string; readonly code: string } | null;
+  readonly justIssued: IssuedInvite | null;
   /** A5 — who answers buyers. Absent on a caller that shows only people. */
   readonly assistants?: readonly Assistant[];
   /** The business's own name — a person called by it is asked for a real one. */
@@ -151,7 +164,7 @@ export async function loadPeople(db: Db, businessIdRaw: string): Promise<readonl
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return [];
   return withTenantTx(db, bid.value, async (tx) => {
-    const r = await sql<{ id: string; name: string; is_owner: boolean; kind: 'team' | 'accountant'; created_at: Date; last_seen_at: Date | null; has_login: boolean }>`
+    const r = await sql<{ id: string; name: string; is_owner: boolean; kind: 'team' | 'lead' | 'accountant'; created_at: Date; last_seen_at: Date | null; has_login: boolean }>`
       select p.id::text as id, p.name, p.is_owner, p.kind, p.created_at, p.last_seen_at,
              exists (select 1 from logins l where l.person_id = p.id and l.archived_at is null) as has_login
         from people p
@@ -218,8 +231,8 @@ export async function ownerPerson(db: Db, businessIdRaw: string): Promise<Person
 }
 
 export async function addPerson(
-  db: Db, businessIdRaw: string, secret: string, name: string | null, kind: 'team' | 'accountant' = 'team',
-): Promise<{ code: 'added'; name: string; accessCode: string } | { code: PersonError | 'failed' | 'seat_limit' }> {
+  db: Db, businessIdRaw: string, secret: string, name: string | null, kind: 'team' | 'lead' | 'accountant' = 'team',
+): Promise<{ code: 'added'; id: string; name: string; accessCode: string } | { code: PersonError | 'failed' | 'seat_limit' }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { code: 'failed' };
   const v = validatePerson(name);
@@ -233,9 +246,9 @@ export async function addPerson(
       if (n >= seats) return { code: 'seat_limit' as const };
     }
     // A5 (0175) — an accountant is made as one, and stays one.
-    await sql`insert into people (business_id, name, code_hash, kind)
-              values (${bid.value}::uuid, ${v.value}, ${hashCode(secret, accessCode)}, ${kind})`.execute(tx);
-    return { code: 'added' as const, name: v.value, accessCode };
+    const made = await sql<{ id: string }>`insert into people (business_id, name, code_hash, kind)
+              values (${bid.value}::uuid, ${v.value}, ${hashCode(secret, accessCode)}, ${kind}) returning id::text as id`.execute(tx);
+    return { code: 'added' as const, id: made.rows[0]!.id, name: v.value, accessCode };
   });
 }
 
@@ -261,25 +274,50 @@ export async function removePerson(
   });
 }
 
+/**
+ * J7 (0265, rule 138) — the owner changes a member of the team into a team lead, or back. Never the owner, never an
+ * accountant (the trigger refuses those too); someone removed is not found. 'same' when nothing changes.
+ */
+export async function setPersonRole(
+  db: Db, businessIdRaw: string, id: string, kind: 'team' | 'lead',
+): Promise<'changed' | 'same' | 'failed'> {
+  const bid = parseBusinessId(businessIdRaw);
+  if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(id)) return 'failed';
+  return withTenantTx(db, bid.value, async (tx) => {
+    const was = (await sql<{ kind: string }>`select kind from people
+       where id = ${id}::uuid and business_id = ${bid.value}::uuid and archived_at is null and not is_owner
+         and kind in ('team', 'lead')`.execute(tx)).rows[0];
+    if (!was) return 'failed';
+    if (was.kind === kind) return 'same';
+    await sql`update people set kind = ${kind} where id = ${id}::uuid and business_id = ${bid.value}::uuid`.execute(tx);
+    return 'changed';
+  });
+}
+export const roleAction = (id: string): string => `/app/settings/people/${id}/role`;
+
 /** Where Team is drawn, and where its one Save is sent (rule 104). */
 export const TEAM_PAGE = '/app/settings/team';
 /** The day a person is away until, as the page's date field shows it (and as the Save compares what it was sent). */
 export const awayDay = (awayUntil: Date | null, now: Date): string =>
   awayUntil !== null && awayUntil.getTime() > now.getTime() ? awayUntil.toISOString().slice(0, 10) : '';
 
+/** Team's two sub-pages (jury fix S4): the invite form, and the whole table of what each role can do. */
+export const TEAM_INVITE_PAGE = '/app/settings/team/invite';
+export const TEAM_ROLES_PAGE = '/app/settings/team/roles';
+export type TeamPart = 'main' | 'invite' | 'roles';
+
 /**
- * THE SETTINGS OVERHAUL (rule 104) — Team in the one template.
+ * THE SETTINGS OVERHAUL (rule 104) — Team in the one template; jury fixes S4 and S5 (2026-12-04): the people first.
  *
- *   · Add someone: the list's own Add, first on the page; the code is shown once and nothing here sends it.
- *   · People: ONE table. "In turn" is a switch in the row and acts at once (the one saving rule); "Away until" is a
- *     date, a FIELD, so every person's date waits for the page's one Save (the fields belong to the Save form by
- *     their `form` attribute: a table row cannot sit inside a form that holds other forms).
- *   · Hand-offs in turn: the workspace's switch, at once — drawn BEFORE the people, never just above the Save, so it
- *     cannot read as a field the Save sends.
- *   · Roles: ONE table of what each role can do, the nine owner-only abilities among them.
+ *   · People: ONE table, first. "In turn" is a switch in the row and acts at once (the one saving rule); "Away until"
+ *     is a date, a FIELD, saved by the Save right under the table (their own Save, never an unrelated section's).
+ *   · Invite someone: a door to its own page (`TEAM_INVITE_PAGE`), where the role is chosen; the code is shown once,
+ *     back here, and nothing sends it.
+ *   · Hand-offs in turn: the workspace's switch, at once, after the Save so it cannot read as a field the Save sends.
+ *   · Roles: three one-line descriptions; the whole table is its own page (`TEAM_ROLES_PAGE`).
  *   · Danger zone, last: removing a person, each row saying what it does, asking first.
  */
-export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null, now: Date = new Date()): string {
+export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null, now: Date = new Date(), part: TeamPart = 'main'): string {
   // A4 — who is here. Said in words, never by colour alone.
   const online = v.people.filter((p) => isOnline(p, now)).length;
   // Phase 9 (V1-517) — the one state here is a pill with its hairline; bare, it read as a stray bold word.
@@ -288,14 +326,31 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     : `<span class="muted">${esc(p.lastSeenAt
         ? t(locale, 'people.lastSeen', { when: show.when(locale, p.lastSeenAt, now) })
         : t(locale, 'people.notSeen'))}</span>`;
-  const issued = v.justIssued
-    ? `<div class="card issued">
-        <h3 class="rf-h">${esc(t(locale, 'people.issued.title', { name: v.justIssued.name }))}</h3>
-        <p class="code"><bdi>${esc(v.justIssued.code)}</bdi></p>
-        <p class="muted">${esc(t(locale, 'people.issued.once'))}</p>
-      </div>`
-    : '';
-  const roleOf = (p: TeamMember): string => t(locale, p.isOwner ? 'team.role.owner' : p.kind === 'accountant' ? 'people.kind.accountant' : 'team.role.team');
+  // Jury fix J2 (SELLER-21, SELLER-M6) — an invitation, not a code: the link was e-mailed (or could not be), and it can
+  // be shared on WhatsApp or copied. Shown once, from a five-minute cookie; the link itself works once, for INVITE_DAYS.
+  const issued = v.justIssued ? (() => {
+    const j = v.justIssued;
+    const share = `https://wa.me/?text=${encodeURIComponent(t(locale, 'invite.whatsapp.text', { business: v.business ?? 'Nomi', link: j.link }))}`;
+    return `<div class="card issued">
+        <h3 class="rf-h">${esc(t(locale, 'invite.issued.title', { name: j.name }))}</h3>
+        <p>${j.mailedTo ? `${esc(t(locale, 'invite.issued.mailed', { email: '\u0000' })).replace('\u0000', `<bdi>${esc(j.mailedTo)}</bdi>`)}` : esc(t(locale, 'invite.issued.notMailed'))}</p>
+        ${fieldRow({ label: t(locale, 'invite.issued.linkLabel'), forId: 'invite-link',
+          control: `<input id="invite-link" class="code" type="text" readonly value="${esc(j.link)}" dir="ltr" />` })}
+        <div class="doors"><a class="deeper" href="${esc(share)}" target="_blank" rel="noopener">${esc(t(locale, 'invite.issued.whatsapp'))}</a></div>
+        <p class="muted">${esc(t(locale, 'invite.issued.once', { days: show.count(locale, INVITE_DAYS) }))}</p>
+      </div>`;
+  })() : '';
+  const roleOf = (p: TeamMember): string => t(locale, p.isOwner ? 'team.role.owner' : p.kind === 'accountant' ? 'people.kind.accountant'
+    : p.kind === 'lead' ? 'team.role.lead' : 'team.role.team');
+  // J7 — a member of the team or a team lead: the role is a choice the owner changes here, at once.
+  const roleCell = (p: TeamMember): string => {
+    if (p.isOwner || (p.kind !== 'team' && p.kind !== 'lead' && p.kind !== undefined)) return esc(roleOf(p));
+    const id = esc(p.id);
+    const opt = (k: 'team' | 'lead') => `<option value="${k}"${(p.kind ?? 'team') === k ? ' selected' : ''}>${esc(t(locale, `team.role.${k}`))}</option>`;
+    return `<form method="post" action="${esc(roleAction(p.id))}" class="inline tm-role">
+        <select id="tm-role-${id}" name="role" aria-label="${esc(`${t(locale, 'team.col.role')}: ${p.name}`)}">${opt('team')}${opt('lead')}</select>
+        <button class="btn ghost" type="submit">${esc(t(locale, 'j7.role.change'))}</button></form>`;
+  };
   const turnOf = (p: TeamMember) => v.rotation?.people.find((r) => r.id === p.id) ?? null;
   const SAVE_FORM = 'team-save';
 
@@ -317,12 +372,13 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
       <tbody>${v.people.map((p) => `<tr class="tm">
         <th scope="row"><span class="person"><span><bdi>${esc(p.name)}</bdi>${p.isOwner ? ` <span class="muted">· ${esc(t(locale, 'people.owner'))}</span>` : ''}</span>
           <span class="caption muted">${esc(t(locale, 'people.added', { date: show.date(locale, p.addedAt) }))}</span></span></th>
-        ${cell('team.col.role', esc(roleOf(p)))}
+        ${cell('team.col.role', roleCell(p))}
         ${cell('team.col.signIn', esc(t(locale, p.signsInWithEmail ? 'people.via.email' : 'people.via.code')))}
         ${/* The warmth run (-01) — where they are is a line of its own, never led by a dot. */ ''}${cell('team.col.here', `<span class="caption">${presence(p)}</span>`)}
         ${turnCells(p)}
       </tr>`).join('')}</tbody></table>`;
-  const people = setSection({ id: 'people', title: t(locale, 'ws.team.people'), rows: [table, setNotice({ text: t(locale, 'ws.team.roleStays') })] });
+  const people = setSection({ id: 'people', title: t(locale, 'ws.team.people'), rows: [table,
+    `<div class="doors">${deeper(TEAM_INVITE_PAGE, t(locale, 'team.invite'))}${deeper(TEAM_GROUPS_PAGE, t(locale, 'tgPage.title'))}</div>`] });
 
   // F36 — the role is a choice with its label beside its control, only where the books are on (A6).
   const roleChoice = booksShown() ? `<fieldset class="tm-roles"><legend>${esc(t(locale, 'team.col.role'))}</legend>
@@ -331,11 +387,14 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     </fieldset>` : '';
   // Adding someone is the list's own Add: its form and its button, apart from the page's Save.
   const add = setSection({ id: 'add', title: t(locale, 'people.add.title'), rows: [
-    setNotice({ text: t(locale, 'people.add.hint') }),
     `<form method="post" action="/app/settings/people" class="sform">${
       fieldRow({ label: t(locale, 'people.add.label'), forId: 'pp-add-name',
         control: `<input id="pp-add-name" name="name" required maxlength="60"
           placeholder="${esc(t(locale, 'people.add.placeholder'))}" />` })}${
+      /* J2 — their own e-mail: the link to choose a password goes there; they sign in with it from then on. */
+      fieldRow({ label: t(locale, 'invite.email.label'), forId: 'pp-add-email',
+        control: `<input id="pp-add-email" name="email" type="email" required maxlength="254" autocomplete="off"
+          inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr" />` })}${
       roleChoice ? `<div class="setrow tm-rolerow">${roleChoice}</div>` : ''}${
       cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form>`,
   ] });
@@ -359,13 +418,20 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
   const books = booksShown();
   const yes = `<span>${esc(t(locale, 'ws.team.yes'))}</span>`;
   const no = `<span class="muted">${esc(t(locale, 'ws.team.no'))}</span>`;
-  const can = (label: string, owner: string, team: string, accountant: string): string =>
-    `<tr class="tm"><th scope="row">${esc(label)}</th>${cell('team.role.owner', owner)}${cell('team.role.team', team)}${books ? cell('people.kind.accountant', accountant) : ''}</tr>`;
+  const can = (label: string, owner: string, team: string, accountant: string, lead: string = team): string =>
+    `<tr class="tm"><th scope="row">${esc(label)}</th>${cell('team.role.owner', owner)}${cell('team.role.lead', lead)}${cell('team.role.team', team)}${books ? cell('people.kind.accountant', accountant) : ''}</tr>`;
+  const roleLines = setSection({ id: 'roles', title: t(locale, 'team.roles.lines'), rows: [
+    plainRows((['team.roles.owner', 'team.roles.lead', 'team.roles.team', ...(books ? ['team.roles.accountant' as const] : [])] as const)
+      .map((k) => esc(t(locale, k)))),
+    `<div class="doors">${deeper(TEAM_ROLES_PAGE, t(locale, 'team.roles.see'))}</div>`,
+  ] });
   const roles = setSection({ id: 'roles', title: t(locale, 'team.roles.title'), rows: [
     `<table class="team-table role-table">
-      <thead><tr>${head('ws.team.can.col')}${head('team.role.owner')}${head('team.role.team')}${books ? head('people.kind.accountant') : ''}</tr></thead>
+      <thead><tr>${head('ws.team.can.col')}${head('team.role.owner')}${head('team.role.lead')}${head('team.role.team')}${books ? head('people.kind.accountant') : ''}</tr></thead>
       <tbody>${can(t(locale, 'ws.team.can.everyday'), yes, yes, no)}${books ? can(t(locale, 'ws.team.can.books'), yes, no, yes) : ''}${
-        OWNER_ONLY.map((a) => can(t(locale, `people.ownerOnly.${a}` as MessageKey), yes, no, no)).join('')}${
+        /* J7 — the lead's three things are one row, so the table still fits a phone; the rest stay the owner's alone. */
+        OWNER_ONLY.filter((a) => !(LEAD_MAY as readonly string[]).includes(a)).map((a) => can(t(locale, `people.ownerOnly.${a}` as MessageKey), yes, no, no)).join('')}${
+        can(t(locale, 'j7.can.teamReport'), yes, no, no, yes)}${
         can(t(locale, 'ws.team.can.turn'), yes, yes, `<span class="muted">${esc(t(locale, 'ws.team.never'))}</span>`)}</tbody></table>`,
     ...(books ? [setNotice({ text: `${t(locale, 'people.kind.accountant')}: ${t(locale, 'team.role.accountantWhat')}` })] : []),
   ] });
@@ -378,13 +444,31 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
   })));
 
   const summary = v.people.length < 2 ? '' : ` ${t(locale, 'people.summary', { people: tn(locale, 'setup.state.people', v.people.length), online: show.count(locale, online) })}`;
+  const up = `<div class="dhead">${back(TEAM_PAGE, t(locale, 'settingsArea.team'))}</div>`;
+  // J2 (SELLER-36) — someone already here who still signs in with a code gets a link to an e-mail sign-in of their own.
+  const codeOnly = v.people.filter((p) => !p.isOwner && !p.signsInWithEmail);
+  const relink = codeOnly.length === 0 ? '' : setSection({ id: 'link', title: t(locale, 'invite.relink.title'), rows: [
+    `<form method="post" action="${TEAM_LINK_ACTION}" class="sform">${
+      fieldRow({ label: t(locale, 'invite.relink.who'), forId: 'pp-link-who',
+        control: `<select id="pp-link-who" name="person" required>${codeOnly.map((p) =>
+          `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>` })}${
+      fieldRow({ label: t(locale, 'invite.email.label'), forId: 'pp-link-email',
+        control: `<input id="pp-link-email" name="email" type="email" required maxlength="254" autocomplete="off"
+          inputmode="email" autocapitalize="none" spellcheck="false" dir="ltr" />` })}${
+      cardActs(`<button class="btn" type="submit">${esc(t(locale, 'invite.relink.button'))}</button>`)}</form>`,
+  ] });
+  if (part === 'invite') return `${up}${pageHead(t(locale, 'team.invite'), t(locale, 'team.invite.lede'))}
+    ${flashBanner(flash)}
+    ${add}
+    ${relink}`;
+  if (part === 'roles') return `${up}${pageHead(t(locale, 'team.roles.title'))}
+    ${roles}`;
   return `${pageHead(t(locale, 'settingsArea.team'), `${t(locale, 'ws.team.lede')}${summary}`)}
     ${flashBanner(flash)}
     ${issued}
-    ${add}
-    ${handoffs}
     ${people}
     ${save}
-    ${roles}
+    ${handoffs}
+    ${roleLines}
     ${danger}`;
 }

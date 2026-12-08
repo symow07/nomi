@@ -54,16 +54,18 @@ describe('A1 · each helper draws its reference markup', () => {
 describe('A1 · the reference pages draw through the helpers', () => {
   it('each reference renderer imports its part from patterns.ts and no longer writes it by hand', () => {
     const src = (f: string) => read(`src/api/web/${f}`);
-    expect(src('analytics.ts')).toMatch(/import \{ metric, metrics \} from '\.\/patterns\.js'/);
-    expect(src('analytics.ts')).not.toContain('class="result-row');
+    // Jury K1 — Reports replaced the old Results renderer as the reference for metric rows.
+    expect(src('reports.ts')).toMatch(/import \{ lineChart, metric, metrics \} from '\.\/patterns\.js'/);
+    expect(src('reports.ts')).not.toContain('class="result-row');
     expect(src('booksClose.ts')).toMatch(/import \{ statusPill \} from '\.\/patterns\.js'/);
     expect(src('booksCountry.ts')).toMatch(/import \{ plainRows \} from '\.\/patterns\.js'/);
-    expect(src('channels.ts')).toMatch(/import \{ fold as optionalFold \} from '\.\/patterns\.js'/);
+    // channels.ts drew one optional fold ("what this page cannot see"); since rule 120 each requirement says
+    // "Do this" with its step beside it, so it draws none — and still never writes one by hand.
     expect(src('channels.ts')).not.toContain('class="note-fold"');
   });
   it('Settings › Name and identity draws the page header, form rows and Save of the template', async () => {
     const app = settingsApp();
-    const { status, html } = await drawSettingsPage(app, '/app/settings/assistant/name', 'en');
+    const { status, html } = await drawSettingsPage(app, '/app/assistant/name', 'en');
     expect(status).toBe(200);
     const main = mainOf(html);
     expect(main).toContain('<h1 class="page">');

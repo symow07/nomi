@@ -37,6 +37,11 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // 0225 (Block 2 PR 1) — the country page: a country kept because entries are posted, one the packs do not cover, a year
   // or a start the database refused, a state that is not one or already has its code, no sales-tax account yet.
   'books.flash.countryPosted', 'books.flash.countryNotYet', 'books.flash.countryRefused', 'books.flash.stateExists', 'books.flash.stateBad', 'books.flash.stateNoAccount',
+  // jury fix I1
+  'booksTax.flash.tooEarly', 'booksTax.flash.used', 'booksTax.flash.bad',
+  // Bundle 2 (rule 142): a customer or supplier not added, not changed or not merged; an invoice with no e-mail to go to.
+  'booksParty.flash.refused', 'booksParty.flash.fromSalesRefused', 'booksParty.flash.notChanged', 'booksParty.flash.notMerged',
+  'booksSend.flash.noEmail', 'booksSend.flash.noPdf',
   // 0212 — a stale grant not yet given back, and one that ended the live connection with it: the owner has to act or wait
   'books.flash.staleNotYet', 'books.flash.staleEndedConnectAgain',
   // 0226 — an invoice that did not go, and a switch only the owner may touch.
@@ -50,7 +55,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'connect.tiktok.flash.scopes_missing', 'connect.tiktok.flash.account_taken', 'connect.tiktok.flash.unavailable', 'connect.tiktok.flash.not_configured',
   // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
   // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
-  'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong',
+  'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong', 'pr.b12.flash.badDays',
   // Jury fix D5 — a cut that would leave nothing, take a price with it, or find its words gone.
   'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean', 'd7c.flash.gone',
   // Phase 2a — quiet hours that are not a window: nothing was saved.
@@ -91,7 +96,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // 0135 — lifting or recording a stop that was not there to change.
   'conv.optOut.flash.none',
   // P5 — a practice message Practice would not take: the day's are used, or the operator paused it.
-  'practice.flash.daily_limit', 'practice.flash.switched_off',
+  'practice.flash.daily_limit', 'practice.flash.switched_off', 'd11.site.flash.failed', 'd11.site.flash.none',
   // TZ — a zone this build does not know: nothing changed.
   'settings.flash.zoneInvalid',
   // CUR — a currency not on the list, or one fixed by prices already set: nothing changed.
@@ -101,6 +106,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'procedures.flash.refused.title_missing', 'procedures.flash.refused.title_long', 'procedures.flash.refused.steps_missing', 'procedures.flash.refused.steps_many',
   'procedures.flash.refused.step_long', 'procedures.flash.refused.money', 'procedures.flash.refused.price', 'procedures.flash.refused.promise',
   'procedures.flash.refused.injection', 'procedures.flash.refused.after_handoff',
+  'procedures.flash.refused.branch_first', 'procedures.flash.refused.otherwise_alone',
   // 5.5 — a switch or disconnect asked of a workspace with no store connected.
   'shopifyOrders.flash.nothing',
   'cases.flash.notDone', 'cases.flash.gone', 'cases.flash.failed',
@@ -108,6 +114,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'help.write.empty', 'help.write.cannot', 'help.write.limit', 'help.write.failed',
   'copilot.flash.notSuggested.nothing_to_answer', 'copilot.flash.notSuggested.deletion', 'copilot.flash.notSuggested.allowance',
   'copilot.flash.notSuggested.no_reply', 'copilot.flash.notSuggested.unavailable',
+  'copilot.flash.rewrite.empty', 'copilot.flash.rewrite.language', 'copilot.flash.rewrite.refused', 'copilot.flash.rewrite.failed', 'copilot.flash.rewrite.allowance',
   // Block 4.3 — the month page's two owner-only forms: minutes refused, a colleague's post.
   'monthMail.flash.minutesInvalid', 'monthMail.flash.ownerOnly',
   'assistants.flash.name_missing', 'channel.flash.already_connected', 'channel.flash.failed',
@@ -127,6 +134,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'import.flash.extractNone', 'import.flash.extractFailed', 'import.flash.extractAllowance',
   // BILL — no card yet; the plan's seats or assistants used; Billing refused or unreachable.
   'connect.flash.card', 'people.flash.seat_limit', 'assistants.flash.assistant_limit',
+  // J2 — an invitation refused: not an address, the address taken, already signed in, or another address on record.
+  'invite.flash.email', 'invite.flash.taken', 'invite.flash.signedIn', 'invite.flash.otherEmail', 'j3.flash.ceilingBad', 'j4.flash.none',
   'billing.flash.notConfigured', 'billing.flash.failed', 'billing.flash.noPlan', 'billing.flash.notBilled',
   // KS6 — the first connection waits for the operator; an address that is not one; an ask that did not go.
   'connect.flash.approval', 'approval.flash.bad_page', 'approval.flash.failed', 'channel.connect.flash.failed', 'product.add.empty',
@@ -146,7 +155,12 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'employee.flash.failed', 'forbidden.flash.duplicate', 'forbidden.flash.empty', 'forbidden.flash.failed',
   'inbox.flash.already_resolved', 'inbox.flash.not_found', 'inbox.flash.sentNotLive',
   'inbox.flash.unknown', 'inbox.flash.empty', 'knowledge.flash.invalid', 'knowledge.flash.notRestored', 'order.flash.failed', 'order.flash.unknown_state',
-  'outreach.flash.failed', 'people.flash.failed', 'people.flash.name_missing',
+  // Jury fix G1 — a product with this name is already here: nothing was added.
+  'juryG.add.flash.exists',
+  'juryG.order.flash.lineRefused',
+  'juryG.customer.flash.exists', 'juryG.customer.flash.gone', 'juryG.customers.saved.flash.refused',
+  'juryG.wa.flash.none', 'juryG.wa.flash.empty',
+  'outreach.flash.failed', 'tgPage.flash.notSaved', 'people.flash.failed', 'people.flash.name_missing',
   // Not a failure of hers — the product is not ready to offer it yet. Still
   // a refusal in tone: she asked for something and did not get it.
   'autonomy.flash.notReleased',
@@ -157,6 +171,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'adSpend.flash.notConfigured', 'adSpend.flash.noAccounts', 'adSpend.flash.expired', 'adSpend.flash.denied', 'adSpend.flash.unavailable', 'adSpend.flash.recordRefused',
   'people.flash.name_too_long', 'product.flash.refused', 'product.alias.notRemoved', 'product.tier.notRemoved', 'practice.flash.media_refused', 'proof.owner.flash.failed',
   // Found 2026-10-13 by the walk of every key a route hands a notice (pr3-errors-countries-flash): named no `.flash.`.
+  // Rule 121 — a page opened by someone it is not for: where they were sent, and why.
+  'staff.pageIsOwners', 'books.flash.accountantPage',
   'staff.notAllowed', 'product.add.nothingRead', 'business.kind.invalid', 'pi.owner.flash.failed',
   'product.photo.flash.not_a_photo', 'product.photo.flash.too_large', 'product.photo.flash.empty', 'product.photo.flash.failed',
   'photo.flash.no_photo', 'photo.flash.no_address', 'photo.flash.photo_unsupported', 'photo.flash.window',
@@ -203,6 +219,10 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'card.flash.sent',
   // 0225 (Block 2 PR 1) — the country saved and its pack loaded, a state's rate added, the money accounts ticked.
   'books.flash.countrySaved', 'books.flash.stateAdded', 'books.flash.moneySaved',
+  // jury fix I1
+  'booksTax.flash.changed', 'booksTax.flash.localAdded',
+  'booksParty.flash.fromSales', 'booksParty.flash.saved', 'booksParty.flash.archived', 'booksParty.flash.restored',
+  'booksParty.flash.merged', 'booksSend.flash.settingsSaved',
   // B2 — a workbook read in.
   'books.flash.workbookRead', 'books.flash.sheetsConnected', 'books.flash.sheetsDisconnected', 'books.flash.odooConnected', 'books.flash.odooDisconnected', 'books.flash.taxStartSaved',
   'books.flash.entryPosted', 'books.flash.entryDiscarded', 'books.flash.entryReversed', 'books.flash.orderDrafted', 'books.flash.accountsSaved',
@@ -213,7 +233,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'books.flash.booksStarted',
   'books.flash.fecFilenameSaved',
   'books.flash.workbookReadHistory',
-  'books.flash.readLeftThere', 'channels.chat.flash.on', 'channels.chat.flash.off', 'channels.telegram.flash.on', 'channels.telegram.flash.off', 'surveys.flash.on', 'surveys.flash.off', 'knowledge.given.flash.taught', 'knowledge.given.flash.dismissed', 'savedReplies.flash.inserted', 'turn.flash.on', 'turn.flash.off', 'turn.flash.saved', 'ws.flash.saved', 'labels.flash.put', 'labels.flash.already', 'labels.flash.off', 'labels.flash.renamed', 'labels.flash.archived', 'labels.flash.restored', 'savedReplies.flash.added', 'savedReplies.flash.saved', 'savedReplies.flash.archived', 'savedReplies.flash.restored', 'books.flash.xeroConnected', 'books.flash.xeroDisconnected', 'books.flash.quickbooksConnected', 'books.flash.quickbooksDisconnected', 'books.flash.quickbooksDisconnectedThere', 'books.flash.connectedStale', 'books.flash.sheetsConnectedStale', 'connect.tiktok.flash.connected', 'connect.tiktok.flash.disconnected', 'connect.tiktok.flash.disconnectedHere', 'books.flash.disconnectedStale', 'books.flash.staleEnded', 'books.flash.fieldAdded', 'books.flash.fieldRetired', 'books.flash.fieldInUse',
+  'books.flash.readLeftThere', 'channels.chat.flash.on', 'channels.chat.flash.off', 'channels.telegram.flash.on', 'channels.telegram.flash.off', 'surveys.flash.on', 'surveys.flash.off', 'surveys.flash.closedOn', 'surveys.flash.closedOff', 'knowledge.given.flash.taught', 'knowledge.given.flash.dismissed', 'savedReplies.flash.inserted', 'turn.flash.on', 'turn.flash.off', 'turn.flash.saved', 'ws.flash.saved', 'labels.flash.put', 'labels.flash.already', 'labels.flash.off', 'labels.flash.renamed', 'labels.flash.archived', 'labels.flash.restored', 'savedReplies.flash.added', 'savedReplies.flash.saved', 'savedReplies.flash.archived', 'savedReplies.flash.restored', 'books.flash.xeroConnected', 'books.flash.xeroDisconnected', 'books.flash.quickbooksConnected', 'books.flash.quickbooksDisconnected', 'books.flash.quickbooksDisconnectedThere', 'books.flash.connectedStale', 'books.flash.sheetsConnectedStale', 'connect.tiktok.flash.connected', 'connect.tiktok.flash.disconnected', 'connect.tiktok.flash.disconnectedHere', 'books.flash.disconnectedStale', 'books.flash.staleEnded', 'books.flash.fieldAdded', 'books.flash.fieldRetired', 'books.flash.fieldInUse',
   'books.flash.statementRead', 'books.flash.matched', 'books.flash.unmatched', 'books.flash.written',
   // EXT — lines read more closely.
   'import.flash.extracted',
@@ -240,7 +260,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Block 4.3 — the month page: the minutes saved or removed, the monthly e-mail stopped or started.
   'monthMail.flash.minutesSaved', 'monthMail.flash.minutesCleared', 'monthMail.flash.mailOff', 'monthMail.flash.mailOn',
   'account.flash.changed', 'activation.flash.activated', 'activation.flash.deactivated',
-  'allowlist.flash.added', 'allowlist.flash.removed', 'assistants.flash.added', 'procedures.flash.added', 'procedures.flash.archived', 'copilot.flash.suggested', 'cases.flash.started', 'cases.flash.kept', 'cases.flash.reverted', 'adSpend.flash.connected', 'adSpend.flash.disconnected', 'adSpend.flash.recorded', 'help.write.sent',
+  'allowlist.flash.added', 'allowlist.flash.removed', 'assistants.flash.added', 'procedures.flash.added', 'procedures.flash.archived', 'd9.topics.flash.added', 'd9.topics.flash.removed', 'copilot.flash.suggested', 'copilot.flash.rewrite.done', 'cases.flash.started', 'cases.flash.kept', 'cases.flash.reverted', 'adSpend.flash.connected', 'adSpend.flash.disconnected', 'adSpend.flash.recorded', 'help.write.sent',
   // 5.5 — Shopify order questions: connected, switched on or off, disconnected.
   'shopifyOrders.flash.connected', 'shopifyOrders.flash.on', 'shopifyOrders.flash.off', 'shopifyOrders.flash.disconnected',
   'assistants.flash.archived', 'assistants.flash.saved', 'autonomy.flash.saved', 'autonomy.flash.savedHeld', 'channel.flash.connected',
@@ -270,7 +290,12 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'inbox.flash.edited_sent', 'inbox.flash.revoked', 'inbox.flash.sent', 'inbox.flash.skipped',
   'knowledge.flash.archived', 'knowledge.flash.restored', 'knowledge.flash.cert', 'knowledge.flash.corrected',
   'knowledge.flash.taught', 'order.flash.recorded', 'outreach.flash.cap', 'outreach.flash.off',
-  'outreach.flash.on', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested',
+  // Jury fix G1 — one product added.
+  'juryG.add.flash.added',
+  'juryG.customer.flash.added', 'juryG.customer.flash.saved', 'juryG.customers.saved.flash.saved', 'juryG.customers.saved.flash.removed', 'juryG.fields.flash.added', 'juryG.fields.flash.removed',
+  'juryG.wa.flash.shared.one', 'juryG.wa.flash.shared.other',
+  'juryG.order.flash.payment', 'juryG.order.flash.address', 'juryG.order.flash.lineAdded', 'juryG.order.flash.lineRemoved',
+  'outreach.flash.on', 'tgPage.flash.saved', 'tgPage.flash.unlinked', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested', 'invite.flash.invited', 'j3.flash.ceilingSaved', 'j4.flash.saved', 'j7.flash.changed', 'j7.flash.same',
   'pilot.flash.validated', 'prices.flash.saved', 'prices.flash.savedActivated',
   'prices.flash.savedAndLive', 'prices.flash.unchanged', 'prices.flash.volumeAdded',
   'prices.flash.volumeRemoved', 'product.edit.flash.saved', 'product.edit.flash.unchanged',
@@ -281,7 +306,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'product.pricesToMe.flash.on', 'product.pricesToMe.flash.off',
   // HS — an answer's ticked lines saved, or the question left for later.
   'hs.flash.saved', 'hs.flash.skipped',
-  'card.d5.flash.removed', 'card.d5.flash.vouched', 'card.d5.flash.vouchedProduct', 'card.d10.flash.taught', 'card.d10.flash.taughtNotLive', 'card.d10.flash.already', 'card.d10.flash.alreadyNotLive', 'perm.d6.flash.unchanged', 'as.d15.flash.confirmed', 'd7c.flash.saved',
+  'card.d5.flash.removed', 'card.d5.flash.vouched', 'card.d5.flash.vouchedProduct', 'card.d10.flash.taught', 'card.d10.flash.taughtNotLive', 'card.d10.flash.already', 'card.d10.flash.alreadyNotLive', 'prices.d13.flash.aligned', 'd11.site.flash.read', 'perm.d6.flash.unchanged', 'as.d15.flash.confirmed', 'd7c.flash.saved',
   // G5b — alerts turned on, stopped, or a test sent.
   'alerts.flash.on', 'alerts.flash.removed', 'alerts.flash.tested', 'alerts.flash.way',
   // Phase 2a — the morning summary's switch and quiet hours saved.

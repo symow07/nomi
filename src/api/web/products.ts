@@ -14,7 +14,8 @@ import { diffAgainstCatalogue, type CatalogueEntry } from '../../core/onboard/ca
 import { rowsFromParsed, asExtracted, liveRows, type ImportRow } from '../../core/onboard/importReview.js';
 import { defaultUnitFor, sellsByQuantity } from '../../core/owner/sellingStyle.js';
 import { renderStoreForms, filePick, type StoreFormRefusal, type ShopifyFormProps } from './storeImport.js';
-import { savePriceRulesTx } from './priceRules.js';
+import { savePriceRulesTx, renderPricesToMe, PRICES_PATH } from './priceRules.js';
+export { renderPricesToMe };
 import { mayLoad } from './thirdParty.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
@@ -90,6 +91,18 @@ const unitOne = (locale: Locale, unit: string): string =>
  */
 export const perUnit = (locale: Locale, price: Money, unit: string): string =>
   t(locale, 'product.price.perUnit', { price: show.money(locale, price), unit: unitOne(locale, unit) });
+/**
+ * Jury fix G2 (DESIGN-9) — a shop's or a brand's price is the price: "$36.00", never "$36.00/item" or "$1.95/pc".
+ * Only a business that sells by quantity, or a product priced in a unit of its own ("kg", "pair"), says what it is per.
+ */
+export const shownPrice = (locale: Locale, price: Money, unit: string, kind: string | null | undefined): string =>
+  !sellsByQuantity(kind) && (unit === 'item' || unit === 'pcs') ? show.money(locale, price) : perUnit(locale, price, unit);
+/** Jury fix G2 — where each state is fixed: the product page's own field, or its price limits. */
+export const fixHref = (id: string, status: ProductStatus): string => {
+  const pid = encodeURIComponent(id);
+  return status === 'needs_limits' ? `${PRICES_PATH}?product=${pid}#p-${pid}`
+    : `/app/products/${pid}#${status === 'not_findable' ? 'f-names' : status === 'not_offered' ? 'f-offer' : 'f-price'}`;
+};
 
 /**
  * The warmth run, phase 9 (w4-products-knowledge-16) — no product of hers is at
@@ -180,7 +193,7 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
     id: string; name: string; name_zh: string | null; sku: string; moq: number | null; unit: string;
     is_active: boolean; price: string | null; currency: string;
     entry_qty: number | null; entry_price: string | null; extras: number; has_limits: boolean; has_alias: boolean;
-    aliases: string[]; photo_token: string | null;
+    aliases: string[]; photo_token: string | null; has_meaning: boolean;
   }>`
     select (select i.token from product_images i where i.product_id = p.id and i.token is not null limit 1) as photo_token,
            p.id, p.name, p.name_zh, p.sku, p.moq, p.unit, p.is_active, p.price_usd_per_unit as price,
@@ -190,7 +203,8 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
                     and (pp.product_id = p.id or pp.product_id is null)) as has_limits,
            (select count(*) from product_aliases a where a.product_id = p.id)
              + (select count(*) from product_images i where i.product_id = p.id) as extras,
-           exists (select 1 from product_aliases a where a.product_id = p.id) as has_alias
+           exists (select 1 from product_aliases a where a.product_id = p.id) as has_alias,
+           p.meaning is not null as has_meaning
       from products p
       left join lateral (select min_qty, unit_price_usd from price_tiers pt
                           where pt.product_id = p.id order by min_qty asc limit 1) t on true
@@ -207,11 +221,12 @@ async function productListItems(tx: Tx, businessId: BusinessId, limit = 200, off
       // G18 — her product's own currency, not an assumed dollar.
       entryPrice: entryPrice === null ? null : moneyFromRow(entryPrice, r.currency),
       learned: r.is_active && entryPrice !== null,
-      status: productStatus({ isActive: r.is_active, hasPrice: entryPrice !== null, hasLimits: r.has_limits, findable: r.has_alias }),
+      status: productStatus({ isActive: r.is_active, hasPrice: entryPrice !== null, hasLimits: r.has_limits, findable: r.has_alias || r.has_meaning }),
       imageMatchable: r.is_active && Number(r.extras) > 0,
       isActive: r.is_active, photoToken: r.photo_token,
-      namesWanted: r.is_active ? namesWanted(needs.required, [r.name, r.name_zh, ...r.aliases]) : [],
-      namesSuggested: r.is_active ? namesWanted(needs.suggested, [r.name, r.name_zh, ...r.aliases]) : [],
+      // B2 (0268) — a product with its meaning made is found in every language by what it is: no name is missing.
+      namesWanted: r.is_active && !r.has_meaning ? namesWanted(needs.required, [r.name, r.name_zh, ...r.aliases]) : [],
+      namesSuggested: r.is_active && !r.has_meaning ? namesWanted(needs.suggested, [r.name, r.name_zh, ...r.aliases]) : [],
     };
   });
 }
@@ -301,9 +316,10 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       unit: string; moq: number | null; lead_time_days: number | null; customizable: boolean;
       is_active: boolean; price: string | null; currency: string; has_limits: boolean;
       source_line: string | null; source_import_id: string | null; photo: number | null; kind: string | null;
-      options: unknown; every_alias: string[];
+      options: unknown; every_alias: string[]; has_meaning: boolean;
     }>`select id, name, name_zh, sku, category, unit, moq, lead_time_days, customizable, is_active, options,
               (select coalesce(array_agg(a.alias), '{}') from product_aliases a where a.product_id = products.id) as every_alias,
+              products.meaning is not null as has_meaning,
               price_usd_per_unit as price, currency, source_line, source_import_id,
               (select b.kind from businesses b where b.id = products.business_id) as kind,
               (select ph.position from catalog_import_photos ph where ph.id = products.source_photo_id) as photo,
@@ -348,10 +364,11 @@ export async function loadProductDetail(db: Db, businessIdRaw: string, productId
       id: p.id, name: p.name, nameZh: p.name_zh, sku: p.sku,
       category: p.category, unit: p.unit, moq: p.moq, leadTimeDays: p.lead_time_days, businessKind: p.kind,
       customizable: p.customizable, learned, isActive: p.is_active,
-      status: productStatus({ isActive: p.is_active, hasPrice: tiers.length > 0 || p.price !== null, hasLimits: p.has_limits, findable: aliases.length > 0 }),
+      status: productStatus({ isActive: p.is_active, hasPrice: tiers.length > 0 || p.price !== null, hasLimits: p.has_limits, findable: aliases.length > 0 || p.has_meaning }),
       imageMatchable: p.is_active && aliases.length + images.length > 0,
-      namesWanted: p.is_active ? namesWanted(needs.required, [p.name, p.name_zh, ...p.every_alias]) : [],
-      namesSuggested: p.is_active ? namesWanted(needs.suggested, [p.name, p.name_zh, ...p.every_alias]) : [],
+      // B2 (0268) — found by its meaning in every language: no name is missing.
+      namesWanted: p.is_active && !p.has_meaning ? namesWanted(needs.required, [p.name, p.name_zh, ...p.every_alias]) : [],
+      namesSuggested: p.is_active && !p.has_meaning ? namesWanted(needs.suggested, [p.name, p.name_zh, ...p.every_alias]) : [],
       tiers, aliases, images, recentQuotes,
       photo: await productPhotoToken(tx, productId).then((token) => (token ? { token } : null)),
       currency: await currencyOf(tx, bid.value),
@@ -368,6 +385,7 @@ async function floorOf(tx: Tx, bid: BusinessId, productId: string): Promise<{ pr
   const r = (await sql<{ floor: string; currency: string; own: boolean }>`
     select floor_price_usd as floor, currency, product_id is not null as own from pricing_policy
      where business_id = ${bid} and (product_id = ${productId} or product_id is null)
+       and floor_price_usd is not null
      order by product_id nulls last limit 1`.execute(tx)).rows[0];
   const price = r ? moneyFromRow(r.floor, r.currency) : null;
   return r && price ? { price, own: r.own } : null;
@@ -487,12 +505,13 @@ export async function writeImportRows(
   // D1 — has she already answered FOR EVERYTHING? Then a priced line her floor
   // does not exceed arrives sellable: M29's rule is that a human states the
   // floor, and she has. Without that answer nothing changes — still off.
-  const general = (await sql<{ floor: string; currency: string }>`
+  const general = (await sql<{ floor: string | null; currency: string }>`
     select floor_price_usd as floor, currency from pricing_policy
      where business_id = ${bid} and product_id is null limit 1`.execute(tx)).rows[0];
   const coveredByGeneral = (price: Money | null): boolean =>
     price !== null && general !== undefined && price.currency === general.currency
-      && compareDecimal(price.amount, decimal(general.floor)) >= 0;
+      // D13 (0254) — a shop's answer is a percentage alone: every priced line in its currency is covered.
+      && (general.floor === null || compareDecimal(price.amount, decimal(general.floor)) >= 0);
   for (let i = 0; i < diff.added.length; i++) {
     const p = diff.added[i]!;
     const row = byLine.get(p)!;
@@ -651,10 +670,12 @@ export function renderProductList(
   // assistant your products ›"), and on a Spanish phone dropped 50 px below the
   // title. It goes somewhere, so it is a door (buttons do things, doors go
   // places: tests/parity/buttons-and-doors.test.ts).
-  const head = `<section class="products-page"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1></div>
+  // Jury fix G1 (IA-27, DESIGN-9) — the list's own act first: "Add product", beside the title (the owner's; staff do not add).
+  const add = viewer.isOwner ? `<a class="btn send" data-list-add href="/app/products/add">${esc(t(locale, 'juryG.products.add'))}</a>` : '';
+  const head = `<section class="products-page"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1>${add}</div>
     ${flashBanner(flash)}${search}
     ${waiting > 0 ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.needLimits', { n: waiting, name }))}
-      ${viewer.isOwner ? `<a class="blink" href="/app/products/price-limits">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
+      ${viewer.isOwner ? `<a class="blink" href="${PRICES_PATH}">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
     ${wanted.length ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.namesWanted', {
       mark: t(locale, 'product.list.noNameMark'), languages: formatList(locale, wanted.map((l) => languageCalled(locale, l))) }))}</p></div>` : ''}
     ${suggested.length ? `<div class="block measure-prose"><p class="caption muted">${esc(t(locale, 'product.list.namesSuggested', {
@@ -674,7 +695,7 @@ export function renderProductList(
     const starts = p.entryQty !== null && p.entryQty > Math.max(1, p.moq ?? 1);
     const price = p.entryPrice !== null && p.entryQty !== null
       ? (starts ? labelled(locale, esc(t(locale, 'product.list.from', { qty: show.quantityOf(locale, p.entryQty, unitFor(locale, p.unit, p.entryQty)) })), iso(perUnit(locale, p.entryPrice, p.unit)))
-        : iso(perUnit(locale, p.entryPrice, p.unit)))
+        : iso(shownPrice(locale, p.entryPrice, p.unit, kind)))
       : esc(t(locale, 'product.list.priceTbd'));
     // UI Block 9 (F09): the key is its own span, so on a desk the column's header names it once (the span is kept for a
     // screen reader); on a phone the row reads as before: "Min. order: 500 pcs".
@@ -683,13 +704,18 @@ export function renderProductList(
     // Phase 9 (V1-302) — a row that opens says so, with the chevron every door has.
     const href = `/app/products/${encodeURIComponent(p.id)}${page || opts.returnHref ? `?from=${encodeURIComponent(source + '#p-' + p.id)}` : ''}`;
     const thumb = p.photoToken ? `<img class="pa-thumb" src="/media/${esc(encodeURIComponent(p.photoToken))}" alt="" loading="lazy" width="56" height="56">` : `<span class="pa-thumb pa-initial" aria-hidden="true">${esc([...displayName(locale, p.name, p.nameZh).trim()][0] ?? '')}</span>`;
+    // Jury fix G2 (DESIGN-9) — the row opens the product (its name is the link, stretched over the row); a product that
+    // is not ready says what to do, and that words opens the place it is done. Staff read the same words, unlinked.
+    const fix = p.status === 'learned' ? ''
+      : viewer.isOwner ? ` <a class="pill warn p-fix" href="${esc(fixHref(p.id, p.status))}">${esc(t(locale, STATUS_KEY[p.status]))}</a>`
+      : ` <span class="pill warn">${esc(t(locale, STATUS_KEY[p.status]))}</span>`;
     return `
-    <a class="prod" id="p-${esc(p.id)}" href="${esc(href)}">${thumb}<span class="prod-m">
-      <span class="prod-h"><b><bdi>${esc(displayName(locale, p.name, p.nameZh))}</bdi></b>${skuMark(p.sku)}${statusPill(locale, p.status)}</span>
+    <div class="prod" id="p-${esc(p.id)}">${thumb}<span class="prod-m">
+      <span class="prod-h"><a class="prod-open" href="${esc(href)}"><b><bdi>${esc(displayName(locale, p.name, p.nameZh))}</bdi></b></a>${skuMark(p.sku)}${fix}</span>
       <span class="prod-b muted"><span class="prod-price">${price}</span>${moq === null ? '' : `<span class="prod-sep">${locale === 'zh' ? '　' : ' · '}</span><span class="prod-moq">${moq}</span>`}</span>
       ${(p.namesWanted ?? []).length ? `<span class="p-tag">${esc(t(locale, 'product.list.noNameMark'))}</span>` : ''}
       ${p.imageMatchable ? '' : `<span class="p-tag">${esc(t(locale, 'product.list.noImageMatch'))}</span>`}
-    </span>${GO}</a>`;
+    </span>${GO}</div>`;
   }).join('');
   // The text audit (2026-11-26) — the list ends with its rows. The way to add, the price limits and what the
   // assistant knows are in the section menu beside the list; the copy is with the other copies, under Your data.
@@ -753,37 +779,35 @@ export function renderProductDetail(
     `<option value="${esc(c)}"${c === unitNow ? ' selected' : ''}>${esc(unitLabel(locale, c))}</option>`).join('')}</select>`;
   // Phase 9 (V1-312) — a name in Chinese only where there is one, or the page is in Chinese.
   const zhField = locale === 'zh' || d.nameZh !== null || (draft['nameZh'] ?? '') !== '';
-  // F26 (Block 4) — each group is changed on purpose: its form opens from its own section, names its group
-  // (the route reads only the fields that group draws) and has one Save. A refused save opens its group again.
+  // Jury fix G2 (DESIGN-10) — the product is ONE form with ONE Save: its name, the names customers use, its options,
+  // its price and whether it is offered. Everything a group used to hold is here, open; what only a business that sells
+  // by quantity needs (larger orders' prices, a minimum, days to prepare) is one fold, open for such a business.
+  // The route reads every field it is sent (no `group`): a field the page did not draw stays as it is.
   const pid = encodeURIComponent(d.id);
-  const opens = (g: ProductEditGroup): boolean => draft['group'] === g
-    || (PRODUCT_EDIT_GROUPS[g] as readonly ProductEditField[]).some((f) => !!errors[f]);
-  const groupField = (g: ProductEditGroup): string => `${fromField}<input type="hidden" name="group" value="${g}" />`;
-  const detailsForm = !viewer.isOwner ? '' : `<details class="pd-change" data-edit${opens('details') ? ' open' : ''}>
-      <summary>${esc(t(locale, 'product.change.details'))}</summary>
-      <form method="post" action="/app/products/${pid}/edit" class="pform product-edit" data-group="details">
-      ${groupField('details')}<fieldset class="pa-fields"><legend class="sr">${esc(t(locale, 'products.identity'))}</legend>
+  const byQuantity = sellsByQuantity(d.businessKind);
+  // A shop's unit is "item" until the owner chose another: the choice is drawn only where it says something.
+  const unitField = byQuantity || unitNow !== 'item'
+    ? `<label class="pq"><span>${esc(t(locale, 'product.edit.unit'))}</span>${unitSelect}${ferr('unit')}</label>`
+    : `<input type="hidden" name="unit" value="${esc(unitNow)}" />`;
+  const productForm = !viewer.isOwner ? '' : `<form method="post" action="/app/products/${pid}/edit" class="pform product-edit" id="product-form">
+      ${fromField}<fieldset class="pa-fields"><legend class="sr">${esc(t(locale, 'products.identity'))}</legend>
       <label class="pq"><span>${esc(t(locale, 'product.edit.name'))}</span>
         <input name="name" dir="auto" value="${val('name', d.name)}" />${ferr('name')}</label>
       ${zhField ? `<label class="pq"><span>${esc(t(locale, 'product.edit.nameZh'))}</span>
         <input name="nameZh" lang="zh" value="${val('nameZh', d.nameZh ?? '')}" />${ferr('nameZh')}</label>` : ''}
-      <label class="pq"><span>${esc(t(locale, 'product.edit.customerNames'))}</span>
+      <label class="pq" id="f-names"><span>${esc(t(locale, 'product.edit.customerNames'))}</span>
         <textarea name="customerNames" rows="3" dir="auto">${val('customerNames', '')}</textarea>${ferr('customerNames')}
         <span class="caption muted">${esc(t(locale, 'product.edit.customerNames.hint'))}</span></label>
       <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
         <textarea name="options" rows="3" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${val('options', formatOptions(d.options ?? [], '\n'))}</textarea>${ferr('options')}
         <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
-    </form></details>`;
-  const pricingForm = !viewer.isOwner ? '' : `<details class="pd-change" data-edit${opens('pricing') ? ' open' : ''}>
-      <summary>${esc(t(locale, 'product.change.prices'))}</summary>
-      <form method="post" action="/app/products/${pid}/edit" class="pform product-edit" data-group="pricing">
-      ${groupField('pricing')}<fieldset class="pa-fields"><legend class="sr">${esc(t(locale, 'products.pricing'))}</legend>
-      <label class="pq"><span>${esc(priceLabel)}</span>
+      </fieldset>
+      <fieldset class="pa-fields" id="prices-form"><legend>${esc(t(locale, 'juryG.product.priceSection'))}</legend>
+      <label class="pq" id="f-price"><span>${esc(priceLabel)}</span>
         <input name="price" inputmode="decimal"
                value="${val('price', entry ? String(entry.unitPrice.amount) : '')}" />${ferr('price')}</label>
-      <label class="pq"><span>${esc(t(locale, 'product.edit.unit'))}</span>${unitSelect}${ferr('unit')}</label>
-      <details class="product-optional"${optionalOpen ? ' open' : ''}><summary>${esc(t(locale, 'products.optional'))}</summary><p class="caption muted">${esc(t(locale, 'products.optionalHelp'))}</p>
+      ${unitField}
+      ${byQuantity || d.moq !== null || d.leadTimeDays !== null || others.length ? `<details class="product-optional"${optionalOpen ? ' open' : ''}><summary>${esc(t(locale, 'products.optional'))}</summary><p class="caption muted">${esc(t(locale, 'products.optionalHelp'))}</p>
       ${tierBoxes}
       <label class="pq"><span>${esc(t(locale, 'product.list.moq'))}</span>
         <input name="moq" inputmode="numeric" placeholder="${esc(t(locale, 'product.noMinimum'))}"
@@ -792,12 +816,12 @@ export function renderProductDetail(
       <label class="pq"><span>${esc(t(locale, 'product.edit.leadTime'))}</span>
         <input name="leadTime" inputmode="numeric" value="${val('leadTime', d.leadTimeDays === null ? '' : String(d.leadTimeDays))}" />${ferr('leadTime')}
         <span class="caption muted">${esc(t(locale, 'product.edit.leadTime.hint', { name }))}</span></label>
-      </details>
-      <label class="pcheck"><input type="checkbox" name="isActive" ${activeNow ? 'checked' : ''} />
+      </details>` : ''}
+      <label class="pcheck" id="f-offer"><input type="checkbox" name="isActive" ${activeNow ? 'checked' : ''} />
         <span>${esc(t(locale, 'product.edit.active'))}</span></label>
       <span class="caption muted">${esc(t(locale, 'product.edit.active.hint'))}</span>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
-    </form></details>`;
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
+    </form>`;
 
   // Phase 9 (V1-314) — the prices are read, not pressed: hairline rows, not boxes.
   // 0224 (Block 1 #6) — every band after the first can be taken off by the owner; it asks first, and says what happens.
@@ -806,10 +830,12 @@ export function renderProductDetail(
     ? ` <form method="post" action="/app/products/${esc(pid)}/tiers/remove" class="inline tier-remove">${fromField}<input type="hidden" name="minQty" value="${tr.minQty}" />
         <button class="btn ghost danger" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.tier.remove.confirm', { qty: show.quantityOf(locale, tr.minQty, unitFor(locale, d.unit, tr.minQty)) }))}">${esc(t(locale, 'product.tier.remove.button'))}</button></form>`
     : '';
-  const tierRows = d.tiers.length
+  // Jury fix G2 — with the form open, the one price is in its box; the list of prices is drawn for a product with
+  // several (each larger order's can be taken off), and for staff, who read them and change none.
+  const tierRows = d.tiers.length > 1 || (!viewer.isOwner && d.tiers.length)
     ? `<ul class="rows pd-tiers">${d.tiers.map((tr) =>
         `<li class="row"><span>${esc(tierLabel(tr))}</span><b>${iso(perUnit(locale, tr.unitPrice, d.unit))}</b>${takeOff(tr)}</li>`).join('')}</ul>`
-    : `<p class="muted">${esc(t(locale, 'product.detail.noPrice'))}${viewer.isOwner ? ` <a href="/app/products/add">${esc(t(locale, 'product.detail.addPrice'))}</a>` : ''}</p>`;
+    : viewer.isOwner ? '' : `<p class="muted">${esc(t(locale, 'product.detail.noPrice'))}</p>`;
 
   // Phase 9 (V1-313) — the names already on record stand above the box that adds more.
   // Phase 9 (V1-313) — and one of the names customers use can be taken off
@@ -817,20 +843,19 @@ export function renderProductDetail(
   // asks first: a name taken off is no longer matched from the next message.
   const own = new Set([d.name, d.nameZh].filter((x): x is string => !!x).map((x) => x.toLocaleLowerCase()));
   const removable = d.aliases.filter((a) => !own.has(a.toLocaleLowerCase()));
-  const removeName = viewer.isOwner && removable.length
-    ? `<details class="pd-change" data-edit><summary>${esc(t(locale, 'product.alias.remove.label'))}</summary><form method="post" action="/app/products/${esc(pid)}/names/remove" class="pform alias-remove">${fromField}
-        <label class="pq"><span>${esc(t(locale, 'product.alias.remove.label'))}</span>
-        <select name="alias" required dir="auto">${removable.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}</select></label>
-        ${/* w4-products-knowledge-09 — it throws a name away, so it looks like it, and so does its question's go-ahead. */ ''}<button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
-          data-confirm="${esc(t(locale, 'product.alias.remove.confirm', { name }))}">${esc(t(locale, 'product.alias.remove.button'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button></form></details>`
-    : '';
+  // Jury fix G2 (DESIGN-10) — a name customers use is taken off where it is shown: each chip has its own small form
+  // (it asks first); the product's own names have none.
+  const removableSet = new Set(removable);
+  const chip = (a: string): string => viewer.isOwner && removableSet.has(a)
+    ? `<form method="post" action="/app/products/${esc(pid)}/names/remove" class="chip chip-off">${fromField}<input type="hidden" name="alias" value="${esc(a)}" /><span dir="auto">${esc(a)}</span><button class="btn ghost" type="submit" aria-label="${esc(t(locale, 'juryG.product.nameOff', { alias: a }))}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.alias.remove.confirm', { name }))}">×</button></form>`
+    : `<span class="chip" dir="auto">${esc(a)}</span>`;
   // 2026-10-14 (the owner) — a name in each language the owner chose or a buyer wrote in, or those buyers cannot find it.
   const noName = (d.namesWanted ?? []).map((l) => `<p class="fwarn">${esc(t(locale, 'product.detail.noName', { language: languageCalled(locale, l) }))}</p>`).join('')
     // On PR 344 — a language only on the default list: a suggestion, not a warning.
     + (d.namesSuggested ?? []).map((l) => `<p class="caption muted">${esc(t(locale, 'product.detail.nameSuggested', { language: languageCalled(locale, l) }))}</p>`).join('');
   const aliases = d.aliases.length
-    ? `<div class="pd-group" id="names"><h3>${esc(t(locale, 'product.detail.aliasesTitle'))}</h3>${noName}<div class="chips">${d.aliases.map((a) => `<span class="chip" dir="auto">${esc(a)}</span>`).join('')}</div>
-        <p class="muted">${esc(t(locale, 'product.detail.aliasesNote', { name }))}</p>${removeName}</div>`
+    ? `<div class="pd-group" id="names"><h3>${esc(t(locale, 'product.detail.aliasesTitle'))}</h3>${noName}<div class="chips">${d.aliases.map(chip).join('')}</div>
+        <p class="muted">${esc(t(locale, 'product.detail.aliasesNote', { name }))}</p></div>`
     // T3 — found by no name: said, with what makes it findable.
     : `<div class="pd-group" id="names"><h3>${esc(t(locale, 'product.detail.aliasesTitle'))}</h3>
         <p class="fwarn">${esc(t(locale, 'product.detail.notFindable'))}</p>${noName}</div>`;
@@ -847,21 +872,21 @@ export function renderProductDetail(
   // Phase 2d (0152) — the owner keeps the product's photo here, to send in a chat: one, replaced or removed here.
   // Staff see the photos and no form (Phase 4: the catalogue is the owner's).
   // F26 — the first photo stands beside the name; Save and Remove are two groups apart, never side by side.
-  const photoForms = viewer.isOwner ? `<details class="pd-change" data-edit>
-      <summary>${esc(t(locale, d.photo ? 'product.photo.replace' : 'product.photo.add'))}</summary>
-      <p class="muted">${esc(t(locale, 'product.photo.why', { mb: show.count(locale, PRODUCT_PHOTO_MAX_BYTES / 1024 / 1024) }))}</p>
-      <form method="post" action="/app/products/${pid}/photo" enctype="multipart/form-data" class="pform">${fromField}
-        <label class="fld"><span class="muted">${esc(t(locale, d.photo ? 'product.photo.replace' : 'product.photo.add'))}</span>
+  // Jury fix G2 (DESIGN-10) — the photo box IS the upload: the file box covers it, so a photo is chosen by a tap on the
+  // box or dropped on it, and Upload keeps it. Remove sits apart, and asks first. Staff see the photo and no form.
+  const photoBox = shown[0] ? `<img src="${esc(shown[0])}" alt="${esc(title)}" />` : '';
+  const photoHead = viewer.isOwner
+    ? `<form method="post" action="/app/products/${pid}/photo" enctype="multipart/form-data" class="pd-photo-form" id="photo">${fromField}
+        <label class="pd-photo pd-drop">${photoBox}<span class="pd-drop-w${shown[0] ? ' sr' : ''}">${esc(t(locale, shown[0] ? 'juryG.product.photoChange' : 'juryG.add.one.photoPick'))}</span>
           <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required /></label>
-        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button><button class="btn ghost" type="button" data-edit-cancel hidden>${esc(t(locale, 'common.cancel'))}</button>
-      </form>
-      ${d.photo ? `<form method="post" action="/app/products/${pid}/photo/remove" class="inline pd-apart">${fromField}
-        <button class="btn danger" type="submit" onclick="return confirm(this.dataset.confirm)"
-          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'verb.remove'))}</button></form>` : ''}</details>` : '';
+        <button class="btn" type="submit" title="${esc(t(locale, 'product.photo.why', { mb: show.count(locale, PRODUCT_PHOTO_MAX_BYTES / 1024 / 1024) }))}">${esc(t(locale, 'juryG.product.photoUpload'))}</button>
+      </form>${d.photo ? `<form method="post" action="/app/products/${pid}/photo/remove" class="inline pd-apart">${fromField}
+        <button class="btn ghost danger" type="submit" onclick="return confirm(this.dataset.confirm)"
+          data-confirm="${esc(t(locale, 'product.photo.removeConfirm'))}">${esc(t(locale, 'verb.remove'))}</button></form>` : ''}`
+    : `<div class="pd-photo">${photoBox || `<span class="caption muted">${esc(t(locale, 'product.photo.none'))}</span>`}</div>`;
   const more = shown.slice(1);
-  const images = more.length || viewer.isOwner
-    ? `<div class="pd-group" id="photo"><h3>${esc(t(locale, 'product.detail.imagesTitle'))}</h3>${more.length
-        ? `<div class="imgs">${more.map((url) => `<img src="${esc(url)}" alt="${esc(title)}" loading="lazy" />`).join('')}</div>` : ''}${photoForms}</div>`
+  const images = more.length
+    ? `<div class="pd-group"><h3>${esc(t(locale, 'product.detail.imagesTitle'))}</h3><div class="imgs">${more.map((url) => `<img src="${esc(url)}" alt="${esc(title)}" loading="lazy" />`).join('')}</div></div>`
     : '';
 
   // Phase 9 (V1-306) — each quote says when, for whom, and opens the conversation it was worked out in.
@@ -892,7 +917,8 @@ export function renderProductDetail(
   ].filter(Boolean).join('');
   const optionLines = formatOptions(d.options ?? [], '\n').split('\n').filter(Boolean);
   const detailFacts = [
-    optionLines.length ? fact(t(locale, 'product.edit.options'), optionLines.map((l) => `<bdi>${esc(l)}</bdi>`).join('<br />')) : '',
+    // Jury fix G2 — the owner reads and changes the options in the form; staff read them here.
+    optionLines.length && !viewer.isOwner ? fact(t(locale, 'product.edit.options'), optionLines.map((l) => `<bdi>${esc(l)}</bdi>`).join('<br />')) : '',
     d.source ? fact(t(locale, 'product.detail.fromList'), `<bdi>${esc(d.source.line)}</bdi>${viewer.isOwner && d.source.importId && d.source.photo !== null
       ? ` <a href="/app/products/import/${encodeURIComponent(d.source.importId)}/photo/${d.source.photo}">${esc(t(locale, 'product.detail.fromPhoto', { n: d.source.photo }))}</a>` : ''}`) : '',
   ].filter(Boolean).join('');
@@ -902,26 +928,27 @@ export function renderProductDetail(
   // are on the first screen at 200 % in every language, a two-line name included.
   const first = d.tiers[0];
   const floorFigure = !viewer.isOwner ? '' : `<div><dt>${esc(t(locale, 'data.export.rule.floor'))}</dt><dd>${d.floor
-    ? `<b>${iso(perUnit(locale, d.floor.price, d.unit))}</b>${d.floor.own ? '' : `<span class="caption muted">${esc(t(locale, 'prices.inherited.title'))}</span>`}`
+    ? `<b>${iso(shownPrice(locale, d.floor.price, d.unit, d.businessKind))}</b>${d.floor.own ? '' : `<span class="caption muted">${esc(t(locale, 'prices.inherited.title'))}</span>`}`
     : `<span class="muted">${esc(t(locale, 'product.head.floorNone'))}</span>`}</dd></div>`;
   const head = `<header class="pd-head">
     ${back(esc(returnHref), t(locale, 'product.detail.back'))}
     <h1 class="page"><bdi>${esc(title)}</bdi></h1>
-    <div class="pd-photo">${shown[0] ? `<img src="${esc(shown[0])}" alt="${esc(title)}" />` : `<span class="caption muted">${esc(t(locale, 'product.photo.none'))}</span>`}</div>
+    <div class="pd-photo-slot">${photoHead}</div>
     <div class="pd-id">
       <dl class="pd-figures">
         <div><dt>${esc(t(locale, 'data.export.col.price'))}</dt><dd>${first
-          ? `<b>${iso(perUnit(locale, first.unitPrice, d.unit))}</b><span class="caption muted">${esc(tierLabel(first))}</span>`
+          // Jury fix G2 — a shop's one price is the price; the quantity it starts at is said only where it says something.
+          ? `<b>${iso(shownPrice(locale, first.unitPrice, d.unit, d.businessKind))}</b>${first.minQty > 1 || d.tiers.length > 1 || sellsByQuantity(d.businessKind) ? `<span class="caption muted">${esc(tierLabel(first))}</span>` : ''}`
           : `<span class="muted">${esc(t(locale, 'product.detail.noPrice'))}</span>`}</dd></div>
         ${floorFigure}
       </dl>
-      ${alt || ownSku(d.sku) || d.status !== 'learned' ? `<p class="subline">${alt ? `<span class="muted" dir="auto">${esc(alt)}</span>` : ''}${skuMark(d.sku)} ${statusPill(locale, d.status)}</p>` : ''}
+      ${alt || ownSku(d.sku) || d.status !== 'learned' ? `<p class="subline">${alt ? `<span class="muted" dir="auto">${esc(alt)}</span>` : ''}${skuMark(d.sku)} ${d.status === 'learned' ? '' : viewer.isOwner ? `<a class="pill warn p-fix" href="${esc(fixHref(d.id, d.status))}">${esc(t(locale, STATUS_KEY[d.status]))}</a>` : statusPill(locale, d.status)}</p>` : ''}
       ${d.imageMatchable ? `<p class="caption muted">${esc(t(locale, 'product.detail.imageMatchBig', { name }))}</p>` : ''}
     </div>
   </header>`;
 
   // Phase 9 (V1-315, V1-376) — the product's other pages, one door each.
-  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`/app/products/price-limits?product=${pid}#p-${pid}`, t(locale, 'product.detail.limitsDoor'))}</div>` : '';
+  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`${PRICES_PATH}?product=${pid}#p-${pid}`, t(locale, 'product.detail.limitsDoor'))}</div>` : '';
   const knowledgeDoor = `<div class="doors">${deeper(`/app/assistant/knowledge/products/${pid}`, t(locale, 'product.detail.knowledgeDoor', { name }))}</div>`;
   const ownerNote = viewer.isOwner ? '' : ownerDecides(locale);
 
@@ -933,9 +960,9 @@ export function renderProductDetail(
     ${flashBanner(flash)}
     ${head}
     <section class="block pd-section" id="details" aria-labelledby="pd-details"><h2 id="pd-details">${esc(t(locale, 'product.detail.infoTitle'))}</h2>
-      ${detailFacts ? `<div class="info">${detailFacts}</div>` : ''}${aliases}${images}${detailsForm}${ownerNote}</section>
+      ${detailFacts ? `<div class="info">${detailFacts}</div>` : ''}${aliases}${images}${productForm}${ownerNote}</section>
     <section class="block pd-section" id="prices" aria-labelledby="pd-prices"><h2 id="pd-prices">${esc(t(locale, 'product.detail.priceTitle'))}</h2>
-      ${tierRows}${orderFacts ? `<div class="info">${orderFacts}</div>` : ''}${pricingForm}${limitsDoor}</section>
+      ${tierRows}${orderFacts ? `<div class="info">${orderFacts}</div>` : ''}${limitsDoor}</section>
     ${renderProductClaims(d.claims, d.id, locale, viewer, fromField)}
     <section class="block pd-section" id="history" aria-labelledby="pd-history"><h2 id="pd-history">${esc(t(locale, 'product.detail.recentQuotesTitle'))}</h2>
       ${quotes}${knowledgeDoor}</section></article>`;
@@ -960,6 +987,12 @@ const EXAMPLE_PRICES: Readonly<Record<Currency, readonly [string, string, string
   GBP: ['£1.05', '£2.60', '£34.90'],
 };
 
+/** Jury fix G1 — the one-product form as it was typed, and the field that was refused. */
+export type OneProductDraft = {
+  readonly name?: string; readonly price?: string; readonly options?: string; readonly customerNames?: string;
+  readonly error?: 'name' | 'price';
+};
+
 /** F27 — the add page's four ways in. */
 export type AddMethod = 'paste' | 'photo' | 'store' | 'file';
 export const addMethodOf = (raw: unknown): AddMethod | null =>
@@ -979,6 +1012,8 @@ export function renderAddForm(
   now: Date = new Date(),
   /** F27 (Block 4) — the way in asked for (`?method=`); a refusal opens its own way whatever was asked. */
   method: AddMethod | null = null,
+  /** Jury fix G1 — the one-product form sent back: what was typed, and which field was refused. */
+  oneProduct: OneProductDraft | null = null,
 ): string {
   // Phase 9 (V1-328) — the way back to the list, above the title, as on a product's page.
   const backLink = back('/app/products', t(locale, 'product.detail.back'));
@@ -1000,25 +1035,50 @@ export function renderAddForm(
   // The way's id sits inside it, first after its title: an older link to `#paste` (no `?method=`) reaches a closed
   // way, and the browser opens a closed group to show what a link points into — script or none.
   const way = (id: AddMethod) => `class="pa-method" name="pa-method" data-way="${id}"${opened === id ? ' open' : ''}`;
+  // Jury fix G1 (IA-27, DESIGN-11) — one product is typed in first: a name, a price, a photo (the box is where it is
+  // chosen or dropped), its options and the names customers use. The four ways to add many follow, as four cards that
+  // are all visible; a card opens its form across the row, one at a time.
+  const one = oneProduct ?? {};
+  const oneErr = (k: 'name' | 'price'): string => one.error === k ? `<p class="perr" role="alert" id="one-${k}-err">${esc(t(locale, `juryG.add.error.${k}`))}</p>` : '';
+  const oneForm = `<section class="block pa-one" aria-labelledby="pa-one-h"><h2 id="pa-one-h">${esc(t(locale, 'juryG.add.one.title'))}</h2>
+    <form method="post" action="/app/products/add/one" enctype="multipart/form-data" class="pa-one-form">
+      <label class="pd-photo pd-drop pa-one-photo"><span class="pd-drop-w">${esc(t(locale, 'juryG.add.one.photoPick'))}</span>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="${esc(t(locale, 'juryG.add.one.photo'))}" /></label>
+      <div class="pa-one-fields">
+      <label class="pq"><span>${esc(t(locale, 'juryG.add.one.name'))}</span>
+        <input name="name" dir="auto" maxlength="200" value="${esc(one.name ?? '')}"${one.error === 'name' ? ' aria-invalid="true" aria-describedby="one-name-err" autofocus' : ''} />${oneErr('name')}</label>
+      <label class="pq"><span>${esc(t(locale, 'juryG.add.one.price', { currency }))}</span>
+        <input name="price" inputmode="decimal" value="${esc(one.price ?? '')}"${one.error === 'price' ? ' aria-invalid="true" aria-describedby="one-price-err" autofocus' : ''} />${oneErr('price')}
+        <span class="caption muted">${esc(t(locale, 'juryG.add.one.priceHint'))}</span></label>
+      <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
+        <textarea name="options" rows="2" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${esc(one.options ?? '')}</textarea>
+        <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
+      <label class="pq"><span>${esc(t(locale, 'product.edit.customerNames'))}</span>
+        <textarea name="customerNames" rows="2" dir="auto">${esc(one.customerNames ?? '')}</textarea>
+        <span class="caption muted">${esc(t(locale, 'product.edit.customerNames.hint'))}</span></label>
+      <button class="btn send" type="submit">${esc(t(locale, 'juryG.add.one.submit'))}</button>
+      </div>
+    </form></section>`;
   return `<section class="product-add">${backLink}<h1 class="page">${esc(t(locale, 'product.teach'))}</h1>
-    ${importSteps(locale, 'upload', false)}
     ${flashBanner(flash)}
+    ${oneForm}
+    <h2 class="pa-choose-h" id="pa-choose">${esc(t(locale, 'juryG.add.many.title'))}</h2>
+    ${importSteps(locale, 'upload', false)}
     ${renderOpenImport(locale, open, now)}
-    <p class="pa-choose-h" id="pa-choose">${esc(t(locale, 'product.add.choose'))}</p>
-    <div class="pa-methods" role="group" aria-labelledby="pa-choose">
+    <div class="pa-methods pa-cards" role="group" aria-labelledby="pa-choose">
     <details ${way('paste')}>
-      <summary><h2 id="paste-h">${esc(t(locale, 'product.add.pasteTitle'))}</h2></summary><span class="pa-at" id="paste"></span>
+      <summary><h2 id="paste-h">${esc(t(locale, 'product.add.pasteTitle'))}</h2><span class="pa-card-line">${esc(t(locale, 'juryG.add.card.paste'))}</span></summary><span class="pa-at" id="paste"></span>
       <p>${esc(t(locale, 'product.add.intro'))}</p>
       <p class="muted">${esc(t(locale, 'product.add.exampleLabel'))}<br>${[1, 2, 3].map((i) =>
         esc(t(locale, `product.add.example${i}` as MessageKey, { price: EXAMPLE_PRICES[currency][i - 1]! }))).join('<br>')}</p>
       <form method="post" action="/app/products/add/review">
         <textarea name="text" rows="8" required aria-labelledby="paste-h" placeholder="${esc(t(locale, 'product.add.placeholder'))}"></textarea>
-        <button class="btn send" type="submit">${esc(t(locale, 'product.add.submit'))}</button>
+        <button class="btn" type="submit">${esc(t(locale, 'product.add.submit'))}</button>
       </form>
       <p class="caption muted">${esc(t(locale, 'product.add.note', { tag: t(locale, 'product.status.needsConfirm') }))}</p>
     </details>
     <details ${way('photo')}>
-      <summary><h2>${esc(t(locale, 'product.add.photoTitle'))}</h2></summary><span class="pa-at" id="photo"></span>
+      <summary><h2>${esc(t(locale, 'product.add.photoTitle'))}</h2><span class="pa-card-line">${esc(t(locale, 'juryG.add.card.photo'))}</span></summary><span class="pa-at" id="photo"></span>
       <p>${esc(t(locale, 'product.add.photoIntro'))}</p>
       <form method="post" action="/app/products/add/photo" enctype="multipart/form-data">
         ${/* w4-products-knowledge-12 — a question asked of the owner reads at the size of every other label on the page. */ ''}<fieldset class="choices hand"><legend>${esc(t(locale, 'import.hand.q'))}</legend>
@@ -1035,26 +1095,6 @@ export function renderAddForm(
     ${renderStoreForms(locale, currency, refused && 'store' in refused ? refused.store : null, refused && 'shopify' in refused ? refused.shopify : undefined, opened)}
     </div>
     ${renderPricesToMe(locale, pricesToOwner)}</section>`;
-}
-
-/**
- * K5 — the fallback for an owner with no list (services, agencies, a shop that
- * prices only in private messages): nothing is priced, and every price
- * question comes to her. Its own form: one press either way.
- *
- * Phase 9 (V1-326) — the button says what pressing it does, and turning it on
- * asks first: it sends every price question to the owner.
- */
-export function renderPricesToMe(locale: Locale, on: boolean): string {
-  const name = assistantName(locale);
-  return `<div class="block" id="prices-to-me">
-      <h2>${esc(t(locale, 'product.pricesToMe.title'))}</h2>
-      <p>${esc(t(locale, on ? 'product.pricesToMe.on' : 'product.pricesToMe.intro', { name }))}</p>
-      <form method="post" action="/app/products/prices-to-me">
-        <input type="hidden" name="on" value="${on ? '0' : '1'}" />
-        <button class="btn" type="submit"${on ? '' : ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'product.pricesToMe.confirmOn', { name }))}"`}>${esc(t(locale, on ? 'product.pricesToMe.turnOff' : 'product.pricesToMe.turnOn', { name }))}</button>
-      </form>
-    </div>`;
 }
 
 /**

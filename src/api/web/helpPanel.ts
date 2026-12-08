@@ -4,15 +4,17 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { AdvisorModel } from '../../llm/ports.js';
 import { t } from './say.js';
 import { esc, deeper } from './layout.js';
-import { BACK } from './icons.js';
+import { BACK, solarSvg } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { hasVideo } from './guide.js';
 import { makeThrottle } from './throttle.js';
 import { answerHelp, type HelpAnswer, type HelpTopic } from '../../advisor/help.js';
-import type { AdvisorSpent } from '../../advisor/answer.js';
-import { GUIDES, helpFor, notesFor, guideTitle, guideDoor, guideLines, pageFrom, type GuideId, type PageNote } from './helpTopics.js';
+import type { AdvisorAnswer, AdvisorSpent } from '../../advisor/answer.js';
+import { GUIDES, helpFor, notesFor, articleFor, articleLines, forCountry, guideTitle, guideDoor, guideLines as rawGuideLines, pageFrom, type GuideId, type PageNote, type PageArticle } from './helpTopics.js';
+import { workspaceCountry } from './zone.js';
 import { wordsHtml } from './layout.js';
 import { HELP_MAIL_FIELDS, helpNoticeKey } from '../../core/owner/helpMail.js';
+import { searchHelp } from './globalSearch.js';
 
 /**
  * Block 6.1 — HELP THAT ANSWERS. The "?" on every owner page (the shell's `helpDoor`, layout.ts) is a door to
@@ -30,6 +32,10 @@ import { HELP_MAIL_FIELDS, helpNoticeKey } from '../../core/owner/helpMail.js';
  */
 
 export const HELP_MAX = 1000;
+
+/** A guide's lines and title as this workspace reads them: the books guides' Moroccan lines only in Morocco (helpTopics.ts). */
+const guideLines = (id: GuideId): MessageKey[] => rawGuideLines(id).map((k) => forCountry(k, workspaceCountry()));
+const titleOf = (id: GuideId): MessageKey => forCountry(guideTitle(id), workspaceCountry());
 
 export type HelpViewer = { readonly businessId: string; readonly personId: string; readonly role: 'owner' | 'staff' | 'accountant' };
 
@@ -58,9 +64,28 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
   // The page's own guides first, then every other one, so a question about another page still finds its guide.
   for (const id of Object.keys(GUIDES) as GuideId[]) if (!ids.includes(id)) ids.push(id);
   return ids.map((id) => ({
-    id, title: t('en', guideTitle(id)), lines: guideLines(id).map((k) => t('en', k)), shown: guideLines(id).map((k) => t(locale, k)),
+    id, title: t('en', titleOf(id)), lines: guideLines(id).map((k) => t('en', k)), shown: guideLines(id).map((k) => t(locale, k)),
   }));
 };
+
+/**
+ * H5 (jury fix) — Help's guides, asked by the one Copilot (advisor.ts `help`): a question its records' catalogue does
+ * not know is answered here, in the guides' own lines as the page shows them, with the door to where it is done. A
+ * guide that has no answer, or a failed call, leaves Copilot's own answer standing (`answer: null`); what was spent is
+ * written down either way.
+ */
+export const helpForCopilot = (model: AdvisorModel) =>
+  async (question: string, locale: Locale, from: string | null): Promise<{ readonly answer: AdvisorAnswer | null; readonly spent: AdvisorSpent }> => {
+    const r = await answerHelp(model, question, topicsFor(from, locale), locale);
+    const a = r.answer;
+    if (a.kind === 'notYet') return { answer: { kind: 'none', text: t(locale, 'help.ask.notYet') }, spent: r.spent };
+    if (a.kind !== 'answer' && a.kind !== 'guide') return { answer: null, spent: r.spent };
+    const id = a.topic.id as GuideId;
+    const keys = guideLines(id);
+    const text = a.kind === 'answer' ? a.lines.map((i) => t(locale, keys[i]!)).join(' ')
+      : [t(locale, 'help.ask.fromGuide', { guide: t(locale, titleOf(id)) }), ...keys.map((k) => t(locale, k))].join(' ');
+    return { answer: { kind: 'fact', text, lines: [], phrased: true, door: { href: GUIDES[id].door, label: guideDoor(id) } }, spent: r.spent };
+  };
 
 // `from` has passed `pageFrom`: plain path characters only.
 const helpHref = (from: string | null): string => `/app/help/page${from ? `?from=${from}` : ''}`;
@@ -75,10 +100,15 @@ function guideHtml(locale: Locale, id: GuideId, open = false, from: string | nul
   const video = g.video && hasVideo(g.video, locale)
     ? `<details class="help-video"><summary dir="auto">${esc(t(locale, 'help.video'))}</summary><video controls preload="none" playsinline poster="/assets/guide/${g.video}.${locale}.jpg" src="/assets/guide/${g.video}.${locale}.webm"><track kind="captions" default srclang="${locale}" src="/assets/guide/${g.video}.${locale}.vtt"></video></details>`
     : '';
-  return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, guideTitle(id)))}</h2></summary>
+  return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, titleOf(id)))}</h2></summary>
     <div class="help-guide-body"><ul class="help-lines">${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>${video}
     ${here(from, g.door) ? '' : deeper(g.door, t(locale, guideDoor(id)))}</div></details></li>`;
 }
+
+/** Jury fix E6 — the page's own article (helpTopics.ts `PAGE_ARTICLES`): first, open, no door (it is this page). */
+const articleHtml = (locale: Locale, a: PageArticle): string =>
+  `<li class="help-guide help-article" id="page-${a.id}"><details open><summary><h2 dir="auto">${esc(t(locale, 'pageHelp.title'))}</h2></summary>
+    <div class="help-guide-body"><ul class="help-lines">${articleLines(a).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul></div></details></li>`;
 
 /** A settings page's longer explanation (helpTopics.ts `PAGE_NOTES`): drawn as a guide is, before the guides. */
 const noteHtml = (locale: Locale, n: PageNote, open = false): string =>
@@ -92,7 +122,7 @@ function answerHtml(locale: Locale, a: HelpAnswer): string {
       const keys = guideLines(a.topic.id as GuideId);
       return a.lines.map((i) => `<p dir="auto">${esc(t(locale, keys[i]!))}</p>`).join('');
     }
-    case 'guide': return `<p dir="auto">${esc(t(locale, 'help.ask.fromGuide', { guide: t(locale, guideTitle(a.topic.id as GuideId)) }))}</p>
+    case 'guide': return `<p dir="auto">${esc(t(locale, 'help.ask.fromGuide', { guide: t(locale, titleOf(a.topic.id as GuideId)) }))}</p>
       <ul>${guideLines(a.topic.id as GuideId).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>`;
     case 'notYet': return `<p dir="auto">${esc(t(locale, 'help.ask.notYet'))}</p>`;
     case 'unknown': return `<p dir="auto">${esc(t(locale, 'help.ask.unknown'))}</p>`;
@@ -117,11 +147,11 @@ export function renderHelp(locale: Locale, v: HelpView): string {
   const ask = !asks ? '' : `<section class="help-ask" id="ask" aria-label="${esc(t(locale, 'help.ask.label'))}">
       ${v.asked ? `<div class="help-answer" role="status"><p class="help-you"><span class="muted">${esc(t(locale, 'help.ask.you'))}</span> <bdi>${esc(v.asked.question)}</bdi></p>${v.asked.answer}</div>` : ''}
       ${v.refused ? `<p class="fwarn" role="alert" dir="auto">${esc(t(locale, v.refused))}</p>` : ''}
-      ${v.canAsk ? `<form method="post" action="/app/help/ask">${hidden}
+      ${/* H5 (jury fix) — the question goes to the one Copilot, which opens in this panel's place. */''}${v.canAsk ? `<form method="post" action="/app/advisor" data-card-form><input type="hidden" name="panel" value="1">${hidden}
         <label class="sr" for="help-q" dir="auto">${esc(t(locale, 'help.ask.label'))}</label>
         <div class="help-composer"><textarea id="help-q" name="q" rows="2" maxlength="${HELP_MAX}" dir="auto" placeholder="${esc(t(locale, 'help.ask.label'))}" required></textarea>
         <button class="btn" type="submit">${esc(t(locale, 'help.ask.go'))}</button></div>
-        <p class="hint" dir="auto">${esc(t(locale, 'help.ask.hint'))}</p></form>`
+        <p class="hint" dir="auto">${esc(t(locale, 'copilot.side.helpHint'))}</p></form>`
         : `<p class="muted">${esc(t(locale, 'help.ask.unavailable'))}</p>`}
     </section>`;
   // "Still stuck?" is the last resort: closed until it is wanted (open after an answer, with the question carried over).
@@ -140,9 +170,36 @@ export function renderHelp(locale: Locale, v: HelpView): string {
     ${v.from ? `<a class="back pc-open" href="${esc(v.from)}">${BACK}${esc(t(locale, 'help.back'))}</a>` : ''}
     <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1></header>
     ${v.flash ? flashBanner(v.flash) : ''}
-    <ol class="help-guides">${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
+    <ol class="help-guides">${((a) => a ? articleHtml(locale, a) : '')(articleFor(v.from ?? '/app'))}${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
     ${ask}${write}
   </article>`;
+}
+
+/**
+ * JURY FIX E6 (2026-12-07) — THE HELP HOME, `/app/help` (it was a 404: DESIGN-39, DESIGN-M10). The rail's Help opens
+ * it: one search over every guide (title and lines, in the viewer's language and in English), every guide as a row
+ * that opens, "What's new", and Copilot for a question no guide answers (the question box stays on each page's own
+ * help, the "?", until thread H merges it into Copilot). A query opens the guides it found.
+ */
+export const WHATS_NEW: readonly (readonly [day: string, key: MessageKey])[] = [
+  ['2026-12-07', 'new.2026-12-07'], ['2026-12-04', 'new.2026-12-04'], ['2026-12-01', 'new.2026-12-01'], ['2026-11-30', 'new.2026-11-30'],
+];
+
+export function renderHelpHome(locale: Locale, o: { readonly q: string; readonly asks: boolean }): string {
+  const q = o.q.trim().slice(0, 80);
+  const found = q ? searchHelp(locale, q) : (Object.keys(GUIDES) as GuideId[]);
+  const form = `<form class="search-form" method="get" action="/app/help" role="search">
+    <label for="hh-q" class="sr">${esc(t(locale, 'helpHome.search'))}</label>
+    <div class="search-row"><span class="search-field">${solarSvg('search-ic', 'magnifier', 20)}<input id="hh-q" name="q" type="search" value="${esc(q)}" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'helpHome.search'))}" /></span>
+    <button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form>`;
+  const ask = o.asks ? deeper('/app/assistant/ask', t(locale, 'helpHome.ask')) : '';
+  const guides = found.length
+    ? `<section aria-labelledby="hh-list"><h2 id="hh-list">${esc(q ? t(locale, 'helpHome.found', { q }) : t(locale, 'helpHome.all'))}</h2><ol class="help-guides">${found.map((id) => guideHtml(locale, id, q !== '')).join('')}</ol></section>`
+    : `<p class="muted" role="status">${esc(t(locale, 'helpHome.none', { q }))}</p>${ask}`;
+  const news = q ? '' : `<section class="help-new" aria-labelledby="hh-new"><h2 id="hh-new">${esc(t(locale, 'helpHome.new'))}</h2><ul class="help-lines">${
+    WHATS_NEW.map(([day, key]) => `<li dir="auto"><time datetime="${day}">${esc(new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)))}</time> · ${esc(t(locale, key))}</li>`).join('')}</ul></section>`;
+  return `<article class="help help-home"><header class="help-head"><h1 class="page" dir="auto">${esc(t(locale, 'helpHome.title'))}</h1></header>
+    ${form}${guides}${news}${found.length && o.asks ? `<p class="help-ask-copilot">${ask}</p>` : ''}</article>`;
 }
 
 export function helpRoutes(app: FastifyInstance, io: HelpIO): void {
@@ -166,6 +223,17 @@ export function helpRoutes(app: FastifyInstance, io: HelpIO): void {
     return typeof v === 'string' ? v : '';
   };
   const queryFrom = (req: FastifyRequest): string | null => pageFrom((req.query as Record<string, unknown> | undefined)?.['from']);
+
+  app.get('/app/help', async (req, reply) => {
+    const viewer = io.viewer(req);
+    if (!viewer) return reply.redirect('/login');
+    const locale = io.locale(req);
+    const raw = (req.query as Record<string, unknown> | undefined)?.['q'];
+    return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(io.page(req, {
+      title: t(locale, 'helpHome.title'), active: 'help',
+      bodyHtml: renderHelpHome(locale, { q: typeof raw === 'string' ? raw : '', asks: viewer.role !== 'accountant' }),
+    }));
+  });
 
   app.get('/app/help/page', async (req, reply) => {
     const viewer = io.viewer(req);

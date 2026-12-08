@@ -32,9 +32,9 @@ export const GO_LIVE_PATH = '/app/assistant/go-live';
 
 /** Where each step is done: its own form, at an address that answers itself (D2). */
 export const GO_LIVE_HREF: Readonly<Record<GoLiveStepKey, string>> = {
-  profile: '/app/settings/business/profile', products: '/app/products/add', prices: '/app/products/price-limits',
-  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs',
-  name: '/app/settings/assistant/name', channel: '/app/settings/channels', practice: '/app/assistant/practice',
+  profile: '/app/settings/business/profile', products: '/app/products/add', prices: '/app/assistant/prices',
+  knowledge: '/app/assistant/knowledge', claims: '/app/assistant/promises#certs',
+  name: '/app/assistant/name', channel: '/app/settings/channels', practice: '/app/assistant/practice',
   outside: `${GO_LIVE_PATH}#step-outside`, start: `${GO_LIVE_PATH}#step-start`,
 };
 

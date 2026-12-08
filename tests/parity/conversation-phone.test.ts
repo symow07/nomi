@@ -39,9 +39,10 @@ const rule = (body: string, selector: string): string => {
 
 const blocks = mediaBlocks(CONVERSATION_CSS);
 const phone = blocks.find((b) => b.cond === '(max-width:720px)')!.body;
-const band = blocks.find((b) => b.cond === '(max-width:720px) and (min-height:400px)')!.body;
-const wide = blocks.find((b) => b.cond === '(min-width:481px) and (max-width:720px) and (min-height:400px)')!.body;
-const BAR = 'calc(69px + env(safe-area-inset-bottom))';
+const band = blocks.find((b) => b.cond === '(max-width:720px) and (min-height:520px)')!.body;
+const wide = blocks.find((b) => b.cond === '(min-width:481px) and (max-width:720px) and (min-height:520px)')!.body;
+/** Jury fix F1: the conversation is full screen on a phone; the band rests on the screen's own edge. */
+const BAR = 'env(safe-area-inset-bottom)';
 const PAGE = '.owner-shell .layout:has(.conversation-workspace)';
 /** The screen's column while the named band is on it (the conversation shown, that band drawn). */
 const shown = (name: string, more = ''): string =>
@@ -57,10 +58,10 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
   it('the screen is a column — the scroll region, then the bar — so the region ends where the bar begins', () => {
     const page = rule(phone, PAGE);
     expect(page).toContain('display:flex'); expect(page).toContain('flex-direction:column'); expect(page).toContain('block-size:100dvh');
+    // Jury fix F1 (2026-12-07): no tab bar on a phone's conversation — the page's "‹ Inbox" is the way back — so the
+    // region is the whole column and the band stands on the screen's edge.
     const bar = rule(phone, `${PAGE} > nav.side`);
-    // in the column, after the region, at a height that is SET (the band stands on it): never a layer over the page
-    expect(bar).toContain('position:relative'); expect(bar).toContain('order:2'); expect(bar).toContain('flex:none');
-    expect(bar).toContain(`block-size:${BAR}`); expect(bar).toContain('box-sizing:border-box');
+    expect(bar).toContain('display:none');
     const region = rule(phone, `${PAGE} > .content`);
     expect(region).toContain('order:1'); expect(region).toContain('flex:1 1 0'); expect(region).toContain('min-block-size:0'); expect(region).toContain('overflow-y:auto');
     // the room the shell leaves under a page for its floating bar is not wanted where the bar floats over nothing
@@ -105,15 +106,17 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
   });
 
   for (const [name, body, clamp, noted, under] of [
-    ['a narrow phone: two answers, then the third under them', band, 'clamp(232px, 40dvh, 340px)', 'clamp(288px, 46dvh, 380px)', 64],
-    ['wider: the three answers in one row', wide, 'clamp(168px, 40dvh, 300px)', 'clamp(224px, 46dvh, 340px)', 8]] as const) {
+    ['a narrow phone: two answers, then the third under them', band, 'clamp(232px, 32dvh, 300px)', 'clamp(288px, 38dvh, 356px)', 64],
+    ['wider: the three answers in one row', wide, 'clamp(168px, 32dvh, 260px)', 'clamp(224px, 38dvh, 316px)', 8]] as const) {
     it(`a reply waiting, ${name} — the band's height is set, and holds the answers and a box`, () => {
       expect(twice(body, 'approve', APPROVE)).toBe(clamp);
       // the smallest band still holds the answers and a box of 96 px or more: 8 above the box, 8 under it, the answers' 48
       const least = Number(/clamp\((\d+)px/.exec(clamp)![1]);
       expect(least - (8 + 8 + 48 + under)).toBeGreaterThanOrEqual(96);
-      // and the smallest screen that has a band (400 px tall) keeps a scroll region above it and the bar
-      expect(400 - 69 - least).toBeGreaterThanOrEqual(96);
+      // and the smallest screen that has a band (520 px tall) keeps a scroll region above it and the bar
+      expect(520 - 69 - least).toBeGreaterThanOrEqual(96);
+      // (2026-12-04) the band is a third of a phone at most, so the conversation keeps the larger part
+      expect(Number(/(\d+)dvh/.exec(clamp)![1])).toBeLessThanOrEqual(33);
       // a note in the band (kept words, why it waits) is given its own room: the band is 56 px taller with one
       expect(twice(body, 'approve', `${APPROVE}:has(> p)`, ' form.approve > p')).toBe(noted);
       expect(Number(/clamp\((\d+)px/.exec(noted)![1]) - least).toBe(56);
@@ -127,7 +130,7 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
     expect(answers).toContain('block-size:48px; min-block-size:0;'); expect(answers).toContain('white-space:normal');
     // "No reply needed" is its own form after the block: it is set in the band's last row, 8 px above the bar (69 + 8)
     const quiet = rule(band, QUIET);
-    expect(quiet).toContain('position:fixed'); expect(quiet).toContain('inset-block-end:calc(77px + env(safe-area-inset-bottom));');
+    expect(quiet).toContain('position:fixed'); expect(quiet).toContain('inset-block-end:calc(var(--space-8) + env(safe-area-inset-bottom));');
     expect(band.slice(band.indexOf(`${APPROVE} { padding-block-end`))).toMatch(/^[^{]+\{ padding-block-end:64px; \}/);
     // a transformed card would carry what is fixed inside it: the entrance is off, at every width (F44: routine work)
     let bare = CONVERSATION_CSS; for (const b of blocks) bare = bare.replace(b.body, '');
@@ -152,10 +155,10 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
     // Arrival failed despite the earlier base-band pins: its Send/Confirm was whole, but what qualified it
     // was clipped in the region. Keep those pins and also pin the context's position and matching reservation.
     for (const [cond, warnings, actions, kept, facts] of [
-      ['(max-width:720px) and (min-height:400px)', '96px', 'clamp(232px, 40dvh, 340px)', 'clamp(288px, 46dvh, 380px)', '184px'],
-      ['(min-width:481px) and (max-width:720px) and (min-height:400px)', '64px', 'clamp(168px, 40dvh, 300px)', 'clamp(224px, 46dvh, 340px)', '128px'],
+      ['(max-width:720px) and (min-height:520px)', '96px', 'clamp(232px, 32dvh, 300px)', 'clamp(288px, 38dvh, 356px)', '184px'],
+      ['(min-width:481px) and (max-width:720px) and (min-height:520px)', '64px', 'clamp(168px, 32dvh, 260px)', 'clamp(224px, 38dvh, 316px)', '128px'],
     ]) {
-      const body = blocks.filter(b => b.cond === cond).at(-1)!.body;
+      const body = blocks.filter(b => b.cond === cond && b.body.includes('.order-facts')).at(-1)!.body;
       for (const [size, more, sel] of [
         [actions, ' .approval-warnings', `${ACTS}[data-band="approve"] .approval-warnings`],
         [kept, ' form.approve > p', `${ACTS}[data-band="approve"]:has(form.approve > p) .approval-warnings`],

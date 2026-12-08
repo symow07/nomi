@@ -4,7 +4,7 @@
 export const SETTINGS_CONNECTIONS_EN = {
   'set.channels.lede': 'Every place customers write to you, and where each connection stands.',
   'board.in': 'Where your customers write',
-  'board.out': 'Where you sell and keep the books',
+  'board.out': 'Where you sell',
   'set.wa.lede': 'Your WhatsApp number: where its connection stands and what WhatsApp allows.',
   'set.wa.disconnect.what': 'Messages stop arriving and nothing is sent on WhatsApp. Your conversations stay.',
   'set.meta.lede': 'One Facebook Page connects both Instagram and Messenger.',
@@ -24,7 +24,7 @@ type Key = keyof typeof SETTINGS_CONNECTIONS_EN;
 export const SETTINGS_CONNECTIONS_ZH: Record<Key, string> = {
   'set.channels.lede': '客户给你发消息的每个地方，以及每个连接的状态。',
   'board.in': '客户给你发消息的地方',
-  'board.out': '你卖货和记账的地方',
+  'board.out': '你卖货的地方',
   'set.wa.lede': '你的 WhatsApp 号码：连接状态，以及 WhatsApp 允许什么。',
   'set.wa.disconnect.what': 'WhatsApp 上不再收到消息，也不会发出任何消息。已有的对话会保留。',
   'set.meta.lede': '一个 Facebook 主页同时连接 Instagram 和 Messenger。',
@@ -42,7 +42,7 @@ export const SETTINGS_CONNECTIONS_ZH: Record<Key, string> = {
 export const SETTINGS_CONNECTIONS_AR: Record<Key, string> = {
   'set.channels.lede': 'كل مكان يكتب إليك فيه العملاء، وحالة كل اتصال.',
   'board.in': 'حيث يكتب إليك العملاء',
-  'board.out': 'حيث تبيع وتمسك الدفاتر',
+  'board.out': 'حيث تبيع',
   'set.wa.lede': 'رقم واتساب الخاص بك: حالة اتصاله وما يسمح به واتساب.',
   'set.wa.disconnect.what': 'تتوقف الرسائل عن الوصول ولا يُرسل شيء على واتساب. تبقى محادثاتك.',
   'set.meta.lede': 'صفحة فيسبوك واحدة تربط إنستغرام وماسنجر معًا.',
@@ -60,7 +60,7 @@ export const SETTINGS_CONNECTIONS_AR: Record<Key, string> = {
 export const SETTINGS_CONNECTIONS_ES: Record<Key, string> = {
   'set.channels.lede': 'Cada lugar donde te escriben tus clientes y cómo está cada conexión.',
   'board.in': 'Donde te escriben tus clientes',
-  'board.out': 'Donde vendes y llevas las cuentas',
+  'board.out': 'Donde vendes',
   'set.wa.lede': 'Tu número de WhatsApp: cómo está su conexión y qué permite WhatsApp.',
   'set.wa.disconnect.what': 'Dejan de llegar mensajes y no se envía nada por WhatsApp. Tus conversaciones se quedan.',
   'set.meta.lede': 'Una sola página de Facebook conecta Instagram y Messenger.',
@@ -78,7 +78,7 @@ export const SETTINGS_CONNECTIONS_ES: Record<Key, string> = {
 export const SETTINGS_CONNECTIONS_FR: Record<Key, string> = {
   'set.channels.lede': 'Chaque endroit où vos clients vous écrivent, et l’état de chaque connexion.',
   'board.in': 'Là où vos clients vous écrivent',
-  'board.out': 'Là où vous vendez et tenez vos comptes',
+  'board.out': 'Là où vous vendez',
   'set.wa.lede': 'Votre numéro WhatsApp : l’état de sa connexion et ce que WhatsApp autorise.',
   'set.wa.disconnect.what': 'Les messages n’arrivent plus et rien n’est envoyé sur WhatsApp. Vos conversations restent.',
   'set.meta.lede': 'Une seule Page Facebook connecte Instagram et Messenger.',

@@ -1,4 +1,6 @@
 import { PRODUCT_CATEGORIES, CATEGORY_CLAIMS, detectClaims } from '../../core/safety/claims.js';
+import { sql } from 'kysely';
+import { ORDER_STALE_DAYS_DEFAULT } from '../../core/commerce/orderState.js';
 import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
@@ -18,7 +20,7 @@ import {
 import { t, assistantName } from './say.js';
 import { esc, back, deeper } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
-import { pageHead, setSection, saveForm, saveActs } from './settingsPage.js';
+import { pageHead, setSection, setRow, saveForm, saveActs } from './settingsPage.js';
 import * as show from './values.js';
 
 /**
@@ -42,11 +44,11 @@ export type QuestionView = HubView & { readonly q: Question; readonly state: Sel
 
 /** D8 (S3) — each fact How you sell no longer asks, and its one home. */
 export const KEPT_HOME: Readonly<Record<KeptElsewhere, string>> = {
-  returns: '/app/settings/assistant/promises#returns',
-  delivery: '/app/settings/assistant/promises#delivery',
+  returns: '/app/assistant/promises#returns',
+  delivery: '/app/assistant/promises#delivery',
   hours: '/app/settings/business/hours',
-  words: '/app/settings/assistant/promises#words',
-  certifications: '/app/settings/assistant/promises#certs',
+  words: '/app/assistant/promises#words',
+  certifications: '/app/assistant/promises#certs',
 };
 
 const bidOf = (raw: string): BusinessId | null => { const b = parseBusinessId(raw); return b.ok ? b.value : null; };
@@ -341,7 +343,7 @@ export function renderQuestion(
 
 /* ── D16 — the promises, answered on Promises and words ──────────────────── */
 
-export const PROMISES_SAVE = '/app/settings/assistant/promises/answers';
+export const PROMISES_SAVE = '/app/assistant/promises/answers';
 
 export type PromiseFormsView = {
   readonly asked: readonly PromiseQuestion[]; readonly state: SellingState; readonly progress: Progress;
@@ -357,6 +359,54 @@ export async function loadPromiseForms(db: Db, businessIdRaw: string): Promise<P
     if (asked.length === 0) return null;
     return { asked, state: await loadSellingState(tx, bid), progress: await loadProgress(tx, bid) };
   });
+}
+
+/* ── Jury fix B12 (0256) — after how many days an order's stage is too old for the assistant to tell ───────────── */
+
+/** Its own small page, a door away from Promises (which has no room for a field on a phone: settings-length). */
+export const ORDERS_PAGE = '/app/assistant/promises/orders';
+
+/** The days an order's stage stays current: a whole number, 1 to 90 (the column's own check). */
+export const ORDER_STALE_DAYS_RANGE = { min: 1, max: 90 } as const;
+
+export async function loadOrderStaleDays(db: Db, businessIdRaw: string): Promise<number> {
+  const bid = bidOf(businessIdRaw);
+  if (!bid) return ORDER_STALE_DAYS_DEFAULT;
+  return withTenantTx(db, bid, async (tx) =>
+    (await sql<{ d: number }>`select order_stale_days as d from businesses where id = ${bid}`.execute(tx)).rows[0]?.d
+      ?? ORDER_STALE_DAYS_DEFAULT);
+}
+
+/** A figure that is not a whole number from 1 to 90 is said, and nothing is saved. */
+export async function saveOrderStaleDays(db: Db, businessIdRaw: string, raw: unknown): Promise<'saved' | 'bad_days' | 'gone'> {
+  const bid = bidOf(businessIdRaw);
+  if (!bid) return 'gone';
+  const days = Number(String(raw ?? '').trim());
+  if (String(raw ?? '').trim() === '' || !Number.isInteger(days)
+    || days < ORDER_STALE_DAYS_RANGE.min || days > ORDER_STALE_DAYS_RANGE.max) return 'bad_days';
+  await withTenantTx(db, bid, (tx) => sql`update businesses set order_stale_days = ${days} where id = ${bid}`.execute(tx));
+  return 'saved';
+}
+
+/** The line on Promises: what is in force, and the door to change it. */
+export function ordersDoor(locale: Locale, days: number): string {
+  // One line, a door like "Teach … more": the notice box it replaced put Promises past three phone screens on CI.
+  return `<div class="doors" id="orders">${deeper(ORDERS_PAGE, t(locale, 'pr.b12.door.link', { n: show.count(locale, days) }))}</div>`;
+}
+
+/** The page: one field and its Save. */
+export function renderOrdersPage(locale: Locale, days: number, flash: Flash | null, isOwner = true): string {
+  const { min, max } = ORDER_STALE_DAYS_RANGE;
+  // Staff read what is in force; only the owner changes it (the route is the owner's alone).
+  if (!isOwner) return `<div class="dhead">${back('/app/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
+    ${pageHead(t(locale, 'pr.b12.orders'), t(locale, 'pr.b12.staleDays.hint', { name: assistantName(locale) }))}${flashBanner(flash)}
+    <p class="set-help">${esc(t(locale, 'pr.b12.door', { n: show.count(locale, days) }))}</p>`;
+  return `<div class="dhead">${back('/app/assistant/promises', t(locale, 'settingsArea.promises'))}</div>
+    ${pageHead(t(locale, 'pr.b12.orders'), t(locale, 'pr.b12.staleDays.hint', { name: assistantName(locale) }))}${flashBanner(flash)}
+    ${saveForm(ORDERS_PAGE, `<section class="set-sec" id="orders"><div class="set-rows">${setRow(locale, {
+      label: t(locale, 'pr.b12.staleDays'), forId: 'order-stale-days',
+      control: `<input id="order-stale-days" name="order_stale_days" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" required value="${esc(String(days))}" />`,
+    })}</div></section>${saveActs(locale)}`)}`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { BasketContext } from '../core/commerce/basket.js';
 import type { ProcedureContext } from '../core/owner/procedures.js';
 import type { ProductOption } from '../core/commerce/options.js';
 import type { Analysis } from '../core/conversation/decide.js';
@@ -31,6 +32,11 @@ export interface Analyzer {
     priceFirst?: boolean;
     /** 0229 — the owner's procedures, by id and what each is for; the analyser names the one a message starts. */
     procedures?: readonly { readonly id: string; readonly title: string }[];
+    /**
+     * B9 — at a run of the owner's branches, their conditions in order ("they want a refund"); the analyser answers
+     * `procedure_choice`, the number of the one the latest message makes true. Absent when no run is next.
+     */
+    procedureChoices?: readonly string[];
   }): Promise<{
     analysis: Analysis;
     promptVersion: string;   // provenance for the turns table (ADR-0010 Q1)
@@ -120,12 +126,22 @@ export interface ReplyWriter {
      * repeat and never a source of facts: the guards run on the reply as before. Absent when no procedure applies.
      */
     procedure?: ProcedureContext;
+    /** B8 — several products priced as one order (src/core/commerce/basket.ts). Absent for one product. */
+    basket?: BasketContext;
     /**
      * 5.5 — one Shopify order's verified facts (no e-mail, address, phone or name; never the order's id). Present
      * only when the customer's order number and e-mail matched it; then, and only then, the prompt's ORDER section
      * is added. Absent: the prompt is byte-identical to the one before 5.5.
      */
     order?: OrderContext;
+    /**
+     * B1 (jury fix, AGENT-1) — the same last messages the analyser sees (rule 31): both sides, oldest first, never
+     * the ones this turn answers. For understanding only ("the second one", "like I said"): no figure, promise or
+     * claim in them is a source, and the guards run on the reply exactly as before. Absent or empty: none.
+     */
+    recentMessages?: readonly { direction: string; text: string }[];
+    /** B1 — true when nothing was said before this turn's message: the only turn that may say hello. */
+    firstMessage?: boolean;
   }): Promise<{ reply: string | null; promptVersion: string; modelId: string;
     usage: ModelUsage }>;
 }
@@ -203,6 +219,27 @@ export interface AdvisorModel {
   phrase(input: { question: string; language: string; facts: readonly string[]; opinion: boolean }): Promise<{ readonly text: string | null; readonly usage: AdvisorCallUsage }>;
 }
 
+/**
+ * Block G (0255) — the assistant in a staff group: what a write asked in someone's own words is (a calendar entry, a
+ * reminder, or words for a customer), and a notes session's recap. Neither writes anything: a write is PROPOSED in
+ * the group and waits for a team member's yes; a recap is checked against the session's lines before it is kept.
+ */
+export interface TeamGroupModel {
+  /**
+   * The write a message asks for, its parts copied from the message: `day` 'YYYY-MM-DD' and `from`/`to` 'HH:MM' in the
+   * business's own time (`today` is its date there), `customer` a name as written. Null: not a write, or unreadable.
+   */
+  understand(input: { text: string; today: string; weekday: string }): Promise<{
+    readonly write:
+      | { readonly kind: 'calendar' | 'reminder'; readonly title: string; readonly day: string; readonly from: string | null; readonly to: string | null }
+      | { readonly kind: 'draft'; readonly customer: string; readonly message: string }
+      | null;
+    readonly usage: ModelUsage;
+  }>;
+  /** A short recap in `language` of what the lines say, and nothing else. `text` null: nothing usable came back. */
+  recap(input: { language: string; lines: readonly string[] }): Promise<{ readonly text: string | null; readonly usage: ModelUsage }>;
+}
+
 /** A4 — one advisor call's tokens, as the provider counted them. */
 export type AdvisorCallUsage = ModelUsage;
 
@@ -211,6 +248,21 @@ export type AdvisorCallUsage = ModelUsage;
  * owner can check what it says. For the owner's eyes only: never sent, never
  * offered as the reply. Absent is a legitimate state: the card says so.
  */
+/**
+ * H4 (jury fix) — the reply box's own tools: the person's words made warmer, shorter or more formal, put into the
+ * customer's language, or a few words written out as a whole reply. Checked after (src/advisor/rewrite.ts); never sent.
+ */
+export interface ReplyRewriter {
+  rewrite(input: {
+    text: string;
+    action: 'friendly' | 'short' | 'formal' | 'translate' | 'expand';
+    /** The language to write in: the customer's for `translate`, otherwise null (keep the words' own language). */
+    language: string | null;
+    /** The customer's last words, for context only (never a source of facts); null when there are none. */
+    customerWrote: string | null;
+  }): Promise<{ text: string; modelId: string; usage: ModelUsage } | null>;
+}
+
 export interface DraftTranslator {
   translate(input: { text: string; toLanguage: string }): Promise<{
     text: string;

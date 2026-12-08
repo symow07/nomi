@@ -8,6 +8,11 @@ import { handoffSummary, forgetHandoff } from '../../advisor/handoff.js';
 import { answerConversation, replyForConversation, CONVERSATION_INTENTS, type ConversationAnswer, type ConversationContext, type ConversationIntent } from '../../advisor/conversation.js';
 import { t, withAssistantName } from './say.js';
 import { esc } from './layout.js';
+import type { Cost } from './copilotPanel.js';
+import { knownQuestion } from '../../advisor/answer.js';
+import type { AdvisorModel } from '../../llm/ports.js';
+import type { Suggestion } from '../../pipeline/suggestReply.js';
+import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { conversationUrl } from '../../core/owner/addresses.js';
 import { ownerMayReply, ownershipOf } from '../../core/conversation/ownership.js';
 
@@ -17,8 +22,20 @@ export type CopilotPanelView = {
   readonly allowance: 'available' | 'used' | 'unavailable'; readonly asked: string; readonly intent: ConversationIntent | null;
   readonly answer: ConversationAnswer | null;
   readonly history: { readonly threadHref: string | null; readonly consent: boolean; readonly processor: string; readonly keeping?: boolean };
+  /** H3 (jury fix) — what the answer just given used of Copilot's day, and what is left; absent before an answer. */
+  readonly cost?: Cost | null;
 };
-export type ConversationAdvisorIO = AdvisorIO & { readonly renderCopilotPanel: (locale: Locale, view: CopilotPanelView) => string };
+export type ConversationAdvisorIO = AdvisorIO & {
+  readonly renderCopilotPanel: (locale: Locale, view: CopilotPanelView) => string;
+  /** H4 (jury fix) — the words the assistant would write now, in the customer's language, every guard on them; nothing sent. */
+  readonly suggest?: (businessId: string, conversationId: string) => Promise<Suggestion>;
+};
+
+/** No model here: a question that needed one is never asked of it (the route checks first); a free one never calls it. */
+const NO_MODEL: AdvisorModel = {
+  recognise: () => Promise.reject(new Error('no model')),
+  phrase: () => Promise.reject(new Error('no model')),
+};
 
 /** Narrow ports only: no writable pool, composer, sender or owner command is reachable here. */
 export function conversationAdvisorRoutes(app: FastifyInstance, io: ConversationAdvisorIO): void {
@@ -59,23 +76,46 @@ export function conversationAdvisorRoutes(app: FastifyInstance, io: Conversation
     const q = question(req); const able = await allowance(v);
     const memoryState = await state(v);
     if (!q) return draw(req, reply, view(req, c, able, '', null, null, false, null, memoryState.keep));
-    if (able !== 'available' || !io.model) return draw(req, reply, view(req, c, able, q, failed(req, able), null, false, null, memoryState.keep));
-    const answered = await answerConversation(c, q, io.locale(req), io.model, intent(req));
+    // H2 (jury fix) — the pane's own three asks, and a starting question in its very words, need no model: they are
+    // answered from the records even when Copilot's allowance is used or no model answers here.
+    const asked = intent(req);
+    const free = asked !== null || (io.db !== null && knownQuestion(q) !== null);
+    if (!free && (able !== 'available' || !io.model)) return draw(req, reply, view(req, c, able, q, failed(req, able), null, false, null, memoryState.keep));
+    const bid = parseBusinessId(v.businessId);
+    const workspace = io.db && bid.ok ? { db: io.db, businessId: v.businessId, viewerId: v.viewerId, now: new Date() } : null;
+    const mayAsk = able === 'available' && io.model !== null;
+    const before = io.allowance ? await io.allowance(v.businessId).catch(() => null) : null;
+    let answered = await answerConversation(c, q, io.locale(req), io.model ?? NO_MODEL, asked, workspace, mayAsk);
     if (answered.spent.llmCalls) await io.spent(v.businessId, answered.spent);
+    // H4 (jury fix) — "Draft a reply" for any request, not only a discount: with no percentage asked, the words are the
+    // assistant's own (the real turn's writer and every guard on it, rolled back), in the customer's language, for the
+    // person to put in the box. The suggestion puts its own calls on Copilot's ledger.
+    if (answered.intent === 'draft_reply' && answered.answer.kind === 'refused' && answered.answer.text === t(io.locale(req), 'copilot.percentMissing')
+      && mayAsk && io.suggest) {
+      const s = await io.suggest(v.businessId, c.conversationId).catch(() => null);
+      answered = { ...answered, answer: s?.ok
+        ? { kind: 'fact', text: t(io.locale(req), 'copilot.drafted'), facts: [], reply: null, lines: [s.text], insert: s.text }
+        : { kind: 'none', text: t(io.locale(req), s ? `copilot.flash.notSuggested.${s.reason}` as MessageKey : 'advisor.failed'), facts: [], reply: null } };
+    }
+    const left = io.allowance ? await io.allowance(v.businessId).catch(() => null) : null;
+    // What this answer used: the calls counted here, or — when the suggestion counted its own — the allowance's move.
+    const moved = before && left ? before.left - left.left : 0;
+    const calls = moved > answered.spent.llmCalls ? moved : answered.spent.llmCalls;
+    const cost: Cost | null = left ? { calls, left: left.left, cap: left.cap } : null;
     let threadHref: string | null = null;
     if (io.memory && memoryState.keep) {
       const a = answered.answer;
       const id = await io.memory.keep(v.businessId, v.viewerId, null, {
         question: q, entry: `conversation.${answered.intent ?? 'unknown'}`, params: { period: null, customer: c.customerId, product: c.pricing?.product.id ?? null, reference: c.conversationId },
         kind: a.kind === 'refused' ? 'none' : a.kind, text: a.reply ? `${a.text}\n\n${a.reply.text}` : a.text,
-        lines: [a.text, ...a.facts.map((f) => `${f.label}: ${f.value}${f.calculation ? ` (${f.calculation})` : ''}`),
+        lines: [a.text, ...a.facts.map((f) => `${f.label}: ${f.value}${f.calculation ? ` (${f.calculation})` : ''}`), ...(a.lines ?? []),
           ...(a.reply ? [`${t(io.locale(req), 'copilot.suggestedReply')}: ${a.reply.text}`] : [])], based: [], phrased: false,
         door: { href: conversationUrl(c.conversationId), label: 'nav.inbox' }, subjects: answered.subjects,
         provider: answered.spent.llmCalls ? io.provider?.name ?? null : null, model: answered.spent.llmCalls ? io.provider?.model ?? null : null,
       }, new Date()).catch(() => null);
       if (id) threadHref = `/app/advisor/c/${id}`;
     }
-    return draw(req, reply, view(req, c, able, q, answered.answer, answered.intent, memoryState.ask, threadHref, memoryState.keep));
+    return draw(req, reply, { ...view(req, c, able, q, answered.answer, answered.intent, memoryState.ask, threadHref, memoryState.keep), cost });
   });
 
   /**

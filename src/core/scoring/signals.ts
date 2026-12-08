@@ -179,6 +179,12 @@ export type Signal =
   | { readonly kind: 'language_held' }
   /** 0229 — the owner's procedure reached the step that hands to a person. */
   | { readonly kind: 'procedure_handoff' }
+  /**
+   * B12 (0256) — "where is my order?", and no order of this customer's is on record, or its stage was last set more
+   * days ago than the business allows (`businesses.order_stale_days`, 7 by default): a person answers, the customer
+   * hears the hand-off sentence.
+   */
+  | { readonly kind: 'order_status_unknown' }
   // --- lead signals: the client is BUYING. These never gate anything. ---
   | { readonly kind: 'high_value'; readonly total: Money }
   | { readonly kind: 'customization_requested' }
@@ -243,6 +249,8 @@ export const PROBLEM_SIGNAL_KINDS = [
   'language_held',
   // 0229 — the owner's procedure reached its hand-off step: a person takes over.
   'procedure_handoff',
+  // 0256 — "where is my order?" with no order on record, or a stage too old to tell: a person answers.
+  'order_status_unknown',
 ] as const satisfies readonly SignalKind[];
 
 const PROBLEM_KINDS = new Set<SignalKind>(PROBLEM_SIGNAL_KINDS);
@@ -280,6 +288,7 @@ export const SIGNAL_SAMPLES: { readonly [K in SignalKind]: Extract<Signal, { kin
   address_unwritten: { kind: 'address_unwritten' },
   language_held: { kind: 'language_held' },
   procedure_handoff: { kind: 'procedure_handoff' },
+  order_status_unknown: { kind: 'order_status_unknown' },
   high_value: { kind: 'high_value', total: usd('1') },
   customization_requested: { kind: 'customization_requested' },
   logistics_discussed: { kind: 'logistics_discussed' },
@@ -328,6 +337,7 @@ export const TRIGGER_REASONS = [
   'address_unwritten',
   'language_held',
   'procedure_handoff',
+  'order_status_unknown',
 ] as const;
 
 export type TriggerReason = typeof TRIGGER_REASONS[number];
@@ -368,6 +378,8 @@ export function toTriggerReason(s: Signal): TriggerReason {
       return 'stock_asked';
     case 'procedure_handoff':
       return 'procedure_handoff';
+    case 'order_status_unknown':
+      return 'order_status_unknown';
     case 'allowance_used':
       return 'allowance_used';
     case 'billing_lapsed':
@@ -469,6 +481,9 @@ export function computeScores(signals: readonly Signal[]): Scores {
         break;
       case 'stock_asked':
         problem = 100; // absolute: only she knows what is on the shelf.
+        break;
+      case 'order_status_unknown':
+        problem = 100; // absolute: no order on record, or a stage too old to tell; a person answers.
         break;
       case 'complaint':
         problem += 40;

@@ -1,12 +1,12 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { countryName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { BOOKS_COUNTRIES, COUNTRY_PACKS, US_STATES, isBooksCountry, type BooksCountry } from '../../core/books/countryPacks.js';
-import type { CountryBooksView } from '../../db/booksCountry.js';
+import { BOOKS_COUNTRIES, COUNTRY_PACKS, US_STATES, US_STATE_NAMES, defaultTaxBasis, isBooksCountry, type BooksCountry } from '../../core/books/countryPacks.js';
+import type { CountryBooksView, SalesTaxRow } from '../../db/booksCountry.js';
 import { t } from './say.js';
 import { esc } from './layout.js';
 import { plainRows } from './patterns.js';
 import { fieldRow } from './rows.js';
-import { pageHead, setSection, setNotice, saveForm, saveActs } from './settingsPage.js';
+import { pageHead, setSection, setNotice, saveForm, saveActs, SAVE_KEY } from './settingsPage.js';
 import * as show from './values.js';
 
 /**
@@ -18,7 +18,7 @@ import * as show from './values.js';
  */
 export type CountryForm = {
   readonly values: Readonly<Record<string, string>>;
-  readonly errors: Readonly<Partial<Record<'company_number' | 'ein', string>>>;
+  readonly errors: Readonly<Partial<Record<'company_number' | 'ein' | 'vat_number', string>>>;
 };
 
 const day = (locale: Locale, ymd: string) => show.dateYear(locale, new Date(`${ymd}T12:00:00Z`));
@@ -26,9 +26,10 @@ const value = (inner: string) => `<span class="fr-value">${inner}</span>`;
 const muted = (s: string) => `<span class="muted">${esc(s)}</span>`;
 const err = (id: string, text: string | undefined) => (text ? `<span class="fielderr" role="alert" id="${id}">${esc(text)}</span>` : undefined);
 /** A stored rate ("8.2500") as the owner typed it ("8.25%"): the text itself, never a float (A1). */
-const rateOf = (locale: Locale, rate: string) => show.isolate(locale, `${rate.includes('.') ? rate.replace(/0+$/, '').replace(/\.$/, '') : rate}%`);
+const plainRate = (rate: string) => `${rate.includes('.') ? rate.replace(/0+$/, '').replace(/\.$/, '') : rate}%`;
+const rateOf = (locale: Locale, rate: string) => show.isolate(locale, plainRate(rate));
 
-export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly { readonly state: string; readonly rate: string }[], today: string): string {
+export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly SalesTaxRow[], today: string, currencyFixed = false): string {
   const chosen = form?.values['country'] ?? v.country;
   const pack = isBooksCountry(chosen) ? COUNTRY_PACKS[chosen] : null;
   const name = (c: string) => countryName(locale, c) ?? c;
@@ -46,8 +47,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     fieldRow({ label: t(locale, 'books.country.country'), forId: 'bc-country', desc: t(locale, 'books.country.countryWhy'),
       control: `<select id="bc-country" name="country">${options}</select>${notYet}` }),
     fieldRow({ label: t(locale, 'books.country.currency'), desc: t(locale, 'books.country.currencyWhy'),
+      // Jury fix S4 (2026-12-04): no "Change the currency" once it can no longer change.
       control: value(v.currency ? `<bdi dir="ltr">${esc(v.currency)}</bdi>` : muted(t(locale, 'books.country.none'))) +
-        ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>` }),
+        (currencyFixed ? '' : ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>`) }),
     v.start
       ? fieldRow({ label: t(locale, 'books.country.period'), desc: t(locale, 'books.country.periodWhy'),
         control: value(esc(t(locale, 'books.country.periodStarted', { length: periodLabel(v.start.length), day: day(locale, v.start.day) }))) })
@@ -65,8 +67,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
       control: value(v.accounts > 0 ? esc(t(locale, 'books.country.chartCount', { n: v.accounts })) : muted(t(locale, 'books.country.chartNone'))) }),
     ...(pack ? [fieldRow({ label: t(locale, 'books.country.kept'), control: value(esc(t(locale, 'books.country.keptYears', { n: pack.retentionYears }))) })] : []),
     ...identifierRow(locale, pack?.country ?? null, v, form),
+    ...basisRow(locale, pack?.country ?? null, v, form),
   ];
-  const statesBlock = v.country === 'US' && pack ? renderStateTaxes(locale, states) : '';
+  const statesBlock = v.country === 'US' && pack ? renderStateTaxes(locale, states, today) : '';
   // Rule 104: the template. The title is the menu label; one line under it; "chosen once" and "nothing is sent to any
   // authority" stay on the page, beside the fields they are about; ONE Save at the end of the form.
   return pageHead(t(locale, 'books.country.nav'), t(locale, 'setBooks.country.lede'))
@@ -77,7 +80,10 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
 
 function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {
   if (country === 'GB') {
-    return [fieldRow({ label: t(locale, 'books.country.companyNumber'), forId: 'bc-company', desc: t(locale, 'books.country.companyNumberWhy'),
+    return [fieldRow({ label: t(locale, 'booksTax.vatNumber'), forId: 'bc-vat', desc: t(locale, 'booksTax.vatNumberWhy'),
+      error: err('bc-vat-err', form?.errors.vat_number),
+      control: `<input id="bc-vat" name="vat_number" dir="ltr" autocomplete="off" value="${esc(form?.values['vat_number'] ?? v.vatNumber ?? '')}"${form?.errors.vat_number ? ' aria-invalid="true" aria-describedby="bc-vat-err"' : ''} />` }),
+      fieldRow({ label: t(locale, 'books.country.companyNumber'), forId: 'bc-company', desc: t(locale, 'books.country.companyNumberWhy'),
       error: err('bc-company-err', form?.errors.company_number),
       control: `<input id="bc-company" name="company_number" dir="ltr" value="${esc(form?.values['company_number'] ?? v.companyNumber ?? '')}"${form?.errors.company_number ? ' aria-invalid="true" aria-describedby="bc-company-err"' : ''} />` })];
   }
@@ -89,20 +95,54 @@ function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryB
   if (country === 'MA') {
     return [fieldRow({ label: t(locale, 'books.country.ids'),
       control: value(esc(t(locale, v.moroccanIds ? 'books.country.idsGiven' : 'books.country.idsMissing'))) +
-        ` <a class="deeper" href="/app/settings/business/profile#identifiers">${esc(t(locale, 'books.country.idsDoor'))}</a>` })];
+        ` <a class="deeper" href="/app/settings/business/profile/details#identifiers">${esc(t(locale, 'books.country.idsDoor'))}</a>` })];
   }
   return [];
 }
 
-/** The United States' second subject: one sales-tax rate per state, each a tax code on the sales-tax account. */
-function renderStateTaxes(locale: Locale, states: readonly { readonly state: string; readonly rate: string }[]): string {
-  const taken = new Set(states.map((s) => s.state));
-  const options = US_STATES.filter((s) => !taken.has(s)).map((s) => `<option value="${s}">${s}</option>`).join('');
-  return setSection({ id: 'states', title: t(locale, 'books.country.states'), help: t(locale, 'books.country.statesWhy'), rows:
-    (states.length === 0 ? `<p class="muted">${esc(t(locale, 'books.country.noStates'))}</p>` : plainRows(states.map((s) =>
-      `<span><bdi dir="ltr">${esc(s.state)}</bdi></span><span>${rateOf(locale, s.rate)}</span>`)))
-    + (options ? `<form method="post" action="/app/books/country/state-tax" class="bk-form">${
-      fieldRow({ label: t(locale, 'books.country.state'), forId: 'bc-state', control: `<select id="bc-state" name="state" required>${options}</select>` })}${
-      fieldRow({ label: t(locale, 'books.country.rate'), forId: 'bc-rate', control: '<input id="bc-rate" name="rate" inputmode="decimal" required placeholder="8.25" dir="ltr" />' })}
-      <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></div></form>` : '') });
+/**
+ * Jury fix I1 (BOOKS-4) — when tax is due, for Morocco: when paid (encaissement, the default) or when invoiced (débits).
+ * The UK and US packs count on the invoice and show no choice.
+ */
+function basisRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {
+  if (country !== 'MA') return [];
+  const chosen = form?.values['tax_basis'] ?? v.taxBasis;
+  const def = defaultTaxBasis(country);
+  const option = (b: 'cash' | 'invoice') => `<option value="${b}"${b === chosen ? ' selected' : ''}>${esc(t(locale, `booksTax.basis.${b}` as MessageKey))}${b === def ? ` ${esc(t(locale, 'booksTax.basis.default'))}` : ''}</option>`;
+  return [`<div id="basis">${fieldRow({ label: t(locale, 'booksTax.basis'), forId: 'bc-basis', desc: t(locale, 'booksTax.basisWhy'),
+    control: `<select id="bc-basis" name="tax_basis">${option('cash')}${option('invoice')}</select>` })}</div>`];
+}
+
+const stateName = (s: string) => `${US_STATE_NAMES[s] ?? s} (${s})`;
+/**
+ * The United States' second subject: a rate per state and local rates (a county, a city, a district), each a tax code
+ * on the sales-tax account; each rate can change from a day the owner names (jury fix I1, BOOKS-3, STRAT-27). The
+ * section says plainly that Nomi looks nothing up: what it shows is the owner's own rates.
+ */
+function renderStateTaxes(locale: Locale, rows: readonly SalesTaxRow[], today: string): string {
+  const taken = new Set(rows.filter((r) => r.place === null).map((r) => r.state));
+  const options = US_STATES.filter((s) => !taken.has(s)).map((s) => `<option value="${s}">${esc(stateName(s))}</option>`).join('');
+  const withState = [...new Set(rows.map((r) => r.state))];
+  const row = (r: SalesTaxRow) => {
+    const name = r.place === null ? stateName(r.state) : `${r.place} · ${r.state}`;
+    const now = r.rate === null ? '' : `${rateOf(locale, r.rate)} <span class="caption muted">${`<bdi>${esc(t(locale, 'booksTax.since', { date: day(locale, r.since!) }))}</bdi>`}</span>`;
+    const first = r.rate === null && r.next ? `${rateOf(locale, r.next.rate)} <span class="caption muted">${`<bdi>${esc(t(locale, 'booksTax.notYet', { date: day(locale, r.next.from) }))}</bdi>`}</span>` : '';
+    const next = r.rate !== null && r.next ? ` <span class="caption muted">${`<bdi>${esc(t(locale, 'booksTax.next', { rate: plainRate(r.next.rate), date: day(locale, r.next.from) }))}</bdi>`}</span>` : '';
+    const change = `<details class="bk-more"><summary>${esc(t(locale, 'booksTax.changeRate'))}</summary><form method="post" action="/app/books/country/tax-rate" class="bk-form"><input type="hidden" name="code" value="${esc(r.code)}" />${
+      fieldRow({ label: t(locale, 'booksTax.newRate'), forId: `bc-r-${esc(r.code)}`, control: `<input id="bc-r-${esc(r.code)}" name="rate" inputmode="decimal" required dir="ltr" />` })}${
+      fieldRow({ label: t(locale, 'booksTax.from'), forId: `bc-f-${esc(r.code)}`, control: `<input id="bc-f-${esc(r.code)}" name="from" type="date" required value="${esc(today)}" />` })}<div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, SAVE_KEY))}</button></div></form></details>`;
+    return `<span><bdi>${esc(name)}</bdi><br /><span class="caption muted">${esc(t(locale, r.place === null ? 'booksTax.stateRate' : 'booksTax.localRate'))}</span></span><span>${now}${first}${next}${change}</span>`;
+  };
+  const addState = options ? `<form method="post" action="/app/books/country/state-tax" class="bk-form">${
+    fieldRow({ label: t(locale, 'books.country.state'), forId: 'bc-state', control: `<select id="bc-state" name="state" required>${options}</select>` })}${
+    fieldRow({ label: t(locale, 'books.country.rate'), forId: 'bc-rate', control: '<input id="bc-rate" name="rate" inputmode="decimal" required dir="ltr" />' })}
+    <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></div></form>` : '';
+  const addLocal = withState.length ? `<details class="bk-more"><summary>${esc(t(locale, 'booksTax.local'))}</summary><form method="post" action="/app/books/country/local-tax" class="bk-form">${
+    fieldRow({ label: t(locale, 'books.country.state'), forId: 'bc-lstate', control: `<select id="bc-lstate" name="state" required>${withState.map((s) => `<option value="${s}">${esc(stateName(s))}</option>`).join('')}</select>` })}${
+    fieldRow({ label: t(locale, 'booksTax.place'), forId: 'bc-place', control: '<input id="bc-place" name="place" required maxlength="80" />' })}${
+    fieldRow({ label: t(locale, 'books.country.rate'), forId: 'bc-lrate', control: '<input id="bc-lrate" name="rate" inputmode="decimal" required dir="ltr" />' })}
+    <div class="bk-acts"><button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button></div></form></details>` : '';
+  return setSection({ id: 'states', title: t(locale, 'books.country.states'), help: t(locale, 'booksTax.statesWhy'), rows:
+    (rows.length === 0 ? `<p class="muted">${esc(t(locale, 'books.country.noStates'))}</p>` : plainRows(rows.map(row)))
+    + addState + addLocal });
 }

@@ -21,7 +21,7 @@ export const HELP_EN = {
   'help.ask.unknown': 'The guides don’t cover that. Write to us below and we’ll answer.',
   'help.ask.failed': 'That question couldn’t be answered just now. Try again, or write to us below.',
   'help.ask.unavailable': 'Questions can’t be answered here yet. Write to us below.',
-  'help.ask.allowance': 'Today’s allowance is used up, so questions wait until it renews. Write to us below.',
+  'help.ask.allowance': "Copilot’s allowance for today is used up, so questions wait until tomorrow. Write to us below.",
   'help.ask.empty': 'Type a question first.',
   'help.ask.tooLong': 'That question is too long. Keep it under 1,000 characters.',
   'help.write.title': 'Write to us',
@@ -158,4 +158,9 @@ export const HELP_EN = {
   'help.g.billing.1': 'Billing shows your plan and opens the page where the card and invoices are kept.',
   'help.g.billing.2': 'Where payments are not set up, the page says so, and nobody is charged.',
   'help.g.billing.door': 'Open Billing',
+
+  'help.g.shopify.title': 'Your Shopify store',
+  'help.g.shopify.1': 'Connected, the assistant can tell a customer where their order is. Nomi only reads an order, never changes one.',
+  'help.g.shopify.2': 'Connecting needs your Shopify admin: an app with one permission, read_orders. The page has the steps.',
+  'help.g.shopify.door': 'Open Shopify',
 } as const;

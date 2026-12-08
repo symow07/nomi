@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid} from './tenant.js';
+import { inviteTeammate } from './teamInvite.js';
 
 /**
  * A5 — more than one assistant, end to end.
@@ -90,10 +91,10 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
   });
 
   it('opening assistant identity makes the main one, once, with the name she always had', async () => {
-    const a = await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie: ownerCookie } });
+    const a = await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     expect(a.statusCode).toBe(200);
     expect(a.body).toContain('id="assistants"');
-    await app.inject({ method: 'GET', url: '/app/settings/assistant/name', headers: { cookie: ownerCookie } });
+    await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     const r = await rows();
     expect(r.map((x) => [x.name, x.role, x.is_default])).toEqual([['Lily', 'sales', true]]);
   });
@@ -110,7 +111,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
     expect(home.body).not.toContain('Lily');
     // The advisor run — the assistant is Settings' first row; one nobody named is "Your assistant" there.
-    const settings = await app.inject({ method: 'GET', url: '/app/settings/assistant', headers: { cookie: ownerCookie } });
+    const settings = await app.inject({ method: 'GET', url: '/app/assistant/permissions', headers: { cookie: ownerCookie } });
     expect(settings.body).toContain('Your assistant');
     expect(settings.body).not.toContain('Lily');
     const c = await startConversation('whatsapp', `+8613${RUN}09`);
@@ -209,7 +210,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     expect(await voiceOf()).toEqual({ tone: 'formal', length: 'short', emoji: 'like_customer', note: 'Short and courteous.' });
     // The page shows the saved choices; the writer is handed them with the speaker.
     // (rule 104: the page's form holds the main assistant's fields; "Edit" on another's row puts that one's in it)
-    const page = await app.inject({ method: 'GET', url: `/app/settings/assistant/name?edit=${noor.id}`, headers: { cookie: ownerCookie } });
+    const page = await app.inject({ method: 'GET', url: `/app/assistant/name?edit=${noor.id}`, headers: { cookie: ownerCookie } });
     expect(page.body).toContain(`action="/app/settings/people/assistants/${noor.id}"`);
     expect(page.body).toContain('<option value="formal" selected>');
     const ig = await startConversation('instagram', `ig-${RUN}`);
@@ -327,11 +328,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
   });
 
   it('a sales assistant is refused all three', async () => {
-    const add = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
-    const issued = String(add.headers['set-cookie'] ?? '').split(';')[0]!;
-    const page = await app.inject({ method: 'GET', url: '/app/settings/team', headers: { cookie: `${ownerCookie}; ${issued}` } });
-    const code = /class="code"><bdi>([^<]+)</.exec(page.body)?.[1] ?? '';
-    const staff = await login(code);
+    const staff = (await inviteTeammate(app, ownerCookie, 'Xiao Chen')).cookie;
     expect(staff).not.toBe('');
     const before = await rows();
     const lily = before.find((x) => x.is_default)!;
@@ -351,5 +348,70 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     const was = await held();
     await post(staff, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${lily.id}`);
     expect(await held()).toBe(was);
+  });
+
+  it('J7 · a team lead may hand a buyer to another assistant; the owner changes the role both ways, and it holds at once', async () => {
+    const lead = await inviteTeammate(app, ownerCookie, 'Mei Lead');
+    expect(lead.cookie).not.toBe('');
+    const pid = await tx(async (t) => (await sql<{ id: string }>`select id::text from people
+      where business_id = ${BIZ}::uuid and name = 'Mei Lead' and archived_at is null`.execute(t)).rows[0]!.id);
+    const kind = () => tx(async (t) => (await sql<{ kind: string }>`select kind from people where id = ${pid}::uuid`.execute(t)).rows[0]!.kind);
+    const wa = await startConversation('whatsapp', `+8613${RUN}07`);
+    const held = async () => tx(async (t) => (await sql<{ a: string | null }>`
+      select assistant_id::text as a from conversations where id = ${wa.conversationId}::uuid`.execute(t)).rows[0]!.a);
+    await post(ownerCookie, '/app/settings/people/assistants', 'name=Ines&role=sales');
+    const live = (await rows()).filter((x) => !x.archived);
+    const other = async () => { const h = await held(); return live.find((x) => x.id !== h)!; };
+    expect(live.length).toBeGreaterThan(1);
+
+    // A member of the team: refused, as before.
+    const was = await held();
+    await post(lead.cookie, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${(await other()).id}`);
+    expect(await held()).toBe(was);
+
+    // The owner makes them a lead on Team; their session needs nothing new.
+    const team = await app.inject({ method: 'GET', url: '/app/settings/team', headers: { cookie: ownerCookie } });
+    expect(team.body).toContain(`action="/app/settings/people/${pid}/role"`);
+    const made = await post(ownerCookie, `/app/settings/people/${pid}/role`, 'role=lead');
+    expect(flashOf(made)).toBe('The role is changed. It holds from their next tap.');
+    expect(await kind()).toBe('lead');
+    const to = (await other()).id;
+    const handed = await post(lead.cookie, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${to}`);
+    expect(await held()).toBe(to);
+    const page = await app.inject({ method: 'GET', url: `/app/inbox/${wa.conversationId}`, headers: { cookie: lead.cookie } });
+    expect(page.body).toContain(`/app/inbox/${wa.conversationId}/assistant`);
+    // Still nothing of the owner's own: assistants, people, prices.
+    const before = await rows();
+    await post(lead.cookie, '/app/settings/people/assistants', 'name=Sneak&role=sales');
+    expect(await rows()).toEqual(before);
+    const self = await post(lead.cookie, `/app/settings/people/${pid}/role`, 'role=team');
+    expect(flashOf(self)).not.toBe('The role is changed. It holds from their next tap.');
+    expect(await kind()).toBe('lead');
+
+    // Back to the team: refused again at the next tap, without signing in again.
+    await post(ownerCookie, `/app/settings/people/${pid}/role`, 'role=team');
+    expect(await kind()).toBe('team');
+    const now = await held();
+    await post(lead.cookie, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${(await other()).id}`);
+    expect(await held()).toBe(now);
+    expect(flashOf(await post(ownerCookie, `/app/settings/people/${pid}/role`, 'role=team'))).toBe('That is already their role, so nothing changed.');
+  });
+
+  it('J7 · the database: the owner is never a lead, an accountant never changes kind, and a lead reads none of the books', async () => {
+    const owner = await tx(async (t) => (await sql<{ id: string }>`select id::text from people
+      where business_id = ${BIZ}::uuid and is_owner`.execute(t)).rows[0]?.id);
+    if (owner) {
+      await expect(tx((t) => sql`update people set kind = 'lead' where id = ${owner}::uuid`.execute(t))).rejects.toThrow();
+    }
+    const acc = (await tx(async (t) => (await sql<{ id: string }>`insert into people (business_id, name, code_hash, kind)
+      values (${BIZ}::uuid, 'Books Person', ${`x-${RUN}`}, 'accountant') returning id::text`.execute(t)).rows[0]!.id));
+    await expect(tx((t) => sql`update people set kind = 'lead' where id = ${acc}::uuid`.execute(t))).rejects.toThrow(/keeps the kind/);
+    const lead = (await tx(async (t) => (await sql<{ id: string }>`insert into people (business_id, name, code_hash, kind)
+      values (${BIZ}::uuid, 'Lead Viewer', ${`y-${RUN}`}, 'lead') returning id::text`.execute(t)).rows[0]!.id));
+    const staff = await tx(async (t) => {
+      await sql`select set_config('app.viewer_id', ${lead}, true)`.execute(t);
+      return (await sql<{ s: boolean }>`select viewer_is_staff() as s`.execute(t)).rows[0]!.s;
+    });
+    expect(staff).toBe(true);
   });
 });

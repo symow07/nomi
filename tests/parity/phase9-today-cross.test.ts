@@ -176,7 +176,7 @@ describe('Phase 9 · the shell', () => {
       // Rule 104: a person's Ask Nomi history left the Settings menu; it is reached from Ask Nomi, and leads back to it.
       ['/app/settings/personal/advisor-history','/app/assistant/ask','assistantArea.ask'],
     ];
-    const entries = ['/app/settings/business/hours','/app/settings/assistant/words','/app/settings/assistant','/app/settings/team','/app/settings/business/profile','/app/assistant/knowledge','/app/replies','/app/labels','/app/surveys','/app/guide'];
+    const entries = ['/app/settings/business/hours','/app/assistant/words','/app/assistant/permissions','/app/settings/team','/app/settings/business/profile','/app/assistant/knowledge','/app/replies','/app/labels','/app/surveys','/app/guide'];
     for (const path of entries) {
       const h = page('en', path, '<h1 class="page">x</h1>');
       expect(h.slice(h.indexOf('<main'), h.indexOf('</main>')), path).not.toContain('class="back"');
@@ -218,7 +218,8 @@ describe('Phase 9 · the shell', () => {
       const h = page(l, '/app/nope', notFoundInside(l));
       expect(h, l).toContain('<nav class="side"');
       expect(h, l).toContain(`<title>${esc(t(l, 'error.notfound.title'))} · 义乌宏发日用品厂 (demo)</title>`);
-      expect(h, l).toContain(`<a class="deeper" href="/app">${esc(t(l, 'error.home'))}${GO}</a>`);
+      expect(h, l).toContain(`<a class="deeper" href="/app">${esc(t(l, 'error.today'))}${GO}</a>`);
+      expect(h, l).toContain('action="/app/search"');
       expect(h, l).not.toContain(esc(t(l, 'login.brandTagline')));
       expect(h, l).not.toContain('<nav class="foot" aria-label="Nomi">');   // the door's foot (since the public batch, three doors)
       expect(h, l).not.toContain('class="langsw"');
@@ -341,7 +342,7 @@ describe('Phase 9 · Getting started', () => {
     }
   });
   it('V1-112 · "Do it now" for the name opens at the name\'s own field', () => {
-    expect(STEP_LINK.name).toBe('/app/settings/assistant/name');
+    expect(STEP_LINK.name).toBe('/app/assistant/name');
     expect(guide('en')).toContain(`href="${STEP_LINK.name}"`);
     expect(renderPilotReadiness(pr(), 'en', null)).toContain('id="name"');
     expect(renderPilotReadiness(pr({ attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: NOW } }), 'en', null)).toContain('id="name"');
@@ -533,7 +534,7 @@ describe('Phase 9 · Ready for customers', () => {
     const h = renderReady(readyView(false, false, false), 'en');
     expect(h).toContain(`<a class="deeper" href="${STEP_LINK.name}">${esc(t('en', 'factory.next.name'))}`);
     expect(h).toContain(`<a class="deeper" href="${STEP_LINK.channels}">${esc(t('en', 'factory.next.channels'))}`);
-    expect(h).toContain(`<a class="deeper" href="/app/settings/assistant">${esc(t('en', 'ready.alone.go'))}`);
+    expect(h).toContain(`<a class="deeper" href="/app/assistant/permissions">${esc(t('en', 'ready.alone.go'))}`);
     expect(h).toContain('href="/app/assistant/practice"');
     expect(renderReady(readyView(true, true, true), 'en')).not.toContain(`href="${STEP_LINK.name}"`);
   });
@@ -568,7 +569,7 @@ describe('Phase 9 · Setup', () => {
     const h = setupHtml('en');
     expect(h).toContain(`<span class="sr-value warn"><bdi>${t('en', 'setup.value.nameNotConfirmed')}</bdi></span>`);
     expect(h).not.toContain('href="/app/settings/business"');
-    expect(h).not.toContain('href="/app/settings/business/selling"');
+    expect(h).not.toContain('href="/app/assistant/selling"');
   });
   it('today-onboarding-new-24 · alerts not on here say so as the alerts page does — no unexplained "here"', () => {
     expect(t('en', 'setup.value.unavailable')).toBe('Not switched on yet');

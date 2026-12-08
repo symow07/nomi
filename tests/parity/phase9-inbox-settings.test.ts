@@ -16,7 +16,8 @@ import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.j
 import { type CalendarEntry, type CalendarView } from '../../src/db/calendar.js';
 import { dayKey, dayStart, addDays } from '../../src/core/owner/i18n/format.js';
 import { money as showMoney } from '../../src/api/web/values.js';
-import { renderAnalytics, type AnalyticsData } from '../../src/api/web/analytics.js';
+import { renderReport } from '../../src/api/web/reports.js';
+import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
 import { renderOrder, proformaText, proformaFileName, type OrderView } from '../../src/api/web/orders.js';
 import { renderAccount } from '../../src/api/web/account.js';
 import { renderBilling, type BillingView } from '../../src/api/web/billing.js';
@@ -107,7 +108,7 @@ describe('the Customers list (V1-165–V1-183, inbox-calendar-new-02/03/05, miss
 
   it('V1-177 · the pages either side are offered above the rows as well as under them', () => {
     const h = list('en');
-    const pagers = [...h.matchAll(/<nav class="pager si-pager"/g)].map((m) => m.index!);
+    const pagers = [...h.matchAll(/<nav class="pager list-pager si-pager"/g)].map((m) => m.index!);
     expect(pagers).toHaveLength(2);
     expect(pagers[0]).toBeLessThan(h.indexOf('class="si-group"'));
     expect(pagers[1]).toBeGreaterThan(h.lastIndexOf('class="si-group"'));
@@ -279,7 +280,7 @@ describe('the calendar', () => {
       // the same lede in the page's one fold, and the legend under the dates (phase 9 of the warmth run); no second way of moving at the foot of the list
       expect(h, `${l}/${v}`).toContain(`<div class="cal-key"><p class="muted cal-lede">${esc(t(l, 'calendar.lede'))}</p>`);
       expect(h, `${l}/${v}`).toContain('<p class="cal-legend small">');
-      expect(h, `${l}/${v}`).not.toContain('<nav class="pager si-pager"');
+      expect(h, `${l}/${v}`).not.toContain('<nav class="pager list-pager si-pager"');
     }
   });
 
@@ -320,7 +321,7 @@ describe('the calendar', () => {
       for (const h of PLACES.map((v) => drawCal(l, v))) {
         expect(h, l).not.toContain('cal-tabs');
         expect(h, l).toContain(`<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>\n        <p class="cal-sub">${shown(l, 'calendar.filter.choose')}</p>`);
-        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures', 'conversations']);
+        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures']);   // jury fix G8: no log to choose
         // the owner's correction — no row of view pills at all
         expect(h, l).not.toMatch(/<nav class="tabs/);
       }
@@ -392,75 +393,30 @@ describe('the calendar', () => {
 
 /* ── Results (V1-206–V1-212) ── */
 
-const RESULTS: AnalyticsData = {
-  range: 'week', hasActivity: true,
-  summary: { newClients: 6, activeConvos: 5, quotes: 12, orders: 1 },
-  activity: { inbound: 6, replied: 3, waiting: 1 },
-  commerce: { quotes: 12, orders: 1, deals: [{ status: 'confirmed', n: 1 }], totals: [usd('11750')] },
-  employee: { handled: 1, waiting: 1, edits: 0 },
-};
-const results = (l: Locale, over: Partial<AnalyticsData> = {}) => withoutIsolates(renderAnalytics({ ...RESULTS, ...over }, l));
-const statsOf = (h: string) => [...h.matchAll(/<div class="result-row"><dt>([^<]+)<\/dt><dd>([^<]+)<\/dd><\/div>/g)].map((m) => `${m[2]} ${m[1]}`);
+// Jury K1 — Results became the one Reports page (src/api/web/reports.ts); its own
+// file is tests/parity/reports-page.test.ts. What V1-206–212 held is kept here.
+const results = (l: Locale) => withoutIsolates(renderReport(withOrderTotals([usd('11750')]), l, REPORT_OPTIONS));
 
 describe('Results', () => {
-  it('V1-206 · the period inside a sentence is lower case', () => {
-    expect(results('en')).toContain('<p class="sub">This covers this week.</p>');
-    expect(results('es')).toContain('<p class="sub">Esto abarca esta semana.</p>');
-    expect(results('en', { range: 'today' })).toContain('This covers today so far.');
-    const empty = withoutIsolates(renderAnalytics({ ...RESULTS, hasActivity: false, range: 'month' }, 'en'));
-    expect(empty).toContain('Nothing for this month yet.');
-  });
-
-  it('V1-207 · Results is the Reports area\'s own page (the navigation block): no way back to Today; its period chip is not a second "Today"', () => {
+  it('V1-207 · Reports is its area\'s own page: no way back to Today; its period tab is not a second "Today"', () => {
     for (const l of LOCALES) {
-      const h = results(l);
-      expect(h, l).not.toContain('class="back"');
-      expect(t(l, 'analytics.range.today'), l).not.toBe(t(l, 'split.title'));
+      expect(results(l), l).not.toContain('class="back"');
+      expect(t(l, 'reports.period.today' as MessageKey), l).not.toBe(t(l, 'split.title'));
     }
   });
 
-  it('V1-208 · each count is said once: prices and orders under their own heading only', () => {
+  it('V1-208 · each count is said once: orders under Sales only', () => {
     for (const l of LOCALES) {
-      const rows = statsOf(results(l));
-      expect(rows.filter((r) => r.startsWith('12 ')), l).toHaveLength(1);
-      const overview = /<section class="results-section" aria-labelledby="results-summary">([\s\S]*?)<\/section>/.exec(results(l))![1]!;
-      expect(statsOf(overview), l).toHaveLength(2);
+      expect(results(l).split(`>${esc(t(l, 'monthReport.n.orders' as MessageKey))}<`), l).toHaveLength(2);
     }
-    // The warmth run's phase 9 (w4-customers-20) — Today's figure, in Today's words: prices GIVEN, orders confirmed (audit B15: not "quotes")
-    expect(statsOf(results('en'))).toContain('12 prices given');
-  });
-
-  it('V1-209 · a count\'s words agree with it, in each language\'s own forms', () => {
-    const en = statsOf(results('en'));
-    expect(en).toEqual(expect.arrayContaining(['1 order confirmed', '1 reply waiting for your OK', '0 replies you changed before they went', '6 new customers']));
-    expect(statsOf(results('es'))).toEqual(expect.arrayContaining(['1 pedido confirmado', '1 respuesta que espera tu visto bueno']));
-    expect(statsOf(results('ar', { summary: { ...RESULTS.summary, newClients: 12 } }))).toContain('12 عميلًا جديدًا');
-    expect(statsOf(results('ar', { summary: { ...RESULTS.summary, newClients: 2 } }))).toContain('2 عميلان جديدان');
-    for (const l of LOCALES) for (const r of statsOf(results(l))) expect(r, l).not.toMatch(/^1 (Orders|Pedidos|الطلبات)/);
   });
 
   it('V1-210 · the sales are a figure and its words, to the cent, like every other row — not a pill', () => {
     for (const l of LOCALES) {
       const h = results(l);
       expect(h, l).not.toContain('class="chip"');
-      // the warmth run's phase 9 (w4-customers-22) — the Sales section's headline line, under its own heading
-      expect(h, l).toContain(`<p class="an-total"><span class="v">${withoutIsolates(esc(showMoney(l, usd('11750'))))}</span> <span class="l">${shown(l, 'analytics.commerce.value')}</span></p>`);
-      expect(h, l).toContain(`${esc(t(l, `analytics.n.order.${new Intl.PluralRules(l).select(1)}` as MessageKey))} · ${esc(t(l, 'order.status.confirmed' as MessageKey))}`);
+      expect(h, l).toContain(`<span>${withoutIsolates(esc(showMoney(l, usd('11750'))))}</span>`);
     }
-  });
-
-  it('V1-211 · each section keeps labelled rows and aligned numeric values', () => {
-    const h = results('en');
-    expect(h.startsWith('<div class="results-page">')).toBe(true);
-    expect(h.match(/<dl class="result-rows">/g)).toHaveLength(5);
-    expect(statsOf(h)).toHaveLength(10);
-  });
-
-  it('V1-212 · Chinese: no double 的 in the heading, and the corrections line is a whole phrase', () => {
-    const h = results('zh');
-    expect(h).not.toContain('的工作总结');
-    expect(h).toContain(`${esc(t('zh', 'analytics.section.employee'))}`);
-    expect(statsOf(h)).toContain('0 条你改过再发的回复');
   });
 });
 
@@ -495,8 +451,9 @@ describe('an order', () => {
       const h = orderPage(l);
       expect(h, l).not.toContain(shown(l, 'order.history.empty'));
       expect(h, l).toContain(shown(l, 'order.history.confirmed'));
-      expect(h, l).toContain(`<option value="confirmed" selected>`);
-      expect(h, l).toContain(`<p class="stated-now">${shown(l, 'order.state.confirmed')} `);
+      // Jury fix G3 — the stage buttons mark the one it is at; the stage is a mark beside the number.
+      expect(h, l).toContain(`value="confirmed" aria-current="true"`);
+      expect(h, l).toContain(`<span class="pill wait">${shown(l, 'order.state.confirmed')}</span>`);
     }
   });
 
@@ -513,7 +470,7 @@ describe('an order', () => {
     expect(hubFor('/app/orders/44444444-4444-4444-8444-444444444444', 'inbox')).toBe('customers');
     for (const l of LOCALES) {
       const page = withWorkspace(SCOPE, () => shell({ title: 'T', active: 'inbox', locale: l, path: '/app/orders/o1', bodyHtml: orderPage(l) }));
-      expect(page, l).toMatch(/<a href="\/app\/customers" class="navlink active" data-nav="customers" aria-current="page"/);
+      expect(page, l).toMatch(/<a href="\/app\/customers" class="navlink nav-desktop active" data-nav="customers" aria-current="page"/);
       expect(orderPage(l), l).toContain(`${shown(l, 'order.back')}</a>`);
     }
     // the fix wave (w4-whole-13) — it opens the conversation, and says so
@@ -556,6 +513,9 @@ const PAGES: Record<string, (l: Locale) => string> = {
   // a section of Hours and closures. Each is drawn here as the page that holds it.
   business: (l) => renderProfile({ name: 'Atlas Trading', description: null, location: null, workingHours: null, contactEmail: null, contactPhone: null, languagesServed: [] },
     l, null, {}, {}, null, null, OWNER, {}, { view: { kind: 'manufacturer', country: 'CN', website: null } }),
+  // Jury fix S5 (2026-12-04): the profile's part "Name, kind of business and website", a sub-page with its way back.
+  businessDetails: (l) => renderProfile({ name: 'Atlas Trading', description: null, location: null, workingHours: null, contactEmail: null, contactPhone: null, languagesServed: [] },
+    l, null, {}, {}, null, null, OWNER, {}, { view: { kind: 'manufacturer', country: 'CN', website: null } }, 'details'),
   closures: (l) => renderHours({ workingHours: null, zone: null, closures: [] }, l, null),
   components: (l) => renderComponents(l),
   data: (l) => renderDataRights(DATA, l, null, OWNER, t(l, 'nav.settings')),
@@ -649,15 +609,18 @@ describe('the settings pages', () => {
 
   it('V1-472 · V1-473 · V1-474 · V1-475 · settings-a-new-07 · kind of business: what the page holds, what it is for, the country not asked twice', () => {
     for (const l of LOCALES) {
-      const h = draw('business', l);
-      // Rule 104 — a section of Business profile, under its own heading, in the profile's one form.
-      expect(h, l).toContain(`<section class="set-sec" id="business-kind"><h2 class="set-h">${shown(l, 'ws.profile.typeWebsite')}</h2>`);
+      const h = draw('business', l) + draw('businessDetails', l);
+      // Jury fix S5 — the kind and the website are on the part "Name, kind of business and website"; the country is
+      // one of the three questions on the profile itself, beside the town.
+      expect(h, l).toContain(`<h1 class="page">${shown(l, 'profile.details')}</h1>`);
+      expect(h, l).toContain('<select id="bk-kind" name="kind">');
       expect(t(l, 'business.kind.title'), l).toBe(t(l, 'setup.desc.kind'));
       expect(t(l, 'business.kind.title'), l).not.toBe(t(l, 'signup.kind'));
       // The owner, 2026-11-25: helper sentences that only remind are cut ("a lot of unnecessary comments"); this one went.
       expect(h, l).not.toContain(`<p class="lede">${shown(l, 'business.kind.lede')}</p>`);
-      expect(h, l).toContain(esc(t(l, 'settings.field.location')));
-      expect(h, l).toContain(esc(t(l, 'settings.profile.title')));
+      // the town is asked as its own question right under the country, so the country says nothing about it
+      expect(h, l).toContain(esc(t(l, 'profile.where')));
+      expect(h, l).not.toContain(esc(t(l, 'business.kind.countryDesc', { location: t(l, 'settings.field.location'), profile: t(l, 'settings.profile.title') })));
     }
     const zh = draw('business', 'zh');
     const options = [...(/<select id="bk-country"[^>]*>([\s\S]*?)<\/select>/.exec(zh)![1]!).matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
@@ -700,10 +663,12 @@ describe('the settings pages', () => {
       const h = draw('data', l);
       expect(h, l).not.toContain('<ul class="chips">');
       // the warmth run, phase 9 (w4-settings-a-18) — Download saves a file: its own mark, not a door's chevron
+      // Jury fix S4 (2026-12-04): "Everything, in one file" first; each file alone is folded under it, the outreach
+      // list's file only where that area is on (DATA has it off), so eight.
+      expect(h, l).toMatch(/<li class="row"><span>[^<]+<\/span>\s*<a class="dl-get" href="\/app\/settings\/data\/everything\.zip" download><svg class="ni sl"/);
       const files = [...h.matchAll(/<li class="row">\s*<span>([^<]+)<\/span>\s*<a class="dl-get" href="\/app\/settings\/data\/[a-z-]+\.csv" download><svg class="ni sl"/g)];
-      expect(files, l).toHaveLength(9);
-      // "What you set up" opens its own section, with the space sections have (it touched the rows above)
-      expect(h, l).toMatch(new RegExp(`</section>\\s*<section class="set-sec" id="config"><h2 class="set-h">${esc(t(l, 'data.export.configTitle'))}</h2>`));
+      expect(files, l).toHaveLength(8);
+      expect(h, l).toContain(`<details class="note-fold"><summary>${esc(t(l, 'data.oneByOne'))}</summary>`);
     }
     expect(draw('data', 'en')).toContain('up to 20,000 rows');
   });

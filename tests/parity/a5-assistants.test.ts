@@ -84,7 +84,7 @@ describe('A5 · the section on the Name and identity page', () => {
       for (const c of ASSISTANT_CHANNELS) expect(html).toContain(`name="channel_${c}"`);
       expect(html).not.toMatch(/\{(who|channels|name)\}/);
       // Noor's row leads to Noor's fields, in the same form; her own channels arrive ticked.
-      expect(html).toContain(`href="/app/settings/assistant/name?edit=${noor.id}#identity"`);
+      expect(html).toContain(`href="/app/assistant/name?edit=${noor.id}#identity"`);
       const noors = namePage(locale, noor.id);
       expect(formOf(noors, noor.id)).toMatch(/name="channel_instagram" checked/);
       expect(noors).not.toContain(`action="/app/settings/people/assistants/${lily.id}"`);
@@ -97,7 +97,7 @@ describe('A5 · the section on the Name and identity page', () => {
     expect(renderPeople(base, 'en', null)).not.toContain('id="assistants"');
     expect(renderPeople({ ...base, assistants: [lily] }, 'en', null)).not.toContain('id="assistants"');
     expect(namePage('en')).toContain('id="assistants"');
-    expect(read('src/api/web/settingsNavigation.ts')).toContain("'/app/settings/assistant/name'");
+    expect(read('src/api/web/settingsNavigation.ts')).toContain("'/app/assistant/name'");
   });
 
   it('says what happened in her words, and never a code name', () => {
@@ -156,6 +156,6 @@ describe('A5.4 · handing one buyer to another assistant', () => {
     expect(step).toMatch(/archived_at is null/);
     const app = read('src/api/web/app.ts');
     const route = app.slice(app.indexOf("app.post('/app/inbox/:conversationId/assistant'"));
-    expect(route.slice(0, 400)).toContain("ownerOnly(req, reply, 'people', back)");
+    expect(route.slice(0, 400)).toContain("ownerOnly(req, reply, 'assign_assistant', back)");
   });
 });

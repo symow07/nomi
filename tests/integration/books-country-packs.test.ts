@@ -140,7 +140,7 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     // the template marked the CGNC's 514 and 516 families
     expect(await moneyMarks('MA', ['5141', '5161', '51611', '3421', '5115'])).toEqual({ '5141': true, '5161': true, '51611': true, '3421': false, '5115': false });
     const page = (await get('MA', '/app/settings/books/country')).body;
-    expect(page).toContain('href="/app/settings/business/profile#identifiers"');
+    expect(page).toContain('href="/app/settings/business/profile/details#identifiers"');
     expect(page).toContain('Not given yet');
     expect(page).toContain('10 years after the end');
     expect(page).toContain('Months, since');
@@ -182,14 +182,23 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     expect(bad.body).toContain('value="ABC"');
     expect(await business('GB')).toEqual({ country: 'FR', company_number: null, ein: null });
     expect((await as('GB', (q) => q(`select count(*)::int as n from accounts`))).rows[0].n).toBe(0);
-    const saved = await post('GB', '/app/books/country', { country: 'GB', period: 'quarter', year_start: '2026-04-06', company_number: '1234567' });
-    expect(await notice('GB', saved)).toContain('Saved: United Kingdom. Added 45 accounts, 7 journals and 4 tax codes.');
+    // jury fix I1 (BOOKS-18): a VAT number that is not one is refused under its field, and nothing is written
+    const badVat = await post('GB', '/app/books/country', { country: 'GB', period: 'quarter', year_start: '2026-04-06', company_number: '1234567', vat_number: 'GB12' });
+    expect(badVat.statusCode).toBe(422);
+    expect(badVat.body).toContain('A UK VAT number is GB and nine digits');
+    const saved = await post('GB', '/app/books/country', { country: 'GB', period: 'quarter', year_start: '2026-04-06', company_number: '1234567', vat_number: '123 4567 89' });
+    expect(await notice('GB', saved)).toContain('Saved: United Kingdom. Added 45 accounts, 7 journals and 7 tax codes.');
+    expect((await admin.query(`select vat_number from businesses where id = $1`, [BIZ.GB])).rows[0].vat_number).toBe('GB123456789');
     expect(await business('GB')).toEqual({ country: 'GB', company_number: '01234567', ein: null });
     expect((await as('GB', (q) => q(`select books_start::text as day, period_length from books_settings`))).rows[0]).toEqual({ day: '2026-04-06', period_length: 'quarter' });
     expect((await as('GB', (q) => q(`select starts_on::text as s, ends_on::text as e, lock_date::text as l from fiscal_years`))).rows).toEqual([{ s: '2026-04-06', e: '2027-04-05', l: null }]);   // a start on the year's first day moves no lock (0211)
-    expect((await taxCodes('GB')).map((c) => [c.code, c.rate, c.kind, c.account, c.valid_from])).toEqual([
+    const gbCodes = (await taxCodes('GB')).map((c) => [c.code, c.rate, c.kind, c.account, c.valid_from]);
+    expect(gbCodes).toHaveLength(7);
+    expect(gbCodes).toEqual(expect.arrayContaining([
       ['EXEMPT', '0.0000', 'exempt', null, '2026-04-06'], ['VAT0', '0.0000', 'collected', '2100', '2026-04-06'],
-      ['VAT20', '20.0000', 'collected', '2100', '2026-04-06'], ['VAT5', '5.0000', 'collected', '2100', '2026-04-06']]);
+      ['VAT20', '20.0000', 'collected', '2100', '2026-04-06'], ['VAT5', '5.0000', 'collected', '2100', '2026-04-06'],
+      // jury fix I1 (BOOKS-1): VAT on purchases, deductible on the same VAT control account
+      ['VAT20_D', '20.0000', 'deductible', '2100', '2026-04-06'], ['VAT5_D', '5.0000', 'deductible', '2100', '2026-04-06'], ['VAT0_D', '0.0000', 'deductible', '2100', '2026-04-06']]));
     expect((await as('GB', (q) => q(`select j.code as journal, r.code as receivable, s.code as sales, l.code as loss, g.code as gain from books_settings b
       join journals j on j.id = b.sales_journal_id join accounts r on r.id = b.receivable_account_id join accounts s on s.id = b.sales_account_id
       join accounts l on l.id = b.fx_loss_account_id join accounts g on g.id = b.fx_gain_account_id`))).rows[0]).toEqual({ journal: 'SJ', receivable: '1100', sales: '4000', loss: '7900', gain: '4900' });
@@ -270,7 +279,23 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     expect(page).toContain('7 years after the end');
     expect(page).toContain('No VAT.');
     expect(page).toContain('8.25%');
-    expect(page).not.toContain('<option value="CA">');
+    const addState = page.slice(page.indexOf('id="bc-state"'), page.indexOf('</select>', page.indexOf('id="bc-state"')));
+    expect(addState).not.toContain('<option value="CA">');
+    // jury fix I1 (BOOKS-3, STRAT-27): a rate changes from a day; the old one keeps what came before; local rates join
+    const todayIs = (await as('US', (q) => q(`select books_today(current_business_id())::text as d`))).rows[0].d as string;
+    const later = new Date(`${todayIs}T12:00:00Z`); later.setUTCDate(later.getUTCDate() + 30); const laterDay = later.toISOString().slice(0, 10);
+    const before = new Date(`${todayIs}T12:00:00Z`); before.setUTCDate(before.getUTCDate() - 1);
+    expect(await notice('US', await post('US', '/app/books/country/tax-rate', { code: 'ST_CA', rate: '8.5', from: before.toISOString().slice(0, 10) }))).toContain('A new rate starts after the day the current one began.');
+    expect(await notice('US', await post('US', '/app/books/country/tax-rate', { code: 'NOPE', rate: '8.5', from: laterDay }))).toContain('Check the rate and the day.');
+    expect(await notice('US', await post('US', '/app/books/country/tax-rate', { code: 'ST_CA', rate: '8.5', from: laterDay }))).toContain('The rate changes on');
+    expect(await notice('US', await post('US', '/app/books/country/tax-rate', { code: 'ST_CA', rate: '8.75', from: laterDay }))).toContain('The rate changes on');   // the waiting change, replaced
+    expect((await as('US', (q) => q(`select rate::text as rate, valid_from::text as f, valid_to::text as t from tax_codes where code = 'ST_CA' order by valid_from`))).rows)
+      .toEqual([{ rate: '8.2500', f: todayIs, t: laterDay }, { rate: '8.7500', f: laterDay, t: null }]);
+    expect(await notice('US', await post('US', '/app/books/country/local-tax', { state: 'CA', place: 'Los Angeles', rate: '1.25' }))).toContain('Local rate added: Los Angeles, 1.25%.');
+    expect((await taxCodes('US')).map((c) => [c.code, c.rate]).filter(([c]) => c === 'LT_CA1')).toEqual([['LT_CA1', '1.2500']]);
+    const rates = (await get('US', '/app/settings/books/country')).body;
+    expect(rates).toContain('Los Angeles · CA');
+    expect(rates).toContain('then 8.75% from');
     // seven years, from the end of the year with the entry; the data page names it as Nomi's own choice
     const fy = (await as('US', (q) => q(`select id::text as id from fiscal_years`))).rows[0].id as string;
     await postEntry('US', 'SJ', today, 'INV-1', [['1100', 'USD', '108.25', '0'], ['4000', 'USD', '0', '100'], ['2100', 'USD', '0', '8.25']], fy);

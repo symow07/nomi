@@ -52,7 +52,7 @@ export const SOLAR_WANTED = [
   // an area's overview (a grid of what is in it)
   'magnifier', 'alt-arrow-down', 'widget-2',
   // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it
-  'smile-circle', 'stop', 'trash-bin-minimalistic',
+  'smile-circle', 'stop', 'trash-bin-minimalistic', 'stars-minimalistic',
 ];
 
 

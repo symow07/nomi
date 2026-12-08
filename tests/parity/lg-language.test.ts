@@ -157,7 +157,8 @@ describe('LG · the turn reads it, and nothing else', () => {
     expect(turn).toContain('detected: r.gateLanguage,');
     // D2 (2026-10-11) — the first five are about her writing; the line that answers a stop is fixed.
     // `released` binds it all the same: an unsigned language drafts it.
-    expect(turn).toContain('const proven = !speaksAlone || !released || stopLine || await tenant.autonomy.languageProven(languageHead(language));');
+    // B4 (jury fix) — the hand-off line is fixed too (`fixedLine`).
+    expect(turn).toContain('const proven = !speaksAlone || !released || fixedLine || await tenant.autonomy.languageProven(languageHead(language));');
   });
   it('every draft records the language the gate read, so the first five can be counted', () => {
     expect(turn).toContain('gate: language,');
@@ -213,6 +214,21 @@ describe('LG · what the card says', () => {
       expect(t(l, 'inbox.draft.held.language_unknown' as MessageKey)).not.toBe('inbox.draft.held.language_unknown');
       const s = t(l, 'inbox.draft.held.language_new' as MessageKey, { language: 'X' });
       expect(s).toContain('X');
+    });
+  }
+});
+
+describe('B7 · Arabic in Latin letters, named', () => {
+  it('Darija and Arabizi read as Arabic in Latin letters; English, French and Spanish do not', async () => {
+    const { writesArabicInLatin } = await import('../../src/core/conversation/gateLanguage.js');
+    for (const s of ['wach kayn f lkhal?', 'bghit wa7ed', 'chhal taman dyal had sac?', 'salam, kam el si3r?', 'labas 3lik khoya', 'mzyan bzaf, wakha'])
+      expect(writesArabicInLatin(s), s).toBe(true);
+    for (const s of ['Do you have it in black?', 'Bonjour, vous livrez à Casablanca ?', '¿Cuánto cuesta?', 'I need 3 pcs by the 2nd', 'B2B prices please', 'مرحبا كم السعر'])
+      expect(writesArabicInLatin(s), s).toBe(false);
+  });
+  for (const l of LOCALES) {
+    it(`${l} · the card names it`, () => {
+      expect(t(l, 'inbox.draft.held.language_latin_arabic' as MessageKey)).not.toBe('inbox.draft.held.language_latin_arabic');
     });
   }
 });

@@ -95,7 +95,7 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     [...html.matchAll(/<a class="si-door" href="\/app\/inbox\/([0-9a-f-]{36})\?from=[^"]+#latest"/g)].map((m) => m[1]!);   // phase 4
   /** Where a pager door goes, as the browser would follow it. */
   const door = (html: string, cls: 'deeper' | 'back'): string | null => {
-    const pager = /<nav class="pager si-pager"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
+    const pager = /<nav class="pager list-pager si-pager"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
     const href = new RegExp(`<a class="${cls}" href="([^"]+)">`).exec(pager)?.[1];
     return href ? href.replace(/&amp;/g, '&') : null;
   };
@@ -186,7 +186,7 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     // A5: the tab carries its view's icon, then its word and its count.
     expect(withoutIsolates(r.body)).toMatch(/<a class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"><svg [^>]*>[\s\S]*?<\/svg><span class="si-tabw">Needs you<\/span><span class="si-tabn">4<\/span><\/a>/);
     expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
-    expect(r.body).not.toContain('class="pager si-pager"');
+    expect(r.body).not.toContain('class="pager list-pager si-pager"');
   });
 
   it('paging forward and back by the page\'s own doors: every buyer once, nobody twice', async () => {
@@ -313,7 +313,7 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(page.body).toContain('Zhang Wei');
     expect(page.body).toContain('About this customer');
     expect(page.body).toContain('<a class="back" href="/app/customers">');
-    expect(page.body).toMatch(/href="\/app\/customers" class="navlink active" data-nav="customers" aria-current="page"/);
+    expect(page.body).toMatch(/href="\/app\/customers" class="navlink nav-desktop active" data-nav="customers" aria-current="page"/);
     const conversation = await get(`/app/inbox/${zhang}`);
     // The owner, 2026-11-29: the customer's name is the door to them — their card, else this page.
     expect(conversation.body).toMatch(new RegExp(`<a class="who-door" href="(?:/app/customers/[0-9a-f-]+" data-card|/app/conversations/${zhang}")>`));
@@ -323,10 +323,14 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
   });
 
   it('the live row retains customer stage, honest value, message, timing and sender attribution', async () => {
-    const { quietWords } = await import('../../src/api/web/splitToday.js');
+    const { listDate } = await import('../../src/api/web/listPager.js');   // G7: the row's time is the lists' one date
+    const { withZone } = await import('../../src/api/web/zone.js');
     // Compare with the recorded last contact on the business clock, including the midnight boundary.
-    const lastContact = async (conv: string) => quietWords('en', await as(BIZ, (x) => sql<{ at: Date }>`
-      select max(sent_at) as at from messages where conversation_id = ${conv}::uuid`.execute(x).then((q) => q.rows[0]!.at)), new Date(), 'Asia/Shanghai');
+    const lastContact = async (conv: string) => {
+      const at = await as(BIZ, (x) => sql<{ at: Date }>`
+        select max(sent_at) as at from messages where conversation_id = ${conv}::uuid`.execute(x).then((q) => q.rows[0]!.at));
+      return withZone('Asia/Shanghai', () => listDate('en', at, new Date()));
+    };
     const rowOf = (html: string, id: string): string => {
       const row = new RegExp(`<li id="inbox-${id}">([\\s\\S]*?)</li>`).exec(html);
       expect(row, `shared Inbox row ${id} must exist`).not.toBeNull();

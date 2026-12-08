@@ -71,6 +71,25 @@ const CODE = `authz-walk-${RUN}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UUID_IN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+/**
+ * The walk's calendar, as it was proved in December 2026 and moved by whole months to today's (2026-12-04). Its dates
+ * hang together: a fiscal year that has not ended, books that begin before their entries, drafts before a lock day
+ * that lies after the periods' own floor (the last day of the month before last) and on or before today. Written as
+ * fixed 2026 days, every one of those would have turned on 1 January 2027 — the year ended, the lock "already
+ * locked". So each day is the 2026 one moved by the months from December 2026 to this month, read fourteen hours ahead
+ * of UTC so that a workspace already in the next month is never behind it. In December 2026 nothing moves.
+ */
+const WALK_AT = new Date(Date.now() + 14 * 3_600_000);
+const WALK_SHIFT = (WALK_AT.getUTCFullYear() - 2026) * 12 + WALK_AT.getUTCMonth() - 11;
+const iso = (d: Date): string => d.toISOString().slice(0, 10);
+function walkDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  if (d > 28) throw new Error(`walkDay('${day}'): a day past the 28th has no twin in every month`);
+  return iso(new Date(Date.UTC(y, m - 1 + WALK_SHIFT, d)));
+}
+/** The fiscal year's last day: 31 December 2026, moved the same months (the last day of this month). */
+const FY_END = iso(new Date(Date.UTC(2026, 12 + WALK_SHIFT, 0)));
+
 /** Every form field name src/api reads that can carry an id (the audit's field list, 2026-11-11), and `reading`. */
 const LISTED_ID_FIELDS = ['account', 'account_id', 'assistant', 'back', 'category', 'clientId', 'conversationId', 'draftId', 'entry', 'entryId',
   'id', 'ids', 'import', 'importId', 'invoice', 'invoiceId', 'item', 'itemId', 'journal', 'journalLine', 'label', 'labelId', 'line',
@@ -80,17 +99,19 @@ const LISTED_ID_FIELDS = ['account', 'account_id', 'assistant', 'back', 'categor
   'to', 'waba_id', 'year', 'result', 'category_id', 'party_id', 'tax_code_id', 'substitute', 'substituteId', 'procedure', 'case', 'check', 'reading',
   // Block P (0244): a pair of customers to link or dismiss (Possible same person).
   'a', 'b',
+  // Rule 142 (0267): the books record a merge keeps, and the Sales customer a books customer is made from.
+  'into', 'client',
   ...['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']];
 /** The fields that name a WORKSPACE (R3): B's own id goes there wherever the walk offers B's ids, and A's among A's own. */
 const BUSINESS_FIELDS = new Set(['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']);
 /** Plain values, so a route that wants words before it reads an id gets as far as the id (a name, a floor, a rate …). */
 const WORDS: Record<string, string> = {
   confirm: 'yes', note: 'authz', text: 'authz', content: 'authz', reply: 'authz', title: 'authz', kind: 'faq', body: 'authz', amount: '1',
-  date: '2026-04-20', name: 'Authz Walk', price: '3', floor: '0.5', maxDiscountPct: '10', askAbovePct: '5', rate: '7', level: 'sells',
+  date: walkDay('2026-04-20'), name: 'Authz Walk', price: '3', floor: '0.5', maxDiscountPct: '10', askAbovePct: '5', rate: '7', level: 'sells',
   phone: '+971500009999', domain: 'example.com', selector: 's1', which: 'owner_ready', channel: 'whatsapp', enabled: 'true',
   locale: 'en', tone: 'plain', length: 'short', emoji: 'never', gross: '100', label_text: 'authz', quantity: '1', minQty: '10',
   // What the reach check found a route refused for, without them (R1, 2026-11-12): a schedule's first day and how often.
-  firstOn: '2026-05-01', every: 'month',
+  firstOn: walkDay('2026-05-01'), every: 'month',
   // … a word to forbid, a number to ask about, a volume discount, a fact's text (R1, the reach list).
   term: 'authzterm', number: '+971500009998', discountPct: '5', fact: 'authz', email: 'authz@example.com',
 };
@@ -102,9 +123,9 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/live/home': { since: '0.0.0.0.0.0' }, '/app/live/today': { since: '0.0.0.0.0.0' }, '/app/live/buyers': { since: '0.0000000000000000' },
   '/app/live/channels': { since: '0.0000000000000000' }, '/app/live/billing': { since: '0.none' }, '/app/live/rail': { since: '0' },
   '/app/live/conversation/:conversationId': { since: '0.0.00000000' }, '/app/live/practice': { since: '0.0.00000000' },
-  '/app/calendar/entries': { day: '2026-12-01', from: '', to: '' },
+  '/app/calendar/entries': { day: walkDay('2026-12-01'), from: '', to: '' },
   // `@key`: the workspace's own seeded row (never put in B's calls: there, the field holds B's id).
-  '/app/books/invoices/:id/payments': { paidOn: '2026-04-25', arrived: '' }, '/app/books/invoices/:id/refunds': { paidOn: '2026-04-25', arrived: '' },
+  '/app/books/invoices/:id/payments': { paidOn: walkDay('2026-04-25'), arrived: '' }, '/app/books/invoices/:id/refunds': { paidOn: walkDay('2026-04-25'), arrived: '' },
   '/app/inbox/:conversationId/act': { draftId: '@draft4', command: '不回' },
   '/app/inbox/:conversationId/invoice/send': { invoice: '@invoiceIssued' },
   ...Object.fromEntries(['/app/contacts', '/app/contacts/consent', '/app/contacts/suppress', '/app/contacts/write', '/app/contacts/lookup'].map((u) =>
@@ -112,27 +133,30 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/sequences/:id/steps': { delayDays: '1', subject: 'Hi', body: 'Step authz' },
   '/app/prospects/add': { sourceId: 'authz-1', name: 'Authz prospect', title: '', organization: '', back: '' },
   '/app/sandbox/message': { text: 'authz', expected: '' },
+  '/app/assistant/prices/product': { pct: '5' }, '/app/sandbox/try': { item: 'bot_answered' },
   // A golden scenario's own id (H3): without one the route stops at "no such scenario", before Practice is asked at all.
   '/app/sandbox/scenario': { scenarioId: SCENARIOS[0]!.id }, '/app/advisor/consent': { choice: 'allow' }, '/app/customers/import/:id/select': { selection: 'all' },
   '/app/settings/business': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/settings/business/profile': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/inbox/:conversationId/order/step-in': { proposalId: '@orderProposal2' }, '/app/channels/approval': { page: 'https://www.instagram.com/authzshop' },
   '/app/books/fields': { key: 'authz_g', label: 'Authz field', kind: 'text', appliesTo: 'entry', choices: '', required: '' },
   '/app/books/parties': { code: 'AUTHZ2', name: 'Authz party', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id': { name: 'Authz party edited', email: '', language: '', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id/merge': { into: '@party' }, '/app/books/parties/from-customer': { client: '@client' },
   '/app/settings/alerts/channel': { channel: 'email' }, '/app/settings/personal/notifications': { channel: 'email' }, '/app/help/write': { words: 'authz' },
-  '/app/books/spending/bills': { ref: 'B-2', date: '2026-04-21', gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
-  '/app/books/closing/start': { day: '2026-04-01', length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: '2026-11-01' /* after the periods' own floor through December 2026 (the floor is the last day of the month before last, in the workspace's day: 31 October from 1 December, which the lock then met as "already locked", CI 2026-11-30 16:38 UTC); no fixture is dated 1 November, so the checklist reads as it did */ }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
+  '/app/books/spending/bills': { ref: 'B-2', date: walkDay('2026-04-21'), gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
+  '/app/books/closing/start': { day: walkDay('2026-04-01'), length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: walkDay('2026-11-01') /* the first day of last month (`walkDay`): after the periods' own floor, the last day of the month before last (a fixed 1 November met it as "already locked" from 1 December: CI 2026-11-30 16:38 UTC), and before today; no fixture is dated on it, so the checklist reads as it did */ }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
   // Two balanced lines of an entry; one line of an invoice; one line given back on a credit note (the other lines
   // of a drawn form left empty, as a person leaves them).
-  ...Object.fromEntries(['/app/books/entries', '/app/books/entries/:id/edit'].map((u) => [u, { journal: '@journal', date: '2026-04-20', label: 'Entry authz', documentRef: 'D-1', documentDate: '2026-04-20',
+  ...Object.fromEntries(['/app/books/entries', '/app/books/entries/:id/edit'].map((u) => [u, { journal: '@journal', date: walkDay('2026-04-20'), label: 'Entry authz', documentRef: 'D-1', documentDate: walkDay('2026-04-20'),
     account0: '@bank', debit0: '10', credit0: '', account1: '@receivable', debit1: '', credit1: '10',
     ...Object.fromEntries([2, 3, 4, 5, 6, 7].flatMap((i) => [[`account${i}`, ''], [`debit${i}`, ''], [`credit${i}`, ''], [`party${i}`, ''], [`tax${i}`, ''], [`label${i}`, '']])) }])),
-  ...Object.fromEntries(['/app/books/invoices', '/app/books/invoices/:id/edit'].map((u) => [u, { party: '@party', issueDate: '2026-04-20', dueDate: '', currency: 'MAD',
+  ...Object.fromEntries(['/app/books/invoices', '/app/books/invoices/:id/edit'].map((u) => [u, { party: '@party', issueDate: walkDay('2026-04-20'), dueDate: '', currency: 'MAD',
     account0: '@income', quantity0: '1', price0: '100', label0: 'Line authz', tax0: '',
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((i) => [[`account${i}`, ''], [`quantity${i}`, ''], [`price${i}`, ''], [`label${i}`, ''], [`tax${i}`, '']])) }])),
-  ...Object.fromEntries(['/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/credit-notes/:id/edit'].map((u) => [u, { reason: 'authz', issueDate: '2026-04-22', qty1: '1' }])), '/app/inbox/:conversationId/translate': { draftId: '@draft4' },
-  '/app/settings/closures': { from: '2026-12-01', to: '2026-12-02' },
+  ...Object.fromEntries(['/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/credit-notes/:id/edit'].map((u) => [u, { reason: 'authz', issueDate: walkDay('2026-04-22'), qty1: '1' }])), '/app/inbox/:conversationId/translate': { draftId: '@draft4' },
+  '/app/settings/closures': { from: walkDay('2026-12-01'), to: walkDay('2026-12-02') },
   // Rule 104 — no page draws the follow-up rule's older form (Reply permissions saves it with its one Save), so the walk
   // sends that command what the form sent: on, after two days, in the owner's words.
-  '/app/settings/assistant/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
+  '/app/assistant/permissions/follow-ups': { enabled: '1', delayDays: '2', wording: 'Following up: authz' },
   // Rule 104 — the accounts that hold money gain one row at a time, by a search field: an asset account not yet among
   // them (the seeded bank is counted by its number, so it is no choice); and the posting accounts, as the page draws them.
   '/app/books/accounts/money/add': { account: '@deposit' },
@@ -148,7 +172,10 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/knowledge/from-page/:id/confirm': { 'line:k1': 'on' },
   '/app/settings/data/withdraw': { id: '@deletionRequest' },
   '/app/books/country/state-tax': { state: 'CA' },
-  '/app/books/taxes/start': { system: 'odoo', code: 'T20', from: '2026-01-01' },
+  // Jury fix I1: a local rate names its state, place and rate; a rate change its code, rate and day — none is an id.
+  '/app/books/country/local-tax': { state: 'CA', place: 'Los Angeles', rate: '1' },
+  '/app/books/country/tax-rate': { code: 'ST_CA', rate: '8', from: walkDay('2026-01-01') },
+  '/app/books/taxes/start': { system: 'odoo', code: 'T20', from: walkDay('2026-01-01') },
   // An answer the owner gave, taught or set aside by its question (no id: the question is the key).
   '/app/knowledge/answers/teach': { question: 'How long is delivery?', label: 'Delivery', content: 'Three days' },
   '/app/knowledge/answers/dismiss': { question: 'Do you ship abroad?' },
@@ -165,7 +192,7 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   // How you sell (G2; jury fix D8): payment answered and saved at once — in words for a shop or a service, as terms for a
   // wholesaler. The confirm step is gone (its address opens the question).
   '/app/business/selling/:q': { told: 'Card or cash on delivery', payment: 'Cash on delivery', incoterm: '' },
-  '/app/books/bank/columns': { preview: '[["date","amount","label"],["2026-04-20","100","authz"]]', sep: ',', headerRow: '0', date: '0', dateFormat: 'YYYY-MM-DD',
+  '/app/books/bank/columns': { preview: `[["date","amount","label"],["${walkDay('2026-04-20')}","100","authz"]]`, sep: ',', headerRow: '0', date: '0', dateFormat: 'YYYY-MM-DD',
     shape: 'single', amount: '1', decimal: '.', description: '2', currency: '', reference: '', out: '', in: '' },
 };
 /** A route a PERSON's session calls (F6): a phone is removed by the person it belongs to, never by the access-code owner. */
@@ -177,7 +204,7 @@ const FIELD_TABLES: Record<string, readonly string[]> = {
   account: ['accounts'], account_id: ['accounts'], payFrom: ['accounts'], pay_from: ['accounts'],
   line: ['statement_lines'], journalLine: ['journal_lines'], match: ['statement_matches'],
   category: ['spending_categories'], category_id: ['spending_categories'],
-  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'],
+  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'], into: ['parties'], client: ['clients'],
   tax: ['tax_codes'], taxCode: ['tax_codes'], tax_code: ['tax_codes'], tax_code_id: ['tax_codes'],
   journal: ['journals'], year: ['fiscal_years'], entry: ['journal_entries'], entryId: ['journal_entries'],
   invoice: ['invoices'], invoiceId: ['invoices'], recurring: ['recurring_costs'],
@@ -205,7 +232,7 @@ const FIELD_OWN: Record<string, string | readonly string[]> = {
   labelId: 'label', person: 'person', personId: 'person', to: 'person', assistant: 'assistant', product: 'product', productId: 'product',
   quoteId: 'quote', saved: 'saved', sequence: 'sequence', procedure: 'procedure', subscription: 'phone', importId: 'catalogImport', import: 'catalogImport',
   thread: 'advisorThread', run: 'run', runId: 'run', recurring: 'recurring', proposal: 'spendingProposal', proposalId: 'orderProposal',
-  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
+  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', into: 'party', client: 'client', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
 };
 /** A path parameter whose name and segment say nothing of its table: which seeded row of the workspace it is. */
 const ROUTE_OWN: Record<string, Record<string, string>> = {
@@ -214,8 +241,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   // earlier call of the walk's own makes it — is asked the services' list, where `returns` is "gone" (G2, fix round 4);
   // since D8 only payment is on every list (hours is kept on its own page).
   '/app/business/selling/:q': { q: '=payment' }, '/app/business/selling/:q/confirm': { q: '=payment' }, '/app/business/selling/:q/skip': { q: '=payment' },
-  '/app/settings/business/selling/:q': { q: '=payment' }, '/app/settings/business/selling/:q/confirm': { q: '=payment' },
-  '/app/settings/assistant/capability/:capability/promote': { capability: '=greet' },
+  '/app/assistant/selling/:q': { q: '=payment' }, '/app/assistant/selling/:q/confirm': { q: '=payment' },
+  '/app/assistant/permissions/capability/:capability/promote': { capability: '=greet' },
   '/app/connect/:provider/start': { provider: '=gmail' }, '/app/connect/:provider/callback': { provider: '=gmail' },
   '/app/settings/alerts/phone/:id/remove': { id: 'phone' },
   '/app/books/spending/bills/:id/pay': { id: 'bill' }, '/app/books/spending/proposals/:id/post': { id: 'spendingProposal' },
@@ -227,6 +254,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   '/app/assistant/knowledge/readings/:id': { id: 'proposal' }, '/app/assistant/knowledge/readings/:id/again': { id: 'proposal' },
   '/app/knowledge/from-page/:id': { id: 'proposal' }, '/app/knowledge/from-page/:id/again': { id: 'proposal' }, '/app/knowledge/from-page/:id/confirm': { id: 'proposal' },
   '/app/assistant/ask/:id': { id: 'advisorThread' },
+  // Jury fix D9: a topic that comes to the owner is a one-step hand-off procedure of its own.
+  '/app/assistant/knowledge/to-you/:id/remove': { id: 'topic' },
   // The erasure takes a customer of its own (G1): every conversation of that customer goes with them.
   '/app/conversations/:conversationId/deletion/erase': { conversationId: 'convErase' },
   // The voice note's routes take its own conversation (answer-now hands it back to the assistant).
@@ -238,7 +267,10 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   ...Object.fromEntries(['/app/books/invoices/:id/credit-notes/new', '/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/invoices/:id/payments',
     '/app/books/invoices/:id/refunds', '/app/books/invoices/:id/send'].map((u) => [u, { id: 'invoiceIssued' }])), '/app/calendar/entries/:id/restore': { id: 'calendarRemoved' },
   '/app/outbound/:outboundId/send-again': { outboundId: 'uncertain' }, '/app/outbound/:outboundId/leave': { outboundId: 'uncertain2' },
-  '/app/books/orders/:id/draft': { id: 'orderBook' }, '/app/sequences/:id/steps': { id: 'sequence2' },
+  '/app/books/orders/:id/draft': { id: 'orderBook' },
+  // Rule 142: a books customer is edited as itself; archived, restored and merged as a second one (the first stays in use).
+  '/app/books/customers/:id': { id: 'party' }, '/app/books/suppliers/:id': { id: 'supplierParty' }, '/app/books/invoices/:id/document.pdf': { id: 'invoiceIssued' }, '/app/books/parties/:id': { id: 'party' },
+  '/app/books/parties/:id/archive': { id: 'party2' }, '/app/books/parties/:id/restore': { id: 'party2' }, '/app/books/parties/:id/merge': { id: 'party3' }, '/app/sequences/:id/steps': { id: 'sequence2' },
   '/app/customers/import/:id': { id: 'contactImport' }, '/app/customers/import/:id/columns': { id: 'contactImport' },
   '/app/customers/import/:id/select': { id: 'contactImport' }, '/app/customers/import/:id/confirm': { id: 'contactImport2' },
   '/app/customers/import/:id/discard': { id: 'contactImport3' }, '/app/books/invoices/:id/discard': { id: 'invoice2' }, '/app/books/credit-notes/:id/discard': { id: 'creditNote2' }, '/app/inbox/:conversationId/invoice/send': { conversationId: 'conv' },
@@ -318,7 +350,7 @@ const multipart = (fields: Record<string, string>, file: { field: string; name: 
   return { payload: Buffer.concat(parts), type: `multipart/form-data; boundary=${boundary}` };
 };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-const CSV = Buffer.from('date,amount,label\n2026-04-20,100,authz\n');
+const CSV = Buffer.from(`date,amount,label\n${walkDay('2026-04-20')},100,authz\n`);
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 /** What a zip (a workbook, an export) holds once opened: each entry's name and bytes. `null` when it cannot be read. */
 const unzipped = (buf: Buffer): Buffer[] | null => {
@@ -392,11 +424,14 @@ const flashReason = (res: { headers: Record<string, unknown> }): string => {
  */
 const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/inbox/:conversationId/copilot/reply": ["200, nothing written", "takes the conversation's own id and recomputes the panel from its records: it draws the panel (JSON only when Accept asks for it) and keeps nothing — no thread, no ledger line — so there is no write to walk"],
+  "POST /app/assistant/knowledge/ask": ["200, nothing written", "jury fix D9: takes no id; the question is answered by a real turn on a throwaway conversation that is rolled back, so nothing is kept, and the walk composes no asking (no model): the box answers 'not available' and keeps nothing — there is no write to walk"],
   "POST /app/books/invoices/preview": ["200, nothing written", "the invoice form's total while it is filled (F18): it reads the form as Save does — the tax codes and accounts it names are looked up in the caller's own workspace only, so another workspace's id is 'not one of yours' and yields the 'not yet' sentence — answers a fragment and keeps nothing: there is no write to walk"],
   "POST /app/books/invoices/:id/credit-notes/preview": ["200, nothing written", "the credit note form's credit while it is filled (F20): it reads the form as Save does (readCreditForm) and works it out from the invoice's own lines, loaded in the caller's workspace only, so another workspace's invoice is not found — answers a fragment and keeps nothing: there is no write to walk (books-credit-notes.test.ts counts every row)"],
   "POST /app/products/add/store": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
   "POST /app/products/add/shopify": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
   "POST /app/settings/business/shopify/connect": ["400", "takes no id; the walk sends no store address (a store is read over the public internet, which the walk never touches): refused as not an address, before anything of the workspace is read"],
+  "POST /app/products/add/one": ["400", "jury fix G1: takes no id; the form reads at most eight parts, so the walk's multipart call carries the photo alone, without the product's name, and it is refused as nameless (400) before anything of the workspace is read"],
+  "POST /app/orders/:id/lines/:n/remove": ["refused: order.flash.failed", "jury fix G3: the seeded order has one line, and the first line of an order is never taken off (order_lines_first_stays): refused before any line is changed"],
   "POST /app/products/add/photo": ["400", "takes no id; the walk's multipart call carries the file without the form's 'printed or handwritten?' answer, so it is refused as unanswered (400) before the allowance, the page reader or anything of the workspace is read"],
   "POST /app/knowledge/from-page": ["400", "takes no id; reading a page needs the page reader, which the walk does not compose (no model): 'not configured', before anything is read"],
   "POST /app/knowledge/from-page/:id/again": ["400", "reading a page again needs the page reader, which the walk does not compose (no model): 'not configured', before the reading's id is read"],
@@ -415,12 +450,24 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/payments/stripe/payouts/:id/receive": ["no id of its own for :id", "a Stripe payment attempt or payout exists only after Stripe answered; payment links are not offered to the walk's country (MA)"],
   "POST /app/business/selling/:q/confirm": ["redirect to /app/business/selling/payment, no notice, nothing written", "jury fix D8: an answer is saved by its own question's Save; the old confirm address only opens the question"],
   "POST /request": ["redirect to /request/sent, no notice, nothing written", "the site's invitation request (rule 115): takes no id and reads nothing of any workspace; the walk fills every field, the hidden trap field (hp_leave_empty) too, so it is turned away as a robot's with the same 'Sent' a person sees, before the throttle, the bot check or the store"],
+  "POST /app/settings/assistant": ["redirect to /app/assistant/permissions, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
+  "POST /app/settings/business/selling": ["redirect to /app/assistant/selling, no notice, nothing written", "jury fix E12 (rule 139): an address of before; a form posted to it is sent on with 308 to where the page lives now, which the walk reaches by its own address"],
   "POST /app/sandbox/message": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
+  "POST /app/sandbox/try": ["redirect to /app/assistant/practice, no notice, nothing written", "jury fix D12: takes no id; the item is one of the workspace's own checklist, and saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
+  "POST /app/knowledge/from-site/read": ["refused: d11.site.flash.none", "jury fix D11: takes no id; the pages to read are the ticked `page:N` addresses of a site (read over the public internet, which the walk never touches), and the walk ticks none: nothing is read"],
+  "POST /app/knowledge/from-file": ["400", "jury fix D11: takes no id; reading a document needs the page reader, which the walk does not compose (no model): 'not configured', before the file or anything of the workspace is read"],
   "POST /app/sandbox/media": ["redirect to /app/assistant/practice, no notice, nothing written", "takes no id; Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/sandbox/scenario": ["redirect to /app/assistant/practice, no notice, nothing written", "the scenario is found (the walk sends a golden scenario's own id, never a row's); saying its line in Practice needs the inbound queue, which the walk does not compose: it turns back with no notice"],
   "POST /app/products/import/:importId/columns": ["redirect to /app/products/add, no notice, nothing written", "the list is read and found; columns are chosen for a file, and the seeded list is a paste: 'not there'"],
   "POST /app/products/import/:importId/confirm": ["400", "the list is read and found (C's own id passes); none of its rows is ticked, so it answers the review again (400) and adds nothing"],
   "POST /app/channels/chat": ["redirect to /app/settings/channels/chat, no notice, nothing written", "takes no id; turning the web chat on or off needs the chat's intake, which the walk does not compose: it sends the owner back to the chat's own settings page before anything is written"],
+  "POST /app/settings/team/groups/:id/access": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/:id/money": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/:id/unlink": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/members/:id/match": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/members/:id/trusted": ["no id of its own for :id", "a team group and its members exist only after the group sent its link code to the Telegram bot, which the walk does not compose (rule 124)"],
+  "POST /app/settings/team/groups/code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 124)"],
+  "POST /app/settings/team/groups/member-code": ["redirect to /app/settings/team/groups, no notice, nothing written", "takes no id; a link code is made only where the Telegram bot is composed (the code names it), and the walk does not compose it: it sends the owner back to Team groups before anything is written (rule 124)"],
   "POST /app/channels/telegram": ["redirect to /app/settings/channels/telegram, no notice, nothing written", "takes no id; turning Telegram on or off needs the Telegram bot, which the walk does not compose: it sends the owner back to Telegram's own settings page before anything is written"],
   "POST /app/settings/account/password": ["refused: account.flash.failed", "takes no id; the walk signs in with the access code and seeds no login (e-mail and password) for the owner: the login is looked up for the session's own person, none is found, 'failed' before any password is read"],
   "GET /app/connect/meta-ads/start": ["refused: adSpend.flash.notConfigured", "Meta's ads login is not configured in the walk's composition"],
@@ -429,13 +476,17 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/connect/meta-ads/disconnect": ["refused: adSpend.flash.notConfigured", "Meta's ads login is not configured in the walk's composition"],
   "POST /app/settings/alerts/phone": ["refused: alerts.flash.bad", "takes no id; a phone is added through the push service, which the walk does not compose"],
   "POST /app/settings/alerts/test": ["refused: alerts.flash.testNone", "takes no id; a test alert goes through the push service, which the walk does not compose"],
+  "POST /app/settings/people/link": ["refused: invite.flash.taken", "jury fix J2: a sign-in link for someone who signs in with a code makes a login for the address given; the walk's address already signs in, so it is refused as taken before anything is written"],
+  "POST /app/settings/billing/ceiling": ["refused: billing.flash.notBilled", "jury fix J3: the owner's ceiling on further customers is set only in a workspace that is billed (it signed itself up and is not exempt); the walk's workspaces are made by the operator, so it is refused before anything is written"],
+  "POST /app/assistant/first-look": ["200, nothing written", "jury fix J4: takes no id; the pasted messages are drafted by real turns on throwaway conversations in one transaction that is rolled back, so nothing is kept but the ledger's spend, which the walk's composition (no model) does not reach"],
+  "POST /app/assistant/first-look/verdicts": ["refused: j4.flash.none", "jury fix J4: takes no id; the answers are the radios drawn under each draft of a first look, and the walk's call carries none, so it is refused as no answer chosen before anything is written"],
   "POST /app/settings/billing/card": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
   "POST /app/settings/billing/portal": ["refused: billing.flash.notConfigured", "Stripe billing is not configured in the walk's composition (no keys)"],
   "POST /app/books/closing/lock": ["refused: books.flash.closeRefused — Not clear yet — Draft entries: 1.", "the close checklist is not clear (the walk keeps a draft entry on purpose)"],
   "POST /app/books/closing/journal": ["refused: books.flash.closeRefused — That could not be done as it is.", "takes no id; the chart the walk applied (the CGNC, an earlier call) already has its closing journal"],
   "POST /app/books/closing/opening-journal": ["refused: books.flash.closeRefused — That could not be done as it is.", "takes no id; the chart the walk applied (the CGNC, an earlier call) already has its opening journal"],
-  "POST /app/books/closing/year": ["refused: books.flash.closeRefused — A year is closed once it has ended (2026-12-31).", "the year, the result account and the journal are read as the workspace's own; the close itself is refused because the year has not ended (the walk's year ends 2026-12-31)"],
-  "POST /app/books/closing/reopen": ["refused: books.flash.closeRefused — The books begin on 2026-04-01: nothing before it reopens.", "the year is read and found (the workspace's own); the books' START floor refuses it — the walk's books begin on 2026-04-01 and nothing before the start reopens (`books_reopen_year`'s first refusal; Avis 24's floor is a later check the call never gets to)"],
+  "POST /app/books/closing/year": [`refused: books.flash.closeRefused — A year is closed once it has ended (${FY_END}).`, "the year, the result account and the journal are read as the workspace's own; the close itself is refused because the year has not ended (the walk's year ends 2026-12-31)"],
+  "POST /app/books/closing/reopen": [`refused: books.flash.closeRefused — The books begin on ${walkDay('2026-04-01')}: nothing before it reopens.`, "the year is read and found (the workspace's own); the books' START floor refuses it — the walk's books begin on 2026-04-01 and nothing before the start reopens (`books_reopen_year`'s first refusal; Avis 24's floor is a later check the call never gets to)"],
   "POST /app/books/workbook": ["refused: books.flash.notWorkbook", "needs an Excel workbook of the books' own shape (the walk uploads a CSV)"],
   "POST /app/books/papers/:id/draft": ["refused: books.flash.paperNotDrafted — Nothing is drafted from a reading with problems.", "the paper is read and found; nothing is drafted from a paper that was not read (no document reader in the walk)"],
   "POST /app/books/papers/:id/read": ["refused: books.flash.paperNotRead — No reader is set up here: draft the entry by hand.", "the reader is asked for first: no document reader is composed in the walk, so it refuses before the paper is opened (the id's shape only is read)"],
@@ -457,6 +508,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/books/sheets/again": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/sheets/stale": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/country/state-tax": ["refused: books.flash.stateNoAccount", "the state and the rate are read; a state's sales tax is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/local-tax": ["refused: books.flash.stateNoAccount", "jury fix I1: the state, the place and the rate are read; a local rate is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/tax-rate": ["refused: booksTax.flash.bad", "jury fix I1: the code, the rate and the day are read; a rate change is the United States pack's alone, and the walk's books are Moroccan: nothing changes. Takes no id"],
   "GET /app/books/xero/callback": ["refused: books.flash.xeroNotConnected", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "GET /app/books/xero/start": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "POST /app/books/xero/read": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
@@ -663,6 +716,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('sample', `insert into sample_requests (business_id, conversation_id, asked_text) values ($W, $conv, 'Sample ' || $MARK) returning id::text as id`);
     await one('label', `insert into labels (business_id, name, created_by) values ($W, 'Label ' || $MARK, 'owner') returning id::text as id`);
     await one('buyerLabel', `insert into buyer_labels (business_id, client_id, label_id, added_by) values ($W, $client, $label, 'owner') returning id::text as id`);
+    // Jury fix G4 (0261): a saved Customers list for the remove route (a foreign label is dropped on save, so the walk's
+    // own calls can no longer make one). Not the label's list: that page's "Save this list" form is the save route's.
+    await one('segment', `insert into customer_segments (business_id, name, query, created_by) values ($W, 'List ' || $MARK, 'country=MA', 'owner') returning id::text as id`);
     await one('calendar', `insert into calendar_entries (business_id, title, starts_at) values ($W, 'Entry ' || $MARK, now() + interval '1 day') returning id::text as id`);
     await one('closure', `insert into factory_closures (business_id, label, starts_on, ends_on) values ($W, 'Closed ' || $MARK, current_date + 30, current_date + 31) returning id::text as id`);
     await one('term', `insert into forbidden_terms (business_id, term) values ($W, 'term' || $MARK) returning id::text as id`);
@@ -670,6 +726,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('sequence', `insert into sequences (business_id, name, created_by) values ($W, 'Seq ' || $MARK, 'owner') returning id::text as id`);
     await one('step', `insert into sequence_steps (business_id, sequence_id, position, delay_days, subject, body) values ($W, $sequence, 1, 1, 'Hi', 'Step ' || $MARK) returning id::text as id`);
     await one('procedure', `insert into procedures (business_id, title, steps) values ($W, 'Proc ' || $MARK, '[{"text":"ask the address","kind":"do"}]') returning id::text as id`);
+    await one('topic', `insert into procedures (business_id, title, steps) values ($W, 'Topic ' || $MARK, '[{"text":"Hand it to me","kind":"handoff"}]') returning id::text as id`);
     await one('saved', `insert into saved_replies (business_id, title, texts, created_by) values ($W, 'Saved ' || $MARK, '{"en":"Saved"}', 'owner') returning id::text as id`);
     await one('note', `insert into conversation_notes (business_id, conversation_id, note) values ($W, $conv, 'Note ' || $MARK) returning id::text as id`);
     await one('handoff', `insert into handoffs (business_id, conversation_id, reason, sla_deadline_at) values ($W, $conv, 'human_requested', now() + interval '1 hour') returning id::text as id`);
@@ -701,29 +758,32 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     for (const [k, code, kind] of [['purchases', 'AC', 'purchases'], ['sales', 'VT', 'sales'], ['cash', 'CA', 'cash'], ['general', 'OD', 'general']] as const) {
       await one(`journal_${k}`, `insert into journals (business_id, code, name, kind) values ($W, '${code}', '${kind} ' || $MARK, '${kind}') returning id::text as id`);
     }
-    await one('fy', `insert into fiscal_years (business_id, starts_on, ends_on) values ($W, '2026-01-01', '2026-12-31') returning id::text as id`);
-    await one('entry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '2026-04-19', 'Entry ' || $MARK, 'owner') returning id::text as id`);
+    await one('fy', `insert into fiscal_years (business_id, starts_on, ends_on) values ($W, '${walkDay('2026-01-01')}', '${FY_END}') returning id::text as id`);
+    await one('entry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '${walkDay('2026-04-19')}', 'Entry ' || $MARK, 'owner') returning id::text as id`);
     await one('jline', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $entry, 1, $bank, 'MAD', 100, 0) returning id::text as id`);
     await one('jline2', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $entry, 2, $receivable, 'MAD', 0, 100) returning id::text as id`);
     await one('posted', `update journal_entries set state = 'posted', posted_by = 'owner', document_ref = 'F-1', document_date = entry_date where id = $entry returning id::text as id`);
-    await one('draftEntry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '2026-04-20', 'Draft entry ' || $MARK, 'owner') returning id::text as id`);
+    await one('draftEntry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '${walkDay('2026-04-20')}', 'Draft entry ' || $MARK, 'owner') returning id::text as id`);
     // … balanced, with its document, so posting it is a real post.
     await one('dline1', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $draftEntry, 1, $bank, 'MAD', 10, 0) returning id::text as id`);
     await one('dline2', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $draftEntry, 2, $receivable, 'MAD', 0, 10) returning id::text as id`);
     await one('draftDoc', `update journal_entries set document_ref = 'D-1', document_date = entry_date where id = $draftEntry returning id::text as id`);
     await one('party', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'C-' || $MARK, 'Party ' || $MARK) returning id::text as id`);
-    await one('tax', `insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from) values ($W, 'T20', 'Tax ' || $MARK, 20, 'collected', $receivable, '2026-01-01') returning id::text as id`);
+    await one('party2', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'D-' || $MARK, 'Party two ' || $MARK) returning id::text as id`);
+    await one('supplierParty', `insert into parties (business_id, kind, code, name) values ($W, 'supplier', 'S-' || $MARK, 'Supplier ' || $MARK) returning id::text as id`);
+    await one('party3', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'E-' || $MARK, 'Party three ' || $MARK) returning id::text as id`);
+    await one('tax', `insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from) values ($W, 'T20', 'Tax ' || $MARK, 20, 'collected', $receivable, '${walkDay('2026-01-01')}') returning id::text as id`);
     await one('category', `insert into spending_categories (business_id, name, account_id) values ($W, 'Cat ' || $MARK, $expense) returning id::text as id`);
-    await one('invoice', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '2026-04-20', 'MAD', 'Invoice ' || $MARK, 'owner') returning id::text as id`);
+    await one('invoice', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '${walkDay('2026-04-20')}', 'MAD', 'Invoice ' || $MARK, 'owner') returning id::text as id`);
     await one('stmtImport', `insert into statement_imports (business_id, account_id, format, sha256, added, refused, imported_by) values ($W, $bank, 'csv', md5($MARK) || md5($MARK), 1, 0, 'owner') returning id::text as id`);
-    await one('stmtLine', `insert into statement_lines (business_id, import_id, account_id, booked_on, amount, currency, wording, fingerprint) values ($W, $stmtImport, $bank, '2026-04-20', 100, 'MAD', 'Wire ' || $MARK, $MARK) returning id::text as id`);
+    await one('stmtLine', `insert into statement_lines (business_id, import_id, account_id, booked_on, amount, currency, wording, fingerprint) values ($W, $stmtImport, $bank, '${walkDay('2026-04-20')}', 100, 'MAD', 'Wire ' || $MARK, $MARK) returning id::text as id`);
     // Two more posted bank lines, each with its statement line: a copy for each swap of the bank match's fields.
     for (const [n, amount] of [[2, 101], [3, 102], [4, 103]] as const) {
-      await one(`entry${n}`, `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '2026-04-19', 'Entry ${n} ' || $MARK, 'owner') returning id::text as id`);
+      await one(`entry${n}`, `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '${walkDay('2026-04-19')}', 'Entry ${n} ' || $MARK, 'owner') returning id::text as id`);
       await one(`jline_${n}`, `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $entry${n}, 1, $bank, 'MAD', ${amount}, 0) returning id::text as id`);
       await one(`jline2_${n}`, `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $entry${n}, 2, $receivable, 'MAD', 0, ${amount}) returning id::text as id`);
       await one(`posted${n}`, `update journal_entries set state = 'posted', posted_by = 'owner', document_ref = 'F-${n}', document_date = entry_date where id = $entry${n} returning id::text as id`);
-      await one(`stmtLine${n}`, `insert into statement_lines (business_id, import_id, account_id, booked_on, amount, currency, wording, fingerprint) values ($W, $stmtImport, $bank, '2026-04-20', ${amount}, 'MAD', 'Wire ${n} ' || $MARK, $MARK || '-${n}') returning id::text as id`);
+      await one(`stmtLine${n}`, `insert into statement_lines (business_id, import_id, account_id, booked_on, amount, currency, wording, fingerprint) values ($W, $stmtImport, $bank, '${walkDay('2026-04-20')}', ${amount}, 'MAD', 'Wire ${n} ' || $MARK, $MARK || '-${n}') returning id::text as id`);
     }
     // The rest of what a route takes an id of (R1, the reach list): a credit note, a books field, a recurring cost and the
     // proposal it made, a bill, a sequence's enrollment, a follow-up, a volume discount, a customer's face, a check
@@ -734,17 +794,17 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       on conflict (business_id) do update set sales_journal_id = excluded.sales_journal_id, receivable_account_id = excluded.receivable_account_id, sales_account_id = excluded.sales_account_id returning business_id::text as id`);
     await one('invoiceDraftLine', `insert into invoice_lines (business_id, invoice_id, line_no, label, quantity, unit_price, account_id, net) values ($W, $invoice, 1, 'Draft line ' || $MARK, 1, 50, $income, 50) returning invoice_id::text as id`);
     // A second draft invoice, for "discard" (issue takes the first).
-    await one('invoice2', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '2026-04-20', 'MAD', 'Invoice 2 ' || $MARK, 'owner') returning id::text as id`);
-    await one('invoiceIssued', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by, source_order_id) values ($W, $party, '2026-04-20', 'MAD', 'Issued ' || $MARK, 'owner', $order) returning id::text as id`);
+    await one('invoice2', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '${walkDay('2026-04-20')}', 'MAD', 'Invoice 2 ' || $MARK, 'owner') returning id::text as id`);
+    await one('invoiceIssued', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by, source_order_id) values ($W, $party, '${walkDay('2026-04-20')}', 'MAD', 'Issued ' || $MARK, 'owner', $order) returning id::text as id`);
     await one('invoiceLine', `insert into invoice_lines (business_id, invoice_id, line_no, label, quantity, unit_price, account_id, net) values ($W, $invoiceIssued, 1, 'Line ' || $MARK, 1, 100, $income, 100) returning invoice_id::text as id`);
     // A sequence approved and live, so someone can be enrolled on it.
     await one('sequenceLive', `insert into sequences (business_id, name, created_by) values ($W, 'Live ' || $MARK, 'owner') returning id::text as id`);
     await one('stepLive', `insert into sequence_steps (business_id, sequence_id, position, delay_days, subject, body) values ($W, $sequenceLive, 1, 1, 'Hi', 'Live step ' || $MARK) returning id::text as id`);
     await one('approved', `update sequences set approved_by = 'owner', approved_at = now() where id = $sequenceLive returning id::text as id`);
     await one('field', `insert into custom_field_defs (business_id, applies_to, key, label, kind) values ($W, 'entry', 'authz_f', 'Field ' || $MARK, 'text') returning id::text as id`);
-    await one('recurring', `insert into recurring_costs (business_id, label, amount, currency, account_id, every, next_on, created_by, pay_from_account_id) values ($W, 'Rent ' || $MARK, 100, 'MAD', $expense, 'month', '2026-05-01', 'owner', $bank) returning id::text as id`);
-    await one('spendingProposal', `insert into spending_proposals (business_id, recurring_id, due_on) values ($W, $recurring, '2026-05-01') returning id::text as id`);
-    await one('billEntry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal_purchases, $fy, '2026-04-18', 'Bill ' || $MARK, 'owner') returning id::text as id`);
+    await one('recurring', `insert into recurring_costs (business_id, label, amount, currency, account_id, every, next_on, created_by, pay_from_account_id) values ($W, 'Rent ' || $MARK, 100, 'MAD', $expense, 'month', '${walkDay('2026-05-01')}', 'owner', $bank) returning id::text as id`);
+    await one('spendingProposal', `insert into spending_proposals (business_id, recurring_id, due_on) values ($W, $recurring, '${walkDay('2026-05-01')}') returning id::text as id`);
+    await one('billEntry', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal_purchases, $fy, '${walkDay('2026-04-18')}', 'Bill ' || $MARK, 'owner') returning id::text as id`);
     await one('payable', `insert into accounts (business_id, code, name, kind) values ($W, '4411', 'Suppliers ' || $MARK, 'liability') returning id::text as id`);
     await one('bline1', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $billEntry, 1, $expense, 'MAD', 50, 0) returning id::text as id`);
     await one('bline2', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit, party_id) values ($W, $billEntry, 2, $payable, 'MAD', 0, 50, $party) returning id::text as id`);
@@ -782,9 +842,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('orderProposal2', `insert into order_proposals (business_id, conversation_id, client_id, product_id, quantity, unit, unit_price, total, currency)
       select $W, c.id, c.client_id, $product, 10, 'pcs', 2, 20, 'MAD' from conversations c where c.id = $conv4 returning id::text as id`);
     // Second drafts of an entry and a waiting cost, for "discard" and "skip" (post takes the first of each).
-    await one('draftEntry2', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '2026-04-20', 'Draft entry 2 ' || $MARK, 'owner') returning id::text as id`);
-    await one('recurring2', `insert into recurring_costs (business_id, label, amount, currency, account_id, every, next_on, created_by, pay_from_account_id) values ($W, 'Water ' || $MARK, 50, 'MAD', $expense, 'month', '2026-05-01', 'owner', $bank) returning id::text as id`);
-    await one('spendingProposal2', `insert into spending_proposals (business_id, recurring_id, due_on) values ($W, $recurring2, '2026-05-01') returning id::text as id`);
+    await one('draftEntry2', `insert into journal_entries (business_id, journal_id, fiscal_year_id, entry_date, label, created_by) values ($W, $journal, $fy, '${walkDay('2026-04-20')}', 'Draft entry 2 ' || $MARK, 'owner') returning id::text as id`);
+    await one('recurring2', `insert into recurring_costs (business_id, label, amount, currency, account_id, every, next_on, created_by, pay_from_account_id) values ($W, 'Water ' || $MARK, 50, 'MAD', $expense, 'month', '${walkDay('2026-05-01')}', 'owner', $bank) returning id::text as id`);
+    await one('spendingProposal2', `insert into spending_proposals (business_id, recurring_id, due_on) values ($W, $recurring2, '${walkDay('2026-05-01')}') returning id::text as id`);
     // Customers read from a file, waiting for the owner: one to review, one to confirm, one to discard.
     for (const k of ['contactImport', 'contactImport2', 'contactImport3']) {
       await one(k, `insert into contact_imports (business_id, source, cells, has_header, mapping, created_by) values ($W, 'paste',
@@ -953,12 +1013,12 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       const bid = parseBusinessId(v['W']!); if (!bid.ok || !v['invoiceIssued']) { failures.push(`issue ${v['W']}: nothing to issue`); continue; }
       const r = await withTenantTx(db, bid.value, (tx) => issueInvoice(tx, v['W']!, v['invoiceIssued']!, 'owner'));
       if (r.kind !== 'issued') { failures.push(`issue ${v['W']}: ${JSON.stringify(r)}`); continue; }
-      const cn = await admin.query(`insert into credit_notes (business_id, invoice_id, issue_date, currency, reason, created_by) values ($1, $2, '2026-04-21', 'MAD', $3, 'owner') returning id::text as id`,
+      const cn = await admin.query(`insert into credit_notes (business_id, invoice_id, issue_date, currency, reason, created_by) values ($1, $2, '${walkDay('2026-04-21')}', 'MAD', $3, 'owner') returning id::text as id`,
         [v['W'], v['invoiceIssued'], `Credit ${v['MARK']}`]);
       v['creditNote'] = cn.rows[0].id as string;
       await admin.query(`insert into credit_note_lines (business_id, credit_note_id, line_no, invoice_line_no, quantity, net) values ($1, $2, 1, 1, 1, 100)`, [v['W'], v['creditNote']]);
       // A second draft credit note, for "discard" (issue takes the first).
-      v['creditNote2'] = (await admin.query(`insert into credit_notes (business_id, invoice_id, issue_date, currency, reason, created_by) values ($1, $2, '2026-04-21', 'MAD', $3, 'owner') returning id::text as id`,
+      v['creditNote2'] = (await admin.query(`insert into credit_notes (business_id, invoice_id, issue_date, currency, reason, created_by) values ($1, $2, '${walkDay('2026-04-21')}', 'MAD', $3, 'owner') returning id::text as id`,
         [v['W'], v['invoiceIssued'], `Credit 2 ${v['MARK']}`])).rows[0].id as string;
     }
     /**
@@ -1294,7 +1354,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       let n = -1; const url = r.url.replace(/:(\w+)/g, () => { n++; return own[n]!; });
       const body = ownBody(ws.C, 0, r.url);
       const late = lateness(r.url);
-      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: -1 }); continue; }
+      // The invoice's PDF is drawn in a font without Chinese: C's seeded name (义乌…) declines it truthfully (noPdf) until
+      // C's own Business profile form has renamed the workspace in Latin letters, so it is asked after the forms.
+      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: /\/document\.pdf$/.test(r.url) ? 0.1 : -1 }); continue; }
       // A route that also reads its query (an account to import into) gets the own ids there too; a route that caps
       // its parts gets the file alone.
       const q = /req\.query/.test(r.source) ? `?${urlencoded(body)}` : '';
@@ -1315,7 +1377,8 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     // history as seeded: the pass before switched it off (the switch's own call), and a route of A's that stops at
     // "the history is off" would never read the id it was given.
     const ordered = [...walk].sort((x, y) => lateness(x.url) - lateness(y.url));
-    // AUTHZ_WALK_ONLY=<pass,…>: only those passes after the reach check, to work on one (never on by default).
+    // AUTHZ_WALK_ONLY=<pass,…>: only those passes after the reach check — to work on one, and how a pull request's CI
+    // runs the walk in parts at once (authz-walk.part*.test.ts; the whole walk, in order, runs nightly).
     const only = process.env['AUTHZ_WALK_ONLY']?.split(',');
     const runs = (p: string) => !reachOnly && (!only || only.includes(p));
     const restoreAdvisor = async () => {
@@ -1326,7 +1389,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     // ── 5. A's real forms, crawled first, while A is whole ────────────────────────────────────────────────────────
     pass = 'forms';
     await restoreAdvisor();   // the reach check's late calls switched the history off; A's forms are crawled with it on
-    const { pages, forms, copies } = !runs('forms') ? { pages: new Set<string>(), forms: [] as Form[], copies: new Map<string, Form[]>() } : await crawl(ws.A);
+    // Crawled in every run but the reach check's own, whatever passes run: the id fields A's forms draw are what the
+    // later passes put B's ids in (below), so a part of the walk without the forms pass still walks every one of them.
+    const { pages, forms, copies } = reachOnly ? { pages: new Set<string>(), forms: [] as Form[], copies: new Map<string, Form[]>() } : await crawl(ws.A);
     // Any field a drawn form fills with an id is an id field, listed or not (the audit's list missed `saved`, R3):
     // the later passes put B's ids in it too.
     const drawnIdFields = [...new Set([...forms, ...[...copies.values()].flat(), ...[...reachC.copies.values()].flat()].flatMap((f) => f.fields.filter(([, v]) => UUID.test(v)).map(([n]) => n)))];
@@ -1380,7 +1445,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await restoreAdvisor();
     // Each swapped position submits its OWN copy of the form (the k-th position the k-th copy drawn, where A has
     // several): a swap that leaves the form valid uses A's row, and must not use up the row the next swap needs.
-    for (const [, all] of copies) {
+    for (const [, all] of runs('forms') ? copies : new Map<string, Form[]>()) {
       const send = (action: string, fields: [string, string][], where: string) => call('POST', action, { kind: 'form', data: new URLSearchParams(typed(fields)).toString() }, where);
       const at = all[0]!.fields.map(([n, v]) => ({ n, v })).filter(({ n, v }) => UUID.test(v) || idFields.includes(n) || /(Id|_id)$/.test(n)).map((x) => x.n);
       for (const [k, name] of [...new Set(at)].entries()) {
@@ -1511,7 +1576,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     if ((await ws.A.app.inject({ method: 'GET', url: '/app', headers: { cookie: ws.A.cookie } })).statusCode !== 200) await signIn(ws.A);
     expect((await ws.A.app.inject({ method: 'GET', url: '/app', headers: { cookie: ws.A.cookie } })).statusCode).toBe(200);
     expect(calls).toBeGreaterThan(1000);
-    if (!only) expect(forms.length, 'the crawl found A\'s forms').toBeGreaterThan(50);
+    expect(forms.length, 'the crawl found A\'s forms').toBeGreaterThan(50);
     expect(changed, `B's rows changed:\n${changed.join('\n')}`).toEqual([]);
     expect(held, `A's rows hold B's ids:\n${held.join('\n')}`).toEqual([]);
     expect(mainErased, "A's main customer was erased by the walk (the erase stage takes a throwaway customer)").toBe(0);

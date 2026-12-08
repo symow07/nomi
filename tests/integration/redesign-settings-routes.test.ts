@@ -28,34 +28,35 @@ d('Grouped Settings preserve command and permission ownership',()=>{
  });
  it('moves dynamic selling bookmarks without loops and preserves original POST question names',async()=>{
   for(const q of ['product_claims','not-a-question','123'])for(const suffix of ['','/confirm']){
-   const old='/app/business/selling/'+q+suffix,canonical='/app/settings/business/selling/'+q.replaceAll('_','-')+suffix;
+   const old='/app/business/selling/'+q+suffix,canonical='/app/assistant/selling/'+q.replaceAll('_','-')+suffix;
    const r=await get(old+'?context=kept');expect([r.statusCode,r.headers.location],old).toEqual([302,canonical+'?context=kept']);
    expect((await get(old,'')).headers.location).toBe('/login');
   }
-  const question=await get('/app/settings/business/selling/price');
+  const question=await get('/app/assistant/selling/price');
   expect(question.body).toMatch(/area-chooser[\s\S]*?<summary><span class="ac-name"><span class="ac-area">[^<]+<\/span><span class="ac-page">How you sell<\/span>/); // the navigation block: the shell's one chooser
-  const invalid=await get('/app/settings/business/selling/not-a-question');expect(invalid.headers.location).toBe('/app/business/selling');
+  const invalid=await get('/app/assistant/selling/not-a-question');expect(invalid.headers.location).toBe('/app/business/selling');
   const originalPost=await post('/app/business/selling/product-claims',{answer:'Not an original command name'});
   expect([originalPost.statusCode,originalPost.headers.location]).toEqual([302,'/app/business/selling']);
  });
  it('opens one focused page per subject with the original forms and role boundaries',async()=>{
-  const paths=['/app/settings','/app/settings/business','/app/settings/business/profile','/app/settings/business/hours','/app/settings/business/currency','/app/settings/business/selling','/app/settings/business/data','/app/settings/channels',...['whatsapp','meta','email','chat','telegram','tiktok'].map(x=>'/app/settings/channels/'+x),'/app/settings/assistant','/app/settings/assistant/name','/app/settings/assistant/promises','/app/settings/team','/app/settings/billing','/app/settings/personal','/app/settings/personal/account','/app/settings/personal/notifications','/app/settings/personal/advisor-history'];
-  for(const path of paths){const r=await get(path);expect(r.statusCode,path).toBe(200);expect(r.body.match(/<h1\b/g)?.length,path).toBe(1);expect(r.body,path).toContain('settings-area');expect(r.body,path).toContain(/^\/app\/settings\/(assistant|business\/selling)/.test(path)?'data-nav="assistant" aria-current="page"':'data-nav="settings" aria-current="page"');} // every setting is in the ONE Settings area, but the assistant's own (jury fixes, Q8: they are in its area)
+  const paths=['/app/settings','/app/settings/business','/app/settings/business/profile','/app/settings/business/hours','/app/settings/business/currency','/app/assistant/selling','/app/settings/business/data','/app/settings/channels',...['whatsapp','meta','email','chat','telegram','tiktok'].map(x=>'/app/settings/channels/'+x),'/app/assistant/permissions','/app/assistant/name','/app/assistant/promises','/app/settings/team','/app/settings/billing','/app/settings/personal','/app/settings/personal/account','/app/settings/personal/notifications','/app/settings/personal/advisor-history'];
+  for(const path of paths){const r=await get(path);expect(r.statusCode,path).toBe(200);expect(r.body.match(/<h1\b/g)?.length,path).toBe(1);expect(r.body,path).toContain('settings-area');expect(r.body,path).toContain(/^\/app\/(?:settings\/(?:assistant|business\/selling)|assistant\/)/.test(path)?'data-nav="assistant" aria-current="page"':'data-nav="settings" aria-current="page"');} // every setting is in the ONE Settings area, but the assistant's own (jury fixes, Q8: they are in its area)
   // Rule 104 — three older pages are sections now: each address opens its section on the page that holds it.
-  for(const [from,to] of [['/app/settings/business/terms','/app/settings/business/selling#terms'],['/app/settings/business/samples','/app/settings/business/selling#samples'],['/app/settings/assistant/history-policy','/app/settings/business/data#advisor-history'],['/app/settings/assistant/words','/app/settings/assistant/promises#words']] as const){const r=await get(from);expect([r.statusCode,r.headers.location],from).toEqual([302,to]);}
+  for(const [from,to] of [['/app/settings/business/terms','/app/assistant/selling#terms'],['/app/settings/business/samples','/app/assistant/selling#samples'],['/app/assistant/permissions/history-policy','/app/settings/business/data#advisor-history'],['/app/assistant/words','/app/assistant/promises#words']] as const){const r=await get(from);expect([r.statusCode,r.headers.location],from).toEqual([302,to]);}
   expect((await get('/app/settings/team',staff)).statusCode).toBe(302);
-  expect((await get('/app/settings/assistant/history-policy',staff)).headers.location).toBe('/app/settings/personal/advisor-history');
+  expect((await get('/app/assistant/permissions/history-policy',staff)).headers.location).toBe('/app/settings/personal/advisor-history');
   // Rule 104: the language is a section of Account; its older address sends there, for the owner and the accountant alike.
   expect((await get('/app/settings/personal/account',accountant)).statusCode).toBe(200);
   for(const who of [undefined,accountant]){const moved=await get('/app/settings/personal/language',who);expect([moved.statusCode,moved.headers.location]).toEqual([302,'/app/settings/personal/account#language']);}
   expect((await get('/app/settings/personal/account',accountant)).body).toContain('<select id="acc-language" name="language">');
   expect((await get('/app/settings/business/profile',accountant)).headers.location).toBe('/app/books');
-  // Rule 104 — one form and one Save a page: the profile with the kind of business in it; the hours and the zone on Hours and closures.
-  const profile=await get('/app/settings/business/profile');expect(profile.body.match(/data-save/g)?.length).toBe(1);expect(profile.body).toContain('action="/app/settings/business/profile" class="set-form" data-save');
-  expect(profile.body).toContain('name="kind"');expect(profile.body).toContain('name="postal_address"');expect(profile.body).not.toContain('name="working_hours"');
-  const hours=await get('/app/settings/business/hours');expect(hours.body).toContain('action="/app/settings/business/hours" class="set-form" data-save');expect(hours.body).toContain('name="working_hours"');expect(hours.body).toContain('name="zone"');
+  // Rule 104 — one form and one Save a page; jury fix S5: the profile in three pages, the kind of business on "details",
+  // the address on "contact"; the hours and the zone on Hours and closures.
+  for(const part of ['/app/settings/business/profile','/app/settings/business/profile/details','/app/settings/business/profile/contact']){const one=await get(part);expect(one.statusCode,part).toBe(200);expect(one.body.match(/data-save/g)?.length,part).toBe(1);expect(one.body,part).toContain('action="/app/settings/business/profile" class="set-form" data-save');expect(one.body,part).not.toContain('name="working_hours"');}
+  expect((await get('/app/settings/business/profile/details')).body).toContain('name="kind"');expect((await get('/app/settings/business/profile/contact')).body).toContain('name="postal_address"');
+  const hours=await get('/app/settings/business/hours');expect(hours.body).toContain('action="/app/settings/business/hours" class="set-form" data-save');expect(hours.body).toContain('name="week" value="1"');expect(hours.body).toContain('name="from_mon"');expect(hours.body).toContain('name="zone"');
   const team=await get('/app/settings/team');expect(team.body).not.toContain('action="/app/settings/people/assistants"');
-  const identity=await get('/app/settings/assistant/name');expect(identity.body).toContain('action="/app/settings/people/assistants"');
+  const identity=await get('/app/assistant/name');expect(identity.body).toContain('action="/app/settings/people/assistants"');
   expect(calls).toBe(0);
  });
  it('separates personal history consent from owner workspace controls',async()=>{
@@ -66,12 +67,17 @@ d('Grouped Settings preserve command and permission ownership',()=>{
  });
  it('keeps invalid profile and business fields, and sends a new access code only to the canonical Team cookie',async()=>{
   const invalid=await post('/app/settings',{name:'Kept business',description:'Keep exact details',location:'Local',working_hours:'Weekdays',contact_email:'bad email',contact_phone:'',postal_address:'Kept address',zone:'UTC',currency:'USD'});
-  expect(invalid.statusCode).toBe(200);expect(invalid.body).toContain('Keep exact details');expect(invalid.body).toContain('Kept address');
+  // Jury fix S5: sent back on the part that holds the wrong field (the e-mail: contact), everything typed there kept.
+  expect(invalid.statusCode).toBe(200);expect(invalid.body).toContain('Kept address');expect(invalid.body).toContain('value="bad email"');
   // Rule 104 — and the page's own Save: refused whole, everything typed kept, the kind of business too.
   const own=await post('/app/settings/business/profile',{name:'Kept business',description:'Keep exact details',location:'Local',contact_email:'bad email',contact_phone:'',postal_address:'Kept address',kind:'agency',country:'US',website:'https://kept.example'});
-  expect(own.statusCode).toBe(400);expect(own.body).toContain('Keep exact details');expect(own.body).toContain('Kept address');expect(own.body).toContain('value="https://kept.example"');
+  expect(own.statusCode).toBe(400);expect(own.body).toContain('Kept address');expect(own.body).toContain('value="bad email"');
+  const ownKind=await post('/app/settings/business/profile',{part:'details',name:'Kept business',kind:'agency',country:'US',website:'not a url'});expect(ownKind.statusCode).toBe(400);expect(ownKind.body).toContain('value="Kept business"');expect(ownKind.body).toContain('value="not a url"');
+  // A wrong country comes back on the main part, which asks it (the details part has no country field).
+  const ownCountry=await post('/app/settings/business/profile',{part:'main',description:'Keep exact details',location:'Local',kind:'agency',country:'ZZ'});expect(ownCountry.statusCode).toBe(400);expect(ownCountry.body).toContain('id="bk-country"');expect(ownCountry.body).toContain('id="pf-description"');expect(ownCountry.body).toMatch(/id="bk-country"[^>]*aria-invalid="true"/);
+  const ownMain=await post('/app/settings/business/profile',{part:'main',description:'x'.repeat(5000),location:'Local'});expect(ownMain.statusCode).toBe(400);expect(ownMain.body).toContain('value="Local"');
   const kind=await post('/app/settings/business',{kind:'agency',country:'US',website:'not a url'});expect(kind.statusCode).toBe(400);expect(kind.body).toContain('value="not a url"');
-  const added=await post('/app/settings/people',{name:'New local teammate'});expect(added.statusCode).toBe(302);const cookie=String(added.headers['set-cookie']);expect(cookie).toContain('Path=/app/settings/team');expect(String(added.headers.location)).not.toContain('code=');
+  const added=await post('/app/settings/people',{name:'New local teammate',email:`new-teammate-${Date.now()}@example.com`});expect(added.statusCode).toBe(302);const cookie=String(added.headers['set-cookie']);expect(cookie).toContain('Path=/app/settings/team');expect(String(added.headers.location)).not.toContain('code=');
  });
  it('keeps trade-only pages hidden and refused on both old and canonical addresses',async()=>{
   const bid=parseBusinessId(B);if(!bid.ok)throw Error('fixture');
@@ -82,15 +88,15 @@ d('Grouped Settings preserve command and permission ownership',()=>{
     expect((await post('/app/settings/'+suffix,{})).statusCode).toBe(404);
    }
    const home=await get('/app/settings/business');expect(home.body).not.toContain('href="/app/settings/business/terms"');expect(home.body).not.toContain('href="/app/settings/business/samples"');
-   const selling=await get('/app/settings/business/selling',staff);expect(selling.statusCode).toBe(200);expect(selling.body).not.toContain('href="/app/settings/business/selling/price"');
+   const selling=await get('/app/assistant/selling',staff);expect(selling.statusCode).toBe(200);expect(selling.body).not.toContain('href="/app/assistant/selling/price"');
   }finally{await withTenantTx(db,bid.value,tx=>sql`update businesses set kind=null where id=${B}::uuid`.execute(tx));}
  });
 
  it('separates sample policy and requests without moving the command endpoints',async()=>{
   // Rule 104 — the policy is a section of How you sell, saved by that page's one Save; the older command endpoint stays.
-  const policy=await get('/app/settings/business/selling'),requests=await get('/app/customers/samples');
+  const policy=await get('/app/assistant/selling'),requests=await get('/app/customers/samples');
   expect(policy.statusCode).toBe(200);expect(requests.statusCode).toBe(200);
-  expect(policy.body).toContain('<section class="set-sec" id="samples">');expect(policy.body).toContain('action="/app/settings/business/selling" class="set-form" data-save');expect(policy.body).toContain('href="/app/customers/samples"');
+  expect(policy.body).toContain('<section class="set-sec" id="samples">');expect(policy.body).toContain('action="/app/assistant/selling" class="set-form" data-save');expect(policy.body).toContain('href="/app/customers/samples"');
   expect((await post('/app/settings/samples',{price:'not a price'})).statusCode).toBe(400);
   expect(requests.body).not.toContain('action="/app/settings/samples"');expect(requests.body).toContain('data-nav="customers" aria-current="page"');
   expect((await get('/app/customers/samples',accountant)).headers.location).toBe('/app/books');

@@ -60,7 +60,7 @@ export type RequestScope = {
   readonly books?: boolean;
   readonly exportTrade?: boolean;
   /** A6 — who is looking, for which mode's switch the shell offers: the owner, the team, or the accountant. */
-  readonly viewerRole?: 'owner' | 'team' | 'accountant';
+  readonly viewerRole?: 'owner' | 'team' | 'lead' | 'accountant';
   /** The navigation block — this installation can read a Meta ad account, so Reports offers Ad spend. */
   readonly ads?: boolean;
   /**
@@ -69,7 +69,26 @@ export type RequestScope = {
    * "Not set up here yet". The same facts the channel screens read (`served`).
    */
   readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean };
+  /** Jury fix E11: payment links are listed only where they run live (Stripe Connect in live mode). */
+  readonly paymentLinks?: boolean;
+  /**
+   * Jury fix E15 — how replies go out right now, for the one sending mark (`sendingStatus.ts`). Read fresh for the
+   * pages that show it (Today, the Inbox, a conversation), from `aloneNow`; absent elsewhere.
+   */
+  readonly sending?: SendingState;
+  /**
+   * Jury fix IA-M7 — how many things wait on a section sidebar's own pages, by the item's address (Books' overdue
+   * invoices, unmatched bank lines, receipts to check). Read only on the area's own pages; absent elsewhere.
+   */
+  readonly sideCounts?: Readonly<Record<string, number>>;
+  /**
+   * Jury fix DESK-43 — how many conversations a person on the team holds, for the Inbox sidebar's "With your team",
+   * listed where the Inbox's own tab is: when someone holds one. Read with the rail's count.
+   */
+  readonly teamHolds?: number;
 };
+/** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
+export type SendingState = 'alone' | 'waits' | 'stopped';
 
 const scope = new AsyncLocalStorage<RequestScope>();
 
@@ -114,7 +133,7 @@ export const workspaceFrozenWhy = (): 'lapsed' | 'trial_over' => scope.getStore(
 export const exportSettingsShown = (): boolean => scope.getStore()?.exportTrade ?? true;
 export const booksShown = (): boolean => scope.getStore()?.books ?? false;
 /** A6 — who is looking. Outside a scope (a fragment drawn in a test): the owner, as every page was before roles. */
-export const viewerRole = (): 'owner' | 'team' | 'accountant' => scope.getStore()?.viewerRole ?? 'owner';
+export const viewerRole = (): 'owner' | 'team' | 'lead' | 'accountant' => scope.getStore()?.viewerRole ?? 'owner';
 
 /** Is the outreach area shown for this workspace? Outside a scope: no. */
 export const adsShown = (): boolean => scope.getStore()?.ads ?? false;
@@ -127,6 +146,10 @@ export const outreachShown = (): boolean => scope.getStore()?.outreach ?? false;
 export const webChatConnectable = (): boolean => scope.getStore()?.channelsHere?.chat ?? false;
 export const telegramConnectable = (): boolean => scope.getStore()?.channelsHere?.telegram ?? false;
 export const tiktokConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktok ?? false;
+/** Jury fix E11 — a page whose whole content is "not yet" is not listed: payment links appear once they run live. */
+export const paymentLinksShown = (): boolean => scope.getStore()?.paymentLinks ?? false;
+/** Jury fix E15 — the sending state read for this page, or null where the page does not show it. */
+export const sendingNow = (): SendingState | null => scope.getStore()?.sending ?? null;
 
 /** CC-14 — the business's name for this request, or null outside a workspace. Never blank. */
 export const businessName = (): string | null => {
@@ -136,6 +159,10 @@ export const businessName = (): string | null => {
 
 /** How many customers need the owner now, for the rail; null outside a workspace or when it could not be read. */
 export const needsYouCount = (): number | null => scope.getStore()?.needsYou ?? null;
+/** Jury fix IA-M7 — the section sidebar's counts for this request (`RequestScope.sideCounts`). */
+export const sideCounts = (): Readonly<Record<string, number>> => scope.getStore()?.sideCounts ?? {};
+/** Jury fix DESK-43 — conversations a person on the team holds (`RequestScope.teamHolds`); 0 when not read. */
+export const teamHolds = (): number => scope.getStore()?.teamHolds ?? 0;
 /** When the latest customer began to wait (seconds), for the rail's mark; 0 when nobody does or it could not be read. */
 export const needsYouSince = (): number => scope.getStore()?.needsYouAt ?? 0;
 

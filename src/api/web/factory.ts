@@ -16,6 +16,7 @@
  * THE WARMTH RUN (2026-10-03), phase 7 — the page is a menu now, and each of
  * its sections a screen a level down (see "the menu" below).
  */
+import type { MetaReview } from '../../core/channel/metaReview.js';
 import { currencyOfCountry } from '../../core/owner/currencies.js';
 import { sql } from 'kysely';
 import { type Money, isZero, moneyFromRow } from '../../core/types/money.js';
@@ -65,6 +66,7 @@ import {
   type FactoryFixture, type FactoryProduct, type FindingReason, type RehearsalReport,
 } from '../../trust/factoryRehearsal.js';
 import * as show from './values.js';
+import { GO } from './icons.js';
 
 /**
  * What the factory still needs. Phase F: there is now exactly ONE derivation of
@@ -201,6 +203,11 @@ export type FactoryView = {
      * on a Chinese page. Absent: the names as they are.
      */
     readonly namesZh?: Readonly<Record<string, string>>;
+    /**
+     * Jury fix D17 — each product on offer by its name: its id (for a door to what the assistant knows about it) and
+     * how many conversations were about it, so the rehearsal can name the most asked about first. Absent: no doors.
+     */
+    readonly asked?: Readonly<Record<string, { readonly id: string; readonly conversations: number }>>;
   };
   readonly promises: FactoryPromises;
   readonly connection: {
@@ -299,7 +306,7 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       repos.catalog.claimsPolicy(),
       // Every rule the guard could reach, not just the fallback. A per-product
       // row wins, so when any exists the business-wide row is never consulted.
-      sql<{ floor: string; ceiling: string; ask: string; product_id: string | null; currency: string }>`
+      sql<{ floor: string | null; ceiling: string; ask: string; product_id: string | null; currency: string }>`
         select floor_price_usd as floor, max_discount_pct as ceiling,
                human_required_above_pct as ask, product_id, currency
           from pricing_policy where business_id = ${bid.value}
@@ -317,7 +324,8 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
       * currency; otherwise she is told nothing here rather than told a mixture.
       */
      const byCurrency = new Map<string, Decimal[]>();
-     for (const r of applies) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
+     // D13 (0254) — a shop's rule is a percentage alone: it adds no floor to the span.
+     for (const r of applies) if (r.floor !== null) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), decimal(r.floor)]);
      const onlyCurrency = byCurrency.size === 1 ? [...byCurrency.keys()][0]! : null;
      const floors = onlyCurrency ? byCurrency.get(onlyCurrency)! : [];
     const ceilings = [...new Set(applies.map((r) => Number(r.ceiling)))];
@@ -378,12 +386,12 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
           -- The policy the QUOTE ENGINE would use: the per-product row wins, and
           -- the business-wide row is the fallback (repos.pricingPolicy, M9.5).
           coalesce(
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
               where pp.business_id = ${bid.value} and pp.product_id = k.id),
-            (select json_build_object('floorPrice', pp.floor_price_usd::text, 'currency', pp.currency,
+            (select json_build_object('floorPrice', coalesce(pp.floor_price_usd, 0)::text, 'currency', pp.currency,
                                       'maxDiscountPct', pp.max_discount_pct,
                                       'humanRequiredAbovePct', pp.human_required_above_pct)
                from pricing_policy pp
@@ -493,6 +501,13 @@ export async function loadFactory(
     bid.ok ? withTenantTx(db, bid.value, (tx) => connectedChannels(tx, bid.value)) : null,
   ]);
   const sold = products.filter((p) => p.isActive);
+  // D17 — how many conversations were about each product (Practice's copies are not customers).
+  const askedRows = bid.ok && o.rehearse !== false ? await withTenantTx(db, bid.value, (tx) => sql<{ id: string; n: number }>`
+    select cs.identified_product_id::text as id, count(distinct cs.conversation_id)::int as n
+      from conversation_state cs join conversations c on c.id = cs.conversation_id
+     where c.business_id = ${bid.value} and not c.owner_testing and cs.identified_product_id is not null
+     group by 1`.execute(tx)).then((r) => r.rows) : [];
+  const askedOf = new Map(askedRows.map((r) => [r.id, Number(r.n)]));
   return {
     profile,
     products: {
@@ -502,6 +517,7 @@ export async function loadFactory(
       needPrice: sold.filter((p) => !p.learned).length,
       names: sold.slice(0, 4).map((p) => ({ name: p.name, nameZh: p.nameZh })),
       namesZh: Object.fromEntries(sold.filter((p) => p.name && p.nameZh).map((p) => [p.name, p.nameZh!])),
+      asked: Object.fromEntries(sold.filter((p) => p.name).map((p) => [p.name, { id: p.id, conversations: askedOf.get(p.id) ?? 0 }])),
     },
     promises,
     connection: {
@@ -574,7 +590,7 @@ export const BUSINESS_PRODUCTS_PATH = '/app/products';
 export type BusinessScreen = 'channels' | 'allowlist' | 'ready' | 'promises' | 'how';
 export const BUSINESS_SCREEN_PATH: Readonly<Record<BusinessScreen, string>> = {
   channels: '/app/settings/channels', allowlist: '/app/settings/channels/whatsapp/test-numbers', ready: '/app/assistant/go-live',
-  promises: '/app/settings/assistant/promises', how: '/app/settings/business/selling',
+  promises: '/app/assistant/promises', how: '/app/assistant/selling',
 };
 
 /**
@@ -587,7 +603,7 @@ const FINDING_FIX: Record<FindingReason, string> = {
   floor_above_price: '/app/products',
   nothing_taught: '/app/assistant/knowledge',
   answer_withheld: '/app/assistant/knowledge',
-  claim_not_authorised: '/app/settings/assistant/promises#certs',
+  claim_not_authorised: '/app/assistant/promises#certs',
 };
 
 /** Phase 9 — the door's words for each kind of gap: what the owner does there. */
@@ -616,7 +632,10 @@ const nameList = (names: readonly string[], more = false): string =>
  * An empty list says exactly what was checked and nothing more — a factory that
  * has taught her nothing still gets findings, so silence here is earned.
  */
-function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {}): string {
+function rehearsalBlock(
+  r: RehearsalReport, locale: Locale, name: string, namesZh: Readonly<Record<string, string>> = {},
+  asked: FactoryView['products']['asked'] = undefined,
+): string {
   if (r.productsChecked === 0) return '';
   // Phase 9 — under a list of gaps, "Checked all 12 of your products" told the
   // owner nothing; it is said where it qualifies something: beside "nothing
@@ -641,7 +660,9 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     ? `<p class="fok">${esc(t(locale, 'factory.rehearsal.none', { name }))}</p>`
     // Phase 9 — the sentence is text, not an underlined link set larger than
     // the heading above it; the way to close the gap is its own door.
-    : [...groups].map(([reason, names]) => `<div class="fgap">
+    : [...groups].map(([reason, names]) => reason === 'nothing_taught' && asked && names.length > 0
+      ? onlyPriced(names, locale, asked, shownName)
+      : `<div class="fgap">
         <p class="fgap-s">${esc(t(locale, `factory.rehearsal.${reason}` as MessageKey, { name }))}</p>
         ${names.length ? `<p class="fnames">${nameList(names.map(shownName))}</p>` : ''}
         ${deeper(FINDING_FIX[reason], t(locale, FINDING_DOOR[reason], { name }))}
@@ -651,6 +672,24 @@ function rehearsalBlock(r: RehearsalReport, locale: Locale, name: string, namesZ
     <p class="fdesc">${esc(t(locale, 'factory.rehearsal.lede', { name }))}</p>
     <div class="rehear">${body}</div>
     ${scope ? `<p class="fdesc muted">${esc(scope)}</p>` : ''}`;
+}
+
+/**
+ * Jury fix D17 (SELLER-39) — the products the assistant knows only the price of, as ONE line: how many, then the
+ * three most asked about, each a door to what the assistant knows about it. A shop with 200 products got a wall of
+ * names. With nobody having asked yet, it says "start with these" rather than claim they are the most asked about.
+ */
+function onlyPriced(
+  names: readonly string[], locale: Locale,
+  asked: NonNullable<FactoryView['products']['asked']>, shownName: (n: string) => string,
+): string {
+  const known = names.flatMap((n) => (asked[n] ? [{ name: n, ...asked[n]! }] : []));
+  const first = [...known].sort((a, b) => b.conversations - a.conversations || a.name.localeCompare(b.name)).slice(0, 3);
+  const lead = names.length <= 3 ? 'goLive.d17.teachThem' : first.some((p) => p.conversations > 0) ? 'goLive.d17.teachFirst' : 'goLive.d17.teachAny';
+  return `<div class="fgap fgap-d17">
+        <p class="fgap-s">${esc(tn(locale, 'goLive.d17.onlyPrice', names.length))} ${esc(t(locale, lead as MessageKey))}</p>
+        <ul class="d17-first">${first.map((p) => `<li><a class="deeper" href="/app/assistant/knowledge/products/${encodeURIComponent(p.id)}"><bdi>${esc(shownName(p.name))}</bdi>${GO}</a></li>`).join('')}</ul>
+      </div>`;
 }
 
 /** Phase 9 — a count's noun in the form its language gives that count ("12 منتجًا", "1 product"). */
@@ -760,8 +799,8 @@ export function renderFactory(
   // products still have no limit she stated. Never a score. G9a — the page is
   // the owner's: a sales assistant reads where it stands, with no door to a refusal.
   const pr = f.prices;
-  const noLimits = pr.businessDefault === null && pr.products.every((x) => x.own === null);
-  const prices = menuRow({ href: viewer.isOwner ? '/app/products/price-limits' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
+  const noLimits = pr.businessDefault === null && (pr.shopPct ?? null) === null && pr.products.every((x) => x.own === null);
+  const prices = menuRow({ href: viewer.isOwner ? '/app/assistant/prices' : null, icon: 'prices', label: t(locale, 'factory.prices.title'),
     desc: noLimits ? t(locale, 'factory.prices.none', { name }) : null,
     value: noLimits ? t(locale, 'setup.value.notSetUp') : pr.unanswered > 0 ? tn(locale, 'business.value.withoutLimit', pr.unanswered) : t(locale, 'business.value.allSet'),
     tone: noLimits || pr.unanswered > 0 ? undefined : 'ok' });
@@ -797,10 +836,10 @@ const head = (locale: Locale, title: string, flash: Flash | null, to: { href: st
 export function renderBusinessScreen(
   screen: BusinessScreen, f: FactoryView, locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   /** KS6 — the operator's approval before the first connection, already rendered: first on the channels' home. */
-  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
+  extras: { readonly approvalHtml?: string; readonly technicalHtml?: string; /** The switchboard — where each selling and bookkeeping tool stands (app.ts reads them). */ readonly tools?: BoardTools; /** Jury fix S4 — where Nomi stands with Meta, for Instagram's and Messenger's places on the board. */ readonly metaReview?: MetaReview | null; /** Rule 104 — Words to avoid, a section of Promises and words, already rendered (settings.ts `forbiddenSection`). */ readonly wordsHtml?: string; /** Jury fix D16 — returns and delivery, answered here (howYouSell.ts `renderPromiseForms`). */ readonly promisesHtml?: string; /** Jury fix D7 — the business's kind, and whether the owner said it has no certifications. */ readonly certs?: { readonly kind: string | null; readonly reviewed: boolean }; /** Jury fix D3 — Go live's list and what waits on others. */ readonly goLive?: GoLiveExtras } = {},
 ): string {
   switch (screen) {
-    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null);
+    case 'channels': return channelsScreen(f, locale, flash, viewer, extras.approvalHtml ?? '', extras.technicalHtml ?? '', extras.tools ?? null, extras.metaReview ?? null);
     case 'allowlist': return allowlistScreen(f, locale, flash, viewer);
     case 'ready': return readyScreen(f, locale, flash, viewer, extras.goLive);
     case 'promises': return promisesScreen(f, locale, flash, viewer, extras.wordsHtml ?? '', extras.promisesHtml ?? '', extras.certs);
@@ -818,7 +857,7 @@ export function renderBusinessScreen(
  * and what is not available yet. The approval the first connection waits for
  * comes first, because every Connect waits on it.
  */
-function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null): string {
+function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null, metaReview: MetaReview | null): string {
   const name = assistantName(locale);
   const s = standing(f);
   // M20.3.1 — one lifecycle, four honest states; and connected by the one
@@ -830,33 +869,45 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   const said = (k: MessageKey): string => t(locale, k, { name, page: t(locale, 'business.row.live') });
   const heldNow = s.r.opsSilenced ? said('business.live.paused') : said('business.live.stopped');
   const pilotOn = f.readiness.pilotMode ?? true;
-  const waState: BoardState = s.waWired ? 'on' : s.lc === 'paused' ? 'attention' : 'off';
+  // Jury fix S4 (SELLER-18, DESIGN-38) — one status word per place ("Connected", "Not connected", "Waiting for
+  // Meta"), and the reason in words under it where the word alone does not say what to do. A place this
+  // installation cannot connect is not drawn: it is named once under the board, "Coming soon".
+  const connectedWord = t(locale, 'connect.state.connected'), notWord = t(locale, 'connect.state.notConnected');
+  const waAgain = !s.waWired && s.lc === 'paused';
   const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
-    state: s.held && waState === 'on' ? 'attention' : waState,
-    stateText: s.held && waState === 'on' ? heldNow : wired ? t(locale, 'connect.state.connected') : t(locale, `channel.state.${s.lc}` as MessageKey, { name }),
-    // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
-    ...(s.r.live && !wired && !s.held && pilotOn ? { note: said('ch.replies.listed') } : {}) };
-  // Every other place: connected, waiting for the owner, not connected, or not offered on this installation.
-  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable: boolean): BoardNode => {
-    // Rule 104 (the owner's condition 3) — a channel this installation cannot connect says so and opens nothing.
-    if (!o && !connectable) return { id, label, ...mark, href: null, state: 'none', stateText: t(locale, 'connect.state.notHere') };
-    const state: BoardState = !o ? 'none' : o.state === 'attention' || (o.state === 'connected' && s.held) ? 'attention' : o.state === 'connected' ? 'on' : 'off';
-    return { id, label, ...mark, href: channelScreenHref(screen), state,
-      stateText: !o ? t(locale, 'connect.state.notHere') : o.state === 'attention' ? t(locale, 'connect.state.attention')
-        : o.state === 'connected' ? (s.held ? heldNow : t(locale, 'connect.state.connected')) : t(locale, 'connect.state.notConnected') };
+    state: s.waWired ? (s.held ? 'attention' : 'on') : waAgain ? 'attention' : 'off',
+    stateText: s.waWired ? connectedWord : notWord,
+    ...(waAgain ? { note: t(locale, 'channel.state.paused.hint') } : s.waWired && s.held ? { note: heldNow }
+      // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
+      : s.r.live && !wired && pilotOn ? { note: said('ch.replies.listed') } : {}) };
+  // Instagram and Messenger: where Nomi stands with Meta decides who can write to a connected Page (STRAT-5).
+  const review = metaReview;
+  const soon: string[] = [];
+  const place = (id: string, label: string, mark: Pick<BoardNode, 'logo' | 'glyph'>, screen: ChannelScreen, o: ReachChannel | undefined, connectable = false, meta = false): BoardNode | null => {
+    // Rule 104 (the owner's condition 3), jury fix S4 — a channel this installation cannot connect opens nothing,
+    // and is not a tile: it is "Coming soon", named once under the board.
+    if (!o && !connectable) { soon.push(label); return null; }
+    if (!o) return { id, label, ...mark, href: channelScreenHref(screen), state: 'off', stateText: notWord };
+    const base = { id, label, ...mark, href: channelScreenHref(screen) };
+    if (o.state === 'attention') return { ...base, state: 'attention', stateText: notWord, note: t(locale, 'chs.why.again') };
+    if (o.state !== 'connected') return { ...base, state: 'off', stateText: notWord };
+    if (s.held) return { ...base, state: 'attention', stateText: connectedWord, note: heldNow };
+    if (meta && review?.state === 'reviewing') return { ...base, state: 'attention', stateText: t(locale, 'chs.waitingMeta'), note: t(locale, 'chs.why.testers') };
+    if (meta && review?.state === 'not_submitted') return { ...base, state: 'attention', stateText: connectedWord, note: t(locale, 'chs.why.notAsked') };
+    return { ...base, state: 'on', stateText: connectedWord };
   };
   const other = (ch: ReachChannel['channel']): ReachChannel | undefined => s.others.find((o) => o.channel === ch);
   const label = (ch: string): string => t(locale, `reach.channel.${ch}` as MessageKey);
   // Instagram and Messenger: one Facebook Page connects both, so two marks and one page.
   const inbound = [
     { at: s.rank('whatsapp', 0), node: whatsapp },
-    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), true) },
-    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), true) },
+    { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), false, true) },
+    { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), false, true) },
     { at: s.rank('tiktok', 3), node: place('tiktok', label('tiktok'), { logo: 'tiktok' }, 'tiktok', other('tiktok'), tiktokConnectable()) },
     { at: s.rank('telegram', 4), node: place('telegram', label('telegram'), { logo: 'telegram' }, 'telegram', other('telegram'), telegramConnectable()) },
-    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email'), true) },
+    { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email')) },
     { at: s.rank('web_chat', 6), node: place('web_chat', label('web_chat'), { glyph: 'chat-round-dots' }, 'chat', other('web_chat'), webChatConnectable()) },
-  ].sort((a, b) => a.at - b.at).map((b) => b.node);
+  ].sort((a, b) => a.at - b.at).flatMap((b) => b.node ? [b.node] : []);
   const board = renderSwitchboard({ inHead: t(locale, 'board.in'), outHead: t(locale, 'board.out'), inbound, outbound: toolNodes(tools, locale, viewer) });
 
   // WA (0120) — once WhatsApp is live, who may get a reply: the list only
@@ -880,7 +931,7 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${board}
     ${allowlist}
     ${alerts}
-    ${channelsFoot(locale)}
+    ${channelsFoot(locale, soon)}
     ${technicalHtml}`;
 }
 
@@ -940,6 +991,8 @@ export type GoLiveExtras = {
   readonly listComplete?: boolean;
   /** Meta has not yet approved this installation for Instagram and Messenger (`deps.metaReview`). */
   readonly metaReviewing?: boolean;
+  /** Jury fix S4 (STRAT-5) — and Nomi has not asked Meta yet: the wait is Nomi's team's, not Meta's. */
+  readonly metaNotAsked?: boolean;
   /** The operator has not yet approved this workspace's first connection (rule 73). */
   readonly approvalWaiting?: boolean;
   /** The installation's contact address (`LEGAL_CONTACT_EMAIL`): how to ask. Absent, no ask link is drawn. */
@@ -952,7 +1005,7 @@ export type GoLiveExtras = {
  */
 const BLOCKER_FIX: Readonly<Record<ActivationRefusal, string>> = {
   not_ready: '#list', schema_stale: '#waits', secrets_not_rotated: '#waits',
-  assistant_not_named: '/app/settings/assistant/name',
+  assistant_not_named: '/app/assistant/name',
   no_channel: channelScreenHref('whatsapp'),
   no_allowlist: '/app/settings/channels/whatsapp/test-numbers',
 };
@@ -1088,7 +1141,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     ...(wiredOnly ? [wait('goLive.wait.team', t(locale, 'goLive.wait.whatsapp'))] : []),
     ...teamWaits.map((b) => wait('goLive.wait.team', t(locale, b === 'schema_stale' ? 'goLive.wait.update' : 'goLive.wait.checks'))),
     ...(x.metaReviewing && [...s.used, ...s.liveElsewhere.map((o) => o.channel)].some((c) => c === 'instagram' || c === 'messenger')
-      ? [wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
+      ? [x.metaNotAsked ? wait('goLive.wait.team', t(locale, 'chs.golive.notAsked'))
+        : wait('goLive.wait.meta', t(locale, 'goLive.wait.metaReview'), 'goLive.wait.meta.when')] : []),
   ];
   const waitsBlock = waits.length
     ? `<h2 class="sub3" data-golive="waits" id="waits">${esc(t(locale, 'goLive.waits.title'))}</h2>
@@ -1104,7 +1158,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
 
   // M20.5 — appended AFTER the activation decision, never folded into it. These
   // are things the assistant cannot answer yet; none is a reason to stay off.
-  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh) : '';
+  const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh, f.products.asked) : '';
 
   // Phase 9 — the heading asks a question; this line answers it. D1/D3 — no count of its own: the list says what is left.
   const answer = s.held
@@ -1208,9 +1262,9 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
   const samples = m?.samples ?? null;
   // Audit B14 — terms and samples are the export trade's; a shop, a brand or an agency is not shown them.
   const exportRows = m !== null && !tradesForExport(m.kind) ? [] : [
-    menuRow({ href: '/app/settings/business/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
+    menuRow({ href: '/app/assistant/selling#terms', icon: 'terms', label: t(locale, 'terms.title'),
       value: m === null ? null : m.terms ? inLine([...(m.terms.incoterm ? [m.terms.incoterm] : []), m.terms.payment]) : t(locale, 'setup.value.notSetUp') }),
-    menuRow({ href: '/app/settings/business/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
+    menuRow({ href: '/app/assistant/selling#samples', icon: 'samples', label: t(locale, 'samples.title'),
       value: samples === null ? null : samples.waiting > 0 ? tn(locale, 'business.value.samplesWaiting', samples.waiting)
         : samples.price === null ? t(locale, 'setup.value.notSetUp')
         : isZero(samples.price) ? t(locale, 'business.value.free') : show.money(locale, samples.price),

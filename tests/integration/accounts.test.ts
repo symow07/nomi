@@ -24,7 +24,7 @@ const d = DATABASE_URL && MIGRATE_URL ? describe : describe.skip;
 const RUN = randomUUID().slice(0, 8);
 const PILOT = `a1550000-0000-4000-8000-${RUN}0001`;
 // CUR — Morocco's dirham is not on the list, so its owner picks one: dollars.
-const ABOUT = { kind: 'manufacturer', sells: 'Custom canvas bags', country: 'MA', currency: 'USD', website: 'atlas.example', teamSize: '2-5', terms: 'on', age: '34' };
+const ABOUT = { kind: 'manufacturer', sells: 'Custom canvas bags', country: 'MA', currency: 'USD', website: 'atlas.example', teamSize: '2-5', terms: 'on', adult: 'on' };
 const A = { factory: `Atlas Canvas ${RUN}`, name: 'Mei', email: `mei-${RUN}@atlas.example`, password: `atlas-password-${RUN}`, ...ABOUT };
 const B = { factory: `Bolt Tools ${RUN}`, name: 'Omar', email: `omar-${RUN}@bolt.example`, password: `bolt-password-${RUN}`, ...ABOUT, kind: 'agency', country: 'AE', website: '' };
 const PROFILE = { kind: 'other', sells: 'Things', country: 'CN', website: null, teamSize: '1', channels: [] as string[] };
@@ -164,9 +164,10 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
   });
 
   it('A2 · SHE CAN CHANGE WHAT KIND OF BUSINESS IT IS — and a workspace that was never asked can answer for the first time', async () => {
-    const page = await get('/app/settings/business/profile', cookieB);
+    // Jury fix S5: the kind on the profile's "details" page; the country is one of its first page's three questions.
+    const page = await get('/app/settings/business/profile/details', cookieB);
     expect(page.body).toContain('<option value="agency" selected>');
-    expect(page.body).toContain('<option value="AE" selected>');
+    expect((await get('/app/settings/business/profile', cookieB)).body).toContain('<option value="AE" selected>');
 
     const saved = await form('/app/settings/business', { kind: 'services', country: 'sa', website: 'WWW.Bolt.Example/' }, cookieB);
     expect(flashSaid(saved, WEB_SECRET)).toBe(t('en', 'business.kind.saved'));
@@ -177,12 +178,12 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     const bad = await form('/app/settings/business', { kind: 'pyramid', country: 'SA', website: '' }, cookieB);
     expect(bad.statusCode).toBe(400);
     expect(bad.body).toContain(t('en', 'business.kind.bad.kind'));
-    expect(bad.body).toContain('<option value="SA" selected>');
+    expect(bad.body).toContain('id="bk-kind"');   // sent back on the kind's own page (jury fix S5)
     expect((await admin.query(`select kind from businesses where name = $1`, [B.factory])).rows[0].kind, 'a refused answer changes nothing').toBe('services');
 
     // The environment's business was made long before sign-up asked anything.
     const pilot = cookieOf(await form('/login', { code: prod.ownerAccessCode }));
-    const never = await get('/app/settings/business/profile', pilot);
+    const never = await get('/app/settings/business/profile/details', pilot);
     expect(never.statusCode).toBe(200);
     expect(never.body.match(/<select[^>]+name="kind"[^>]*>([\s\S]*?)<\/select>/)?.[1]).not.toContain(' selected>');
   });
@@ -210,12 +211,14 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     expect(asked.statusCode).toBe(400);
     expect(asked.body).toContain(t('en', 'signup.problem.zone_missing'));
     // Sent back: the box is marked as the one to answer (phase 9, aria-invalid).
-    expect(asked.body).toMatch(/<select id="su-zone" name="zone" required[^>]*aria-invalid="true"[^>]*>/);
+    // The country's own box (zone_<country>, shown as the country is chosen since the live test of 2026-12-07).
+    expect(asked.body).toMatch(/<select id="su-zone" name="zone_US"[^>]*aria-invalid="true"[^>]*>/);
     expect(asked.body).toContain('value="America/Chicago"');
     expect(await zoneOfName(C.factory)).toBeUndefined();
     // A zone of another country is not an answer.
     expect((await signup({ ...C, zone: 'Europe/London' })).statusCode).toBe(400);
-    const made = await signup({ ...C, zone: 'America/Chicago' });
+    // The page's own field is zone_<country>; a bare `zone` (an older page) is still read.
+    const made = await signup({ ...C, zone_US: 'America/Chicago' });
     expect(made.statusCode, made.body.slice(0, 300)).toBe(302);
     expect(await zoneOfName(C.factory)).toBe('America/Chicago');
 
@@ -381,6 +384,19 @@ d('A1 · a factory signs itself up and signs in as itself (requires DATABASE_URL
     expect(refused.statusCode).toBe(422);
     expect(refused.body).toContain(t('en', 'account.flash.wrong'));
     expect(refused.body).not.toContain('a-brand-new-password');
+    // Jury fix S4 — the person's own name on the same Save: a refused password changes nothing, the name included.
+    const before = (await get('/app/settings/personal/account', cookieB)).body.match(/id="acc-name" name="name"[^>]*value="([^"]*)"/)?.[1] ?? '';
+    expect(before).not.toBe('');
+    const refusedName = await form('/app/settings/personal/account', { name: 'Renamed Person', current: 'not-it', next: 'a-brand-new-password', language: 'en' }, cookieB);
+    expect(refusedName.statusCode).toBe(422);
+    expect((await get('/app/settings/personal/account', cookieB)).body).toContain(`value="${before}"`);
+    // A name saved alone re-issues the session with it (the page's frame reads the name from the session).
+    const renamed = await form('/app/settings/personal/account', { name: 'Renamed Person', language: 'en' }, cookieB);
+    expect(renamed.statusCode).toBe(302);
+    const withName = cookieOf(renamed);
+    expect(withName, 'the session is re-issued with the new name').not.toBe('');
+    expect((await get('/app/settings/personal/account', withName)).body).toContain('value="Renamed Person"');
+    expect((await form('/app/settings/personal/account', { name: before, language: 'en' }, withName)).statusCode).toBe(302);
     const changed = await form('/app/settings/personal/account', { current: B.password, next: 'a-brand-new-password', language: 'en' }, cookieB);
     expect(flash(changed)).toBe(t('en', 'account.flash.changed'));
     const reissued = cookieOf(changed);

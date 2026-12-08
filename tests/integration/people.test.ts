@@ -4,6 +4,8 @@ import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid} from './tenant.js';
+import { inviteTeammate } from './teamInvite.js';
+import { t } from '../../src/core/owner/i18n/messages.js';
 
 /**
  * M47 — more than one human, end to end.
@@ -27,7 +29,6 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
   let db: import('../../src/db/client.js').Db;
   let ownerCookie = '';
   let staffCookie = '';
-  let staffCode = '';
   let staffId = '';
   let convId = '';
   const CODE = 'people-test-owner-code';
@@ -91,13 +92,25 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
 
   afterAll(async () => { await app?.close(); await db?.destroy(); });
 
-  it('THE PRODUCTION CALLER: the owner adds someone, and sees their code ONCE — never in a URL', async () => {
-    const res = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
+  // Jury fix J2 (0257) — a teammate is invited by e-mail: the owner is shown the invitation's link once (to share on
+  // WhatsApp or copy), the teammate chooses a password through it and signs in with their own e-mail.
+  const STAFF_EMAIL = `xiao-chen-${RUN}@example.com`;
+  const STAFF_PASSWORD = `a-long-test-password-${RUN}`;
+  let staffLink = '';
+  const signInWithEmail = async (email: string, password: string) => {
+    const res = await app.inject({
+      method: 'POST', url: '/login', payload: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`,
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    });
+    return { status: res.statusCode, cookie: String(res.headers['set-cookie'] ?? '').split(';')[0] ?? '' };
+  };
+
+  it('THE PRODUCTION CALLER: the owner invites someone by e-mail, and sees the link ONCE — never in a URL', async () => {
+    const res = await post(ownerCookie, '/app/settings/people', `name=Xiao%20Chen&email=${encodeURIComponent(STAFF_EMAIL)}`);
     expect(res.statusCode).toBe(302);
     const location = String(res.headers['location']);
 
-    // G9a — the code rides a short-lived HttpOnly cookie scoped to this page.
-    // A redirect URL is written to the request log, the history and any proxy.
+    // G9a — what is shown once rides a short-lived HttpOnly cookie scoped to this page.
     const set = String(res.headers['set-cookie'] ?? '');
     expect(set).toMatch(/^yf_issued=/);
     expect(set).toContain('HttpOnly');
@@ -106,36 +119,42 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     const issued = set.split(';')[0]!;
 
     const page = await app.inject({ method: 'GET', url: settingsHref(location), headers: { cookie: `${ownerCookie}; ${issued}` } });
-    staffCode = page.body.match(/<p class="code"><bdi>([A-Z2-9]{5}-[A-Z2-9]{5})<\/bdi><\/p>/)?.[1] ?? '';
-    expect(staffCode).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
-    expect(location).not.toContain(staffCode);
-    expect(location).not.toMatch(/[?&]code=/);
+    staffLink = (/id="invite-link"[^>]*value="([^"]+)"/.exec(page.body)?.[1] ?? '').replace(/&amp;/g, '&');
+    expect(staffLink).toMatch(/\/login\/set-password\?t=[A-Za-z0-9_-]{43}&l=en$/);
+    expect(page.body).toContain('https://wa.me/?text=');
+    expect(location).not.toContain('set-password');
     expect(page.body).toContain('Xiao Chen');
-    // Read once, cleared in the same response.
+    // No mail sender here: the page says so, and the link is the way.
+    expect(page.body).toContain(t('en', 'invite.issued.notMailed'));
     expect(String(page.headers['set-cookie'] ?? '')).toMatch(/^yf_issued=; .*Max-Age=0/);
-
-    // And it is gone from the page the moment she navigates away from it.
     const again = await app.inject({ method: 'GET', url: '/app/settings/team', headers: { cookie: ownerCookie } });
-    expect(again.body).not.toContain(staffCode);
+    expect(again.body).not.toContain(staffLink.split('t=')[1]!.split('&')[0]!);
 
     staffId = await tx((t) => sql<{ id: string }>`
       select id::text as id from people where business_id = ${BIZ} and not is_owner and archived_at is null
     `.execute(t).then((r) => r.rows[0]!.id));
   });
 
-  it('THE CODE IS NOT IN THE ROW — the column holds an HMAC', async () => {
-    const row = await tx((t) => sql<{ code_hash: string | null }>`
-      select code_hash from people where id = ${staffId}::uuid
+  it('THE LOGIN IS MADE, unused, and its link is not readable by the application', async () => {
+    const row = await tx((t) => sql<{ email: string; used: boolean }>`
+      select email, last_login_at is not null as used from logins where person_id = ${staffId}::uuid and archived_at is null
     `.execute(t).then((r) => r.rows[0]!));
-    expect(row.code_hash).not.toBeNull();
-    expect(row.code_hash).not.toContain(staffCode);
-    // and it is the HMAC this installation would compute
-    const { hashCode } = await import('../../src/api/web/people.js');
-    expect(row.code_hash).toBe(hashCode(SECRET, staffCode));
+    expect(row).toEqual({ email: STAFF_EMAIL, used: false });
+    await expect(tx((t) => sql`select 1 from login_setups`.execute(t))).rejects.toThrow(/permission denied/);
+    // An address already signing in elsewhere is refused, and nobody is added for it.
+    const before = await tx((t) => sql<{ n: number }>`select count(*)::int as n from people where business_id = ${BIZ}`.execute(t).then((r) => r.rows[0]!.n));
+    const dup = await post(ownerCookie, '/app/settings/people', `name=Someone&email=${encodeURIComponent(STAFF_EMAIL)}`);
+    expect(dup.statusCode).toBe(302);
+    expect(await tx((t) => sql<{ n: number }>`select count(*)::int as n from people where business_id = ${BIZ}`.execute(t).then((r) => r.rows[0]!.n))).toBe(before);
   });
 
-  it('THEY GET THEIR OWN WAY IN', async () => {
-    const r = await login(staffCode);
+  it('THEY GET THEIR OWN WAY IN — a password of their own, through the link, once', async () => {
+    const token = /[?&]t=([^&]+)/.exec(staffLink)![1]!;
+    const form = { 'content-type': 'application/x-www-form-urlencoded' };
+    const pw = `t=${token}&password=${encodeURIComponent(STAFF_PASSWORD)}&repeat=${encodeURIComponent(STAFF_PASSWORD)}`;
+    expect((await app.inject({ method: 'POST', url: '/login/set-password', headers: form, payload: pw })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/login/set-password', headers: form, payload: pw })).statusCode, 'once').toBe(404);
+    const r = await signInWithEmail(STAFF_EMAIL, STAFF_PASSWORD);
     expect(r.status).toBe(302);
     expect(r.cookie).not.toBe('');
     staffCookie = r.cookie;
@@ -143,6 +162,9 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
 
     const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: staffCookie } });
     expect(home.statusCode).toBe(200);
+    // Signed in once, the owner can no longer send a fresh link for this login: the password is the teammate's.
+    const relink = await post(ownerCookie, '/app/settings/people/link', `person=${staffId}&email=${encodeURIComponent(STAFF_EMAIL)}`);
+    expect(String(relink.headers['location'])).toBe('/app/settings/team/invite');
   });
 
   it('a wrong code is still refused, and sets no cookie', async () => {
@@ -155,8 +177,8 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     // G9a — this walk replaces the source tests that read 900 characters after
     // each route name: they could not tell a gate from a comment mentioning one.
     for (const [url, payload] of [
-      ['/app/settings/assistant/capability/quote/promote', undefined],
-      ['/app/settings/assistant/capability/quote/revoke', undefined],
+      ['/app/assistant/permissions/capability/quote/promote', undefined],
+      ['/app/assistant/permissions/capability/quote/revoke', undefined],
       ['/app/business/activate', 'confirm=yes'],
       ['/app/business/deactivate', 'confirm=yes'],
       ['/app/business/prices', 'floor=0.30&maxDiscountPct=10&askAbovePct=7'],
@@ -183,14 +205,14 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     }
     // G9a — and the PAGES behind the two most sensitive forms: her floor, and
     // the form that hands someone a way in.
-    for (const url of ['/app/settings/people', '/app/products/price-limits']) {
+    for (const url of ['/app/settings/people', '/app/assistant/prices']) {
       const res = await app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie: staffCookie } });
       expect(res.statusCode, url).toBe(302);
       expect(flashSaid(res, SECRET), url).toContain('Only the owner');
     }
     const oldPrices = await app.inject({ method: 'GET', url: '/app/business/prices', headers: { cookie: staffCookie } });
     expect(oldPrices.statusCode).toBe(302);
-    expect(oldPrices.headers['location']).toBe('/app/products/price-limits');
+    expect(oldPrices.headers['location']).toBe('/app/assistant/prices');
     // and nothing happened: no second person, no price rule
     expect(await tx((t) => sql<{ n: number }>`
       select count(*)::int as n from people where business_id = ${BIZ} and archived_at is null
@@ -202,22 +224,22 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
       (await app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie } })).body;
     // Phase 9 — a screen per channel: writing first on WhatsApp's and e-mail's, the sending domain on e-mail's.
     const both = async (cookie: string) => (await get(cookie, '/app/settings/channels/whatsapp')) + (await get(cookie, '/app/settings/channels/email'));
-    const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/products')), channels: await both(ownerCookie) };
+    const owner = { factory: (await get(ownerCookie, '/app/settings/business'))+(await get(ownerCookie, '/app/assistant/go-live')), channels: await both(ownerCookie) };
     const staff = {
       factory: (await get(staffCookie, '/app/settings/business')) + (await get(staffCookie, '/app/assistant/go-live')),
-      employee: await get(staffCookie, '/app/settings/assistant'),
+      employee: await get(staffCookie, '/app/assistant/permissions'),
       channels: await both(staffCookie),
     };
     // The owner's pages carry them, so their absence below is the viewer, not the data.
-    expect(owner.factory).toContain('href="/app/products/price-limits"');
+    expect(owner.factory).toContain('href="/app/assistant/prices"');
     expect(owner.channels).toContain('action="/app/channels/outreach"');
     // Rule 104 — the sending domain is a field of the E-mail page's one Save.
     expect(owner.channels).toContain('action="/app/settings/channels/email"');
 
     expect(staff.factory).not.toContain('href="/app/business/prices"');
-    expect(staff.factory).not.toContain('href="/app/products/price-limits"');
+    expect(staff.factory).not.toContain('href="/app/assistant/prices"');
     expect(staff.factory).not.toMatch(/action="\/app\/business\/(activate|deactivate)"/);
-    expect(staff.employee).not.toContain('/app/settings/assistant/capability/');
+    expect(staff.employee).not.toContain('/app/assistant/permissions/capability/');
     expect(staff.channels).not.toContain('action="/app/channels/outreach"');
     expect(staff.channels).not.toContain('action="/app/settings/channels/email"');
     expect(staff.channels).not.toContain('action="/app/channels/domain"');
@@ -397,8 +419,8 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
       select assigned_to from conversations where id = ${convId}
     `.execute(t).then((r) => r.rows[0]!.assigned_to))).toBe(staffId);
 
-    // and their code no longer works
-    expect((await login(staffCode)).status).toBe(401);
+    // and their e-mail and password no longer open the door
+    expect((await signInWithEmail(STAFF_EMAIL, STAFF_PASSWORD)).status).not.toBe(302);
   });
 
   it('UI-PASS 5 · an owner called by the business\'s name is asked for their own — and it saves', async () => {
@@ -435,11 +457,11 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     await tx((t) => sql`update people set name = ${before} where id = ${ownerId}::uuid`.execute(t));
   });
 
-  it('UI-PASS 10 · the door leads with the e-mail; the access code has a card of its own', async () => {
+  it('UI-PASS 10 · the door is the e-mail; the access code keeps a card of its own, no longer linked (J2)', async () => {
     const door = await app.inject({ method: 'GET', url: '/login' });
     expect(door.body).toContain('name="email"');
     expect(door.body).not.toContain('name="code"');
-    expect(door.body).toContain('href="/login?with=code"');
+    expect(door.body).not.toContain('href="/login?with=code"');
     const code = await app.inject({ method: 'GET', url: '/login?with=code' });
     expect(code.body).toContain('name="code"');
     expect(code.body).not.toContain('name="email"');
@@ -486,11 +508,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
 
   it('S1 · REMOVING SOMEONE SIGNS THEM OUT NOW — the cookie they hold stops opening anything', async () => {
     // A colleague of her own, so the people the earlier tests rely on stay.
-    const added = await post(ownerCookie, '/app/settings/people', 'name=Temp%20Hire');
-    const issued = String(added.headers['set-cookie'] ?? '').split(';')[0]!;
-    const page = await app.inject({ method: 'GET', url: settingsHref(String(added.headers['location'])), headers: { cookie: `${ownerCookie}; ${issued}` } });
-    const code = page.body.match(/<p class="code"><bdi>([A-Z2-9]{5}-[A-Z2-9]{5})<\/bdi><\/p>/)?.[1] ?? '';
-    const temp = await login(code);
+    const temp = await inviteTeammate(app, ownerCookie, 'Temp Hire');
     expect(temp.status).toBe(302);
     expect((await app.inject({ method: 'GET', url: '/app', headers: { cookie: temp.cookie } })).statusCode).toBe(200);
 
@@ -508,7 +526,7 @@ d('M47 · more than one human (requires DATABASE_URL)', () => {
     expect(String(out.headers['set-cookie'] ?? ''), 'and the cookie is taken back').toMatch(/Max-Age=0/);
     const tried = await post(temp.cookie, `/app/inbox/${convId}/reply`, 'text=still%20here');
     expect([tried.statusCode, tried.headers['location']], 'nor can it write').toEqual([302, '/login']);
-    expect((await login(code)).status, 'and the code no longer opens the door').toBe(401);
+    expect((await signInWithEmail(temp.email, temp.password)).status, 'and the password no longer opens the door').not.toBe(302);
 
     // Everyone else is untouched.
     expect((await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } })).statusCode).toBe(200);

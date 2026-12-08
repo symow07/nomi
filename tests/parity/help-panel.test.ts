@@ -51,7 +51,7 @@ const matches = (route: string, href: string): boolean => {
 
 /** An owner page: an HTML page of the signed-in app (not the live line's answers, files, or the help page itself). */
 const ownerPage = (r: string): boolean =>
-  (r === '/app' || r.startsWith('/app/')) && !r.startsWith('/app/live/') && !r.startsWith('/app/help/')
+  (r === '/app' || r.startsWith('/app/')) && !r.startsWith('/app/live/') && !r.startsWith('/app/help/') && r !== '/app/help'
   && !/\.(csv|xlsx|zip|pdf|json|js|png|jpg|webm|vtt|ics)$/.test(r) && !r.includes('*');
 
 describe('Block 6.1 · every owner page has a help panel', () => {
@@ -296,8 +296,8 @@ describe('Block 6.1 · the help question: grounded on the guides, never inventin
       expect(completes!.includes(WORD[c]!), `${c} named as completing`).toBe(counts);
       expect(notThese.includes(WORD[c]!), `${c} named as not completing`).toBe(!counts);
     }
-    // Only English has the line; a translation added later must be held here too.
-    for (const l of LOCALES) expect(t(l, 'help.g.channels.2'), l).toBe(t('en', 'help.g.channels.2'));
+    // Rule 121: each translation names the same four channels as completing, and Telegram and TikTok as not.
+    for (const l of LOCALES) for (const w of ['WhatsApp', 'Instagram', 'Messenger', 'Telegram', 'TikTok']) expect(t(l, 'help.g.channels.2'), l).toContain(w);
   });
 });
 
@@ -305,7 +305,8 @@ describe('Block 6.1 · the page, by who reads it', () => {
   it('the owner and a team member get the box and Write to us; an accountant reads the guides only', () => {
     for (const role of ['owner', 'staff'] as const) {
       const html = renderHelp('en', { from: '/app/inbox', role, canAsk: true, canWrite: true });
-      expect(html).toContain('action="/app/help/ask"');
+      // H5 (jury fix): the question goes to the one Copilot, which answers in the panel's place.
+      expect(html).toContain('action="/app/advisor" data-card-form><input type="hidden" name="panel" value="1"><input type="hidden" name="from" value="/app/inbox">');
       expect(html).toContain('action="/app/help/write"');
       expect(html).toContain(t('en', 'help.write.lede'));
       for (const f of HELP_MAIL_FIELDS) expect(html).toContain(t('en', helpNoticeKey(f)));

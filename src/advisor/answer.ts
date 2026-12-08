@@ -5,7 +5,8 @@ import type { Locale } from '../core/owner/i18n/locale.js';
 import type { MessageKey } from '../core/owner/i18n/messages.js';
 import { t } from '../api/web/say.js';
 import { CATALOGUE, entryOf } from './catalogue.js';
-import { READS, knownNames, type Door, type ReadCtx, type Sheet, type Params } from './reads.js';
+import { READS, knownNames, type Door, type ReadCtx, type Sheet, type Params, type Source } from './reads.js';
+import { messages } from '../core/owner/i18n/messages.js';
 import { checkPhrasing } from './check.js';
 import type { Earlier } from './memory.js';
 import type { Picture } from './picture.js';
@@ -31,7 +32,9 @@ import type { Picture } from './picture.js';
 export type AdvisorAnswer =
   | { readonly kind: 'fact'; readonly text: string; readonly lines: readonly string[]; readonly phrased: boolean; readonly door?: Door;
       /** The same facts as a picture (src/advisor/picture.ts): of this answer, now; a kept turn has none. */
-      readonly picture?: Picture }
+      readonly picture?: Picture;
+      /** H1 (jury fix) — the records each line came from, when a read names them (a conversation, a taught answer). */
+      readonly sources?: readonly Source[] }
   | { readonly kind: 'none'; readonly text: string; readonly door?: Door }
   | { readonly kind: 'notStored'; readonly text: string }
   | { readonly kind: 'opinion'; readonly text: string; readonly lines: readonly string[]; readonly phrased: boolean; readonly based: readonly string[] }
@@ -45,6 +48,13 @@ export type AskContext = {
   readonly viewerId: string;
   readonly locale: Locale;
   readonly now: Date;
+  /**
+   * Block G (0255) — a staff group: only these catalogue entries may be asked (its level now, src/teamGroups/access.ts);
+   * the model is offered no other, and a pick outside them is "unknown". Absent: the whole catalogue (Ask Nomi).
+   */
+  readonly entries?: readonly string[];
+  /** Block G — no amount in any line (a group without money on). */
+  readonly withoutMoney?: boolean;
 };
 
 export const LANGUAGE: Readonly<Record<Locale, string>> = { en: 'English', zh: 'Simplified Chinese', ar: 'Arabic', es: 'Spanish', fr: 'French' };
@@ -87,28 +97,46 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   const bid = parseBusinessId(a.businessId);
   if (!bid.ok) return failed();
 
+  // H2 (jury fix) — a question the records answer alone is answered without the model, at no cost.
+  const known = knownQuestion(question);
+  if (known && (!a.entries || a.entries.includes(known.entry))) return answerFromRecords(a, known, NO_PARAMS);
   let asked: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'];
   try {
     const r = await a.model.recognise({
-      question, entries: CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })),
+      question, entries: CATALOGUE.filter((e) => !a.entries || a.entries.includes(e.id)).map((e) => ({ id: e.id, ask: e.ask })),
       // Never an answer: the question, the entry and what it named, of this conversation's last three turns.
       ...(earlier.length ? { earlier: earlier.slice(-3).map((e) => ({ question: e.question, entry: e.entry, params: { ...e.params } })) } : {}),
     });
     counted(r.usage);
     asked = r.pick;
   } catch { return failed(); }
+  return answerPicked(a, question, asked, counted, done);
+}
+
+/**
+ * H1 (jury fix) — what follows the recognition, for a pick made elsewhere (Copilot beside a conversation asks the
+ * model once over its own three asks and this catalogue together). `counted` adds a call to the question's spend;
+ * `done` closes the answer with it.
+ */
+export async function answerPicked(a: AskContext, question: string, asked: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'],
+  counted: (u: AdvisorCallUsage) => void, done: (answer: AdvisorAnswer, entry?: string, params?: Params, subjects?: readonly string[]) => Answered): Promise<Answered> {
+  const say = (key: MessageKey, p: Record<string, string> = {}): string => t(a.locale, key, p);
+  const failed = (entry?: string, params?: Params): Answered => done({ kind: 'failed', text: say('advisor.failed') }, entry, params);
+  const bid = parseBusinessId(a.businessId);
+  if (!bid.ok) return failed();
   // Block 1 #13 (2026-11-06) — B1 and B7 overlap ("who is waiting for my reply?" is both who needs the owner and who
   // wrote last with no answer), and the model picked either from one run to the next. B1 is the tie-break: a B7 pick
   // resolves to B1, whose sheet carries B7's rows after its own, so nothing the owner could learn is lost.
   if (asked?.id === 'B7') asked = { ...asked, id: 'B1' };
-  const entry = asked ? entryOf(asked.id) : undefined;
+  const entry = asked && (!a.entries || a.entries.includes(asked.id)) ? entryOf(asked.id) : undefined;
   if (!asked || !entry) return done({ kind: 'unknown', text: say('advisor.unknown') });
 
   const params: Params = {
     period: asked.period && PERIODS.has(asked.period) ? asked.period as Params['period'] : null,
     customer: asked.customer, product: asked.product, reference: asked.reference,
   };
-  const ctx: ReadCtx = { db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params };
+  const ctx: ReadCtx = { db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params, question,
+    ...(a.withoutMoney ? { withoutMoney: true } : {}) };
 
   if (entry.kind === 'notStored') return done({ kind: 'notStored', text: say(entry.says!) }, entry.id, params);
 
@@ -138,7 +166,51 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   }
   const text = await phrase(a, ctx, question, sheet.lines, sheet.names, sheet.must ?? [], false, counted);
   return done({ kind: 'fact', text: text ?? '', lines: sheet.lines, phrased: text !== null, ...(sheet.door ? { door: sheet.door } : {}),
-    ...(sheet.picture ? { picture: sheet.picture } : {}) }, entry.id, params, sheet.subjects);
+    ...(sheet.picture ? { picture: sheet.picture } : {}), ...(sheet.sources?.length ? { sources: sheet.sources } : {}) }, entry.id, params, sheet.subjects);
+}
+
+/**
+ * H2 (jury fix, DESK-36) — THE QUESTIONS THE RECORDS ANSWER ALONE. The starting questions ("Who is waiting for me?",
+ * "How much did we sell this month?", "Who has gone quiet?", …) are what the Inbox and Reports already show: they are
+ * answered from that read, with its page, and the model is not asked — no cost, no allowance, and an answer even when
+ * no model answers at all. A question typed in the very words of one of them, in any of the five languages, is the
+ * same question.
+ */
+export type Known = { readonly entry: string; readonly period: Params['period'] };
+export const KNOWN_QUESTIONS: Readonly<Record<string, Known>> = {
+  'advisor.example.1': { entry: 'B1', period: null },
+  'advisor.example.2': { entry: 'D1', period: 'month' },
+  'advisor.example.3': { entry: 'C1', period: null },
+  'advisor.example.4': { entry: 'B8', period: null },
+  'advisor.example.5': { entry: 'E1', period: null },
+};
+const folded = (s: string): string => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu, '');
+const KNOWN_WORDS: ReadonlyMap<string, Known> = new Map(Object.entries(KNOWN_QUESTIONS).flatMap(([key, k]) =>
+  Object.values(messages).map((table) => [folded(table[key as MessageKey]), k] as const)));
+
+/** The known question these words ask, or null. */
+export function knownQuestion(question: string): Known | null {
+  return KNOWN_WORDS.get(folded(question)) ?? null;
+}
+
+/** H2 — the read alone: its lines are the answer ("From your records:"), with its page. No model, nothing spent. */
+export async function answerFromRecords(a: Omit<AskContext, 'model'>, known: Known, given: Params = NO_PARAMS): Promise<Answered> {
+  const params: Params = { ...given, period: given.period ?? known.period };
+  const done = (answer: AdvisorAnswer, subjects: readonly string[] = []): Answered =>
+    ({ answer, entry: known.entry, params, subjects, spent: { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 } });
+  const bid = parseBusinessId(a.businessId);
+  const read = READS[known.entry];
+  if (!bid.ok || !read) return done({ kind: 'failed', text: t(a.locale, 'advisor.failed') });
+  let sheet: Sheet;
+  try {
+    sheet = await read({ db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params,
+      ...(a.withoutMoney ? { withoutMoney: true } : {}) });
+  } catch { return done({ kind: 'failed', text: t(a.locale, 'advisor.failed') }); }
+  if (sheet.empty) {
+    return done({ kind: 'none', text: t(a.locale, sheet.none ?? 'advisor.failed', { ...(sheet.noneParams ?? {}) }), ...(sheet.door ? { door: sheet.door } : {}) }, sheet.subjects);
+  }
+  return done({ kind: 'fact', text: '', lines: sheet.lines, phrased: false, ...(sheet.door ? { door: sheet.door } : {}),
+    ...(sheet.picture ? { picture: sheet.picture } : {}), ...(sheet.sources?.length ? { sources: sheet.sources } : {}) }, sheet.subjects);
 }
 
 /** The model's sentence, if it passes rule 4's check; null otherwise (the facts are then the answer). */

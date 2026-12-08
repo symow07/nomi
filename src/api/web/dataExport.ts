@@ -361,7 +361,7 @@ const contacts: Loader = async (tx, businessId) => {
  */
 const priceRules: Loader = async (tx, businessId, locale) => {
   const floors = await sql<{
-    product: string | null; floor: string; currency: string; max_discount_pct: string; human_required_above_pct: string;
+    product: string | null; floor: string | null; currency: string; max_discount_pct: string; human_required_above_pct: string;
   }>`
     select p.name as product, pp.floor_price_usd as floor, pp.currency,
            pp.max_discount_pct, pp.human_required_above_pct
@@ -398,7 +398,7 @@ const priceRules: Loader = async (tx, businessId, locale) => {
 
 /** What the price-limits file is made of: the rows of its five tables, as the queries read them. */
 export type PriceRulesParts = {
-  readonly floors: readonly { product: string | null; floor: string; currency: string; max_discount_pct: string; human_required_above_pct: string }[];
+  readonly floors: readonly { product: string | null; floor: string | null; currency: string; max_discount_pct: string; human_required_above_pct: string }[];
   readonly tiers: readonly { product: string; min_qty: number; max_qty: number | null; price: string; currency: string }[];
   readonly negotiation: readonly { condition: unknown; action: unknown; is_active: boolean; product: string | null }[];
   readonly bundles: readonly { name: string; grants: unknown; is_active: boolean }[];
@@ -417,7 +417,7 @@ export function priceRulesSheet(p: PriceRulesParts, locale: Locale): ExportSheet
   const everything = said(locale, 'prices.volume.everyProduct');
   const off = (active: boolean) => (active ? '' : said(locale, 'data.export.rule.switchedOff'));
   for (const x of p.floors) {
-    rows.push([kind('floor'), x.product ?? everything, null, null, plainMoney(x.floor), x.currency, null,
+    rows.push([kind('floor'), x.product ?? everything, null, null, x.floor === null ? null : plainMoney(x.floor), x.currency, null,
       plainPct(x.max_discount_pct), plainPct(x.human_required_above_pct), null]);
   }
   for (const x of p.tiers) {

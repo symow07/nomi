@@ -16,7 +16,7 @@ import type { Category, Proposal, Recurring, SpendingChoices, UnpaidBill } from 
  * subject a form, the settings idiom (`.pform`, `.pq`, `.btn send`), no new CSS. Staff and the accountant read; only
  * the owner's forms are drawn (`booksMay(viewer, 'post')`).
  */
-type Who = Viewer & { readonly kind?: 'team' | 'accountant' };
+type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 export type SpendingBook = {
   readonly today: string;
   readonly proposals: readonly Proposal[];

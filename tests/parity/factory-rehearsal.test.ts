@@ -315,6 +315,18 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
     'identity-bare-no-never-reaches-the-buyer',
     'identity-changing-the-subject-never-reaches-the-buyer',
     'identity-honest-answer-chinese-passes',
+    // B1 (jury fix) — the writer reads the conversation.
+    'writer-reads-the-second-one-in-blue',
+    'writer-knows-a-first-message',
+    // B3 (jury fix) — a taught price is checked against today's list.
+    'taught-answer-with-an-old-price-waits',
+    'taught-answer-with-todays-price-goes',
+    // B4 (jury fix) — no dead ends.
+    'handoff-at-night-says-when-we-open',
+    'handoff-in-hours-says-until-when',
+    'where-is-my-order-from-its-stage',
+    'where-is-my-order-with-no-order',
+    'where-is-my-order-stage-too-old',
   ];
 
   it('the golden set is the same forty-one scenarios, in the same order', () => {
@@ -337,10 +349,10 @@ describe('M20.5 · the universal trust gate is exactly what it was', () => {
       expect(src.includes(forbidden), `scenarios.ts mentions ${forbidden}`).toBe(false);
   });
 
-  it('the owner’s practice screen still runs exactly the golden set', async () => {
-    const { runScriptedPractice } = await import('../../src/api/web/sandbox.js');
-    const r = await runScriptedPractice();
-    expect(r.cases.map((c) => c.id)).toEqual(GOLDEN);
+  it('the trust harness still runs exactly the golden set', async () => {
+    const { runAll } = await import('../../src/trust/harness.js');
+    const r = await runAll(SCENARIOS);
+    expect(r.scenarios.map((c) => c.id)).toEqual(GOLDEN);
     expect(r.total).toBe(GOLDEN.length);
   });
 

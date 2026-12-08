@@ -263,7 +263,7 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
       [`/app/products/${PID}`, /action="\/app\/products\/[^"]+\/edit"/],
       // Rule 104 — the rate is on Currency, the terms and the sample policy on How you sell: each page's one Save.
       ['/app/settings/business/currency', /action="\/app\/settings\/business\/currency"/],
-      ['/app/settings/business/selling', /action="\/app\/settings\/business\/selling"/],
+      ['/app/assistant/selling', /action="\/app\/assistant\/selling"/],
     ];
     for (const [url, form] of pages) {
       const owner = await get(ownerCookie, url);
@@ -407,7 +407,8 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
   });
 
   it('the people page names what is now the owner’s', async () => {
-    const page = (await get(ownerCookie, '/app/settings/team')).body;
+    // Jury fix S4: the matrix behind "See exactly what each role can do".
+    const page = (await get(ownerCookie, '/app/settings/team/roles')).body;
     expect(page).toContain('Change prices, products, price limits and terms');
     expect(page).toContain('Get ready to go live');
   });

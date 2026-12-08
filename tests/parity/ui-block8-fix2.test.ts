@@ -30,7 +30,7 @@ const rule = (css: string, sel: string): string => {
 describe('Block 8 fix · a lone link is 44 px wide as well as high', () => {
   it('the sign-up’s list of problems and the door’s lone links, in every language', () => {
     for (const l of LOCALES) {
-      const problems = signupPage({ locale: l, path: '/signup', mode: 'open', passwordMin: 10, values: {}, problems: { country: 'x', age: 'y' } });
+      const problems = signupPage({ locale: l, path: '/signup', mode: 'open', passwordMin: 10, values: {}, problems: { country: 'x', adult: 'y' } });
       expect(problems, l).toContain('<li><a href="#su-country">');
       const r = rule(linkedCss(problems), '.login .err li a');
       expect(r, l).toContain('min-height:44px');

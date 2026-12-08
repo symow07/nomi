@@ -3,7 +3,8 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
+import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
 /**
@@ -46,7 +47,7 @@ type Group = {
 const owner = (): boolean => viewerRole() === 'owner';
 const notAccountant = (): boolean => viewerRole() !== 'accountant';
 
-const ASSISTANT_SETTINGS = '/app/settings/assistant';
+const ASSISTANT_SETTINGS = '/app/assistant/permissions';
 const BOOKS_SETTINGS = '/app/settings/books';
 
 export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
@@ -59,6 +60,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'inbox.filter.pending', href: '/app/inbox?filter=pending' },
       { label: 'inbox.view.quiet', href: '/app/inbox?filter=quiet' },
       { label: 'inbox.view.assistant', href: '/app/inbox?filter=assistant' },
+      // Jury fix DESK-43: the Inbox's own five views, in its order; "With your team" where its tab is, when someone holds one.
+      { label: 'inbox.view.team', href: '/app/inbox?filter=team', show: () => teamHolds() > 0 },
       { label: 'inbox.view.all', href: '/app/inbox?filter=all' },
     ] },
     { label: 'side.tools', items: [
@@ -66,62 +69,84 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'savedReplies.title', href: '/app/inbox/replies', also: ['/app/replies'] },
     ] },
   ],
-  customers: [{ items: [
-    { label: 'customers.all', href: '/app/customers', also: ['/app/conversations'] },
-    { label: 'customers.orders', href: '/app/customers/orders', also: ['/app/orders'] },
-    { label: 'settingsArea.sampleRequests', href: '/app/customers/samples', show: exportSettingsShown },
-    { label: 'customers.followups', href: '/app/customers/outreach', also: ['/app/contacts', '/app/prospects', '/app/sequences'], show: outreachShown },
-    { label: 'customers.labels', href: '/app/customers/labels', also: ['/app/labels'] },
-    { label: 'samePerson.nav', href: '/app/customers/same-person' },
-    { label: 'customers.feedback', href: '/app/customers/feedback', also: ['/app/surveys'] },
-    { label: 'side.import', href: '/app/customers/import', show: owner },
-  ] }],
+  // Jury fix E12: one group (a heading over a list this short says nothing). E13: Labels, "Possible same person" and
+  // sample requests fold into Customers and Orders, a door each with its count; their pages light their parent here.
+  customers: [
+    { items: [
+      { label: 'customers.all', href: '/app/customers', also: ['/app/conversations', '/app/customers/labels', '/app/labels', '/app/customers/same-person'] },
+      { label: 'customers.orders', href: '/app/customers/orders', also: ['/app/orders', '/app/customers/samples'] },
+      { label: 'customers.followups', href: '/app/customers/outreach', also: ['/app/contacts', '/app/prospects', '/app/sequences'], show: outreachShown },
+      { label: 'customers.feedback', href: '/app/customers/feedback', also: ['/app/surveys'] },
+      { label: 'side.import', href: '/app/customers/import', show: owner },
+    ] },
+  ],
   products: [
     { label: 'side.catalogue', items: [
       { label: 'products.all', href: '/app/products' },
       { label: 'products.add', href: '/app/products/add', also: ['/app/products/import'], show: owner },
-      { label: 'products.limits', href: '/app/products/price-limits', also: ['/app/business/prices'], show: owner },
     ] },
     { label: 'side.sell', items: [
       { label: 'waCatalog.title', href: '/app/products/whatsapp' },
-      // Rule 104: Shopify is a connection, so its page is Settings › Connections; this is the shortcut left here.
+      // Rule 104: Shopify is a connection, so its page is Settings › Apps and connections; this is the shortcut left here.
       { label: 'shopifyOrders.nav', href: '/app/settings/business/shopify', show: owner, shortcut: true },
-      { label: 'paymentLinks.title', href: '/app/payments/stripe', show: owner },
+      // Jury fix E8: payment links are getting paid, so their place is Books › Get paid; Products keeps a door to them.
+      // Where Books is off, this is their one place.
+      { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown(), shortcut: true },
     ] },
   ],
+  // Jury fix E2 (Q8): the Assistant area holds the assistant's whole life — what it is taught, trying it, going live
+  // (Stop is Go live's), its results and its name. Every page here has an address under /app/assistant (E12).
   assistant: [
-    { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true }] },
-    { label: 'side.teach', items: [
+    // Jury fix E13: the reply checks fold into the overview, which counts them ("Replies to check").
+    { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true, also: ['/app/assistant/review', `${ASSISTANT_SETTINGS}/checks`] }] },
+    { label: 'side.teach', show: notAccountant, items: [
       { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
+      // Jury fix J4 — the free first look: the owner's own customer messages, drafted, nothing kept.
+      { label: 'j4.title', href: '/app/assistant/first-look' },
+      { label: 'settingsArea.selling', href: '/app/assistant/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
+      { label: 'settingsArea.promises', href: '/app/assistant/promises', also: ['/app/assistant/words'] },
+      // Jury fix D13 (E2) — the one Prices page: floors, discounts, "prices go to me", "ask how many first".
+      { label: 'prices.d13.title', href: '/app/assistant/prices', also: ['/app/products/price-limits', '/app/business/prices'], show: owner },
       { label: 'procedures.title', href: '/app/assistant/knowledge/procedures' },
+      // Jury fix D9 — the topics that always come to the owner.
+      { label: 'd9.topics.title', href: '/app/assistant/knowledge/to-you' },
+      // Jury fix D14 — "Did my change break anything?" is teaching's own check, so it is under Teach.
+      { label: 'cases.title', href: '/app/assistant/knowledge/checks' },
     ] },
-    { label: 'side.test', items: [
+    { label: 'side.tryIt', items: [
       { label: 'assistantArea.practice', href: '/app/assistant/practice', also: ['/app/sandbox'] },
-      { label: 'assistantArea.review', href: '/app/assistant/review', also: [`${ASSISTANT_SETTINGS}/checks`] },
+      // Jury fix D9: the "ask it as a customer" box, a place on Knowledge.
+      { label: 'd9.ask.title', href: '/app/assistant/knowledge#ask-q', show: notAccountant },
     ] },
-    // Rule 104: Going live is a checklist, not a setting, so it stays here; every setting is in Settings.
-    { label: 'side.goLive', items: [
+    { label: 'side.goLive', show: notAccountant, items: [
       { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },
-    ] },
-    { label: 'side.watch', items: [
-      { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
-    ] },
-    // Q8 (jury fixes, 2026-12-01): the assistant's own settings live in its area; Settings shows them as one row.
-    // Their addresses stay where they are until thread D moves them.
-    { label: 'nav.settings', show: notAccountant, items: [
       { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
-      { label: 'settingsArea.identity', href: `${ASSISTANT_SETTINGS}/name` },
-      { label: 'settingsArea.promises', href: `${ASSISTANT_SETTINGS}/promises`, also: [`${ASSISTANT_SETTINGS}/words`] },
-      { label: 'settingsArea.selling', href: '/app/settings/business/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
+    ] },
+    { label: 'side.results', items: [
+      { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
+      // Its results are a Reports view; the door is here, the page is Reports'.
+      { label: 'area1.results.assistant', href: '/app/results#assistant', shortcut: true },
+    ] },
+    { bare: true, show: notAccountant, items: [
+      { label: 'settingsArea.identity', href: '/app/assistant/name' },
     ] },
   ],
   books: [
     { items: [
       { label: 'booksArea.overview', href: '/app/books', exact: true },
-      { label: 'booksArea.getPaid', href: '/app/books/invoices', also: ['/app/books/credit-notes', '/app/books/orders'] },
+      { label: 'booksArea.getPaid', href: '/app/books/invoices' },
+      // Jury fix E10: the credit notes have their own entry; E9: orders into the books is a Books page.
+      { label: 'books.cn.list', href: '/app/books/credit-notes' },
+      { label: 'books.orders.title', href: '/app/books/orders', show: owner },
+      // Jury fix I2 (rule 142): the books' customers and suppliers, one list each.
+      { label: 'booksParty.title', href: '/app/books/customers', also: ['/app/books/suppliers'] },
+      // Jury fix E8: payment links are getting paid.
+      { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown() },
       { label: 'booksArea.spending', href: '/app/books/spending', also: ['/app/books/papers'] },
       { label: 'booksArea.bank', href: '/app/books/bank' },
       { label: 'booksArea.reports', href: '/app/books/reports', also: ['/app/books/fec'] },
+      // Jury fix E9: the workbook, out and read in, is Books' work, not a setting.
+      { label: 'books.workbook.title', href: '/app/books/workbook' },
       { label: 'booksArea.yearEnd', href: '/app/books/year-end', also: ['/app/books/closing'] },
     ] },
     // Rule 104: the "Advanced" page was two links; they are items now. The pages live under /app/books/advanced.
@@ -129,14 +154,17 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'books.entries.title', href: '/app/books/advanced/entries', also: ['/app/books/entries', '/app/books/advanced'] },
       { label: 'books.trial.title', href: '/app/books/advanced/trial-balance', also: ['/app/books/trial-balance'] },
     ] },
-    { bare: true, show: owner, items: [{ label: 'nav.settings', href: `${BOOKS_SETTINGS}/country`, shortcut: true }] },
+    // Jury fix E12: "Settings" is said once, by the rail; this door says whose settings it opens.
+    { bare: true, show: owner, items: [{ label: 'booksArea.settings', href: `${BOOKS_SETTINGS}/country`, shortcut: true }] },
   ],
   reports: [
+    // Jury fix K1 (2026-12-07): ONE Reports page, one period; its sections are places on it. "Getting started" left
+    // Reports (it is Today's), and the Monthly report is a period of this page (its e-mail switch is on Notifications).
     { items: [
-      { label: 'area1.results.sales', href: '/app/results', also: ['/app/analytics'] },
-      { label: 'area1.results.assistant', href: '/app/results?view=assistant', also: [`${ASSISTANT_SETTINGS}/month`] },
-      { label: 'area1.results.setup', href: '/app/results?view=setup', also: ['/app/onboarding/activity'] },
-      { label: 'monthMail.tab', href: '/app/results/month' },
+      { label: 'nav.reports', href: '/app/results', also: ['/app/analytics', '/app/results/month', `${ASSISTANT_SETTINGS}/month`, '/app/onboarding/activity'] },
+      { label: 'area1.results.assistant', href: '/app/results#assistant' },
+      { label: 'reports.section.desk', href: '/app/results#desk' },
+      { label: 'area1.results.sales', href: '/app/results#sales' },
       { label: 'adSpend.title', href: '/app/results#ad-spend', show: adsShown },
     ] },
     // The owner's choice: the books' reports appear here too. They open in Books, where they live.
@@ -156,18 +184,18 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     ] },
     // One entry: each place on the board (switchboard.ts) opens its own page, a sub-page of Channels.
     { id: 'reach', label: 'settings.group.reach', show: notAccountant, items: [
-      { label: 'side.channelsAll', href: '/app/settings/channels',
-        also: ['/app/settings/business/shopify'] },
+      { label: 'side.channelsAll', href: '/app/settings/channels' },
+      // Jury fix E8: everything that is not a channel — Shopify, payment links, the books' connections, ad spend.
+      { label: 'side.apps', href: '/app/settings/apps', also: ['/app/settings/business/shopify'] },
     ] },
     // Q8: the assistant's settings live in the Assistant area; Settings shows them as ONE row, a door into that area
     // (a shortcut: it is never "here" in Settings).
     { id: 'assistant', bare: true, show: notAccountant, items: [
       { label: 'settings.row.assistant', href: '/app/assistant', shortcut: true },
     ] },
-    { id: 'team', label: 'settings.group.team', show: owner, items: [
-      { label: 'settingsArea.team', href: '/app/settings/team' },
-    ] },
+    // Jury fix E12: a group of one is merged — Team sits with the plan and the data, the workspace's own.
     { id: 'plan', label: 'settings.group.plan', show: owner, items: [
+      { label: 'settingsArea.team', href: '/app/settings/team' },
       { label: 'settingsArea.billing', href: '/app/settings/billing' },
       { label: 'settingsArea.data', href: '/app/settings/business/data', also: [`${ASSISTANT_SETTINGS}/history-policy`, '/app/settings/personal/advisor-history'] },
     ] },
@@ -241,25 +269,25 @@ type Shape = Parameters<typeof solarSvg>[1];
  */
 const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app': 'home-2', '/app/calendar': 'calendar', '/app/assistant/go-live': 'checklist',
-  '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots',
+  '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots', '/app/inbox?filter=team': 'users-group-two-rounded',
   '/app/inbox?filter=all': 'inbox', '/app/channels/instagram/comments': 'chat-square', '/app/inbox/replies': 'copy',
   '/app/customers': 'users-group-rounded', '/app/customers/orders': 'delivery', '/app/customers/samples': 'gift',
   '/app/customers/outreach': 'restart', '/app/customers/labels': 'tag', '/app/customers/feedback': 'quote',
   '/app/customers/import': 'download-minimalistic', '/app/customers/same-person': 'user-id',
-  '/app/products': 'box', '/app/products/add': 'download-minimalistic', '/app/products/price-limits': 'banknote',
+  '/app/products': 'box', '/app/products/add': 'download-minimalistic', '/app/assistant/prices': 'banknote',
   '/app/products/whatsapp': 'chat-round-line', '/app/settings/business/shopify': 'shop', '/app/payments/stripe': 'card',
-  '/app/assistant': 'widget-2', '/app/assistant/knowledge': 'notebook-minimalistic', '/app/assistant/knowledge/procedures': 'checklist',
+  '/app/assistant': 'widget-2', '/app/assistant/knowledge': 'notebook-minimalistic', '/app/assistant/knowledge/procedures': 'checklist', '/app/assistant/knowledge/checks': 'restart', '/app/assistant/knowledge/to-you': 'dialog', '/app/assistant/first-look': 'dialog',
   '/app/assistant/practice': 'play-circle', '/app/assistant/review': 'check-circle', [ASSISTANT_SETTINGS]: 'tuning-2',
   [`${ASSISTANT_SETTINGS}/name`]: 'user-id', [`${ASSISTANT_SETTINGS}/promises`]: 'shield-check', [`${ASSISTANT_SETTINGS}/ready`]: 'power',
   '/app/assistant/activity': 'flag',
-  '/app/books': 'widget-2', '/app/books/invoices': 'hand-money', '/app/books/spending': 'banknote', '/app/books/bank': 'transfer-horizontal',
+  '/app/books': 'widget-2', '/app/books/invoices': 'hand-money', '/app/books/customers': 'users-group-two-rounded', '/app/books/spending': 'banknote', '/app/books/bank': 'transfer-horizontal',
   '/app/books/reports': 'chart-2', '/app/books/year-end': 'calendar-mark',
   '/app/books/advanced/entries': 'list', '/app/books/advanced/trial-balance': 'checklist', [`${BOOKS_SETTINGS}/country`]: 'global', [`${BOOKS_SETTINGS}/starting-balances`]: 'flag',
   [`${BOOKS_SETTINGS}/accounts`]: 'folder', [`${BOOKS_SETTINGS}/invoices-out`]: 'letter',
   [`${BOOKS_SETTINGS}/connections`]: 'transfer-horizontal', [`${BOOKS_SETTINGS}/fields`]: 'tuning-2',
-  '/app/results': 'chart-2', '/app/results?view=assistant': 'chat-round-dots', '/app/results?view=setup': 'checklist',
-  '/app/results/month': 'letter', '/app/results#ad-spend': 'banknote',
-  '/app/settings/business/profile': 'shop', '/app/settings/business/selling': 'hand-money', '/app/settings/business/hours': 'calendar-mark',
+  '/app/results': 'chart-2', '/app/results#assistant': 'chat-round-dots', '/app/results#desk': 'inbox',
+  '/app/results#sales': 'hand-money', '/app/results#ad-spend': 'banknote',
+  '/app/settings/business/profile': 'shop', '/app/assistant/selling': 'hand-money', '/app/settings/business/hours': 'calendar-mark',
   '/app/settings/business/currency': 'transfer-horizontal',
   '/app/settings/channels': 'dialog', '/app/settings/channels/whatsapp': 'chat-round-line', '/app/settings/channels/meta': 'chat-square',
   '/app/settings/channels/email': 'letter', '/app/settings/channels/chat': 'chat-round-dots', '/app/settings/channels/telegram': 'send-square',
@@ -270,7 +298,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
 const iconOf = (area: AreaId, item: Item): Shape =>
   area === 'reports' && item.href === '/app/books/reports' ? 'notebook-minimalistic'
     // A "Settings" shortcut wears the rail's gear, whichever settings page it opens.
-    : item.shortcut && item.label === 'nav.settings' ? 'settings' : ITEM_ICON[item.href] ?? 'list';
+    : item.shortcut && item.href.startsWith('/app/settings/') && item.href !== '/app/settings/business/shopify' ? 'settings' : ITEM_ICON[item.href] ?? 'list';
 
 /** A channel's item carries the channel's own logo (the owner, 2026-11-26); everything else its Solar icon. */
 const ITEM_LOGO: Readonly<Record<string, BrandLogo>> = {
@@ -284,8 +312,18 @@ const itemIcon = (area: AreaId, item: Item, key = ''): string => {
   return logo ? brandSvg('sect-ic sect-logo', logo, 20, key) : solarSvg('sect-ic', iconOf(area, item), 20);
 };
 
-const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): string =>
-  `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}>${itemIcon(area, item)}<span>${wordsHtml(locale, item.label)}</span></a>`;
+/**
+ * Jury fix IA-M7 — a count beside a sidebar item where work waits on its page: the Inbox's "Needs you" (the rail's own
+ * count) and Books' overdue invoices, unmatched bank lines and receipts to check (`sideCounts`, read on Books' pages).
+ * Nothing waiting draws nothing; the number is also in the link's name for a screen reader.
+ */
+const countOf = (item: Item): number => item.href === '/app/inbox?filter=pending' ? needsYouCount() ?? 0 : sideCounts()[item.href] ?? 0;
+const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): string => {
+  const n = countOf(item);
+  const badge = n > 0 ? `<span class="sect-count" aria-hidden="true">${esc(railFigure(locale, n))}</span>` : '';
+  const aria = n > 0 ? ` aria-label="${esc(t(locale, item.label))}, ${esc(tn(locale, 'side.waiting', n))}"` : '';
+  return `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}${aria}>${itemIcon(area, item)}<span>${wordsHtml(locale, item.label)}</span>${badge}</a>`;
+};
 
 /**
  * The search at the top of the sidebar: customers, by name, e-mail or phone — the Inbox's own search. The text pass
@@ -295,7 +333,8 @@ const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): stri
  */
 const SEARCH_AREAS: ReadonlySet<AreaId> = new Set<AreaId>(['home', 'inbox']);
 const search = (locale: Locale, area: AreaId): string => SEARCH_AREAS.has(area) && notAccountant()
-  ? `<form class="sect-search" method="get" action="/app/inbox" role="search"><input type="hidden" name="filter" value="all" />`
+  // Jury fix E14 (Q7): a search for a customer opens Customers, the list of people; the Inbox lists conversations.
+  ? `<form class="sect-search" method="get" action="/app/customers" role="search">`
     + `<label>${solarSvg('sect-ic', 'magnifier', 20)}<span class="sr">${esc(t(locale, 'buyers.search.label'))}</span>`
     + `<input class="bare" type="search" name="q" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" /></label></form>`
   : '';
@@ -311,11 +350,11 @@ export const hasSections = (area: AreaId, path: string): boolean =>
 export function sectionSidebar(locale: Locale, area: AreaId, path: string): string {
   if (!hasSections(area, path)) return '';
   const here = currentItem(area, path);
-  // A group with no name of its own (an area's first, its overview) is headed by the area's name: the rail's icons
-  // carry no words, so the sidebar says where you are.
+  // Jury fix E1: every sidebar is headed by its area's name, once, at its top; a group with no name of its own (an
+  // area's first, its overview) has no second heading under it.
   const groups = visible(area).map((g) =>
-    `<div class="sect-group">${g.bare ? '' : `<p class="sect-head">${wordsHtml(locale, g.label ?? AREA_TITLE[area])}</p>`}${g.items.map((i) => link(locale, area, i, here)).join('')}</div>`).join('');
-  return `<aside class="sect" aria-label="${esc(t(locale, 'side.label'))}">${search(locale, area)}`
+    `<div class="sect-group">${g.bare || !g.label ? '' : `<p class="sect-head">${wordsHtml(locale, g.label)}</p>`}${g.items.map((i) => link(locale, area, i, here)).join('')}</div>`).join('');
+  return `<aside class="sect" aria-label="${esc(t(locale, 'side.label'))}"><p class="sect-title">${wordsHtml(locale, AREA_TITLE[area])}</p>${search(locale, area)}`
     + `<nav aria-label="${esc(t(locale, AREA_TITLE[area]))}">${groups}</nav></aside>`;
 }
 
@@ -328,10 +367,17 @@ export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyH
   const here = currentItem(area, path);
   const name = t(locale, here?.label ?? AREA_TITLE[area]);
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(bodyHtml)?.[1]?.replace(/<[^>]+>/g, '').trim();
-  const titled = h1 !== undefined && h1 === esc(name) ? ' data-titled' : '';
+  // Jury fix F2 — one phone header: the chooser is the page's title wherever the h1 says the page's name or the area's
+  // (Products' "Products" over "All products" was the same title drawn twice).
+  const titled = h1 !== undefined && (h1 === esc(name) || h1 === esc(t(locale, AREA_TITLE[area]))) ? ' data-titled' : '';
   const groups = visible(area).map((g) =>
     `${g.label ? `<p class="sect-head">${wordsHtml(locale, g.label)}</p>` : ''}${g.items.map((i) => link(locale, area, i, here)).join('')}`).join('');
-  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${wordsHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${groups}</div></details></nav>`;
+  // Jury fix F2 — on a phone the Settings chooser opens on the Settings search, as the menu page does (S2).
+  const find = area === 'settings'
+    ? `<form class="sect-search ac-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic', 'magnifier', 20)}`
+      + `<span class="sr">${esc(t(locale, 'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'ss.label'))}" /></label></form>`
+    : '';
+  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${wordsHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
 }
 
 /** Is this address one of the area's own entries (so it needs no "‹ back" link: the sidebar is the way)? */
@@ -368,3 +414,7 @@ export function settingsMenu(locale: Locale, states: Readonly<Record<string, Set
   return section('needs-you', 'panel.act.waiting', groups.flatMap((g) => g.items.filter(needs)))
     + groups.map((g) => section(g.id, g.bare ? null : g.label ?? AREA_TITLE.settings, g.items.filter((i) => !needs(i)))).join('');
 }
+
+/** Jury fix S2 (2026-12-04): the Settings menu's rows this viewer sees, which is what Settings search may point into. */
+export const settingsRowsShown = (): ReadonlySet<string> =>
+  new Set(visible('settings').flatMap((g) => g.items.map((i) => i.href)));

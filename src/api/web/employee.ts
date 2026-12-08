@@ -1,3 +1,4 @@
+import { CAPABILITIES } from '../../core/conversation/autonomy.js';
 import { settingsHref } from './settingsNavigation.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { dailyAssistantScreen } from './assistantArea.js';
@@ -164,14 +165,18 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
        where business_id = ${bid.value} and status = 'active'
          and source in ('owner_confirmed', 'owner_corrected')`.execute(tx)).rows[0]!.n;
 
-    const caps = (await sql<{ capability: string; mode: string }>`
+    const kept = (await sql<{ capability: string; mode: string }>`
       select capability, mode from autonomy_policy where business_id = ${bid.value} order by capability`.execute(tx)).rows;
+    // B12 (0256) — a kind with no row waits (resolveMode); it is still a kind of reply, so it is a row of the table.
+    // Its evidence is not read: a kind with no row is `order_status`, which the owner lets go when they choose (kindsSection).
+    const caps = [...kept, ...CAPABILITIES.filter((c) => !kept.some((k) => k.capability === c)).map((c) => ({ capability: c, mode: 'draft', unset: true }))]
+      .sort((a, b) => (a.capability < b.capability ? -1 : a.capability > b.capability ? 1 : 0));
 
     const capabilities: CapabilityRow[] = [];
     for (const c of caps) {
       const mode = c.mode === 'auto' ? 'auto' : 'draft';
       let promotable = false;
-      if (mode === 'draft' && !NON_PROMOTABLE.includes(c.capability)) {
+      if (mode === 'draft' && !NON_PROMOTABLE.includes(c.capability) && !('unset' in c)) {
         promotable = promotionDecision(await loadCapabilityEvidence(tx, c.capability)).eligible;
       }
       capabilities.push({ capability: c.capability, mode, promotable });
@@ -276,7 +281,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  *                 under a way back to the menu (`<ASSISTANT_HOME>/<screen>`).
  *
  * THE ADVISOR RUN (2026-10-06) — all of it one level into Settings: Settings' first row opens the landing
- * (`ASSISTANT_HOME`, `/app/settings/assistant`), the control still first and whole; `/app/employee` redirects.
+ * (`ASSISTANT_HOME`, `/app/assistant/permissions`), the control still first and whole; `/app/employee` redirects.
  *
  * Nothing here moved where it is edited: the business's facts and products
  * stay My business's ("two doors, one data" — the "can talk about" screen
@@ -292,7 +297,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  */
 export const EMPLOYEE_SCREENS = ['talk', 'learning', 'checks', 'month', 'history'] as const;
 /** Settings › Assistant › Name and identity. */
-export const NAME_HOME = `${ASSISTANT_HOME}/name`;
+export const NAME_HOME = '/app/assistant/name';
 /** The one route that collects Reply permissions' fields: the level and the follow-up rule (app.ts). */
 export const PERMISSIONS_SAVE = `${ASSISTANT_HOME}/save`;
 export type EmployeeScreen = typeof EMPLOYEE_SCREENS[number];
@@ -596,9 +601,9 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
     ? setNotice({ id: 'stop', html: said('today.stopped.title', 'today.stopped.body'),
         door: viewer.isOwner ? { href: '/app/assistant/go-live#stop', label: t(locale, 'today.stopped.start', { name }) } : undefined })
     : viewer.isOwner && e.answering
-      ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }), act: rowAction({
-          action: '/app/business/stop-assistant', label: t(locale, 'assistant.stop.action.stop', { name }),
-          confirm: t(locale, 'assistant.stop.action.stopConfirm', { name }), danger: true, hidden: { from: 'employee' } }) })
+      // Jury fix E3: one Stop control, Go live's; this page links to it instead of holding a second one.
+      ? setNotice({ id: 'stop', text: t(locale, 'as.perm.answering', { name }),
+          door: { href: '/app/assistant/go-live#stop', label: t(locale, 'assistant.stop.action.stop', { name }) } })
       : '';
   const hold = st.hold === 'release' ? setNotice({ text: t(locale, 'autonomy.notReleased') })
     : st.hold === 'name' ? setNotice({ text: t(locale, 'her.handles.held.why.name'),
@@ -691,13 +696,15 @@ function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: Re
       return row(capName(c.capability), `<span class="pill long${goes ? ' ok' : ''}">${esc(t(locale, goes ? 'her.handles.alone' : 'perm.d6.row.held'))}</span>`, act('revoke', c.capability));
     }
     const earned = c.promotable;
+    // B12 — "where is my order?" is answered from the order's row, never written: the owner lets it go when they choose.
+    const ownChoice = c.capability === 'order_status';
     // Jury fix D6 (AGENT-10) — a kind still earning its way says how far it has come, in one line.
     const met = e.conditions.filter((x) => x.met).length;
-    const progress = !earned && e.conditions.length
+    const progress = !earned && !ownChoice && e.conditions.length
       ? ` <span class="as-earned">${esc(t(locale, 'perm.d6.row.progress', { done: show.count(locale, met), of: show.count(locale, e.conditions.length) }))}</span>` : '';
     return row(capName(c.capability),
       `<span class="pill long">${esc(t(locale, 'her.handles.waits'))}</span>${earned ? ` <span class="as-earned">${esc(t(locale, st.hold ? 'employee.actions.eligibleHeld' : 'employee.actions.eligible', { cap: capName(c.capability) }))}</span>` : progress}`,
-      earned && viewer.isOwner ? act('promote', c.capability) : locked('as.perm.earned'));
+      (earned || ownChoice) && viewer.isOwner ? act('promote', c.capability) : locked('as.perm.earned'));
   });
   const always = [capName('confirm_order'), ...NEVER_ALLOWED.map((key) => t(locale, key))]
     .map((kind) => row(kind, `<span class="pill long stop">${esc(t(locale, 'her.handles.always'))}</span>`, locked('as.perm.locked'), ' as-always'));
@@ -806,7 +813,9 @@ export const FOLLOW_UPS_PAGE = `${ASSISTANT_HOME}/follow-ups`;
 /** Jury fix D6 — the follow-up rule, on its own page, with its own Save. */
 export function renderFollowUpsPage(locale: Locale, flash: Flash | null, rule: FollowUpRule, viewer: Viewer = OWNER_VIEW, error: FollowUpRuleError | null = null): string {
   const rows = `<div class="set-rows">${followUpRows(locale, rule, viewer.isOwner, error)}${viewer.isOwner ? `<p class="set-help">${wordsHtml(locale, 'followUp.future')}</p>` : ''}</div>`;
+  // Jury fix D18 — the rule's page and the people it is for are one door apart.
   return `${back(ASSISTANT_HOME, t(locale, 'settingsArea.permissions'))}${pageHead(t(locale, 'perm.d6.followUps'), t(locale, 'followUp.intro'))}${flashBanner(flash)}
+    <div class="doors">${deeper('/app/inbox?filter=quiet', t(locale, 'followUp.d18.seeQuiet'))}</div>
     ${viewer.isOwner ? saveForm(FOLLOW_UPS_PAGE, `<section class="set-sec" id="follow-ups">${rows}</section>${saveActs(locale)}`) : `<section class="set-sec" id="follow-ups">${rows}</section>`}`;
 }
 

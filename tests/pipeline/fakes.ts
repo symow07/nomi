@@ -121,6 +121,12 @@ export class FakeTenant implements Tenant {
   /** TZ — the workspace's zone. The fixtures' clocks are written in Shanghai time; a test may set another. */
   timeZone = 'Asia/Shanghai';
   zone = async (): Promise<string> => this.timeZone;
+  /** B4 — the owner's hours line; null: none written. */
+  workingHours: string | null = null;
+  hours = async (): Promise<string | null> => this.workingHours;
+  /** B12 — the business's "stale order" days. */
+  staleDays = 7;
+  orderStaleDays = async (): Promise<number> => this.staleDays;
 
   /** M37.5 — terms the owner forbade. Empty unless a test sets it. */
   forbidden: string[] = [];
@@ -139,6 +145,7 @@ export class FakeTenant implements Tenant {
     // PC — her products' names and codes, as the turn reads them for the numeral guard.
     productWords: async () => [...this.products.values()].map((p) => ({ names: [p.name], sku: p.sku })),
     priceTiers: async (id) => this.tiers.get(id) ?? [],
+    livePrices: async () => [...this.tiers.values()].flat().map((t) => t.unitPrice),
     productOptions: async (id) => this.productOptionRows.get(id) ?? [],
     pricingPolicy: async (id) => (id ? this.policies.get(id) ?? null : null),
     negotiationRules: async () => this.rules,
@@ -398,9 +405,11 @@ export class FakeAnalyzer implements Analyzer {
   texts: string[] = [];
   /** Q1 — the history it was shown with each text, in the same order. */
   histories: (readonly { direction: string; text: string }[])[] = [];
+  /** B9 — the procedure choices it was given with each text (none: an empty list). */
+  choices: (readonly string[])[] = [];
   async analyze(input?: Parameters<Analyzer['analyze']>[0]): Promise<{ analysis: Analysis; promptVersion: string; modelId: string; usage: { inputTokens: number; outputTokens: number } }> {
     this.calls++;
-    if (input) { this.texts.push(input.text); this.histories.push(input.recentMessages); }
+    if (input) { this.texts.push(input.text); this.histories.push(input.recentMessages); this.choices.push(input.procedureChoices ?? []); }
     const analysis = (input && this.byText.get(input.text)) ?? this.next;
     if (!analysis) throw new Error('FakeAnalyzer.next not set');
     return { analysis, promptVersion: 'test@1', modelId: 'fake-model', usage: { inputTokens: 500, outputTokens: 120 } };

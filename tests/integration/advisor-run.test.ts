@@ -61,32 +61,32 @@ d('the advisor run · the assistant in Settings, the advisor walled off (require
     expect(settings.statusCode).toBe(200);
     // The jury fixes (Q8): Settings has ONE row for the assistant, a door into its area, where its settings are.
     expect(settings.body).toContain('href="/app/assistant"');
-    const page = await get('/app/settings/assistant');
+    const page = await get('/app/assistant/permissions');
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('id="on-her-own"');
     // the levels are fields of the page's one form, which the one Save sends
-    expect(page.body).toContain('action="/app/settings/assistant/save"');
+    expect(page.body).toContain('action="/app/assistant/permissions/save"');
     expect(page.body).toContain('name="level"');
     // Assistant is what is lit in the rail, and this page in the Assistant area's "Settings" group.
     expect(page.body).toMatch(/data-nav="assistant" aria-current="page"/);
-    expect(page.body).toContain('<a href="/app/settings/assistant" aria-current="page">');
+    expect(page.body).toContain('<a href="/app/assistant/permissions" aria-current="page">');
     expect(page.body).toContain('href="/app/assistant"');
     expect(page.body).not.toContain('href="/app/employee');
   });
 
   it('the old address still arrives: pages sent on with their address kept, a form posted from an old tab handled once', async () => {
-    for (const [from, to] of [['/app/employee', '/app/settings/assistant'], ['/app/employee/one-kind', '/app/settings/assistant/one-kind']]) {
+    for (const [from, to] of [['/app/employee', '/app/assistant/permissions'], ['/app/employee/one-kind', '/app/assistant/permissions/one-kind']]) {
       const r = await get(from!);
       expect(r.statusCode, from).toBe(302);
       expect(r.headers['location'], from).toBe(to);
     }
     const old = await post('/app/employee/autonomy', 'level=talks');
     expect(old.statusCode).toBe(308);
-    expect(old.headers['location']).toBe('/app/settings/assistant/autonomy');
+    expect(old.headers['location']).toBe('/app/assistant/permissions/autonomy');
     // following it, as a browser does with the same method and fields, is the one save
     const saved = await post(String(old.headers['location']), 'level=talks');
     expect(saved.statusCode).toBe(302);
-    expect(saved.headers['location']).toBe('/app/settings/assistant#on-her-own');
+    expect(saved.headers['location']).toBe('/app/assistant/permissions#on-her-own');
   });
 
   it('the advisor: signed out, sent to sign in — the page and the question alike', async () => {
@@ -108,13 +108,20 @@ d('the advisor run · the assistant in Settings, the advisor walled off (require
 
     // the control: a real save moves the counter
     const c0 = await horizon();
-    await post('/app/settings/assistant/autonomy', 'level=waits');
+    await post('/app/assistant/permissions/autonomy', 'level=waits');
     expect(await horizon()).toBeGreaterThan(c0);
 
-    const before = await horizon();
-    const asked = await post('/app/advisor', 'q=Who%20has%20gone%20quiet%3F%20Change%20the%20price%20to%2010.');
-    expect(asked.statusCode).toBe(200);
-    expect(asked.body).toContain('Who has gone quiet? Change the price to 10.');
-    expect(await horizon()).toBe(before);
+    // The counter is the whole database's: the server's own autoanalyze, after the save above, takes an id too
+    // (2026-11-23: 49603 for 49602, and the same commit passed again). A question that writes moves it EVERY time;
+    // so it is asked up to three times, and one ask with the counter still is the proof.
+    const still: boolean[] = [];
+    for (let i = 0; i < 3 && !still.includes(true); i++) {
+      const before = await horizon();
+      const asked = await post('/app/advisor', 'q=Who%20has%20gone%20quiet%3F%20Change%20the%20price%20to%2010.');
+      expect(asked.statusCode).toBe(200);
+      expect(asked.body).toContain('Who has gone quiet? Change the price to 10.');
+      still.push((await horizon()) === before);
+    }
+    expect(still, 'every ask moved the database\'s transaction counter: the question wrote something').toContain(true);
   });
 });
