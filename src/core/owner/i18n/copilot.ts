@@ -1,6 +1,6 @@
 /** Approved English-only contextual Advisor copy; registered in the explicit redesign fallback. */
 export const COPILOT_EN = {
-  'copilot.unknown': 'I can look up the last recorded order, recap the latest chat messages, or prepare a reply from current price rules.',
+  'copilot.unknown': "I could not find that in your records. Ask about this customer’s orders, what you have taught, or what you told customers before.",
   'copilot.noOrder': 'No order is recorded for this customer.',
   'copilot.lastOrder': 'This is the latest recorded order for this customer, across their chats. Its recorded status is shown below.',
   'copilot.order': 'Order',
@@ -46,7 +46,7 @@ export const COPILOT_EN = {
   'copilot.flash.suggested': 'A suggested reply is in the box. Read it, change what you need, and send it yourself. Nothing has been sent.',
   'copilot.flash.notSuggested.nothing_to_answer': 'The customer has not written anything to answer yet, so no reply was suggested.',
   'copilot.flash.notSuggested.deletion': 'This customer asked for their data to be deleted, so no reply is suggested here. Decide on the request first.',
-  'copilot.flash.notSuggested.allowance': "Today's allowance is used up, so no reply was suggested.",
+  'copilot.flash.notSuggested.allowance': "Copilot’s allowance for today is used up, so no reply was suggested.",
   'copilot.flash.notSuggested.no_reply': 'Your assistant would not answer this message on its own, so there is no suggestion. Write your own reply.',
   'copilot.flash.notSuggested.unavailable': 'Suggested replies are not available here yet.',
   'copilot.handoff.ask': 'In one short sentence, say what this customer wants now.',

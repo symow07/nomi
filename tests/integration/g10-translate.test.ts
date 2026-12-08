@@ -72,12 +72,12 @@ d('G10 · a reply the owner may not read (requires DATABASE_URL + MIGRATE_DATABA
   });
 
   it('WITH THE ALLOWANCE USED, no model is asked', async () => {
-    await admin.query(`insert into tenant_budgets (business_id, daily_llm_calls, daily_tokens, soft_warn_pct, on_exceeded) values ($1, 10, 1000000, 80, 'pause')`, [BIZ]);
-    await admin.query(`insert into usage_ledger (business_id, day, llm_calls) values ($1, (now() at time zone 'UTC')::date, 10)`, [BIZ]);
+    // Jury fix H3: translating is Copilot's work, held to Copilot's own allowance (200 a day), not the assistant's.
+    await admin.query(`insert into usage_ledger (business_id, day, llm_calls, copilot_calls) values ($1, (now() at time zone 'UTC')::date, 200, 200)`, [BIZ]);
     const r = await translate();
     expect(flashSaid(r, SECRET)).toBe(t('en', 'inbox.flash.translate.allowance'));
     expect(asked).toEqual([]);
-    await admin.query(`delete from tenant_budgets where business_id = $1`, [BIZ]);
+    await admin.query(`update usage_ledger set copilot_calls = 0 where business_id = $1`, [BIZ]);
   });
 
   it('TRANSLATED into the owner\'s language, kept on the draft, counted — and nothing sent', async () => {

@@ -7,7 +7,7 @@ import { tenantRepos } from '../db/repos.js';
 import { hybridRetriever } from '../retrieval/hybrid.js';
 import { ensureConversation } from '../db/channels.js';
 import { recordSpendAlone } from '../db/usage.js';
-import { allowanceOf, allowanceUsed } from '../db/allowance.js';
+import { copilotAllowanceOf } from '../db/allowance.js';
 import { PROBLEM_SIGNAL_KINDS, type SignalKind } from '../core/scoring/signals.js';
 import { computeTurn } from './turn.js';
 
@@ -56,7 +56,7 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
   const question = askedQuestion(d.question);
   if (!question) return { ok: false, question, reason: 'empty' };
   if (question.length > QUESTION_MAX) return { ok: false, question: question.slice(0, QUESTION_MAX), reason: 'long' };
-  if (await withTenantTx(d.db, d.businessId, async (tx) => allowanceUsed(await allowanceOf(tx)))) return { ok: false, question, reason: 'allowance' };
+  if (await withTenantTx(d.db, d.businessId, async (tx) => (await copilotAllowanceOf(tx)).used)) return { ok: false, question, reason: 'allowance' };
 
   let out: Kept;
   try {
@@ -81,7 +81,7 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
     if (!(e instanceof RolledBack)) return { ok: false, question, reason: 'failed' };
     out = e.value;
   }
-  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false });
+  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false, copilot: true });
   const { usage: _usage, ...rest } = out;
   return { ok: true, question, ...rest };
 }

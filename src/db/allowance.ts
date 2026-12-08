@@ -73,3 +73,36 @@ export async function allowanceUsedFor(db: Db, businessId: string): Promise<bool
   if (!bid.ok) return true;
   return allowanceUsed(await withTenantTx(db, bid.value, (tx) => allowanceOf(tx)));
 }
+
+/**
+ * H3 (jury fix, 0258) — COPILOT'S OWN ALLOWANCE. What Copilot asks of the model for the workspace's people is counted
+ * apart from what the assistant needs to answer customers: the assistant's allowance (`allowanceOf`) leaves it out, and
+ * Copilot stops at its own cap, the same for every workspace. A Copilot question is one or two calls; 200 calls is about
+ * a hundred questions a day. The installation's ceiling (KS5) still holds both: Copilot waits too while it holds.
+ */
+export const COPILOT_CALLS_A_DAY = 200;
+export const COPILOT_TOKENS_A_DAY = 400_000;
+
+export type CopilotAllowance = {
+  readonly usedCalls: number; readonly usedTokens: number;
+  /** Calls left today, never below 0. */
+  readonly left: number;
+  readonly cap: number;
+  /** Used up, or the installation's breaker holds: no model is asked. */
+  readonly used: boolean;
+};
+
+export async function copilotAllowanceOf(tx: Tx): Promise<CopilotAllowance> {
+  const r = (await sql<{ used_calls: number; used_tokens: string }>`select * from copilot_allowance_today()`.execute(tx)).rows[0];
+  const breaker = (await sql<{ h: boolean }>`select spend_breaker_held() as h`.execute(tx)).rows[0]?.h === true;
+  const usedCalls = Number(r?.used_calls ?? 0), usedTokens = Number(r?.used_tokens ?? 0);
+  const left = Math.max(0, COPILOT_CALLS_A_DAY - usedCalls);
+  return { usedCalls, usedTokens, left, cap: COPILOT_CALLS_A_DAY, used: breaker || left === 0 || usedTokens >= COPILOT_TOKENS_A_DAY };
+}
+
+/** The same, for a caller that holds a pool. A workspace id that does not parse is answered as used. */
+export async function copilotAllowanceFor(db: Db, businessId: string): Promise<CopilotAllowance> {
+  const bid = parseBusinessId(businessId);
+  if (!bid.ok) return { usedCalls: 0, usedTokens: 0, left: 0, cap: COPILOT_CALLS_A_DAY, used: true };
+  return withTenantTx(db, bid.value, (tx) => copilotAllowanceOf(tx));
+}

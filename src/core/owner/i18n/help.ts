@@ -21,7 +21,7 @@ export const HELP_EN = {
   'help.ask.unknown': 'The guides don’t cover that. Write to us below and we’ll answer.',
   'help.ask.failed': 'That question couldn’t be answered just now. Try again, or write to us below.',
   'help.ask.unavailable': 'Questions can’t be answered here yet. Write to us below.',
-  'help.ask.allowance': 'Today’s allowance is used up, so questions wait until it renews. Write to us below.',
+  'help.ask.allowance': "Copilot’s allowance for today is used up, so questions wait until tomorrow. Write to us below.",
   'help.ask.empty': 'Type a question first.',
   'help.ask.tooLong': 'That question is too long. Keep it under 1,000 characters.',
   'help.write.title': 'Write to us',

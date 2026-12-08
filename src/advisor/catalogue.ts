@@ -105,6 +105,9 @@ export const CATALOGUE: readonly Entry[] = [
   { id: 'H2', kind: 'grounded', ask: 'The business\'s opening hours.' },
   none('H2n', 'Whether the business is open right now.', 'advisor.notStored.openNow'),
   g('H3', 'What the assistant knows about a product, or about the business.'),
+  // H1 (jury fix, 2026-12-07) — the business's knowledge searched by the question, and what was told customers before.
+  n('H4', 'What the business\'s own taught answers say about a question: returns, exchanges, shipping, delivery, payment, policies, how to use a product, whether a product comes in a colour, size or shade.'),
+  n('H5', 'What the business already told customers about something in past conversations; what was said or promised before.'),
   // I · Advice
   advice('I1', 'What to post; marketing ideas.', ['F3', 'F2', 'G5']),
   advice('I2', 'What the business is doing wrong; what to improve.', ['G6', 'G5', 'C2', 'B4', 'G4']),

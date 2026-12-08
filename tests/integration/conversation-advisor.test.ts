@@ -79,7 +79,10 @@ suite('contextual Advisor: tenant records, read-only replies, metering and conse
   });
   it.each([true, 'error'] as const)('used or unreadable allowance denies explicit and freeform questions (%s)', async (h) => {
     held = h; const before = calls; const n = spends.length;
-    for (const intent of [undefined, 'draft_reply']) { const v = await panel({ q: 'Offer 5% off', intent }); expect(v.answer?.kind).toBe('failed'); expect(v.answer?.reply).toBeNull(); }
+    const v = await panel({ q: 'Offer 5% off' }); expect(v.answer?.kind).toBe('failed'); expect(v.answer?.reply).toBeNull();
+    // Jury fix H2: a chosen prompt is answered from the records alone, so a used allowance does not close it — and it
+    // still asks no model and spends nothing.
+    const chosen = await panel({ q: 'Offer 5% off', intent: 'draft_reply' }); expect(chosen.answer?.kind).not.toBe('failed');
     expect(calls).toBe(before); expect(spends).toHaveLength(n); held = false;
   });
   it('only completed recognition usage is recorded, and no-consent history stores nothing', async () => {

@@ -23,12 +23,15 @@ describe('grounded panel presentation',()=>{
     expect(html).toContain('name="revision" value="revision"');expect(html).toContain('action="/app/inbox/c1/copilot/reply"');
     expect(html).not.toContain('/act');expect(html).not.toContain('name="draftId"');
   });
-  it('initial panel offers three explicit requests and disables paid questions when allowance is unavailable',()=>{
+  // Jury fix H2 (DESK-36): the three asks are answered from the records, never by the model, so they stay open when the
+  // allowance is used; only the typed question (and its tools) waits.
+  it('initial panel offers three explicit requests, always open, and disables the typed question when allowance is unavailable',()=>{
     const initial=renderCopilotPanel('en',{...view,asked:'',answer:null,allowance:'used',history:{threadHref:null,consent:false,processor:''}});
     expect(initial.match(/data-copilot-ask/g)).toHaveLength(4);
     for(const intent of ['last_order','summarise_chat','draft_reply']) expect(initial).toContain(`value="${intent}"`);
     expect(initial).toContain('value="Draft a reply offering 5% off"');
-    expect(initial.match(/type="submit" disabled/g)).toHaveLength(4);
+    expect(initial.match(/type="submit" disabled/g)).toHaveLength(1);
+    expect(initial).toContain('class="btn cp-prompt" type="submit">');
     expect(initial).not.toContain('data-copilot-use');
     // The owner, 2026-11-29: the pane's foot caption (history, processor) is removed ("I would like it to be removed").
     expect(initial).not.toContain('not saved to your personal history');expect(initial).not.toContain('cp-foot');

@@ -157,9 +157,9 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
     // (the control's row has no conversation: it is no customer, and counts in no answer below)
   });
 
-  it('every one of the fifty-two reads runs on it — none writes, none fails — for a workspace with data and one with none', async () => {
+  it('every one of the fifty-four reads runs on it — none writes, none fails — for a workspace with data and one with none', async () => {
     const { READS } = await import('../../src/advisor/reads.js');
-    expect(Object.keys(READS)).toHaveLength(52); // Phase 2b — C5, the deals that went nowhere; 2026-11-26 — B10, where things stand
+    expect(Object.keys(READS)).toHaveLength(54); // Phase 2b — C5, the deals that went nowhere; 2026-11-26 — B10, where things stand; jury fix H1 — H4, H5
     for (const biz of [BIZ, EMPTY]) {
       for (const [key, run] of Object.entries(READS)) {
         const sheet = await run(await ctx({ biz, params: { customer: 'Amira', product: 'tote', reference: REF } }));
@@ -222,12 +222,15 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
     expect(sheet.lines.slice(1)).toEqual([`Median time to reply: ${median}`, 'Replies measured: 2', 'Customer messages in the period still unanswered: 1']);
     expect(sheet.must).toEqual([median, '2', '1']);
     expect(sheet.lines.join(' ')).not.toMatch(/%/);
+    // Jury fix H2: the starting question itself is answered from the records, the model never asked
+    const known = await ask('How fast do we reply?', fakeModel({}));
+    expect(known).toMatchObject({ kind: 'fact', phrased: false });
     // a sentence that leaves the unanswered out is not shown: the facts are, all three
-    const routes = { 'how fast do we reply': { id: 'B8' } };
-    const flattering = await ask('how fast do we reply', fakeModel(routes, { 'how fast do we reply': `We reply in a median of ${median}, over 2 replies.` }));
+    const routes = { 'how quick are our replies': { id: 'B8' } };
+    const flattering = await ask('how quick are our replies', fakeModel(routes, { 'how quick are our replies': `We reply in a median of ${median}, over 2 replies.` }));
     expect(flattering).toMatchObject({ kind: 'fact', phrased: false });
     expect(flattering.kind === 'fact' && flattering.lines).toContain('Customer messages in the period still unanswered: 1');
-    const whole = await ask('how fast do we reply', fakeModel(routes, { 'how fast do we reply': `A median of ${median} over 2 replies; 1 message is still unanswered.` }));
+    const whole = await ask('how quick are our replies', fakeModel(routes, { 'how quick are our replies': `A median of ${median} over 2 replies; 1 message is still unanswered.` }));
     expect(whole).toMatchObject({ kind: 'fact', phrased: true, text: `A median of ${median} over 2 replies; 1 message is still unanswered.` });
   });
 

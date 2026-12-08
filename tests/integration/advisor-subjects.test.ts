@@ -29,12 +29,14 @@ import { CATALOGUE } from '../../src/advisor/catalogue.js';
  */
 
 /** The entries whose lines (or fixed sentence) can name a customer. */
-const NAMES_CUSTOMERS = ['A2', 'A3', 'A4', 'A5', 'A7', 'A8', 'B1', 'B7', 'C1', 'C2', 'C3', 'C4', 'C5', 'D3', 'D11', 'E1', 'E2', 'E3', 'E4', 'E6'] as const;
+const NAMES_CUSTOMERS = ['A2', 'A3', 'A4', 'A5', 'A7', 'A8', 'B1', 'B7', 'C1', 'C2', 'C3', 'C4', 'C5', 'D3', 'D11', 'E1', 'E2', 'E3', 'E4', 'E6',
+  // Jury fix H1 — what was told customers before: each reply's line names the customer it went to.
+  'H5'] as const;
 /** The entries whose lines quote what customers wrote, without naming them: G5's unanswered questions. */
 const QUOTES_CUSTOMERS = ['G5'] as const;
 /** The entries that never name or quote one: counts, totals, products, the assistant, the business. */
 const NAMES_NO_CUSTOMER = ['A1', 'A6', 'A10', 'B2', 'B3', 'B4', 'B5', 'B8', 'B9', 'B10', 'D1', 'D2', 'D4', 'D5', 'D7', 'D8', 'E5',
-  'F1', 'F2', 'F3', 'F4', 'G1', 'G2', 'G3', 'G4', 'G6', 'G7', 'G8', 'H1', 'H2', 'H3'] as const;
+  'F1', 'F2', 'F3', 'F4', 'G1', 'G2', 'G3', 'G4', 'G6', 'G7', 'G8', 'H1', 'H2', 'H3', 'H4'] as const;
 
 describe('the advisor\'s subjects · every factual entry is classified', () => {
   it('the three lists are exactly the catalogue\'s grounded, new and metric entries, each once (opinions cite these; not stored runs nothing)', () => {
@@ -136,6 +138,8 @@ const ASKED: Readonly<Record<string, readonly Partial<Params>[]>> = {
   A4: [{ customer: WANDA.name }, { customer: NILS.name }, { customer: RUN }],
   E6: [{ customer: PETRA.name }, { customer: NILS.name }, { customer: RUN }],
   D11: [{ reference: REF }],
+  // Jury fix H1 — what was told customers before, about "price" and about "follow": the business's replies to them.
+  H5: [{ product: 'price' }, { product: 'follow' }],
 };
 
 d('the advisor\'s subjects · every customer a read names or quotes is one of its subjects (requires DATABASE_URL)', () => {
