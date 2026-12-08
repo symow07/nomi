@@ -104,6 +104,27 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
     const own = view.entries.filter(e => e.source.table === 'follow_up_runs' && e.conversationId === conversation);
     expect(own).toHaveLength(1);
     expect(own[0]?.at).toEqual(now);
+    // Jury fix G8 (DESK-44) — a reminder has an owner: a draft waiting for a person is the team's, or the holder's by name;
+    // one the assistant is set to write, with nobody holding the conversation, is the assistant's.
+    const ask = { from: new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
+      to: new Date(now.getTime() + 86400000).toISOString().slice(0, 10), category: 'followups' as const, buyer: null, outreach: false };
+    const by = async () => (await loadCalendar(db, business, ask, now)).entries.find(e => e.source.table === 'follow_up_runs' && e.conversationId === conversation)?.detail.doneBy;
+    const run = (await query(`select id, state from follow_up_runs where draft_id = $1`, [draft])).rows[0];
+    const held = (await query(`select assigned_to from conversations where id = $1`, [conversation])).rows[0].assigned_to;
+    const person = randomUUID();
+    await query(`insert into people(id, business_id, name, code_hash, is_owner) values ($1, $2, 'Mina', $3, false)`, [person, business, randomUUID()]);
+    try {
+      await query(`update conversations set assigned_to = $2 where id = $1`, [conversation, person]);
+      expect(await by()).toEqual({ assistant: false, name: 'Mina' });
+      await query(`update conversations set assigned_to = null where id = $1`, [conversation]);
+      await query(`update follow_up_runs set state = 'scheduled' where id = $1`, [run.id]);
+      expect(await by()).toEqual({ assistant: true });
+      await query(`update follow_up_runs set state = 'draft' where id = $1`, [run.id]);
+      expect(await by()).toEqual({ assistant: false, name: null });
+    } finally {
+      await query(`update follow_up_runs set state = $2 where id = $1`, [run.id, run.state]);
+      await query(`update conversations set assigned_to = $2 where id = $1`, [conversation, held]);
+    }
   });
 
   it('staff can read but cannot save the rule or skip a follow-up', async () => {

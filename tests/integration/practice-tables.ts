@@ -54,7 +54,7 @@ export const PRACTICE_SKIP = [
   // What happened: conversations and everything hanging off them.
   'conversations', 'conversation_events', 'conversation_notes', 'conversation_signals', 'handoffs',
   'escalation_events', 'message_fragments', 'drafts', 'turns', 'quotes', 'quote_proofs',
-  'orders', 'order_updates', 'order_proposals', 'payments', 'deliveries', 'repairs',
+  'orders', 'order_updates', 'order_proposals', 'order_lines', 'payments', 'deliveries', 'repairs',
   'sample_requests', 'promised_dates', 'outbound_messages', 'outbound_transitions', 'spot_checks',
   'capability_events', 'deletion_asks', 'deletion_requests', 'calendar_entries',
   // 0247 — a file or a voice message the owner sent from the reply box: it hangs off a conversation.
@@ -67,6 +67,8 @@ export const PRACTICE_SKIP = [
   'month_report_sends',
   // 0232 — a file of customers kept while the owner checks it: a practice copy keeps none (its trigger refuses).
   'contact_imports',
+  // 0261 — the business's own customer fields, their values and its saved lists: a practice copy keeps none.
+  'customer_fields', 'customer_field_values', 'customer_segments',
   // Follow-ups are live customer work; neither the rule nor its history is practised.
   'follow_up_rules', 'follow_up_observations', 'follow_up_runs', 'follow_up_approvals',
   // Who: customers, contacts and what was learned about them.
@@ -94,7 +96,7 @@ export const PRACTICE_SKIP = [
   // Writing first (the outreach area) is not practised.
   'outreach_settings', 'sequences', 'sequence_steps', 'sequence_enrollments', 'sequence_sends',
   // Money and operations: the copy spends the owner's allowance (P5), not its own.
-  'usage_ledger', 'tenant_budgets', 'subscriptions', 'app_errors',
+  'usage_ledger', 'usage_calls', 'tenant_budgets', 'subscriptions', 'app_errors',
   // What the WORKSPACE has seen in Practice (0091): written on the workspace, never on a copy.
   'practice_checks', 'practice_totals',
   // 0224 — a practice photo or voice note: Practice's own, written on the copy, erased with its conversation.

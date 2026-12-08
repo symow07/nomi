@@ -28,6 +28,7 @@ import type { InboundJob } from '../../queue/boss.js';
 import * as show from './values.js';
 import type { InvariantId } from '../../trust/scenarios.js';
 import { icon } from './icons.js';
+import { packNamesProduct, type PackCase } from '../../core/owner/practicePack.js';
 
 /**
  * PRACTICE — the owner plays a customer, and the assistant answers as it
@@ -505,7 +506,13 @@ export type TryThisView = {
   /** Tries left today (`PRACTICE_DAILY_LIMIT` less the lines taken), and the limit. */
   readonly left: number;
   readonly limit: number;
+  /** Jury fix B5 — the cases for this kind of business (`packFor`), each with whether the copy was asked it. */
+  readonly pack?: readonly { readonly c: PackCase; readonly asked: boolean }[];
 };
+
+/** Jury fix B5 — a pack case's customer line, naming the seller's own product where the case is about one. */
+export const packSays = (locale: Locale, c: PackCase, product: string | null): string =>
+  t(locale, `practice.b5.say.${c}` as MessageKey, packNamesProduct(c) ? { product: product ?? t(locale, 'practice.d12.thisOne') } : {});
 
 /** The customer's words a button sends, naming one of the seller's own products where it needs one. */
 export const trySays = (locale: Locale, item: ChecklistItem, product: string | null): string =>
@@ -515,6 +522,13 @@ export function renderTryThis(v: TryThisView, locale: Locale): string {
   const name = assistantName(locale);
   const items = tryItemsFor(v.items);
   if (items.length === 0) return '';
+  const disabled = v.left <= 0 ? ' disabled' : '';
+  // B5 — the questions a customer of this kind of business asks first: ticked once asked (the reply is the owner's
+  // to judge in the log above; no fixed reading says a shade or a size was answered right).
+  const pack = (v.pack ?? []).map(({ c, asked }) => `<li class="chk try ${asked ? 'ok' : ''}"><span class="mk" aria-hidden="true">${shape(asked ? 'ok' : 'waiting')}</span>
+      <span class="lbl">${esc(t(locale, `practice.b5.try.${c}` as MessageKey))}${asked ? ` <span class="caption">${esc(t(locale, 'practice.b5.asked'))}</span>` : ''}</span>
+      <form method="post" action="/app/sandbox/try" class="inline"><input type="hidden" name="item" value="pack.${esc(c)}" />
+        <button class="btn" type="submit"${disabled}>${esc(t(locale, asked ? 'practice.d12.again' : 'practice.d12.go'))}</button></form></li>`).join('');
   const rows = items.map((i) => {
     const ok = v.seen.has(i);
     return `<li class="chk try ${ok ? 'ok' : ''}"><span class="mk" aria-hidden="true">${shape(ok ? 'ok' : 'waiting')}</span>
@@ -526,6 +540,7 @@ export function renderTryThis(v: TryThisView, locale: Locale): string {
     <h2>${esc(t(locale, 'practice.d12.title'))}</h2>
     <p class="muted">${esc(t(locale, 'practice.d12.intro', { name }))}</p>
     <ul class="checks">${rows}</ul>
+    ${pack ? `<h3 class="sbx-pack">${esc(t(locale, 'practice.b5.title'))}</h3><ul class="checks">${pack}</ul>` : ''}
     <p class="caption">${esc(v.left > 0 ? t(locale, 'practice.d12.cost', { left: v.left, limit: v.limit }) : t(locale, 'practice.d12.noneLeft'))}</p>
   </div>`;
 }

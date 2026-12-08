@@ -1,4 +1,5 @@
 import { extractNumerals, near } from '../../core/safety/numerals.js';
+import { listDate } from './listPager.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
 import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core/types/money.js';
@@ -775,7 +776,7 @@ export type ConversationDetail = {
       | { readonly reason: ReminderWithheld; readonly key: string }
       // G4 — a workspace that signed itself up has not earned sending alone yet.
       // LG — nobody can tell which language the customer writes in.
-      | { readonly reason: 'not_earned' | 'first_quote' | 'language_unknown' | 'owner_follow_up' | 'order_facts' } | null;
+      | { readonly reason: 'not_earned' | 'first_quote' | 'language_unknown' | 'language_latin_arabic' | 'owner_follow_up' | 'order_facts' } | null;
     /** CC-24 — the owner's edit of this draft, kept when its send was refused. */
     ownerEdit?: string | null;
     /** G10 — the language the reply is in (two letters), when the turn knew it. */
@@ -1454,13 +1455,15 @@ export const perPiece = (locale: Locale, m: Money): string => `${show.money(loca
 
 /** The `withheld` a turn wrote beside a draft, checked; anything else is none. */
 function withheldOf(v: unknown): { reason: 'disclosure_not_reviewed' | 'language_without_disclosure' | 'language_new' | 'language_withdrawn' | 'strict_unapproved'; language: string }
-  | { reason: 'not_earned' | 'first_quote' | 'language_unknown' | 'owner_follow_up' | 'order_facts' }
+  | { reason: 'not_earned' | 'first_quote' | 'language_unknown' | 'language_latin_arabic' | 'owner_follow_up' | 'order_facts' }
   | { reason: ReminderWithheld; key: string } | null {
   if (typeof v !== 'object' || v === null) return null;
   const { reason, language, key } = v as { reason?: unknown; language?: unknown; key?: unknown };
   // 0237 — a reply built on a verified Shopify order (or its fixed refusal) always waits for the owner.
   if (reason === 'not_earned' || reason === 'first_quote' || reason === 'language_unknown' || reason === 'order_facts') return { reason };
   if (reason === 'owner_follow_up') return { reason };
+  // B7 — Arabic in Latin letters: still nobody's language to send alone in, named on the card.
+  if (reason === 'language_latin_arabic') return { reason };
   // 0226 — an invoice reminder the sweep could not send alone: which invoice, and why it waits.
   if ((reason === 'invoice_window' || reason === 'invoice_language' || reason === 'invoice_mailbox' || reason === 'invoice_held' || reason === 'invoice_unnamed')
     && typeof key === 'string') return { reason, key: key.slice(0, 40) };
@@ -1573,8 +1576,7 @@ export function waitingGroups(all: readonly ConversationSummary[]): {
 }
 
 /** A date in the band: the month and day, with the year once it is far enough back to need one. */
-export const sinceDate = (locale: Locale, d: Date, now: Date): string =>
-  now.getTime() - d.getTime() > 330 * 86_400_000 ? show.dateYear(locale, d) : show.shortWhen(locale, d, now);
+export const sinceDate = listDate;
 
 /** "What happened last?" — a localized one-liner: kind + who + when. No body. */
 function lastActionLine(a: LastHumanAction, locale: Locale, now: Date, people: readonly Person[], viewer: Viewer): string {

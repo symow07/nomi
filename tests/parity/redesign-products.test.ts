@@ -65,23 +65,20 @@ describe('Products area presentation',()=>{
   }
   expect(renderProductDetail(detail,'en',null,{}, {},OWNER_VIEW,new Date(),{returnHref:'https://evil.test/'})).not.toContain('evil.test');
  });
- // F26 (Block 4, supervisor approved 2026-11-16) — this pin held ONE edit form for every field. The product page now
- // saves one group at a time (Details, Pricing), each its own form and Save, and the route reads only what a form
- // drew (tests/integration/block4-product-groups.test.ts a–e). What it protected is kept: the optional controls stay
- // in the same form as the price, and a refused save keeps what was typed, an unchecked offering included.
- it('keeps optional controls in the same form as the price and retains a refused unchecked offering',()=>{
-  const html=renderProductDetail(detail,'en',null,{price:'not_a_number'},{price:'oops',isActive:'',moq:'',leadTime:'9'},OWNER_VIEW);
+ // Jury fix G2 (DESIGN-10) — the product page is ONE form again, with ONE Save (F26's two groups are gone): every
+ // field is in it, the route reads all it is sent, and a refused save keeps what was typed, an unchecked offering included.
+ it('keeps every field in one form with one Save, and retains a refused unchecked offering',()=>{
+  const html=renderProductDetail({...detail,businessKind:'manufacturer'},'en',null,{price:'not_a_number'},{price:'oops',isActive:'',moq:'',leadTime:'9'},OWNER_VIEW);
   const forms=[...html.matchAll(/<form[^>]+action="[^"]+\/edit"[^>]*>[\s\S]*?<\/form>/g)].map(m=>m[0]);
-  expect(forms).toHaveLength(2);
-  const pricing=forms.find(f=>f.includes('name="group" value="pricing"'))??'',details=forms.find(f=>f.includes('name="group" value="details"'))??'';
-  for(const name of ['price','moq','unit','leadTime','isActive'])expect(pricing).toContain(`name="${name}"`);
-  for(const name of ['name','customerNames','options'])expect(details).toContain(`name="${name}"`);
-  for(const name of ['name','customerNames','options'])expect(pricing).not.toContain(`name="${name}"`);
-  for(const name of ['price','moq','unit','leadTime','isActive'])expect(details).not.toContain(`name="${name}"`);
-  expect(pricing).toContain('name="leadTime" inputmode="numeric" value="9"');
-  expect(pricing).toContain('value="oops"');
-  expect(pricing).not.toMatch(/name="isActive"\s+checked/);
-  expect(pricing).toContain('class="product-optional" open');
+  expect(forms).toHaveLength(1);
+  const one=forms[0]!;
+  for(const name of ['name','customerNames','options','price','moq','unit','leadTime','isActive'])expect(one).toContain(`name="${name}"`);
+  expect(one).not.toContain('name="group"');
+  expect(one.match(/<button class="btn send" type="submit">/g)).toHaveLength(1);
+  expect(one).toContain('name="leadTime" inputmode="numeric" value="9"');
+  expect(one).toContain('value="oops"');
+  expect(one).not.toMatch(/name="isActive"\s+checked/);
+  expect(one).toContain('class="product-optional" open');
  });
  it('keeps staff read-only and separate import POST boundaries',()=>{
   expect(renderProductDetail(detail,'en',null,{}, {},staff)).not.toContain('<form');
@@ -91,8 +88,11 @@ describe('Products area presentation',()=>{
   expect(html).not.toContain('action="/app/products/add/confirm"');
  });
  it('folds unused quantity controls without disabling or dropping their submitted fields',()=>{
-  const html=renderProductDetail(detail,'en');
-  const optional=html.match(/<details class="product-optional">[\s\S]*?<\/details>/)?.[0]??'';
+  // Jury fix G2 — a shop that set no minimum and no days sees neither (the route leaves an unsent field as it is);
+  // a business that sells by quantity has them in the fold, open for it.
+  expect(renderProductDetail(detail,'en')).not.toMatch(/name="(?:moq|leadTime)"/);
+  const html=renderProductDetail({...detail,businessKind:'manufacturer'},'en');
+  const optional=html.match(/<details class="product-optional"[^>]*>[\s\S]*?<\/details>/)?.[0]??'';
   expect(optional).toContain('name="moq"');expect(optional).toContain('name="leadTime"');
   expect(optional).not.toMatch(/disabled|type="hidden"/);
   expect(html.match(/name="isActive"/g)).toHaveLength(1);

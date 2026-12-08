@@ -77,7 +77,7 @@ d('Block P · the same person, on the owner\'s pages', () => {
     expect(page.body).toContain('The same name, on different channels.');
     expect(page.body).toContain(`value="${wa}"`);
     expect(page.body).toContain(`value="${ig}"`);
-    // Jury fix E13 (rule 134): the page folds into Customers — Customers is lit, and its list has the door, counted.
+    // Jury fix E13 (rule 136): the page folds into Customers — Customers is lit, and its list has the door, counted.
     expect(page.body).toMatch(/href="\/app\/customers"[^>]*aria-current="page"/);
     expect((await get('/app/customers')).body).toMatch(/<p class="folds">[\s\S]*?href="\/app\/customers\/same-person"><span>[^<]+<\/span><span class="pill muted">1<\/span>/);
     const today = await get('/app');
