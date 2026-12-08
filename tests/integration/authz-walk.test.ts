@@ -1316,7 +1316,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     // A waiting cost's "skip" runs on its own row before any "post" (a drawn post form may take either row).
     // Rule 104 — the workspace's history switch is drawn on Data and privacy now, a page crawled before a person's own
     // history: switched off first, it deletes everyone's and leaves the person's own switch nothing to do. So: after it.
-    const lateness = (url: string) => /\/advisor-history\/workspace$/.test(url) ? 6 : /\/advisor-history\/me$/.test(url) ? 5 : /\/alerts\/phone\/:id\/remove$/.test(url) ? 2.5 : /\/products\/import\/:importId\/confirm$/.test(url) ? 2.6 : /\/proposals\/:id\/skip$/.test(url) ? 0.4 : /\/(forget|purge|erase|close|withdraw)(\/|$)/.test(url) ? 5 : /\/restore(\/|$)/.test(url) ? 4
+    // Jury fix I5 (rule 144): Books on or off is asked last of all — C's own switch form turns Books off, and every
+    // Books route answers 404 after it.
+    const lateness = (url: string) => /^\/app\/settings\/books\/switch$/.test(url) ? 7 : /\/advisor-history\/workspace$/.test(url) ? 6 : /\/advisor-history\/me$/.test(url) ? 5 : /\/alerts\/phone\/:id\/remove$/.test(url) ? 2.5 : /\/products\/import\/:importId\/confirm$/.test(url) ? 2.6 : /\/proposals\/:id\/skip$/.test(url) ? 0.4 : /\/(forget|purge|erase|close|withdraw)(\/|$)/.test(url) ? 5 : /\/restore(\/|$)/.test(url) ? 4
       : ENDS.test(url) ? 3 : /\/resume(\/|$)/.test(url) ? 2 : /\/(takeover|handto|step-in)(\/|$)/.test(url) ? 1
       // A draft is changed before it is issued or posted (after, it never changes).
       : /\/(issue|post)(\/|$)/.test(url) ? 0.5
@@ -1362,7 +1364,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       else attempts.push({ r, method: r.method, url: url + q, body: { kind: 'form', data: urlencoded(body) }, where: `reach ${key}`, late });
     }
     // Pages first, while C is as seeded: a page reads, and what a form changed must not decide whether it is drawn.
-    for (const a of [-1, -0.6, -0.5, 0, 0.4, 0.5, 0.6, 0.7, 0.75, 1, 2, 2.5, 2.6, 3, 4, 5, 6].flatMap((k) => attempts.filter((x) => x.late === k))) {
+    for (const a of [-1, -0.6, -0.5, 0, 0.4, 0.5, 0.6, 0.7, 0.75, 1, 2, 2.5, 2.6, 3, 4, 5, 6, 7].flatMap((k) => attempts.filter((x) => x.late === k))) {
       if (reach.get(`${a.r.method} ${a.r.url}`) === 'reached') continue;
       await tried(a.r, a.method, a.url, a.body, a.where);
     }
@@ -1379,6 +1381,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     const runs = (p: string) => !reachOnly && (!only || only.includes(p));
     const restoreAdvisor = async () => {
       if (reachOnly) return;
+      // Jury fix I5 (rule 144): a pass's own "Books on or off" call (last in its pass) may have turned A's Books off;
+      // the owner's switch turns it back on, so the next pass finds every Books route where it was.
+      await ws.A.app.inject({ method: 'POST', url: '/app/settings/books/switch', headers: { cookie: ws.A.cookie, 'content-type': 'application/x-www-form-urlencoded' }, payload: 'state=on' });
       await seedAdvisor(memory, ws.A.seeded, A_MARK);
       for (const k of ['advisorThread', 'advisorThreadStaff']) if (ws.A.seeded[k]) ws.A.tableOf.set(ws.A.seeded[k]!, 'advisor_threads');
     };
