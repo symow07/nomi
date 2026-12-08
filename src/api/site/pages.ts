@@ -39,23 +39,22 @@ function tabs(slug: string, list: readonly Tab[]): string {
   const id = (i: number) => `t-${slug}-${i + 1}`;
   return `<section class="tabsec rv" aria-label="${esc(list.map((t) => t.name).join(', '))}"><div class="wrap"><div class="tabs" data-auto="8">
 ${list.map((t, i) => `<input type="radio" name="t-${slug}" id="${id(i)}"${i === 0 ? ' checked' : ''}>`).join('')}
-<div class="tl3">${list.map((t, i) => `<label for="${id(i)}"><b>${esc(t.name)}</b><i></i></label>`).join('')}</div>
+<div class="tl3">${list.map((t, i) => `<label for="${id(i)}"><i></i><small>${i + 1}</small><b>${esc(t.name)}</b></label>`).join('')}</div>
 <div class="tp">${list.map((t) => `<div class="pn"><div class="pt2"><h2>${esc(t.title)}</h2><p>${t.text}</p></div><div class="pv">${t.visual}</div></div>`).join('')}</div>
 </div></div></section>`;
 }
 
 const how = (steps: readonly (readonly [string, string])[]): string =>
-  `<section class="how"><div class="wrap"><h2 class="h2">How it works</h2><ol class="steps rv">${steps.map(([b, p]) => `<li><b>${esc(b)}</b><p>${p}</p></li>`).join('')}</ol></div></section>`;
+  `<section class="how"><div class="wrap"><p class="tag">How it works</p><h2 class="h2">In three steps.</h2><ol class="steps rv">${steps.map(([b, p]) => `<li><b>${esc(b)}</b><p>${p}</p></li>`).join('')}</ol></div></section>`;
 
 const never = ([title, text]: readonly [string, string]): string =>
-  `<section class="never"><div class="wrap"><div class="nv rv"><p class="for">What it never does</p><h2>${esc(title)}</h2><p>${text}</p></div></div></section>`;
+  `<section class="never"><div class="wrap"><div class="nv rv"><div><p class="tag">What it never does</p><h2 class="h2">${esc(title)}</h2></div><p class="lead">${text}</p></div></div></section>`;
 
 export const faqList = (faqs: readonly Faq[]): string =>
   faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('');
-const faqSection = (faqs: readonly Faq[]): string => {
-  const half = Math.ceil(faqs.length / 2);
-  return `<section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap"><h2 class="h2" id="faq-h">Questions</h2><div class="q2"><div>${faqList(faqs.slice(0, half))}</div><div>${faqList(faqs.slice(half))}</div></div></div></section>`;
-};
+/** V6's questions: the heading on the left, one list beside it. `more`: a door under the list (Home's, to Help). */
+export const faqSection = (faqs: readonly Faq[], more = ''): string =>
+  `<section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap qa"><div class="qh"><p class="tag">Before you ask</p><h2 class="h2" id="faq-h">Questions.</h2></div><div class="ql">${faqList(faqs)}${more}</div></div></section>`;
 
 /** A page from its parts. */
 export function pageBody(c: Chrome, slug: SitePageSlug, p: PageContent): string {
@@ -78,45 +77,51 @@ const SCALE = `<div class="scale" role="img" aria-label="They asked for ${$(S.as
 function salePapers(): string {
   const inv = inv4;
   return `<section class="sale" id="sale" aria-labelledby="sale-h"><div class="wrap">
-<div class="top"><h2 class="h2" id="sale-h">One sale, start to finish.</h2><p class="lead">The same Emma, the same ${$(S.total)}, from the first message to your Books.</p></div>
+<div class="top"><div><p class="tag">The sale</p><h2 class="h2" id="sale-h">One sale, start to finish.</h2></div><p class="lead">The same Emma, the same ${$(S.total)}, from the first message to your Books.</p></div>
 <ol class="papers rv">
 <li class="po p1"><div class="paper msg"><p class="ph2"><b>Emma</b> · Instagram</p><p class="bub">I’d like two. Could you do ${$(S.asked)} each?</p><p class="rep">…for two I can do ${$(S.offered)} each, so ${$(S.total)} for both.</p><p class="bub">Perfect, two please!</p></div>
 <div class="pc"><small>1</small><b>Sent</b><p>You tap Send, the reply leaves as written, and Emma says yes.</p></div></li>
 <li class="po p2"><div class="paper ord"><p class="pt">Order</p><p class="row"><span>Emma</span><span>Instagram</span></p><p class="row"><span>Linen shirt, sand</span><span>${S.qty} × ${$(S.offered, true)}</span></p><p class="sum"><span>Total</span><b>${$(S.total, true)}</b></p><p class="chip">Confirmed by you</p></div>
 <div class="pc"><small>2</small><b>Ordered</b><p>Emma’s yes becomes an order, ready for your tap.</p></div></li>
-<li class="po p3"><div class="paper inv"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Order customer</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>${$(S.total, true)}</b></p></div>
+<li class="po p3"><div class="paper inv"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma Clarke</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>${$(S.total, true)}</b></p></div>
 <div class="pc"><small>3</small><b>Invoiced</b><p>Confirming drafts the invoice in Books. You check it, then issue it.</p></div></li>
-<li class="po p4"><div class="paper inv paid"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Order customer</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span></div>
+<li class="po p4"><div class="paper inv paid"><p class="pt">Invoice <span>${inv}</span></p><p class="to">To Emma Clarke</p><p class="row"><span>Linen shirt, sand<br>${S.qty} × ${$(S.offered, true)}</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span></div>
 <div class="pc"><small>4</small><b>Paid</b><p>When the ${$(S.total)} arrives, it is recorded and the invoice turns to Paid.</p></div></li>
-<li class="po p5"><div class="paper led"><p class="lh">Received this month</p><p class="lr"><span>Today</span><span>Order customer · ${inv}</span><b>+${$(S.total, true)}</b></p></div>
+<li class="po p5"><div class="paper led"><p class="lh">Received this month</p><p class="lr"><span>Today</span><span>Emma Clarke · ${inv}</span><b>+${$(S.total, true)}</b></p></div>
 <div class="pc"><small>5</small><b>In the books</b><p>Books counts it in what you received this month.</p></div></li>
 </ol></div></section>`;
 }
 
 /** V9's setting, the control the reader can try: now on You decide. */
-const DIAL = `<section class="rules" id="alone" aria-labelledby="alone-h"><div class="wrap">
-<div class="rh"><h2 class="h2" id="alone-h">Try the setting.</h2><p class="lead">You choose, and you can change it at any time.</p></div>
-<div class="dial rv">
+export const dialBox = (cls = ''): string => `<div class="dial${cls} rv">
 <fieldset><legend>How much your assistant does alone</legend><div class="ch"><label><input type="radio" name="lv" value="1" checked><span><b>Everything waits for me</b></span></label><label><input type="radio" name="lv" value="2"><span><b>Your assistant talks without me; prices wait for me</b></span></label><label><input type="radio" name="lv" value="3"><span><b>Your assistant also handles prices without me</b><i>The first price for each product still waits for you.</i></span></label></div></fieldset>
 <div class="out"><h3>Then, when a customer writes</h3><ul>
 <li class="k1"><q>Is the linen shirt in sand?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone</b></span></li>
 <li class="k2"><q>How much for two?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone, after that product’s first price</b></span></li>
 <li><q>Perfect, two please!</q><span class="st"><b class="x">Waits for your tap, on every setting</b></span></li>
 <li><q>Can I talk to a person?</q><span class="st"><b class="x">Comes to you, on every setting</b></span></li></ul></div>
-<p class="cap">Every new workspace starts at the first choice. The other two open once enough of your replies have gone out exactly as written. No setting confirms an order.</p></div>
+<p class="cap">Every new workspace starts at the first choice. The other two open once enough of your replies have gone out exactly as written. No setting confirms an order.</p></div>`;
+const DIAL = `<section class="rules" id="alone" aria-labelledby="alone-h"><div class="wrap">
+<div class="rh"><div><p class="tag">The setting</p><h2 class="h2" id="alone-h">Try the setting.</h2></div><p class="lead">You choose, and you can change it at any time.</p></div>
+${dialBox()}
 <h3 class="r4">Four things no setting changes</h3>
 <ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Your customers are told.</h4><p>The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
 </div></section>`;
 
-/** V9's morning, drawn as one slip: now on Inbox. */
-const MORNING = `<section class="morning" aria-labelledby="morning-h"><div class="wrap mg">
-<div class="mt"><p class="tag">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
-<div class="paper today rv" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Daniel the price. Send Priya this reply. Noor asked for a person. Sofia’s order of wide-leg trousers waits for your tap.">
+/** Today at eight, as one sheet: Home draws it beside "On your side". */
+export const TODAY_PAPER = `<div class="paper today rv" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Daniel the price. Send Priya this reply. Noor asked for a person. Sofia’s order of wide-leg trousers waits for your tap.">
 <div class="th"><b>Today</b><span>8:00</span></div>
 <p class="tw"><b>4 waiting for you</b><span>longest 9 h</span></p>
 <p class="tc"><span>Instagram 1</span><span>WhatsApp 1</span><span>E‑mail 2</span></p>
 <ul class="tl"><li><span class="q">Send Daniel the price?</span><span class="m">written 23:12</span></li><li><span class="q">Send Priya this reply?</span><span class="m">written 01:40</span></li><li><span class="q">Noor asked for a person</span><span class="m x">needs you</span></li><li><span class="q">Sofia: wide-leg trousers</span><span class="m o">order to confirm</span></li></ul>
-</div></div></section>`;
+</div>`;
+
+/** V9's morning, drawn as one slip: now on Inbox. */
+const MORNING = `<section class="morning" aria-labelledby="morning-h"><div class="wrap mg">
+<div class="mt"><p class="tag">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
+${TODAY_PAPER}</div></section>`;
+
+
 
 /** The switchboard, unchanged since V7 (the owner's rule): now on Channels, with its wires drawn as it is reached. */
 const ROW = 68, HEAD = 33, ROWS = 7, H = HEAD + ROW * ROWS;
@@ -154,6 +159,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
   const dataFaq: Faq = ['Can I get my data out?', 'Yes. Download everything as spreadsheets at any time, delete any one customer’s data, or close the workspace.'];
   const whereFaq: Faq = ['Where do my customers’ messages go?', 'They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.'];
   const startFaq: Faq = ['How do I start?', `${start.steps.map(esc).join(' ')} ${esc(start.line)}${days && v.pricing?.cardFirst ? ' A sign-up our checks cannot confirm starts without the free days, and is told so before the card is saved.' : ''}`];
+  const firstLookFaq: Faq = ['Can I see it answer my own customers first?', 'Yes. Paste up to five messages your customers sent you, and read the replies your assistant would write, before you connect a channel. Nothing is kept or sent.'];
   const booksFaq: Faq = ['Which countries are the books for?', 'The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.'];
 
   switch (slug) {
@@ -190,7 +196,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
           visual: paper('proc', '<p class="pt">A gift order</p><ol class="pr"><li>Ask for the delivery address.</li><li>Offer gift wrapping.</li><li>Hand to me to confirm.</li></ol>', 'A procedure for a gift order: ask for the delivery address, offer gift wrapping, hand to the owner to confirm.') },
       ],
       more: `<section class="rest" aria-labelledby="rest-h"><div class="wrap">
-<h2 class="h2" id="rest-h">What else customers write.</h2>
+<p class="tag">Your customers say</p><h2 class="h2" id="rest-h">What else customers write.</h2>
 <ul class="say rv">
 <li><q lang="zh">这件有大码吗？</q><p><b>In Chinese.</b> Your assistant replies in Chinese. A message in a language it does not yet write in comes to you, with nothing sent.</p></li>
 <li>${ask('Price?')}<p><b>Under your post.</b> A comment asking the price comes to you with its post and product. You send the reply.</p></li>
@@ -199,7 +205,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
 </ul></div></section>`,
       how: [['Tell it what you sell', 'Your products, your prices, and the notes customers ask about.'], ['Try it in Practice', 'A copy of your workspace that can send to no one.'], ['Let it answer', 'Every reply waits for your Send until you open more.']],
       never: ['It never promises what nobody will do.', 'A reply never says it will check, ask or come back later. When a person is needed, the conversation comes to you.'],
-      faqs: [langFaq, ['Does it say it is an assistant?', 'Yes. The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.'], ['Can I choose how it sounds?', 'Yes, once: plain, warm or formal, short or normal replies, and whether it uses emoji.'], practiceFaq],
+      faqs: [langFaq, firstLookFaq, ['Does it say it is an assistant?', 'Yes. The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.'], ['Can I choose how it sounds?', 'Yes, once: plain, warm or formal, short or normal replies, and whether it uses emoji.'], practiceFaq],
       next: 'control',
     };
     case 'control': return {
@@ -237,7 +243,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       ],
       how: [['A yes', 'The customer agrees in the chat.'], ['Your tap', 'The order waits for you to confirm it, on every setting.'], ['In the books', 'The invoice is drafted for you to check and issue, and turns to Paid when the money is recorded.']],
       never: ['It never moves money.', 'Your assistant never charges, refunds or transfers anything. A payment goes to your own account, and anything owed back is shown to you.'],
-      faqs: [['Do I need Stripe?', 'No. You can record a payment yourself, and the invoice turns to Paid.'], ['Which countries can use payment links?', 'Those Stripe serves. Nomi offers payment links only where they can be used.'], ['Who is the invoice made out to?', 'A confirmed order drafts its invoice to one order customer in your books. You can change it before you issue it.'], booksFaq],
+      faqs: [['Do I need Stripe?', 'No. You can record a payment yourself, and the invoice turns to Paid.'], ['Which countries can use payment links?', 'Those Stripe serves. Nomi offers payment links only where they can be used.'], ['Who is the invoice made out to?', 'To the customer who ordered, as a customer in your books. You can choose one stand-in customer for every order instead, and you can change a draft before you issue it.'], booksFaq],
       next: 'copilot',
     };
     case 'copilot': return {
@@ -264,18 +270,18 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       description: 'Invoices, payments, bank matching and reports in plain words, kept from the same records as your sales.',
       screen: screenBooks(),
       tabs: [
-        { name: 'Invoices and payments', title: 'Invoices that close themselves.', text: 'Numbered invoices and credit notes, payments and receipts. A confirmed order drafts its invoice, and recording the money marks it paid.',
+        { name: 'Invoices and payments', title: 'Invoices that close themselves.', text: 'Numbered invoices and credit notes, payments and receipts. A confirmed order drafts its invoice to the customer who ordered. Issued, it goes to them by e‑mail as a PDF, with your payment terms, and recording the money marks it paid.',
           visual: paper('inv paid', `<p class="pt">Invoice <span>${inv4}</span></p><p class="row"><span>Linen shirt ×2</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span>`, `An invoice for ${$(S.total)}, paid.`) },
         { name: 'Bank and cash', title: 'The bank, matched line by line.', text: 'Bring in a bank statement and match each line to an invoice or a bill. Cash, what is owed and profit stay current to today.',
           visual: paper('bk', `<p class="nh"><b>Bank line</b> · E. Clarke</p><p class="row"><span>Received</span><b>${$(S.total, true)}</b></p><p class="chip">Matched to ${inv4}</p>`, `A bank line of ${$(S.total)} matched to invoice ${inv4}.`) },
         { name: 'Reports in plain words', title: 'What you made, in plain words.', text: 'What you made, money in and out, and tax you owe, each as a page or a spreadsheet. A summary of the month arrives by e‑mail, and ad spend sits beside sales.',
           visual: paper('rpt', '<p class="pt">This month</p><p class="row"><span>Money in</span><span>$1,890</span></p><p class="row"><span>Money out</span><span>$770</span></p><p class="sum"><span>Profit</span><b>$1,120</b></p>', 'This month: money in $1,890, money out $770, profit $1,120.') },
       ],
-      more: `<section class="kept2"><div class="wrap"><div class="k2c rv"><div><h2 class="h2">For three countries.</h2><p class="lead">Accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.</p></div>
+      more: `<section class="kept2"><div class="wrap"><div class="k2c rv"><div><p class="tag">Countries</p><h2 class="h2">For three countries.</h2><p class="lead">Accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.</p></div>
 <ul><li><b>Your accountant</b><span>Their own sign-in. Reads and downloads the books, never posts.</span></li><li><b>QuickBooks, Xero and Odoo</b><span>Books read in and written back.</span></li><li><b>Google Sheets</b><span>Your books kept in a sheet.</span></li><li><b>The year’s close</b><span>Once the year has ended, closed and locked.</span></li></ul></div></div></section>`,
       how: [['Choose your country', 'The accounts and tax codes come with it.'], ['Sell as usual', 'Confirmed orders draft their invoices.'], ['Record and match', 'Payments, receipts and bank lines, each matched once.']],
       never: ['Nothing is filed for you.', 'Nomi keeps the books; filing is yours or your accountant’s. Your accountant reads and downloads, and never posts.'],
-      faqs: [booksFaq, ['Can my accountant see the books?', 'Yes, with their own sign-in. They read and download the books, and never post.'], ['Can I keep my books in QuickBooks, Xero or Odoo?', 'Yes. Read them in and write them back, or keep them in a Google Sheet.'], dataFaq],
+      faqs: [booksFaq, ['Can an invoice go to my customer?', 'Yes. An issued invoice goes to the customer by e‑mail as a PDF, with your payment terms and details, or into the order’s chat. An overdue one gets a reminder.'], ['Can my accountant see the books?', 'Yes, with their own sign-in. They read and download the books, and never post.'], ['Can I keep my books in QuickBooks, Xero or Odoo?', 'Yes. Read them in and write them back, or keep them in a Google Sheet.'], dataFaq],
       next: 'channels',
     };
     case 'channels': return {
@@ -299,12 +305,9 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
     case 'pricing': {
       const extra = plan?.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
       const priceBlock = plan
-        ? `<section class="price" id="price" aria-labelledby="price-h"><div class="wrap"><div class="cols">
-<div class="l"><h2 class="h2" id="price-h">One plan.</h2><p class="amt">${esc(sitePrice(plan.amountMinor, plan.currency))}<small>a month</small></p>
-<ul class="terms"><li>${plan.customersAMonth} customers included</li>${days ? `<li>${days} days free</li>` : ''}</ul></div>
-<div class="r"><h3>How you start</h3><ol class="path">${start.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="note">${esc(start.line)}</p><div class="acts"><a class="btn" href="${esc(v.signUp ?? v.request ?? '/request')}">${esc(startLabel(v))}</a></div></div>
-</div></div></section>
-<section class="incl"><div class="wrap"><h2 class="h2">Everything is in it.</h2><ul class="kept rv">${PRODUCT_PAGES.map((p) => `<li><b>${esc(p.name)}</b><span>${esc(p.line)}.</span></li>`).join('')}<li><b>Books</b><span>Invoices, payments, bank and reports.</span></li></ul></div></section>`
+        ? `${priceSheet(v, mark)}
+<section class="howstart"><div class="wrap hs2"><div><p class="tag">How you start</p><h2 class="h2">From sign-up to your first customer.</h2></div><div><ol class="path">${start.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="note">${esc(start.line)}</p></div></div></section>
+<section class="incl"><div class="wrap"><p class="tag">Everything is in it</p><h2 class="h2">One plan, every part.</h2><ul class="kept rv">${PRODUCT_PAGES.map((p) => `<li><b>${esc(p.name)}</b><span>${esc(p.line)}.</span></li>`).join('')}<li><b>Books</b><span>Invoices, payments, bank and reports.</span></li></ul></div></section>`
         : `<section class="price"><div class="wrap"><p class="lead">The price is not published yet. Ask for access, and we will tell you before anything is charged.</p></div></section>`;
       return {
         kicker: 'Pricing', title: 'What it costs.',
@@ -312,8 +315,8 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
         description: 'One plan with everything in it.',
         after: priceBlock,
         faqs: [
-          ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer your assistant writes a reply for in a month counts once, however many messages they send. Months are counted in UTC.`] as Faq] : []),
-          ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, your assistant keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice.`] as Faq] : []),
+          ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer who is sent a reply in a month counts once, however many messages they send, whether your assistant sent it alone or you approved it. A draft you throw away never counts. Months are counted in UTC.`] as Faq] : []),
+          ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, your assistant keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
           startFaq, ['Can I stop?', 'Yes. The data page in Settings downloads everything and closes the workspace.'], dataFaq,
         ],
         next: 'trust',
@@ -353,6 +356,34 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       };
     }
   }
+}
+
+/** V6's price: the figure, and beside it the month's invoice with everything on it. Drawn only from the operator's plan
+ * row (rule 75): no figure is typed here. A plan that limits its team or assistants says so on its own line. */
+export function priceSheet(v: SiteInput, mark: string, more = ''): string {
+  const plan = v.pricing?.plans[0] ?? null;
+  if (!plan) return '';
+  const days = v.pricing?.trialDays ?? null;
+  const amt = sitePrice(plan.amountMinor, plan.currency);
+  const extra = plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
+  const per = plan.period === 'year' ? 'a year' : 'a month';
+  const rows: (readonly [string, string])[] = [
+    ['Your assistant, on every channel you connect', 'Included'],
+    ['Inbox, Today, Customers and Products', 'Included'],
+    ['Copilot', 'Included'],
+    ['Books: invoices, spending, bank matching, reports', 'Included'],
+    [plan.seats ? `Your team, up to ${plan.seats} people` : 'Your team, and a sign-in for your accountant', 'Included'],
+    [`${plan.customersAMonth} customers a month`, 'Included'],
+    ...(extra ? [['Each further customer that month', `${extra} each`] as const] : []),
+  ];
+  return `<section class="price" id="price" aria-labelledby="price-h"><div class="wrap cols">
+<div class="l"><p class="tag">The price</p><h2 class="h2" id="price-h">One price. Everything in it.</h2><p class="amt">${esc(amt)}<small>${per}</small></p>
+<p class="pnote">${days ? `${days} days free, counted from the day your first channel can reach your customers. Nothing is charged before they end.` : esc(startOf(v).line)}</p>
+<div class="acts"><a class="btn" href="${esc(v.signUp ?? v.request ?? '/request')}">${esc(startLabel(v))}</a>${more}</div></div>
+<div class="bill rv"><p class="bh"><b>Invoice</b><span>To your business, ${per === 'a year' ? 'each year' : 'each month'}</span></p>
+<ul>${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
+<p class="btot"><span>Total</span><b>${esc(amt)}</b></p><p class="bf">In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}</p><span class="bseal" aria-hidden="true">${mark}</span></div>
+</div></section>`;
 }
 
 /** The pricing button's words: the same rule as the bar's button. */

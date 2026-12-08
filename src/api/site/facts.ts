@@ -38,8 +38,8 @@ export function startOf(v: { readonly signUp?: string | null; readonly pricing?:
       'Connect your first channel.',
     ],
     line: days
-      ? `The ${days} days start when your first channel is connected, and nothing is charged before they end.`
-      : 'Nothing is charged before your first channel is connected.',
+      ? `The ${days} days start when your first channel can reach your customers, and nothing is charged before they end.`
+      : 'Nothing is charged before your first channel can reach your customers.',
   };
 }
 

@@ -23,8 +23,8 @@ type Rail = 'Today' | 'Inbox' | 'Customers' | 'Products' | 'Books' | 'Assistant'
 const RAIL: readonly Rail[] = ['Today', 'Inbox', 'Customers', 'Products', 'Books', 'Assistant', 'Copilot'];
 
 /** The window: the app's rail on the left (hidden on a phone, as the app hides it), then the page. */
-function win(o: { readonly on: Rail; readonly loop: number; readonly label: string; readonly cls: string; readonly body: string; readonly badge?: number }): string {
-  return `<figure class="app ${o.cls}" data-loop="${o.loop}" role="img" aria-label="${esc(o.label)}"><div class="a-in" aria-hidden="true">
+function win(o: { readonly on: Rail; readonly loop: number | null; readonly label: string; readonly cls: string; readonly body: string; readonly badge?: number }): string {
+  return `<figure class="app ${o.cls}"${o.loop ? ` data-loop="${o.loop}"` : ''} role="img" aria-label="${esc(o.label)}"><div class="a-in" aria-hidden="true">
 <div class="a-rail"><p class="a-biz"><span class="a-mk">${mk()}</span><b>Halden Studio</b></p><ul>${RAIL.map((r) => `<li${r === o.on ? ' class="on"' : ''}><i></i>${r}${r === 'Inbox' && o.badge ? `<em>${o.badge}</em>` : ''}</li>`).join('')}</ul><p class="a-set"><i></i>Settings</p></div>
 <div class="a-page">${o.body}</div></div></figure>`;
 }
@@ -38,8 +38,9 @@ const ring = (at: number): string => `<span class="a-ring" data-tap="${at}"></sp
 /** The example sale's figures. */
 const S = { asked: 50, lowest: 56, offered: 63, list: 70, total: 126 } as const;
 
-/** Home: one sale, from the message to the order, on the Inbox. Sixteen seconds. */
-export function screenSale(): string {
+/** Home: one sale, from the message to the order, on the Inbox. Sixteen seconds. `inFilm`: the loop is the film's around
+ * it (Home's steps under the screen play on the same clock), so the screen carries none of its own. */
+export function screenSale(inFilm = false): string {
   const row = (who: string, ch: string, last: string, state: string, extra = '') =>
     `<li class="a-row${extra}">${face(who)}<span class="a-who"><b>${esc(who)}</b><span>${esc(last)}</span></span><span class="a-st">${state}</span><span class="a-ch">${esc(ch)}</span></li>`;
   const list = `<div class="a-list"><p class="a-h">Inbox</p><ul class="a-views"><li class="on">Needs you <em>1</em></li><li>Gone quiet</li><li>With your assistant</li><li>Everyone</li></ul>
@@ -61,7 +62,7 @@ ${writing('2.4 3.8')}
 <p class="a-acts" data-out="12.9" data-shut><span class="a-btn">Confirm the order${ring(12.3)}</span></p>
 <p class="a-check" data-in="13.4">Invoice drafted in Books.</p></div>
 </div></div>`;
-  return win({ on: 'Inbox', loop: 16, badge: 1, cls: 'a-sale', label: `Nomi's Inbox. Emma asks on Instagram for two linen shirts at $${S.asked} each. A reply is written for the owner: $${S.offered} each, $${S.total} for both, checked against the lowest price, $${S.lowest}. The owner taps Send, Emma says yes, and the order waits for the owner's tap. Confirmed, its invoice is drafted in Books.`, body: list + convo });
+  return win({ on: 'Inbox', loop: inFilm ? null : 16, badge: 1, cls: 'a-sale', label: `Nomi's Inbox. Emma asks on Instagram for two linen shirts at $${S.asked} each. A reply is written for the owner: $${S.offered} each, $${S.total} for both, checked against the lowest price, $${S.lowest}. The owner taps Send, Emma says yes, and the order waits for the owner's tap. Confirmed, its invoice is drafted in Books, made out to Emma.`, body: list + convo });
 }
 
 /** Inbox: messages from every channel land in one list; who needs you comes first. Fourteen seconds. */
@@ -145,10 +146,10 @@ export function screenBooks(): string {
   const body = `<div class="a-books"><p class="a-h">Books</p>
 <div class="a-kpi"><p><span>Cash</span><b>$4,210</b></p><p><span>Owed to you</span><b class="a-swap"><span data-out="7.2">$294</span><span data-in="7.2">$168</span></b></p><p><span>Profit this month</span><b>$1,120</b></p></div>
 <p class="a-h2">Invoices</p><ul class="a-itab"><li class="a-ir a-ihd"><span>Number</span><span>Customer</span><span>Total</span><span>State</span></li>
-${r(inv(4), 'Order customer', `$${S.total}.00`, `<span class="a-swap"><span data-out="7.2">Issued</span><span class="a-ok" data-in="7.2">Paid</span></span>`, ' data-grow="1.2"')}
+${r(inv(4), 'Emma Clarke', `$${S.total}.00`, `<span class="a-swap"><span data-out="7.2">Issued</span><span class="a-ok" data-in="7.2">Paid</span></span>`, ' data-grow="1.2"')}
 ${r(inv(3), 'Priya Shah', '$96.00', '<span class="a-ok">Paid</span>')}
 ${r(inv(2), 'Sofia Martins', '$168.00', 'Issued')}
 ${r(inv(1), 'Noor Khatib', '$210.00', '<span class="a-ok">Paid</span>')}</ul>
 <p class="a-match" data-in="5.6"><b>Bank line matched</b> $${S.total}.00 from E. Clarke, to invoice ${inv(4)}.</p></div>`;
-  return win({ on: 'Books', loop: 14, cls: 'a-bks', label: `Nomi's Books: cash, what is owed and this month's profit, then the invoices. The invoice drafted from Emma's order, $${S.total} to the stand-in Order customer, appears, a bank line is matched to it, and it turns to Paid.`, body });
+  return win({ on: 'Books', loop: 14, cls: 'a-bks', label: `Nomi's Books: cash, what is owed and this month's profit, then the invoices. The invoice drafted from Emma's order, $${S.total} to Emma Clarke, appears, a bank line is matched to it, and it turns to Paid.`, body });
 }

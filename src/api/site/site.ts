@@ -1,7 +1,7 @@
 import { markDetail, faviconDataUri } from '../../core/owner/brand.js';
 import { esc, SITE_JS } from '../web/layout.js';
-import { siteBar, siteEnd, hrefOf, PRODUCT_PAGES, SITE_PAGES, type Chrome, type SiteBase, type SitePageSlug } from './shell.js';
-import { screenSale, screenBooks } from './screens.js';
+import { SITE_PAGES, type Chrome, type SiteBase, type SitePageSlug } from './shell.js';
+import { homeBody } from './home.js';
 import { pageBody, pageContent } from './pages.js';
 import { PAGES_CSS } from './pagesStyle.js';
 import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
@@ -123,65 +123,10 @@ export function renderSitePage(slug: SitePageSlug, v: SiteInput): string {
 }
 
 export function renderSite(v: SiteInput): string {
-  const c = chromeOf(v, null);
-  const go = c.go;
-  const plan = v.pricing?.plans[0] ?? null;
-  const days = v.pricing?.trialDays ?? null;
-  const S = SITE_SALE;
-  const $ = (n: number) => `$${n}`;
-  const btn = (cls: string) => `<a class="btn${cls}" href="${esc(go.href)}">${esc(go.label)}</a>`;
-  const to = (slug: SitePageSlug) => esc(hrefOf(c.base, slug));
-  const TILE: Record<string, string> = {
-    inbox: '<span class="mini rows"><i></i><i></i><i></i></span>',
-    replies: `<span class="mini bub2">for two I can do ${$(S.offered)} each</span>`,
-    control: '<span class="mini dots3"><i class="on"></i><i></i><i></i></span>',
-    orders: '<span class="mini stamp2">Paid</span>',
-    copilot: '<span class="mini ask2">Who is waiting for me?</span>',
-  };
-
-  const body = `${FILTERS}${siteBar(c)}
-<main id="content" tabindex="-1">
-<section class="hero field" id="top" aria-labelledby="hero-h"><div class="wrap hg">
-<div class="hl"><p class="for">For businesses that sell over social media</p><h1 id="hero-h"><span>Every message <br><u>answered.</u></span> <span>Every sale <br>in the books.</span></h1></div>
-<div class="pile"><input class="seal-in" type="checkbox" id="seal" aria-label="Send this reply">
-<div class="slip">
-<div class="sh"><b>Emma</b><span>on Instagram</span><span class="tm">16:44</span></div>
-<p class="ask">I’d like two. Could you do ${$(S.asked)} each?</p>
-<p class="lab"><span class="l1">Written for you</span><span class="l2">Sent, on your word</span></p>
-<p class="draft">I can’t go as low as ${$(S.asked)}, but for two I can do ${$(S.offered)} each, so ${$(S.total)} for both. Does that work for you?</p>
-<div class="scale" role="img" aria-label="They asked for ${$(S.asked)}. Your lowest price is ${$(S.lowest)}. The reply offers ${$(S.offered)}, your price for two. Your list price is ${$(S.list)}."><i class="no"></i><i class="ok"></i><span class="t a"><b>${$(S.asked)}</b>asked</span><span class="t f"><b>${$(S.lowest)}</b>lowest</span><span class="t o"><b>${$(S.offered)}</b>offered</span><span class="t li"><b>${$(S.list)}</b>list price</span></div>
-<div class="act"><div class="txt"><div class="wait"><b>This reply waits for your word.</b><span class="hint">Tap the seal</span></div>
-<div class="after"><p class="yes bub">Perfect, two please!</p><p class="nxt">The order waits for your tap too. <a href="#watch">Watch the rest of this sale</a></p></div></div>
-<label class="sealb" for="seal"><span class="tg"></span><span class="mk">${mark()}</span></label></div>
-</div></div>
-<div class="hs"><p class="sub">Your assistant writes the replies. You decide which kinds may go out without you, and anything that needs a decision always comes to you.</p>
-<div class="acts">${btn(' w')}</div></div>
-</div></section>
-
-<section class="watch" id="watch" aria-labelledby="watch-h"><div class="wrap">
-<div class="top"><h2 class="h2" id="watch-h">Watch one sale go through.</h2><p class="lead">This is Nomi: the Inbox, a reply written for you, your Send, and the order that waits for your tap.</p></div>
-<div class="wv rv">${screenSale()}</div>
-</div></section>
-
-<section class="tiles" aria-labelledby="tiles-h"><div class="wrap">
-<h2 class="h2" id="tiles-h">What it does for you.</h2>
-<ul class="tg5 rv">${PRODUCT_PAGES.map((p) => `<li><a href="${to(p.slug)}">${TILE[p.slug] ?? ''}<b>${esc(p.name)}</b><span>${esc(p.line)}.</span><i>Learn more</i></a></li>`).join('')}</ul>
-</div></section>
-
-<section class="bkband" aria-labelledby="bk-h"><div class="wrap bkg">
-<div class="bt"><p class="tag">Books</p><h2 class="h2" id="bk-h">The same sale, in your books.</h2><p class="lead">A confirmed order drafts its invoice. Payments, the bank and reports in plain words, for Morocco, the United Kingdom and the United States.</p><div class="acts"><a class="lnk" href="${to('books')}">Learn more about Books</a></div></div>
-<div class="bs rv">${screenBooks()}</div>
-</div></section>
-
-<section class="chrow"><div class="wrap"><p class="tag">Where it works</p><p class="chl"><span>WhatsApp</span><span>Instagram</span><span>Messenger</span><span>TikTok</span><span>Telegram</span><span>E‑mail</span><span>Chat on your site</span></p><a class="lnk" href="${to('channels')}">See every channel</a></div></section>
-${plan ? `<section class="pline"><div class="wrap"><p><b>${esc(sitePrice(plan.amountMinor, plan.currency))}</b> a month. ${plan.customersAMonth} customers included.${days ? ` ${days} days free.` : ''}</p><a class="lnk" href="${to('pricing')}">See pricing</a></div></section>` : ''}
-${siteEnd(c, null)}
-</main>`;
-
   return siteDocument({
     title: 'Nomi. Every message answered, every sale in the books.',
     description: 'Nomi answers your customers on social media and keeps the books for every sale. You choose what goes out without you.',
-    noindex: v.noindex, css: ALL_CSS, body,
+    noindex: v.noindex, css: ALL_CSS, body: homeBody(chromeOf(v, null), v, mark(), FILTERS),
   });
 }
 
@@ -409,7 +354,6 @@ main:focus{outline:none}
 .price .acts{margin-top:22px}
 /* questions */
 .faq{padding:clamp(64px,7vw,104px) 0 clamp(56px,6vw,88px)}
-.q2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,6vw,96px);align-items:start;margin-top:clamp(28px,3.4vw,44px)}
 .faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
 .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:68px;font:500 18px/1.3 HK,sans-serif;letter-spacing:-.01em}
 .faq summary::-webkit-details-marker{display:none}
@@ -478,7 +422,6 @@ main:focus{outline:none}
  .where .hd{text-align:left}.where .tag{justify-content:flex-start}.where .h2{margin:0}
  .kept{display:block;margin-top:24px}.kept li{margin-top:18px}
  .price .cols{display:block}.amt{font-size:92px;margin-top:20px}.terms li{font-size:18px}.price .r{margin-top:32px;padding:22px 20px 24px}
- .q2{display:block}.q2>div+div details:first-child{border-top:0}.q2>div:first-child details:last-child{border-bottom:0}
  .faq summary{min-height:60px}.faq details p{padding-right:0}
  .end .cols{display:block}.end h2{font-size:clamp(52px,15.5vw,68px)}.big{width:120px;margin-top:40px}.big svg{width:120px}
  .foot{gap:0 26px;margin-top:56px}.links{gap:0 22px}.foot span{flex:0 1 100vw;margin-bottom:8px}
