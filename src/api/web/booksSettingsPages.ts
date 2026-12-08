@@ -3,6 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { BooksAccounts } from '../../db/booksOrders.js';
 import type { CloseView } from './booksClose.js';
 import type { FiscalYear } from '../../db/booksClose.js';
+import type { StartingBalances, StartAccount } from '../../db/booksStart.js';
 import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import { t } from './say.js';
 import { esc } from './layout.js';
@@ -133,7 +134,36 @@ function nextYear(endsOn: string): { starts: string; ends: string } {
  * the fiscal years (a list, and "Open this fiscal year"), and, for a Moroccan workspace, how its books are best
  * started: one line each on the page, the long form in the page's help (`help.g.booksStart`).
  */
-export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<CloseView, 'years' | 'start' | 'morocco' | 'openingJournals' | 'today'>): string {
+/**
+ * Jury fix I7 (BOOKS-12, 0269; rule 144) — the balances themselves: each bank and cash account, what customers owed,
+ * what was owed, and the rest to the owner's own money, posted once as the opening entry. Or "started with nothing".
+ */
+function renderBalancesForm(locale: Locale, sb: StartingBalances): string {
+  const title = t(locale, 'booksStart.title', { day: sb.day ? dayOf(locale, sb.day) : '' });
+  if (sb.posted) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.posted', { key: sb.posted.key }), door: { href: `/app/books/advanced/entries/${sb.posted.id}`, label: sb.posted.key } }) });
+  if (sb.none) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.noneSaid') }) });
+  const amount = (id: string, name: string) => `<input id="${esc(id)}" name="${esc(name)}" inputmode="decimal" dir="ltr" autocomplete="off" />`;
+  const pick = (id: string, name: string, list: readonly StartAccount[], chosen: string | null) =>
+    `<select id="${esc(id)}" name="${esc(name)}">${list.map((a) => `<option value="${esc(a.id)}"${a.id === chosen ? ' selected' : ''}>${esc(`${a.code} · ${a.name}`)}</option>`).join('')}</select>`;
+  const cur = sb.currency ? ` <span class="caption muted"><bdi dir="ltr">${esc(sb.currency)}</bdi></span>` : '';
+  const money = sb.money.length === 0
+    ? [setNotice({ text: t(locale, 'booksStart.noMoney'), door: { href: '/app/settings/books/accounts#money', label: t(locale, 'booksStart.noMoneyDoor') } })]
+    : sb.money.map((a) => setRow(locale, { label: `${a.code} · ${a.name}`, forId: `sb-m-${a.id}`, desc: t(locale, 'booksStart.moneyWhy'), control: amount(`sb-m-${a.id}`, `m_${a.id}`) + cur }));
+  const rows = [
+    ...money,
+    ...(sb.receivable ? [setRow(locale, { label: t(locale, 'booksStart.receivable'), forId: 'sb-rec', control: amount('sb-rec', 'receivable') + cur })] : []),
+    ...(sb.liabilities.length ? [
+      setRow(locale, { label: t(locale, 'booksStart.payable'), forId: 'sb-pay', control: amount('sb-pay', 'payable') + cur + ' ' + pick('sb-pay-acc', 'payableAccount', sb.liabilities, sb.payableDefault) }),
+      setRow(locale, { label: t(locale, 'booksStart.loans'), forId: 'sb-loan', control: amount('sb-loan', 'loans') + cur + ' ' + pick('sb-loan-acc', 'loansAccount', sb.liabilities, null) }),
+    ] : []),
+    ...(sb.equity.length ? [setRow(locale, { label: t(locale, 'booksStart.equity'), forId: 'sb-eq', desc: t(locale, 'booksStart.equityWhy'), control: pick('sb-eq', 'equityAccount', sb.equity, sb.equityDefault) })] : []),
+  ];
+  return setSection({ id: 'balances', title, help: t(locale, 'booksStart.help'), rows:
+    `<form method="post" action="/app/books/closing/starting-balances" class="bk-form">${rows.join('')}<div class="bk-acts"><button class="btn send" type="submit" data-confirm="${esc(t(locale, 'booksStart.ask'))}">${esc(t(locale, 'booksStart.save'))}</button></div></form>`
+    + `<form method="post" action="/app/books/closing/start-nothing" class="bk-form"><div class="bk-acts"><button class="btn" type="submit" data-confirm="${esc(t(locale, 'booksStart.nothingAsk'))}">${esc(t(locale, 'booksStart.nothing'))}</button></div></form>` });
+}
+
+export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<CloseView, 'years' | 'start' | 'morocco' | 'openingJournals' | 'today'>, sb: StartingBalances | null = null): string {
   const openYears = v.years.filter((y) => y.state === 'open');
   const length = (l: 'month' | 'quarter'): string => t(locale, `books.close.length.${l}`);
   const avis = v.morocco ? setNotice({ text: t(locale, 'setBooks.start.avis') }) : '';
@@ -147,7 +177,7 @@ export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<Clos
           control: `<input id="start-day" type="date" name="day" min="${esc(openYears[openYears.length - 1]!.startsOn)}" max="${esc(openYears[0]!.endsOn)}" required />` })}${
         setRow(locale, { label: t(locale, 'books.close.start.length'), forId: 'start-length',
           control: `<select id="start-length" name="length"><option value="month">${esc(length('month'))}</option><option value="quarter">${esc(length('quarter'))}</option></select>` })}${avis}
-        <div class="bk-acts"><button class="btn" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.close.start.ask'))}">${esc(t(locale, 'books.close.start.save'))}</button></div></form>` });
+        <div class="bk-acts"><button class="btn" type="submit" data-confirm="${esc(t(locale, 'books.close.start.ask'))}">${esc(t(locale, 'books.close.start.save'))}</button></div></form>` });
   const next = v.years[0] ? nextYear(v.years[0].endsOn) : { starts: `${v.today.slice(0, 4)}-01-01`, ends: `${v.today.slice(0, 4)}-12-31` };
   const yearRow = (y: FiscalYear): string =>
     `<li class="row"><span>${esc(dayOf(locale, y.startsOn))} – ${esc(dayOf(locale, y.endsOn))}</span><span class="pill ${y.state === 'closed' ? 'ok' : 'muted'}">${esc(t(locale, `books.close.year.${y.state}` as MessageKey))}</span></li>`;
@@ -161,7 +191,8 @@ export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<Clos
       ? setNotice({ text: t(locale, 'books.close.needOpening'), act: rowAction({ action: '/app/books/closing/opening-journal', label: t(locale, 'books.close.addOpening') }) }) : '') });
   const morocco = !v.morocco ? '' : setSection({ id: 'morocco-start', title: t(locale, 'books.morocco.title'),
     rows: (['when', 'rule', 'systems'] as const).map((k) => setNotice({ text: t(locale, `setBooks.start.${k}`) })).join('') });
-  return pageHead(t(locale, 'booksArea.opening'), t(locale, 'setBooks.start.lede')) + start + years + morocco;
+  const balances = v.start && sb && owner(viewer) ? renderBalancesForm(locale, sb) : '';
+  return pageHead(t(locale, 'booksArea.opening'), t(locale, 'setBooks.start.lede')) + start + balances + years + morocco;
 }
 
 /**

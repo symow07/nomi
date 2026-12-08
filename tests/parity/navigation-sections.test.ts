@@ -69,17 +69,17 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
   it('ONE Settings area, grouped by the seller\'s jobs (jury fixes, S1): ten entries, sixteen with Books', () => {
     const groups = (facts: Partial<RequestScope> = {}) => as(facts, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
     expect([...groups().matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'You']);
+      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11
     expect(hrefs(groups())).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
       '/app/settings/channels', '/app/settings/apps', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
-      '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/accounts', '/app/settings/books/invoices-out',
-      '/app/settings/books/connections', '/app/settings/books/fields',
+      '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/invoices-out',
+      '/app/settings/books/connections', '/app/settings/books/accounts', '/app/settings/books/fields',
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
     expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Channels', 'Apps and connections', 'Your assistant', 'Team', 'Plan and billing',
-      'Your data', 'Country and tax', 'Starting balances', 'Chart of accounts', 'Invoices', 'Accounting connections', 'Custom fields', 'Account', 'Notifications']);
+      'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications']);
     // What merged into another page is not an item, and its address lights the page that took it in.
     for (const [gone, home] of [['/app/assistant/permissions/history-policy', '/app/settings/business/data'], ['/app/settings/personal/advisor-history', '/app/settings/business/data'],
       ['/app/settings/books/tax', '/app/settings/books/country'], ['/app/settings/personal/language', '/app/settings/personal/account'],
@@ -172,8 +172,9 @@ describe('who sees what', () => {
     expect(as({ viewerRole: 'accountant' }, () => hrefs(sectionSidebar('en', 'assistant', '/app/assistant')))).not.toContain('/app/assistant/permissions');
   });
 
-  it('the Books group of Settings exists only where the books are on', () => {
-    expect(as({ books: false }, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/team'))).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
+  // Jury fix I5 (rule 144): with the books off, the group holds the switch alone, so an owner can turn them on.
+  it('the Books group of Settings holds its pages only where the books are on; off, only the switch', () => {
+    expect(as({ books: false }, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/team'))).filter((h) => h.startsWith('/app/settings/books'))).toEqual(['/app/settings/books/switch']);
     expect(as({ books: true }, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/team'))).filter((h) => h.startsWith('/app/settings/books'))).toHaveLength(6);
   });
 

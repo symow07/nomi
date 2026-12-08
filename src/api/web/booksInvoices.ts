@@ -298,6 +298,19 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
     <p><a class="deeper" href="${esc(invoiceReturnHref(opts.returnHref))}">${esc(t(locale, 'books.invoices.title'))}</a></p></div></section>`;
 }
 
+/**
+ * Jury fix I9 (BOOKS-9, BOOKS-M11; rule 144) — an invoice in another currency is offered only where it can be posted:
+ * the owner stated a rate from it into the books' currency (0173 refuses the posting otherwise). With none, the form
+ * keeps the books' currency and says where a rate is stated.
+ */
+function currencyField(locale: Locale, c: InvoiceChoices, asked: string | undefined): string {
+  const offered = c.rated === undefined ? [...CURRENCIES] : [c.bookCurrency, ...c.rated, ...(asked && asked !== c.bookCurrency && !c.rated.includes(asked) ? [asked] : [])];
+  const chosen = asked ?? c.bookCurrency;
+  if (offered.length <= 1) return `<input type="hidden" name="currency" value="${esc(c.bookCurrency)}" /><p class="caption muted">${esc(t(locale, 'booksInvoice.oneCurrency', { currency: c.bookCurrency }))} <a href="/app/settings/business/currency">${esc(t(locale, 'booksInvoice.rateDoor'))}</a></p>`;
+  return `<label class="pq"><span>${esc(t(locale, 'books.entry.currency'))}</span><select name="currency">${offered.map((cur) => `<option${chosen === cur ? ' selected' : ''}>${esc(cur)}</option>`).join('')}</select></label>`
+    + `<p class="caption muted">${esc(t(locale, 'booksInvoice.otherCurrency'))} <a href="/app/settings/business/currency">${esc(t(locale, 'booksInvoice.rateDoor'))}</a></p>`;
+}
+
 export type InvoiceChoices = {
   readonly parties: readonly { id: string; code: string; name: string }[];
   readonly accounts: readonly { id: string; code: string; name: string }[];
@@ -311,6 +324,8 @@ export type InvoiceChoices = {
   /** Jury fix I4 — the catalogue to pick a line from, and the workspace's payment terms in days. */
   readonly products?: readonly { id: string; name: string; price: string | null; currency: string | null }[];
   readonly termsDays?: number;
+  /** Jury fix I9 — the currencies with a rate the owner stated into the books' currency (absent: every currency). */
+  readonly rated?: readonly string[];
 };
 /** D7 — a party's custom value's name in its form. */
 export const PARTY_CUSTOM = 'cf_party_';
@@ -403,7 +418,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
       <details class="bd-optional bd-more-details"${detailsOpen ? ' open' : ''}><summary>${esc(t(locale,'booksInvoiceForm.more'))}</summary><div class="bd-more-fields">
       <label class="pq"><span>${esc(t(locale, 'booksInvoiceForm.po'))}</span><input name="po" value="${v('po')}" maxlength="60" /></label>
       <label class="pq"><span>${esc(t(locale, 'booksInvoiceForm.terms'))}</span><textarea name="terms" maxlength="1000" rows="3">${v('terms')}</textarea></label>
-      <label class="pq"><span>${esc(t(locale, 'books.entry.currency'))}</span><select name="currency">${CURRENCIES.map((cur) => `<option${(values['currency'] ?? c.bookCurrency) === cur ? ' selected' : ''}>${cur}</option>`).join('')}</select></label>
+      ${currencyField(locale, c, values['currency'])}
       <label class="pq"><span>${esc(t(locale, 'books.entry.label'))}</span><input name="label" value="${v('label')}" maxlength="200" /></label>
       </div></details>
       </fieldset>

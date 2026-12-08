@@ -46,16 +46,40 @@ export type PaperChoices = {
   readonly journals: readonly { id: string; code: string; name: string }[];
   readonly parties: readonly { id: string; code: string; name: string }[];
   readonly accounts: readonly { id: string; code: string; name: string }[];
-  readonly taxCodes: readonly { id: string; code: string; label: string }[];
+  readonly taxCodes: readonly { id: string; code: string; label: string; rate?: string }[];
   readonly payableDefault: string | null; readonly purchasesDefault: string | null;
+  /** Jury fix I8 (BOOKS-M14): each supplier's most-used cost account, by party id. */
+  readonly supplierAccounts?: Readonly<Record<string, string>>;
 };
+
+/**
+ * Jury fix I8 (BOOKS-M14; rule 144) — what a read receipt proposes, never posts: the supplier whose name is the one
+ * read, that supplier's usual cost account, and for each line the one deductible tax code at the rate read. Anything
+ * that is not exactly one match is left for the owner.
+ */
+export function readProposal(c: PaperChoices, read: { readonly supplierName: string | null; readonly lines: readonly { readonly taxRate: string }[] }):
+  { readonly party: string; readonly account: string; readonly taxes: readonly string[] } {
+  const norm = (x: string) => x.trim().toLowerCase().replace(/\s+/g, ' ');
+  const named = read.supplierName ? c.parties.filter((p) => norm(p.name) === norm(read.supplierName!)) : [];
+  const party = named.length === 1 ? named[0]!.id : '';
+  const account = party && c.supplierAccounts?.[party] && c.accounts.some((a) => a.id === c.supplierAccounts![party]) ? c.supplierAccounts[party]! : '';
+  const taxes = read.lines.map((l) => {
+    const rate = parseDecimal(l.taxRate);
+    const at = rate ? c.taxCodes.filter((x) => { const r = x.rate !== undefined ? parseDecimal(x.rate) : null; return r !== null && compareDecimal(r, rate) === 0; }) : [];
+    return at.length === 1 ? at[0]!.id : '';
+  });
+  return { party, account, taxes };
+}
 
 const spendingStates = ['pending','unread','problem','ready','draft','posted','set_aside','history'] as const;
 type SpendingFilter = PaperWorkState | 'pending' | 'history';
 const stateText = (locale: Locale, state: SpendingFilter) => t(locale, `booksSpending.${state}` as MessageKey);
 const day = (locale: Locale, date: string) => booksDay(locale,date.slice(0,10));
 const statePill = (locale: Locale, state: SpendingFilter) => `<span class="pill${state === 'posted' ? ' ok' : ''}">${esc(stateText(locale,state))}</span>`;
-const upload = (locale: Locale) => `<form method="post" action="/app/books/papers" enctype="multipart/form-data" class="pform"><label class="pq"><span>${esc(t(locale,'books.papers.file'))}</span><input type="file" name="paper" accept="image/jpeg,image/png,image/webp,application/pdf" required /></label><button class="btn send" type="submit">${esc(t(locale,'verb.add'))}</button></form>`;
+// Jury fix I8 (BOOKS-24, DESIGN-25; rule 144) — a receipt is dropped on the zone (the file input fills it, so a file
+// dropped there is the input's own, with no script) or taken with the phone's camera (`capture`: the back camera).
+const upload = (locale: Locale) => `<form method="post" action="/app/books/papers" enctype="multipart/form-data" class="pform bs-drop-form"><label class="bs-drop"><span class="bs-drop-text">${esc(t(locale,'booksSpending.drop'))}</span><input type="file" name="paper" accept="image/jpeg,image/png,image/webp,application/pdf" required /></label><button class="btn send" type="submit">${esc(t(locale,'verb.add'))}</button></form>
+  <form method="post" action="/app/books/papers" enctype="multipart/form-data" class="pform bs-camera"><label class="pq"><span>${esc(t(locale,'booksSpending.camera'))}</span><input type="file" name="paper" accept="image/*" capture="environment" required /></label><button class="btn" type="submit">${esc(t(locale,'verb.add'))}</button></form>`;
 
 export function renderSpending(locale: Locale, viewer: Who, page: OverviewPage<OverviewPaper>, offered: boolean,
   opts: { readonly state?: SpendingFilter; readonly returnHref?: string; readonly book?: string } = {}): string {
@@ -69,12 +93,13 @@ export function renderSpending(locale: Locale, viewer: Who, page: OverviewPage<O
     : r.lastOutcome !== 'read' ? `<p class="bs-paper-missing">${esc(t(locale,'receipt.noFacts'))}</p>`
     : `<dl class="bs-paper-facts">${fact('books.papers.supplier', r.readSupplier ? `<bdi>${esc(r.readSupplier)}</bdi>` : notFound)}${fact('books.entry.date', r.readDate ? `<bdi>${esc(day(locale,r.readDate))}</bdi>` : notFound)}${fact('books.entry.total', (() => { const d = r.readTotal ? parseDecimal(r.readTotal) : null; return d ? `<bdi>${money(locale,d,r.readCurrency)}</bdi>` : notFound; })())}</dl>`;
   const thumb = (r: OverviewPaper) => `<span class="bs-thumb" aria-hidden="true">${['image/jpeg','image/png','image/webp'].includes(r.mediaType) ? `<img src="/app/books/spending/${esc(r.id)}/preview" alt="" loading="lazy" width="56" height="72" />` : icon('file')}</span>`;
-  return `<section class="books-spending"><header class="bs-header"><h1 class="page">${esc(t(locale,'booksSpending.title'))}</h1><p class="lede">${esc(t(locale,'booksSpending.lede'))}</p></header></section>${opts.book ?? ''}
+  // Jury fix I8 (BOOKS-25; rule 144) — the list first: the receipts and bills kept, then the spending book's forms.
+  return `<section class="books-spending"><header class="bs-header"><h1 class="page">${esc(t(locale,'booksSpending.title'))}</h1><p class="lede">${esc(t(locale,'booksSpending.lede'))}</p></header></section>
     <section class="books-spending bs-receipts" id="receipts" aria-labelledby="receipts-title"><h2 id="receipts-title">${esc(t(locale,'receipt.title'))}</h2>
     ${owner(viewer) && offered ? `<details class="bs-upload"${page.total === 0 ? ' open' : ''}><summary>${esc(t(locale,'booksSpending.upload'))}</summary><div id="receipt-upload">${upload(locale)}</div></details>` : ''}
     ${filterBar({locale,action:'/app/books/spending',cls:'bs-filter',name:t(locale,'booksSpending.filter'),search:{label:t(locale,'booksSpending.filter'),control:`<select name="state"><option value="">${esc(t(locale,'booksSpending.all'))}</option>${spendingStates.map(s=>`<option value="${s}"${s === opts.state ? ' selected' : ''}>${esc(stateText(locale,s))}</option>`).join('')}</select>`},submit:t(locale,'verb.apply'),clear:opts.state?{href:'/app/books/spending',label:t(locale,'booksSpending.all')}:null})}
     ${page.rows.length ? `<ul class="bs-list">${page.rows.map(r=>`<li id="paper-${esc(r.id)}" class="bs-paper">${thumb(r)}<div class="bs-paper-main"><a href="/app/books/spending/${esc(r.id)}?from=${esc(encodeURIComponent(from.split('#')[0]+'#paper-'+r.id))}"><bdi>${esc(r.name)}</bdi></a>${facts(r)}<p class="caption muted">${esc(t(locale,'receipt.added',{date:day(locale,r.addedOn)}))}</p></div>${statePill(locale,r.state)}</li>`).join('')}</ul>` : `<p>${esc(t(locale,'booksSpending.empty'))}</p>`}
-    ${page.prev === null && page.next === null ? '' : `<nav class="bs-pagination" aria-label="${esc(t(locale,'booksSpending.title'))}"><p>${esc(t(locale,'booksSpending.range',{from:page.from,to:page.to,total:page.total}))}</p><div>${page.prev !== null ? `<a href="${esc(url(page.prev))}">${esc(t(locale,'booksSpending.previous'))}</a>` : ''}${page.next !== null ? `<a href="${esc(url(page.next))}">${esc(t(locale,'booksSpending.next'))}</a>` : ''}</div></nav>`}</section>`;
+    ${page.prev === null && page.next === null ? '' : `<nav class="bs-pagination" aria-label="${esc(t(locale,'booksSpending.title'))}"><p>${esc(t(locale,'booksSpending.range',{from:page.from,to:page.to,total:page.total}))}</p><div>${page.prev !== null ? `<a href="${esc(url(page.prev))}">${esc(t(locale,'booksSpending.previous'))}</a>` : ''}${page.next !== null ? `<a href="${esc(url(page.next))}">${esc(t(locale,'booksSpending.next'))}</a>` : ''}</div></nav>`}</section>${opts.book ?? ''}`;
 }
 
 export type PaperPresentation = {
@@ -121,9 +146,11 @@ export function renderPaper(locale: Locale, viewer: Who, p: { id: string; name: 
   const entryId = opts.entryId !== undefined ? opts.entryId : last?.entryId ?? null;
   const state = opts.state ?? (entryId ? 'draft' : undefined);
   const draftable = !p.history && !entryId && last?.outcome === 'read' && last.reading && last.problems.length === 0 && owner(viewer);
-  const form = !draftable || !last?.reading ? '' : `<section class="bs-draft-choices" id="draft"><h2>${esc(t(locale,'booksSpending.choose'))}</h2><p>${esc(t(locale,'books.papers.draftExplain'))}</p>
-    <form method="post" action="/app/books/papers/${esc(p.id)}/draft" class="pform">${hidden('reading',last.id)}${hidden('presentation','spending')}${carry}<div class="bs-fields">${pick(locale,'journal',c.journals,selected('journal',c.purchasesDefault ?? ''),t(locale,'books.entry.journal'),true)}${pick(locale,'party',c.parties,selected('party'),t(locale,'books.papers.supplier'),true)}${pick(locale,'payable',c.accounts,selected('payable',c.payableDefault ?? ''),t(locale,'books.papers.payable'),true)}</div>
-      ${last.reading.lines.map((l,i)=>`<fieldset class="bs-reading-line"><legend>${esc(t(locale,'booksSpending.line',{n:i+1}))} · <bdi>${esc(l.label)}</bdi></legend><dl class="bs-facts"><div><dt>${esc(t(locale,'books.invoice.net'))}</dt><dd>${money(locale,l.net,last.reading!.currency)}</dd></div><div><dt>${esc(t(locale,'booksSpending.taxAmount'))}</dt><dd>${money(locale,l.tax,last.reading!.currency)}</dd></div></dl><div class="bs-fields">${pick(locale,`account${i}`,c.accounts,selected(`account${i}`),t(locale,'books.entry.account'),true)}${pick(locale,`tax${i}`,c.taxCodes,selected(`tax${i}`),t(locale,'books.entry.tax'))}</div></fieldset>`).join('')}
+  const proposed = last?.reading ? readProposal(c, last.reading) : { party: '', account: '', taxes: [] as readonly string[] };
+  const anyProposed = proposed.party !== '' || proposed.account !== '' || proposed.taxes.some((x) => x !== '');
+  const form = !draftable || !last?.reading ? '' : `<section class="bs-draft-choices" id="draft"><h2>${esc(t(locale,'booksSpending.choose'))}</h2><p>${esc(t(locale,'books.papers.draftExplain'))}</p>${anyProposed ? `<p class="caption muted" id="proposed">${esc(t(locale,'booksSpending.proposed'))}</p>` : ''}
+    <form method="post" action="/app/books/papers/${esc(p.id)}/draft" class="pform">${hidden('reading',last.id)}${hidden('presentation','spending')}${carry}<div class="bs-fields">${pick(locale,'journal',c.journals,selected('journal',c.purchasesDefault ?? ''),t(locale,'books.entry.journal'),true)}${pick(locale,'party',c.parties,selected('party',proposed.party),t(locale,'books.papers.supplier'),true)}${pick(locale,'payable',c.accounts,selected('payable',c.payableDefault ?? ''),t(locale,'books.papers.payable'),true)}</div>
+      ${last.reading.lines.map((l,i)=>`<fieldset class="bs-reading-line"><legend>${esc(t(locale,'booksSpending.line',{n:i+1}))} · <bdi>${esc(l.label)}</bdi></legend><dl class="bs-facts"><div><dt>${esc(t(locale,'books.invoice.net'))}</dt><dd>${money(locale,l.net,last.reading!.currency)}</dd></div><div><dt>${esc(t(locale,'booksSpending.taxAmount'))}</dt><dd>${money(locale,l.tax,last.reading!.currency)}</dd></div></dl><div class="bs-fields">${pick(locale,`account${i}`,c.accounts,selected(`account${i}`,proposed.account),t(locale,'books.entry.account'),true)}${pick(locale,`tax${i}`,c.taxCodes,selected(`tax${i}`,proposed.taxes[i] ?? ''),t(locale,'books.entry.tax'))}</div></fieldset>`).join('')}
       <button class="btn send" type="submit">${esc(t(locale, 'verb.create'))}</button></form></section>`;
   const drafted = entryId && state ? `<p class="bs-entry-state">${statePill(locale,state)} <a href="${state === 'draft' ? `/app/books/spending/${esc(p.id)}/draft?entry=${esc(entryId)}${from?`&amp;from=${encodeURIComponent(from)}`:''}` : `/app/books/advanced/entries/${esc(entryId)}${esc(suffix)}`}">${esc(t(locale,state === 'draft' ? 'booksSpending.reviewDraft' : 'books.invoice.seeEntry'))}</a></p>` : '';
   const read = !owner(viewer) ? '' : !reader.available ? `<p>${esc(t(locale,'books.papers.noReader'))}</p>` : !reader.canRead ? `<p>${esc(t(locale,'books.papers.pdfNotRead'))}</p>`

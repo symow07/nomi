@@ -23,7 +23,7 @@ export const BOOKS_AREA_EN = {
   'booksArea.advancedHint':'Detailed entries and accounting reports for you or your accountant.',
   'booksArea.reportsHint':'Read the figures or take a copy of the records behind them.',
   'booksArea.fullDownload':'Download the full books', 'booksArea.workbook':'Download the workbook',
-  'booksArea.pack':'Accountant pack', 'booksArea.profitDetails':'Income and spending for the year',
+  'booksArea.pack':'Accountant pack', 'booksArea.profitDetails':'Profit and loss: the entries behind it',
   'booksArea.cashDetails':'Cash movements', 'booksArea.supplierDetails':'Supplier balances',
   'booksArea.setupHint':'Finish the steps your workspace still needs. These settings remain available afterward.',
   'booksArea.connectionsHint':'Connect an existing source or read in a workbook. Every existing confirmation still applies.',
