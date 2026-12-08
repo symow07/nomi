@@ -40,7 +40,7 @@ export function renderAskBox(locale: Locale, answer: AskAnswer | null): string {
       const facts = answer.facts.map((f) => `<li><span class="caption">${text('d9.ask.fact')}</span> <a href="${f.productId
         ? `/app/assistant/knowledge/products/${encodeURIComponent(f.productId)}#fact-${esc(f.id)}`
         : `/app/assistant/knowledge?view=facts&amp;q=${encodeURIComponent(f.label.slice(0, 200))}#fact-${esc(f.id)}`}"><bdi>${esc(f.label)}</bdi></a></li>`);
-      const product = answer.product ? [`<li><span class="caption">${text('d9.ask.product')}</span> <a href="/app/assistant/knowledge/products/${encodeURIComponent(answer.product.id)}"><bdi>${esc(answer.product.name)}</bdi></a></li>`] : [];
+      const product = answer.products.map((p) => `<li><span class="caption">${text('d9.ask.product')}</span> <a href="/app/assistant/knowledge/products/${encodeURIComponent(p.id)}"><bdi>${esc(p.name)}</bdi></a></li>`);
       const from = [...product, ...facts];
       shown = `<div class="ak-askout" role="status">${asked}<p class="caption">${text('d9.ask.would', { name })}</p><blockquote class="ak-reply"><bdi>${esc(answer.reply)}</bdi></blockquote>
         <p class="caption">${text('d9.ask.from')}</p>${from.length ? `<ul class="ak-from">${from.join('')}</ul>` : `<p class="muted">${text('d9.ask.fromNone')}</p>`}<p>${teach}</p></div>`;
