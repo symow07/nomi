@@ -228,7 +228,7 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
     expect(await iceOf('C0208')).toBe('12345678900A057');
     // fourteen positions refused, and the refusal says positions, not digits
     const short = await notice(await party({ code: 'C0209', name: 'Short', country: 'MA', ice: '12345678900005' }));
-    expect(short).toContain('an ICE of 15 positions');
+    expect(short).toContain('An ICE has 15 positions');
     expect(await iceOf('C0209')).toBeNull();
     await expect(admin.query(`insert into parties (business_id, kind, code, name, country, ice) values ($1, 'customer', 'C0210', 'Spaced', 'MA', '12345678900005 ')`, [BIZ]))
       .rejects.toThrow(/parties_ice_shape/);
@@ -236,7 +236,7 @@ d('D4 · Morocco: the CGNC chart and the FEC (requires DATABASE_URL + MIGRATE_DA
       .rejects.toThrow(/parties_ice_shape/);
     // only a party in Morocco has an ICE: a Spanish company's fifteen characters are refused by the form and the database
     const spanish = await notice(await party({ code: 'C0212', name: 'Textiles Ibéricos SL', country: 'ES', ice: 'B12345678901234' }));
-    expect(spanish).toContain('only for a customer in Morocco (MA)');
+    expect(spanish).toContain('belongs to a customer in Morocco');
     expect(await iceOf('C0212')).toBeNull();
     expect(await notice(await party({ code: 'C0213', name: 'Textiles Ibéricos SL', country: 'ES' }))).toContain('The customer is added.');
     await expect(admin.query(`insert into parties (business_id, kind, code, name, country, ice) values ($1, 'customer', 'C0214', 'Spain', 'ES', '123456789000057')`, [BIZ]))
