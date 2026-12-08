@@ -113,11 +113,11 @@ const run = await metered(async () => {
 // ── B11 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 console.log('\nB11 · the calls above, as the ledger\'s split records them (kind · engine · calls · units read / written):');
 for (const n of run) console.log(`  ${n.kind} · ${n.model} · ${n.calls} · ${n.inputTokens} / ${n.outputTokens}`);
-const analysis = run.find((n) => n.kind === 'analysis');
-const reply = run.find((n) => n.kind === 'reply');
-console.log(`  ${mark(analysis?.calls === 12 && analysis.inputTokens > 0)} analysis noted: ${analysis?.calls ?? 0} of 12 calls`);
-console.log(`  ${mark(reply?.calls === 2 && reply.outputTokens > 0)} reply noted: ${reply?.calls ?? 0} of 2 calls`);
-console.log(`  ${mark(run.every((n) => n.model !== 'unknown'))} every call names its engine`);
+const analysis = run.find((n) => n.kind === 'analyser');
+const reply = run.find((n) => n.kind === 'writer');
+console.log(`  ${mark((analysis?.calls ?? 0) >= 8 && analysis.inputTokens > 0)} analyser noted: ${analysis?.calls ?? 0} call(s) for 8 questions (a retry adds one)`);
+console.log(`  ${mark((reply?.calls ?? 0) >= 2 && reply.outputTokens > 0)} writer noted: ${reply?.calls ?? 0} call(s) for 2 replies`);
+console.log(`  ${mark(run.length > 0 && run.every((n) => n.model !== 'unknown'))} every call names its engine`);
 
 console.log(`\n${failed === 0 ? 'PASSED' : `FAILED: ${failed} check(s)`}`);
 process.exit(failed === 0 ? 0 : 1);
