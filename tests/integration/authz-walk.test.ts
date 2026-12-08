@@ -8,6 +8,7 @@ import pg from 'pg';
 import { demoSeedSql } from '../../src/demo/factory.js';
 import { ensureQueueSchema } from './tenant.js';
 import { purgeBusinesses } from './books-db.js';
+import { SITE_SLUGS } from '../../src/api/site/shell.js';
 import { heldBy, sealedColumnsIn, sealedShapedIn, SEALED_COLUMNS, type Held, type Sealed, type SealKeys } from './authzHeld.js';
 // @ts-expect-error — a tool helper, plain JS on purpose (the integration job runs tools without a build).
 import * as sealedTool from '../../tools/lib/sealed.mjs';
@@ -98,6 +99,8 @@ const LISTED_ID_FIELDS = ['account', 'account_id', 'assistant', 'back', 'categor
   'to', 'waba_id', 'year', 'result', 'category_id', 'party_id', 'tax_code_id', 'substitute', 'substituteId', 'procedure', 'case', 'check', 'reading',
   // Block P (0244): a pair of customers to link or dismiss (Possible same person).
   'a', 'b',
+  // Rule 142 (0267): the books record a merge keeps, and the Sales customer a books customer is made from.
+  'into', 'client',
   ...['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']];
 /** The fields that name a WORKSPACE (R3): B's own id goes there wherever the walk offers B's ids, and A's among A's own. */
 const BUSINESS_FIELDS = new Set(['businessId', 'business_id', 'business', 'workspace', 'workspaceId', 'workspace_id', 'tenant', 'tenantId']);
@@ -136,6 +139,8 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/settings/business': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/settings/business/profile': { kind: 'manufacturer', country: 'MA', website: '' }, '/app/inbox/:conversationId/order/step-in': { proposalId: '@orderProposal2' }, '/app/channels/approval': { page: 'https://www.instagram.com/authzshop' },
   '/app/books/fields': { key: 'authz_g', label: 'Authz field', kind: 'text', appliesTo: 'entry', choices: '', required: '' },
   '/app/books/parties': { code: 'AUTHZ2', name: 'Authz party', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id': { name: 'Authz party edited', email: '', language: '', country: '', ice: '', taxNumber: '', address: '' },
+  '/app/books/parties/:id/merge': { into: '@party' }, '/app/books/parties/from-customer': { client: '@client' },
   '/app/settings/alerts/channel': { channel: 'email' }, '/app/settings/personal/notifications': { channel: 'email' }, '/app/help/write': { words: 'authz' },
   '/app/books/spending/bills': { ref: 'B-2', date: walkDay('2026-04-21'), gross: '12', noref: '', label: 'Bill authz', category: '@category', account: '', payFrom: '@bank', tax: '', supplier: '', newSupplier: 'Authz supplier', ads: '' },
   '/app/books/closing/start': { day: walkDay('2026-04-01'), length: 'month' }, '/app/books/closing/reopen': { reason: 'authz', day: '' }, '/app/books/closing/lock': { day: walkDay('2026-11-01') /* the first day of last month (`walkDay`): after the periods' own floor, the last day of the month before last (a fixed 1 November met it as "already locked" from 1 December: CI 2026-11-30 16:38 UTC), and before today; no fixture is dated on it, so the checklist reads as it did */ }, '/app/inbox/:conversationId/maybe-yes/order': { quantity: '10' },
@@ -167,6 +172,9 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/knowledge/from-page/:id/confirm': { 'line:k1': 'on' },
   '/app/settings/data/withdraw': { id: '@deletionRequest' },
   '/app/books/country/state-tax': { state: 'CA' },
+  // Jury fix I1: a local rate names its state, place and rate; a rate change its code, rate and day — none is an id.
+  '/app/books/country/local-tax': { state: 'CA', place: 'Los Angeles', rate: '1' },
+  '/app/books/country/tax-rate': { code: 'ST_CA', rate: '8', from: walkDay('2026-01-01') },
   '/app/books/taxes/start': { system: 'odoo', code: 'T20', from: walkDay('2026-01-01') },
   // An answer the owner gave, taught or set aside by its question (no id: the question is the key).
   '/app/knowledge/answers/teach': { question: 'How long is delivery?', label: 'Delivery', content: 'Three days' },
@@ -196,7 +204,7 @@ const FIELD_TABLES: Record<string, readonly string[]> = {
   account: ['accounts'], account_id: ['accounts'], payFrom: ['accounts'], pay_from: ['accounts'],
   line: ['statement_lines'], journalLine: ['journal_lines'], match: ['statement_matches'],
   category: ['spending_categories'], category_id: ['spending_categories'],
-  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'],
+  party: ['parties'], partyId: ['parties'], party_id: ['parties'], supplier: ['parties'], supplierId: ['parties'], into: ['parties'], client: ['clients'],
   tax: ['tax_codes'], taxCode: ['tax_codes'], tax_code: ['tax_codes'], tax_code_id: ['tax_codes'],
   journal: ['journals'], year: ['fiscal_years'], entry: ['journal_entries'], entryId: ['journal_entries'],
   invoice: ['invoices'], invoiceId: ['invoices'], recurring: ['recurring_costs'],
@@ -224,7 +232,7 @@ const FIELD_OWN: Record<string, string | readonly string[]> = {
   labelId: 'label', person: 'person', personId: 'person', to: 'person', assistant: 'assistant', product: 'product', productId: 'product',
   quoteId: 'quote', saved: 'saved', sequence: 'sequence', procedure: 'procedure', subscription: 'phone', importId: 'catalogImport', import: 'catalogImport',
   thread: 'advisorThread', run: 'run', runId: 'run', recurring: 'recurring', proposal: 'spendingProposal', proposalId: 'orderProposal',
-  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
+  case: 'caseCheck', check: 'caseCheck', a: 'client', b: 'client2', into: 'party', client: 'client', ...Object.fromEntries([...BUSINESS_FIELDS].map((f) => [f, 'W'])),
 };
 /** A path parameter whose name and segment say nothing of its table: which seeded row of the workspace it is. */
 const ROUTE_OWN: Record<string, Record<string, string>> = {
@@ -259,7 +267,10 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   ...Object.fromEntries(['/app/books/invoices/:id/credit-notes/new', '/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/invoices/:id/payments',
     '/app/books/invoices/:id/refunds', '/app/books/invoices/:id/send'].map((u) => [u, { id: 'invoiceIssued' }])), '/app/calendar/entries/:id/restore': { id: 'calendarRemoved' },
   '/app/outbound/:outboundId/send-again': { outboundId: 'uncertain' }, '/app/outbound/:outboundId/leave': { outboundId: 'uncertain2' },
-  '/app/books/orders/:id/draft': { id: 'orderBook' }, '/app/sequences/:id/steps': { id: 'sequence2' },
+  '/app/books/orders/:id/draft': { id: 'orderBook' },
+  // Rule 142: a books customer is edited as itself; archived, restored and merged as a second one (the first stays in use).
+  '/app/books/customers/:id': { id: 'party' }, '/app/books/suppliers/:id': { id: 'supplierParty' }, '/app/books/invoices/:id/document.pdf': { id: 'invoiceIssued' }, '/app/books/parties/:id': { id: 'party' },
+  '/app/books/parties/:id/archive': { id: 'party2' }, '/app/books/parties/:id/restore': { id: 'party2' }, '/app/books/parties/:id/merge': { id: 'party3' }, '/app/sequences/:id/steps': { id: 'sequence2' },
   '/app/customers/import/:id': { id: 'contactImport' }, '/app/customers/import/:id/columns': { id: 'contactImport' },
   '/app/customers/import/:id/select': { id: 'contactImport' }, '/app/customers/import/:id/confirm': { id: 'contactImport2' },
   '/app/customers/import/:id/discard': { id: 'contactImport3' }, '/app/books/invoices/:id/discard': { id: 'invoice2' }, '/app/books/credit-notes/:id/discard': { id: 'creditNote2' }, '/app/inbox/:conversationId/invoice/send': { conversationId: 'conv' },
@@ -497,6 +508,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/books/sheets/again": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/sheets/stale": ["refused: books.flash.sheetsNotOffered", "the spreadsheet and Odoo connections are not offered: the walk composes no Google Sheets client and no credential key (a connection's secret is sealed with it): refused before any id is read"],
   "POST /app/books/country/state-tax": ["refused: books.flash.stateNoAccount", "the state and the rate are read; a state's sales tax is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/local-tax": ["refused: books.flash.stateNoAccount", "jury fix I1: the state, the place and the rate are read; a local rate is the United States pack's alone, and the walk's books are Moroccan: 'no account'. Takes no id"],
+  "POST /app/books/country/tax-rate": ["refused: booksTax.flash.bad", "jury fix I1: the code, the rate and the day are read; a rate change is the United States pack's alone, and the walk's books are Moroccan: nothing changes. Takes no id"],
   "GET /app/books/xero/callback": ["refused: books.flash.xeroNotConnected", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "GET /app/books/xero/start": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
   "POST /app/books/xero/read": ["refused: books.flash.xeroNotOffered", "Xero is not offered in the walk's composition (no OAuth app configured): refused before any id is read"],
@@ -756,6 +769,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('dline2', `insert into journal_lines (business_id, entry_id, line_no, account_id, currency, debit, credit) values ($W, $draftEntry, 2, $receivable, 'MAD', 0, 10) returning id::text as id`);
     await one('draftDoc', `update journal_entries set document_ref = 'D-1', document_date = entry_date where id = $draftEntry returning id::text as id`);
     await one('party', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'C-' || $MARK, 'Party ' || $MARK) returning id::text as id`);
+    await one('party2', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'D-' || $MARK, 'Party two ' || $MARK) returning id::text as id`);
+    await one('supplierParty', `insert into parties (business_id, kind, code, name) values ($W, 'supplier', 'S-' || $MARK, 'Supplier ' || $MARK) returning id::text as id`);
+    await one('party3', `insert into parties (business_id, kind, code, name) values ($W, 'customer', 'E-' || $MARK, 'Party three ' || $MARK) returning id::text as id`);
     await one('tax', `insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from) values ($W, 'T20', 'Tax ' || $MARK, 20, 'collected', $receivable, '${walkDay('2026-01-01')}') returning id::text as id`);
     await one('category', `insert into spending_categories (business_id, name, account_id) values ($W, 'Cat ' || $MARK, $expense) returning id::text as id`);
     await one('invoice', `insert into invoices (business_id, party_id, issue_date, currency, label, created_by) values ($W, $party, '${walkDay('2026-04-20')}', 'MAD', 'Invoice ' || $MARK, 'owner') returning id::text as id`);
@@ -1133,7 +1149,12 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
 
   it('every route, B\'s ids alone and among A\'s own, as a form, JSON, multipart and A\'s real forms: B untouched, A holds nothing of B\'s, nothing points across, nothing of B shown, no 5xx; and every route reached', async () => {
     const skip = /^\/(logout|login|signup|verify|hooks|webhooks|u$|p\/|pi\/|inv\/|media\/|chat\/|catalogue-media\/|assets|favicon|sw\.js|manifest)/;
-    const walk = routes.filter((r) => !skip.test(r.url) && !r.url.includes('*') && r.method !== 'HEAD' && r.method !== 'OPTIONS');
+    // The site's pages at the root (`/inbox` …) exist only on a site host; this walk calls the app host, where they are
+    // no page. They read nothing of any workspace; tests/integration/site.test.ts walks them on both hosts. Their
+    // previews (`/site/inbox` …) are left out too: twenty more pages at the head of the crawl's queue spent the budget
+    // that reached Saved replies' "Add" form (`/app/inbox/replies?new=1`, a link only), and POST /app/replies went unreached.
+    const siteOnly = new Set(SITE_SLUGS.flatMap((s) => [`/${s}`, `/site/${s}`]));
+    const walk = routes.filter((r) => !skip.test(r.url) && !siteOnly.has(r.url) && !r.url.includes('*') && r.method !== 'HEAD' && r.method !== 'OPTIONS');
     const allB = ids.map((i) => i.id);
     const bOf = (tables: readonly string[] | undefined): string[] => tables ? [...new Set(tables.flatMap((t) => bByTable.get(t) ?? []))] : allB;
     const ownOf = (s: WS, field: string, copy = 0): string | undefined => {
@@ -1335,7 +1356,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
       let n = -1; const url = r.url.replace(/:(\w+)/g, () => { n++; return own[n]!; });
       const body = ownBody(ws.C, 0, r.url);
       const late = lateness(r.url);
-      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: -1 }); continue; }
+      // The invoice's PDF is drawn in a font without Chinese: C's seeded name (义乌…) declines it truthfully (noPdf) until
+      // C's own Business profile form has renamed the workspace in Latin letters, so it is asked after the forms.
+      if (r.method === 'GET') { attempts.push({ r, method: 'GET', url: `${url}?${urlencoded(body)}`, body: null, where: `reach ${key}`, late: /\/document\.pdf$/.test(r.url) ? 0.1 : -1 }); continue; }
       // A route that also reads its query (an account to import into) gets the own ids there too; a route that caps
       // its parts gets the file alone.
       const q = /req\.query/.test(r.source) ? `?${urlencoded(body)}` : '';

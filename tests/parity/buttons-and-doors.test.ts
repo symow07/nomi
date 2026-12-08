@@ -96,9 +96,9 @@ describe('the source of every page draws no link as a button', () => {
         found.push(`${f}: ${src.slice(m.index!, m.index! + 70).replace(/\s+/g, ' ')}`);
       }
     }
-    // Jury fix G1 — plus the lists' own "add" acts, each marked and to a fixed address (LIST_ADD_TARGETS).
+    // Jury fix G1 — plus the lists' own "add" acts (and Books' customers, rule 142), each marked and to a fixed address (LIST_ADD_TARGETS).
     const listAdds = found.filter((x) => x.includes('data-list-add'));
-    for (const x of listAdds) expect(x).toMatch(/<a class="btn send" data-list-add href="\/app\/(?:products|customers)\/add"/);
+    for (const x of listAdds) expect(x).toMatch(/<a class="btn send" data-list-add href="\/app\/(?:products\/add|customers\/add|books\/customers\/new)"/);
     expect(found.length - listAdds.length).toBe(4);
     const overview = found.filter(x=>x.startsWith('booksOverview.ts:'));
     expect(overview).toHaveLength(3);
