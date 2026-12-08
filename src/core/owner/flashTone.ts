@@ -129,6 +129,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'import.flash.extractNone', 'import.flash.extractFailed', 'import.flash.extractAllowance',
   // BILL — no card yet; the plan's seats or assistants used; Billing refused or unreachable.
   'connect.flash.card', 'people.flash.seat_limit', 'assistants.flash.assistant_limit',
+  // J2 — an invitation refused: not an address, the address taken, already signed in, or another address on record.
+  'invite.flash.email', 'invite.flash.taken', 'invite.flash.signedIn', 'invite.flash.otherEmail', 'j3.flash.ceilingBad', 'j4.flash.none',
   'billing.flash.notConfigured', 'billing.flash.failed', 'billing.flash.noPlan', 'billing.flash.notBilled',
   // KS6 — the first connection waits for the operator; an address that is not one; an ask that did not go.
   'connect.flash.approval', 'approval.flash.bad_page', 'approval.flash.failed', 'channel.connect.flash.failed', 'product.add.empty',
@@ -284,7 +286,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'juryG.customer.flash.added', 'juryG.customer.flash.saved', 'juryG.customers.saved.flash.saved', 'juryG.customers.saved.flash.removed', 'juryG.fields.flash.added', 'juryG.fields.flash.removed',
   'juryG.wa.flash.shared.one', 'juryG.wa.flash.shared.other',
   'juryG.order.flash.payment', 'juryG.order.flash.address', 'juryG.order.flash.lineAdded', 'juryG.order.flash.lineRemoved',
-  'outreach.flash.on', 'tgPage.flash.saved', 'tgPage.flash.unlinked', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested',
+  'outreach.flash.on', 'tgPage.flash.saved', 'tgPage.flash.unlinked', 'people.flash.added', 'people.flash.removed', 'people.flash.renamed', 'pilot.flash.attested', 'invite.flash.invited', 'j3.flash.ceilingSaved', 'j4.flash.saved', 'j7.flash.changed', 'j7.flash.same',
   'pilot.flash.validated', 'prices.flash.saved', 'prices.flash.savedActivated',
   'prices.flash.savedAndLive', 'prices.flash.unchanged', 'prices.flash.volumeAdded',
   'prices.flash.volumeRemoved', 'product.edit.flash.saved', 'product.edit.flash.unchanged',

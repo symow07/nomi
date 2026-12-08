@@ -22,7 +22,7 @@ const RUN = randomUUID().slice(0, 8);
 const PILOT = `e0e00000-0000-4000-8000-${RUN}0001`;
 const shop = (country: string, who: string) => ({
   factory: `Hold ${who} ${RUN}`, name: 'Sam', email: `${who}-${RUN}@shop.example`, password: `hold-password-${RUN}`,
-  kind: 'brand', sells: 'Linen shirts', country, website: '', teamSize: '2-5', terms: 'on', age: '34',
+  kind: 'brand', sells: 'Linen shirts', country, website: '', teamSize: '2-5', terms: 'on', adult: 'on',
 });
 const FR = shop('FR', 'paris');
 const UK = shop('UK', 'leeds');          // typed as people type it; read as GB

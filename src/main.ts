@@ -95,6 +95,7 @@ import { prepareConversationOutbound, finishConversationOutbound, callProvider, 
 import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
 import { askAsCustomer } from './pipeline/askAsCustomer.js';
+import { firstLook } from './pipeline/firstLook.js';
 import { QUEUES, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
@@ -137,7 +138,7 @@ import { startHeartbeat } from './worker/heartbeat.js';
 import { requestLogger } from './api/requestLog.js';
 import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
-import { billingHeld } from './db/billing.js';
+import { billingHeld, recordMetaOpen } from './db/billing.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
 import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
@@ -686,6 +687,10 @@ export async function buildProduction(
   // (migrations are additive, ADR-0007) — that is what keeps rollback safe.
   await assertSchemaCurrent(db, { production: process.env['NODE_ENV'] === 'production' });
 
+  // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
+  // app, which the database learns here from the operator's one variable.
+  { const review = metaReviewFrom(process.env); await recordMetaOpen(db, review.state === 'approved' ? review.on : null); }
+
   // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
   // owner surface reads, and it defaults to the DEMO id, which exists only in a
   // seeded development database. On live production the sole business was the
@@ -1189,6 +1194,12 @@ export async function buildProduction(
         const b = parseBusinessId(businessId);
         return b.ok ? askAsCustomer({ db, businessId: b.value, question, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null })
           : Promise.resolve({ ok: false as const, question, reason: 'unavailable' as const });
+      },
+      // Jury fix J4 — the free first look: the same models, every turn and the pasted products rolled back.
+      firstLook: (businessId, input) => {
+        const b = parseBusinessId(businessId);
+        return b.ok ? firstLook({ db, businessId: b.value, models: suggestModels, publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null }, input)
+          : Promise.resolve({ ok: false as const, reason: 'unavailable' as const });
       },
       kickDrive: async (businessId, conversationId) => {
         await boss.send(QUEUES.outbound, { businessId, conversationId },

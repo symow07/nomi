@@ -208,7 +208,7 @@ export type BooksSystems = {
 };
 
 /** Focused destination for the existing import and connector controls. */
-export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'accountant'},systems:BooksSystems):string {
+export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly kind?:'team'|'lead'|'accountant'},systems:BooksSystems):string {
  const state=(x:{readonly offered:boolean;readonly connection:BooksConnection|null}|undefined):MethodState=>!x||!x.offered?'notHere':!x.connection||x.connection.state==='disconnected'?'not':x.connection.state==='connected'?'connected':'again';
  const methods:[string,MethodState|null][]=[];
  if(booksMay({id:viewer.id??'',name:'',...viewer},'post')){
@@ -389,11 +389,11 @@ function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
  * Jury fix E9 (rule 139) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
  * no longer a section of the connections settings.
  */
-export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }): string {
+export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' }): string {
   return `<h1 class="page">${esc(t(locale, 'books.workbook.title'))}</h1>${workbookBlock(locale, viewer, false)}`;
 }
 
-function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'accountant' }, heading = true): string {
+function workbookBlock(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' }, heading = true): string {
   const back = booksMay({ id: viewer.id ?? '', name: '', ...viewer }, 'post') ? `
       <form method="post" action="/app/books/workbook" enctype="multipart/form-data" class="pform">
         <label class="pq"><span>${esc(t(locale, 'books.workbook.upload'))}</span>
