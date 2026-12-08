@@ -98,10 +98,23 @@ export async function listSegments(tx: Tx, businessId: BusinessId): Promise<read
     where business_id = ${businessId}::uuid and removed_at is null order by created_at, id`.execute(tx)).rows;
 }
 
+/** A saved list keeps a label only when it is one of this business's own labels: an id from anywhere else is dropped,
+ *  so no row of this business ever holds another's id (the authz walk's "A holds nothing of B's"). */
+async function ownLabelsOnly(tx: Tx, businessId: BusinessId, query: string): Promise<string> {
+  const p = new URLSearchParams(query);
+  const label = p.get('label');
+  if (label === null) return query;
+  const ok = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(label) && (await sql<{ n: number }>`select count(*)::int as n
+    from labels where business_id = ${businessId}::uuid and id = ${label}::uuid`.execute(tx)).rows[0]!.n === 1;
+  if (!ok) p.delete('label');
+  return p.toString();
+}
+
 export async function saveSegment(tx: Tx, businessId: BusinessId, raw: string, query: string, actor: string):
   Promise<{ ok: true; id: string } | { ok: false; reason: 'name' | 'empty' | 'limit' }> {
   const name = cleanName(raw);
   if (!name || [...name].length > FIELD_NAME_MAX) return { ok: false, reason: 'name' };
+  query = await ownLabelsOnly(tx, businessId, query);
   if (!query) return { ok: false, reason: 'empty' };
   if ((await listSegments(tx, businessId)).length >= SEGMENTS_MAX) return { ok: false, reason: 'limit' };
   const id = (await sql<{ id: string }>`insert into customer_segments (business_id, name, query, created_by)
