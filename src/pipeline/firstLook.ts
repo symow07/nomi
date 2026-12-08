@@ -10,7 +10,8 @@ import { recordSpendAlone } from '../db/usage.js';
 import { allowanceOf, allowanceUsed } from '../db/allowance.js';
 import { currencyOf } from '../db/currency.js';
 import { addAliases } from '../db/productAliases.js';
-import { parsePriceLines } from '../core/onboard/catalogImport.js';
+import { parsePriceLines, type ExtractedProduct } from '../core/onboard/catalogImport.js';
+import type { Currency } from '../core/types/money.js';
 import { PROBLEM_SIGNAL_KINDS, type SignalKind } from '../core/scoring/signals.js';
 import { computeTurn } from './turn.js';
 import { QUESTION_MAX } from './askAsCustomer.js';
@@ -61,10 +62,20 @@ export function messagesOf(raw: unknown): string[] {
     .map((m) => m.replace(/\s+/g, ' ').trim()).filter((m) => m.length > 0);
 }
 
+/**
+ * The product lines worth using: each with its price, and none that reads as a question. The live check
+ * (2026-12-08) pasted the customer messages into this box too, and "Can I get a discount if I buy 20?" came in as a
+ * product priced 20; a line with no price answers no price question, so it is not counted either.
+ */
+export function productsOf(text: string, currency: Currency): readonly ExtractedProduct[] {
+  return parsePriceLines(text.slice(0, PRODUCTS_MAX), currency)
+    .filter((p) => p.price !== null && !/[?？؟]/u.test(p.name)).slice(0, 50);
+}
+
 /** The pasted products, written inside the rolled-back transaction only. */
 async function paste(tx: Tx, businessId: BusinessId, text: string): Promise<number> {
   const currency = await currencyOf(tx, businessId);
-  const lines = parsePriceLines(text.slice(0, PRODUCTS_MAX), currency).slice(0, 50);
+  const lines = productsOf(text, currency);
   let made = 0;
   for (let i = 0; i < lines.length; i++) {
     const p = lines[i]!;
