@@ -123,6 +123,8 @@ d('jury fix G4 — customers: filters, sort, export, add, details', () => {
     const page = (await get('/app/customers')).body;
     expect(page).toContain('href="/app/customers?country=FR">From France</a>');
     expect((await post('/app/customers/segments', { name: 'Nothing on', query: '' })).statusCode).toBe(302);
+    // A label that is not one of this business's own is dropped: a saved list never holds another workspace's id.
+    expect((await post('/app/customers/segments', { name: 'Not ours', query: `label=${randomUUID()}` })).statusCode).toBe(302);
     const n = await tx(B, async (t) => (await sql<{ n: number }>`select count(*)::int as n from customer_segments where business_id = ${B}::uuid and removed_at is null`.execute(t)).rows[0]!.n);
     expect(n).toBe(1);
     const id = await tx(B, async (t) => (await sql<{ id: string }>`select id::text from customer_segments where business_id = ${B}::uuid`.execute(t)).rows[0]!.id);
