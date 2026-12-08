@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from './client.js';
 import { parseBusinessId } from '../core/types/ids.js';
 import { loggableMessage } from '../security/loggable.js';
+import { takeNotes } from '../llm/meter.js';
 
 /**
  * T7 — COMPLETE METERING (the one-month build order, 2026-09-29).
@@ -66,6 +67,17 @@ export async function recordSpend(tx: Tx, businessId: string, spent: Spent, opts
       cached_input_tokens = u.cached_input_tokens + excluded.cached_input_tokens,
       output_tokens = u.output_tokens + excluded.output_tokens, turns = u.turns + excluded.turns,
       photo_reads = u.photo_reads + excluded.photo_reads`.execute(tx);
+  // B11 (0262) — the same spend, split by kind of call and model, from the calls this work noted.
+  for (const n of takeNotes()) {
+    await sql`
+      insert into usage_calls as c (business_id, day, kind, model, calls, input_tokens, cached_input_tokens, output_tokens)
+      values (${businessId}::uuid, ${LEDGER_DAY}, ${n.kind}, ${n.model}, ${n.calls}, ${n.inputTokens},
+              ${n.cachedInputTokens}, ${n.outputTokens})
+      on conflict (business_id, day, kind, model) do update set
+        calls = c.calls + excluded.calls, input_tokens = c.input_tokens + excluded.input_tokens,
+        cached_input_tokens = c.cached_input_tokens + excluded.cached_input_tokens,
+        output_tokens = c.output_tokens + excluded.output_tokens`.execute(tx);
+  }
 }
 
 /**

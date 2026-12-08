@@ -184,3 +184,88 @@ d('0229 · procedures: through the whole pipeline on the fake channel (requires 
     expect(events.filter((e) => e.type === 'procedure_step').map((e) => e.handoff)).toEqual([false, false, true]);
   });
 });
+
+d('B9 · a procedure with choices: the analyser picks the branch, the procedure follows it (requires DATABASE_URL)', { timeout: 120_000 }, () => {
+  const BIZ = `dd229000-0000-4000-8000-${RUN}0003`;
+  const RETURN = ['Ask which item they want to return and why.', 'Ask whether they want a refund or an exchange.',
+    'If they want a refund: hand to me.', 'If they want an exchange: ask which size they want instead.', 'Hand to me to confirm the exchange.'];
+  let prod: import('../../src/main.js').Production;
+  let sim: import('../../src/channels/whatsapp/simulator.js').Simulator;
+  let procedureId = '';
+  const analyzer = new FakeAnalyzer();
+  const replyWriter = new FakeReplyWriter();
+  replyWriter.replies = ['Sorry it did not work out. Which item is it?'];
+  const buyer = `9719${runDigits(RUN, 5)}39`;
+  const q = async <T>(fn: (tx: Tx) => Promise<T>) => {
+    const { withTenantTx } = await import('../../src/db/client.js');
+    return withTenantTx(prod.db, await bidOf(BIZ), fn);
+  };
+  const post = (w: { rawBody: string; headers: Record<string, string> }) =>
+    prod.app.inject({ method: 'POST', url: '/webhook/whatsapp', payload: w.rawBody, headers: { 'content-type': 'application/json', ...w.headers } });
+  const conv = () => until(() => q((tx) => sql<{ id: string }>`
+    select c.id::text as id from conversations c join client_channels cc on cc.client_id = c.client_id and cc.channel = 'whatsapp'
+     where cc.channel_user_id = ${buyer} and c.is_active limit 1`.execute(tx).then((r) => r.rows[0]?.id)), 'the conversation');
+  const state = (id: string) => q((tx) => sql<{ step: number | null; proc: string | null; assigned: string | null; signals: string[]; steps: number[]; drafts: number }>`
+    select cs.procedure_step as step, cs.procedure_id::text as proc, c.assigned_to as assigned,
+           coalesce((select array_agg(s.kind order by s.kind) from conversation_signals s where s.conversation_id = c.id and s.resolved_at is null), '{}') as signals,
+           coalesce((select array_agg((e.payload->>'step')::int order by e.id) from conversation_events e where e.conversation_id = c.id and e.type = 'procedure_step'), '{}') as steps,
+           (select count(*)::int from drafts dd where dd.conversation_id = c.id) as drafts
+      from conversations c join conversation_state cs on cs.conversation_id = c.id where c.id = ${id}::uuid`.execute(tx).then((r) => r.rows[0]!));
+  const send = async (text: string) => { expect((await post(sim.inboundText({ from: buyer, text }))).statusCode).toBe(200); return conv(); };
+  const choosing = (procedureChoice: number | null): Analysis => ({ ...reads(null), procedureChoice });
+
+  beforeAll(async () => {
+    const { buildProduction } = await import('../../src/main.js');
+    const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
+    const { createDb, withTenantTx } = await import('../../src/db/client.js');
+    const { addProcedure } = await import('../../src/db/procedures.js');
+    const { validateProcedure } = await import('../../src/core/owner/procedures.js');
+    const v = validateProcedure({ title: 'A return', steps: RETURN.join('\n') });
+    if (!v.ok) throw new Error('fixture');
+    sim = whatsappSimulator([], { tag: `prb${RUN}` });
+    const setup = createDb(DATABASE_URL!);
+    await withTenantTx(setup, await bidOf(BIZ), async (t) => {
+      await sql`insert into businesses (id, name, engine) values (${BIZ}, 'Procedure Choices', 'service') on conflict (id) do nothing`.execute(t);
+      await sql`update businesses set batch_debounce_ms = 300, batch_max_window_ms = 1000 where id = ${BIZ}`.execute(t);
+      await sql`insert into channels (business_id, kind, status, display_phone, connected_at) values (${BIZ}, 'whatsapp', 'connected', '+86 579****0239', now())`.execute(t);
+      await sql`insert into channel_credentials (business_id, channel, external_ref, secret_ref, engine) values (${BIZ}, 'whatsapp', ${sim.phoneNumberId}, 'sim-test', 'service')`.execute(t);
+      procedureId = await addProcedure(t, await bidOf(BIZ), 'owner', v.value);
+    });
+    await setup.destroy();
+    analyzer.next = reads(null);
+    analyzer.byText.set('I want to return my dress', reads(procedureId));
+    analyzer.byText.set('It is too small', choosing(null));
+    analyzer.byText.set('An exchange please', choosing(2));
+    process.env['PILOT_BUSINESS_ID'] = BIZ;
+    prod = await buildProduction({
+      provider: 'meta', DATABASE_URL: DATABASE_URL!, ANTHROPIC_API_KEY: 'test-key-not-real-just-shape-valid',
+      META_WHATSAPP_ACCESS_TOKEN: 'meta-token-not-real-shape-ok', META_WHATSAPP_PHONE_NUMBER_ID: '123456789012345',
+      META_WHATSAPP_BUSINESS_ACCOUNT_ID: '987654321098765', META_APP_SECRET: 'meta-app-secret-not-real',
+      META_GRAPH_API_VERSION: 'v23.0', WEBHOOK_VERIFY_TOKEN: 'prb-verify-token-xx', CREDENTIAL_KEY: 'c'.repeat(64), PORT: 0,
+    }, { adapter: sim.adapter, logger: false, models: { analyzer, replyWriter } });
+  }, 60_000);
+  afterAll(async () => { await prod?.close(); });
+
+  it('steps 1 and 2; the choices go to the analyser; the exchange branch is done; then the hand-off after the run', async () => {
+    const id = await send('I want to return my dress');
+    await until(async () => ((await state(id)).drafts >= 1 ? true : undefined), 'step 1');
+    await send('It is too small');
+    await until(async () => ((await state(id)).drafts >= 2 ? true : undefined), 'step 2');
+    expect(await state(id)).toMatchObject({ proc: procedureId, step: 2, steps: [1, 2] });
+    // Step 2 done: the next message is asked against the two conditions.
+    await send('An exchange please');
+    await until(async () => ((await state(id)).drafts >= 3 ? true : undefined), 'the exchange branch');
+    expect(analyzer.choices.at(-1)).toEqual(['they want a refund', 'they want an exchange']);
+    expect(replyWriter.inputs.at(-1)?.procedure).toMatchObject({ step: 4, of: 5, do: 'ask which size they want instead.' });
+    // The record goes past the whole run: the next message is step 5, the hand-off.
+    expect(await state(id)).toMatchObject({ proc: procedureId, step: 4, steps: [1, 2, 4] });
+    const writes = replyWriter.calls;
+    await send('Size M');
+    await until(async () => ((await state(id)).assigned !== null ? true : undefined), 'the hand-off');
+    const s = await state(id);
+    expect(s.signals).toContain('procedure_handoff');
+    expect(s.steps).toEqual([1, 2, 4, 5]);
+    expect(replyWriter.calls).toBe(writes);
+  });
+});
+
