@@ -17460,3 +17460,16 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
   it into `CLOSED_SIGNED` in that file (empty today, English included: the owner signs the English too).
 - Owner lines: `surveys.closed.*`, `surveys.flash.closedOn/Off`, `reports.section.satisfaction`, `reports.n.rated`,
   `reports.n.average`, `reports.average`, `reports.satisfaction.none` (`src/core/owner/i18n/reports.ts`).
+
+## Copilot (jury fix, thread H, 2026-12-07)
+
+- **Owner-facing, new** (`src/core/owner/i18n/copilotJury.ts`): `advisor.none.knowledgeAbout`, `advisor.none.toldBefore`,
+  `advisor.k.taught`, `advisor.k.told`, `copilotCost.free`, `copilotCost.one`, `copilotCost.other`,
+  `inbox.tools.addToReply`, `inbox.tools.answerSources`. "Credit" is the unit of Copilot's allowance: zh 额度, ar «وحدة
+  رصيد», es «crédito», fr « crédit ». ar «استهلكت هذه الإجابة {n} وحدات رصيد» wants a read for the number's agreement.
+- **Reworded** (Copilot's own allowance, rule 131): `advisor.allowanceUsed`, `inbox.flash.translate.allowance`,
+  `inbox.tools.allowance.used`, `copilot.flash.notSuggested.allowance`, `help.ask.allowance`, `d9.ask.refused.allowance`;
+  and `copilot.unknown`, `inbox.tools.placeholder` (Copilot now answers from knowledge and past replies). ar keeps to
+  no imperative («سؤال عن…», «يمكن السؤال»); «الرد على العملاء مستمر» says the assistant still answers without a
+  gendered verb.
+
