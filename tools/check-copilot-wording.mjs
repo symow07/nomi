@@ -23,6 +23,7 @@ const { answerConversation } = await import('../dist/advisor/conversation.js');
 const { CATALOGUE } = await import('../dist/advisor/catalogue.js');
 const { checkRewrite } = await import('../dist/advisor/rewrite.js');
 const { helpForCopilot } = await import('../dist/api/web/helpPanel.js');
+const { checkPhrasing } = await import('../dist/advisor/check.js');
 
 const provider = llmProviderFrom(process.env, process.env['ANTHROPIC_API_KEY'] ?? '');
 if (!provider.apiKey) { console.error('No model key in this environment. Run it inside: railway run --service nomi -- …'); process.exit(2); }
@@ -69,11 +70,18 @@ const ctx = {
 console.log('\n2 · SUMMARY');
 for (const locale of ['en', 'fr', 'es', 'ar', 'zh']) {
   const extract = (await answerConversation(ctx, 'Summarise this chat', locale, model, 'summarise_chat', null, false)).answer.text;
-  const r = await answerConversation(ctx, 'Summarise this chat', locale, model, 'summarise_chat', null, true).catch((e) => ({ answer: { text: `ERROR ${e.message}` }, spent: { llmCalls: 0 } }));
+  // The model's own words and the lines it was given, so a summary the check throws away says why.
+  let seen = null;
+  const watched = { ...model, phrase: async (req) => { const out = await model.phrase(req); seen = { text: out.text, lines: req.facts }; return out; } };
+  const r = await answerConversation(ctx, 'Summarise this chat', locale, watched, 'summarise_chat', null, true).catch((e) => ({ answer: { text: `ERROR ${e.message}` }, spent: { llmCalls: 0 } }));
   // The model was asked and its words, not the extract, came back: they passed the check.
   const kept = r.spent.llmCalls === 1 && r.answer.text !== extract && !r.answer.text.startsWith('ERROR');
   if (!kept) bad++;
   console.log(`  ${locale} ${kept ? 'kept' : 'EXTRACT/FAIL'}: ${r.answer.text.replace(/\s+/g, ' ').slice(0, 300)}`);
+  if (!kept && seen?.text) {
+    const why = checkPhrasing(seen.text, { facts: seen.lines, names: [ctx.customerName], known: [], must: [], locale });
+    console.log(`     thrown away (${why.ok ? 'passes now' : why.why}): ${seen.text.replace(/\s+/g, ' ').slice(0, 300)}`);
+  }
 }
 
 // 3. REPLY BOX — the route's own call and check.
