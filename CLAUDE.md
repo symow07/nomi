@@ -381,6 +381,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 141. **Tax that is right in each country** — `docs/team/rules.md`
 142. **One customer with Sales; invoices out with the owner's terms; the new-invoice form** — `docs/team/rules.md`
 143. **Found by what it means: products and taught facts, in every language** — `docs/team/rules.md`
+146. **The site is pages, and its screens play** — `docs/team/rules.md`
 
 ## 6 · What's next
 

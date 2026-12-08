@@ -289,13 +289,15 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
   });
 
   it('THE SITE: the plan row, only — none on offer, or payments not set up, and there is no section', async () => {
-    const site = (a: typeof app) => a.inject({ method: 'GET', url: '/site', headers: { 'accept-language': 'en' } });
+    const site = (a: typeof app) => a.inject({ method: 'GET', url: '/site/pricing', headers: { 'accept-language': 'en' } });
     await flagOff();
     const html = (await site(app)).body;
-    // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free days.
+    // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free
+    // days. Since the site became pages (2026-12-04) the price is on Pricing.
     expect(html).toContain('id="price"');
     expect(html).toContain('<p class="amt">$49<small>a month</small></p>');
-    expect(html).toContain('<li>300 customers included</li>');
+    // V6's invoice (2026-12-08): the customers included are its row, "Included" beside them.
+    expect(html).toContain('<li><span>300 customers a month</span><span>Included</span></li>');
     expect(html).not.toContain('days free');
     expect(html, 'the switch is off: no card asked first').not.toContain('Save a card.');
     expect(await flagOn()).toBe(1);
@@ -308,7 +310,7 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
     try {
       const none = (await site(app)).body;
       expect(none).not.toContain('id="price"');
-      expect(none).not.toMatch(/\$49|a month|customers included/);
+      expect(none).not.toMatch(/\$49|a month|customers a month/);
     } finally {
       await admin.query(`update plans set active = true where id = any($1)`, [active]);
     }
