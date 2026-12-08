@@ -41,7 +41,8 @@ const blocks = mediaBlocks(CONVERSATION_CSS);
 const phone = blocks.find((b) => b.cond === '(max-width:720px)')!.body;
 const band = blocks.find((b) => b.cond === '(max-width:720px) and (min-height:520px)')!.body;
 const wide = blocks.find((b) => b.cond === '(min-width:481px) and (max-width:720px) and (min-height:520px)')!.body;
-const BAR = 'calc(69px + env(safe-area-inset-bottom))';
+/** Jury fix F1: the conversation is full screen on a phone; the band rests on the screen's own edge. */
+const BAR = 'env(safe-area-inset-bottom)';
 const PAGE = '.owner-shell .layout:has(.conversation-workspace)';
 /** The screen's column while the named band is on it (the conversation shown, that band drawn). */
 const shown = (name: string, more = ''): string =>
@@ -57,10 +58,10 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
   it('the screen is a column — the scroll region, then the bar — so the region ends where the bar begins', () => {
     const page = rule(phone, PAGE);
     expect(page).toContain('display:flex'); expect(page).toContain('flex-direction:column'); expect(page).toContain('block-size:100dvh');
+    // Jury fix F1 (2026-12-07): no tab bar on a phone's conversation — the page's "‹ Inbox" is the way back — so the
+    // region is the whole column and the band stands on the screen's edge.
     const bar = rule(phone, `${PAGE} > nav.side`);
-    // in the column, after the region, at a height that is SET (the band stands on it): never a layer over the page
-    expect(bar).toContain('position:relative'); expect(bar).toContain('order:2'); expect(bar).toContain('flex:none');
-    expect(bar).toContain(`block-size:${BAR}`); expect(bar).toContain('box-sizing:border-box');
+    expect(bar).toContain('display:none');
     const region = rule(phone, `${PAGE} > .content`);
     expect(region).toContain('order:1'); expect(region).toContain('flex:1 1 0'); expect(region).toContain('min-block-size:0'); expect(region).toContain('overflow-y:auto');
     // the room the shell leaves under a page for its floating bar is not wanted where the bar floats over nothing
@@ -129,7 +130,7 @@ describe('R-1 · a conversation on a phone: the bar is a row, the answers a band
     expect(answers).toContain('block-size:48px; min-block-size:0;'); expect(answers).toContain('white-space:normal');
     // "No reply needed" is its own form after the block: it is set in the band's last row, 8 px above the bar (69 + 8)
     const quiet = rule(band, QUIET);
-    expect(quiet).toContain('position:fixed'); expect(quiet).toContain('inset-block-end:calc(77px + env(safe-area-inset-bottom));');
+    expect(quiet).toContain('position:fixed'); expect(quiet).toContain('inset-block-end:calc(var(--space-8) + env(safe-area-inset-bottom));');
     expect(band.slice(band.indexOf(`${APPROVE} { padding-block-end`))).toMatch(/^[^{]+\{ padding-block-end:64px; \}/);
     // a transformed card would carry what is fixed inside it: the entrance is off, at every width (F44: routine work)
     let bare = CONVERSATION_CSS; for (const b of blocks) bare = bare.replace(b.body, '');

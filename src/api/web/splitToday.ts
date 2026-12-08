@@ -258,7 +258,7 @@ function booksPanel(b: SplitBooks, locale: Locale): string {
     <section class="sp-card sp-money" aria-labelledby="sp-mt">
       <h3 id="sp-mt">${esc(t(locale, 'area1.money.title'))}</h3>
       ${unset ? `<p class="sp-inout">${esc(t(locale, 'askPicture.notOnRecord'))}</p>` : `<div>
-        <p class="sp-inout">${esc(t(locale, 'area1.money.income', { money: money(b.moneyIn) }))} · ${esc(t(locale, 'area1.money.expenses', { money: money(b.moneyOut) }))}</p>
+        <p class="sp-inout"><bdi>${esc(t(locale, 'area1.money.income', { money: money(b.moneyIn) }))}</bdi> · <bdi>${esc(t(locale, 'area1.money.expenses', { money: money(b.moneyOut) }))}</bdi></p>
         <p class="sp-profit${down ? ' is-down' : ''}"><span>${esc(t(locale, 'split.money.profit'))}</span> <span class="sp-big">${esc(money(b.profit))}</span></p>
       </div>
       ${trendChart(b, locale)}`}

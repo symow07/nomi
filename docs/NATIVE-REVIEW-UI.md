@@ -17365,6 +17365,34 @@ zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/nav
   - French: "Alertes" is also the Notifications settings page's name in French; `deskAlerts.intro` points there as
     "Réglages › Alertes".
 
+## The redesign's words, translated (rule 122, 2026-12-04) — queued by jury fix F4 (2026-12-07)
+
+**Not a gate.** Until rule 122 these 1,483 lines were shown in English on every non-English page (Copilot, help, the
+reply box's tools, Books documents and spending, the newer Customers and Inbox copy, Reply permissions' follow-up
+section, invoice lines). They are now written in each language by machine, in four files that hold them all:
+`src/core/owner/i18n/redesignZh.ts`, `redesignAr.ts`, `redesignEs.ts`, `redesignFr.ts` (1,483 lines each; the
+English beside each key is in the catalogues that `redesign.ts` gathers).
+
+**What to read first**, the pages a seller trusts most (the jury's DESIGN-44 list):
+1. The Books home and New invoice: `booksArea.*`, `booksDocs.*`, `booksReport.*`, `area1.money.*`.
+2. Reply permissions' follow-up section: `followUp.*`.
+3. The conversation page: `conv.*`, `composer.*`, `copilot.*` ("Done", "Snooze", "Add a note", "Try asking").
+4. Spending: `booksSpending.*`. Then help: `help.*`.
+
+**The traps this copy keeps** (each held by a test): no pronoun for the assistant (zh 他/它, ar هي/هو, es él/ella,
+fr il/elle); no Arabic imperative to the owner (the passive or a verbal noun); fr never "j'ai"/"n'ai" (the "AI" ban);
+"Home" is 首页 / الرئيسية / Inicio / Accueil; zh 查看, never 审核.
+
+**English kept on purpose** (`tests/parity/english-on-purpose.ts`): Shopify's label "Admin API access token", quoted
+as Shopify's own screen says it, and a customer file's column names (`name,phone,language,notes`), which the import
+reads as written. The operator's help e-mail (`help.mail.*`) is read by the operator and stays English.
+
+Since F4, a page in zh, ar, es or fr that shows a run of three English words the English page shows fails the build,
+in every area (`tests/parity/build-checks.test.ts`, empty pages) and on real rows
+(`tests/integration/surface-walk.test.ts`).
+
+Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
+
 ## Reports (jury fixes K1–K5, thread K, 2026-12-07)
 
 - About 76 lines per language in `src/core/owner/i18n/reports.ts` (`reports.*`) and 9 in Activity (`aaActivity.*`).

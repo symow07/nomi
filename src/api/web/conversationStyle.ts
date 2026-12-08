@@ -1,6 +1,8 @@
 /** A phone's conversation: the screen's column, the tab bar's set height, and the band's parts (see the sheet's own note). */
 const PAGE = '.owner-shell .layout:has(.conversation-workspace)';
-const BAR = 'calc(69px + env(safe-area-inset-bottom))';
+/* Jury fix F1 (DESIGN-2, DESIGN-M9, DESK-31): a phone's conversation is full screen. The tab bar is not drawn (the page's
+   "‹ Inbox" is the way back), so the band rests on the screen's own edge and the thread has that room too. */
+const BAR = 'env(safe-area-inset-bottom)';
 /** The screen's column while the named band is on it: the conversation shown (no tool pane over it) and that band drawn. */
 const shown = (band: string, more = ''): string =>
   `.owner-shell .layout:has(.conversation-workspace:not([data-tool-open]) .conv-acts[data-band="${band}"]${more}):not(:has(#customer:target))`;
@@ -101,7 +103,7 @@ export const CONVERSATION_CSS = `
    everything is in the region, in the page's order. */
 @media (max-width:720px) {
   ${PAGE} { display:flex; flex-direction:column; block-size:100vh; block-size:100dvh; }
-  ${PAGE} > nav.side { position:relative; order:2; flex:none; box-sizing:border-box; block-size:${BAR}; }
+  ${PAGE} > nav.side { display:none; }
   ${PAGE} > .content { transition:none; order:1; flex:1 1 0; min-block-size:0; overflow-y:auto; padding-block-end:0; scroll-padding-block-end:var(--space-16); }
   /* A door lands on the newest message near the top of the region here (a quarter down elsewhere): the room under it
      is for what was drafted and why it waits. */
@@ -123,7 +125,7 @@ export const CONVERSATION_CSS = `
   ${APPROVE} .acts { flex:none; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--space-8); }
   ${ANSWERS.join(', ')} { box-sizing:border-box; inline-size:100%; block-size:48px; min-block-size:0; min-inline-size:0; padding:var(--space-4) var(--space-8);
     justify-content:center; text-align:center; white-space:normal; line-height:1.2; overflow:hidden; }
-  ${QUIET} { position:fixed; z-index:4; inset-inline-start:var(--space-16); inset-inline-end:auto; inline-size:calc((100vw - 40px) / 2); inset-block-end:calc(77px + env(safe-area-inset-bottom)); }
+  ${QUIET} { position:fixed; z-index:4; inset-inline-start:var(--space-16); inset-inline-end:auto; inline-size:calc((100vw - 40px) / 2); inset-block-end:calc(var(--space-8) + env(safe-area-inset-bottom)); }
   /* The owner's own reply: the box, then Send. */
   ${REPLY} { align-items:stretch; }
   ${REPLY} > .btn { flex:none; }

@@ -23,12 +23,12 @@ design 50, assistant 40, strategy 37) and **99 "Missing entirely" items** (IDs e
 | A · Patterns and build checks | 24 | 9 | 0 | 0 | 2 | 13 |
 | S · Settings | 32 | 29 | 3 | 0 | 0 | 0 |
 | D · Onboarding, going live, teaching, Practice | 63 | 63 | 0 | 0 | 0 | 0 |
-| C · Inbox, conversation, Today, alerts | 66 | 61 | 4 | 0 | 1 | 0 |
+| C · Inbox, conversation, Today, alerts | 66 | 58 | 4 | 0 | 1 | 3 |
 | B · The assistant's brain | 17 | 14 | 2 | 0 | 1 | 0 |
 | E · Navigation, search, help | 43 | 42 | 1 | 0 | 0 | 0 |
 | J · Door, accounts, billing, public pages | 20 | 20 | 0 | 0 | 0 | 0 |
 | G · Customers, Products, Orders, Calendar | 17 | 17 | 0 | 0 | 0 | 0 |
-| F · Phone shell, languages, accessibility | 5 | 5 | 0 | 0 | 0 | 0 |
+| F · Phone shell, languages, accessibility | 5 | 0 | 0 | 1 | 0 | 4 |
 | H · Copilot | 4 | 4 | 0 | 0 | 0 | 0 |
 | K · Reports | 7 | 7 | 0 | 0 | 0 | 0 |
 | I · Books | 63 | 46 | 17 | 0 | 0 | 0 |
@@ -472,6 +472,21 @@ and "Billing" as names; "Your assistant" replaces four rows).
 - New questions: Q-B1. New strings: 29 (sandbox labels and the held-draft lines; hand-off sentences are fixed text in
   six languages and need a native read).
 
+### 2026-12-07 · thread F
+
+- Built (PR from `claude/project-thread-ve45aw`, no migration, rule 128): **F1** the phone conversation is full screen
+  (no tab bar; the band on the screen's edge), **F2** one phone header (every chooser drawn alike; the chooser is the
+  title where the h1 says the page's or the area's name; the Settings chooser start-aligned, grouped, with the Settings
+  search), **F3** Today's money pairs isolated in Arabic, **F4** the A3 "english" check ON in every area and a new walk
+  over real rows in zh/ar/es/fr (0 failures: rule 122 had translated the areas; only data and two runs kept on purpose),
+  the machine translations queued for native readers, **F5** measured: no lone chevron at 320/360 px in fr/es/ar, **F6**
+  measured: every status dot has a word (tap targets and 200 % zoom were PR 526's).
+- Reviewed F1 (thread C did not build it): built here, as above. Left for C: the phone head of a conversation is
+  still about 230 px tall (Done and Snooze over the name, the assignee on its own row); worth a compact one-row head.
+- Not done: STRAT-32 waits on native readers (the owner's to find). The conversation's small green dot on the seal
+  repeats the band's "In Lily's hands"; it has a title, no visible word of its own.
+- Visual work: waits on the owner's "looks good" before merge.
+
 ### 2026-12-07 · thread K
 
 - Built (draft PR from `claude/project-thread-276lg6`, no migration, rule 133): **K1** one Reports page
@@ -676,7 +691,7 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-27 | C8 | P1 | done (#511) | Today is not a home for a busy desk |  | 3-desk:391 |
 | DESK-28 | C8 | P1 | done (#511) | "New message" on Today does not start a message |  | 3-desk:403 |
 | DESK-30 | C14 | P2 | open | Translation exists only for the assistant's draft |  | 3-desk:427 |
-| DESK-31 | F1 | P1 | open | Phone conversation: the reply tools scroll away from the reply box, and Copilot replaces the conversation |  | 3-desk:440 |
+| DESK-31 | F1 | P1 | done (F PR, rule 128: tab bar off, band on the screen edge) | Phone conversation: the reply tools scroll away from the reply box, and Copilot replaces the conversation |  | 3-desk:440 |
 | DESK-32 | C7 | P1 | done (#511) | No spam, block or "not a customer" |  | 3-desk:455 |
 | DESK-33 | C8 | P1 | open | The Inbox's filters and Today's funnel are export-trade stages, not desk statuses |  | 3-desk:468 |
 | DESK-34 | C20 | P3 | open | "Done" and "Snooze" are thin, and the snoozed and done views appear only when they have rows |  | 3-desk:478 |
@@ -702,13 +717,13 @@ and "Billing" as names; "Your assistant" replaces four rows).
 | DESK-M19 | C17 | P2 | open | @mentions in notes. |  | 3-desk:610 |
 | DESK-M21 | C6 | P1 | open | A hand-off summary on screen (built as JSON, never drawn). |  | 3-desk:612 |
 | DESK-M22 | C20 | P3 | open | Custom snooze date and time; "snooze until the customer replies". |  | 3-desk:613 |
-| DESIGN-2 | F1 | P1 | open | On the phone, the conversation gets a 341px window and cuts off the customer's message |  | 5-design:61 |
+| DESIGN-2 | F1 | P1 | done (F PR, rule 128: the thread gains the bar's 69 px) | On the phone, the conversation gets a 341px window and cuts off the customer's message |  | 5-design:61 |
 | DESIGN-14 | C3 | P1 | done (#511) | The Inbox list has no channel on its rows, one stray pill, and 50 rows at 3,215px |  | 5-design:329 |
 | DESIGN-18 | C8 | P1 | open | Today: misaligned columns, cryptic markers, and a Send next to "Sending is not switched on" | the misaligned columns fixed in #514 (A7; `today-alignment.test.ts`); the rest is C8's | 5-design:382 |
 | DESIGN-49 | C15 | P2 | open | The saved-reply form offers five fixed languages, not the business's own |  | 5-design:868 |
 | DESIGN-M6 | C3 | P1 | done (#511) | Channel icons on conversation rows (finding 14). |  | 5-design:906 |
 | DESIGN-M7 | C13 | P2 | open | Bulk selection. No checkbox on Inbox, Products, Customers or the WhatsApp catalogue rows (the screens in findings 14, 9, 15 and 12). |  | 5-design:907 |
-| DESIGN-M9 | F1 | P1 | open | A phone conversation layout. The phone uses the desktop page squeezed, not a full-screen thread (finding 2). |  | 5-design:911 |
+| DESIGN-M9 | F1 | P1 | done (F PR, rule 128) | A phone conversation layout. The phone uses the desktop page squeezed, not a full-screen thread (finding 2). |  | 5-design:911 |
 | AGENT-28 | C21 | P3 | open | Instagram comments tells a shop owner to open Meta's developer dashboard, and never replies on its own |  | 6-assistant:414 |
 | AGENT-M13 |  | — | won't fix: outreach is off by the owner's decision; broadcasts parked (§4) | Comment-to-DM by keyword; story-reply flows beyond caption matching; broadcasts (outreach off by decision). |  | 6-assistant:542 |
 | STRAT-13 | C8 | P1 | open | The first screen shows the product breaking its own promise, with Send as the main button | D4 | 7-strategy:239 |
@@ -836,11 +851,11 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| DESIGN-20 | F2 | P1 | open | Phone headers come in three patterns; the Settings chooser is a 23-item centred list |  | 5-design:411 |
-| DESIGN-43 | F3 | P1 | open | Arabic: lines merge, money reads backwards, and Latin glyphs stand in for icons |  | 5-design:753 |
-| DESIGN-44 | F4 | P1 | open | The known "English on non-English pages" item is large on the key screens |  | 5-design:775 |
-| DESIGN-45 | F5 | P2 | open | French wrapping leaves a lone chevron on its own line |  | 5-design:798 |
-| STRAT-32 | F4 | P1 | open | About 7,800 UI strings wait for native readers in a product sold on trust | the native readers are the owner's to find | 7-strategy:502 |
+| DESIGN-20 | F2 | P1 | done (F PR, rule 128: one chooser look; Settings chooser grouped, start-aligned, with search) | Phone headers come in three patterns; the Settings chooser is a 23-item centred list |  | 5-design:411 |
+| DESIGN-43 | F3 | P1 | done (F PR, rule 128: money pairs isolated; labels Arabic since rule 122; real icons) | Arabic: lines merge, money reads backwards, and Latin glyphs stand in for icons |  | 5-design:753 |
+| DESIGN-44 | F4 | P1 | done (F PR, rule 128: "english" check ON in every area and on real rows) | The known "English on non-English pages" item is large on the key screens |  | 5-design:775 |
+| DESIGN-45 | F5 | P2 | done (F PR: measured 0 lone chevrons at 320/360 px, fr/es/ar) | French wrapping leaves a lone chevron on its own line |  | 5-design:798 |
+| STRAT-32 | F4 | P1 | blocked: native readers (queued in NATIVE-REVIEW-UI.md by F4) | About 7,800 UI strings wait for native readers in a product sold on trust | the native readers are the owner's to find | 7-strategy:502 |
 
 ### H · Copilot (4)
 

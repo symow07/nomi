@@ -7,6 +7,7 @@ import { AREAS } from '../../src/api/web/sections.js';
 import { NAV, CONTEXTUAL_ROUTES } from '../../src/api/web/layout.js';
 import { messages } from '../../src/core/owner/i18n/messages.js';
 import { unisolatedFigures } from './isolates.js';
+import { ENGLISH_ON_PURPOSE, BRANDS } from './english-on-purpose.js';
 import type { Locale } from '../../src/core/owner/i18n/locale.js';
 
 /**
@@ -37,7 +38,8 @@ export const ON: Readonly<Record<Check, readonly Area[]>> = {
   places: ['inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings'],
   redirects: ['inbox', 'customers', 'products', 'ask', 'other'],
   titles: ['inbox', 'ask', 'settings', 'other'],
-  english: ['reports', 'other'],
+  // Jury fix F4 (2026-12-07): every area, once its English was translated (rule 122) and the two runs below allowed.
+  english: ['home', 'inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings', 'other'],
   bidi: ['home', 'inbox', 'customers', 'products', 'assistant', 'books', 'reports', 'ask', 'settings', 'other'],
   facts: ['home', 'inbox', 'customers', 'assistant', 'books', 'reports', 'ask', 'other'],
   words: ['home', 'inbox', 'customers', 'reports', 'ask', 'other'],
@@ -175,12 +177,11 @@ describe('A3 · the build checks', () => {
 
   it('english: a page in another language shows no English string', () => {
     const english = new Map(pages.get('en')!.map((p) => [p.href, new Set(runs(mainOnly(p.html)))]));
-    const BRANDS = /^(WhatsApp|Instagram|Messenger|Facebook|Shopify|Stripe|TikTok|Telegram|Meta|Nomi|Lily|Google|Gmail|Outlook|PDF|CSV|USD|EUR)$/;
     for (const locale of ['zh', 'ar', 'es', 'fr'] as const) for (const p of pages.get(locale)!) {
       const en = english.get(p.href); if (!en) continue;
       for (const run of new Set(runs(mainOnly(p.html)))) {
         const latin = run.match(/[A-Za-z][A-Za-z'’-]+/g) ?? [];
-        if (latin.filter((w) => !BRANDS.test(w)).length < 3 || !en.has(run)) continue;
+        if (latin.filter((w) => !BRANDS.test(w)).length < 3 || !en.has(run) || ENGLISH_ON_PURPOSE.some((r) => r.test(run))) continue;
         fail('english', p.area, `${locale} ${p.href}`, `"${run.slice(0, 80)}"`);
       }
     }
