@@ -77,7 +77,10 @@ for (const locale of ['en', 'fr', 'es', 'ar', 'zh']) {
   const r = await answerConversation(ctx, 'Summarise this chat', locale, watched, 'summarise_chat', null, true).catch((e) => ({ answer: { text: `ERROR ${e.message}` }, spent: { llmCalls: 0 } }));
   // The model was asked and its words, not the extract, came back: they passed the check.
   // Kept, and not left in the customer's English (the second run, 2026-12-08: "$34 for 30 ml", "by Friday").
-  const english = locale !== 'en' && /\b(for|by|the|and|is|to|Friday|ship|bottles?)\b/i.test(r.answer.text.replace(/Rose Serum|Lyon|Camille/g, ''));
+  // Every English word of the sample conversation (its names and "ml" aside), plus "by", "is", "to".
+  const englishWords = new Set([...ctx.messages.flatMap((m) => m.text.match(/[A-Za-z]+/g) ?? []).filter((w) => w.length >= 3), 'by', 'is', 'to']
+    .map((w) => w.toLowerCase()).filter((w) => !['rose', 'serum', 'lyon', 'camille', 'ml'].includes(w)));
+  const english = locale !== 'en' && (r.answer.text.match(/[A-Za-z]+/g) ?? []).some((w) => englishWords.has(w.toLowerCase()));
   const kept = r.spent.llmCalls === 1 && r.answer.text !== extract && !r.answer.text.startsWith('ERROR') && !english;
   if (!kept) bad++;
   console.log(`  ${locale} ${kept ? 'kept' : english ? 'ENGLISH LEFT IN' : 'EXTRACT/FAIL'}: ${r.answer.text.replace(/\s+/g, ' ').slice(0, 300)}`);
