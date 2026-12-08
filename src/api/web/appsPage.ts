@@ -17,7 +17,7 @@ type App = {
 const owner = (): boolean => viewerRole() === 'owner';
 
 /**
- * Jury fix E8 (rule 134) — ONE page for everything that is not a channel: what Nomi reads from or writes to besides the
+ * Jury fix E8 (rule 136) — ONE page for everything that is not a channel: what Nomi reads from or writes to besides the
  * places customers write from. Each row opens the page that already holds it; nothing is set here. A row this
  * workspace cannot use is not listed (E11): payment links only where they run live, the books' connections only with
  * Books on, ad spend only where this installation reads it.

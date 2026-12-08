@@ -239,13 +239,12 @@ d('V2 · the calendar (requires DATABASE_URL)', () => {
       [`quotes:${id['quoteOther']}`, 'created_at'],
       [`handoffs:${id['handoff']}`, 'sla_deadline_at'],
       [`factory_closures:${id['closure']}`, 'starts_on'],
-      [`conversations:${id['convC']}`, 'closed_at'],
-    ];
+    ];   // jury fix G8: a closed conversation is a log, not a date: the calendar leaves it out
     for (const [k] of expected) expect(src.has(k), k).toBe(true);
     expect(src.size).toBe(expected.length);
-    // A sample asked AND handled is two entries of one row, one per column (each on its own day).
+    // A sample asked AND handled: the asking is a date; the handling is a log (jury fix G8) and is left out.
     const both = (await pagesFor()).flatMap((p) => [...p.body.matchAll(new RegExp(`<li class="dl-row[^"]*" data-src="sample_requests:${id['sample']}" data-col="([^"]+)"`, 'g'))].map((m) => m[1]));
-    expect([...new Set(both)].sort()).toEqual(['handled_at', 'requested_at']);
+    expect([...new Set(both)].sort()).toEqual(['requested_at']);
     const all = (await pagesFor()).map((p) => p.body).join('\n');
     // The tracking reference she pasted is on the shipped line.
     expect(all).toContain(`SF${RUN}`);
@@ -344,7 +343,7 @@ d('V2 · the calendar (requires DATABASE_URL)', () => {
   it('a category filter excludes exactly the other categories, and travels with the day chosen', async () => {
     await area(true);
     const all = await shown();
-    for (const cat of ['samples', 'orders', 'negotiation', 'followups', 'closures', 'conversations']) {
+    for (const cat of ['samples', 'orders', 'negotiation', 'followups', 'closures']) {
       const got = [...(await shown(`category=${cat}`)).keys()].sort();
       const want = [...all.keys()].filter((k) => CATEGORY_OF[k.split(':')[0]!] === cat).sort();
       expect(got, cat).toEqual(want);

@@ -113,6 +113,14 @@ export const COPILOT_SCRIPT = String.raw`
     }).catch(function () { if (turn === pending) say('failed'); })
       .finally(function () { if (turn === pending) slot.removeAttribute('aria-busy'); });
   }
+  /* Into the box NOW, after anything typed meanwhile; the person sends it with the box's own button. */
+  function put(box, text) {
+    box.value = box.value + (box.value && !box.value.endsWith('\n\n') ? '\n\n' : '') + text;
+    box.setSelectionRange(box.value.length, box.value.length);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    close(false); try { history.replaceState(null, '', home); } catch (_) {}
+    focus(box); say('used');
+  }
   function bodyOf(form, submitter) {
     var data = new URLSearchParams(new FormData(form));
     if (submitter && submitter.name) data.set(submitter.name, submitter.value);
@@ -153,6 +161,12 @@ export const COPILOT_SCRIPT = String.raw`
     if (form.hasAttribute('data-copilot-ask')) {
       e.preventDefault(); loadPanel(form.action, bodyOf(form, e.submitter)); return;
     }
+    if (form.hasAttribute('data-copilot-insert')) {
+      e.preventDefault();
+      var into = composer();
+      if (into) put(into, form.elements.text.value); else say('no-composer');
+      return;
+    }
     if (!form.hasAttribute('data-copilot-use')) return;
     e.preventDefault();
     if (using) return;
@@ -165,12 +179,7 @@ export const COPILOT_SCRIPT = String.raw`
         if (useTurn !== useGeneration || !form.isConnected || !tools.contains(form)) return;
         if (!answer.ok) { say(answer.reason === 'stale' ? 'stale' : 'failed'); return; }
         if (!box.isConnected || composer() !== box || draftOf(box) !== draft || (draft ? answer.draftId !== draft : answer.draftId !== null || answer.assignedTo !== box.getAttribute('data-copilot-holder')) || typeof answer.text !== 'string' || !answer.text.trim()) { say('stale'); return; }
-        /* Read the box NOW, including anything typed while validation was pending. */
-        box.value = box.value + (box.value && !box.value.endsWith('\n\n') ? '\n\n' : '') + answer.text;
-        box.setSelectionRange(box.value.length, box.value.length);
-        box.dispatchEvent(new Event('input', { bubbles: true }));
-        close(false); try { history.replaceState(null, '', home); } catch (_) {}
-        focus(box); say('used');
+        put(box, answer.text);
       }).catch(function () { if (useTurn === useGeneration && form.isConnected && tools.contains(form)) say('failed'); })
       .finally(function () { using = false; });
   });
