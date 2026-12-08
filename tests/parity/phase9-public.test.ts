@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import Fastify from 'fastify';
-import { loginPage, signupPage, setPasswordPage, errorPage, esc, inviteMailto } from '../../src/api/web/layout.js';
+import { loginPage, signupPage, setPasswordPage, errorPage, esc } from '../../src/api/web/layout.js';
 import { registerWebApp } from '../../src/api/web/app.js';
 import { renderPrivacy } from '../../src/api/web/legal.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
@@ -114,26 +114,33 @@ describe('the door\'s sheet: one face, links that look like links, refusals at t
 
 describe('sign-up: the invitation first, examples that are not cut, refusals that are found (V1-047, V1-048, V1-052, V1-055, V1-056, public-missed-12, public-missed-14)', () => {
   for (const l of LOCALES) {
-    it(`${l} · the code first, with how to ask for one; the example under its field; the website's own example`, () => {
+    it(`${l} · the code first, with how to ask for one (the site's request form, never the privacy address); the kind says what it changes`, () => {
       const html = signupPage({ locale: l, path: '/signup', mode: 'invite', passwordMin: 10, contact: 'hello@example.test' });
       expect(html.indexOf('id="su-invite"')).toBeLessThan(html.indexOf('id="su-factory"'));
       expect(html).toMatch(/id="su-invite"[^>]*autofocus/);
-      // w4-public-13 — the mail opens prepared, like the site's.
-      expect(html).toContain(esc(t(l, 'signup.inviteAsk', { email: '\u0000' })).replace('\u0000', `<a href="${esc(inviteMailto(l, 'hello@example.test'))}">hello@example.test</a>`));
-      expect(between(html, 'id="su-sells"', '</div>')).toContain(`<div class="hint">${esc(t(l, 'signup.sells.hint'))}`);
-      expect(html).not.toContain('placeholder="e.g.');
-      expect(html).toContain(`placeholder="${esc(t(l, 'signup.website.placeholder'))}"`);
-      if (l !== 'en') expect(t(l, 'signup.website.placeholder'), l).not.toContain('yourbusiness');
+      // J1 (SELLER-16) — an invitation is asked for on /request; no mail to the legal address from here.
+      expect(html).toContain(`<a href="/request">${esc(t(l, 'signup.inviteAsk.link'))}</a>`);
+      expect(html).not.toContain('mailto:');
+      // J1 (SELLER-M11) — what the kind changes, tied to its box.
+      expect(html).toContain(`<div class="hint" id="su-kind-hint">${esc(t(l, 'signup.kind.hint'))}</div>`);
+      expect(html).toMatch(/id="su-kind"[^>]*aria-describedby="su-kind-hint"/);
+      // J1 (SELLER-16, STRAT-29) — nothing else about the business, and no age: asked later, in context.
+      for (const gone of ['name="sells"', 'name="website"', 'name="teamSize"', 'name="channel_', 'name="name"', 'name="age"']) expect(html, gone).not.toContain(gone);
+      // The zone and currency follow-ups are drawn hidden on every page (FOLLOW_CSS); they are not questions until a
+      // country needs them.
+      const inputs = (html.match(/<(input|select)\b(?![^>]*name="(?:zone_[A-Z]{2}|currency)")/g) ?? []).length;
+      // invitation, name, kind, country, e-mail, password, two ticks
+      expect(inputs).toBe(8);
     });
 
     it(`${l} · refused: a list at the top that leads to each field, the cursor on the first, the field marked, the password's absence said`, () => {
       const html = signupPage({
         locale: l, path: '/signup', mode: 'invite', passwordMin: 10,
-        values: { factory: 'Atlas', invite: 'X', website: 'nope' },
-        problems: { website: 'w', terms: 'tt' },
+        values: { factory: 'Atlas', invite: 'X', country: 'AE' },
+        problems: { kind: 'w', terms: 'tt' },
       });
-      expect(html).toContain(`<div class="err" role="alert">${esc(t(l, 'signup.problem.summary'))}<ul><li><a href="#su-website">${esc(t(l, 'signup.website'))}</a></li><li><a href="#su-terms">${esc(t(l, 'signup.termsLink'))}</a></li></ul></div>`);
-      expect(html).toMatch(/id="su-website"[^>]*class="err-field" aria-invalid="true" aria-describedby="su-website-err" autofocus/);
+      expect(html).toContain(`<div class="err" role="alert">${esc(t(l, 'signup.problem.summary'))}<ul><li><a href="#su-kind">${esc(t(l, 'signup.kind'))}</a></li><li><a href="#su-terms">${esc(t(l, 'signup.termsLink'))}</a></li></ul></div>`);
+      expect(html).toMatch(/id="su-kind"[^>]*class="err-field" aria-invalid="true" aria-describedby="su-kind-err" autofocus/);
       expect(html).not.toMatch(/id="su-factory"[^>]*autofocus/);
       expect(html).toMatch(/id="su-terms" type="checkbox"[^>]*class="err-field"/);
       expect(html).toContain(esc(t(l, 'signup.passwordAgain')));

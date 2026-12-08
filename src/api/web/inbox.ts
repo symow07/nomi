@@ -2079,13 +2079,13 @@ function inHerMoney(total: Money, rate: OwnerRate | null, locale: Locale): strin
 }
 
 /**
- * A5.4 — hand this buyer to another assistant. Only the owner decides who
- * answers, so only she is shown it; and with one assistant there is no choice
+ * A5.4 — hand this buyer to another assistant. The owner (and, J7, a team lead) decides who
+ * answers, so only they are shown it; and with one assistant there is no choice
  * to offer. A closed conversation has nobody answering it.
  */
 function assistantControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
   const choices = d.assistantChoices ?? [];
-  if (!viewer.isOwner || choices.length < 2 || d.status === 'done') return '';
+  if (!(viewer.isOwner || viewer.lead) || choices.length < 2 || d.status === 'done') return '';
   return `<form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/assistant" class="as-hand">
       <label class="muted" for="as-hand">${esc(t(locale, 'conv.assistant.label'))}</label>
       <select id="as-hand" name="assistant">${choices.map((c) =>

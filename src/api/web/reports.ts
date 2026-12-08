@@ -28,6 +28,8 @@ const words = (text: string): string => `<bdi>${esc(text)}</bdi>`;
 export type ReportPageOptions = {
   /** The owner: invoices and the minutes form are drawn. A colleague sees neither. */
   readonly owner: boolean;
+  /** J7 (rule 138) — who answered what, person by person: the owner and a team lead. Absent: as `owner`. */
+  readonly team?: boolean;
   readonly flash: Flash | null;
   /** Getting started is complete (an empty period offers a door to it while it is not). */
   readonly setupDone: boolean;
@@ -212,7 +214,8 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     chart(say('reports.chart.waiting'), r.backlog.now, r.backlog.then,
       [count(r.backlog.now.at(-1) ?? 0), count(r.backlog.then.at(-1) ?? 0)], say('reports.def.waiting'))
     + done
-    + sub(say('reports.section.byWho'), timedRows(r.desk.byWho.map((x) => ({ ...x, label: whoLabel(x.who) }))))
+    + sub(say('reports.section.byWho'), (o.team ?? o.owner) ? timedRows(r.desk.byWho.map((x) => ({ ...x, label: whoLabel(x.who) })))
+      : para(say('j7.report.teamOnly')))
     + sub(say('reports.section.byChannel'), timedRows(r.desk.byChannel.map((x) => ({ ...x, label: channelName(locale, x.channel) }))))
     + sub(say('reports.section.byHour'), hourRows + hourChart)
     + sub(say('reports.section.doneByChannel'), timedRows(r.desk.resolutionByChannel.map((x) => ({ ...x, label: channelName(locale, x.channel) })), 'reports.doneTimed'))

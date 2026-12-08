@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid} from './tenant.js';
+import { inviteTeammate } from './teamInvite.js';
 
 /**
  * T1 — the owner chooses how much she does on her own, from day one.
@@ -116,10 +117,7 @@ d('T1 · how much she does on her own (requires DATABASE_URL)', () => {
   });
 
   it('a sales assistant cannot decide it, and is not shown it', async () => {
-    const add = await post(ownerCookie, '/app/settings/people', 'name=Xiao%20Chen');
-    const issued = String(add.headers['set-cookie'] ?? '').split(';')[0]!;
-    const people = await app.inject({ method: 'GET', url: '/app/settings/team', headers: { cookie: `${ownerCookie}; ${issued}` } });
-    const staff = await login(/class="code"><bdi>([^<]+)</.exec(people.body)?.[1] ?? '');
+    const staff = (await inviteTeammate(app, ownerCookie, 'Xiao Chen')).cookie;
     expect(staff).not.toBe('');
     const before = await modes();
     await post(staff, '/app/assistant/permissions/autonomy', 'level=sells');

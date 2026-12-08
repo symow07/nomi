@@ -542,7 +542,14 @@ import type { Db } from './client.js';
 // 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
 //       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0259 and 0261 are held by other
 //       branches and may land after it).
-export const REQUIRED_SCHEMA_VERSION = 262;
+// 257 = a teammate is invited by a link, not a code (jury fix J2): `invite_login()` makes the login and its one-time
+//       password link for a person the owner added; the link is e-mailed and may be shared on WhatsApp (0257).
+// 263 = billing counts what left (jury fix J3, 0263): a customer counts when a reply was SENT (auto_sent, or a draft
+//       approved or edited), the owner's ceiling on further customers (`workspace_billing.extra_ceiling`), and the
+//       trial's clock (`trial_clock_at`) waits while every channel connected waits on Meta.
+// 264 = the free first look's verdicts: `first_look_verdicts` (as is, small edit, rewrite), no text kept (0264; jury fix J4).
+// 265 = a team lead: people.kind 'lead', team and lead change into each other, a lead is staff to the books (0265; jury fix J7).
+export const REQUIRED_SCHEMA_VERSION = 265;
 
 export type SchemaState = {
   readonly required: number;
