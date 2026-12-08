@@ -12,7 +12,7 @@ import { loggableMessage } from '../security/loggable.js';
  * Jury fix B2 (0268) — EVERY PRODUCT AND TAUGHT FACT KEEPS ITS MEANING UP TO DATE.
  *
  * Every five minutes (src/main.ts), the workspaces with a product or an active taught fact whose meaning is missing or
- * was made from other words (`meaning_of` ≠ the md5 0268 computes) have those rows' meanings made, a hundred to a call,
+ * was made from other words or by another model (`meaning_of` ≠ md5(meaning_key() || words), 0270) have those rows' meanings made, a hundred to a call,
  * at most `ROWS_A_RUN` rows a workspace a run (a 2,000-product import is done in under an hour, and never in one burst).
  *
  * The rows are read and written under the workspace's own row security; the md5 written is the one SQL computed from
@@ -52,19 +52,19 @@ export async function refreshWorkspace(db: Db, businessId: BusinessId, embedding
     const due = (await sql<Due>`
       select * from (
         select 'product'::text as kind, p.id::text as id, t.text,
-               md5('text-embedding-3-small:512:' || t.text) as of
+               md5(meaning_key() || t.text) as of
           from products p, lateral (select product_meaning_text(p.id) as text) t
          where p.business_id = ${businessId}::uuid and p.is_active
-           and p.meaning_of is distinct from md5('text-embedding-3-small:512:' || t.text)
+           and p.meaning_of is distinct from md5(meaning_key() || t.text)
          order by p.updated_at desc
          limit ${ROWS_A_RUN}
       ) a
       union all
       select * from (
-        select 'fact'::text, k.id::text, t.text, md5('text-embedding-3-small:512:' || t.text)
+        select 'fact'::text, k.id::text, t.text, md5(meaning_key() || t.text)
           from product_knowledge k, lateral (select knowledge_meaning_text(k.label, k.content) as text) t
          where k.business_id = ${businessId}::uuid and k.status = 'active'
-           and k.meaning_of is distinct from md5('text-embedding-3-small:512:' || t.text)
+           and k.meaning_of is distinct from md5(meaning_key() || t.text)
          order by k.updated_at desc
          limit ${ROWS_A_RUN}
       ) b`.execute(tx)).rows.slice(0, ROWS_A_RUN);
@@ -81,9 +81,9 @@ export async function refreshWorkspace(db: Db, businessId: BusinessId, embedding
         const d = batch[j]!, v = m.vectors[j]!;
         const r = d.kind === 'product'
           ? await sql`update products set meaning = ${[...v]}::real[], meaning_of = ${d.of}
-                       where id = ${d.id}::uuid and md5('text-embedding-3-small:512:' || product_meaning_text(id)) = ${d.of}`.execute(tx)
+                       where id = ${d.id}::uuid and md5(meaning_key() || product_meaning_text(id)) = ${d.of}`.execute(tx)
           : await sql`update product_knowledge set meaning = ${[...v]}::real[], meaning_of = ${d.of}
-                       where id = ${d.id}::uuid and md5('text-embedding-3-small:512:' || knowledge_meaning_text(label, content)) = ${d.of}`.execute(tx);
+                       where id = ${d.id}::uuid and md5(meaning_key() || knowledge_meaning_text(label, content)) = ${d.of}`.execute(tx);
         made += Number(r.numAffectedRows ?? 0);
       }
     }
