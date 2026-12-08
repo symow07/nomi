@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONVERSATION_DESK_CSS } from '../../src/api/web/conversationDeskStyle.js';
+import { CONVERSATION_CSS } from '../../src/api/web/conversationStyle.js';
 
 /**
  * JURY FIXES, THREAD F, F7 (2026-12-07) — a phone's conversation head in two rows. It stood 269 px over a 390 px
@@ -44,5 +45,8 @@ describe('F7 · the phone conversation head in two rows', () => {
   it('every control in the head keeps a 44 px target', () => {
     expect(phone).toContain('line-height:44px');
     expect(phone).toContain('.cu-assignee { min-block-size:44px; }');
+  });
+  it('the More and snooze menus read down their start edge, over the owner\'s centred button rule', () => {
+    expect(CONVERSATION_CSS).toContain('.owner-shell .conv-more-menu .btn { justify-content:flex-start; text-align:start; }');
   });
 });
