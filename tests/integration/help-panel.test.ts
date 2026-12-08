@@ -110,7 +110,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
       expect(p.body).toContain(`<a class="help-door" href="/app/help/page?from=${page}" data-card`);
       const h = await app.inject({ method: 'GET', url: `/app/help/page?from=${page}`, headers: { cookie } });
       expect(h.statusCode).toBe(200);
-      expect(h.body).toContain('action="/app/help/ask"');
+      expect(h.body).toContain('action="/app/advisor" data-card-form');
       expect(h.body).toContain('action="/app/help/write"');
     }
     const h = await app.inject({ method: 'GET', url: '/app/help/page?from=/app/settings/channels', headers: { cookie: owner } });
@@ -123,7 +123,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
     const h = await app.inject({ method: 'GET', url: '/app/help/page?from=/app/books', headers: { cookie: accountant } });
     expect(h.statusCode).toBe(200);
     expect(h.body).toContain(esc(t('en', 'help.g.books.title')));
-    expect(h.body).not.toContain('action="/app/help/ask"');
+    expect(h.body).not.toContain('action="/app/advisor" data-card-form');
     calls.length = 0; const sent = outbox.length; const before = await ledger(OTHER);
     for (const [url, body] of [['/app/help/ask', { q: 'How does practice work?' }], ['/app/help/write', { words: 'Help me' }]] as const) {
       const r = await post(accountant, url, body);

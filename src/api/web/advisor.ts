@@ -236,6 +236,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
  * Copilot as its page: the same conversation going on (D3), kept in the same history when the person keeps one, and
  * "Open the full page" carries on there. Without the page's script it is a page of its own.
  */
+const unpictured = (a: AdvisorAnswer): AdvisorAnswer => { if (a.kind !== 'fact' || !a.picture) return a; const { picture: _p, ...rest } = a; return rest; };
 export function renderCopilotSide(locale: Locale, exchange: { readonly asked: string; readonly answer: AdvisorAnswer } | null, history: HistoryView, from: string | null): string {
   const name = t(locale, 'assistantArea.ask'), turns = (history.turns ?? []).slice(-6), thread = history.threadId ?? null;
   const atRest = exchange === null && turns.length === 0 && !history.unreadable;
@@ -247,7 +248,7 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
     ${flashBanner(history.flash ?? null)}${starters}
     <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
       ${turns.map((k, i) => { const newest = exchange === null && i === turns.length - 1; return exchangeHtml(locale, k.question, asAnswer(k), newest, newest ? history.cost ?? null : null); }).join('')}
-      ${exchange === null ? '' : exchangeHtml(locale, exchange.asked, exchange.answer, true, history.cost ?? null)}
+      ${/* A picture is the full page's: in the panel the same facts are their lines. */''}${exchange === null ? '' : exchangeHtml(locale, exchange.asked, unpictured(exchange.answer), true, history.cost ?? null)}
       ${history.card && exchange !== null ? consentCard(locale, history.card.processor) : ''}
     </div>
     <form method="post" action="/app/advisor" class="cp-side-form" data-card-form>${hidden}${thread ? `<input type="hidden" name="thread" value="${esc(thread)}">` : ''}

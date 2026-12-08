@@ -1529,8 +1529,8 @@ const STYLE_PAGES = `
   .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
   .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
   .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
-  dialog.sheet .cp-side-form { position:sticky; inset-block-end:0; }
-  .cp-side-form textarea { flex:1; min-inline-size:0; }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
+  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }

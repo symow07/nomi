@@ -884,10 +884,10 @@ and "Billing" as names; "Your assistant" replaces four rows).
 
 | ID | Item | Pri | Status | Finding | Note | Source |
 |---|---|---|---|---|---|---|
-| IA-22 | H5 | P2 | open | Copilot is a whole rail area that takes the owner off the page, and there are three different "ask" boxes |  | 2-ia:373 |
-| DESK-7 | H4 | P2 | in part: H1 built (PR 1 of H, rule 131: answers from knowledge, products, orders, past replies, with sources, "Add to reply"; waits on the live OpenAI check); summary, draft in the customer's language, tone/translate/expand are PR 2 | "Copilot" in a conversation does exactly three canned things, and the "summary" is not a summary |  | 3-desk:126 |
-| DESK-9 | H3 | P1 | built (PR 1 of H, migration 0258, rule 131; waits on the owner's look) | Copilot and translation spend the same daily allowance the assistant needs to answer customers |  | 3-desk:162 |
-| DESK-36 | H2 | P1 | built (PR 1 of H, rule 131; waits on the owner's look) | The Copilot page needs the model even for "Who is waiting for me?" |  | 3-desk:500 |
+| IA-22 | H5 | P2 | built (PR 2 of H, rule 131: one Copilot as a side panel from the rail, the same conversation and history; Help's "Ask a question" goes to it; the conversation pane stays about its customer) | Copilot is a whole rail area that takes the owner off the page, and there are three different "ask" boxes |  | 2-ia:373 |
+| DESK-7 | H4 | P2 | built: H1 merged (PR 538); PR 2 of H: a real summary (model-worded from the facts, checked, else the extract), any "Draft a reply" the advisor cannot write goes through the writer in the customer's language (the 5% one stays the fixed English sentence), and Warmer / Shorter / More formal / Customer's language / Write it out in the reply box, figures, currencies and links kept or the typed words stay. Waits on the live OpenAI check | "Copilot" in a conversation does exactly three canned things, and the "summary" is not a summary |  | 3-desk:126 |
+| DESK-9 | H3 | P1 | merged (PR 538, 9f0af84, migration 0258 deployed 2026-12-08) | Copilot and translation spend the same daily allowance the assistant needs to answer customers |  | 3-desk:162 |
+| DESK-36 | H2 | P1 | merged (PR 538, 9f0af84) | The Copilot page needs the model even for "Who is waiting for me?" |  | 3-desk:500 |
 
 ### K · Reports (7)
 
