@@ -113,12 +113,15 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // comment above the ceiling names the limit it asserts and what was measured, Block 6's 58,800 / 58,766 kept in it.
   // The settings overhaul (rule 104) raised it to 65,200: unsaved changes and the list with search live in the script.
   // Jury fix C8 raised it to 65,700: the iPhone's home-screen card on Today. C9's review to 66,300: who has it open, live.
-  // Jury fixes A5 raised it to 66,800: a filter applies when a choice changes. H1 to 67,100: "Add to reply".
-  it('the comment above the 67,100 ceiling names 67,100 and what it measured', () => {
+  // Jury fixes A5 raised it to 66,800: a filter applies when a choice changes. H1 to 67,100: "Add to reply". H5 to
+  // 68,500: Copilot's box answers inside its side panel.
+  it('the comment above the 68,500 ceiling names 68,500 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(67_100)');
+    const at = test.indexOf('toBeLessThan(68_500)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('68,500');
+    expect(comment).toContain('68,403');
     expect(comment).toContain('67,100');
     expect(comment).toContain('67,000');
     expect(comment).toContain('66,800');

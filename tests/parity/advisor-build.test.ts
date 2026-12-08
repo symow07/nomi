@@ -206,7 +206,7 @@ describe('the wall · the advisor reaches no send, queue, model, pipeline or set
       allowanceUsed: async () => false, spent: async () => undefined, memory: null, processor: () => 'DeepSeek', provider: null, flashTo: (reply) => reply, takeFlash: () => null });
     // 0130 — a kept conversation opened; the card's answer; one conversation deleted.
     // the redesign — earlier conversations on a page of their own.
-    expect(routes).toEqual(['GET /app/advisor', 'GET /app/advisor/earlier', 'GET /app/advisor/c/:id', 'GET /app/assistant/ask', 'GET /app/assistant/ask/history', 'GET /app/assistant/ask/:id', 'POST /app/advisor', 'POST /app/advisor/consent', 'POST /app/advisor/c/:id/delete']);
+    expect(routes).toEqual(['GET /app/advisor', 'GET /app/advisor/earlier', 'GET /app/advisor/c/:id', 'GET /app/assistant/ask/panel', 'GET /app/assistant/ask', 'GET /app/assistant/ask/history', 'GET /app/assistant/ask/:id', 'POST /app/advisor', 'POST /app/advisor/consent', 'POST /app/advisor/c/:id/delete']);
     const app = read('src/api/web/app.ts');
     const at = app.indexOf('const advisorIO: AdvisorIO = {');
     expect(at).toBeGreaterThan(0);

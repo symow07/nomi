@@ -325,7 +325,7 @@ describe('D7 · the owner\'s pages and every file Nomi serves ask no host off th
       'a.href',                                 // <a data-card>
       'src',                                    // form[data-orb]
       'target.pathname + target.search',          // same-origin conversation Ask Nomi fragment, never the URL origin
-      'form.action',                            // server-rendered form[data-copilot-use], read-only reply validation
+      'form.action',                            // server-rendered form[data-copilot-use], read-only reply validation; H5: form[data-card-form], Copilot's box in its side panel
       'form.getAttribute(\'data-total\')',      // form[data-total]: the invoice form's own total preview (F18), an address the reader checks
       'p.getAttribute(\'data-ap-src\')',        // [data-ap-src]: the file that joins an answer's picture, Nomi's own
       '\'/sw.js\'',                             // the phone's worker, Nomi's own

@@ -71,6 +71,8 @@ const STAFF_JOB = new Set([
   'GET /app/live/conversation/:conversationId',
   // Jury fix S4 (rule 117) — everyone's own Account: a person names themselves (their own `people` row, nobody else's).
   'POST /app/settings/personal/account',
+  // Jury fix H4 (rule 131) — the reply box's own tools keep the box's words (the unsent reply), as typing does: the sales job.
+  'POST /app/conversations/:conversationId/copilot/rewrite',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [

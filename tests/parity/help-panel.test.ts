@@ -305,7 +305,8 @@ describe('Block 6.1 · the page, by who reads it', () => {
   it('the owner and a team member get the box and Write to us; an accountant reads the guides only', () => {
     for (const role of ['owner', 'staff'] as const) {
       const html = renderHelp('en', { from: '/app/inbox', role, canAsk: true, canWrite: true });
-      expect(html).toContain('action="/app/help/ask"');
+      // H5 (jury fix): the question goes to the one Copilot, which answers in the panel's place.
+      expect(html).toContain('action="/app/advisor" data-card-form><input type="hidden" name="panel" value="1"><input type="hidden" name="from" value="/app/inbox">');
       expect(html).toContain('action="/app/help/write"');
       expect(html).toContain(t('en', 'help.write.lede'));
       for (const f of HELP_MAIL_FIELDS) expect(html).toContain(t('en', helpNoticeKey(f)));

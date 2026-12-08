@@ -17472,6 +17472,11 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
   and `copilot.unknown`, `inbox.tools.placeholder` (Copilot now answers from knowledge and past replies). ar keeps to
   no imperative («سؤال عن…», «يمكن السؤال»); «الرد على العملاء مستمر» says the assistant still answers without a
   gendered verb.
+- **New in H's PR 2 (H4, H5)**: `copilot.drafted`, `copilot.summaryAsk` (an instruction to the model, never shown),
+  `copilot.rewrite.label/friendly/short/formal/translate/expand`, `copilot.flash.rewrite.done/empty/refused/failed/
+  allowance/language`, `copilot.side.full`, `copilot.side.helpHint`. ar keeps to no imperative («الصفحة الكاملة», «المطلوب
+  ملخّص…»); the five tool names are nouns or adjectives in every language.
+
 ## Thread E, PR 2: the areas' maps and one sending status (jury fixes E2, E8–E15, 2026-12-07)
 
 - 18 lines in `src/core/owner/i18n/juryNavigation.ts` (zh, ar, es, fr): the sidebar headings `side.people`,
