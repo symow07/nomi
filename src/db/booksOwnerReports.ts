@@ -53,6 +53,30 @@ export async function periodFor(tx: Tx, businessId: string, today: string, pick:
   }
 }
 
+/**
+ * Jury fix I10 (BOOKS-14, BOOKS-M3; rule 144) — the period a report is compared with: the same days one span earlier
+ * (a month, a quarter, a year back; a day past a shorter month's end is its last day), or, for two days the owner
+ * chose, the same number of days just before them.
+ */
+export function periodBefore(p: Period, pick: PeriodPick): Period {
+  const back = (ymd: string, months: number): string => {
+    const [y, m, d] = ymd.split('-').map(Number) as [number, number, number];
+    const last = new Date(Date.UTC(y, m - 1 - months + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m - 1 - months, Math.min(d, last))).toISOString().slice(0, 10);
+  };
+  const months = !('span' in pick) ? 0 : pick.span === 'month' || pick.span === 'last_month' ? 1 : pick.span === 'quarter' || pick.span === 'last_quarter' ? 3 : 12;
+  if (months > 0) {
+    // a period that ends on its month's last day compares with the earlier month's last day, whatever its length
+    const endsMonth = dayBefore(`${back(p.to, -1).slice(0, 7)}-01`) === p.to;
+    const to = endsMonth ? dayBefore(`${back(p.to, months - 1).slice(0, 7)}-01`) : back(p.to, months);
+    return { from: back(p.from, months), to };
+  }
+  const days = Math.round((Date.parse(`${p.to}T12:00:00Z`) - Date.parse(`${p.from}T12:00:00Z`)) / 86_400_000) + 1;
+  const to = dayBefore(p.from);
+  const from = new Date(Date.parse(`${to}T12:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  return { from, to };
+}
+
 const dec = (v: string | null): Decimal => decimal(v ?? '0');
 const ZERO = decimal('0');
 const sum = (xs: readonly Decimal[]): Decimal => xs.reduce((s, x) => addDecimal(s, x), ZERO);

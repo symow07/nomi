@@ -327,7 +327,9 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(team, h).not.toContain(h);
     expect(team.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
     expect(team).toContain('/app/assistant');
-    expect(menuHrefs(menu({ books: false })).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
+    // Jury fix I5 (rule 144): with Books off, only its switch — and only for the owner
+    expect(menuHrefs(menu({ books: false })).filter((h) => h.startsWith('/app/settings/books'))).toEqual(['/app/settings/books/switch']);
+    expect(menuHrefs(menu({ books: false, viewerRole: 'team' })).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
   });
 
   it('web chat, Telegram and TikTok are never on the menu (jury fixes, S1): each is a place on the Channels board', () => {

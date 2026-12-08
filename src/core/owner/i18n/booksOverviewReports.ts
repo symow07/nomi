@@ -1,6 +1,6 @@
 /** Supporting Books views use exact saved records; untranslated locales fall back to these English labels. */
 export const BOOKS_OVERVIEW_REPORTS_EN = {
- 'booksReport.cash':'Cash movements', 'booksReport.profit':'Profit supporting entries',
+ 'booksReport.cash':'Cash movements', 'booksReport.profit':'Profit and loss: the entries behind it',
  'booksReport.suppliers':'Supplier balances', 'booksReport.supplierEntries':'Supplier supporting entries',
  'booksReport.bank':'Bank lines to match', 'booksReport.filters':'Filter movements',
  'booksReport.transfers':'Transfers', 'booksReport.external':'Receipts and payments', 'booksReport.review':'Needs review',

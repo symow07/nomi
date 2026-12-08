@@ -39,6 +39,8 @@ export type SplitData = {
   readonly books: SplitBooks | null;
   /** Block P (0244) — pairs of customers that may be one person, waiting for someone to decide. Absent: none. */
   readonly samePerson?: number;
+  /** Jury fix I5 (rule 144) — Books is off and this person is the owner: a door to turn it on. */
+  readonly booksOffer?: boolean;
 };
 
 export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean }[] }, now: Date): Promise<SplitData> {
@@ -358,6 +360,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
         <ul class="sp-rows">${recent.map((r) => recentRow(r, waiting, locale, now, zone)).join('')}</ul>
       </section>` : ''}
       ${data.samePerson ? `<a class="sp-card sp-door" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
+      ${data.booksOffer ? `<a class="sp-card sp-door" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : ''}
       ${lead ? `<div class="sp-card today-worth">${lead}</div>` : ''}
       ${/* The cleanup (2026-11-26) - which channels send is Settings' to say; here only when sending is paused. */ ''}${
         parts.live && (s.assistantStoppedAt || s.opsSilenced) && today.sending.length > 0 ? `<div class="sp-card">${renderSending(today, locale, true)}</div>` : ''}

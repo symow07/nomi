@@ -69,6 +69,7 @@ d('Block 5 check 6 · option words isolated on Arabic Books pages (requires DATA
     expect(seen, 'the pages drew their choices').toBeGreaterThan(100);
     // the one select whose options had no value: the currency, now sent as written
     const inv = (await app.inject({ method: 'GET', url: '/app/books/invoices/new', headers: { cookie: owner, 'accept-language': 'ar' } })).body;
-    expect(inv).toContain('<option selected value="MAD">\u2068MAD\u2069</option>');
+    // Jury fix I9 (rule 144): with no rate stated, the invoice stays in the books' currency — no currency is offered
+    expect(inv).toContain('<input type="hidden" name="currency" value="MAD" />');
   });
 });
