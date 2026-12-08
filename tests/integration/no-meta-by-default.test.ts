@@ -25,6 +25,13 @@ d('no Meta by default: a composition with no metaFetch (requires DATABASE_URL + 
   let prod: Awaited<ReturnType<typeof import('../../src/main.js')['buildProduction']>> | undefined;
   let admin: pg.Client;
   let client = '';
+  /**
+   * The fake's calls counted from BEFORE the composition boots (found 2026-12-08, the suite in shards): the warmth run
+   * also starts on its own once the workers do, and on a database with little else in it that run reached this
+   * customer first — the look was recorded `failed` before the forced job, so the test read the state at once and
+   * counted only the calls after that moment, which held none. Either run's look must reach the fake: that is the claim.
+   */
+  let before = 0;
 
   beforeAll(async () => {
     const { deriveKey, encryptSecret } = await import('../../src/security/credentials.js');
@@ -41,6 +48,7 @@ d('no Meta by default: a composition with no metaFetch (requires DATABASE_URL + 
       [BIZ])).rows[0].id as string;
     await admin.query(`insert into client_channels (client_id, channel, channel_user_id) values ($1, 'instagram', $2)`, [client, CUSTOMER]);
 
+    before = (globalThis.__noMetaCalls ?? []).length;
     const { buildProduction } = await import('../../src/main.js');
     const { offlineModels } = await import('../pipeline/fakes.js');
     const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
@@ -62,7 +70,6 @@ d('no Meta by default: a composition with no metaFetch (requires DATABASE_URL + 
 
   it('the warmth run, forced, asks the fake for the customer\'s photo and the look is recorded as failed', async () => {
     const { QUEUES } = await import('../../src/queue/boss.js');
-    const before = (globalThis.__noMetaCalls ?? []).length;
     await prod!.boss.send(QUEUES.faces, {});
     const end = Date.now() + 60_000;
     let state: string | undefined;
