@@ -697,6 +697,9 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('sample', `insert into sample_requests (business_id, conversation_id, asked_text) values ($W, $conv, 'Sample ' || $MARK) returning id::text as id`);
     await one('label', `insert into labels (business_id, name, created_by) values ($W, 'Label ' || $MARK, 'owner') returning id::text as id`);
     await one('buyerLabel', `insert into buyer_labels (business_id, client_id, label_id, added_by) values ($W, $client, $label, 'owner') returning id::text as id`);
+    // Jury fix G4 (0261): a saved Customers list for the remove route (a foreign label is dropped on save, so the walk's
+    // own calls can no longer make one). Not the label's list: that page's "Save this list" form is the save route's.
+    await one('segment', `insert into customer_segments (business_id, name, query, created_by) values ($W, 'List ' || $MARK, 'country=MA', 'owner') returning id::text as id`);
     await one('calendar', `insert into calendar_entries (business_id, title, starts_at) values ($W, 'Entry ' || $MARK, now() + interval '1 day') returning id::text as id`);
     await one('closure', `insert into factory_closures (business_id, label, starts_on, ends_on) values ($W, 'Closed ' || $MARK, current_date + 30, current_date + 31) returning id::text as id`);
     await one('term', `insert into forbidden_terms (business_id, term) values ($W, 'term' || $MARK) returning id::text as id`);
