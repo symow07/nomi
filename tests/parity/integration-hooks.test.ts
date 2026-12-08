@@ -29,7 +29,7 @@ describe('the tools the suite runs are built from the code under test', () => {
     const runner = read('tools/run-integration.mjs');
     const build = runner.indexOf("spawnSync('npm', ['run', 'build']");
     expect(build).toBeGreaterThan(-1);
-    expect(build).toBeLessThan(runner.indexOf("['vitest', 'run', 'tests/integration/'"));
+    expect(build).toBeLessThan(runner.indexOf("['vitest', 'run', ...targets"));
     expect(runner).toContain('if (built.status !== 0) {');
   });
 });
