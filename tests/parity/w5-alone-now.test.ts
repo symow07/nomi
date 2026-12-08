@@ -154,8 +154,8 @@ describe('w4-business-assistant-26 · the levels come first; before them one lin
       // Between the heading and the first level: the one line that says a customer is told, and nothing else.
       expect(control.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
       expect(control, l).toContain(`<p class="set-help">${esc(t(l, 'as.perm.disclosure'))}</p>`);
-      const help = withAssistantName('Lily', () => renderHelp(l, { from: '/app/settings/assistant', role: 'owner', canAsk: false, canWrite: false }));
-      expect(notesFor('/app/settings/assistant?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure']);
+      const help = withAssistantName('Lily', () => renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }));
+      expect(notesFor('/app/assistant/permissions?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure']);
       for (const k of ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] as const) {
         expect(html, `${l}/${k}`).not.toContain(esc(withAssistantName('Lily', () => t(l, k))));
         expect(help, `${l}/${k}`).toContain(esc(withAssistantName('Lily', () => t(l, k))));
@@ -167,7 +167,7 @@ describe('w4-business-assistant-26 · the levels come first; before them one lin
       expect(before.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
       const top = unnamed.slice(0, unnamed.indexOf('id="on-her-own"'));
       expect(top, l).toContain(esc(t(l, 'her.handles.held.why.name')));
-      expect(top, l).toContain('href="/app/settings/assistant/name"');
+      expect(top, l).toContain('href="/app/assistant/name"');
     });
   }
 });

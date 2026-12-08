@@ -38,7 +38,7 @@ const smokePaths = (): string[] => [
 describe('the smoke script checks the app as it is', () => {
   it('finds the redirects it must avoid (the old assistant address among them) and the pages it checks', () => {
     expect(redirectOnly()).toContain('/app/employee');
-    expect(smokePaths()).toContain('/app/settings/assistant');
+    expect(smokePaths()).toContain('/app/assistant/permissions');
     expect(smokePaths().length).toBeGreaterThan(8);
   });
 

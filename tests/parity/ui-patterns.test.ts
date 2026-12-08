@@ -65,7 +65,7 @@ describe('A1 · the reference pages draw through the helpers', () => {
   });
   it('Settings › Name and identity draws the page header, form rows and Save of the template', async () => {
     const app = settingsApp();
-    const { status, html } = await drawSettingsPage(app, '/app/settings/assistant/name', 'en');
+    const { status, html } = await drawSettingsPage(app, '/app/assistant/name', 'en');
     expect(status).toBe(200);
     const main = mainOf(html);
     expect(main).toContain('<h1 class="page">');

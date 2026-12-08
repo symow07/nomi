@@ -202,7 +202,7 @@ describe('M46 · the owner page', () => {
         // The warmth run (V1-537) — payment terms with no delivery term is a
         // state of its own: the page names the one thing a proforma lacks.
         expect(html).toContain(esc(t(locale, over.paymentTerms === null ? 'order.invoice.noTerms' : 'order.invoice.noIncoterm')));
-        expect(html).toContain('href="/app/settings/business/selling#terms"');
+        expect(html).toContain('href="/app/assistant/selling#terms"');
       }
     }
   });
@@ -214,11 +214,11 @@ describe('M46 · the owner page', () => {
           const html = renderOrder(view({ ...over, sellerKind }), locale, null);
           expect(html, `${locale} ${sellerKind}`).not.toContain(esc(t(locale, 'order.invoice.noTerms')));
           expect(html, `${locale} ${sellerKind}`).not.toContain(esc(t(locale, 'order.invoice.noIncoterm')));
-          expect(html, `${locale} ${sellerKind}`).not.toContain('href="/app/settings/business/selling#terms"');
+          expect(html, `${locale} ${sellerKind}`).not.toContain('href="/app/assistant/selling#terms"');
         }
         // a factory, an exporter, a wholesaler — and a workspace with no kind — are still told
         for (const sellerKind of ['manufacturer', 'trading', 'wholesale', null]) {
-          expect(renderOrder(view({ ...over, sellerKind }), locale, null), `${locale} ${sellerKind}`).toContain('href="/app/settings/business/selling#terms"');
+          expect(renderOrder(view({ ...over, sellerKind }), locale, null), `${locale} ${sellerKind}`).toContain('href="/app/assistant/selling#terms"');
         }
       }
     }
@@ -235,7 +235,8 @@ describe('M46 · the owner page', () => {
       const html = renderOrder(view({ history: [], confirmedAt: null }), locale, null);
       const visible = html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
       expect(visible, locale).toContain(t(locale, 'order.history.empty'));
-      expect(visible, locale).toContain(t(locale, 'order.update.save'));
+      // Jury fix G3 — the stage is recorded by its own buttons, under "Record a stage".
+      expect(visible, locale).toContain(t(locale, 'juryG.order.stage'));
       // Phase 9 (V1-189) — a confirmed order has a story already: its confirmation, not "nothing recorded".
       const confirmed = renderOrder(view({ history: [], confirmedAt: new Date('2026-09-30T06:00:00Z') }), locale, null);
       expect(confirmed, locale).not.toContain(t(locale, 'order.history.empty'));

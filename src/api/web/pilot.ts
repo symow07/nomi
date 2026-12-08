@@ -16,6 +16,7 @@ import { type RehearsalReport } from '../../trust/factoryRehearsal.js';
 import type { TemplateState } from '../../core/channel/window.js';
 import { loadOperationsSnapshot, type OperationsSnapshot, type Range } from './operations.js';
 import { type DeploymentInfo } from './deployment.js';
+import { costsDoor } from './costReport.js';
 import { type MetaReadiness } from '../../core/channel/metaReadiness.js';
 import { templateReadiness, TEMPLATE_ENTRY_POINT } from '../../core/channel/templateReadiness.js';
 import { esc, deeper, back, todoMark, ASSISTANT_HOME } from './layout.js';
@@ -468,7 +469,7 @@ const DETECTED_LINK: Record<DetectedKey, string> = {
   // D2 (jury fix, SELLER-10) — each row opens its own form at its own address (none redirects); certifications open
   // the question that holds them, not Knowledge, which has none.
   profile: '/app/settings/business/profile', products: '/app/products/add', priceRules: '/app/assistant/prices',
-  knowledge: '/app/assistant/knowledge', claims: '/app/settings/assistant/promises#certs', sandbox: '/app/assistant/practice',
+  knowledge: '/app/assistant/knowledge', claims: '/app/assistant/promises#certs', sandbox: '/app/assistant/practice',
   channel: '/app/settings/channels',
 };
 
@@ -971,7 +972,7 @@ const technicalBody = (locale: Locale, o: TechnicalParts): string =>
  */
 export function renderTechnicalSection(locale: Locale, o: TechnicalParts, open = false): string {
   return `<details class="sa-subject ch-fold set-tech" id="technical"${open ? ' open' : ''}><summary><h2 class="sa-sname">${esc(t(locale, 'pilot.technical.title'))}</h2></summary>
-    <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}</div></details>`;
+    <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}${costsDoor(locale)}</div></details>`;
 }
 
 

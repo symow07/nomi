@@ -108,7 +108,7 @@ describe('the Customers list (V1-165–V1-183, inbox-calendar-new-02/03/05, miss
 
   it('V1-177 · the pages either side are offered above the rows as well as under them', () => {
     const h = list('en');
-    const pagers = [...h.matchAll(/<nav class="pager si-pager"/g)].map((m) => m.index!);
+    const pagers = [...h.matchAll(/<nav class="pager list-pager si-pager"/g)].map((m) => m.index!);
     expect(pagers).toHaveLength(2);
     expect(pagers[0]).toBeLessThan(h.indexOf('class="si-group"'));
     expect(pagers[1]).toBeGreaterThan(h.lastIndexOf('class="si-group"'));
@@ -280,7 +280,7 @@ describe('the calendar', () => {
       // the same lede in the page's one fold, and the legend under the dates (phase 9 of the warmth run); no second way of moving at the foot of the list
       expect(h, `${l}/${v}`).toContain(`<div class="cal-key"><p class="muted cal-lede">${esc(t(l, 'calendar.lede'))}</p>`);
       expect(h, `${l}/${v}`).toContain('<p class="cal-legend small">');
-      expect(h, `${l}/${v}`).not.toContain('<nav class="pager si-pager"');
+      expect(h, `${l}/${v}`).not.toContain('<nav class="pager list-pager si-pager"');
     }
   });
 
@@ -321,7 +321,7 @@ describe('the calendar', () => {
       for (const h of PLACES.map((v) => drawCal(l, v))) {
         expect(h, l).not.toContain('cal-tabs');
         expect(h, l).toContain(`<form method="get" action="/app/calendar" class="pform cal-filter" data-apply>\n        <p class="cal-sub">${shown(l, 'calendar.filter.choose')}</p>`);
-        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures', 'conversations']);
+        expect(options(h), l).toEqual(['', 'promised', 'samples', 'orders', 'negotiation', 'yours', 'closures']);   // jury fix G8: no log to choose
         // the owner's correction — no row of view pills at all
         expect(h, l).not.toMatch(/<nav class="tabs/);
       }
@@ -451,8 +451,9 @@ describe('an order', () => {
       const h = orderPage(l);
       expect(h, l).not.toContain(shown(l, 'order.history.empty'));
       expect(h, l).toContain(shown(l, 'order.history.confirmed'));
-      expect(h, l).toContain(`<option value="confirmed" selected>`);
-      expect(h, l).toContain(`<p class="stated-now">${shown(l, 'order.state.confirmed')} `);
+      // Jury fix G3 — the stage buttons mark the one it is at; the stage is a mark beside the number.
+      expect(h, l).toContain(`value="confirmed" aria-current="true"`);
+      expect(h, l).toContain(`<span class="pill wait">${shown(l, 'order.state.confirmed')}</span>`);
     }
   });
 

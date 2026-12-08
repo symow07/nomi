@@ -120,7 +120,8 @@ describe('A5.2 · remembered for a minute, forgotten on a rename', () => {
     // time zone alone to /app/settings, which saves the zone (the clock every page reads).
     // Jury fix D15 — one more: the Name page's Save, when it confirms the name (nameAssistant, as Getting ready's did).
     // Jury fix S4 (2026-12-04) — one more: Account's Save, when it changes the person's own name.
-    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(35);
+    // Jury fix G1 (2026-12-07) — one more: a product added in the one-product form (a first product is a setup step).
+    expect(src.match(/facts\.evict\(s\.businessId\)/g)?.length).toBe(36);
   });
 });
 

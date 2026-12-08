@@ -15,8 +15,43 @@ export type CustomerDirectoryRow = {
   readonly waiting: boolean; readonly conversationId: string | null; readonly value: CustomerValue;
   readonly labels: readonly { readonly id: string; readonly name: string }[];
 };
-export type CustomersQuery = CustomerPageOptions & { readonly businessId: BusinessId; readonly viewerId?: string; readonly q?: string; readonly label?: string };
-export type CustomersPage = CustomerPage<CustomerDirectoryRow> & { readonly q: string; readonly label: string | null };
+/**
+ * Jury fix G4 (DESK-37) — the list's filters and its order. Every value is checked against a closed set here; an
+ * unknown one is dropped (an old address keeps working, it is just not filtered).
+ */
+export const CUSTOMER_SEEN = ['7', '30', '90', 'older', 'never'] as const;
+export const CUSTOMER_SORTS = ['contact', 'order', 'new'] as const;
+export type CustomerFilters = {
+  readonly channel: string | null; readonly country: string | null; readonly language: string | null;
+  readonly ordered: 'yes' | 'no' | null; readonly seen: (typeof CUSTOMER_SEEN)[number] | null; readonly sort: (typeof CUSTOMER_SORTS)[number];
+};
+export const CUSTOMER_FILTER_KEYS = ['channel', 'country', 'language', 'ordered', 'seen', 'sort'] as const;
+export function customerFilters(raw: Partial<Record<(typeof CUSTOMER_FILTER_KEYS)[number], string>>): CustomerFilters {
+  const pick = <T extends string>(v: string | undefined, set: readonly T[]): T | null => (set as readonly string[]).includes(v ?? '') ? v as T : null;
+  const word = (v: string | undefined, re: RegExp): string | null => v && re.test(v) ? v : null;
+  return {
+    channel: word(raw.channel, /^[a-z_]{2,20}$/), country: word(raw.country?.toUpperCase(), /^[A-Z]{2}$/),
+    language: word(raw.language?.toLowerCase(), /^[a-z]{2}$/), ordered: pick(raw.ordered, ['yes', 'no'] as const),
+    seen: pick(raw.seen, CUSTOMER_SEEN), sort: pick(raw.sort, CUSTOMER_SORTS) ?? 'contact',
+  };
+}
+export const NO_FILTERS: CustomerFilters = { channel: null, country: null, language: null, ordered: null, seen: null, sort: 'contact' };
+/** How many of the filters are on (the sort is an order, not a filter). */
+export const filtersOn = (f: CustomerFilters): number =>
+  [f.channel, f.country, f.language, f.ordered, f.seen].filter((v) => v !== null).length;
+
+export type CustomersQuery = CustomerPageOptions & { readonly businessId: BusinessId; readonly viewerId?: string; readonly q?: string; readonly label?: string; readonly filters?: CustomerFilters };
+export type CustomersPage = CustomerPage<CustomerDirectoryRow> & { readonly q: string; readonly label: string | null; readonly filters?: CustomerFilters };
+
+/** The choices the filters offer: what this workspace's customers actually have. */
+export async function customerFilterChoices(tx: Tx, businessId: BusinessId): Promise<{ channels: string[]; countries: string[]; languages: string[] }> {
+  const r = (await sql<{ channels: string[] | null; countries: string[] | null; languages: string[] | null }>`
+    select (select array_agg(distinct c.channel order by c.channel) from conversations c where c.business_id = ${businessId}::uuid and not c.owner_testing) as channels,
+           (select array_agg(distinct upper(cl.country) order by upper(cl.country)) from clients cl where cl.business_id = ${businessId}::uuid and cl.country ~ '^[A-Za-z]{2}$') as countries,
+           (select array_agg(distinct l order by l) from (select lower(coalesce(cl.preferred_language, cl.stated_language)) as l from clients cl
+              where cl.business_id = ${businessId}::uuid) x where l ~ '^[a-z]{2}$') as languages`.execute(tx)).rows[0];
+  return { channels: r?.channels ?? [], countries: r?.countries ?? [], languages: r?.languages ?? [] };
+}
 export type CustomerConversation = { readonly id: string; readonly channel: string; readonly active: boolean; readonly lastContactAt: Date | null; readonly waiting: boolean };
 export type CustomerSelection = { readonly card: CustomerCard; readonly conversationId: string | null; readonly conversations: CustomerPage<CustomerConversation>; readonly stage?: StageFacts | null };
 
@@ -40,11 +75,26 @@ function matching(q: string): RawBuilder<boolean> {
 
 /** Caller binds tenant and viewer with withTenantTx; all enrichment is bounded to this page's IDs. */
 export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<CustomersPage> {
-  const q = searchOf(o.q), label = o.label || null;
+  const q = searchOf(o.q), label = o.label || null, f = o.filters ?? NO_FILTERS;
+  // A filter holds when ANY of the person's records holds it (a person is one row: Block P).
+  const anyRecord = (cond: RawBuilder<boolean>) => sql<boolean>`exists (select 1 from clients fr where fr.person_id = pm.id and fr.business_id = pm.business_id and ${cond})`;
+  const filtered = sql<boolean>`true
+    ${f.channel ? sql`and ${anyRecord(sql<boolean>`exists (select 1 from conversations fc where fc.client_id = fr.id and fc.channel = ${f.channel} and not fc.owner_testing)`)}` : sql``}
+    ${f.country ? sql`and ${anyRecord(sql<boolean>`upper(fr.country) = ${f.country}`)}` : sql``}
+    ${f.language ? sql`and ${anyRecord(sql<boolean>`lower(coalesce(fr.preferred_language, fr.stated_language)) = ${f.language}`)}` : sql``}
+    ${f.ordered === 'yes' ? sql`and ${anyRecord(sql<boolean>`exists (select 1 from orders fo where fo.client_id = fr.id and fo.status <> 'cancelled')`)}`
+      : f.ordered === 'no' ? sql`and not ${anyRecord(sql<boolean>`exists (select 1 from orders fo where fo.client_id = fr.id and fo.status <> 'cancelled')`)}` : sql``}
+    ${f.seen === 'never' ? sql`and a.last_at is null`
+      : f.seen === 'older' ? sql`and a.last_at < now() - interval '90 days'`
+      : f.seen ? sql`and a.last_at >= now() - make_interval(days => ${Number(f.seen)})` : sql``}`;
+  // The order: by the last contact (the list's own), the last order, or the newest customer first.
+  const orderAt = f.sort === 'order'
+    ? sql`(select max(o2.created_at) from orders o2 join clients oc on oc.id = o2.client_id where oc.person_id = pm.id and o2.status <> 'cancelled')`
+    : f.sort === 'new' ? sql`pm.created_at` : sql`a.last_at`;
   const carrying = !label ? sql`true` : !customerIdShape(label) ? sql`false`
     : sql`exists (select 1 from buyer_labels bl join labels l on l.id = bl.label_id where bl.client_id = cl.id
       and bl.label_id = ${label}::uuid and bl.removed_at is null and l.archived_at is null)`;
-  type Row = {id:string; name:string|null; phone:string|null; email:string|null; order_at:Date|null; last_wrote:Date|null; waiting:boolean; conversation_id:string|null; channels:string[]};
+  type Row = {id:string; name:string|null; phone:string|null; email:string|null; order_at:Date|null; last_at:Date|null; last_wrote:Date|null; waiting:boolean; conversation_id:string|null; channels:string[]};
   const page = await readCustomerKeyset<Row>(tx,sql`
     with real_chats as (
       select c.id,c.client_id,c.channel,${needsOwnerFor(o.viewerId)} as waiting,
@@ -61,14 +111,15 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
     select pm.id,pm.display_name as name,
       coalesce(pm.phone,(select o2.phone from clients o2 where o2.person_id = pm.id and o2.phone is not null order by o2.created_at,o2.id limit 1)) as phone,
       coalesce(pm.email,(select o2.email from clients o2 where o2.person_id = pm.id and o2.email is not null order by o2.created_at,o2.id limit 1)) as email,
-      a.last_at as order_at,a.last_wrote,
+      ${orderAt} as order_at,a.last_at,a.last_wrote,
       coalesce(a.waiting,false) as waiting,a.conversation_id::text,coalesce(a.channels,array[]::text[]) as channels
     from clients pm left join activity a on a.person_id = pm.id
     where pm.business_id = ${o.businessId}::uuid and pm.person_id = pm.id
       -- The person is listed when ANY of its records is a real customer that matches and carries the label.
       and exists (select 1 from clients cl where cl.person_id = pm.id and cl.business_id = pm.business_id
-        and ${realCustomer} and ${matching(q)} and ${carrying})`,
-  ['customers',o.businessId,o.viewerId ?? null,q,label],o);
+        and ${realCustomer} and ${matching(q)} and ${carrying})
+      and ${filtered}`,
+  ['customers',o.businessId,o.viewerId ?? null,q,label,f],o);
   const ids = page.rows.map((r) => r.id);
   const [values,faces,labels] = await Promise.all([
     customerValues(tx,ids,new Date(),{realOnly:true}),faceVersions(tx,ids),
@@ -78,8 +129,8 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
       where bl.business_id = ${o.businessId}::uuid and pc.person_id = any(${ids}::uuid[]) and bl.removed_at is null and l.archived_at is null
       order by k,id`.execute(tx),
   ]);
-  return {...page,q,label,rows:page.rows.map((r) => ({clientId:r.id,name:r.name,phone:r.phone,email:r.email,
-    photo:faces.get(r.id) ?? null,channels:r.channels,lastContactAt:r.order_at,lastWrote:r.last_wrote,
+  return {...page,q,label,filters:f,rows:page.rows.map((r) => ({clientId:r.id,name:r.name,phone:r.phone,email:r.email,
+    photo:faces.get(r.id) ?? null,channels:r.channels,lastContactAt:r.last_at,lastWrote:r.last_wrote,
     waiting:r.waiting,conversationId:r.conversation_id,value:values.get(r.id)!,labels:labels.rows.filter((l) => l.client_id === r.id).map(({id,name}) => ({id,name}))}))};
 }
 

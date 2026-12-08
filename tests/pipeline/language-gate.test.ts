@@ -46,15 +46,16 @@ async function run(p: ReturnType<typeof ports>, text: string) {
 }
 
 describe('LG · the language is the gate\'s, not the analysis\'s word', () => {
-  it('ARABIZI the analysis calls English: a draft, "not certain which language", nothing sent', async () => {
+  // B7 (jury fix, 2026-12-07) — Arabic in Latin letters is named on the card ("language_latin_arabic"), still `und`.
+  it('ARABIZI the analysis calls English: a draft, "Arabic in Latin letters", nothing sent', async () => {
     const p = ports();
     p.analyzer.next = analysis('en');
     const { r, fx, withheld, pending } = await run(p, 'salam, kam el si3r?');
     expect(r.gateLanguage).toBe('und');
     expect(fx.outbound).toBeNull();
     expect(fx.draftCreated).not.toBeNull();
-    expect(withheld).toEqual({ capability: 'qualify', reason: 'language_unknown' });
-    expect(pending).toMatchObject({ withheld: { reason: 'language_unknown' }, gate: 'und' });
+    expect(withheld).toEqual({ capability: 'qualify', reason: 'language_latin_arabic' });
+    expect(pending).toMatchObject({ withheld: { reason: 'language_latin_arabic' }, gate: 'und' });
   });
   it('HINGLISH beside an English word: the same', async () => {
     const p = ports();
@@ -62,6 +63,14 @@ describe('LG · the language is the gate\'s, not the analysis\'s word', () => {
     const { fx, withheld } = await run(p, 'price kya hai bhai');
     expect(fx.outbound).toBeNull();
     expect(withheld?.['reason']).toBe('language_unknown');
+  });
+  it('B7 · DARIJA in Latin letters the analysis calls French: a draft, named "Arabic in Latin letters"', async () => {
+    const p = ports();
+    p.analyzer.next = analysis('fr');
+    const { r, fx, withheld } = await run(p, 'salam, wach kayn had lmodel f lkhal? bghit wa7ed');
+    expect(r.gateLanguage).toBe('und');
+    expect(fx.outbound).toBeNull();
+    expect(withheld?.['reason']).toBe('language_latin_arabic');
   });
   it('ENGLISH the analysis calls English: it goes alone, as before', async () => {
     const p = ports();

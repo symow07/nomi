@@ -729,7 +729,7 @@ export function renderPriceRules(
 function quantityFirstLine(v: PriceRulesView, locale: Locale): string {
   const name = assistantName(locale);
   return `<p class="pr-rule" id="quantity-first">${esc(t(locale, v.quantityFirst ? 'prices.d13.qtyFirst.yes' : 'prices.d13.qtyFirst.no', { name }))}
-    <a class="deeper" href="/app/settings/business/selling/price">${esc(t(locale, 'prices.d13.change'))}</a></p>`;
+    <a class="deeper" href="/app/assistant/selling/price">${esc(t(locale, 'prices.d13.change'))}</a></p>`;
 }
 
 /**
