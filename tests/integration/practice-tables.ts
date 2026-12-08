@@ -96,7 +96,7 @@ export const PRACTICE_SKIP = [
   // Writing first (the outreach area) is not practised.
   'outreach_settings', 'sequences', 'sequence_steps', 'sequence_enrollments', 'sequence_sends',
   // Money and operations: the copy spends the owner's allowance (P5), not its own.
-  'usage_ledger', 'tenant_budgets', 'subscriptions', 'app_errors',
+  'usage_ledger', 'usage_calls', 'tenant_budgets', 'subscriptions', 'app_errors',
   // What the WORKSPACE has seen in Practice (0091): written on the workspace, never on a copy.
   'practice_checks', 'practice_totals',
   // 0224 — a practice photo or voice note: Practice's own, written on the copy, erased with its conversation.

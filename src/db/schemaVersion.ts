@@ -536,7 +536,10 @@ import type { Db } from './client.js';
 //       0257–0259 are held by other branches and may land after it).
 // 261 = Customers the owner can grow (0261; jury fix G4/G5): the business's own customer fields and their values,
 //       saved lists of customers.
-export const REQUIRED_SCHEMA_VERSION = 261;
+// 262 = what a customer costs: `usage_calls`, the ledger's spend split by kind of call and engine, and the operator's
+//       two month reads `cost_calls_month` / `cost_workspaces_month` (0262; jury fix B11; 0257–0259 and 0261 are held by other
+//       branches and may land after it).
+export const REQUIRED_SCHEMA_VERSION = 262;
 
 export type SchemaState = {
   readonly required: number;
