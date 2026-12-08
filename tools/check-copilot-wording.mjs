@@ -8,7 +8,8 @@
  * (a skincare shop; no customer's data, no database), and prints every answer beside the check the app runs on it:
  *
  *   1. ROUTING (H1): six questions, the pane's three asks plus the workspace catalogue — the entry each lands on.
- *   2. SUMMARY (H4): one conversation summarised in en, fr, es, ar and zh; kept only when `checkPhrasing` passes.
+ *   2. SUMMARY (H4): one conversation summarised in en, fr, es, ar and zh; kept only when `checkPhrasing` passes and
+ *      no English word of the customer's is left in a summary in another language.
  *   3. REPLY BOX (H4): five tools on three typed replies; kept only when `checkRewrite` passes (figures, links kept).
  *   4. HELP (H5): five "how do I…" questions through Help's guides.
  *
@@ -75,10 +76,12 @@ for (const locale of ['en', 'fr', 'es', 'ar', 'zh']) {
   const watched = { ...model, phrase: async (req) => { const out = await model.phrase(req); seen = { text: out.text, lines: req.facts }; return out; } };
   const r = await answerConversation(ctx, 'Summarise this chat', locale, watched, 'summarise_chat', null, true).catch((e) => ({ answer: { text: `ERROR ${e.message}` }, spent: { llmCalls: 0 } }));
   // The model was asked and its words, not the extract, came back: they passed the check.
-  const kept = r.spent.llmCalls === 1 && r.answer.text !== extract && !r.answer.text.startsWith('ERROR');
+  // Kept, and not left in the customer's English (the second run, 2026-12-08: "$34 for 30 ml", "by Friday").
+  const english = locale !== 'en' && /\b(for|by|the|and|is|to|Friday|ship|bottles?)\b/i.test(r.answer.text.replace(/Rose Serum|Lyon|Camille/g, ''));
+  const kept = r.spent.llmCalls === 1 && r.answer.text !== extract && !r.answer.text.startsWith('ERROR') && !english;
   if (!kept) bad++;
-  console.log(`  ${locale} ${kept ? 'kept' : 'EXTRACT/FAIL'}: ${r.answer.text.replace(/\s+/g, ' ').slice(0, 300)}`);
-  if (!kept && seen?.text) {
+  console.log(`  ${locale} ${kept ? 'kept' : english ? 'ENGLISH LEFT IN' : 'EXTRACT/FAIL'}: ${r.answer.text.replace(/\s+/g, ' ').slice(0, 300)}`);
+  if (!kept && !english && seen?.text) {
     const why = checkPhrasing(seen.text, { facts: seen.lines, names: [ctx.customerName], known: [], must: [], locale });
     console.log(`     thrown away (${why.ok ? 'passes now' : why.why}): ${seen.text.replace(/\s+/g, ' ').slice(0, 300)}`);
   }
