@@ -248,6 +248,21 @@ export type AdvisorCallUsage = ModelUsage;
  * owner can check what it says. For the owner's eyes only: never sent, never
  * offered as the reply. Absent is a legitimate state: the card says so.
  */
+/**
+ * H4 (jury fix) — the reply box's own tools: the person's words made warmer, shorter or more formal, put into the
+ * customer's language, or a few words written out as a whole reply. Checked after (src/advisor/rewrite.ts); never sent.
+ */
+export interface ReplyRewriter {
+  rewrite(input: {
+    text: string;
+    action: 'friendly' | 'short' | 'formal' | 'translate' | 'expand';
+    /** The language to write in: the customer's for `translate`, otherwise null (keep the words' own language). */
+    language: string | null;
+    /** The customer's last words, for context only (never a source of facts); null when there are none. */
+    customerWrote: string | null;
+  }): Promise<{ text: string; modelId: string; usage: ModelUsage } | null>;
+}
+
 export interface DraftTranslator {
   translate(input: { text: string; toLanguage: string }): Promise<{
     text: string;

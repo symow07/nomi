@@ -162,3 +162,68 @@ describe('H1 (DESK-7) · Copilot beside a conversation answers from the workspac
     expect(searchWords('退货政策是什么')).toEqual(['退货政策是什么']);
   });
 });
+
+describe('H4 (DESK-7) · a real summary, drafts for any request, and the reply box\'s own tools', () => {
+  const chat = (): ConversationContext => ({ businessId: '00000000-0000-4000-8000-000000000001', conversationId: 'c', customerId: 'k', customerName: 'Maya',
+    revision: 'r', assistantName: null, pendingDraftId: null, assignedTo: null, closed: false, earlier: false, lastOrder: null, pricing: null,
+    messages: [{ id: 'm1', direction: 'inbound', text: 'Hi, is the rose serum good for dry skin? I need 2 bottles by Friday.', at: '2026-12-07T09:00:00Z' },
+      { id: 'm2', direction: 'outbound', text: 'Yes, it suits dry skin.', at: '2026-12-07T09:05:00Z' }] });
+  const phrasing = (text: string, calls: string[] = []): AdvisorModel => ({
+    recognise: async () => { calls.push('recognise'); return { pick: null, usage: { inputTokens: 1, outputTokens: 1 } }; },
+    phrase: async (i) => { calls.push(`phrase:${i.language}`); return { text, usage: { inputTokens: 10, outputTokens: 5 } }; },
+  });
+
+  it('the summary is written in the reader\'s language when Copilot may ask, and counted', async () => {
+    const calls: string[] = [];
+    const r = await answerConversation(chat(), 'x', 'fr', phrasing('Maya demande si le sérum convient aux peaux sèches et en veut 2 flacons.', calls), 'summarise_chat', null, true);
+    expect(calls).toEqual(['phrase:French']);
+    expect(r.answer.text).toBe('Maya demande si le sérum convient aux peaux sèches et en veut 2 flacons.');
+    expect(r.answer.facts.length).toBeGreaterThan(0);           // the lines it rests on stay under it
+    expect(r.spent.llmCalls).toBe(1);
+  });
+
+  it('a summary carrying a figure, a price or a percentage the chat does not is thrown away: the recap stands', async () => {
+    for (const bad of ['Maya wants 3 bottles.', 'Maya was offered 10% off.', 'Maya will pay $40.']) {
+      const r = await answerConversation(chat(), 'x', 'en', phrasing(bad), 'summarise_chat', null, true);
+      expect(r.answer.text, bad).toBe(`${t('en', 'copilot.summary', { n: 2 })}`);
+    }
+  });
+
+  it('with the allowance used (or no model) the recap is drawn and no model is asked', async () => {
+    const calls: string[] = [];
+    const r = await answerConversation(chat(), 'x', 'en', phrasing('anything', calls), 'summarise_chat', null, false);
+    expect(calls).toEqual([]);
+    expect(r.spent.llmCalls).toBe(0);
+  });
+
+  it('"Draft a reply" with no percentage goes to the assistant\'s own writer, in the customer\'s language', () => {
+    const src = read('src/api/web/conversationAdvisor.ts');
+    expect(src).toMatch(/answered\.intent === 'draft_reply'[\s\S]{0,200}copilot\.percentMissing[\s\S]{0,120}io\.suggest/);
+    expect(read('src/api/web/app.ts')).toMatch(/conversationAdvisorRoutes\(app, \{\s*\.\.\.advisorIO, renderCopilotPanel, \.\.\.\(deps\.suggestReply \? \{ suggest: deps\.suggestReply \} : \{\}\)/);
+  });
+
+  it('a rewrite keeps exactly the figures, currencies and links typed, or it is thrown away', async () => {
+    const { checkRewrite } = await import('../../src/advisor/rewrite.js');
+    const typed = 'ok 2 bottles $34.90 each, ships 12/09 https://shop.example/x';
+    expect(checkRewrite(typed, 'Of course! 2 bottles at $34.90 each, shipping on 12/09: https://shop.example/x', 'friendly').ok).toBe(true);
+    expect(checkRewrite(typed, 'Of course! 2 bottles at $34.90 each with 10% off, shipping on 12/09: https://shop.example/x', 'friendly').ok).toBe(false);
+    expect(checkRewrite(typed, 'Of course! 3 bottles at $34.90 each, shipping on 12/09: https://shop.example/x', 'friendly').ok).toBe(false);
+    expect(checkRewrite(typed, 'Of course! 2 bottles at $34.90 each, shipping on 12/09.', 'short').ok).toBe(false);          // the link went
+    expect(checkRewrite(typed, 'Bien sûr ! 2 flacons à 34,90 $ chacun, expédiés le 12/09 : https://shop.example/x', 'translate').ok).toBe(true);
+    expect(checkRewrite('thanks, see you', 'Thank you so much, see you soon €', 'friendly').ok).toBe(false);
+    expect(checkRewrite('thanks', '', 'expand').ok).toBe(false);
+  });
+
+  it('the reply box draws the five tools as submits of its own form, to the rewrite address; the route sends nothing', () => {
+    const inbox = read('src/api/web/inbox.ts');
+    expect(inbox).toContain("['friendly', 'short', 'formal', 'translate', 'expand'] as const");
+    expect(inbox).toContain('/copilot/rewrite');
+    const app = read('src/api/web/app.ts');
+    const route = app.slice(app.indexOf("app.post('/app/conversations/:conversationId/copilot/rewrite'"), app.indexOf('S2 (Phase 5, item 19; 0196)'));
+    expect(route).toContain('copilotAllowanceOf');
+    expect(route).toContain('{ turn: false, copilot: true }');
+    expect(route).toContain('checkRewrite(typed, done.text, action)');
+    expect(route).not.toMatch(/outbound_messages|sendReply|enqueue|commitTurn|applyOwnerCommand/);
+    for (const l of LOCALES) for (const a of ['friendly', 'short', 'formal', 'translate', 'expand']) expect(t(l, `copilot.rewrite.${a}` as MessageKey)).not.toBe('');
+  });
+});

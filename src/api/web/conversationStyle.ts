@@ -234,6 +234,10 @@ export const CONVERSATION_CSS = `
 .conversation-workspace #order .answer > form:first-child .btn { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
 .conversation-workspace .replyform .reply-tools .btn { background:transparent; color:var(--color-ink); border:1px solid var(--color-control-line); }
 .conversation-workspace .replyform .reply-tools .btn:not(:disabled):hover { background:var(--color-sand); border-color:var(--color-ink); }
+.conversation-workspace .rewrite-tools { position:relative; }
+.conversation-workspace .rewrite-tools > summary { list-style:none; cursor:pointer; }
+.conversation-workspace .rewrite-tools > summary::-webkit-details-marker { display:none; }
+.conversation-workspace .rewrite-tools .rw-list { display:flex; flex-wrap:wrap; gap:var(--space-8); margin-block-start:var(--space-8); }
 .conversation-workspace .draft .acts-more .btn:not(:disabled):hover, .conversation-workspace .draft .acts .btn:not(:first-child):not(:disabled):hover, .conversation-workspace .draft .fixes .btn:hover, .conversation-workspace .draft .acts .btn[value="send"]:not(.send):hover { background:var(--color-sand); border-color:var(--color-ink); }
 .conversation-tools { display:none; min-width:0; padding:var(--space-16); background:var(--color-paper); border-inline-start:1px solid var(--color-border); }
 .conversation-workspace[data-tool-open] > .conversation-tools, .conversation-workspace:has(#customer:target) > .conversation-tools { display:block; }

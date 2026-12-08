@@ -1,8 +1,9 @@
 import type { Product, PriceTier, PricingPolicy, NegotiationRule, PriorQuote } from '../core/types/commerce.js';
 import type { Money } from '../core/types/money.js';
 import type { AdvisorModel } from '../llm/ports.js';
-import { answerPicked, answerFromRecords, knownQuestion, type AdvisorSpent, type AdvisorAnswer, type Answered, type AskContext } from './answer.js';
+import { answerPicked, answerFromRecords, knownQuestion, LANGUAGE, type AdvisorSpent, type AdvisorAnswer, type Answered, type AskContext } from './answer.js';
 import { CATALOGUE } from './catalogue.js';
+import { checkPhrasing } from './check.js';
 import type { Params } from './reads.js';
 import type { Locale } from '../core/owner/i18n/locale.js';
 import { computeQuote, selectTier } from '../core/commerce/quote.js';
@@ -122,7 +123,7 @@ function fromWorkspace(a: AdvisorAnswer, locale: Locale): ConversationAnswer {
 
 /** Exact records and an extractive recap cannot turn untrusted chat instructions into business facts. */
 export async function answerConversation(c: ConversationContext, question: string, locale: Locale, model: AdvisorModel,
-  selected: ConversationIntent | null = null, workspace: Workspace | null = null): Promise<ConversationAnswered> {
+  selected: ConversationIntent | null = null, workspace: Workspace | null = null, mayAsk = false): Promise<ConversationAnswered> {
   const spent = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
   let intent = selected;
   const done = (answer: ConversationAnswer): ConversationAnswered => ({ answer, intent, subjects: [c.customerId], spent: { ...spent } });
@@ -178,7 +179,22 @@ export async function answerConversation(c: ConversationContext, question: strin
       facts.push({ id: m.id, label: `${say(locale, m.direction === 'inbound' ? 'copilot.customerWords' : 'copilot.teamWords')} · ${show.date(locale, new Date(m.at))}`,
         value: m.text === null ? say(locale, 'copilot.unreadableMessage') : m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text, sources });
     }
-    return done({ kind: 'fact', text: `${say(locale, 'copilot.summary', { n: recent.length })}${c.earlier || c.messages.length > recent.length ? ` ${say(locale, 'copilot.earlier')}` : ''}`, facts, reply: null });
+    const extract = `${say(locale, 'copilot.summary', { n: recent.length })}${c.earlier || c.messages.length > recent.length ? ` ${say(locale, 'copilot.earlier')}` : ''}`;
+    // H4 (jury fix, DESK-7) — a real summary, in the reader's language, when Copilot may ask: the model words it from the
+    // lines below and nothing else, and the advisor's own check throws it away if it carries a figure, a date, a month,
+    // a currency, a percentage or a gendered pronoun the lines do not (rule 4 of the advisor). Thrown away, unanswered
+    // or not allowed: the recap above, as before. The lines stay under it either way, as what it rests on.
+    if (mayAsk) {
+      const lines = facts.map((f) => `${f.label}: ${f.value}`);
+      try {
+        const r = await model.phrase({ question: say(locale, 'copilot.summaryAsk'), language: LANGUAGE[locale], facts: lines, opinion: false });
+        spent.llmCalls++; spent.inputTokens += r.usage.inputTokens; spent.outputTokens += r.usage.outputTokens; spent.cachedInputTokens += r.usage.cachedInputTokens ?? 0;
+        if (r.text && checkPhrasing(r.text, { facts: lines, names: c.customerName ? [c.customerName] : [], known: [], must: [], locale }).ok) {
+          return done({ kind: 'fact', text: r.text.trim(), facts, reply: null });
+        }
+      } catch { /* the recap below */ }
+    }
+    return done({ kind: 'fact', text: extract, facts, reply: null });
   }
   return done(plain('unknown', say(locale, 'copilot.unknown')));
 }
