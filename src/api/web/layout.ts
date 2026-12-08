@@ -1524,7 +1524,7 @@ const STYLE_PAGES = `
   /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
   .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
   dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
-  .cp-side-head h2 { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
+  .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
   .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
   .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
   .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
