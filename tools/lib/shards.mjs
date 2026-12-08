@@ -21,8 +21,34 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const INTEGRATION_DIR = join(ROOT, 'tests', 'integration');
 const TIMINGS = join(INTEGRATION_DIR, 'timings.json');
 
-/** Every integration test file, relative to tests/integration/, in a fixed order. */
-export function integrationFiles(dir = INTEGRATION_DIR) {
+/**
+ * THE AUTHORIZATION WALK, WHOLE OR IN PARTS. The walk is one file of ~139,000 calls in a row (36 minutes in CI), longer
+ * than every other shard; it cannot be sharded by file. A part runs the walk's reach check and A's crawl, then some of
+ * its passes (`AUTHZ_WALK_ONLY`); the four together run every pass. A pull request runs the PARTS, at once, on a
+ * database each; the nightly run (and any run without shards, as on the Mac) runs the WHOLE walk, every pass in order
+ * on one database — what only shows when one pass runs over the state the passes before it left is caught there.
+ * Never both in one run, and never neither: `integrationFiles` gives one or the other.
+ */
+export const WHOLE_WALK = 'authz-walk.test.ts';
+export const WALK_PARTS = {
+  'authz-walk.part1.test.ts': ['forms', 'replay', 'multipart'],
+  'authz-walk.part2.test.ts': ['mixed'],
+  'authz-walk.part3.test.ts': ['ids'],
+  'authz-walk.part4.test.ts': ['json'],
+};
+
+/**
+ * Every integration test file this run runs, relative to tests/integration/, in a fixed order: the walk whole
+ * (`walk: 'whole'`, the default) or in its parts (`walk: 'parts'`).
+ */
+export function integrationFiles({ walk = 'whole', dir = INTEGRATION_DIR } = {}) {
+  if (walk !== 'whole' && walk !== 'parts') throw new Error(`shards: the walk runs 'whole' or in 'parts', not "${walk}"`);
+  const skip = walk === 'whole' ? new Set(Object.keys(WALK_PARTS)) : new Set([WHOLE_WALK]);
+  return allIntegrationFiles(dir).filter((f) => !skip.has(f));
+}
+
+/** Every *.test.ts under tests/integration/, the walk's whole file and its parts alike. */
+export function allIntegrationFiles(dir = INTEGRATION_DIR) {
   const out = [];
   const walk = (d) => {
     for (const f of readdirSync(d).sort()) {
@@ -65,6 +91,13 @@ export function planShards(files, n, seconds = {}) {
   return shards;
 }
 
+/** `--walk parts` / `--walk=whole` → 'parts' | 'whole' ('whole' when absent). */
+export function walkArg(argv) {
+  const at = argv.findIndex((a) => a === '--walk' || a.startsWith('--walk='));
+  if (at < 0) return 'whole';
+  return argv[at].includes('=') ? argv[at].slice('--walk='.length) : argv[at + 1];
+}
+
 /** `--shard 2/5` or `--shard=2/5` → { index: 2, total: 5 } (1-based); null when absent. Throws on a malformed one. */
 export function shardArg(argv) {
   const at = argv.findIndex((a) => a === '--shard' || a.startsWith('--shard='));
@@ -75,12 +108,12 @@ export function shardArg(argv) {
   return { index: Number(m[1]), total: Number(m[2]) };
 }
 
-/** argv without the shard argument (its value too, when given apart). */
+/** argv without the shard and walk arguments (their values too, when given apart). */
 export function withoutShardArg(argv) {
   const out = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--shard') { i++; continue; }
-    if (argv[i].startsWith('--shard=')) continue;
+    if (argv[i] === '--shard' || argv[i] === '--walk') { i++; continue; }
+    if (argv[i].startsWith('--shard=') || argv[i].startsWith('--walk=')) continue;
     out.push(argv[i]);
   }
   return out;
