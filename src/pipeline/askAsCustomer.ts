@@ -51,13 +51,21 @@ type Kept = Omit<Extract<AskAnswer, { ok: true }>, 'ok' | 'question'> & { readon
 class RolledBack { constructor(readonly value: Kept) {} }
 
 /** The products found for the turn whose names the reply says ("Which one do you mean — A or B?"), once each, in the reply's order. */
-export function productsNamedIn(reply: string, found: readonly { readonly productId: string; readonly name: string }[]): { id: string; name: string }[] {
+export function productsNamedIn(
+  reply: string,
+  found: readonly { readonly productId: string; readonly name: string; readonly also?: readonly string[] }[],
+): { id: string; name: string }[] {
   const said = reply.toLowerCase();
   const seen = new Set<string>();
+  const at = (p: (typeof found)[number]): number => {
+    const places = [p.name, ...(p.also ?? [])].filter((n) => n.trim() !== '').map((n) => said.indexOf(n.toLowerCase())).filter((i) => i >= 0);
+    return places.length ? Math.min(...places) : -1;
+  };
   return found
-    .filter((p) => p.name.trim() !== '' && said.includes(p.name.toLowerCase()) && (seen.has(p.productId) ? false : (seen.add(p.productId), true)))
-    .sort((a, b) => said.indexOf(a.name.toLowerCase()) - said.indexOf(b.name.toLowerCase()))
-    .map((p) => ({ id: p.productId, name: p.name }));
+    .map((p) => ({ p, i: at(p) }))
+    .filter(({ p, i }) => i >= 0 && (seen.has(p.productId) ? false : (seen.add(p.productId), true)))
+    .sort((a, b) => a.i - b.i)
+    .map(({ p }) => ({ id: p.productId, name: p.name }));
 }
 
 /** The question as it is asked: spaces folded, nothing else changed. */
@@ -82,7 +90,10 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
       const facts = r.knowledge.filter((k) => used.has(k.id)).map((k) => ({ id: k.id, label: k.label, productId: k.productId }));
       const pid = r.quote?.productId ?? r.decision.product?.productId ?? null;
       const named = pid ? r.retrieved.find((p) => p.productId === pid) : undefined;
-      const products = pid ? [{ id: pid, name: named?.name ?? '' }] : productsNamedIn(r.reply ?? '', r.retrieved);
+      // A which-one reply to a Chinese customer names a product by its Chinese name (turn.ts): match those too.
+      const words = pid ? [] : await ports.tenant.catalog.productWords();
+      const found = r.retrieved.map((p) => ({ productId: p.productId, name: p.name, also: (words.find((w) => w.sku === p.sku)?.names ?? []).filter((n): n is string => typeof n === 'string') }));
+      const products = pid ? [{ id: pid, name: named?.name ?? '' }] : productsNamedIn(r.reply ?? '', found);
       const handed = r.decision.action.kind === 'handoff' || r.answerPath === 'handoff' || r.answerPath === 'silent' || r.reply === null;
       const toYou = handed ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
       throw new RolledBack({ handed, reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
