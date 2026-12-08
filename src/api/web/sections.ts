@@ -3,7 +3,8 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts } from './say.js';
+import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
 /**
@@ -307,8 +308,18 @@ const itemIcon = (area: AreaId, item: Item, key = ''): string => {
   return logo ? brandSvg('sect-ic sect-logo', logo, 20, key) : solarSvg('sect-ic', iconOf(area, item), 20);
 };
 
-const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): string =>
-  `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}>${itemIcon(area, item)}<span>${wordsHtml(locale, item.label)}</span></a>`;
+/**
+ * Jury fix IA-M7 — a count beside a sidebar item where work waits on its page: the Inbox's "Needs you" (the rail's own
+ * count) and Books' overdue invoices, unmatched bank lines and receipts to check (`sideCounts`, read on Books' pages).
+ * Nothing waiting draws nothing; the number is also in the link's name for a screen reader.
+ */
+const countOf = (item: Item): number => item.href === '/app/inbox?filter=pending' ? needsYouCount() ?? 0 : sideCounts()[item.href] ?? 0;
+const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): string => {
+  const n = countOf(item);
+  const badge = n > 0 ? `<span class="sect-count" aria-hidden="true">${esc(railFigure(locale, n))}</span>` : '';
+  const aria = n > 0 ? ` aria-label="${esc(t(locale, item.label))}, ${esc(tn(locale, 'side.waiting', n))}"` : '';
+  return `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}${aria}>${itemIcon(area, item)}<span>${wordsHtml(locale, item.label)}</span>${badge}</a>`;
+};
 
 /**
  * The search at the top of the sidebar: customers, by name, e-mail or phone — the Inbox's own search. The text pass
