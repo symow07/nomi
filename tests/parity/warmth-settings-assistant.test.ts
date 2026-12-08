@@ -139,13 +139,13 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
       // goes out alone: says so, and can be made to wait, asking first
       const greet = kindRow(html, cap('greet'));
       expect(greet, l).toContain(`<span class="pill long ok">${esc(t(l, 'her.handles.alone'))}</span>`);
-      expect(greet, l).toContain('<form method="post" action="/app/settings/assistant/capability/greet/revoke" class="set-act">');
+      expect(greet, l).toContain('<form method="post" action="/app/assistant/permissions/capability/greet/revoke" class="set-act">');
       expect(greet, l).toContain(`data-confirm="${esc(t(l, 'employee.actions.revokeConfirm', { cap: cap('greet') }))}"`);
       // waits, and has earned going alone: says so, and the owner may grant it, asking first
       const quote = kindRow(html, cap('quote'));
       expect(quote, l).toContain(`<span class="pill long">${esc(t(l, 'her.handles.waits'))}</span>`);
       expect(withoutIsolates(quote), l).toContain(withoutIsolates(esc(t(l, 'employee.actions.eligible', { cap: cap('quote') }))));
-      expect(quote, l).toContain('<form method="post" action="/app/settings/assistant/capability/quote/promote" class="set-act">');
+      expect(quote, l).toContain('<form method="post" action="/app/assistant/permissions/capability/quote/promote" class="set-act">');
       expect(quote, l).toContain(`data-confirm="${esc(t(l, 'employee.actions.grantConfirm', { cap: cap('quote') }))}"`);
       // waits, not earned: no button, and why
       const negotiate = kindRow(html, cap('negotiate'));
@@ -178,7 +178,7 @@ describe('rule 104 · Reply permissions: the heading, the control, the kinds of 
   }
 
   it('the rows are 56 high, 64 with a line under the name — the owner\'s numbers', () => {
-    const css = linkedCss(shell({ title: 'T', active: 'settings', locale: 'en', path: '/app/settings/assistant', bodyHtml: '' }));
+    const css = linkedCss(shell({ title: 'T', active: 'settings', locale: 'en', path: '/app/assistant/permissions', bodyHtml: '' }));
     expect(css).toMatch(/\.srow \{[^}]*min-height:56px/);
     expect(css).toMatch(/a\.srow\.sr-menu:has\(\.sr-desc\)[^{]*\{ min-height:64px; \}/);
   });
@@ -190,9 +190,9 @@ describe('phase 7 · every former section is still there, its words and controls
       const e: EmployeeProfile = { ...base, spotChecks: [check], conditions: [{ cond: 'passed_spotcheck', met: true }, { cond: 'learned_correction', met: false }] };
       const html = landing(e, l);
       const on = (s: Parameters<typeof screen>[0]) => withAssistantName('Lily', () => screen(s, e, l, ctx, undefined, { talk }));
-      const menu = sectionSidebar(l, 'assistant', '/app/settings/assistant');
+      const menu = sectionSidebar(l, 'assistant', '/app/assistant/permissions');
       // who it is: the Name and identity page, a row of the Settings menu (staff read the role; the owner its fields)
-      expect(menu, l).toContain('href="/app/settings/assistant/name"');
+      expect(menu, l).toContain('href="/app/assistant/name"');
       expect(withAssistantName('Lily', () => namePage(e, l, STAFF))).toContain(esc(t(l, 'employee.role.reception')));
       expect(withAssistantName('Lily', () => namePage(e, l))).toContain('id="identity"');
       // what it knows, and what it still needs (each question to the teach flow)
@@ -200,10 +200,10 @@ describe('phase 7 · every former section is still there, its words and controls
       expect(on('learning')).toContain('href="/app/assistant/knowledge?view=facts&amp;teach=Do%20you%20ship%20to%20Dubai%3F"');
       // what it handles, and one kind at a time — the grant and the undo, each asking first: sections of this page
       expect(html).toContain(esc(t(l, 'her.handles.always')));
-      expect(html).toContain('action="/app/settings/assistant/capability/quote/promote"');
-      expect(html).toContain('action="/app/settings/assistant/capability/greet/revoke"');
+      expect(html).toContain('action="/app/assistant/permissions/capability/quote/promote"');
+      expect(html).toContain('action="/app/assistant/permissions/capability/greet/revoke"');
       // its work to check, and the words to answer with
-      expect(on('checks')).toContain('action="/app/settings/assistant/spot-check/s1"');
+      expect(on('checks')).toContain('action="/app/assistant/permissions/spot-check/s1"');
       // the month, what comes next (a line of this page, with what earns it), what changed
       expect(withoutIsolates(on('month'))).toContain('<b class="hnum">12</b>');
       const next = html.slice(html.indexOf('id="progress"'), html.indexOf('</ul>', html.indexOf('id="progress"')));
@@ -211,7 +211,7 @@ describe('phase 7 · every former section is still there, its words and controls
       for (const c of ['passed_spotcheck', 'learned_correction'] as const) expect(next, c).toContain(esc(withAssistantName('Lily', () => t(l, `employee.promo.cond.${c}`))));
       expect(on('history')).toContain('<ul class="growth">');
       // and the pages it always opened: the words to avoid, a section of Promises and words
-      expect(menu, l).toContain('href="/app/settings/assistant/promises"');
+      expect(menu, l).toContain('href="/app/assistant/promises"');
     });
   }
 
@@ -226,9 +226,9 @@ describe('phase 7 · every former section is still there, its words and controls
     // menu page is their hub; the Settings sidebar lists them. Its daily tools stay in the assistant's area; the
     // month is a report.
     // The jury fixes (Q8): they are a group of the Assistant area again; Settings has one row for them.
-    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant')!.routes.filter((r) => r.startsWith('/app/settings/assistant') && !r.endsWith('/ready'));
-    expect(routes).toEqual(['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises']);
-    const html = landing(base, 'en') + sectionSidebar('en','assistant','/app/settings/assistant');
+    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant')!.routes.filter((r) => /^\/app\/assistant\/(?:permissions|name|promises)$/.test(r));
+    expect(routes).toEqual(['/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises']);
+    const html = landing(base, 'en') + sectionSidebar('en','assistant','/app/assistant/permissions');
     for (const r of routes) expect(html, r).toContain(`href="${r}"`);
     const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : 'assistant';
     for (const s of EMPLOYEE_SCREENS) expect(hubFor(screenHref(s), 'x'), s).toBe(area(s));
@@ -240,10 +240,10 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
   for (const l of LOCALES) {
     it(`${l} · read from My business, opened there, edited nowhere here`, () => {
       const html = withAssistantName('Lily', () => screen('talk', base, l, ctx, undefined, { talk }));
-      for (const page of ['/app/settings/business/profile', '/app/settings/business/selling', '/app/products', '/app/assistant/knowledge', '/app/settings/assistant/promises']) {
+      for (const page of ['/app/settings/business/profile', '/app/assistant/selling', '/app/products', '/app/assistant/knowledge', '/app/assistant/promises']) {
         expect(html, `${l}: ${page}`).toContain(`href="${page}"`);
       }
-      expect(html, l).not.toContain('href="/app/settings/business/selling/price"');
+      expect(html, l).not.toContain('href="/app/assistant/selling/price"');
       for (const tag of ['<form', '<input', '<textarea', '<select', 'method="post"']) expect(html, `${l}: ${tag}`).not.toContain(tag);
       // summarised: counts and a few names, not the lists themselves
       expect(withoutIsolates(html)).toContain(withoutIsolates(esc(tn(l, 'her.talk.products', 24))));
@@ -256,17 +256,17 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
       const row = (href: string) => [...html.matchAll(/<li(?: id="[^"]*")?>([\s\S]*?)<\/li>/g)].map((m) => m[1]!).find((r) => r.includes(`href="${href}"`)) ?? '';
       expect(row('/app/assistant/knowledge'), l).toContain(esc(withAssistantName('Lily', () => t(l, 'nav.knowledge'))));
       expect(withoutIsolates(row('/app/assistant/knowledge')), l).toContain(withoutIsolates(esc(tn(l, 'knowledge.product.facts', 5))));
-      expect(row('/app/settings/assistant/promises'), l).toContain(esc(t(l, 'factory.promise.title')));
+      expect(row('/app/assistant/promises'), l).toContain(esc(t(l, 'factory.promise.title')));
       // The names on the line under the row's name, which wraps; never a long value a phone cuts short.
-      expect(row('/app/settings/assistant/promises'), l).toContain(`<span class="sr-desc">${esc(t(l, 'claim.CE'))} · ${esc(t(l, 'claim.food_grade'))}</span>`);
-      expect(row('/app/settings/assistant/promises'), l).not.toContain('sr-value');
+      expect(row('/app/assistant/promises'), l).toContain(`<span class="sr-desc">${esc(t(l, 'claim.CE'))} · ${esc(t(l, 'claim.food_grade'))}</span>`);
+      expect(row('/app/assistant/promises'), l).not.toContain('sr-value');
       // The profile says where it stands as My business does — in words, no tone for a setting (w4-business-assistant-02) —
       // and not the business's name again.
       expect(row('/app/settings/business/profile'), l).toContain(`<span class="sr-value"><bdi>${esc(t(l, 'setup.state.toDo'))}</bdi></span>`);
       expect(row('/app/settings/business/profile'), l).not.toContain('sr-desc');
       // Products are called Products, How you sell opens its own menu, as My business's rows do.
       expect(row('/app/products'), l).toContain(`<span class="sr-label">${esc(t(l, 'nav.products'))}</span>`);
-      expect(row('/app/settings/business/selling'), l).toContain(`<span class="sr-label">${esc(t(l, 'factory.sellhow.title'))}</span>`);
+      expect(row('/app/assistant/selling'), l).toContain(`<span class="sr-label">${esc(t(l, 'factory.sellhow.title'))}</span>`);
       // The lede names all five, and never says "only My business".
       expect(t(l, 'her.talk.lede')).not.toMatch(/My business|我的生意|نشاطي التجاري|Mi negocio|Mon activité/);
     });
@@ -289,9 +289,9 @@ describe('phase 7 · two doors, one data: what the assistant can talk about', ()
   });
   it('a member of staff reads How you sell, and is sent only where staff may look (its menu), never to the questions', () => {
     const html = screen('talk', base, 'en', ctx, STAFF, { talk });
-    expect(html).not.toContain('href="/app/settings/business/selling/price"');
+    expect(html).not.toContain('href="/app/assistant/selling/price"');
     // How you sell's own menu, which staff may open (the questions on it stay the owner's).
-    expect(html).toContain('href="/app/settings/business/selling"');
+    expect(html).toContain('href="/app/assistant/selling"');
     expect(html).toContain(esc(t('en', 'factory.sellhow.title')));
     expect(html).not.toContain(esc(t('en', 'hs.progress', { done: 3, total: 8 })));   // D1
   });
@@ -302,7 +302,7 @@ describe('phase 7 · every screen starts with its way back', () => {
     it(`${l}`, () => {
       for (const s of EMPLOYEE_SCREENS) {
         const html = withAssistantName('Lily', () => screen(s, { ...base, spotChecks: [check] }, l, ctx, undefined, { talk }));
-        const destination = s === 'month' ? '/app' : ['checks','history','talk','learning'].includes(s) ? '/app/assistant' : '/app/settings/assistant';
+        const destination = s === 'month' ? '/app' : ['checks','history','talk','learning'].includes(s) ? '/app/assistant' : '/app/assistant/permissions';
         const label = s === 'month' ? t(l, 'split.title') : ['checks','history','talk','learning'].includes(s) ? t(l, 'nav.assistant') : 'Lily';
         expect(html.trimStart().startsWith(`<a class="back" href="${destination}">` + BACK + esc(label) + '</a><h1 class="page">'), `${l}/${s}`).toBe(true);
         expect(html.match(/<h1 /g), `${l}/${s}: one heading`).toHaveLength(1);
@@ -311,8 +311,8 @@ describe('phase 7 · every screen starts with its way back', () => {
       const main = (path: string) => { const h = shell({ title: 'x', active: 'settings', locale: l, path, bodyHtml: '<h1 class="page">x</h1>' }); return h.slice(h.indexOf('<main'), h.indexOf('</main>')); };
       expect(main('/app/assistant/knowledge'), l).not.toContain('class="back"');
       // The navigation block (2026-11-25): Words is an entry of the assistant's sidebar, which is its way back.
-      expect(BACK_TO['/app/settings/assistant/words']).toBeUndefined();
-      expect(main('/app/settings/assistant/words'), l).not.toContain('class="back"');
+      expect(BACK_TO['/app/assistant/words']).toBeUndefined();
+      expect(main('/app/assistant/words'), l).not.toContain('class="back"');
     });
   }
   it('Practice draws its own, first — its transcript\'s "earlier" link is drawn the same way and would hide the shell\'s', () => {
@@ -342,7 +342,7 @@ describe('phase 7 · what holds the control is said on the page, before it (rule
       const held = top(html);
       expect(held).toContain(esc(t(l, 'her.handles.held.why.name')));
       // V1-420 — the door opens the Name page, where the name is confirmed.
-      expect(held).toContain(`<a href="/app/settings/assistant/name">${esc(t(l, 'autonomy.confirmName'))}</a>`);
+      expect(held).toContain(`<a href="/app/assistant/name">${esc(t(l, 'autonomy.confirmName'))}</a>`);
       // w4-business-assistant-02 — a name not confirmed yet is a setting to finish, not a customer waiting: no waiting colour.
       expect(html).not.toMatch(/class="(?:pill|sr-value)[^"]*\bwarn\b/);
       // Nothing is said to go out alone while it holds.
@@ -387,7 +387,7 @@ describe('phase 7 · staff read where things stand; no form that would refuse th
   it('a business with several assistants keeps the same page; the owner changes names where they all are (A5)', () => {
     const named = namePage(base, 'en');
     // The text cleanup (2026-11-26, the owner's approval): the list is on this page under one heading, with no link to itself above it.
-    expect(named).not.toContain('href="/app/settings/assistant/name#assistants"');
+    expect(named).not.toContain('href="/app/assistant/name#assistants"');
     expect(named).toContain('<section class="set-sec" id="assistants">');
   });
 });

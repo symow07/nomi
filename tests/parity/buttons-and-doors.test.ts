@@ -35,6 +35,15 @@ describe('the checker catches each way the rule breaks — and passes what keeps
   });
 });
 
+describe('a list\'s own add act (jury fix G1): marked, to a fixed address, one per page', () => {
+  it('passes once, and never to another address or twice', () => {
+    const add = '<a class="btn send" data-list-add href="/app/products/add">Add product</a>';
+    expect(buttonsAndDoors(add)).toEqual([]);
+    expect(buttonsAndDoors('<a class="btn send" data-list-add href="/app/settings">Go</a>')).toEqual(['a link drawn as a button: /app/settings']);
+    expect(buttonsAndDoors(add + add)).toEqual(['2 list "add" buttons on one page: the cap is one']);
+  });
+});
+
 describe('the one exception has a hard cap: one filled button on its page, on the first incomplete step only', () => {
   const button = '<a class="btn send" data-first-step href="/app/settings/business/profile">Do it now</a>';
   it('the first step\'s button alone passes; a second, or another filled button beside it, does not', () => {
@@ -79,7 +88,7 @@ describe('the approved Books overview actions stay narrowly scoped', () => {
 });
 
 describe('the source of every page draws no link as a button', () => {
-  it('src/api/web — only the first-step action and the three approved Books overview actions', () => {
+  it('src/api/web — only the first-step action, the three approved Books overview actions and the lists\' add acts', () => {
     const found: string[] = [];
     for (const f of readdirSync(`${ROOT}src/api/web`).filter((n) => n.endsWith('.ts'))) {
       const src = readFileSync(`${ROOT}src/api/web/${f}`, 'utf8');
@@ -87,7 +96,10 @@ describe('the source of every page draws no link as a button', () => {
         found.push(`${f}: ${src.slice(m.index!, m.index! + 70).replace(/\s+/g, ' ')}`);
       }
     }
-    expect(found).toHaveLength(4);
+    // Jury fix G1 — plus the lists' own "add" acts, each marked and to a fixed address (LIST_ADD_TARGETS).
+    const listAdds = found.filter((x) => x.includes('data-list-add'));
+    for (const x of listAdds) expect(x).toMatch(/<a class="btn send" data-list-add href="\/app\/(?:products|customers)\/add"/);
+    expect(found.length - listAdds.length).toBe(4);
     const overview = found.filter(x=>x.startsWith('booksOverview.ts:'));
     expect(overview).toHaveLength(3);
     for(const href of ['/app/books/invoices/new','/app/books/spending#receipt-upload','/app/books/bank#read-statement']) {

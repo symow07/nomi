@@ -111,8 +111,8 @@ d('0082 · the owner\'s own dates (requires DATABASE_URL)', () => {
       const r = await post('/app/calendar/entries', fields);
       expect(r.statusCode).toBe(400);
       // the add form open: in the page's one fold, or in the empty month's panel — once, on the day it was for
-      expect(r.body).toMatch(/<details class="cal-(?:tools|add)" open>/);
-      expect(r.body.match(/<details class="cal-(?:tools|add)" open>/g), JSON.stringify(fields)).toHaveLength(1);
+      expect(r.body).toMatch(/<details class="cal-(?:tools cal-add-own|add)" open>/);
+      expect(r.body.match(/<details class="cal-(?:tools cal-add-own|add)" open>/g), JSON.stringify(fields)).toHaveLength(1);
       expect(r.body.match(/aria-invalid="true"/g), JSON.stringify(fields)).toHaveLength(1);
       expect(r.body).toContain(said);
       if (fields.title) expect(r.body).toContain(`value="${fields.title}"`);

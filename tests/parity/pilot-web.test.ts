@@ -30,7 +30,7 @@ describe('M15.1 · pilot readiness hub (localized renderer)', () => {
       // claims is ○ → blocker + the surface link + "we have none" attest
       expect(html).toContain(t(l, 'pilot.blocker.claims'));
       // D2 (jury fix, SELLER-10) — the certifications row opens the question that holds them.
-      expect(html).toContain('href="/app/settings/assistant/promises#certs"');
+      expect(html).toContain('href="/app/assistant/promises#certs"');
       expect(html).toContain('value="claims_reviewed"');
     }
   });
@@ -165,7 +165,7 @@ describe('M16.2d · pilot operations runbook (localized renderer)', () => {
     const html = all(rb(), 'en');
     expect(html).toContain(t('en', 'runbook.after.promotion'));
     expect(html).toContain(t('en', 'runbook.after.gaps'));
-    expect(html).toContain('href="/app/settings/assistant"');
+    expect(html).toContain('href="/app/assistant/permissions"');
     // the after section adds only anchors — no <form> of its own
     const afterIdx = html.indexOf(t('en', 'runbook.after.title'));
     expect(html.slice(afterIdx)).not.toContain('<form');

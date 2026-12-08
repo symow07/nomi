@@ -1,3 +1,4 @@
+import type { BasketContext } from '../core/commerce/basket.js';
 import type { ProcedureContext } from '../core/owner/procedures.js';
 import type { ProductOption } from '../core/commerce/options.js';
 import type { Analysis } from '../core/conversation/decide.js';
@@ -31,6 +32,11 @@ export interface Analyzer {
     priceFirst?: boolean;
     /** 0229 — the owner's procedures, by id and what each is for; the analyser names the one a message starts. */
     procedures?: readonly { readonly id: string; readonly title: string }[];
+    /**
+     * B9 — at a run of the owner's branches, their conditions in order ("they want a refund"); the analyser answers
+     * `procedure_choice`, the number of the one the latest message makes true. Absent when no run is next.
+     */
+    procedureChoices?: readonly string[];
   }): Promise<{
     analysis: Analysis;
     promptVersion: string;   // provenance for the turns table (ADR-0010 Q1)
@@ -120,6 +126,8 @@ export interface ReplyWriter {
      * repeat and never a source of facts: the guards run on the reply as before. Absent when no procedure applies.
      */
     procedure?: ProcedureContext;
+    /** B8 — several products priced as one order (src/core/commerce/basket.ts). Absent for one product. */
+    basket?: BasketContext;
     /**
      * 5.5 — one Shopify order's verified facts (no e-mail, address, phone or name; never the order's id). Present
      * only when the customer's order number and e-mail matched it; then, and only then, the prompt's ORDER section
@@ -240,6 +248,21 @@ export type AdvisorCallUsage = ModelUsage;
  * owner can check what it says. For the owner's eyes only: never sent, never
  * offered as the reply. Absent is a legitimate state: the card says so.
  */
+/**
+ * H4 (jury fix) — the reply box's own tools: the person's words made warmer, shorter or more formal, put into the
+ * customer's language, or a few words written out as a whole reply. Checked after (src/advisor/rewrite.ts); never sent.
+ */
+export interface ReplyRewriter {
+  rewrite(input: {
+    text: string;
+    action: 'friendly' | 'short' | 'formal' | 'translate' | 'expand';
+    /** The language to write in: the customer's for `translate`, otherwise null (keep the words' own language). */
+    language: string | null;
+    /** The customer's last words, for context only (never a source of facts); null when there are none. */
+    customerWrote: string | null;
+  }): Promise<{ text: string; modelId: string; usage: ModelUsage } | null>;
+}
+
 export interface DraftTranslator {
   translate(input: { text: string; toLanguage: string }): Promise<{
     text: string;

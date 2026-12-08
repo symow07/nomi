@@ -88,6 +88,15 @@ body.owner-shell { overscroll-behavior:none; }
 .me-pop .mp-who b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .me-pop .mp-who bdi { font-size:var(--font-size-caption); color:var(--color-ink-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .me-pop .mp-rows { display:flex; flex-direction:column; padding-block:var(--space-4); border-block:1px solid var(--color-border); }
+.me-pop .mp-rows + .mp-rows { border-block-start:0; }
+.me-pop .mp-head { margin:0; padding:var(--space-8) var(--space-12) var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
+.send-mark { display:inline-flex; align-items:center; min-block-size:44px; min-inline-size:44px; text-decoration:none; }
+.send-mark:hover .pill { text-decoration:underline; }
+.sp-headt .send-mark, .il-header .send-mark { margin-inline-start:var(--space-8); }
+.catchup .send-mark { justify-self:end; }
+.folds { display:flex; flex-wrap:wrap; gap:var(--space-8) var(--space-16); margin:0 0 var(--space-12); }
+.folds a { display:inline-flex; align-items:center; min-block-size:44px; gap:var(--space-4); color:var(--color-ink-secondary); text-decoration:none; }
+.folds a:hover span:first-child { text-decoration:underline; }
 .me-pop .mp-out { margin:var(--space-4) 0 0; }
 .me-pop .mp-row { display:flex; align-items:center; gap:var(--space-12); inline-size:100%; min-block-size:44px; margin:0; padding:var(--space-8) var(--space-12);
   border:0; border-radius:var(--radius-control); background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); text-align:start; text-decoration:none; cursor:pointer; }

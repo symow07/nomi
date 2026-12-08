@@ -104,6 +104,27 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
     const own = view.entries.filter(e => e.source.table === 'follow_up_runs' && e.conversationId === conversation);
     expect(own).toHaveLength(1);
     expect(own[0]?.at).toEqual(now);
+    // Jury fix G8 (DESK-44) — a reminder has an owner: a draft waiting for a person is the team's, or the holder's by name;
+    // one the assistant is set to write, with nobody holding the conversation, is the assistant's.
+    const ask = { from: new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
+      to: new Date(now.getTime() + 86400000).toISOString().slice(0, 10), category: 'followups' as const, buyer: null, outreach: false };
+    const by = async () => (await loadCalendar(db, business, ask, now)).entries.find(e => e.source.table === 'follow_up_runs' && e.conversationId === conversation)?.detail.doneBy;
+    const run = (await query(`select id, state from follow_up_runs where draft_id = $1`, [draft])).rows[0];
+    const held = (await query(`select assigned_to from conversations where id = $1`, [conversation])).rows[0].assigned_to;
+    const person = randomUUID();
+    await query(`insert into people(id, business_id, name, code_hash, is_owner) values ($1, $2, 'Mina', $3, false)`, [person, business, randomUUID()]);
+    try {
+      await query(`update conversations set assigned_to = $2 where id = $1`, [conversation, person]);
+      expect(await by()).toEqual({ assistant: false, name: 'Mina' });
+      await query(`update conversations set assigned_to = null where id = $1`, [conversation]);
+      await query(`update follow_up_runs set state = 'scheduled' where id = $1`, [run.id]);
+      expect(await by()).toEqual({ assistant: true });
+      await query(`update follow_up_runs set state = 'draft' where id = $1`, [run.id]);
+      expect(await by()).toEqual({ assistant: false, name: null });
+    } finally {
+      await query(`update follow_up_runs set state = $2 where id = $1`, [run.id, run.state]);
+      await query(`update conversations set assigned_to = $2 where id = $1`, [conversation, held]);
+    }
   });
 
   it('staff can read but cannot save the rule or skip a follow-up', async () => {
@@ -114,16 +135,16 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
     const run = (await query(`select id from follow_up_runs where draft_id = $1`, [draft])).rows[0].id;
     const before = (await query(`select * from follow_up_rules where business_id = $1`, [business])).rows;
     // Jury fix D6 — the rule is a page of its own (Reply permissions links to it): staff read it there.
-    for (const url of ['/app/settings/assistant/follow-ups', `/app/inbox/${conversation}`]) {
+    for (const url of ['/app/assistant/permissions/follow-ups', `/app/inbox/${conversation}`]) {
       const page = await app.inject({ url, headers: { cookie: staff } });
       expect(page.statusCode).toBe(200);
       expect(page.body).toMatch(/Follow-ups after a (quote|price)/);
-      expect(page.body).not.toContain('action="/app/settings/assistant/follow-ups"');
-      expect(page.body).not.toContain('action="/app/settings/assistant/save"');   // rule 104: the rule's fields are the page's one form
+      expect(page.body).not.toContain('action="/app/assistant/permissions/follow-ups"');
+      expect(page.body).not.toContain('action="/app/assistant/permissions/save"');   // rule 104: the rule's fields are the page's one form
       expect(page.body).not.toContain('name="wording"');
       expect(page.body).not.toContain(`/follow-ups/${run}/skip`);
     }
-    for (const url of ['/app/settings/assistant/follow-ups', `/app/inbox/${conversation}/follow-ups/${run}/skip`]) {
+    for (const url of ['/app/assistant/permissions/follow-ups', `/app/inbox/${conversation}/follow-ups/${run}/skip`]) {
       expect((await app.inject({ method: 'POST', url, headers: { cookie: staff, ...FORM },
         payload: 'enabled=1&delayDays=1&wording=Changed' })).statusCode).toBe(302);
     }
@@ -159,19 +180,19 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
   it('saves exact words for future runs without changing autonomy, and retains invalid wording', async () => {
     const original = (await query(`select * from autonomy_policy where business_id = $1`, [business])).rows;
     const words = '  My exact <words>\nfor later.  ';
-    const saved = await post('/app/settings/assistant/follow-ups', { enabled: '1', delayDays: '3', wording: words });
+    const saved = await post('/app/assistant/permissions/follow-ups', { enabled: '1', delayDays: '3', wording: words });
     expect(saved.statusCode).toBe(302);
     expect((await query(`select wording, delay_days from follow_up_rules where business_id = $1`, [business])).rows[0])
       .toEqual({ wording: words, delay_days: 3 });
     expect((await query(`select * from autonomy_policy where business_id = $1`, [business])).rows).toEqual(original);
     expect((await query(`select wording from follow_up_runs where draft_id = $1`, [draft])).rows[0].wording).toBe(WORDS);
-    const invalid = await post('/app/settings/assistant/follow-ups', { enabled: '1', delayDays: '9', wording: words });
+    const invalid = await post('/app/assistant/permissions/follow-ups', { enabled: '1', delayDays: '9', wording: words });
     expect(invalid.statusCode).toBe(400);
     expect(invalid.body).toContain('My exact &lt;words&gt;');
     expect(invalid.body.match(/<h1\b/g)).toHaveLength(1);
     // rule 104: the reason is said under its own field, in the page's one form; what was typed is in the field
     expect(invalid.body).toContain('id="follow-up-error"');
-    expect(invalid.body).toContain('action="/app/settings/assistant/follow-ups"');   // D6: the follow-ups page's own form
+    expect(invalid.body).toContain('action="/app/assistant/permissions/follow-ups"');   // D6: the follow-ups page's own form
     expect(invalid.body).not.toContain('Saved words');
     await query(`update follow_up_rules set wording = $2, delay_days = 2 where business_id = $1`, [business, WORDS]);
   });

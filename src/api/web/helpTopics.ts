@@ -38,9 +38,9 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   inbox: { id: 'inbox', door: '/app/inbox', lines: 3, source: 'page' },
   products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/kb/04-catalog-import.md' },
   away: { id: 'away', door: '/app', lines: 3, source: 'docs/kb/05-night-shift.md' },
-  alone: { id: 'alone', door: '/app/settings/assistant', lines: 3, source: 'docs/kb/06-promotion-revoke.md' },
-  name: { id: 'name', door: '/app/settings/assistant/name', video: 'name', lines: 2, source: 'page' },
-  disclosure: { id: 'disclosure', door: '/app/settings/assistant/name', lines: 3, source: 'docs/kb/10-buyer-privacy.md' },
+  alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/kb/06-promotion-revoke.md' },
+  name: { id: 'name', door: '/app/assistant/name', video: 'name', lines: 2, source: 'page' },
+  disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/kb/10-buyer-privacy.md' },
   data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/kb/09-data-export.md' },
   practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
   knowledge: { id: 'knowledge', door: '/app/assistant/knowledge', lines: 3, source: 'page' },
@@ -113,8 +113,8 @@ const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app/settings/channels/whatsapp', ['whatsapp', 'channels']],
   ['/app/channels', ['channels', 'whatsapp']],
   ['/app/connect', ['channels', 'whatsapp']],
-  ['/app/settings/assistant', ['alone', 'name', 'disclosure']],
-  ['/app/settings/assistant/name', ['name', 'disclosure']],
+  ['/app/assistant/permissions', ['alone', 'name', 'disclosure']],
+  ['/app/assistant/name', ['name', 'disclosure']],
   ['/app/settings/team', ['team', 'approve']],
   ['/app/settings/people', ['team', 'approve']],
   ['/app/settings/billing', ['billing', 'data']],
@@ -146,7 +146,7 @@ export function helpFor(path: string): readonly GuideId[] {
 export type PageNote = { readonly title: MessageKey; readonly lines: readonly MessageKey[] };
 export const PAGE_NOTES: Readonly<Record<string, readonly PageNote[]>> = {
   // Reply permissions: the page "How sending without you works", whole.
-  '/app/settings/assistant': [
+  '/app/assistant/permissions': [
     { title: 'her.alone.title', lines: ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] },
   ],
 };

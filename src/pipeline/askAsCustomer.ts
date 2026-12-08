@@ -1,3 +1,4 @@
+import { asKind } from '../llm/meter.js';
 import type { Db } from '../db/client.js';
 import { withTenantTx } from '../db/client.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
@@ -6,7 +7,7 @@ import { tenantRepos } from '../db/repos.js';
 import { hybridRetriever } from '../retrieval/hybrid.js';
 import { ensureConversation } from '../db/channels.js';
 import { recordSpendAlone } from '../db/usage.js';
-import { allowanceOf, allowanceUsed } from '../db/allowance.js';
+import { copilotAllowanceOf } from '../db/allowance.js';
 import { PROBLEM_SIGNAL_KINDS, type SignalKind } from '../core/scoring/signals.js';
 import { computeTurn } from './turn.js';
 
@@ -55,11 +56,12 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
   const question = askedQuestion(d.question);
   if (!question) return { ok: false, question, reason: 'empty' };
   if (question.length > QUESTION_MAX) return { ok: false, question: question.slice(0, QUESTION_MAX), reason: 'long' };
-  if (await withTenantTx(d.db, d.businessId, async (tx) => allowanceUsed(await allowanceOf(tx)))) return { ok: false, question, reason: 'allowance' };
+  if (await withTenantTx(d.db, d.businessId, async (tx) => (await copilotAllowanceOf(tx)).used)) return { ok: false, question, reason: 'allowance' };
 
   let out: Kept;
   try {
-    await withTenantTx(d.db, d.businessId, async (tx) => {
+    // B11 — a question asked as a customer is a replay on the cost report.
+    await asKind('replay', () => withTenantTx(d.db, d.businessId, async (tx) => {
       // A throwaway conversation for a customer who does not exist: rolled back with everything else.
       const conv = await ensureConversation(tx, d.businessId, `ask-as-customer:${Date.now()}`, 'Ask as a customer', 'web_chat');
       const ports = { tenant: tenantRepos(tx, d.businessId), retriever: hybridRetriever(tx, d.businessId), analyzer: d.models.analyzer,
@@ -73,13 +75,13 @@ export async function askAsCustomer(d: AskDeps): Promise<AskAnswer> {
       const toYou = handed ? [...new Set(r.signals.map((s) => s.kind).filter((k) => PROBLEM.has(k)))] : [];
       throw new RolledBack({ handed, reply: r.reply?.trim() || null, path: r.answerPath, toYou, facts,
         product: pid ? { id: pid, name: named?.name ?? '' } : null, usage: r.usage });
-    });
+    }));
     throw new Error('askAsCustomer: the reading was kept');
   } catch (e) {
     if (!(e instanceof RolledBack)) return { ok: false, question, reason: 'failed' };
     out = e.value;
   }
-  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false });
+  if (out.usage.llmCalls > 0) await recordSpendAlone(d.db, d.businessId, out.usage, { turn: false, copilot: true });
   const { usage: _usage, ...rest } = out;
   return { ok: true, question, ...rest };
 }

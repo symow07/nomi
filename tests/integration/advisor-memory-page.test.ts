@@ -256,7 +256,7 @@ d('0130 · the advisor\'s memory, through the page (requires DATABASE_URL + MIGR
     const staffThread = threadIn(mine.body)!;
     expect(await threadsOf(STAFF)).toBe(1);
     expect((await get(owner, `/app/advisor/c/${staffThread}`)).statusCode).toBe(404);
-    for (const url of ['/app/advisor', '/app/advisor/earlier', '/app/settings/personal/advisor-history', '/app/settings/assistant/history-policy', '/app/settings/business/data']) {
+    for (const url of ['/app/advisor', '/app/advisor/earlier', '/app/settings/personal/advisor-history', '/app/assistant/permissions/history-policy', '/app/settings/business/data']) {
       expect((await get(owner, url)).body, url).not.toContain(STAFF_MARK);
     }
     // the redesign — earlier conversations on a page of their own: each person's own

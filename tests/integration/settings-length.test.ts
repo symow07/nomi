@@ -26,7 +26,7 @@ type Check = 'length' | 'save' | 'mixed';
  * parts split off a page are thread S's ('sub', switched on); the assistant's own pages are thread D's
  * ('assistant-sub', switched on by thread D on 2026-12-04).
  */
-const ASSISTANT_SUB = new Set(['/app/settings/assistant', '/app/settings/assistant/name', '/app/settings/assistant/promises', '/app/settings/business/selling']);
+const ASSISTANT_SUB = new Set(['/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling']);
 const SUB_PAGES = SETTINGS_SUB_PAGES.map((href) => ({ href, group: ASSISTANT_SUB.has(href) ? 'assistant-sub' : 'sub' }));
 /** The Settings menu's groups where each check fails the build today (thread S and thread I clear theirs). */
 export const ON: Readonly<Record<Check, readonly string[]>> = {
