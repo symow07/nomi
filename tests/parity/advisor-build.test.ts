@@ -347,6 +347,10 @@ describe('rule 4 · the model\'s sentence is checked against the facts it was gi
     expect(checkPhrasing('Camille想要十二瓶。', base({ ...said, locale: 'zh' })).ok).toBe(false);
     expect(checkPhrasing('Camille想要两瓶，希望周五前寄到，十分着急。', base({ ...said, locale: 'zh' }))).toEqual({ ok: true });
     expect(checkPhrasing('Camille想要两瓶，周五前要五瓶。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要两瓶，十分钟后回复。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille想要两瓶，预算三千万。', base({ ...said, locale: 'zh' })).ok).toBe(false);
+    expect(checkPhrasing('Camille wants eleven bottles.', base({ facts: ['Customer: we checked once'], names: [] })).ok).toBe(false);
+    expect(checkPhrasing('Camille quiere nueve botellas.', base({ facts: ['Client : un sac neuf'], names: [], locale: 'es' })).ok).toBe(false);
   });
   it('digits in any script are the same figure; a different one is not', () => {
     expect(checkPhrasing('الطلبات: 3', base({ facts: ['الطلبات المؤكَّدة: ٣'], locale: 'ar' }))).toEqual({ ok: true });
