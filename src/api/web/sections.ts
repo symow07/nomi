@@ -138,6 +138,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       // Jury fix E10: the credit notes have their own entry; E9: orders into the books is a Books page.
       { label: 'books.cn.list', href: '/app/books/credit-notes' },
       { label: 'books.orders.title', href: '/app/books/orders', show: owner },
+      // Jury fix I2 (rule 142): the books' customers and suppliers, one list each.
+      { label: 'booksParty.title', href: '/app/books/customers', also: ['/app/books/suppliers'] },
       // Jury fix E8: payment links are getting paid.
       { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown() },
       { label: 'booksArea.spending', href: '/app/books/spending', also: ['/app/books/papers'] },
@@ -278,7 +280,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/assistant/practice': 'play-circle', '/app/assistant/review': 'check-circle', [ASSISTANT_SETTINGS]: 'tuning-2',
   [`${ASSISTANT_SETTINGS}/name`]: 'user-id', [`${ASSISTANT_SETTINGS}/promises`]: 'shield-check', [`${ASSISTANT_SETTINGS}/ready`]: 'power',
   '/app/assistant/activity': 'flag',
-  '/app/books': 'widget-2', '/app/books/invoices': 'hand-money', '/app/books/spending': 'banknote', '/app/books/bank': 'transfer-horizontal',
+  '/app/books': 'widget-2', '/app/books/invoices': 'hand-money', '/app/books/customers': 'users-group-two-rounded', '/app/books/spending': 'banknote', '/app/books/bank': 'transfer-horizontal',
   '/app/books/reports': 'chart-2', '/app/books/year-end': 'calendar-mark',
   '/app/books/advanced/entries': 'list', '/app/books/advanced/trial-balance': 'checklist', [`${BOOKS_SETTINGS}/country`]: 'global', [`${BOOKS_SETTINGS}/starting-balances`]: 'flag',
   [`${BOOKS_SETTINGS}/accounts`]: 'folder', [`${BOOKS_SETTINGS}/invoices-out`]: 'letter',

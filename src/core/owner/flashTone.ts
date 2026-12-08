@@ -37,6 +37,11 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // 0225 (Block 2 PR 1) — the country page: a country kept because entries are posted, one the packs do not cover, a year
   // or a start the database refused, a state that is not one or already has its code, no sales-tax account yet.
   'books.flash.countryPosted', 'books.flash.countryNotYet', 'books.flash.countryRefused', 'books.flash.stateExists', 'books.flash.stateBad', 'books.flash.stateNoAccount',
+  // jury fix I1
+  'booksTax.flash.tooEarly', 'booksTax.flash.used', 'booksTax.flash.bad',
+  // Bundle 2 (rule 142): a customer or supplier not added, not changed or not merged; an invoice with no e-mail to go to.
+  'booksParty.flash.refused', 'booksParty.flash.fromSalesRefused', 'booksParty.flash.notChanged', 'booksParty.flash.notMerged',
+  'booksSend.flash.noEmail', 'booksSend.flash.noPdf',
   // 0212 — a stale grant not yet given back, and one that ended the live connection with it: the owner has to act or wait
   'books.flash.staleNotYet', 'books.flash.staleEndedConnectAgain',
   // 0226 — an invoice that did not go, and a switch only the owner may touch.
@@ -214,6 +219,10 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'card.flash.sent',
   // 0225 (Block 2 PR 1) — the country saved and its pack loaded, a state's rate added, the money accounts ticked.
   'books.flash.countrySaved', 'books.flash.stateAdded', 'books.flash.moneySaved',
+  // jury fix I1
+  'booksTax.flash.changed', 'booksTax.flash.localAdded',
+  'booksParty.flash.fromSales', 'booksParty.flash.saved', 'booksParty.flash.archived', 'booksParty.flash.restored',
+  'booksParty.flash.merged', 'booksSend.flash.settingsSaved',
   // B2 — a workbook read in.
   'books.flash.workbookRead', 'books.flash.sheetsConnected', 'books.flash.sheetsDisconnected', 'books.flash.odooConnected', 'books.flash.odooDisconnected', 'books.flash.taxStartSaved',
   'books.flash.entryPosted', 'books.flash.entryDiscarded', 'books.flash.entryReversed', 'books.flash.orderDrafted', 'books.flash.accountsSaved',
