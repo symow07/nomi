@@ -104,6 +104,11 @@ export type CalendarEntry = {
     readonly said?: string;
     readonly byAssistant?: boolean;
     readonly kept?: boolean;
+    /**
+     * Jury fix G8 (DESK-44: "nobody owns a reminder") — who does a follow-up: the assistant, when it is set to write it
+     * and nobody holds the conversation; the person holding it, by name; otherwise the team (`null`).
+     */
+    readonly doneBy?: { readonly assistant: true } | { readonly assistant: false; readonly name: string | null };
   };
   readonly source: CalendarSource;
 };
@@ -274,8 +279,10 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
   }
 
   // Owner-written drafts belong to a conversation, even with outreach off.
-  const followUps = (await sql<BuyerCols & { id: string; conv: string; due_at: Date }>`
-    select r.id, r.conversation_id as conv, r.due_at, cl.id::text as client_id, cl.display_name as buyer, cl.country
+  const followUps = (await sql<BuyerCols & { id: string; conv: string; due_at: Date; state: string; held: string | null; holder: string | null }>`
+    select r.id, r.conversation_id as conv, r.due_at, cl.id::text as client_id, cl.display_name as buyer, cl.country,
+           r.state, c.assigned_to as held,
+           (select pp.name from people pp where pp.business_id = r.business_id and pp.id::text = c.assigned_to) as holder
       from follow_up_runs r join clients cl on cl.id = r.client_id
       join conversations c on c.id = r.conversation_id join businesses b on b.id = r.business_id
       left join drafts d on d.id = r.draft_id
@@ -283,7 +290,8 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
        and r.state in ('scheduled', 'draft', 'window_closed') and (r.draft_id is null or d.status = 'pending')
        and r.due_at >= ${start} and r.due_at < ${end} limit ${PER_SOURCE}`.execute(tx)).rows;
   for (const r of followUps) timed({ category: 'followups', kind: 'followup_due', at: r.due_at,
-    conversationId: r.conv, orderId: null, buyer: buyerOf(r), identity: null, detail: { followUpRule: true },
+    conversationId: r.conv, orderId: null, buyer: buyerOf(r), identity: null,
+    detail: { followUpRule: true, doneBy: r.state === 'scheduled' && r.held === null ? { assistant: true } : { assistant: false, name: r.holder } },
     source: { table: 'follow_up_runs', id: r.id, column: 'due_at' } });
 
   // ── Follow-ups: the next step of a live sequence. The outreach area only.
@@ -307,7 +315,7 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
     for (const r of due) {
       timed({ category: 'followups', kind: 'followup_due', at: r.next_due_at,
         conversationId: r.client_id ? r.conv : null, orderId: null,
-        buyer: buyerOf(r), identity: r.contact ?? r.identity, detail: { sequenceName: r.sequence },
+        buyer: buyerOf(r), identity: r.contact ?? r.identity, detail: { sequenceName: r.sequence, doneBy: { assistant: true } },
         source: { table: 'sequence_enrollments', id: r.id, column: 'next_due_at' } });
     }
   }
