@@ -1,7 +1,7 @@
 /**
  * JURY FIXES, THREAD E (navigation, search and help), 2026-12-07 — the shell's part, rendered.
  *
- *   E1 · a word under every rail icon (Q1), shown without hover; Copilot's icon is not the assistant's bubble; every
+ *   E1 · every rail icon named (icons only again since 2026-12-08: the word is the hover label and the screen reader's); Copilot's icon is not the assistant's bubble; every
  *        sidebar is headed with its area's name.
  *   E3 · one Stop control (Go live's); the Assistant overview — where the phone bar's Assistant tab lands — reaches it
  *        in one tap, and Reply permissions links to it instead of holding a second one.
@@ -24,16 +24,19 @@ const page = (path: string, scope: Partial<RequestScope> = {}, locale: (typeof L
 const rail = (html: string) => html.slice(html.indexOf('<nav class="side">'), html.indexOf('<details class="nav-more">'));
 const more = (html: string) => html.slice(html.indexOf('<details class="nav-more">'), html.indexOf('</details>', html.indexOf('<details class="nav-more">')));
 
-describe('E1 · the rail says its words', () => {
-  it('every entry carries its word, in every language, and the words are not hidden behind hover', () => {
+describe('E1 · the rail names its entries (icons only again, the owner 2026-12-08)', () => {
+  it('every entry carries its word, in every language, for a screen reader and the hover label; the rail shows icons only', () => {
     for (const l of LOCALES) {
       const r = rail(page('/app', {}, l));
       for (const id of ['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']) {
         expect(r, `${l} ${id}`).toMatch(new RegExp(`data-nav="${id}"[^>]*>[\\s\\S]*?<span class="nl-text">[^<]+</span>`));
       }
     }
-    expect(SECTIONS_CSS).not.toMatch(/\.nl-text \{[^}]*visibility:hidden/);
-    expect(SECTIONS_CSS).not.toMatch(/navlink:is\(:hover, :focus-visible\) \.nl-text/);
+    // The owner, 2026-12-08: no words under the rail's icons, the 2 Dec size (72 px rail, 48 px tiles).
+    expect(SECTIONS_CSS).toMatch(/\.nl-text \{[^}]*visibility:hidden/);
+    expect(SECTIONS_CSS).toMatch(/navlink:is\(:hover, :focus-visible\) \.nl-text/);
+    expect(SECTIONS_CSS).toContain('.owner-shell .layout { grid-template-columns:72px minmax(0, 1fr); }');
+    expect(SECTIONS_CSS).not.toContain('84px');
   });
   it('Copilot and the assistant cannot be confused: two different drawings', () => {
     expect(NAV_ICON['ask']).toBe('stars-minimalistic');

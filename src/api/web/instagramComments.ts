@@ -37,7 +37,7 @@ export function commentFlashBanner(locale:Locale,f:Flash|null):string {
 }
 export function renderInstagramComments(locale:Locale,data:CommentPage):string {
   const word=(key:MessageKey)=>sayOnPage(locale,key);
-  const title=`${back('/app/settings/channels/meta',t(locale,'nav.channels'))}<h1>${word('igComments.title')}</h1>`;
+  const title=`${back('/app/settings/channels/meta',t(locale,'nav.channels'))}<h1 class="page">${word('igComments.title')}</h1>`;
   if(data.deleting&&data.owner)return `${title}<h2>${word('igComments.delete')}</h2><p>${word('igComments.deleteHelp')}</p>
     <blockquote><bdi dir="auto">${esc(data.deleting.words)}</bdi></blockquote>
     <form method="post" action="${ROOT}/${encodeURIComponent(data.deleting.id)}/delete"><button class="btn send" type="submit" name="confirm" value="delete" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale,'igComments.deleteHelp'))}">${word('igComments.delete')}</button></form>
