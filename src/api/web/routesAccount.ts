@@ -354,7 +354,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
   // ── Operations Home (M16.2b) — "what needs my attention today?" ──────────
   // The landing page now renders the M16.2a operations snapshot: the read model
   // is the boundary, so this route composes loadOperationsSnapshot +
-  // renderOperationsHome and queries nothing else. Counts only; no new metrics.
+  // renderSplitToday and queries nothing else. Counts only; no new metrics.
   app.get('/app', authed('home', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     const decisionRevision = bid.ok ? await todayDecisionRevision(deps.db, bid.value) : undefined;

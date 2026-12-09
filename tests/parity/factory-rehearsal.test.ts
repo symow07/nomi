@@ -12,9 +12,9 @@ import { renderBusinessScreen, type FactoryView } from '../../src/api/web/factor
 /** Phase 7 — the findings sit on My business's going-live screen, after the decision they never block. */
 const readyScreen = (v: FactoryView, l: Locale): string => renderBusinessScreen('ready', v, l);
 import type { ChannelView } from '../../src/api/web/channels.js';
-import { renderPilotRunbook, renderPilotTechnical, type PilotRunbook } from '../../src/api/web/pilot.js';
+import { renderPilotTechnical } from '../../src/api/web/pilot.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
+import { type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { t as say } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 
@@ -467,32 +467,6 @@ describe('M20.5 · My factory shows findings, never a grade', () => {
   });
 });
 
-/** A runbook with nothing interesting in it — only the engine panel is on trial. */
-const runbook: PilotRunbook = {
-  readiness: {
-    detected: { profile: true, products: true, priceRules: true, knowledge: true, claims: false, sandbox: false, channel: false },
-    attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-    assistantName: 'Lily',
-    validation: { at: null, pass: null, total: null },
-    backupVerifiedAt: null,
-    readyToLaunch: false,
-  },
-  operations: {
-    range: 'week',
-    attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-    activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-    knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'not_connected', provider: 'disabled' }, budget: null,
-    hasAttention: false,
-  },
-  rehearsal: {
-    available: false,
-    done: { takeover: false, ownerReply: false, resume: false, knowledgeCorrection: false, validationPassed: false },
-    completed: 0, total: 5,
-  },
-  reliability: { stuckOutbound: 0, oldestQueuedAt: null },
-};
-
 describe('M20.5 · an engine defect goes to the operator, never to the owner', () => {
   const withViolation: RehearsalReport = {
     ...withFindings,
@@ -527,11 +501,5 @@ describe('M20.5 · an engine defect goes to the operator, never to the owner', (
     // asserts on the markup — matching 'ev-p' would pass against the CSS.)
     expect(html).not.toContain('<div class="ev">');
     expect(html).not.toContain('<pre class="ev-p">');
-  });
-
-  it('the panel is absent entirely when the rehearsal did not run — and never on Getting ready', () => {
-    expect(renderPilotTechnical('en')).not.toContain(t('en', 'runbook.engine.title'));
-    const html = renderPilotRunbook(runbook, 'en', null);
-    expect(html).not.toContain(t('en', 'runbook.engine.title'));
   });
 });

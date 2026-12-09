@@ -40,13 +40,6 @@ d('Jury fix D10 · teach from the draft card (requires DATABASE_URL)', () => {
   const post = (url: string, fields: Record<string, string> = {}) =>
     app.inject({ method: 'POST', url, headers: { cookie, ...FORM }, payload: new URLSearchParams(fields).toString() });
   const page = async () => (await app.inject({ method: 'GET', url: `/app/inbox/${conv}`, headers: { cookie } })).body;
-  const newDraft = (text: string) => tx((x) => sql<{ id: string }>`
-    insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
-    values (${BIZ}, ${conv}, 'quote', ${text}, null, 'pending') returning id::text as id`.execute(x).then((r) => r.rows[0]!.id));
-  const draftRow = (id: string) => tx((x) => sql<{ status: string; owner_edit: string | null; sent_text: string | null }>`
-    select status, owner_edit, sent_text from drafts where id = ${id}::uuid`.execute(x).then((r) => r.rows[0]!));
-  const allowed = (key: string) => tx((x) => sql<{ allowed: boolean }>`
-    select allowed from claims_policy where business_id = ${BIZ} and claim_key = ${key}`.execute(x).then((r) => r.rows[0]?.allowed ?? null));
 
   beforeAll(async () => {
     const { createDb } = await import('../../src/db/client.js');

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
-import { readFileSync } from 'node:fs';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { renderSandbox, renderTryThis, tryItemsFor, trySays, renderPracticeChecklist, TRY_ITEMS, type SandboxView } from '../../src/api/web/sandbox.js';
 import { checklistFor } from '../../src/db/practiceChecklist.js';

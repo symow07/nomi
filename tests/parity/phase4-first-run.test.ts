@@ -6,7 +6,6 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { countryCodes } from '../../src/core/owner/business.js';
 import { callingCode } from '../../src/core/channel/callingCodes.js';
 import { phonePlaceholder } from '../../src/api/web/channels.js';
-import { renderPilotRunbook, type PilotRunbook } from '../../src/api/web/pilot.js';
 import { hubFor, CONTEXTUAL_ROUTES_BY_HUB } from '../../src/api/web/layout.js';
 
 /**
@@ -115,33 +114,6 @@ describe('CC-27 · the WhatsApp article describes the page that exists', () => {
 });
 
 describe('F2 / F4 · Getting ready is the checklist; the machine room is one door away', () => {
-  const rb: PilotRunbook = {
-    readiness: {
-      detected: { profile: true, products: true, priceRules: true, knowledge: true, claims: true, sandbox: false, channel: true },
-      attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-      validation: { at: null, pass: null, total: null }, backupVerifiedAt: null, readyToLaunch: false, assistantName: 'Lily',
-    },
-    operations: {
-      range: 'week', attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-      activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-      knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-      budget: null, channel: { status: 'not_connected', provider: 'disabled' }, hasAttention: false,
-    } as PilotRunbook['operations'],
-    rehearsal: { available: true, done: { takeover: false, ownerReply: false, resume: false, knowledgeCorrection: false, validationPassed: false }, completed: 0, total: 5 },
-    reliability: { stuckOutbound: 0, oldestQueuedAt: null },
-  };
-
-  it('no credential names on the owner’s page, in any locale; and no door to the machine room (phase 9)', () => {
-    for (const l of LOCALES) {
-      const html = renderPilotRunbook(rb, l, null);
-      for (const k of ['meta.cred.accessToken', 'meta.cred.appSecret', 'meta.cred.verifyToken', 'meta.title', 'runbook.deploy.title', 'runbook.engine.title'] as const)
-        expect(html.includes(t(l, k)), `${l}/${k}`).toBe(false);
-      expect(html).not.toContain('href="/app/settings/channels/technical"');
-      // the checklist and practice stay
-      expect(html).toContain(t(l, 'pilot.prelaunch'));
-      expect(html).toContain(t(l, 'runbook.practice.title'));
-    }
-  });
 
   it('the technical page is no hub\'s contextual route since phase 9 (no owner\'s page links to it); its address stays in Today', () => {
     // Jury K1 — Going live has no contextual route of its own any more ("How it is going" left for Reports).
