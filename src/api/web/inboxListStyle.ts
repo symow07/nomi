@@ -125,7 +125,7 @@ export const INBOX_LIST_CSS = `
   .il-menu .si-doors { display:flex; flex-wrap:wrap; gap:0 var(--space-16); margin-block-start:var(--space-12); padding:0; border:0; }
 }
 @media (max-width: 720px) {
-  .il-page { padding:var(--space-16) var(--space-12) var(--space-24); }
+  .il-page { padding:var(--space-16) var(--space-24) var(--space-24); }
   /* Audit F04: a compact head — the business below the title, then the view and its button on one row. The
      view's label is kept for a reader; the select itself says which view is shown. */
   .il-header { align-items:baseline; gap:var(--space-4) var(--space-12); margin-block-end:var(--space-12); padding-inline-end:calc(44px + var(--space-8)); }

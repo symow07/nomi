@@ -994,8 +994,13 @@ ${SIGNAL_CSS}${MOTION_CSS}
      sticks to the foot of the screen, where it lay across the form's first
      screen and read as the save of whichever card it covered. */
   .scard > .setrow + .setrow, .scard > .setrow + .fr-acts { border-top:1px solid var(--color-border); }
-  .setrow { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:var(--space-8) var(--space-16);
-    align-items:start; padding:var(--space-12) var(--space-16); }
+  /* Alignment pass (the owner, 2026-12-08): ONE form row everywhere — the label and its help in a column of their own
+     width, the field beside it at a width of its own, both starting at the heading's edge (no inset outside a card). */
+  .setrow { display:grid; grid-template-columns:minmax(0, 22rem) minmax(0, 34rem); gap:var(--space-8) var(--space-24);
+    align-items:start; padding:var(--space-12) 0; }
+  .scard > .setrow { padding-inline:var(--space-16); }
+  /* A form of rows is as wide as its rows: the narrow form measure is for a column of stacked fields. */
+  .owner-shell form:has(> .setrow) { max-width:100%; }
   .fr-l { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; padding-top:var(--space-8); }
   .fr-name { font-weight:500; font-size:var(--font-size-small); }
   .fr-desc { font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
@@ -1363,6 +1368,11 @@ ${SIGNAL_CSS}${MOTION_CSS}
     color:var(--color-brand); background-color:currentColor; ${iconMask('go', 16, 1.5)} forced-color-adjust:none; }
   details[open] > summary::before { transform:rotate(90deg); }
   [dir="rtl"] details:not([open]) > summary::before { transform:scaleX(-1); }
+  /* The alignment audit (2026-12-09, B6): a door written without its arrow ("New entry", "Back to the books") reads
+     as plain text; the stylesheet draws the same caret after it. */
+  .owner-shell a.deeper:not(:has(> .go))::after { content:""; display:inline-block; vertical-align:middle; inline-size:16px; block-size:16px;
+    margin-inline-start:var(--space-4); background-color:var(--color-brand); ${iconMask('go', 16, 1.5)} forced-color-adjust:none; }
+  [dir="rtl"] .owner-shell a.deeper:not(:has(> .go))::after { transform:scaleX(-1); }
   /* The twins of :hover and :focus-visible, so a page can SHOW a state without a
      pointer. Only the components page under Setup wears them. */
   .btn:hover:not(.send):not(.ghost), .btn.is-hover:not(.send):not(.ghost) { background:var(--color-paper); }
@@ -1943,6 +1953,14 @@ const STYLE_PAGES = `
   .filepick:focus-within .btn { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .filepick input:invalid ~ .filepick-some, .filepick input:valid ~ .filepick-none { display:none; }
   .filepick-some { font-size:var(--font-size-small); color:var(--color-ink); }
+  /* The alignment audit (2026-12-09, B7): a file box not yet in the page's own words is at least drawn as the page's
+     secondary button, on the line of its label, not the browser's raw grey box. */
+  .owner-shell input[type=file]:not(.filepick input) { display:block; max-inline-size:100%; margin-block:var(--space-8); font:inherit; font-size:var(--font-size-small); color:var(--color-ink-secondary); }
+  .owner-shell input[type=file]::file-selector-button { min-height:44px; margin-inline-end:var(--space-12); padding:0 var(--space-16); border:1px solid var(--color-control-line); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink); font:inherit; font-weight:500; cursor:pointer; }
+  .owner-shell input[type=file]::file-selector-button:hover { background:var(--color-sand); }
+  /* B5: a tick box sits on its words' line, never above them. */
+  .owner-shell :is(label.check, .pq > span:has(> input[type=checkbox]:first-child)) { display:flex; align-items:center; gap:var(--space-8); }
+  .owner-shell :is(label.check, .pq > span) > input[type=checkbox]:first-child { flex:none; margin:0; }
   textarea { width:100%; resize:none; margin:var(--space-12) 0; }
   @media (max-width:560px) { .imgs img { width:72px; height:72px; } }
   /* The import review: the photos beside the rows from a wide screen, above them on a phone. */
