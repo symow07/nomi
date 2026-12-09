@@ -591,6 +591,13 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       e.preventDefault();
       shut(f);
     });
+    /* M2: an opened reply fold comes into view. */
+    doc.addEventListener('toggle', function (e) {
+      var d = e.target;
+      if (!d || !d.open || !d.matches || !d.matches('.conversation-workspace details.rewrite-tools, .conversation-workspace details.conv-note')) return;
+      var last = d.lastElementChild;
+      if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+    }, true);
   }
 
   /* Rule 104: one Save per settings page. A form marked data-save is changed once a field in it is typed in or
@@ -756,10 +763,14 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
         if (door && String(door.getAttribute('href') || '').split('#')[0] === location.pathname) {
           door.addEventListener('click', function (ev) { ev.preventDefault(); sheet.close(); });
         }
-        if (!sheet.open) sheet.showModal();
+        /* M1: a desk's help sits beside the page. */
+        var beside = !!((card.matches && card.matches('.help')) || (card.querySelector && card.querySelector('.help'))) && window.matchMedia && window.matchMedia('(min-width: 961px)').matches;
+        if (sheet.open && beside !== !sheet.matches(':modal')) sheet.close();
+        if (!sheet.open) { if (beside) sheet.show(); else sheet.showModal(); }
         latest(card);
       }).catch(function () { location.href = a.href; });
     });
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.open && !sheet.matches(':modal')) sheet.close(); });
     /* H5: a form in the card (Copilot's box) answers inside it; if it cannot, the form goes as a form. */
     function latest(c) { var l = c.querySelector && c.querySelector('#latest'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest' }); }
     sheet.addEventListener('submit', function (e) {

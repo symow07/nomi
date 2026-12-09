@@ -5,7 +5,7 @@ import { suppress } from '../../db/contacts.js';
 import { recordAddressStop } from '../../db/optOuts.js';
 import { t } from './say.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
-import { publicFrame, publicTop, PUBLIC_TOP_CSS, esc } from './layout.js';
+import { publicFrame, publicTop, PUBLIC_TOP_CSS, PUB_SHEET_CSS, esc } from './layout.js';
 
 /**
  * M40.2 — the second buyer-facing surface this product has, after M35's proof
@@ -21,7 +21,7 @@ import { publicFrame, publicTop, PUBLIC_TOP_CSS, esc } from './layout.js';
  */
 
 const SHELL = (locale: Locale, title: string, body: string): string =>
-  publicFrame({ locale, title: title, body: `${publicTop(locale, '/site', null)}${body}`, noindex: true, extraCss: PUBLIC_TOP_CSS });
+  publicFrame({ locale, title: title, body: `${publicTop(locale, '/site', null)}<section class="sheet">${body}</section>`, noindex: true, mainClass: 'pub-sheet', extraCss: PUBLIC_TOP_CSS + PUB_SHEET_CSS });
 
 export function renderUnsubscribe(claim: UnsubscribeClaim, token: string): string {
   const l = claim.locale;
