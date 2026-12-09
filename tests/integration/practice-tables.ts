@@ -59,6 +59,8 @@ export const PRACTICE_SKIP = [
   'capability_events', 'deletion_asks', 'deletion_requests', 'calendar_entries',
   // 0247 — a file or a voice message the owner sent from the reply box: it hangs off a conversation.
   'reply_files',
+  // 0272 — what was said again, learned from live conversations: never copied, and Practice keeps its own.
+  'answer_bank',
   // 0249 — what the desk's alerts told; 0250 — who opened a conversation: both hang off live work, never Practice's.
   'desk_alert_claims', 'conversation_readers',
   // 0230 — the checks before a change goes live: the workspace's own, never Practice's.

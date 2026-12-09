@@ -26,7 +26,7 @@ Read first. Short on purpose; each ends with what to read next.
 In force. The index, then one file per area.
 
 - [`docs/team/rules.md`](../docs/team/rules.md): The product rules in force.
-- [`docs/team/rules/assistant.md`](../docs/team/rules/assistant.md): Rules: The assistant. **Long** (63 KB).
+- [`docs/team/rules/assistant.md`](../docs/team/rules/assistant.md): Rules: The assistant. **Long** (69 KB).
 - [`docs/team/rules/books.md`](../docs/team/rules/books.md): Rules: Books.
 - [`docs/team/rules/channels.md`](../docs/team/rules/channels.md): Rules: Channels and alerts.
 - [`docs/team/rules/inbox.md`](../docs/team/rules/inbox.md): Rules: Inbox, conversations and customers.

@@ -324,8 +324,12 @@ export class FakeTenant implements Tenant {
   /** M34.6 — ops kill switches. None set is the normal state, so tests that do
    *  not care read exactly as they did before. */
   switches: KillSwitches = NO_KILL_SWITCHES;
+  /** Rule 149 — the tests before it were written with the opening sentence on (`disclose_first`); the default
+   *  (said only when asked) is read by the tests that set this false. */
+  discloseFirst = true;
   ops: OpsRepo = {
     switches: async () => this.switches,
+    disclosesFirst: async () => this.discloseFirst,
   };
 
   drafts: DraftRepo = {

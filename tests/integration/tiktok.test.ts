@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
@@ -90,6 +91,7 @@ d('0215 · TikTok direct messages, in the production composition (requires DATAB
       expect(await linkTikTokCredential(tx, A as never, { accountId: saved.id, openId: OPEN_ID, actor: 'owner' })).toBe('linked');
     });
     await setup.destroy();
+    await discloseFirst(A);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = A;
     prod = await buildProduction({
       provider: 'meta', DATABASE_URL: DATABASE_URL!, ANTHROPIC_API_KEY: 'test-key-not-real-just-shape-valid',

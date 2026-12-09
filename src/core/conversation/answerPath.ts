@@ -27,6 +27,7 @@ export const ANSWER_PATHS = [
   'order_status',   // "where is my order?" answered from the order's own row
   'taught_answer',  // the owner's own answer, word for word
   'stand_in',       // the writer failed the guards twice; a fixed sentence went out
+  'banked',         // rule 153 — an answer kept from before, said again to the same question, with no writer
   'model',          // the reply writer wrote it
 ] as const;
 export type AnswerPath = (typeof ANSWER_PATHS)[number];
@@ -47,7 +48,7 @@ export function analyserWasAvoidable(f: {
 }): boolean {
   if (!f.analyserCalled) return false;
   if (f.path === 'order_status') return true;
-  if (f.path === 'taught_answer') return f.productUsed === null || f.productUsed === f.productBefore;
+  if (f.path === 'taught_answer' || f.path === 'banked') return f.productUsed === null || f.productUsed === f.productBefore;
   return false;
 }
 

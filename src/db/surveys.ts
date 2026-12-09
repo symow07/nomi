@@ -3,6 +3,7 @@ import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { SURVEY_ANSWER_MS, SURVEY_CLOSED_SIGNED, SURVEY_DELAY_MS, SURVEY_SIGNED, freeToAsk, surveyFor, surveyScore, type SurveySigned } from '../core/conversation/survey.js';
 import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
+import { disclosesFirst } from './opsFlags.js';
 import { assistantNameOfConversation } from './assistants.js';
 import { assistantHold } from './assistantStop.js';
 import { enqueueOutboundRow } from './channels.js';
@@ -73,7 +74,8 @@ export async function sendDueSurveys(tx: Tx, businessId: BusinessId, now: Date, 
     if (!question) { await skip(d.id, 'unsigned'); continue; }
     // Sent without anyone pressing send: the first such message of a conversation says what is writing (rule 3).
     let body = question.text;
-    if (!d.disclosed) {
+    // Rule 149 — the opening sentence only where the operator switched it on (`disclose_first`).
+    if (!d.disclosed && await disclosesFirst(tx, businessId)) {
       const disclosure = disclosureFor({ detected: question.locale, name: await assistantNameOfConversation(tx, businessId, d.conversation_id), business: d.business });
       if (!disclosure) { await skip(d.id, 'no_name'); continue; }
       body = withDisclosure(disclosure, body);

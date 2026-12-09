@@ -14,7 +14,9 @@
  * (no Page or WhatsApp can be connected), practice_off, approve_connections
  * (KS6, --all only: a workspace that signed itself up connects its first channel
  * only after tools/connections.mjs approves it — opening step 4), billing_required
- * (BILL, --all only: a card saved before a self-serve workspace connects a channel). --all is everyone;
+ * (BILL, --all only: a card saved before a self-serve workspace connects a channel), disclose_first (rule 149,
+ * 0271: the first reply sent alone opens with the sentence saying it is an assistant; off, it says so only when
+ * asked). --all is everyone;
  * --business one workspace. Dry run unless --yes. Reads MIGRATE_DATABASE_URL.
  *
  * `retention` (RET, 0116) is RETIRED (0126): nothing is erased after 90 days.

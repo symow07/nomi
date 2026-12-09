@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
@@ -96,6 +97,7 @@ d('one greeting: the disclosure\'s, on WhatsApp and Telegram (requires DATABASE_
       startCode = (await setTelegram(t, BIZ as never, true, 'owner'))!;
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = BIZ;
     prod = await buildProduction({
       provider: 'meta', DATABASE_URL: DATABASE_URL!, ANTHROPIC_API_KEY: 'test-key-not-real-just-shape-valid',

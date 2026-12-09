@@ -5,6 +5,7 @@ import { giveToNextInTurn } from '../db/rotation.js';
 import { recordSurveyAnswer } from '../db/surveys.js';
 import { SURVEY_THANKS_SIGNED, surveyThanksFor, type SurveySigned } from '../core/conversation/survey.js';
 import { autonomyReleasedFor, disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
+import { disclosesFirst } from '../db/opsFlags.js';
 import { assistantNameOfConversation } from '../db/assistants.js';
 import { hybridRetriever } from '../retrieval/hybrid.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
@@ -701,8 +702,9 @@ export async function startWorker(
         // not had it (rule 3: after an order the answer often opens a new one).
         const thanks = surveyThanksFor(answer.language, answer.business, rehearsal.surveyThanksSigned ?? SURVEY_THANKS_SIGNED);
         if (!thanks || !autonomyReleasedFor(thanks.locale)) return { queued: false };
-        const told = (await sql<{ at: Date | null }>`select ai_disclosure_delivered_at as at from conversations where id = ${conversationId.value}::uuid`
-          .execute(tx)).rows[0]?.at ?? null;
+        // Rule 149 — the opening sentence only where the operator switched it on (`disclose_first`).
+        const told = ((await sql<{ at: Date | null }>`select ai_disclosure_delivered_at as at from conversations where id = ${conversationId.value}::uuid`
+          .execute(tx)).rows[0]?.at ?? null) !== null || !(await disclosesFirst(tx, businessId.value));
         const disclosure = told ? null
           : disclosureFor({ detected: thanks.locale, name: await assistantNameOfConversation(tx, businessId.value, conversationId.value), business: answer.business });
         if (!told && !disclosure) return { queued: false };

@@ -4,6 +4,7 @@ import { noteCall } from './meter.js';
 import type { Speaker } from '../core/owner/assistants.js';
 import { readFileSync } from 'node:fs';
 import { readWriterOutput } from '../core/safety/rawOutput.js';
+import { plainText } from '../core/safety/plainText.js';
 import { ANALYSIS_SCHEMA, WRITER_SCHEMA } from './outputSchemas.js';
 import type { ModelUsage, Analyzer, ReplyWriter, VisionDescriber, PageTranscriber, DraftTranslator, ReplyRewriter, PageFactsReader, AdvisorModel, DocumentReader, TeamGroupModel } from './ports.js';
 import { parseFactsAnswer, PAGE_FACTS_OUTPUT_MAX } from '../core/owner/pageFacts.js';
@@ -304,7 +305,9 @@ export function speakerContext(speaker: Speaker | null | undefined): Record<stri
     : {};
   // Block 3 PR 1 — the owner's voice, fixed for every reply; present only where an assistant row answers.
   const voice = speaker.voice ? { voice: { tone: speaker.voice.tone, length: speaker.voice.length, emoji: speaker.voice.emoji } } : {};
-  return { business, ...who, ...voice };
+  // Rule 149 — how the business itself writes: the owner's own replies, for tone only.
+  const house = speaker.houseStyle?.length ? { house_style: speaker.houseStyle } : {};
+  return { business, ...who, ...voice, ...house };
 }
 
 export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, extra: RequestExtras = {}): ReplyWriter {
@@ -387,7 +390,9 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
       const block = firstText(res.content);
       // Null when there are no words to send: a refusal, an empty answer, one cut
       // short. The turn hands it to a person; nothing stands in for an answer.
-      const reply = readWriterOutput(block?.type === 'text' ? block.text : null, res.stop_reason);
+      const read = readWriterOutput(block?.type === 'text' ? block.text : null, res.stop_reason);
+      // Rule 149 — plain text, as a person types in a chat: no markdown reaches a guard, a draft or a customer.
+      const reply = read === null ? null : (plainText(read) || null);
       return { reply, promptVersion: `${prompt.version}${order ? `+${orderSection.version}` : ''}${basket ? `+${basketSection.version}` : ''}`, modelId: modelOf(res, model),
         usage: usageOf(res.usage) };
     },
@@ -715,7 +720,8 @@ export function anthropicReplyRewriter(client: Anthropic, model: string = MODEL,
       }, OWNER_READ_REQUEST);
       noteCall('copilot', modelOf(res, model), usageOf(res.usage));
       const block = firstText(res.content);
-      const out = block?.type === 'text' ? block.text.trim() : '';
+      // Rule 149 — the reply box's tools write plain text too.
+      const out = block?.type === 'text' ? plainText(block.text) : '';
       if (!out || res.stop_reason === 'max_tokens') return null;
       return { text: out, modelId: modelOf(res, model), usage: usageOf(res.usage) };
     },

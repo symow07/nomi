@@ -132,15 +132,14 @@ d('the disclosure gate is per language, with the real flags (requires DATABASE_U
     }), `the hand-over for "${text}"`);
   };
 
-  it('English — signed off: the reply goes alone, with the disclosure in front', async () => {
+  it('English — signed off: the reply goes alone, as the business, with no disclosure in front (rule 149: said when asked)', async () => {
     speaks('en');
     replyWriter.replies = ['We make canvas totes in three sizes.'];
     const r = await writes(`9716${runDigits(RUN, 6)}1`, 'Hello, do you make canvas bags?');
     expect(r.drafts).toBe(0);
     const body = await q((tx) => sql<{ body: string }>`select body from outbound_messages where conversation_id = ${r.conv}::uuid and origin = 'employee'`
       .execute(tx).then((x) => x.rows[0]!.body));
-    expect(body).toContain("Language Gate Co's AI assistant");
-    expect(body).toContain('We make canvas totes in three sizes.');
+    expect(body).toBe('We make canvas totes in three sizes.');
   }, 120_000);
 
   it('Spanish — written, not yet read: the buyer goes to a person; nothing is written or sent, and the page says why', async () => {

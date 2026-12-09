@@ -27,7 +27,8 @@ describe('N1 · the labels', () => {
   });
 
   it('the migration accepts exactly these labels', () => {
-    const m = read('migrations/0060_turn_answer_path.sql');
+    // Rule 153 — 0272 re-made the check with 'banked'; it is the newest that lists them.
+    const m = read('migrations/0272_answer_bank.sql');
     const listed = /answer_path in \(([\s\S]*?)\)\)/.exec(m)![1]!.match(/'([a-z_]+)'/g)!.map((x) => x.slice(1, -1));
     expect(listed.sort()).toEqual([...ANSWER_PATHS].sort());
   });

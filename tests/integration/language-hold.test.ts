@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -93,6 +94,7 @@ d('0159 · a language held out of one workspace (requires DATABASE_URL + MIGRATE
         await sql`insert into onboarding_state (business_id, assistant_named_at) values (${biz}, now())
                   on conflict (business_id) do update set assistant_named_at = now()`.execute(t);
       });
+      await discloseFirst(biz);   // rule 149: these tests read the operator's disclose_first mode
     }
   }, 60_000);
   afterAll(async () => { await db?.destroy(); });

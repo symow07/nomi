@@ -8,6 +8,7 @@ import { zoneOf } from '../db/zone.js';
 import { invoiceKey } from '../db/booksInvoices.js';
 import { aiMaySpeak, ownershipOf } from '../core/conversation/ownership.js';
 import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
+import { disclosesFirst } from '../db/opsFlags.js';
 import { channelSendPlan } from '../core/channel/window.js';
 import { CHANNEL_REGISTRY, type ChannelCapability } from '../core/channel/registry.js';
 import { invoiceLanguageOf, invoiceReminderSubject, invoiceReminderText, REMINDER_AFTER_DUE } from '../core/books/invoiceWords.js';
@@ -128,7 +129,10 @@ export async function remindInvoicesOf(deps: ReminderDeps, businessId: BusinessI
     const hour = hourIn(now, await zoneOf(tx, businessId));
     if (hour < REMINDER_HOURS[0] || hour >= REMINDER_HOURS[1]) return;
     const mailbox = await deps.mailboxConnected(tx, businessId);
-    for (const d of await dueInvoiceReminders(tx, businessId, now)) {
+    // Rule 149 — the opening sentence only where the operator switched it on (`disclose_first`).
+    const opens = await disclosesFirst(tx, businessId);
+    for (const due of await dueInvoiceReminders(tx, businessId, now)) {
+      const d = opens || due.disclosed ? due : { ...due, disclosed: true };
       const key = invoiceKey(d.year, d.number);
       const body = reminderBody(d);
       const langHead = (d.language ?? '').slice(0, 2).toLowerCase();

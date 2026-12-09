@@ -42,3 +42,17 @@ export async function connectionsPaused(tx: Tx, businessId: string): Promise<boo
                       and (business_id is null or business_id = ${businessId}::uuid)) as on`.execute(tx);
   return r.rows[0]?.on === true;
 }
+
+/**
+ * Rule 149 (0271) — does the first reply sent alone open with the sentence saying it is an assistant, for everyone or
+ * for this workspace? The owner, 2026-12-09: the assistant writes as the seller and says what it is only when asked.
+ * The operator's `disclose_first` row (tools/ops-flags.mjs) brings the opening sentence back where a market's law asks
+ * for it. Read here; never written by the app.
+ */
+export async function disclosesFirst(tx: Tx, businessId: string): Promise<boolean> {
+  const r = await sql<{ on: boolean }>`
+    select exists (select 1 from ops_flags
+                    where flag = 'disclose_first' and cleared_at is null
+                      and (business_id is null or business_id = ${businessId}::uuid)) as on`.execute(tx);
+  return r.rows[0]?.on === true;
+}

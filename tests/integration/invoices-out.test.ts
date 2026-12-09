@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { runDigits } from './tenant.js';
@@ -179,6 +180,7 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
       party = (await sql<{ id: string }>`insert into parties (business_id, code, name, kind, country, address) values (${BIZ}, 'C001', 'Atlas Textiles SARL', 'customer', 'MA', '12 rue des Tisserands, Casablanca') returning id::text as id`.execute(tx)).rows[0]!.id;
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
 
     const adapter: ChannelAdapter = {
       ...sim.adapter,

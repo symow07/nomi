@@ -148,6 +148,8 @@ export const RULES = Object.freeze({
   // 0261 — a customer's own values for the business's fields: theirs. The fields and the saved lists are the
   // workspace's words.
   customer_field_values: { do: 'erase' },
+  // 0272 — a customer's question and what they were told, kept to answer the same question again: theirs.
+  answer_bank: { do: 'erase' },
   customer_fields: { do: 'unrelated' },
   customer_segments: { do: 'unrelated' },
   escalation_events: { do: 'erase' },

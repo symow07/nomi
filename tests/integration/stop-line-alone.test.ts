@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { runDigits } from './tenant.js';
@@ -99,6 +100,7 @@ d('D2 · the stop line goes alone with nothing on auto, through production (requ
                 on conflict (business_id) do update set assistant_named_at = now()`.execute(t);
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = BIZ;
     prod = await buildProduction({
       provider: 'meta',

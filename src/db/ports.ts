@@ -62,6 +62,11 @@ export interface Tenant {
   readonly drafts: DraftRepo;
   readonly knowledge: KnowledgeRepo;
   readonly proofs: ProofRepo;
+  /**
+   * Rule 153 (0272) — the answer bank: replies kept with the question they answered, said again when it comes back.
+   * Absent (fakes, tools that build a tenant by hand): nothing is looked up and nothing is kept.
+   */
+  readonly bank?: AnswerBankRepo;
   /** TZ — the workspace's own time zone; night-shift windows and "today" resolve in it. */
   zone(): Promise<string>;
   /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
@@ -83,6 +88,36 @@ export interface ProofRepo {
   issue(quoteId: string): Promise<{ token: string } | null>;
 }
 
+/** Rule 153 (0272) — where a kept answer is found, and how everything is kept. */
+export interface AnswerBankRepo {
+  /**
+   * The kept answer in force closest to this question, under the same language, product, stage, first-or-not and
+   * priced-or-not. Only reusable rows (src/core/conversation/answerBank.ts says which).
+   */
+  find(q: {
+    readonly language: string; readonly productId: string | null; readonly phase: string; readonly first: boolean;
+    readonly priced: boolean; readonly key: string; readonly meaning: readonly number[] | null;
+    readonly meaningMin: number; readonly wordsMin: number;
+  }): Promise<{ readonly id: string; readonly question: string; readonly answer: string; readonly closeness: number; readonly via: 'meaning' | 'words' } | null>;
+  /**
+   * Keep a reply with its question, whatever became of it (`as`): sent alone (said again from a day later), a draft
+   * (waits for the owner's decision, src/pipeline/approve.ts), never sent, or an attempt a guard refused. `whyNot`:
+   * why it may never be said to another customer; a reply that names its customer gains `personal` here.
+   */
+  keep(e: {
+    readonly conversationId: string; readonly turnMessageId: string; readonly attempt?: number; readonly draftId: string | null;
+    readonly question: string; readonly key: string; readonly language: string; readonly productId: string | null;
+    readonly phase: string; readonly first: boolean; readonly priced: boolean; readonly answer: string;
+    readonly meaning: readonly number[] | null;
+    readonly as: 'sent_alone' | 'draft' | 'unsent' | 'refused';
+    readonly whyNot: readonly string[];
+  }): Promise<void>;
+  /** A kept answer was said again. */
+  used(id: string): Promise<void>;
+  /** The owner's own replies to customers (typed in Nomi or in the channel's app) not kept yet: kept now. */
+  learnOwnerReplies(): Promise<number>;
+}
+
 /**
  * M34.6 — live ops_flags (migration 0014). Read-only by design: the app role
  * may select these rows and nothing more, so the employee can be silenced by
@@ -90,6 +125,11 @@ export interface ProofRepo {
  */
 export interface OpsRepo {
   switches(): Promise<KillSwitches>;
+  /**
+   * Rule 149 — does this workspace's first reply sent alone open with the sentence saying it is an assistant? Off
+   * unless the operator set `disclose_first` (0271) for it or for everyone. Asked, the assistant always says it.
+   */
+  disclosesFirst(): Promise<boolean>;
 }
 
 /**

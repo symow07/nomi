@@ -141,6 +141,8 @@ export type Speaker = {
   readonly note: string | null;
   /** Block 3 PR 1 — how the owner chose it should talk; absent when the conversation has no assistant row. */
   readonly voice?: Voice;
+  /** Rule 149 — a few of the owner's own replies, for tone only (`repos.speaker`); absent when there are none. */
+  readonly houseStyle?: readonly string[];
   readonly business: {
     readonly name: string; readonly kind: string | null;
     readonly country: string | null; readonly description: string | null;

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import type { ChannelAdapter } from '../../src/channels/contract.js';
@@ -77,6 +78,7 @@ d('S6 · how did we do? asked only where free (requires DATABASE_URL)', () => {
       await sql`insert into channel_credentials (business_id, channel, external_ref, secret_ref, engine, is_active)
                 values (${BIZ}, 'instagram', ${`ig-acct-${RUN}`}, 'survey-secret', 'service', true)`.execute(x);
     });
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
   }, 60_000);
   afterAll(async () => { await db?.destroy(); });
 
@@ -219,6 +221,7 @@ d('S6 · the answer, through the real worker (requires DATABASE_URL)', { timeout
                 on conflict (business_id) do update set assistant_named_at = now()`.execute(t);
     });
     await setup.destroy();
+    await discloseFirst(BIZ2);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = BIZ2;
     const replyWriter = new FakeReplyWriter(); replyWriter.replies = ['Thanks.'];
     const analyzer = new FakeAnalyzer();
