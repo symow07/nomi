@@ -1,5 +1,5 @@
 import { type Signal, HIGH_VALUE } from './signals.js';
-import { type Money, scaleMoney, isAbove, timesQuantity } from '../types/money.js';
+import { type Money, isAbove, timesQuantity } from '../types/money.js';
 import type { ConversationState } from '../types/conversation.js';
 import type { Analysis } from '../conversation/decide.js';
 import { asksForDeletion, normalizeForDeletion } from '../safety/deletion.js';

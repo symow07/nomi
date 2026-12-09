@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
 import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 

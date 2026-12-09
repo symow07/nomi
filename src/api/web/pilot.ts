@@ -18,8 +18,8 @@ import { loadOperationsSnapshot, type OperationsSnapshot, type Range } from './o
 import { type DeploymentInfo } from './deployment.js';
 import { costsDoor } from './costReport.js';
 import { type MetaReadiness } from '../../core/channel/metaReadiness.js';
-import { templateReadiness, TEMPLATE_ENTRY_POINT } from '../../core/channel/templateReadiness.js';
-import { esc, deeper, back, todoMark, ASSISTANT_HOME } from './layout.js';
+import { templateReadiness } from '../../core/channel/templateReadiness.js';
+import { esc, deeper, todoMark, ASSISTANT_HOME } from './layout.js';
 import { shape } from './marks.js';
 import { GO } from './icons.js';
 import { settingsHref } from './settingsNavigation.js';
@@ -331,7 +331,6 @@ export type PilotFeedback = {
   readonly hasActivity: boolean;
 };
 
-const FEEDBACK_ACTIONS = ['takeover', 'owner_reply', 'resume_ai', 'draft_resolved'] as const;
 
 export async function loadPilotFeedback(
   db: Db, businessIdRaw: string, range: Range = 'month',

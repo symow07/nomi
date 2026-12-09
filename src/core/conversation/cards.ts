@@ -1,10 +1,3 @@
-import type { Quote } from '../types/commerce.js';
-import { unitZh } from '../owner/vocabulary.js';
-import { formatQtyZh } from '../owner/format.js';
-import { MARK } from '../owner/tokens.js';
-import {
-  actionBar, box, buyerHeader, joinLines, joinSections, labeled,
-} from '../owner/components.js';
 
 /**
  * Owner-facing cards, rendered in Chinese. Pure text (WhatsApp/WeChat native).
@@ -14,8 +7,6 @@ import {
  * visually unmistakable as "arithmetic from your price table", never prose.
  */
 
-const money = (n: number): string =>
-  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** 报价卡 — the invoice-style quote card. */
 

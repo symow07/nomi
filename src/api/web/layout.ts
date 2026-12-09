@@ -17,7 +17,7 @@ import { BOOKS_INVOICE_CSS } from './booksInvoiceStyle.js';
 import { PRODUCTS_CSS } from './productsStyle.js';
 import { WA_CATALOGUE_CSS } from './waCatalogueStyle.js';
 import { PRODUCT_IMPORT_CSS } from './productImportStyle.js';
-import { BUSINESS_KINDS, TEAM_SIZES, CHANNELS_USED, countryOptions } from '../../core/owner/business.js';
+import { BUSINESS_KINDS, countryOptions } from '../../core/owner/business.js';
 import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js';
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
@@ -25,7 +25,7 @@ import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.j
 import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
-import { isolate, railFigure } from './values.js';
+import { railFigure } from './values.js';
 import { markDetail, markSmall, faviconDataUri } from '../../core/owner/brand.js';
 import { INSTALL_LINKS } from './phone.js';
 import { createHash } from 'node:crypto';

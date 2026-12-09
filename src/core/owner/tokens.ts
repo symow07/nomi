@@ -13,11 +13,6 @@
 
 /** ── Text tokens (the live surface) ────────────────────────────────────── */
 
-export const BOX = {
-  top: (title: string) => `┌ ${title} ${'─'.repeat(Math.max(2, 20 - title.length * 2))}`,
-  side: '│ ',
-  bottom: `└${'─'.repeat(20)}`,
-} as const;
 
 /** Semantic markers — the "colors" of a text UI. One meaning each. */
 export const MARK = {
@@ -39,15 +34,6 @@ export const BUDGET = {
   conversationTail: 8,  // messages shown before "earlier omitted"
 } as const;
 
-/** Canonical section order for any owner card. Consistency IS the design. */
-export const CARD_ORDER = [
-  'who',        // 👤 buyer context
-  'what',       // their message + translation
-  'proposal',   // our draft + meaning
-  'computed',   // boxed facts (报价卡) — calculator visuals, never prose
-  'why',        // one line
-  'actions',    // reply words
-] as const;
 
 /** ── Design tokens (the web surface renders FROM these) ────────────────── */
 

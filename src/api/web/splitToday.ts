@@ -10,14 +10,13 @@ import { decisionExtras, loadDayLine, loadSplitBooks, loadSplitSales, type DayLi
 import { ADVISOR_MAX } from './advisor.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
-import { t, tn, assistantName, businessName, outreachShown } from './say.js';
+import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
 import { approvalChecks, channelName, loadConversationDetail, needsWhy, replyRows, rowState, productName, type ConversationDetail, type ConversationSummary } from './inbox.js';
 import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, shortName, type TodayData } from './today.js';
-import { workspaceZone } from './zone.js';
 import * as show from './values.js';
 import { sendingMarkHere } from './sendingStatus.js';
 
@@ -168,12 +167,6 @@ function salesBlock(sales: SplitSales, ordersWaiting: number, locale: Locale): s
   </section>`;
 }
 
-/** How long since the last word, either way: "Today", or the days in the workspace's own calendar. */
-export function quietWords(locale: Locale, lastAt: Date | null, now: Date, zone: string): string {
-  if (!lastAt) return '';
-  const days = Math.round((Date.parse(dayKey(now, zone)) - Date.parse(dayKey(lastAt, zone))) / 86_400_000);
-  return days <= 0 ? t(locale, 'split.title') : tn(locale, 'split.days', days);
-}
 
 // ── Books ────────────────────────────────────────────────────────────────────
 

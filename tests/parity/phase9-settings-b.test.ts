@@ -376,7 +376,7 @@ describe('settings-b-outreach-missed-05 · typographic quotes around "today"', (
 
 // ── The rate, samples, terms ───────────────────────────────────────────────
 import { OFFERED_INCOTERMS } from '../../src/api/web/settings.js';
-import { currencyLabel, currencyInLine } from '../../src/core/owner/currencies.js';
+import { currencyInLine } from '../../src/core/owner/currencies.js';
 
 const noRate = (l: (typeof LOCALES)[number]) => renderRate({ current: null, previous: [], pair: null, currency: 'USD' }, l, null);
 const samples = (l: (typeof LOCALES)[number]) => renderSamples({ policy: null, waiting: [], currency: 'USD' }, l, null, NOW);

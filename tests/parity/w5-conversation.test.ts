@@ -1,16 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
-import { formatList } from '../../src/core/owner/i18n/format.js';
 import { usd } from '../../src/core/types/money.js';
 import { esc, shell } from '../../src/api/web/layout.js';
 import { linkedCss } from './linked-css.js';
 import { readFileSync } from 'node:fs';
 import { withAssistantName } from '../../src/api/web/say.js';
 import { renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
-import { renderCustomerPanel, renderListPane, PANE_ROWS_IN_VIEW } from '../../src/api/web/panes.js';
+import { renderListPane, PANE_ROWS_IN_VIEW } from '../../src/api/web/panes.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
-import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
 import { shownTotals, type PracticeTotal } from '../../src/db/practiceChecklist.js';
 import * as show from '../../src/api/web/values.js';
@@ -228,17 +226,9 @@ describe('w4-whole-13, w4-conversation-16 · one customer, two things to open, e
     expect(css).not.toContain('.file-door { display:inline-flex; }');
   });
 
-  it('the panel\'s door onward names the full page; an order\'s way back names the conversation it opens', () => {
-    const panel: CustomerPanel = {
-      clientId: CLIENT, name: 'Aisha Bello', country: 'NG', channel: 'whatsapp', address: null, language: null,
-      firstWrote: ago(3 * 60 * MIN), conversations: 1, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [],
-    };
+  it('an order\'s way back names the conversation it opens', () => {
     const words: Record<Locale, string> = { en: 'Back to the conversation', zh: '回到对话', ar: 'العودة إلى المحادثة', es: 'Volver a la conversación', fr: 'Retour à la conversation' };
     for (const l of LOCALES) {
-      const html = plain(renderCustomerPanel(panel, [], l, NOW, 'c-1'));
-      expect(html, l).toContain(`>${esc(t(l, 'panel.fileDoor'))}<span class="go"`);
-      // w4-conversation-06 — "Today", as the divider and the file say it, in the file's words
-      expect(html, l).toContain(esc(`${t(l, 'conv.file.firstContact')}${l === 'zh' ? '：' : l === 'fr' ? '\u00a0: ' : ': '}${plain(show.day(l, ago(3 * 60 * MIN), NOW))}`));
       expect(t(l, 'order.back'), l).toBe(words[l]);
     }
   });

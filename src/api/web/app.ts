@@ -16,8 +16,6 @@ import { renderFollowUps } from './followUps.js';
 import { readFollowUpRule } from '../../core/conversation/followUps.js';
 import { followUpRule, followUpsOf, saveFollowUpRule, cancelFollowUp, type FollowUpRun } from '../../db/followUps.js';
 import { registerInstagramCommentRoutes } from './instagramCommentRoutes.js';
-import { sayOnPage } from './instagramComments.js';
-import { GO } from './icons.js';
 import { readKnowledgeProductsPage,readKnowledgeFactsPage,readKnowledgeReadingsPage } from '../../db/assistantKnowledge.js';
 import { registerCatalogueRoutes, type CatalogueWebDeps } from './waCatalogueRoutes.js';
 import { renderAssistantKnowledge,knowledgeView,knowledgeOpen } from './assistantKnowledge.js';
@@ -50,7 +48,7 @@ import {
 import { validateProcedure } from '../../core/owner/procedures.js';
 import { spendingChoices, recordBill, payBill, addCategory, archiveCategory, addRecurring, archiveRecurring, waitingProposals, unpaidBills, listRecurring, decideProposal, spendingToday, spentBetween } from '../../db/booksSpending.js';
 import { dayOf, isEvery } from '../../core/books/spending.js';
-import { renderBooksOverview, renderBooksReportsHome, booksDoors, booksDay, type ScopeAccount } from './booksOverview.js';
+import { renderBooksOverview, renderBooksReportsHome, booksDay, type ScopeAccount } from './booksOverview.js';
 import type { BooksSetupState } from './booksSetup.js';
 import { renderBooksSwitchPage, BOOKS_SWITCH_PATH } from './booksSwitch.js';
 import { postStartingBalances, startWithNothing, startingBalancesOf, startingBalancesDone } from '../../db/booksStart.js';
@@ -112,7 +110,6 @@ import { savedTotalOf, renderInvoiceTotal, renderCreditTotal, creditInvoiceOf } 
 import { renderSplitInbox } from './splitInbox.js';
 import { safeInboxReturn } from './inboxNavigation.js';
 import { stageOf } from '../../db/customerStage.js';
-import { face } from './faces.js';
 import { profileMenu } from './profileMenu.js';
 import { APPS_PAGE, renderAppsPage } from './appsPage.js';
 import { readSendingState, SENDING_PAGES } from './sendingStatus.js';
@@ -177,9 +174,22 @@ import {
   disconnectChannel, reconnectChannel, testChannel, saveOwnerPhone, connectConfiguredNumber, hostChannelsFor,
 } from './channels.js';
 import {
-  loadProductList, loadProductPage, loadProductDetail, renderProductList, renderProductDetail, renderProductMissing, businessKind,
-  renderAddForm, updateProduct, removeProductName, removeProductTier, renderPhotoRefusal, type PhotoRefusal,
-  PRODUCT_EDIT_GROUPS, productEditGroup, type ProductEditField, addMethodOf,
+  loadProductPage,
+  loadProductDetail,
+  renderProductList,
+  renderProductDetail,
+  renderProductMissing,
+  businessKind,
+  renderAddForm,
+  updateProduct,
+  removeProductName,
+  removeProductTier,
+  renderPhotoRefusal,
+  type PhotoRefusal,
+  PRODUCT_EDIT_GROUPS,
+  productEditGroup,
+  type ProductEditField,
+  addMethodOf,
 } from './products.js';
 import { addOrderLine, removeOrderLine, setPaymentState, setShippingAddress, isPaymentState } from '../../db/orderLines.js';
 import { addOneProduct } from './productAddOne.js';
@@ -223,7 +233,6 @@ import {
 import {
   addAssistantFromForm, archiveAssistantById, assistantFlash, loadAssistants, updateAssistantFromForm,
 } from './assistants.js';
-import { assistantNameOfConversation } from '../../db/assistants.js';
 import { workspaceFacts, type WorkspaceFacts } from '../../db/workspace.js';
 import { readBuyerCounts, lensOf, searchOf } from '../../db/buyersList.js';
 import { handToAssistant } from '../../conversations/assistant.js';
@@ -262,9 +271,9 @@ import {
   confirmFollowUpById, loadSequenceDetail, loadSequenceList, renderSequenceDetail, renderSequenceList, stopEnrollmentById,
   updateStepFrom,
 } from './sequences.js';
-import { type Person, type OwnerOnlyAction, mayDo, LEAD_MAY, seesTeamReport, heldByName, booksMay, validatePerson } from '../../core/conversation/people.js';
+import { type Person, type OwnerOnlyAction, mayDo, LEAD_MAY, seesTeamReport, booksMay, validatePerson } from '../../core/conversation/people.js';
 import { renderFollowUpsPage, FOLLOW_UPS_PAGE } from './employee.js';
-import { loadEmployee, renderEmployee, renderEmployeeScreen, EMPLOYEE_SCREENS, screenHref, screenTitle, aloneInForce, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext, type TalkAbout } from './employee.js';
+import { loadEmployee, renderEmployee, renderEmployeeScreen, screenHref, NAME_HOME, PERMISSIONS_SAVE, type PermissionsExtra, type HerContext } from './employee.js';
 import { loadCustomerFile, renderCustomerFile, renameBuyer, customerFileTitle } from './conversations.js';
 import { renderReport } from './reports.js';
 import { loadReport, parsePeriod, type ReportPeriod } from '../../db/reports.js';
@@ -278,16 +287,55 @@ import { recordSpendAlone } from '../../db/usage.js';
 import { loadCalendar } from '../../db/calendar.js';
 import { readEntry, addEntry, removeEntry, restoreEntry, firstDayOfWeek, businessCountry } from '../../db/calendarEntries.js';
 import { markPromiseKept } from '../../db/promisedDates.js';
-import { saveIdentifiers, loadBusinessProfile, renderSetup, renderSettingsHome, renderProfile, saveBusinessProfile, loadZoneChoice, saveZone, loadCurrencyChoice, saveCurrency, loadForbidden, addForbidden, removeForbidden, restoreForbidden, forbiddenSection, loadRates, setRate, renderCurrency, loadClosures, addClosure, removeClosure, restoreClosure, renderHours, closureDateField,
-  loadSamples, saveSamplePolicy, saveSampleAddress, markSampleHandled, renderSampleRequests,
-  loadTerms, saveTerms, sellingTermsSections, sellingAnswers, validateProfile,
-  PROFILE_PAGE, PROFILE_DETAILS_PAGE, PROFILE_CONTACT_PAGE, PROFILE_PART_PAGE, type ProfilePart, HOURS_PAGE, HOLIDAY_PAGE, CURRENCY_PAGE, SELLING_PAGE } from './settings.js';
+import {
+  saveIdentifiers,
+  loadBusinessProfile,
+  renderProfile,
+  saveBusinessProfile,
+  loadZoneChoice,
+  saveZone,
+  loadCurrencyChoice,
+  saveCurrency,
+  loadForbidden,
+  addForbidden,
+  removeForbidden,
+  restoreForbidden,
+  forbiddenSection,
+  loadRates,
+  setRate,
+  renderCurrency,
+  loadClosures,
+  addClosure,
+  removeClosure,
+  restoreClosure,
+  renderHours,
+  closureDateField,
+  loadSamples,
+  saveSamplePolicy,
+  saveSampleAddress,
+  markSampleHandled,
+  renderSampleRequests,
+  loadTerms,
+  saveTerms,
+  sellingTermsSections,
+  sellingAnswers,
+  validateProfile,
+  PROFILE_PAGE,
+  PROFILE_DETAILS_PAGE,
+  PROFILE_CONTACT_PAGE,
+  PROFILE_PART_PAGE,
+  type ProfilePart,
+  HOURS_PAGE,
+  HOLIDAY_PAGE,
+  CURRENCY_PAGE,
+  SELLING_PAGE,
+} from './settings.js';
 import { validateIdentifiers } from '../../core/books/identifiers.js';
 import { isZone } from '../../core/owner/zones.js';
 import { validateTradeTerms } from '../../core/commerce/terms.js';
 import { validateSamplePolicy } from '../../core/commerce/samples.js';
-import { loadFactory, loadFactoryRehearsal, renderFactory, renderBusinessScreen, loadBusinessMenu, profileFinished, BUSINESS_SCREEN_PATH, type BusinessScreen, type GoLiveExtras } from './factory.js';
-import { channelSendPlan, sendPlan, windowState, type TemplateState } from '../../core/channel/window.js';
+import { loadFactory, loadFactoryRehearsal, renderBusinessScreen, loadBusinessMenu, BUSINESS_SCREEN_PATH, type BusinessScreen, type GoLiveExtras } from './factory.js';
+import { channelSendPlan, type TemplateState } from '../../core/channel/window.js';
 import { activate, deactivate, setPilotMode } from '../../channels/activation.js';
 import { stopAssistant, startAssistant } from '../../db/assistantStop.js';
 import { keepDraftEdit, keepUnsentReply, clearUnsentReply, draftTextOf, draftConversationOf, sameWords } from '../../db/ownerWords.js';
@@ -298,7 +346,12 @@ import { precheckOwnerSend } from '../../core/channel/lifecycle.js';
 import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import { aloneNow } from '../../core/conversation/aloneNow.js';
 import {
-  loadPilotRunbook, renderTechnicalSection, loadPilotFeedback, attest, nameAssistant, runValidation, type AttestKey,
+  renderTechnicalSection,
+  loadPilotFeedback,
+  attest,
+  nameAssistant,
+  runValidation,
+  type AttestKey,
 } from './pilot.js';
 import { readDeployment } from './deployment.js';
 import { metered } from '../../llm/meter.js';
@@ -307,8 +360,15 @@ import { loadCostReport } from '../../db/costReport.js';
 import { monthStart } from '../../core/owner/costReport.js';
 import { checkMetaReadiness } from '../../core/channel/metaReadiness.js';
 import {
-  loadKnowledgeIndex, loadProductKnowledge, renderProductKnowledge, renderKnowledgeRefusal,
-  teachKnowledge, correctKnowledge, archiveKnowledge, restoreKnowledge, setCertification, type KnowledgeFlash,
+  loadProductKnowledge,
+  renderProductKnowledge,
+  renderKnowledgeRefusal,
+  teachKnowledge,
+  correctKnowledge,
+  archiveKnowledge,
+  restoreKnowledge,
+  setCertification,
+  type KnowledgeFlash,
 } from './knowledge.js';
 import { loadKnowledgeOps, loadUsageFacts, renderKnowledgeOps, renderKnowledgePeriod, parseRange as parseKnowledgeRange } from './knowledge-insights.js';
 import { renderComponents } from './components.js';
@@ -346,7 +406,27 @@ import { conversationAdvisorRoutes } from './conversationAdvisor.js';
 import { renderCopilotPanel } from './copilotPanel.js';
 import { advisorHistoryRoutes } from './advisorHistory.js';
 import {
-  shell, loginPage, type LoginProblem, signupPage, verifyPage, setPasswordPage, forgotPasswordPage, type SetPasswordProblem, errorPage, esc, wordsHtml, back, isOutreachRoute, isExportRoute, isMoroccanBooksRoute, conversationUrl, MERGED_INTO_BUYERS, assetAt, missingPage, deeper, notFoundInside, ASSISTANT_HOME,
+  shell,
+  loginPage,
+  type LoginProblem,
+  signupPage,
+  verifyPage,
+  setPasswordPage,
+  forgotPasswordPage,
+  type SetPasswordProblem,
+  errorPage,
+  esc,
+  back,
+  isOutreachRoute,
+  isExportRoute,
+  isMoroccanBooksRoute,
+  conversationUrl,
+  MERGED_INTO_BUYERS,
+  assetAt,
+  missingPage,
+  deeper,
+  notFoundInside,
+  ASSISTANT_HOME,
 } from './layout.js';
 import { FLASH_COOKIE, FLASH_TTL_MS, mintFlash, readFlash, saidFlash, liveRegion, flashBanner, type Flash, type FlashPart, type FlashDoor } from './flash.js';
 import type { SystemMail } from '../../channels/email/systemMail.js';
@@ -365,15 +445,15 @@ import { makeThrottle, callerKey } from './throttle.js';
 import { csvFile, csvFilename } from '../../core/owner/csv.js';
 import { exportSubjectOf, downloadName, loadExport, recordExport, EXPORT_SUBJECTS } from './dataExport.js';
 import { zipWrite } from '../../net/zip.js';
-import { makeBooksFile, booksHoldingTx } from '../../db/booksExport.js';
+import { makeBooksFile } from '../../db/booksExport.js';
 import { taxStartForm, renderBooksOff, ACCOUNTANT_ALSO, booksRouteOf, renderBooksConnections, renderWorkbookPage, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy } from './books.js';
 import { qboAuthorizeUrl, qboConnector, type QboCall, type QboClient } from '../../books/connectors/quickbooks.js';
 import { xeroAuthorizeUrl, xeroConnector, type XeroClient } from '../../books/connectors/xero.js';
 import { booksConnector } from '../../books/connectors/registry.js';
-import { createSpreadsheet, sheetsAccess, sheetsAuthorizeUrl } from '../../books/connectors/sheets.js';
+import { createSpreadsheet, sheetsAuthorizeUrl } from '../../books/connectors/sheets.js';
 import { odooKeyState } from '../../books/connectors/odoo.js';
 import { publicPost, type PublicPost } from '../../net/publicFetch.js';
-import { disconnectSystem, loadConnection, noteRead, saveConnection, staleGrants } from '../../db/booksConnections.js';
+import { disconnectSystem, loadConnection, saveConnection, staleGrants } from '../../db/booksConnections.js';
 import { giveBackFirst, retryStaleGrants } from '../../books/staleGrants.js';
 import { readBooks, readInBooks, rememberWritten, type BeforeBooks } from '../../db/booksInterchange.js';
 import { writeBackOdoo, writeBackQuickbooks, writeBackSheets, writeBackXero, type WriteResult } from '../../books/writeBack.js';
@@ -460,9 +540,9 @@ import { checkSignup, markSignupAttempt, markSignupRefused, markSignupWorkspace,
 import { signupModeSet, claimSignupThrottle } from '../../db/signupGuard.js';
 import { endSession, sessionEnded } from '../../db/endedSessions.js';
 import { makeSessionCodec, codeMatches, localPath, parseCookies, SESSION_TTL_MS, type OwnerSession } from './session.js';
-import { type Locale, LOCALES, SERVED_LANGUAGES, resolveLocale, parseLocale } from '../../core/owner/i18n/locale.js';
+import { type Locale, SERVED_LANGUAGES, resolveLocale, parseLocale } from '../../core/owner/i18n/locale.js';
 import { countryName, type MessageKey, t as mailT } from '../../core/owner/i18n/messages.js';
-import { t, makeNameCache, withAssistantName, withWorkspace, withNeedsYou, needsYouCount, outreachShown, booksShown, exportSettingsShown, viewerRole, businessName, setupState, assistantName } from './say.js';
+import { t, makeNameCache, withAssistantName, withWorkspace, withNeedsYou, needsYouCount, outreachShown, booksShown, exportSettingsShown, businessName, setupState, assistantName } from './say.js';
 import type { ReportError } from '../../core/ops/appErrors.js';
 import * as show from './values.js';
 import { searchWorkspace, renderSearch, SEARCH_MAX } from './globalSearch.js';
@@ -6163,7 +6243,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     app.post(path, async (req, reply) => {
       const s = sessionOf(req); if (!s) return reply.redirect('/login');
       const id = (req.params as { outboundId: string }).outboundId;
-      const locale = localeOf(req);
       const r = await decideUncertainSend(deps.db, s.businessId, id, decision, personOf(s).name);
       const key: MessageKey = r.done
         ? (decision === 'send_again' ? 'unsure.flash.again' : 'unsure.flash.left')
@@ -7449,7 +7528,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/products/add/store', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
     if (!s) return reply;
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const out = await startStoreImport(deps.db, s.businessId, personOf(s).id, deps.storeFetcher ?? publicFetcher,
       { address: String(b['address'] ?? ''), currencyConfirmed: b['currency'] === 'on' });
@@ -7480,7 +7558,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/products/add/file', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
     if (!s) return reply;
-    const locale = localeOf(req);
     const refuse = () => addAgain(req, reply, s, { store: { form: 'file', reason: 'not_a_table' } });
     let text = '';
     try {
@@ -8053,7 +8130,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/business/prices/volume/:id/archive', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', priceLimitsBack(req, true));
     if (!s) return reply;
-    const locale = localeOf(req);
     const id = (req.params as { id: string }).id;
     const r = await archiveVolumeDiscount(deps.db, s.businessId, personOf(s).id, id);
     return r.ok
@@ -8092,29 +8168,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       draftsPrepared: snapshot.activity.draftsCreated,
       neededYou: feedback.conversationsNeedingYou,
       gaps: ops.gaps.slice(0, 5).map((g) => ({ question: g.question, count: g.count })),
-    };
-  };
-  /**
-   * THE WARMTH RUN, phase 7 — two doors, one data: what the assistant can
-   * talk about, read through the very loaders My business draws from (the
-   * profile, How you sell, the products), so nothing is entered twice and the
-   * two pages cannot disagree.
-   */
-  const talkAbout = async (businessId: string, locale: Locale): Promise<TalkAbout> => {
-    const [profile, products, hub, known] = await Promise.all([
-      loadBusinessProfile(deps.db, businessId), loadProductList(deps.db, businessId), loadHub(deps.db, businessId),
-      loadKnowledgeIndex(deps.db, businessId),
-    ]);
-    const sold = products.filter((p) => p.isActive);
-    return {
-      finished: profileFinished(profile),
-      taught: known.business.length + known.products.reduce((n, p) => n + p.count, 0),
-      certs: known.certs ?? [],
-      selling: hub ? { answered: hub.order.filter((x) => hub.progress[x]?.state === 'answered').length, total: hub.order.length } : null,
-      products: {
-        total: sold.length,
-        names: sold.slice(0, 3).map((p) => productName(locale, p)).filter((n): n is string => Boolean(n)),
-      },
     };
   };
   // THE WARMTH RUN, phase 7 — the landing: the name, how much the assistant
@@ -8220,7 +8273,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
       // itself, and it is her judgement about her own business risk.
       const s = await ownerOnly(req, reply, 'capability_grant', ASSISTANT_HOME);
       if (!s) return reply;
-      const locale = localeOf(req);
       const cap = (req.params as { capability: string }).capability;
       // A name that is not a capability is an address that does not exist (it was a 500: the write below threw).
       if (!(CAPABILITIES as readonly string[]).includes(cap)) return reply.callNotFound();
@@ -8339,7 +8391,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post(`${ASSISTANT_HOME}/spot-check/:id`, async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const id = (req.params as { id: string }).id;
     const answer = String((req.body as { answer?: string } | undefined)?.answer ?? '');
     const bid = parseBusinessId(s.businessId);
@@ -8365,7 +8416,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     app.post(`/app/inbox/:conversationId/proof${verb}`, async (req, reply) => {
       const sess = sessionOf(req);
       if (!sess) return reply.redirect('/login');
-      const locale = localeOf(req);
       const cid = (req.params as { conversationId: string }).conversationId;
       const r = await run(sess.businessId, cid);
       return flashTo(reply, conversationUrl(cid), `proof.owner.flash.${r.code}` as MessageKey);
@@ -9629,7 +9679,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/settings/closures/:id/remove', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const id = (req.params as { id: string }).id;
     const r = await removeClosure(deps.db, s.businessId, id);
     return r.code === 'removed'
@@ -9819,7 +9868,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/orders/:id/update', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const id = (req.params as { id: string }).id;
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const r = await recordOrderUpdate(deps.db, s.businessId, id, {
@@ -10197,7 +10245,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/settings/people/:id/remove', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
-    const locale = localeOf(req);
     const r = await removePerson(deps.db, s.businessId, (req.params as { id: string }).id);
     // S1 — signed out NOW, not within the minute the answer is remembered for.
     liveness.evict(livenessKey(s.businessId, (req.params as { id: string }).id));
@@ -10214,7 +10261,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/channels/domain', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', channelScreenHref('email'));
     if (!sess) return reply;
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const bid = parseBusinessId(sess.businessId);
     const domain = String(b['domain'] ?? '').trim().toLowerCase();
@@ -10232,7 +10278,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/channels/domain/check', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', channelScreenHref('email'));
     if (!sess) return reply;
-    const locale = localeOf(req);
     const bid = parseBusinessId(sess.businessId);
     if (!bid.ok) {
       return flashTo(reply, channelScreenHref('email'), 'domain.flash.failed');
@@ -10261,7 +10306,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/channels/outreach', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', CHANNELS_HOME);
     if (!sess) return reply;
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const channel = OUTREACH_CHANNELS.find((c) => c === b['channel']);
     const bid = parseBusinessId(sess.businessId);
@@ -10284,7 +10328,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/channels/outreach/cap', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', CHANNELS_HOME);
     if (!sess) return reply;
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const channel = OUTREACH_CHANNELS.find((c) => c === b['channel']);
     const bid = parseBusinessId(sess.businessId);
@@ -10335,7 +10378,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // anything is asked of the provider.
     const refused = await connectionRefusal(s.businessId);
     if (refused) return flashTo(reply, CHANNELS_HOME, refused);
-    const locale = localeOf(req);
     const provider = OAUTH_PROVIDERS.find((p) => p === (req.params as { provider: string }).provider);
     const client = provider ? deps.oauthClients?.[provider] : undefined;
     if (!provider || !client || !deps.publicBaseUrl || !deps.credentialKey) {
@@ -10352,7 +10394,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   app.get('/app/connect/:provider/callback', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'outreach', channelScreenHref('email')); if (!s) return reply;
-    const locale = localeOf(req);
     const q = req.query as { code?: string; state?: string; error?: string };
     const cookie = parseCookies(req.headers.cookie)[OAUTH_COOKIE];
     // Used once, whatever happens next.
@@ -10424,7 +10465,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // G7 — the operator stopped new connections, or (KS6) the first one waits for approval: nothing is asked of Meta.
     const refused = await connectionRefusal(s.businessId);
     if (refused) return channelsFlash(reply, refused);
-    const locale = localeOf(req);
     const mc = metaReady();
     if (!mc || !deps.metaLogin) return channelsFlash(reply, 'connect.flash.not_configured', undefined, channelScreenHref('meta'));
     const nonce = randomBytes(24).toString('base64url');
@@ -10473,7 +10513,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     // G7 — the last step of connecting a Page: refused while connections are stopped, or (KS6) not yet approved.
     const refused = await connectionRefusal(s.businessId);
     if (refused) return channelsFlash(reply, refused);
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const state = readMetaState(deps.sessionSecret, typeof b['state'] === 'string' ? b['state'] : undefined, Date.now());
     if (!state || state.personId !== personOf(s).id || !state.tokenCiphertext) {
@@ -10844,7 +10883,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   app.post('/app/contacts/lookup', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return contactsBack(reply, 'failed');
     const r = await lookUpCompany(prospectDeps(), {
@@ -10893,7 +10931,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   app.post('/app/prospects/add', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const str = (k: string) => (typeof b[k] === 'string' ? (b[k] as string).trim() : '');
     const bid = parseBusinessId(s.businessId);
@@ -11100,7 +11137,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
 
   app.post('/app/sequences/:id/enroll', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return seqBack(reply, seqId(req), 'failed');
     // Same reason as the write page: no outbound worker, no follow-ups.
@@ -11180,7 +11216,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/settings/samples/:id/address', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const address = String((req.body as { address?: string } | undefined)?.address ?? '');
     const r = await saveSampleAddress(deps.db, s.businessId, (req.params as { id: string }).id, address);
     return flashTo(reply, '/app/customers/samples', r.code === 'saved' ? 'samples.flash.address' : 'samples.flash.failed');
@@ -11189,7 +11224,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/settings/samples/:id/handled', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
-    const locale = localeOf(req);
     const r = await markSampleHandled(deps.db, s.businessId, (req.params as { id: string }).id, personOf(s).id, new Date());
     return flashTo(reply, '/app/customers/samples', r.code === 'done' ? 'samples.flash.done' : 'samples.flash.failed');
   });
@@ -11197,7 +11231,6 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   app.post('/app/settings/forbidden/:id/remove', async (req, reply) => {
     const sess = sessionOf(req);
     if (!sess) return reply.redirect('/login');
-    const locale = localeOf(req);
     const id = (req.params as { id: string }).id;
     const r = await removeForbidden(deps.db, sess.businessId, id);
     return r.code === 'removed'

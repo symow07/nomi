@@ -16,7 +16,6 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
 import { withoutIsolates } from './isolates.js';
-import { GO } from '../../src/api/web/icons.js';
 
 /**
  * A — Buyers and Customers are one list (2026-09-28, `docs/IA-PROPOSAL.md` §A),

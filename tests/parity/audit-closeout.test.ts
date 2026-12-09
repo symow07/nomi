@@ -24,7 +24,7 @@ import type { PracticeTrust } from '../../src/trust/practiceChecks.js';
 import { renderConversationDetail, type InboxList, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
-import { renderKnowledgeIndex, renderProductKnowledge, type ProductKnowledge } from '../../src/api/web/knowledge.js';
+import { renderKnowledgeIndex, type ProductKnowledge } from '../../src/api/web/knowledge.js';
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
 import { renderReport } from '../../src/api/web/reports.js';
 import { EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';

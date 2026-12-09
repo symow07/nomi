@@ -3,13 +3,12 @@ const ORB_JS='/assets/orb.0000000000000000.js';
 import { describe, it, expect, vi } from 'vitest';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
-import { assetAt, stylesheetAt, esc } from '../../src/api/web/layout.js';
+import { assetAt, stylesheetAt } from '../../src/api/web/layout.js';
 import { renderAdvisor } from '../../src/api/web/advisor.js';
-import { t } from '../../src/api/web/say.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 

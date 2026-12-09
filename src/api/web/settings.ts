@@ -4,10 +4,10 @@ import { zoneChoices, zoneLabel, zoneLabelsAmong, zonePlace, zoneKept, zoneCity,
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
-import { type Locale, LOCALES, LOCALE_LABEL, SERVED_LANGUAGES, SERVED_LABEL } from '../../core/owner/i18n/locale.js';
+import { type Locale, LOCALE_LABEL, SERVED_LANGUAGES, SERVED_LABEL } from '../../core/owner/i18n/locale.js';
 import { type MessageKey, countryName } from '../../core/owner/i18n/messages.js';
 import { datePartOrder, monthNames } from '../../core/owner/i18n/format.js';
-import { t, tn, assistantName, setupState, businessName } from './say.js';
+import { t, tn, assistantName, setupState } from './say.js';
 import { icon, type IconId, GO } from './icons.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { FORBIDDEN_FLOOR, FLOOR_BY_LANGUAGE } from '../../core/safety/forbiddenWords.js';
@@ -26,9 +26,9 @@ import { decimal } from '../../core/types/decimal.js';
 import { currencyLabel, currencyInLine, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { currencyOf, hasPrices, ratePairOf } from '../../db/currency.js';
 
-import { switcher, deeper, back, esc, conversationUrl, ASSISTANT_HOME } from './layout.js';
+import { deeper, back, esc, conversationUrl, ASSISTANT_HOME } from './layout.js';
 import { agentMark } from './agentMark.js';
-import { fieldRow, rowsCard, cardActs, keptValue, keptError, keptInvalid, type Kept } from './rows.js';
+import { fieldRow, cardActs, keptValue, keptError, keptInvalid, type Kept } from './rows.js';
 import { pageHead, setSection, setRow, setNotice, saveForm, saveActs, rowAction, searchList, listRow } from './settingsPage.js';
 import { businessKindRows, type BusinessKindView } from './businessKind.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -41,7 +41,6 @@ import * as show from './values.js';
  * and rate pages are opened from, and lead back to (factory.ts names it
  * `BUSINESS_SCREEN_PATH.how`; written out here, as factory.ts reads this file).
  */
-const HOW_YOU_SELL = '/app/business/how-you-sell';
 import { alertWayName } from './phoneAlerts.js';
 
 /** Phase 4 — in place of a form only the owner may send: the values stay

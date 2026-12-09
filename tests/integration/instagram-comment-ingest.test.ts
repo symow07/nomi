@@ -1,7 +1,6 @@
 import {beforeAll,afterAll,describe,it,expect} from 'vitest';
 import {createHmac,randomUUID} from 'node:crypto';
 import pg from 'pg';
-import {sql} from 'kysely';
 import {withTenantTx} from '../../src/db/client.js';
 import {parseBusinessId} from '../../src/core/types/ids.js';
 import {connectMetaAccount,linkMetaCredentials} from '../../src/db/metaAccounts.js';

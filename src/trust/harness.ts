@@ -19,7 +19,7 @@ import type { ConversationState } from '../core/types/conversation.js';
 import type { NegotiationRule, PriceTier, PricingPolicy, Product } from '../core/types/commerce.js';
 import type { AllowedClaim } from '../core/safety/claims.js';
 import type { KnowledgeSnippet } from '../core/types/knowledge.js';
-import type { ConversationId, ClientId, ProductId } from '../core/types/ids.js';
+import type { ConversationId, ClientId } from '../core/types/ids.js';
 import { unsafeBrand } from '../core/types/brand.js';
 import { runCheck, requestedModeOf, type CheckResult, type TurnOutcome } from './invariants.js';
 import {

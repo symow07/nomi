@@ -11,7 +11,7 @@ import {
 } from '../../core/channel/registry.js';
 import type { TemplateState } from '../../core/channel/window.js';
 import { satisfiedRequirements } from '../../core/channel/requirements.js';
-import { canBeEnabled, outreachSettings, setOutreach } from '../../db/outreach.js';
+import { canBeEnabled, outreachSettings } from '../../db/outreach.js';
 import { DAILY_OUTREACH_CEILING } from '../../core/channel/limits.js';
 import { sendingDomain, type SendingDomain } from '../../db/sendingDomain.js';
 import {

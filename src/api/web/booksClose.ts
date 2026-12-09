@@ -66,21 +66,6 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
         <label class="pq"><span>${esc(t(locale, 'books.close.why'))}</span><input name="reason" required minlength="3" maxlength="300" /></label>
         <button class="btn" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.close.reopenAsk'))}">${esc(t(locale, 'books.close.reopen'))}</button>
       </form>`).join('')}</div>`;
-  const length = (l: 'month' | 'quarter') => t(locale, `books.close.length.${l}`);
-  const start = v.start ? `<div class="block" id="start">
-      <h2>${esc(t(locale, 'books.close.start.title'))}</h2>
-      <p>${esc(t(locale, 'books.close.started', { day: show.dateYear(locale, new Date(`${v.start.day}T12:00:00Z`)), length: length(v.start.length) }))}</p>
-      ${v.morocco ? `<p class="caption muted">${esc(t(locale, 'books.close.startedMorocco'))}</p>` : ''}
-    </div>` : !owner(viewer) || openYears.length === 0 ? '' : `<div class="block" id="start">
-      <h2>${esc(t(locale, 'books.close.start.title'))}</h2>
-      <p>${esc(t(locale, 'books.close.start.explain'))}</p>
-      <form method="post" action="/app/books/closing/start" class="pform">
-        <label class="pq"><span>${esc(t(locale, 'books.close.start.day'))}</span><input type="date" name="day" min="${esc(openYears[openYears.length - 1]!.startsOn)}" max="${esc(openYears[0]!.endsOn)}" required /></label>
-        <label class="pq"><span>${esc(t(locale, 'books.close.start.length'))}</span><select name="length"><option value="month">${esc(length('month'))}</option><option value="quarter">${esc(length('quarter'))}</option></select></label>
-        ${v.morocco ? `<p class="caption muted">${esc(t(locale, 'books.close.startedMorocco'))}</p>` : ''}
-        <button class="btn" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.close.start.ask'))}">${esc(t(locale, 'books.close.start.save'))}</button>
-      </form></div>`;
-  const next = v.years[0] ? nextYear(v.years[0].endsOn) : { starts: `${v.today.slice(0, 4)}-01-01`, ends: `${v.today.slice(0, 4)}-12-31` };
   const closeForms = openYears.filter((y) => y.endsOn < v.today).map((y) => v.closingJournals.length === 0
         ? `<form method="post" action="/app/books/closing/journal" class="pform"><p>${esc(t(locale, 'books.close.needJournal'))}</p>
             <button class="btn" type="submit">${esc(t(locale, 'books.close.addJournal'))}</button></form>`
@@ -126,9 +111,3 @@ export function renderClose(locale: Locale, viewer: Who, v: CloseView): string {
     ${reopen}${years}${history}`;
 }
 
-/** The year after one ending on `endsOn`: the next day, for twelve months. */
-function nextYear(endsOn: string): { starts: string; ends: string } {
-  const s = new Date(`${endsOn}T12:00:00Z`); s.setUTCDate(s.getUTCDate() + 1);
-  const e = new Date(s); e.setUTCFullYear(e.getUTCFullYear() + 1); e.setUTCDate(e.getUTCDate() - 1);
-  return { starts: s.toISOString().slice(0, 10), ends: e.toISOString().slice(0, 10) };
-}

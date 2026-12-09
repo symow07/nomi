@@ -105,6 +105,8 @@ const DECLARED_UNWIRED = {
     'NEVER EXPIRES. Local development only, by construction — its factory throws if NODE_ENV is production, so being unreachable from production is the guarantee, not the gap.',
   'src/core/ops/perf.ts':
     'NEVER EXPIRES. A constants table whose only consumer is a test: m8-ops.test.ts measures quote-compute against it in CI. Not a module waiting to be wired — data the suite reads. The doc claim that a device enforces it was corrected in M34.8; there is no device build.',
+  'src/core/owner/vocabulary.ts':
+    'NEVER EXPIRES. The banned-word lists that the copy tests read (BANNED_OWNER_TERMS and the keys allowed to say what the assistant is). Data the suite holds every page to, not a module waiting to be wired; its last production import was an unused one, removed in the 2026-12-09 cleanup.',
 
   // ── Expire at a named milestone ─────────────────────────────────────────
 

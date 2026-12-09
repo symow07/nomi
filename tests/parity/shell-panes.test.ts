@@ -2,14 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { shell } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
 import { renderSettingsHome } from '../../src/api/web/settings.js';
-import { renderListPane, renderCustomerPanel, renderPanes } from '../../src/api/web/panes.js';
+import { renderListPane, customerFacts, renderPanes } from '../../src/api/web/panes.js';
 import type { InboxList, ConversationSummary } from '../../src/api/web/inbox.js';
 import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { moneyFromRow } from '../../src/core/types/money.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { linkedCss } from './linked-css.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
-import { agentMark } from '../../src/api/web/agentMark.js';
 
 /**
  * THE SHELL (the design pass, 2026-09-29; the plan's §2 and §3): the rail in
@@ -124,7 +123,7 @@ describe('the list pane', () => {
   });
 });
 
-describe('the customer panel', () => {
+describe('what is on record about a customer', () => {
   const usd = (n: string) => moneyFromRow(n, 'USD')!;
   const panel: CustomerPanel = {
     clientId: 'cl-1', name: 'Maya Rahman', country: 'GB', channel: 'whatsapp', address: '447700900123', language: 'en',
@@ -142,47 +141,20 @@ describe('the customer panel', () => {
     ],
   };
 
-  it('who they are, then each block from what is on record, with the marks for who acted', () => {
-    const html = withWorkspace(SCOPE, () => renderCustomerPanel(panel, [], 'en', NOW, 'c-1'));
-    expect(html).toContain('<h2><bdi>Maya Rahman</bdi></h2>');
-    expect(html).toContain('WhatsApp <bdi dir="ltr">+447700900123</bdi> · writes in English · ');
-    expect(html).toContain('First wrote: ');   // the fix wave (w4-conversation-06): the file's words, the day's own form
-    expect(html).toContain('2 conversations');
-    expect(html).toContain('<bdi>Rose Face Serum</bdi></span><span class="pn-r">3 times · 18:00</span>');
-    expect(html).toContain('<h3>Prices worked out</h3>');
-    expect(html).toContain('href="/app/inbox/c-9#latest"');
-    expect(html).toContain('Sample · asked ');
-    // 0083 — what was promised them, in the words that reached them, with the assistant's mark
-    expect(html).toContain('<h3>Promised</h3>');
-    expect(html).toContain('' + agentMark(16, 'am as') + ' <bdi dir="auto">“I\'ll check the 100 ml and write by Friday.”</bdi>');
-    expect(html).toContain('<bdi>Order W-1042</bdi>');
-    // The cleanup (2026-11-26): "Needs you" is the draft card's and the list's; Activity is what happened.
-    expect(html).not.toContain('s-waiting');
-    expect(html).toContain('' + agentMark(16, 'am as') + ' Lily replied');
-    expect(html).toContain('<span class="shape s-you pn-you" aria-hidden="true"></span> You sent Lily’s draft');
-    expect(html).toContain('Lily’s reply didn’t reach them <span class="dot bad shape s-failed" aria-hidden="true"></span>');
-    expect(html).toContain('href="/app/conversations/c-1"');
-  });
-
   it('a block with nothing in it is not drawn — no zero, no empty heading', () => {
-    const html = renderCustomerPanel({ ...panel, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [] }, [], 'en', NOW, 'c-1');
+    const html = customerFacts({ ...panel, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [] }, [], 'en', NOW, 'c-1');
     for (const h of ['Asked about', 'Prices worked out', 'Promised', 'On record', 'On the calendar', 'Activity']) expect(html).not.toContain(`<h3>${h}</h3>`);
   });
 
   it('phase 9 · a price row: the price and its product on one line, the time on the next, no stray separator (V1-226)', () => {
-    const html = renderCustomerPanel(panel, [], 'en', NOW, 'c-1');
+    const html = customerFacts(panel, [], 'en', NOW, 'c-1');
     const row = html.slice(html.indexOf('$34.90'), html.indexOf('</li>', html.indexOf('$34.90')));
     expect(row).toMatch(/Rose Face Serum<\/bdi><br><span class="muted small">/);
     expect(row).not.toMatch(/ · [^<]*\d{1,2}:\d{2}/);
   });
 
-  it('phase 9 · a phone number reads left to right in Arabic too (conversation-missed-01)', () => {
-    const html = renderCustomerPanel({ ...panel, channel: 'whatsapp', address: '2345000000261' }, [], 'ar', NOW, 'c-1');
-    expect(html).toContain('<bdi dir="ltr">+2345000000261</bdi>');
-  });
-
   it('the panes: drawn always, laid out by width — below 1100 px the conversation stands alone', () => {
-    const html = renderPanes('<aside class="listpane"></aside>', '<h1>x</h1>', renderCustomerPanel(panel, [], 'en', NOW, 'c-1'));
+    const html = renderPanes('<aside class="listpane"></aside>', '<h1>x</h1>', '<aside class="panel"></aside>');
     expect(html.startsWith('<div class="panes"><aside class="listpane">')).toBe(true);
     expect(buttonsAndDoors(html)).toEqual([]);
     const css = linkedCss(page('/app/inbox/c-1'));

@@ -1,15 +1,14 @@
 import { workspaceZone } from './zone.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
-import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { dayStart, labelled } from '../../core/owner/i18n/format.js';
+import { orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
+import { dayStart } from '../../core/owner/i18n/format.js';
 import { t, assistantName, tn } from './say.js';
 import { esc, deeper, conversationUrl, signalMark } from './layout.js';
 import { shape } from './marks.js';
-import { buyersHref, reachedOn, channelName, productName, type InboxList, type ConversationSummary, type InboxFilter, type ConversationDetail } from './inbox.js';
+import { buyersHref, productName, type InboxList, type ConversationSummary, type ConversationDetail } from './inbox.js';
 import { line as calendarLine } from './calendar.js';
 import type { CalendarEntry } from '../../db/calendar.js';
 import type { CustomerPanel, PanelActivity } from '../../db/customerPanel.js';
-import { face } from './faces.js';
 import type { Person } from '../../core/conversation/people.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
@@ -94,37 +93,6 @@ const MARK: Record<PanelActivity['kind'], 'as' | 'you' | 'none'> = {
   alone: 'as', not_reached: 'as', draft_sent: 'you', edit_sent: 'you', owner: 'you', waiting: 'none',
 };
 
-/** The customer beside their conversation: who they are, and what is on record — nothing inferred. */
-export function renderCustomerPanel(
-  p: CustomerPanel, calendar: readonly CalendarEntry[], locale: Locale, now: Date, conversationId: string,
-): string {
-  const language = p.language ? languageName(locale, p.language) : null;
-  const facts = [
-    // Where they write — the catch-up strip draws the same line (`reachedOn`).
-    reachedOn(locale, p.channel, p.address),
-    language ? esc(t(locale, 'panel.writesIn', { language })) : '',
-    p.country ? esc(countryName(locale, p.country) ?? p.country) : '',
-  ].filter(Boolean).join(' · ');
-  // The fix wave (w4-conversation-06, -16) — the file's own words and the page's own form for the day:
-  // "First wrote: Today", as the file says it, not "First wrote Sat, Oct 3" beside a "Today" divider.
-  const since = [
-    p.firstWrote ? esc(labelled(locale, t(locale, 'conv.file.firstContact'), show.day(locale, p.firstWrote, now))) : '',
-    p.conversations > 0 ? esc(tn(locale, 'panel.conversations', p.conversations)) : '',
-  ].filter(Boolean).join(' · ');
-  return `<aside class="panel" id="customer" aria-label="${esc(t(locale, 'panel.label'))}">
-      <a class="panel-close" href="#latest">${esc(t(locale, 'panel.close'))}</a>
-      <header class="pn-head">
-        ${/* The warmth pass — the customer's face beside their name, as everywhere they are named; the panel is already about them, so it opens nothing. */ ''}<div class="pn-who"${since ? ` title="${since}" tabindex="0"` : ''}>${face({ clientId: p.clientId, name: p.name, photo: p.photo ?? null }, 'm')}<h2><bdi>${esc(p.name ?? t(locale, 'common.buyer'))}</bdi></h2></div>
-        ${facts ? `<p class="pn-facts">${facts}</p>` : ''}
-        ${/* The cleanup (2026-11-26) — when they first wrote is said on hover, on focus (the name takes it) and to a screen reader, not as a standing line; a screen with no hover shows it small. */ ''}${since ? `<p class="pn-facts sr">${since}</p>` : ''}
-      </header>
-      ${labelsBlock(p, locale, conversationId)}
-      ${customerFacts(p, calendar, locale, now, conversationId)}
-      ${/* The fix wave (w4-whole-13) — the panel IS "About this customer" (its door's words); its door onward is the full page. */ ''}${
-        deeper(`/app/conversations/${encodeURIComponent(conversationId)}`, t(locale, 'panel.fileDoor'))}
-    </aside>`;
-}
-
 /**
  * What the panel knew beyond who they are: asked about, prices worked out (and told), promised, on record, on the
  * calendar, what happened. The owner, 2026-11-29: there is no panel beside a conversation now, so the customer's own page
@@ -202,14 +170,6 @@ export function labelsBlock(p: Pick<CustomerPanel, 'clientId' | 'labels' | 'allL
       </form></section>`;
 }
 
-/** A language's name in the owner's language; the code if unknown. */
-function languageName(locale: Locale, code: string): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
 
 /** The panes: the list, the conversation, the customer. */
 export const renderPanes = (list: string, conversation: string, panel: string, tools?: { readonly conversationId: string; readonly locale: Locale }): string =>

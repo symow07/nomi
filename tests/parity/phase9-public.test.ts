@@ -15,7 +15,6 @@ import { linkedCss } from './linked-css.js';
  * the page as it was at 29e5e5a.
  */
 
-const between = (html: string, a: string, b: string) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
 
 describe('the door says one thing, the site\'s way (V1-032, V1-035, V1-038–V1-040, V1-046, public-missed-10)', () => {
   for (const l of LOCALES) {
