@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -9,7 +10,7 @@ import { readFileSync } from 'node:fs';
  */
 
 const SMOKE = readFileSync('.claude/skills/run-nomi/smoke.sh', 'utf8');
-const APP = readFileSync('src/api/web/app.ts', 'utf8');
+const APP = webAppSource();
 const LAYOUT = readFileSync('src/api/web/layout.ts', 'utf8');
 
 /** The GET routes whose whole handler is a redirect: an address something moved away from. */

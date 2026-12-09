@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY } from '../../src/api/web/today.js';
@@ -112,6 +113,6 @@ describe('G3 · what the owner reads', () => {
   });
   it('20 photos a day, counted on the ledger as each is read', () => {
     expect(PHOTO_READS_A_DAY).toBe(20);
-    expect(src('src/api/web/app.ts')).toContain('recordSpendAlone(deps.db, s.businessId, u, { turn: false, photoReads: 1 })');
+    expect(webAppSource()).toContain('recordSpendAlone(deps.db, s.businessId, u, { turn: false, photoReads: 1 })');
   });
 });

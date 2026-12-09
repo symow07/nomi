@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import {
   renderChannelScreen, renderConnectGuide, channelsFoot, CHANNEL_SCREENS, type ChannelsData, type ChannelScreen, type InboundLink,
 } from '../../src/api/web/channels.js';
@@ -245,7 +246,7 @@ describe('Phase 9 · the Connect WhatsApp page has the thing its first step asks
 
 describe('Phase 9 · B5 · Where customers reach you', () => {
   const css = readFileSync(new URL('../../src/api/web/layout.ts', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+  const app = webAppSource();
   const visible = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, ' ');
   const accounts: AccountsView = { mail: null, connectable: { google: false, microsoft: false }, sendingDomain: null, smtpFrom: null, apollo: { kind: 'none' } };
   const scope = { name: null, several: false, outreach: true, setup: null };

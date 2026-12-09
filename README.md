@@ -279,7 +279,7 @@ The running record is [docs/product/PROGRESS.md](docs/product/PROGRESS.md).
 | `src/db/` | Every query, each scoped to one workspace |
 | `src/pipeline/` | One customer turn from message to decision; `turn.ts` holds the one send decision |
 | `src/channels/` | WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat |
-| `src/api/web/` | The owner's pages, rendered on the server; `src/api/site/` is the public site |
+| `src/api/web/` | The owner's pages, rendered on the server. `app.ts` builds what every route shares; `routes*.ts` hold the routes, one file per area. `src/api/site/` is the public site |
 | `src/books/`, `src/payments/`, `src/billing/` | Books connectors, payment links, the subscription |
 | `src/llm/`, `src/retrieval/` | The model client and search over what the owner taught |
 | `migrations/` | The schema, one numbered file per change; an applied file is never edited |

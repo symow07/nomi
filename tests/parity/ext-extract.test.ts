@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { containExtracted, readFigure, figuresOn, parseExtractorAnswer, lessSure, LOW_CONFIDENCE, type ExtractedLine } from '../../src/core/onboard/extract.js';
 import { needsTick, flagsOf, type ImportRow, type ReviewContext } from '../../src/core/onboard/importReview.js';
@@ -110,7 +111,7 @@ describe('EXT · the model, faked', () => {
 
 describe('EXT · where it is asked', () => {
   it('the owner asks; what she had ticked is saved first; within the allowance; the spend recorded', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.post('/app/products/import/:importId/extract'"));
     expect(route.indexOf('saveReview(')).toBeLessThan(route.indexOf('extractRefused('));
     expect(route).toContain("spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),");
@@ -119,7 +120,7 @@ describe('EXT · where it is asked', () => {
     expect(flow).toContain('containExtracted(read.items, ask.lines)');
   });
   it('a PDF is accepted only when its own bytes say so', () => {
-    expect(src('src/api/web/app.ts')).toContain("if (mt === 'application/pdf' && bytes.subarray(0, 5).toString('latin1') === '%PDF-')");
+    expect(webAppSource()).toContain("if (mt === 'application/pdf' && bytes.subarray(0, 5).toString('latin1') === '%PDF-')");
     expect(src('migrations/0118_ext.sql')).toContain("'application/pdf'");
   });
 });

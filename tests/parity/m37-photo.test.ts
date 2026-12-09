@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { parsePriceLines, validatePage } from '../../src/core/onboard/catalogImport.js';
 import { renderPhotoRefusal, renderAddForm } from '../../src/api/web/products.js';
@@ -203,7 +204,7 @@ describe('M37 · the owner can reach it', () => {
   });
 
   it('the route is registered, and the parser has explicit limits', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.post('/app/products/add/photo'");
     // Unbounded parts and unbounded file size are the two defaults that matter.
     expect(app).toMatch(/limits: \{[\s\S]{0,400}fileSize: 8 \* 1024 \* 1024/);

@@ -4,6 +4,7 @@
 // button does, who may press it and what it asks first are unchanged — those stay pinned in w5-alone-now,
 // follow-ups-page and others.
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderEmployee, PERMISSIONS_SAVE, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -90,7 +91,7 @@ describe('UI Block 6 · F32 — the assistant\'s settings page (Reply permission
     expect(SETTINGS_MOVES[`${ASSISTANT_HOME}/next`]).toBe(`${ASSISTANT_HOME}#progress`);
     expect(SETTINGS_MOVES[`${ASSISTANT_HOME}/alone`]).toBe(ASSISTANT_HOME);
     // No fold is left for `?open=` to open: the route reads no such thing, and an old link with it still lands.
-    const app = readFileSync('src/api/web/app.ts', 'utf8');
+    const app = webAppSource();
     expect(app).not.toContain('setupFoldOf');
     expect(app).toContain("title: t(locale, 'settingsArea.permissions'), active: 'settings', bodyHtml: await permissionsBody(s, locale, takeFlash(req, reply)),");
   });

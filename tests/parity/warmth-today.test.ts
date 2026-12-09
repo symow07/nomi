@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY, greetingFor, renderGreeting, type TodayData, type HandledFace, type HandledWord } from '../../src/api/web/today.js';
@@ -124,7 +125,7 @@ describe('the home run · the rename: Today is Home, the home base, in every lan
   });
 
   it('the page keeps its address; the live line asks at Home\'s, and the old one still answers', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.get('/app', authed('home'");
     expect(app).toContain("app.get('/app/live/home', quiet, liveAsk('today'));");
     expect(app).toContain("app.get('/app/live/today', quiet, liveAsk('today'));");

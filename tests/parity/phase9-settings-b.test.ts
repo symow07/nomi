@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { shell } from '../../src/api/web/layout.js';
 import { linkedCss } from './linked-css.js';
@@ -641,7 +642,7 @@ describe('V1-552, V1-553 · E-mail as the product writes it; Chinese without a d
 
 describe('V1-554, V1-556 · an address that names nobody, or someone not reached by e-mail, says so', () => {
   it('the routes draw the list with a sentence, and the sentence is drawn', () => {
-    const app = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
+    const app = webAppSource();
     expect(app.match(/saidFlash\(locale, 'contacts\.said\.notOnList'\)/g)?.length).toBe(2);
     expect(app).toContain("saidFlash(locale, 'contacts.said.emailOnly')");
     for (const l of LOCALES) {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { labelNameOf } from '../../src/core/owner/labels.js';
 import { renderLabels } from '../../src/api/web/labels.js';
@@ -47,6 +48,6 @@ describe('S2 · labels', () => {
     expect(inbox).toContain('const labelFilter = labels.length ? `<nav class="si-fils" aria-label=');
     expect(inbox).toContain("t(locale, 'labels.filterLabel')");
     expect(row).not.toMatch(/label-on/);
-    expect(readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8')).toContain('labelsHtml:labelsBlock(labelled,locale,null,');
+    expect(webAppSource()).toContain('labelsHtml:labelsBlock(labelled,locale,null,');
   });
 });

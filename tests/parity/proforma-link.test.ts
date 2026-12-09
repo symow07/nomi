@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { usd } from '../../src/core/types/money.js';
 import { renderProformaPage, type ProformaView } from '../../src/api/web/proforma.js';
@@ -103,7 +104,7 @@ describe('Phase 2c · a link that does not open', () => {
   });
 
   it('the route: 404 for every failure, never 403; no-store, no referrer, never indexed', () => {
-    const src = readFileSync('src/api/web/app.ts', 'utf8');
+    const src = webAppSource();
     const at = src.indexOf("app.get('/pi/:token'");
     expect(at).toBeGreaterThan(-1);
     const handler = src.slice(at, src.indexOf('});', at));
