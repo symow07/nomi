@@ -146,8 +146,8 @@ export const LIFT_CSS = `
 .owner-shell main table:not(.mo) tr:last-child > td { border-block-end:0; }
 .owner-shell main table:not(.mo) tbody tr:hover > td { background:var(--color-paper); }
 /* ── Shared: a fold that stays a fold is a button, and what it opens is a card ── */
-.owner-shell main details:not(.il-filter, .cal-tools, .fbar-more, .cal-grid, .record-section, .conv-more, .conv-snooze, .ask-threads, .reading, .reading-proof, .conv-note, [class*="help"]) > summary:not(.btn) { display:inline-flex; align-items:center; gap:var(--space-8); min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border); border-radius:var(--radius-chip); background:var(--color-surface); font-size:var(--font-size-small); font-weight:500; inline-size:fit-content; }
-.owner-shell main details:not(.il-filter, .cal-tools, .fbar-more, .cal-grid, .record-section, .conv-more, .conv-snooze, .ask-threads, .reading, .reading-proof, .conv-note, [class*="help"])[open] > summary:not(.btn) { background:var(--color-sand); }
+.owner-shell main details[class]:not(.il-filter, .cal-tools, .fbar-more, .cal-grid, .record-section, .conv-more, .conv-snooze, .ask-threads, .reading, .reading-proof, .conv-note, [class*="help"]) > summary:not(.btn) { display:inline-flex; align-items:center; gap:var(--space-8); min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border); border-radius:var(--radius-chip); background:var(--color-surface); font-size:var(--font-size-small); font-weight:500; inline-size:fit-content; }
+.owner-shell main details[class]:not(.il-filter, .cal-tools, .fbar-more, .cal-grid, .record-section, .conv-more, .conv-snooze, .ask-threads, .reading, .reading-proof, .conv-note, [class*="help"])[open] > summary:not(.btn) { background:var(--color-sand); }
 
 /* ── Today ── */
 .owner-shell main .sp-headt { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-12); }
@@ -182,4 +182,16 @@ export const LIFT_CSS = `
   .owner-shell main ul.sa-index-list > li { transition:transform var(--motion-fast), box-shadow var(--motion-fast), border-color var(--motion-fast); }
   .owner-shell main ul.aa-doors > li { transition:transform var(--motion-fast), border-color var(--motion-fast); }
 }
+`;
+
+/** The door wears the same field as the shell. */
+export const DOOR_LIFT_CSS = `
+/* The door: the shell's own magenta field behind, the form as one lit card */
+body.door { min-block-size:100vh; background:radial-gradient(70% 55% at 50% 110%, var(--color-rail-shadow), transparent), linear-gradient(180deg, var(--color-rail-top), var(--color-rail-bottom)) fixed; }
+body.door .login .door-top { border:0; }
+body.door .login .brand > span { font-size:var(--font-size-title); }
+body.door .login main.card { border:0; border-radius:var(--radius-panel); box-shadow:0 0 0 1px var(--color-rail-bottom), 0 32px 64px -32px var(--color-brand); padding:var(--space-40) var(--space-32); }
+body.door .login main.card h1 { font-size:var(--font-size-hero); letter-spacing:-0.022em; }
+body.door .login main.card :is(input, select) { background:var(--color-paper); border-color:var(--color-border); }
+body.door .langmenu > summary { background:var(--color-surface); }
 `;

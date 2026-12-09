@@ -45,7 +45,7 @@ import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
 import { ALIGN_CSS } from './alignStyle.js';
 import { WIDTH_CSS } from './widthStyle.js';
-import { LIFT_CSS } from './liftStyle.js';
+import { LIFT_CSS, DOOR_LIFT_CSS } from './liftStyle.js';
 import { PREVIEW_CSS } from './customerPreviewStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
@@ -3671,7 +3671,7 @@ const FOLLOW_CSS = (() => {
 })();
 
 /** The door's sheet: the base rules and the door's own — never the pages' sections. */
-const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS);
+const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS + DOOR_LIFT_CSS);
 
 /**
  * CC-20 — every door page has one heading, in its card: the task it asks
