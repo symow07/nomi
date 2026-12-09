@@ -103,6 +103,14 @@ export function assistantFlash(outcome: AssistantOutcome, verb: 'added' | 'saved
   return 'people.flash.failed';
 }
 
+/**
+ * Rule 154 — every assistant is Nomi, so where two are told apart (who answers a conversation, the choice to hand it
+ * over) each is called by its job, the main one marked.
+ */
+export function assistantJob(locale: Locale, a: { readonly role: string; readonly main: boolean }): string {
+  return [t(locale, `assistants.role.${a.role}` as MessageKey), ...(a.main ? [t(locale, 'assistants.default.pill')] : [])].join(' · ');
+}
+
 const channelName = (locale: Locale, c: string): string => t(locale, `business.channel.${c}` as MessageKey);
 
 /**
@@ -177,8 +185,7 @@ export function renderNameIdentity(
       ? t(locale, 'assistants.noChannels')
       : t(locale, 'assistants.answersOn', { channels: a.channels.map((c) => channelName(locale, c)).join(' · ') });
   // Rule 154 — every assistant is Nomi, so a row is told apart by its job and where it answers.
-  const job = (a: Assistant): string => [t(locale, `assistants.role.${a.role}` as MessageKey),
-    ...(a.isDefault ? [t(locale, 'assistants.default.pill')] : [])].join(' · ');
+  const job = (a: Assistant): string => assistantJob(locale, { role: a.role, main: a.isDefault });
   const known = (a: Assistant): string => `${job(a)}${a.isDefault || a.channels.length === 0 ? '' : ` (${a.channels.map((c) => channelName(locale, c)).join(', ')})`}`;
   const about = (a: Assistant): string => esc(answers(a));
   const form = editing === null ? '' : saveForm(`/app/settings/people/assistants/${editing.id}`,

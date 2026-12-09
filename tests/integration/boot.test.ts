@@ -1553,7 +1553,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       // Phase B: messaging state is ONE quiet line, not a status card
       expect(res.body).toContain(esc(t('en', 'ops.system.notLive')));
       expect(res.body).toMatch(/class="[^"]*\bnotlive\b[^"]*"/);   // V1 step four: block + muted, same name
-      expect(res.body).not.toContain('class="pill ok"');     // never "Connected" pre-Meta
+      // never "Connected" pre-Meta. Rule 154: with no name step, the demo's sending mark may say replies go alone
+      // (what its permissions allow); that mark is the one green pill, and it says nothing about a connection.
+      expect(res.body.replace(/<a class="send-mark"[^>]*>.*?<\/a>/, '')).not.toContain('class="pill ok"');
     });
 
     it('SECURITY: the Operations Home is owner-gated — unauthenticated /app redirects', async () => {

@@ -85,14 +85,14 @@ d('D9 · ask it as a customer, and the topics that come to you (requires DATABAS
       await sql`insert into products (id, business_id, sku, name, unit, moq, price_usd_per_unit, is_active, currency) values (${PRODUCT}, ${BIZ}, 'C-100', 'Amber candle', 'item', null, 12, true, 'USD')`.execute(tx);
       await sql`insert into price_tiers (product_id, min_qty, unit_price_usd) values (${PRODUCT}, 1, 12)`.execute(tx);
       await sql`insert into product_aliases (product_id, alias, language) values (${PRODUCT}, 'amber candle', 'en')`.execute(tx);
-      await sql`insert into assistants (id, business_id, name, role, is_default) values (${ASSISTANT}, ${BIZ}, 'Lily', 'sales', true)`.execute(tx);
+      await sql`insert into assistants (id, business_id, name, role, is_default) values (${ASSISTANT}, ${BIZ}, 'Nomi', 'sales', true)`.execute(tx);
     });
     expect((await teachKnowledge(db, BIZ, { productId: PRODUCT, kind: 'usage', label: 'Delivery days', content: 'The amber candle ships Monday to Friday.' })).code).not.toBe('invalid');
     process.env['PILOT_BUSINESS_ID'] = BIZ;
     app = Fastify({ logger: { level: 'error' } });
     registerWebApp(app, {
       db, businessId: BIZ, accessCode: `ask-${RUN}`, sessionSecret: SECRET, factsTtlMs: 0,
-      employeeName: 'Lily', avatar: '👩‍💼', provider: 'disabled', secureCookie: false, messagingEnabled: false,
+      employeeName: 'Nomi', avatar: '👩‍💼', provider: 'disabled', secureCookie: false, messagingEnabled: false,
       kickOutbound: async () => {}, kickDrive: async () => {},
       askAsCustomer: (b: string, question: string) => askAsCustomer({ db, businessId: b as never, question, models: { analyzer, replyWriter: writer }, publicBaseUrl: null }),
     } as unknown as Parameters<typeof registerWebApp>[1]);
@@ -148,7 +148,7 @@ d('D9 · ask it as a customer, and the topics that come to you (requires DATABAS
     const before = await kept();
     try {
       const res = await ask('How long does the amber candle burn?');
-      expect(res.body).toContain(esc(t('en', 'd9.ask.refused.failed', { name: 'your assistant' })));
+      expect(res.body).toContain(esc(t('en', 'd9.ask.refused.failed', { name: 'Nomi' })));
     } finally { writer.fail = false; }
     expect({ ...(await kept()), calls: 0 }).toEqual({ ...before, calls: 0 });
   });

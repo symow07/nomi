@@ -132,14 +132,14 @@ describe('A5.4 · handing one buyer to another assistant', () => {
     ownership: 'AI', refusals: [], uncertainSends: [], handoffReasons: [], unheardReason: null, lastHumanAction: null,
     knowledgeUsed: [], rate: null, leadTimeBlocked: null, sampleAsked: null, proof: { quoteId: null, token: null },
   };
-  const choices = [{ id: lily.id, name: 'Lily', current: true }, { id: noor.id, name: 'Noor', current: false }];
+  const choices = [{ id: lily.id, name: 'Nomi', role: 'sales', main: true, current: true }, { id: noor.id, name: 'Nomi', role: 'support', main: false, current: false }];
   const NOW = new Date('2026-09-19T08:00:00Z');
 
-  it('the owner is offered every live assistant, with the one answering now chosen', () => {
+  it('the owner is offered every live assistant by its job (rule 154: each is Nomi), with the one answering now chosen', () => {
     const html = renderConversationDetail({ ...base, assistantChoices: choices }, 'en', NOW, null);
     expect(html).toContain(`action="/app/inbox/${base.conversationId}/assistant"`);
-    expect(html).toMatch(new RegExp(`<option value="${lily.id}" selected>Lily</option>`));
-    expect(html).toContain(`<option value="${noor.id}">Noor</option>`);
+    expect(html).toMatch(new RegExp(`<option value="${lily.id}" selected>Sales · Main</option>`));
+    expect(html).toContain(`<option value="${noor.id}">Support</option>`);
   });
 
   it('not with one assistant, not to staff, and not on a finished conversation', () => {

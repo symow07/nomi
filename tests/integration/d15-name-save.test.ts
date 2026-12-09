@@ -5,12 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { flashSaid } from './tenant.js';
 
 /**
- * Jury fix D15 (SELLER-28) — the Name page's Save confirms the name, over Postgres and the owner's route:
+ * Jury fix D15 (SELLER-28), as rule 154 left it (the owner, 2026-12-09: "it is always Nomi"): the Identity and tone
+ * page names nobody, over Postgres and the owner's route:
  *
- *   - the page has no "Confirm the name" button: its form carries `confirm_name` while the name waits;
- *   - Save on the main assistant writes the name and `assistant_named_at` together (rule 2), and says so;
- *   - Save on another assistant confirms nothing;
- *   - a name that cannot be saved confirms nothing.
+ *   - the page has no name box and nothing to confirm;
+ *   - Save writes Nomi on any assistant, whatever name is posted (a row still called something else becomes Nomi);
+ *   - the old confirm address is gone.
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -26,7 +26,7 @@ const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 type Db = import('../../src/db/client.js').Db;
 type Tx = import('../../src/db/client.js').Tx;
 
-d('Jury fix D15 · Save confirms the assistant\'s name (requires DATABASE_URL)', () => {
+d('Jury fix D15 · rule 154: Identity and tone names nobody (requires DATABASE_URL)', () => {
   let db: Db;
   let app: import('fastify').FastifyInstance;
   let cookie = '';
@@ -50,7 +50,7 @@ d('Jury fix D15 · Save confirms the assistant\'s name (requires DATABASE_URL)',
     db = createDb(DATABASE_URL!);
     await tx(async (x) => {
       await sql`insert into businesses (id, name, owner_locale) values (${BIZ}, 'Name Save', 'en') on conflict (id) do nothing`.execute(x);
-      await sql`insert into assistants (id, business_id, name, role, is_default) values (${MAIN}, ${BIZ}, 'Lily', 'sales', true)`.execute(x);
+      await sql`insert into assistants (id, business_id, name, role, is_default) values (${MAIN}, ${BIZ}, 'Nomi', 'sales', true)`.execute(x);
       await sql`insert into assistants (id, business_id, name, role, is_default) values (${OTHER}, ${BIZ}, 'Noor', 'sales', false)`.execute(x);
     });
     app = Fastify({ logger: false });
@@ -67,33 +67,30 @@ d('Jury fix D15 · Save confirms the assistant\'s name (requires DATABASE_URL)',
   }, 60_000);
   afterAll(async () => { await app?.close(); await db?.destroy(); });
 
-  it('while the name waits, the page has no Confirm button and its form says Save confirms', async () => {
+  it('rule 154 — the page has no name box, no Confirm button and nothing to confirm', async () => {
     const html = (await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie } })).body;
     expect(html).not.toContain('action="/app/onboarding/assistant-name"');
-    expect(html).toContain('<input type="hidden" name="confirm_name" value="1" />');
-    expect(html).toContain('Save confirms it');
+    expect(html).not.toContain('name="confirm_name"');
+    expect(html).not.toContain('name="name"');
+    expect(html).not.toContain('Lily');
   });
 
-  it('Save on another assistant confirms nothing', async () => {
+  it('Save on another assistant confirms nothing, and it is Nomi', async () => {
     const r = await post(`/app/settings/people/assistants/${OTHER}`, { ...voice, name: 'Noor', confirm_name: '1' });
     expect(r.statusCode).toBe(302);
     expect(await namedAt()).toBeNull();
+    expect(await nameOf(OTHER)).toBe('Nomi');
   });
 
-  it('a name that cannot be saved confirms nothing', async () => {
-    const r = await post(`/app/settings/people/assistants/${MAIN}`, { ...voice, name: '   ', confirm_name: '1' });
-    expect(r.statusCode).toBe(302);
+  it('Save on the main assistant keeps Nomi whatever name is posted, and confirms nothing', async () => {
+    for (const name of ['   ', 'Mona']) {
+      const r = await post(`/app/settings/people/assistants/${MAIN}`, { ...voice, name, confirm_name: '1' });
+      expect(r.statusCode).toBe(302);
+      expect(flashSaid(r, SECRET)).toContain('Saved');
+      expect(await nameOf(MAIN)).toBe('Nomi');
+    }
     expect(await namedAt()).toBeNull();
-    expect(await nameOf(MAIN)).toBe('Lily');
-  });
-
-  it('Save on the main assistant writes the name and confirms it, and says so', async () => {
-    const r = await post(`/app/settings/people/assistants/${MAIN}`, { ...voice, name: 'Mona', confirm_name: '1' });
-    expect(r.statusCode).toBe(302);
-    expect(flashSaid(r, SECRET)).toContain('Customers are told the name');
-    expect(await namedAt()).not.toBeNull();
-    expect(await nameOf(MAIN)).toBe('Mona');
-    const html = (await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie } })).body;
-    expect(html).not.toContain('confirm_name');
+    const old = await app.inject({ method: 'POST', url: '/app/onboarding/assistant-name', headers: { cookie, ...FORM }, payload: 'name=Mona' });
+    expect(old.statusCode).toBe(404);
   });
 });
