@@ -59,15 +59,13 @@ export const SAFETY_LINES: Readonly<Record<string, Guarded>> = {
   // The two things that reach you; everything else waits in Nomi; what the number is for and when WhatsApp is used.
   '/app/settings/personal/notifications': { lines: ['alerts.two.order', 'alerts.two.handover', 'alerts.rest', 'settings.alerts.desc'] },
   // ── Settings › Assistant (one block) ──
-  // Reply permissions: a reply sent without the owner tells the customer they are not talking to a person; until the
-  // name is confirmed every reply waits (a new workspace has none confirmed); the kinds that ALWAYS wait; any kind
+  // Reply permissions: a reply sent without the owner tells the customer they are not talking to a person (rule 154:
+  // no name is waited for); the kinds that ALWAYS wait; any kind
   // can be made to wait again; a follow-up is prepared, never sent on its own.
-  '/app/assistant/permissions': { lines: ['as.perm.disclosure', 'her.handles.held.why.name', 'her.handles.always', 'neverAllowed.promise_stock',
+  '/app/assistant/permissions': { lines: ['as.perm.disclosure', 'her.handles.always', 'neverAllowed.promise_stock',
     'neverAllowed.change_payment', 'neverAllowed.promise_leadtime', 'employee.actions.note'] },
   // Jury fix D6 — follow-ups after a price have their own page: nothing goes on its own.
   '/app/assistant/permissions/follow-ups': { lines: ['followUp.intro'] },
-  // Name and identity: customers are given no name until the owner confirms one.
-  '/app/assistant/name': { lines: ['as.d15.unconfirmed'] },   // Jury fix D15: Save confirms it
   // Promises and words: what is not turned on is not said; a reply with a word to avoid is never sent; the built-in
   // list cannot be switched off.
   '/app/assistant/promises': { lines: ['factory.promise.never', 'forbidden.intro', 'forbidden.floor.body'] },

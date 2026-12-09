@@ -17,10 +17,10 @@ const dec = (over: Partial<RampDecision> = {}): RampDecision => ({
 /** n decisions over `customers` customers and `days` days, newest first. */
 const spread = (n: number, customers: number, days: number, over: Partial<RampDecision> = {}) =>
   Array.from({ length: n }, (_, i) => dec({ customer: `c${i % customers}`, day: `2026-10-${String(1 + (i % days)).padStart(2, '0')}`, ...over }));
-const ok = { checklistComplete: true, named: true };
+const ok = { checklistComplete: true };
 
 describe('R2 · rung 1, talks', () => {
-  it('17 of the last 20 as written, 5 customers, 3 days, nothing flagged, the checklist and the name', () => {
+  it('17 of the last 20 as written, 5 customers, 3 days, nothing flagged, the checklist (rule 154: no name)', () => {
     const twenty = spread(20, 5, 3).map((d, i) => (i < 3 ? { ...d, asWritten: false } : d));
     expect(talksProgress(twenty, ok)).toMatchObject({ done: 17, of: 20, need: 17, customers: 5, days: 3, ready: true });
   });
@@ -30,8 +30,7 @@ describe('R2 · rung 1, talks', () => {
     expect(talksProgress(spread(20, 5, 2), ok).ready).toBe(false);
     expect(talksProgress(spread(19, 5, 3), ok).ready).toBe(false);
     expect(talksProgress(spread(20, 5, 3).map((d, i) => (i === 7 ? { ...d, flagged: true } : d)), ok)).toMatchObject({ clean: false, ready: false });
-    expect(talksProgress(spread(20, 5, 3), { checklistComplete: false, named: true }).ready).toBe(false);
-    expect(talksProgress(spread(20, 5, 3), { checklistComplete: true, named: false }).ready).toBe(false);
+    expect(talksProgress(spread(20, 5, 3), { checklistComplete: false }).ready).toBe(false);
   });
   it('only the last 20 count: an owner who edited heavily while fixing the catalogue still earns it', () => {
     const recent = spread(20, 5, 3);
@@ -75,12 +74,12 @@ describe('R2 · what each rung unlocks', () => {
 
 describe('R2 · the level page', () => {
   const base: EmployeeProfile = {
-    knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'probation',
+    knows: 3, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'probation',
     canDo: [], needConfirm: [], growth: [], promoted: false, conditions: [],
     capabilities: [{ capability: 'greet', mode: 'draft', promotable: false }],
   };
   const ramp = (rung: 0 | 1 | 2, over: object = {}) => ({
-    gated: true, rung, checklistComplete: true, named: true, talksEarnedAt: rung >= 1 ? new Date('2026-10-05T00:00:00Z') : null, sellsEarnedAt: null,
+    gated: true, rung, checklistComplete: true, talksEarnedAt: rung >= 1 ? new Date('2026-10-05T00:00:00Z') : null, sellsEarnedAt: null,
     talks: { done: 14, of: 20, need: 17, customers: 4, customersNeed: 5, days: 2, daysNeed: 3, clean: true, ready: false },
     sells: { done: 12, of: 30, customers: 6, customersNeed: 10, days: 5, daysNeed: 7, clean: true, ready: false },
     ...over,

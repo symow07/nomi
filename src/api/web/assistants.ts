@@ -5,7 +5,7 @@ import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName, businessName } from './say.js';
 import { disclosureFor } from '../../core/conversation/disclosure.js';
 import {
-  ASSISTANT_CHANNELS, ASSISTANT_ROLES, NAME_MAX, NOTE_MAX, validateAssistant,
+  ASSISTANT_CHANNELS, ASSISTANT_NAME, ASSISTANT_ROLES, NOTE_MAX, validateAssistant,
   VOICE_TONES, VOICE_LENGTHS, VOICE_EMOJI, DEFAULT_VOICE,
   type Assistant, type AssistantProblem,
 } from '../../core/owner/assistants.js';
@@ -53,7 +53,8 @@ export const channelsFromForm = (body: Record<string, unknown>): string[] =>
 export type AssistantOutcome = AssistantWrite | AssistantProblem;
 
 const inputFrom = (body: Record<string, unknown>) => ({
-  name: String(body['name'] ?? ''), role: String(body['role'] ?? ''),
+  // Rule 154 (the owner's card, 2026-12-09: "No, it is always Nomi") — no name box: every assistant is Nomi.
+  name: ASSISTANT_NAME, role: String(body['role'] ?? ''),
   note: String(body['note'] ?? ''), channels: channelsFromForm(body),
   tone: String(body['tone'] ?? ''), length: String(body['length'] ?? ''), emoji: String(body['emoji'] ?? ''),
 });
@@ -102,6 +103,14 @@ export function assistantFlash(outcome: AssistantOutcome, verb: 'added' | 'saved
   return 'people.flash.failed';
 }
 
+/**
+ * Rule 154 — every assistant is Nomi, so where two are told apart (who answers a conversation, the choice to hand it
+ * over) each is called by its job, the main one marked.
+ */
+export function assistantJob(locale: Locale, a: { readonly role: string; readonly main: boolean }): string {
+  return [t(locale, `assistants.role.${a.role}` as MessageKey), ...(a.main ? [t(locale, 'assistants.default.pill')] : [])].join(' · ');
+}
+
 const channelName = (locale: Locale, c: string): string => t(locale, `business.channel.${c}` as MessageKey);
 
 /**
@@ -119,8 +128,6 @@ function fields(locale: Locale, a: Assistant | null, idPrefix: string): string[]
       ${ASSISTANT_CHANNELS.map((c) => `<label class="as-box"><input type="checkbox" name="channel_${c}"${
         a?.channels.includes(c) ? ' checked' : ''} /> <span>${esc(channelName(locale, c))}</span></label>`).join('')}</fieldset>` })];
   return [
-    fieldRow({ label: t(locale, 'assistants.field.name'), forId: `${idPrefix}-name`,
-      control: `<input id="${idPrefix}-name" name="name" required maxlength="${NAME_MAX}" value="${esc(a?.name ?? '')}" />` }),
     fieldRow({ label: t(locale, 'assistants.field.role'), forId: `${idPrefix}-role`,
       control: `<select id="${idPrefix}-role" name="role">${roleOptions}</select>` }),
     ...boxes,
@@ -153,9 +160,7 @@ const voiceOptions = (locale: Locale, kind: 'tone' | 'length' | 'emoji', list: r
  * A member of staff reads the name and is given no form (who is on the team is the owner's).
  */
 export type NameView = {
-  /** The owner confirmed what customers will call the assistant. */
-  readonly named: boolean;
-  /** The main assistant's row name as it stands: what awaits confirmation until it is confirmed. */
+  /** The main assistant's row name as it stands. */
   readonly pending: string;
 };
 export const NAME_PAGE = '/app/assistant/name';
@@ -165,14 +170,8 @@ export function renderNameIdentity(
 ): string {
   const name = assistantName(locale);
   const head = `${pageHead(t(locale, 'settingsArea.identity'), t(locale, 'as.name.lede', { name }))}${flashBanner(flash)}`;
-  // Rule 2, rule 7 — until it is confirmed the name is shown HERE as the one awaiting confirmation, and nowhere as the name.
-  // Jury fix D15 (SELLER-28) — no separate "Confirm the name": the owner's Save below confirms it, and the notice says so.
-  const confirm = v.named ? '' : setNotice({ id: 'name',
-    html: viewer.isOwner
-      ? esc(t(locale, 'as.d15.unconfirmed', { who: '\u0001' })).replace('\u0001', `<b><bdi>${esc(v.pending)}</bdi></b>`)
-      : `<b class="as-said"><bdi>${esc(v.pending)}</bdi></b>${esc(t(locale, 'assistants.unconfirmed'))}` });
-  if (!viewer.isOwner) return `${head}${confirm}
-    <p class="emp-called"><bdi>${esc(v.named ? name : v.pending)}</bdi></p>
+  if (!viewer.isOwner) return `${head}
+    <p class="emp-called"><bdi>${esc(v.pending || name)}</bdi></p>
     <p class="set-help">${esc(t(locale, 'employee.role.reception'))}</p>
     <p class="set-help">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
 
@@ -185,30 +184,30 @@ export function renderNameIdentity(
     : a.channels.length === 0
       ? t(locale, 'assistants.noChannels')
       : t(locale, 'assistants.answersOn', { channels: a.channels.map((c) => channelName(locale, c)).join(' · ') });
-  const about = (a: Assistant): string => [t(locale, `assistants.role.${a.role}` as MessageKey),
-    ...(a.isDefault ? [t(locale, 'assistants.default.pill')] : []), answers(a)].map(esc).join(' · ');
-  // Saving the main assistant's fields while its name waits is the owner's confirmation (rule 2): the form says it is.
-  const confirming = !v.named && editing !== null && editing === main;
+  // Rule 154 — every assistant is Nomi, so a row is told apart by its job and where it answers.
+  const job = (a: Assistant): string => assistantJob(locale, { role: a.role, main: a.isDefault });
+  const known = (a: Assistant): string => `${job(a)}${a.isDefault || a.channels.length === 0 ? '' : ` (${a.channels.map((c) => channelName(locale, c)).join(', ')})`}`;
+  const about = (a: Assistant): string => esc(answers(a));
   const form = editing === null ? '' : saveForm(`/app/settings/people/assistants/${editing.id}`,
-    `${confirming ? '<input type="hidden" name="confirm_name" value="1" />' : ''}${setSection({ id: 'identity', title: t(locale, 'as.name.section'), rows: fields(locale, editing, 'as') })}${saveActs(locale)}`);
+    `${setSection({ id: 'identity', title: t(locale, 'as.name.section'), rows: fields(locale, editing, 'as') })}${saveActs(locale)}`);
   // Jury fix D15 (AGENT-24) — the sentence customers read first, as they read it, with this name and the business's.
   const said = disclosureFor({ detected: locale, name: main?.name ?? v.pending, business: businessName() ?? null });
   const disclosure = setSection({ id: 'disclosure', title: t(locale, 'as.d15.disclosure.title'),
     help: t(locale, said ? 'as.d15.disclosure.help' : 'as.d15.disclosure.none'),
     rows: said ? `<blockquote class="as-disclosure"><p>${esc(said)}</p></blockquote>` : '' });
-  const list = `<table class="team-table as-team"><tbody>${assistants.map((a) => `<tr class="tm"><th scope="row"><bdi>${esc(a.name)}</bdi></th>
-      <td>${about(a)}${a.isDefault && !v.named ? ` ${deeper('/app/onboarding', t(locale, 'nav.onboarding'))}` : ''}</td>
-      <td class="as-act">${a === editing ? '' : deeper(`${NAME_PAGE}${a.isDefault ? '' : `?edit=${a.id}`}#identity`, t(locale, 'as.name.edit'), '', `aria-label="${esc(`${t(locale, 'as.name.edit')}: ${a.name}`)}"`)}${a.isDefault ? '' : rowAction({
+  const list = `<table class="team-table as-team"><tbody>${assistants.map((a) => `<tr class="tm"><th scope="row"><bdi>${esc(job(a))}</bdi></th>
+      <td>${about(a)}</td>
+      <td class="as-act">${a === editing ? '' : deeper(`${NAME_PAGE}${a.isDefault ? '' : `?edit=${a.id}`}#identity`, t(locale, 'as.name.edit'), '', `aria-label="${esc(`${t(locale, 'as.name.edit')}: ${known(a)}`)}"`)}${a.isDefault ? '' : rowAction({
         action: `/app/settings/people/assistants/${a.id}/archive`, label: t(locale, 'assistants.archive'),
-        confirm: t(locale, 'assistants.archive.confirm', { who: a.name }), ariaLabel: `${t(locale, 'assistants.archive')}: ${a.name}` })}</td></tr>`).join('')}</tbody></table>`;
+        confirm: t(locale, 'assistants.archive.confirm', { who: known(a) }), ariaLabel: `${t(locale, 'assistants.archive')}: ${known(a)}` })}</td></tr>`).join('')}</tbody></table>`;
   // Jury fix D15 (SELLER-28, DESIGN-34, AGENT-36) — adding one is behind one button, closed: one form open, not two.
   const add = `<details class="ak-add as-add" id="add-assistant"><summary class="btn">${esc(t(locale, 'as.d15.add'))}</summary>
     <form method="post" action="/app/settings/people/assistants" class="set-add">${fields(locale, null, 'as-new').join('')}${
     cardActs(`<button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>`)}</form></details>`;
   const editingNote = !other || editing === null ? '' : setNotice({
-    html: esc(t(locale, 'as.name.editing', { who: '\u0001' })).replace('\u0001', `<bdi>${esc(editing.name)}</bdi>`),
+    html: esc(t(locale, 'as.name.editing', { who: '\u0001' })).replace('\u0001', `<bdi>${esc(known(editing))}</bdi>`),
     door: { href: `${NAME_PAGE}#identity`, label: t(locale, 'as.name.toMain') } });
-  return `${head}${confirm}
+  return `${head}
     ${editingNote}
     ${form}
     ${disclosure}

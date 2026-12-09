@@ -16,11 +16,11 @@ import * as show from './values.js';
  * pattern): one heading per step, its state, its own door, how to do it while it is open, and the minutes it takes.
  * The count is said here and nowhere else: every other page links here (`goLive.seeList`) and repeats no number.
  */
-const SETUP_OF: Partial<Record<GoLiveStepKey, SetupStep>> = { profile: 'profile', products: 'products', name: 'name', channel: 'channels' };
+const SETUP_OF: Partial<Record<GoLiveStepKey, SetupStep>> = { profile: 'profile', products: 'products', channel: 'channels' };
 
 const LABEL: Readonly<Record<GoLiveStepKey, MessageKey>> = {
   profile: 'factory.next.profile', products: 'factory.next.products', prices: 'pilot.item.priceRules',
-  knowledge: 'pilot.item.knowledge', claims: 'pilot.item.claims', name: 'factory.next.name', channel: 'factory.next.channels',
+  knowledge: 'pilot.item.knowledge', claims: 'pilot.item.claims', channel: 'factory.next.channels',
   practice: 'pilot.item.ready', outside: 'pilot.nomiChecks', start: 'pilot.attest.owner_ready',
 };
 

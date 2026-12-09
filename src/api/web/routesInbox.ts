@@ -45,6 +45,7 @@ import {
 } from './people.js';
 import { lensOf, searchOf } from '../../db/buyersList.js';
 import { handToAssistant } from '../../conversations/assistant.js';
+import { assistantJob } from './assistants.js';
 import { mayDo, booksMay } from '../../core/conversation/people.js';
 import { renderListPane, renderPanes, paneRowOf } from './panes.js';
 import { loadCustomerPanel } from '../../db/customerPanel.js';
@@ -692,7 +693,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const r = await handToAssistant(deps.db,
       { businessId: bid.value, conversationId: cid, assistantId: to, actor: personOf(s).id });
     return r.outcome === 'changed' || r.outcome === 'same'
-      ? flashTo(reply, back, `conv.assistant.flash.${r.outcome}` as MessageKey, { who: r.name })
+      ? flashTo(reply, back, `conv.assistant.flash.${r.outcome}` as MessageKey, { who: assistantJob(localeOf(req), r) })
       : flashTo(reply, back, 'people.flash.failed');
   });
 

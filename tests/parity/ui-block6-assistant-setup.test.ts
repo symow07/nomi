@@ -16,7 +16,7 @@ import { withoutIsolates } from './isolates.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 
 const set: EmployeeProfile = {
-  knows: 4, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 4, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: ['greet', 'qualify'], needConfirm: ['quote'],
   capabilities: [
     { capability: 'greet', mode: 'auto', promotable: false },

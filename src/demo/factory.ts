@@ -45,7 +45,7 @@ const vid = (n: number) => `de300000-0000-4000-8000-0000000003${String(n).padSta
 export const DEMO_BUSINESS = {
   id: B,
   name: '义乌宏发日用品厂 (demo)',
-  employeeName: '小雅',
+  employeeName: 'Nomi',
 } as const;
 
 export type DemoProduct = {

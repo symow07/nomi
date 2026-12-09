@@ -2,6 +2,7 @@ import * as show from './values.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
 import { channelsFromForm } from './assistants.js';
+import { ASSISTANT_NAME } from '../../core/owner/assistants.js';
 import { renderSettingsIndex, type SettingsMenuFacts } from './settingsArea.js';
 import { settingsFacts } from '../../db/settingsStates.js';
 import { roundDecimal, signOf } from '../../core/types/decimal.js';
@@ -99,7 +100,6 @@ import { isZone } from '../../core/owner/zones.js';
 import { BUSINESS_SCREEN_PATH } from './factory.js';
 import {
   attest,
-  nameAssistant,
   runValidation,
   type AttestKey,
 } from './pilot.js';
@@ -231,23 +231,6 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     // Jury fix D7 — "None of these" on Promises and words comes back there.
     const back = which === 'claims_reviewed' && (req.body as { from?: unknown } | undefined)?.from === 'promises' ? `${BUSINESS_SCREEN_PATH.promises}#certs` : GO_LIVE_PATH;
     return flashTo(reply, back, 'pilot.flash.attested');
-  });
-
-  // The assistant's name, confirmed before she can be switched on. Its own
-  // route rather than a branch of /attest: this one carries an answer, and the
-  // attest route exists precisely because those items have no answer to carry.
-  app.post('/app/onboarding/assistant-name', async (req, reply) => {
-    // Phase 9 (V1-420) — confirmed on the assistant's Name screen, it comes back there.
-    const to = (req.body as { from?: unknown } | undefined)?.from === 'employee' ? NAME_HOME : GO_LIVE_PATH;
-    const s = await ownerOnly(req, reply, 'messaging_activation', to);
-    if (!s) return reply;
-    const raw = String((req.body as { name?: string } | undefined)?.name ?? '');
-    const r = await nameAssistant(deps.db, s.businessId, raw, personOf(s).id);
-    if (!r.ok) return flashTo(reply, to, `pilot.assistant.problem.${r.problem}` as MessageKey);
-    // Confirming is what makes the name SHOWN (chosenName), so the cached
-    // "no name yet" must go now, not a minute from now.
-    facts.evict(s.businessId);
-    return flashTo(reply, to, 'pilot.flash.attested');
   });
 
   app.post('/app/onboarding/validate', async (req, reply) => {
@@ -1275,28 +1258,16 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people');
     if (!s) return reply;
     const body = (req.body ?? {}) as Record<string, unknown>;
-    // Jury fix D15 (SELLER-28) — Save on the main assistant while its name waits IS the confirmation (rule 2): the
-    // same write the old "Confirm the name" made (nameAssistant), before the rest of the form is saved.
-    let confirmed = false;
-    if (body['confirm_name'] === '1') {
-      const main = (await loadAssistants(deps.db, s.businessId)).find((a) => a.isDefault);
-      if (main && main.id === (req.params as { id: string }).id) {
-        const r = await nameAssistant(deps.db, s.businessId, String(body['name'] ?? ''), personOf(s).id);
-        if (!r.ok) return teamFlash(reply, `pilot.assistant.problem.${r.problem}` as MessageKey);
-        facts.evict(s.businessId);
-        confirmed = true;
-      }
-    }
     // 0230 — before it goes live: every saved case runs against the new voice first, when there are any.
     if (/^[0-9a-f-]{36}$/i.test((req.params as { id: string }).id)) {
-      const staged = await checkFirst(s, { kind: 'voice', assistantId: (req.params as { id: string }).id, input: { name: String(body['name'] ?? ''), role: String(body['role'] ?? ''), note: String(body['note'] ?? ''),
-        channels: channelsFromForm(body), tone: String(body['tone'] ?? ''), length: String(body['length'] ?? ''), emoji: String(body['emoji'] ?? '') } }, String(body['name'] ?? '').trim().slice(0, 200), []);
+      const staged = await checkFirst(s, { kind: 'voice', assistantId: (req.params as { id: string }).id, input: { name: ASSISTANT_NAME, role: String(body['role'] ?? ''), note: String(body['note'] ?? ''),
+        channels: channelsFromForm(body), tone: String(body['tone'] ?? ''), length: String(body['length'] ?? ''), emoji: String(body['emoji'] ?? '') } }, ASSISTANT_NAME, []);
       if (staged) return flashTo(reply, `${CHECKS}/${staged}`, 'cases.flash.started', { n: 0 });
     }
     const outcome = await updateAssistantFromForm(deps.db, s.businessId, (req.params as { id: string }).id,
       body, personOf(s).id);
     facts.evict(s.businessId);
-    return teamFlash(reply, confirmed && outcome === 'saved' ? 'as.d15.flash.confirmed' : assistantFlash(outcome, 'saved'));
+    return teamFlash(reply, assistantFlash(outcome, 'saved'));
   });
 
   app.post('/app/settings/people/assistants/:id/archive', async (req, reply) => {

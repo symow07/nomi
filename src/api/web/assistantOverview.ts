@@ -16,8 +16,8 @@ import { sourceText } from './knowledge-insights.js';
 export type OverviewWaiting = { readonly approvals: number; readonly handoffs: number };
 export function renderAssistantOverview(e:EmployeeProfile,locale:Locale,viewer:Viewer,flash:Flash|null,context?:HerContext,waiting?:OverviewWaiting):string {
  const name=assistantName(locale),text=(key:MessageKey)=>esc(t(locale,key,{name}));
- const now=aloneNow({capabilities:e.capabilities,released:autonomyReleased(),named:e.assistantNamed,...(e.earned===undefined?{}:{earned:e.earned}),...(e.ramp?{rung:e.ramp.rung}:{}),stopped:e.stopped===true,silenced:e.silenced===true});
- const reasons:Record<string,MessageKey>={silenced:'today.silenced.title',stopped:'today.stopped.title',release:'her.handles.held.why.release',name:'her.handles.held.why.name',ramp:'her.handles.held.why.ramp'};
+ const now=aloneNow({capabilities:e.capabilities,released:autonomyReleased(),...(e.earned===undefined?{}:{earned:e.earned}),...(e.ramp?{rung:e.ramp.rung}:{}),stopped:e.stopped===true,silenced:e.silenced===true});
+ const reasons:Record<string,MessageKey>={silenced:'today.silenced.title',stopped:'today.stopped.title',release:'her.handles.held.why.release',ramp:'her.handles.held.why.ramp'};
  // D4 — "nothing waiting" only when nothing waits: replies for the owner's OK and hand-offs count, not only spot checks.
  const work=([['/app/inbox?filter=pending','buyers.group.needsYou',needsYouCount()??0],['/app/inbox?filter=pending','ops.card.approvals',waiting?.approvals??0],['/app/inbox?filter=pending','ops.card.waiting',waiting?.handoffs??0],['/app/assistant/review','assistantArea.checks',e.spotChecks.length]] as [string,MessageKey,number][]).filter(([,,n])=>n>0);
  // Jury fix E15: the mark says the state; the words beside it say only what the mark does not — why replies wait while

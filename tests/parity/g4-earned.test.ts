@@ -16,7 +16,7 @@ import { withoutIsolates } from './isolates.js';
 
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const profile = (over: Partial<EmployeeProfile>): EmployeeProfile => ({
-  knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'probation',
+  knows: 3, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'probation',
   canDo: [], needConfirm: [], growth: [], promoted: false, conditions: [],
   capabilities: [{ capability: 'greet', mode: 'draft', promotable: false }, { capability: 'qualify', mode: 'draft', promotable: false }],
   ...over,

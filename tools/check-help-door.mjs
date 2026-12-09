@@ -34,7 +34,7 @@ async function staticRoutes() {
   app.addHook('onRoute', (r) => { const ms = Array.isArray(r.method) ? r.method : [r.method]; if (ms.includes('GET')) routes.push(r.url); });
   registerWebApp(app, {
     db: {}, sessionSecret: 'x'.repeat(64), accessCode: 'not-used', businessId: 'de300000-0000-4000-8000-0000000000b1',
-    employeeName: 'Lily', avatar: '·', provider: 'disabled', secureCookie: false, kickOutbound: async () => {},
+    employeeName: 'Nomi', avatar: '·', provider: 'disabled', secureCookie: false, kickOutbound: async () => {},
   });
   await app.ready(); await app.close();
   return [...new Set(routes)].filter((r) => (r === '/app' || r.startsWith('/app/')) && !r.includes(':') && !r.includes('*')

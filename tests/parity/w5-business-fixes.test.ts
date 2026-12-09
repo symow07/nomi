@@ -68,7 +68,7 @@ describe('w4-business-assistant-02 · the waiting colour is for customers who wa
       const waiting = screen('how', { ...SET_UP, menu: { ...SET_UP.menu!, samples: { price: null, waiting: 2 } } }, l);
       expect(waiting, l).toContain('sr-value warn');
       // the assistant: a name not confirmed is a setting; every kind of reply is a standing rule
-      const e: EmployeeProfile = { ...ASSISTANT, assistantNamed: false };
+      const e: EmployeeProfile = { ...ASSISTANT };
       // (rule 104: the kinds of reply are a section of Reply permissions, the same page)
       expect(inScope(() => renderEmployee(e, l, null))).not.toContain('sr-value warn');
       expect(inScope(() => renderEmployee(e, l, null))).not.toContain('class="sig');
@@ -193,7 +193,7 @@ describe('w4-business-assistant-21, -22, -24, -25 · How you sell', () => {
 /* ── the assistant ───────────────────────────────────────────────────────── */
 
 const ASSISTANT: EmployeeProfile = {
-  knows: 0, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 0, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: ['greet'], needConfirm: ['quote'],
   capabilities: [{ capability: 'greet', mode: 'auto', promotable: false }, { capability: 'quote', mode: 'draft', promotable: false }],
   growth: [], promoted: true, conditions: [], products: 3, words: 0, pendingName: 'Mona',
@@ -203,26 +203,18 @@ const lily = <T>(fn: () => T): T => withAssistantName('Lily', fn);
 
 // Rule 104 — Settings › Assistant › Name and identity. Confirming is its own act (a decision, never a field): the name
 // that waits is shown beside it and is what the act confirms; the name itself is a FIELD of the page's one form.
-describe('V1-420 · the Name page shows the name that waits, and confirms it there', () => {
-  const mona: Assistant = { id: '00000000-0000-4000-8000-0000000000aa', name: 'Mona', role: 'sales', note: null, channels: [], isDefault: true, voice: DEFAULT_VOICE };
+describe('rule 154 · the identity page: no name box, no name waiting; the job and the tone stay', () => {
+  const nomi: Assistant = { id: '00000000-0000-4000-8000-0000000000aa', name: 'Nomi', role: 'sales', note: null, channels: [], isDefault: true, voice: DEFAULT_VOICE };
   for (const l of LOCALES) {
     it(`${l}`, () => {
-      const html = inScope(() => renderNameIdentity({ named: false, pending: 'Mona' }, [mona], l, null, OWNER_VIEW));
-      // Jury fix D15 — with no act of its own, the notice is a line (<p>), not a box with a button.
-      const note = html.slice(html.indexOf('<p class="set-note" id="name">'), html.indexOf('</p>', html.indexOf('<p class="set-note" id="name">')));
-      // Jury fix D15 (SELLER-28) — the notice names the name that waits and says Save confirms it; no button of its own.
-      expect(note).toContain('<b><bdi>Mona</bdi></b>');
-      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => note.includes(esc(part))), l).toBe(true);
-      expect(note).not.toContain('<form');
-      expect(html).toContain('<input type="hidden" name="confirm_name" value="1" />');
-      // …and once confirmed, Save confirms nothing.
-      expect(inScope(() => renderNameIdentity({ named: true, pending: 'Mona' }, [mona], l, null, OWNER_VIEW))).not.toContain('confirm_name');
-      // the name is changed in the page's form, which the one Save sends
-      expect(html).toMatch(/<form method="post" action="\/app\/settings\/people\/assistants\/[^"]+" class="set-form" data-save[^>]*>[\s\S]*?<input id="as-name" name="name" required maxlength="\d+" value="Mona" \/>/);
-      // what it does — not a line saying every reply waits beside "answers your customers"
+      const html = inScope(() => renderNameIdentity({ pending: 'Nomi' }, [nomi], l, null, OWNER_VIEW));
+      expect(html).not.toContain('<p class="set-note" id="name">');
+      expect(html).not.toContain('confirm_name');
+      expect(html).not.toContain('name="name"');
+      expect(html).toMatch(/<form method="post" action="\/app\/settings\/people\/assistants\/[^"]+" class="set-form" data-save[^>]*>[\s\S]*?name="role"/);
       expect(html).not.toContain(esc(t(l, 'employee.stage.probation')));
-      const staff = inScope(() => renderNameIdentity({ named: false, pending: 'Mona' }, [mona], l, null, { isOwner: false }));
-      expect(staff).toContain('<p class="emp-called"><bdi>Mona</bdi></p>');
+      const staff = inScope(() => renderNameIdentity({ pending: 'Nomi' }, [nomi], l, null, { isOwner: false }));
+      expect(staff).toContain('<p class="emp-called"><bdi>Nomi</bdi></p>');
       expect(staff).toContain(esc(t(l, 'employee.role.reception')));
       expect(staff).not.toContain('<form');
     });

@@ -5,7 +5,6 @@ import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { parseLocale, type Locale } from '../../core/owner/i18n/locale.js';
 import { defaultAssistantName, validateAssistant } from '../../core/owner/assistants.js';
-import { renameMainAssistant } from '../../db/assistants.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t } from './say.js';
 
@@ -169,7 +168,7 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
       && (ready
         ? ready.complete
         : detected.sandbox && (!!attest.backupTestedAt || !!backupVerifiedAt) && !!attest.secretsRotatedAt)
-      && !!attest.ownerReadyAt && !!attest.assistantNamedAt;
+      && !!attest.ownerReadyAt;
 
     return {
       detected, attest, certsAsked: r.certs_asked,
@@ -333,33 +332,6 @@ export async function attest(db: Db, businessIdRaw: string, which: AttestKey): P
   return { ok: true };
 }
 
-/** The two ways the one field she is asked for can be wrong. */
-export type NameProblem = 'name_missing' | 'name_long';
-
-/**
- * The assistant-name step: the name she settled on, and the attestation that
- * she settled on it, written together. Refused rather than trimmed to fit —
- * what a buyer reads should be what the owner typed.
- */
-export async function nameAssistant(
-  db: Db, businessIdRaw: string, raw: string, actor: string,
-): Promise<{ ok: true } | { ok: false; problem: NameProblem }> {
-  const bid = parseBusinessId(businessIdRaw);
-  // Only the name is asked for, so only the name can be wrong: the role is
-  // fixed and the note is empty, which is why the other two problems this
-  // validator can report are unreachable here and have no sentence.
-  const v = validateAssistant({ name: raw, role: 'sales', note: '', channels: [] });
-  if (!v.ok) return { ok: false, problem: v.problem === 'name_long' ? 'name_long' : 'name_missing' };
-  if (!bid.ok) return { ok: false, problem: 'name_missing' };
-  await withTenantTx(db, bid.value, async (tx) => {
-    await renameMainAssistant(tx, bid.value, v.value.name, actor);
-    await sql`
-      insert into onboarding_state (business_id, assistant_named_at) values (${bid.value}, now())
-      on conflict (business_id) do update set assistant_named_at = now(), updated_at = now()
-    `.execute(tx);
-  });
-  return { ok: true };
-}
 
 /**
  * Replay the M12.1 golden scenarios through the REAL engine (the promoted

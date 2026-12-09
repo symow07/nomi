@@ -92,7 +92,7 @@ describe('0163 · the owner is told which language', () => {
 
 describe('0163 · Today and the assistant\'s page show it while it stands', () => {
   const base: EmployeeProfile = {
-    knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',
+    knows: 3, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',
     canDo: [], needConfirm: [], growth: [], promoted: true, conditions: [], earned: true,
     capabilities: (['greet', 'qualify', 'recommend', 'quote', 'negotiate', 'follow_up'] as const)
       .map((capability) => ({ capability, mode: 'auto' as const, promotable: false })),

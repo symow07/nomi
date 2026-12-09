@@ -20,7 +20,7 @@ export const STEP_LINK: Record<OnboardingStep, string> = {
   // Phase 9 (V1-112) — the name step opens at the name's own field, not the page's top.
   // D2 (jury fix) — each step opens its own form, at an address that does not redirect: the products step the add
   // form, the name step the name page (Getting started's runbook still holds a confirm box of its own until D15).
-  profile: '/app/settings/business/profile', products: '/app/products/add', name: '/app/assistant/name',
+  profile: '/app/settings/business/profile', products: '/app/products/add',
   // THE WARMTH RUN, phase 7 — channels have one home: My business › Where
   // customers reach you (each row there opens the Channels page to connect).
   channels: '/app/settings/channels', first_success: '/app/inbox',

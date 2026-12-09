@@ -47,6 +47,7 @@ import { sendableCatalogueProducts } from '../../db/waProductCard.js';
 import { detectClaims } from '../../core/safety/claims.js';
 import { clauseOf, cutClaims, openClaims } from '../../core/owner/draftCut.js';
 import { chosenName } from '../../db/assistants.js';
+import { assistantJob } from './assistants.js';
 import { waitingAskOf } from '../../db/deletionAsks.js';
 import { pendingProposalOf, type PendingProposal } from '../../db/orderProposals.js';
 import { orderConfirmedReply } from '../../core/conversation/templates.js';
@@ -709,7 +710,9 @@ export type ConversationDetail = {
    * A5.4 — who she could hand this buyer to: every live assistant, with the one
    * answering now marked. Present only when there is more than one.
    */
-  readonly assistantChoices?: readonly { readonly id: string; readonly name: string; readonly current: boolean }[];
+  readonly assistantChoices?: readonly { readonly id: string; readonly name: string; readonly role: string; readonly main: boolean; readonly current: boolean }[];
+  /** Rule 154 — who answers, by job, where there is more than one assistant (every one of them is Nomi). */
+  readonly answeredJob?: { readonly role: string; readonly main: boolean } | null;
   readonly country: string | null;
   readonly status: InboxStatus;
   /** The fix wave (V1-220) — `sku`: the product's own code, so the card reads "ZX-300" as the code. Optional for fixtures. */
@@ -1004,7 +1007,7 @@ export async function loadConversationDetail(
       id: string; buyer: string | null; country: string | null;
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
-      answered_by: string | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
+      answered_by: string | null; answered_role: string | null; answered_main: boolean | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
       snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null;
     }>`
       select cl.not_customer_kind, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
@@ -1017,6 +1020,11 @@ export async function loadConversationDetail(
                (select ${chosenName('a')} from assistants a where a.id = c.assistant_id),
                (select ${chosenName('a')} from assistants a
                  where a.business_id = c.business_id and a.is_default and a.archived_at is null)) as answered_by,
+             -- Rule 154 — every assistant is Nomi: the page tells them apart by job (assistantJob).
+             (select a.role from assistants a where a.id = coalesce(c.assistant_id,
+               (select d.id from assistants d where d.business_id = c.business_id and d.is_default and d.archived_at is null))) as answered_role,
+             (select a.is_default from assistants a where a.id = coalesce(c.assistant_id,
+               (select d.id from assistants d where d.business_id = c.business_id and d.is_default and d.archived_at is null))) as answered_main,
              (select count(*)::int from assistants a
                where a.business_id = c.business_id and a.archived_at is null) as assistants,
              (select count(*)::int from drafts d where d.conversation_id = c.id and d.status = 'pending') as pending
@@ -1229,9 +1237,10 @@ export async function loadConversationDetail(
       ownership: ownershipOf(head.assigned_to),
       heldBy: head.assigned_to,
       answeredBy: head.assistants > 1 ? head.answered_by : null,
+      answeredJob: head.assistants > 1 && head.answered_role ? { role: head.answered_role, main: head.answered_main === true } : null,
       assistantName: head.answered_by,
-      ...(head.assistants > 1 ? { assistantChoices: (await sql<{ id: string; name: string; current: boolean }>`
-        select a.id::text as id, a.name,
+      ...(head.assistants > 1 ? { assistantChoices: (await sql<{ id: string; name: string; role: string; main: boolean; current: boolean }>`
+        select a.id::text as id, a.name, a.role, a.is_default as main,
                a.id = coalesce((select c.assistant_id from conversations c where c.id = ${conversationId}),
                                (select d.id from assistants d
                                  where d.business_id = a.business_id and d.is_default and d.archived_at is null)) as current
@@ -2079,7 +2088,7 @@ function assistantControl(d: ConversationDetail, locale: Locale, viewer: Viewer)
   return `<form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/assistant" class="as-hand">
       <label class="muted" for="as-hand">${esc(t(locale, 'conv.assistant.label'))}</label>
       <select id="as-hand" name="assistant">${choices.map((c) =>
-        `<option value="${esc(c.id)}"${c.current ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        `<option value="${esc(c.id)}"${c.current ? ' selected' : ''}>${esc(assistantJob(locale, c))}</option>`).join('')}</select>
       <button class="btn" type="submit">${esc(t(locale, 'conv.assistant.button'))}</button>
     </form>`;
 }
@@ -3054,7 +3063,7 @@ export function renderConversationDetail(
     </nav>
     </div>
     ${catchUpStrip(d, locale, now, viewer)}
-    ${d.answeredBy ? `<div class="muted subline"><bdi>${esc(t(locale, 'conv.answeredBy', { who: d.answeredBy }))}</bdi></div>` : ''}
+    ${d.answeredBy ? `<div class="muted subline"><bdi>${esc(t(locale, 'conv.answeredBy', { who: d.answeredJob ? assistantJob(locale, d.answeredJob) : d.answeredBy }))}</bdi></div>` : ''}
     ${older ? '' : assistantControl(d, locale, viewer)}
     ${/* The fix wave (w4-conversation-05, -15) — the strip names it, labelled; this line stays only where the strip has no customer rows. */ ''}${
       !d.catchUp && (prod || d.quantity !== null) ? `<div class="muted subline">${[

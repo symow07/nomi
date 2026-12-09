@@ -39,7 +39,7 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/product/kb/04-catalog-import.md' },
   away: { id: 'away', door: '/app', lines: 3, source: 'docs/product/kb/05-night-shift.md' },
   alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/product/kb/06-promotion-revoke.md' },
-  name: { id: 'name', door: '/app/assistant/name', video: 'name', lines: 2, source: 'page' },
+  name: { id: 'name', door: '/app/assistant/name', lines: 2, source: 'page' },
   disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/product/kb/10-buyer-privacy.md' },
   data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/product/kb/09-data-export.md' },
   practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
@@ -147,7 +147,7 @@ export type PageNote = { readonly title: MessageKey; readonly lines: readonly Me
 export const PAGE_NOTES: Readonly<Record<string, readonly PageNote[]>> = {
   // Reply permissions: the page "How sending without you works", whole.
   '/app/assistant/permissions': [
-    { title: 'her.alone.title', lines: ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] },
+    { title: 'her.alone.title', lines: ['autonomy.intro', 'autonomy.disclosure'] },
   ],
 };
 /** The notes of a page, by its path (a query or fragment is ignored); none for most pages. */

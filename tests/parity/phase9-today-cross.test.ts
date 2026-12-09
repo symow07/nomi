@@ -27,7 +27,7 @@ import { moneyOf } from '../../src/core/types/money.js';
 const strip = (s: string): string => s.replace(/[\u2066-\u2069]/g, '');
 export const scopeOf = (over: Partial<RequestScope> = {}): RequestScope => ({
   name: null, several: false, outreach: false,
-  setup: setupFrom({ profile: false, products: true, name: false, channels: true, first_success: true }),
+  setup: setupFrom({ profile: false, products: true, channels: true, first_success: true }),
   business: '义乌宏发日用品厂 (demo)', needsYou: 2, zone: 'Asia/Shanghai', country: 'CN', ...over,
 });
 const inCountry = <T>(country: string | null, fn: () => T): T => withWorkspace(scopeOf({ country }), fn);
@@ -237,7 +237,7 @@ describe('Phase 9 · Getting started', () => {
     for (const l of LOCALES) {
       // Ready names them as the checklists do; Setup's row is the page Where customers reach you.
       const ready = renderReady(readyView(false, false, false), l);
-      expect(ready, l).toContain(esc(t(l, 'pilot.attest.assistant_named')));
+      expect(ready, l).not.toContain(esc(t(l, 'pilot.attest.assistant_named')));
       expect(ready, l).toContain(esc(t(l, 'nav.channels')));
       expect(t(l, 'pilot.item.channel'), l).toBe(t(l, 'nav.channels').replace(/^./, (c) => c));
     }
@@ -318,10 +318,8 @@ describe('Phase 9 · Ready for customers', () => {
   it('V1-147 · each thing that must be in place is named positively, its state in words beside the mark', () => {
     for (const l of LOCALES) {
       const h = bare(renderReady(readyView(false, true, false), l));
-      expect(h, l).toContain(`<span class="lbl">${esc(t(l, 'pilot.attest.assistant_named'))}</span>\n      <span class="rd-state">${esc(t(l, 'ready.name.todo'))}</span>`);
       expect(h, l).toContain(`<span class="rd-state">${esc(t(l, 'ready.channel.done'))}</span>`);
     }
-    expect(t('en', 'ready.name.todo')).toBe('Not confirmed yet');
   });
   it('V1-148 · the intro says plainly that a thing seen once stays ticked', () => {
     expect(t('en', 'ready.intro')).toContain('it stays ticked');
@@ -329,11 +327,10 @@ describe('Phase 9 · Ready for customers', () => {
   });
   it('V1-150 · each open item has its own door — the step\'s own words', () => {
     const h = renderReady(readyView(false, false, false), 'en');
-    expect(h).toContain(`<a class="deeper" href="${STEP_LINK.name}">${esc(t('en', 'factory.next.name'))}`);
     expect(h).toContain(`<a class="deeper" href="${STEP_LINK.channels}">${esc(t('en', 'factory.next.channels'))}`);
     expect(h).toContain(`<a class="deeper" href="/app/assistant/permissions">${esc(t('en', 'ready.alone.go'))}`);
     expect(h).toContain('href="/app/assistant/practice"');
-    expect(renderReady(readyView(true, true, true), 'en')).not.toContain(`href="${STEP_LINK.name}"`);
+    expect(renderReady(readyView(true, true, true), 'en')).not.toContain('href="/app/assistant/name"');
   });
   it('today-onboarding-missed-20 · the Spanish lines read as Spanish', () => {
     for (const k of ['handed_over', 'discount_held', 'stop_handoff', 'person_handoff', 'price_handed'])

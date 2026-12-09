@@ -127,11 +127,7 @@ describe('D2 · the exception: what she is cannot be said', () => {
     expect((p.tenant.signalRows.get(CONVERSATION) ?? []).map((s) => s.kind)).toContain('language_not_reviewed');
   });
 
-  it('rule 154: no name confirmed goes alone all the same; no business to name, the line waits', async () => {
-    const unnamed = ports();
-    unnamed.tenant.assistantNamedFlag = false;
-    expect((await run(unnamed, 'STOP')).fx.outbound).not.toBeNull();
-
+  it('rule 154: no business to name, the line waits', async () => {
     const nobody = ports();
     nobody.tenant.speakerIs = null;
     expect((await run(nobody, 'STOP')).fx.outbound).toBeNull();

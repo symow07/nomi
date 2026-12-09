@@ -58,7 +58,7 @@ const QUOTE_500 = {
 };
 const SIZES = [{ name: 'Size', values: ['30x40 cm', '38x42 cm'] }, { name: 'Colour', values: ['natural', 'black'] }];
 const speaker = {
-  name: 'Lily', role: 'sales', note: null,
+  name: 'Nomi', role: 'sales', note: null,
   business: { name: 'Linden Totes', kind: 'shop', country: null, description: 'canvas tote bags' },
 };
 

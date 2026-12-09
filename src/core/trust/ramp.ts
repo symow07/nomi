@@ -69,7 +69,7 @@ const distinct = (xs: readonly string[]): number => new Set(xs).size;
 
 export function talksProgress(
   newestFirst: readonly RampDecision[],
-  extras: { readonly n?: number; readonly checklistComplete: boolean; readonly named: boolean },
+  extras: { readonly n?: number; readonly checklistComplete: boolean },
 ): RungProgress & { readonly need: number } {
   const n = extras.n && extras.n > 0 ? extras.n : TALKS_RULE.window;
   const last = newestFirst.slice(0, n);
@@ -81,7 +81,7 @@ export function talksProgress(
   return {
     done, of: n, need, customers, customersNeed: TALKS_RULE.customers, days, daysNeed: TALKS_RULE.days, clean,
     ready: last.length >= n && done >= need && customers >= TALKS_RULE.customers && days >= TALKS_RULE.days
-      && clean && extras.checklistComplete && extras.named,
+      && clean && extras.checklistComplete,
   };
 }
 

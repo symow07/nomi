@@ -167,15 +167,6 @@ export interface AutonomyRepo {
   /** 0163 — is this capability withdrawn in this language (two letters) until the owner chooses again? */
   withdrawnIn(capability: string, language: string): Promise<boolean>;
   /**
-   * Has the owner confirmed what buyers will call her assistant (0065)?
-   *
-   * On the autonomy repo because that is what it gates: a message sent with
-   * nobody reading it first announces itself BY NAME, so a workspace where no
-   * person has read that name may not send one. Every workspace activated
-   * before Getting ready asked is in exactly that position.
-   */
-  assistantNamed(): Promise<boolean>;
-  /**
    * May a reply to a customer writing in this language go out alone? Only
    * when that language's disclosure has been read by a native speaker — see
    * DISCLOSURE_NATIVE_REVIEW (per language since 2026-09-30). False binds

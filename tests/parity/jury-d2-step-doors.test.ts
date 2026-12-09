@@ -25,7 +25,6 @@ describe('D2 · each setup step opens its own form', () => {
   it('every step\'s door is an address that is not a permanent move', () => {
     for (const s of SETUP_STEPS) expect(MOVED.has(STEP_LINK[s].split(/[?#]/)[0]!), `${s} → ${STEP_LINK[s]}`).toBe(false);
     expect(STEP_LINK.products).toBe('/app/products/add');
-    expect(STEP_LINK.name).toBe('/app/assistant/name');
   });
   it('the setup pages name no moved address as a link', () => {
     for (const [file, src] of SOURCES) {

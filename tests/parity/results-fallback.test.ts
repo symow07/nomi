@@ -7,7 +7,7 @@ import { withAssistantName } from '../../src/api/web/say.js';
 import { unisolatedEnglish } from './english-isolates.js';
 import { linkedCss } from './linked-css.js';
 
-const employee: EmployeeProfile = { knows: 0, assistantNamed: true, spotChecks: [], hireDate: null, stage: 'partial', canDo: [], needConfirm: [], capabilities: [], growth: [], promoted: false, conditions: [], products: 0, words: 0, answering: true, chosen: null, pendingName: null };
+const employee: EmployeeProfile = { knows: 0, spotChecks: [], hireDate: null, stage: 'partial', canDo: [], needConfirm: [], capabilities: [], growth: [], promoted: false, conditions: [], products: 0, words: 0, answering: true, chosen: null, pendingName: null };
 const pages = () => ({
   // Jury K1 — Results, the Monthly report and their tabs became the one Reports page.
   reports: renderReport(FIXTURE_REPORT, 'ar', REPORT_OPTIONS),

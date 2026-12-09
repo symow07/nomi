@@ -1040,10 +1040,9 @@ async function noPrice(ctx: ReadCtx): Promise<Sheet> {
 async function alone(ctx: ReadCtx): Promise<Sheet> {
   return ro(ctx, async (tx) => {
     const caps = (await sql<{ capability: string; mode: 'auto' | 'draft' }>`select capability, mode from autonomy_policy order by capability`.execute(tx)).rows;
-    const named = (await sql<{ at: Date | null }>`select assistant_named_at as at from onboarding_state limit 1`.execute(tx)).rows[0]?.at != null;
     const ramp = await rampState(tx, ctx.businessId);
     const now = aloneNow({
-      capabilities: caps, released: autonomyReleased(), named, earned: ramp.rung >= 1, ...(ramp.gated ? { rung: ramp.rung } : {}),
+      capabilities: caps, released: autonomyReleased(), earned: ramp.rung >= 1, ...(ramp.gated ? { rung: ramp.rung } : {}),
       stopped: await assistantStopped(tx, ctx.businessId), silenced: (await loadKillSwitches(tx, ctx.businessId)).globalSilence,
     });
     const effective = levelOf(Object.fromEntries(caps.map((c) => [c.capability, now.alone.includes(c.capability) ? 'auto' : 'draft'])));

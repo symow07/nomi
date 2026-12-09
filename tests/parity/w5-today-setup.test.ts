@@ -24,7 +24,7 @@ import { readFileSync } from 'node:fs';
 
 const scopeOf = (over: Partial<RequestScope> = {}): RequestScope => ({
   name: null, several: false, outreach: false,
-  setup: setupFrom({ profile: true, products: true, name: false, channels: true, first_success: false }),
+  setup: setupFrom({ profile: true, products: true, channels: true, first_success: false }),
   business: '义乌宏发日用品厂 (demo)', needsYou: 1, zone: 'Asia/Shanghai', country: 'CN', ...over,
 });
 const inScope = <T>(fn: () => T, over: Partial<RequestScope> = {}): T => withWorkspace(scopeOf(over), fn);

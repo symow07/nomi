@@ -38,7 +38,7 @@ export const hasVideo = (step: SetupStep, locale: Locale): boolean =>
   FILES.has(`${step}.${locale}.webm`) && FILES.has(`${step}.${locale}.vtt`);
 
 /** D2 — the steps whose first caption names a menu path (the recordings say it; the page never does). */
-export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'products', 'name', 'channels']);
+export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'products', 'channels']);
 
 export const captionKeys = (step: SetupStep): MessageKey[] =>
   Array.from({ length: CAPTIONS_PER_STEP }, (_, i) => `guide.${step}.cap.${i + 1}` as MessageKey);

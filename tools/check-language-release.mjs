@@ -173,7 +173,7 @@ async function workspace(lang) {
       await sql`insert into autonomy_policy (business_id, capability, mode) values (${BIZ}, ${capability}, 'auto')
                 on conflict (business_id, capability) do update set mode = 'auto'`.execute(t);
     }
-    await sql`insert into assistants (business_id, name, is_default) values (${BIZ}, ${cat.business.assistant ?? 'Lily'}, true)`.execute(t);
+    await sql`insert into assistants (business_id, name, is_default) values (${BIZ}, ${cat.business.assistant ?? 'Nomi'}, true)`.execute(t);
     await sql`insert into onboarding_state (business_id, assistant_named_at) values (${BIZ}, now())
               on conflict (business_id) do update set assistant_named_at = now()`.execute(t);
   });

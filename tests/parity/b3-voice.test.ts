@@ -93,7 +93,7 @@ describe('the same message under each tone', () => {
 
 describe('the assistant\'s page', () => {
   it('offers the three choices with the saved ones selected, and the one line with what it does and does not change', () => {
-    const html = renderNameIdentity({ named: true, pending: 'Lily' }, [{ id: '11111111-1111-4111-8111-111111111111', name: 'Lily', role: 'sales',
+    const html = renderNameIdentity({ pending: 'Lily' }, [{ id: '11111111-1111-4111-8111-111111111111', name: 'Lily', role: 'sales',
       note: 'Friendly & direct', channels: [], isDefault: true, voice: formal }], 'en', null, OWNER_VIEW);
     expect(html).toContain('name="tone"'); expect(html).toContain('<option value="formal" selected>');
     expect(html).toContain('name="length"'); expect(html).toContain('<option value="short" selected>');

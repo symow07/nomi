@@ -55,7 +55,7 @@ vi.mock('../../src/core/conversation/disclosure.js', async (importOriginal) => {
 afterEach(() => { gate.released = null; });
 
 const base: EmployeeProfile = {
-  knows: 14, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 14, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: ['greet'], needConfirm: ['quote', 'negotiate'],
   capabilities: [
     { capability: 'greet', mode: 'auto', promotable: false },
@@ -336,17 +336,11 @@ describe('phase 7 · what holds the control is said on the page, before it (rule
       expect(withoutIsolates(control(landing(base, l)))).not.toContain(withoutIsolates(esc(said)));
     });
 
-    it(`${l} · rule 2 — the name: until it is confirmed, the hold and its one door`, () => {
-      const html = withAssistantName('Lily', () => renderEmployee({ ...base, assistantNamed: false }, l, null));
+    it(`${l} · rule 154 — no name step: nothing holds the control for a name, and no door asks to confirm one`, () => {
+      const html = withAssistantName('Nomi', () => renderEmployee({ ...base }, l, null));
       const held = top(html);
-      expect(held).toContain(esc(t(l, 'her.handles.held.why.name')));
-      // V1-420 — the door opens the Name page, where the name is confirmed.
-      expect(held).toContain(`<a href="/app/assistant/name">${esc(t(l, 'autonomy.confirmName'))}</a>`);
-      // w4-business-assistant-02 — a name not confirmed yet is a setting to finish, not a customer waiting: no waiting colour.
-      expect(html).not.toMatch(/class="(?:pill|sr-value)[^"]*\bwarn\b/);
-      // Nothing is said to go out alone while it holds.
-      expect(html).not.toContain(`>${esc(t(l, 'her.handles.alone'))}</span>`);
-      expect(top(landing(base, l))).not.toContain(esc(t(l, 'her.handles.held.why.name')));
+      expect(held).not.toContain(esc(t(l, 'her.handles.held.why.name')));
+      expect(held).not.toContain('<a href="/app/assistant/name">');
     });
 
     it(`${l} · rule 13 — stopped, or paused by the operator: said first, before the control; Start's door the owner's`, () => {

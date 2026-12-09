@@ -30,7 +30,7 @@ vi.mock('../../src/core/conversation/disclosure.js', async (importOriginal) => {
 afterEach(() => { gate.released = null; });
 
 const set: EmployeeProfile = {
-  knows: 4, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 4, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: ['greet', 'qualify'], needConfirm: ['quote'],
   capabilities: [
     { capability: 'greet', mode: 'auto', promotable: false },
@@ -42,10 +42,9 @@ const set: EmployeeProfile = {
   chosen: null, pendingName: 'Lily',
 };
 
-type Hold = 'stopped' | 'silenced' | 'name' | 'release';
+type Hold = 'stopped' | 'silenced' | 'release';
 const held = (h: Hold): EmployeeProfile =>
-  h === 'stopped' ? { ...set, stopped: true } : h === 'silenced' ? { ...set, silenced: true }
-    : h === 'name' ? { ...set, assistantNamed: false } : set;
+  h === 'stopped' ? { ...set, stopped: true } : h === 'silenced' ? { ...set, silenced: true } : set;
 const everything = (e: EmployeeProfile, l: Locale): string => withAssistantName('Lily', () =>
   [renderEmployee(e, l, null), ...EMPLOYEE_SCREENS.map((s) => renderEmployeeScreen(s, e, l, null))].join('\n'));
 const plain = (html: string): string => withoutIsolates(html);
@@ -59,24 +58,24 @@ const kindRow = (html: string, l: Locale, capability: string): string => {
 describe('V1-417 · one function decides what goes out without the owner', () => {
   it('each hold keeps every kind waiting; with none, what is set goes, up to the rung', () => {
     const caps = set.capabilities;
-    expect(aloneNow({ capabilities: caps, released: true, named: true }).alone).toEqual(['greet', 'qualify']);
-    for (const f of [{ stopped: true }, { silenced: true }, { named: false }, { released: false }, { earned: false }]) {
-      const now = aloneNow({ capabilities: caps, released: true, named: true, ...f });
+    expect(aloneNow({ capabilities: caps, released: true }).alone).toEqual(['greet', 'qualify']);
+    for (const f of [{ stopped: true }, { silenced: true }, { released: false }, { earned: false }]) {
+      const now = aloneNow({ capabilities: caps, released: true, ...f });
       expect(now.alone, JSON.stringify(f)).toEqual([]);
       expect(now.setButHeld, JSON.stringify(f)).toEqual(['greet', 'qualify']);
       expect(now.hold, JSON.stringify(f)).not.toBeNull();
     }
-    // The order the notices are said in: the operator's pause, the owner's Stop, the native read, the name, the ramp.
-    expect(aloneNow({ capabilities: caps, released: false, named: false, stopped: true, silenced: true }).hold).toBe('silenced');
-    expect(aloneNow({ capabilities: caps, released: false, named: false, stopped: true }).hold).toBe('stopped');
-    expect(aloneNow({ capabilities: caps, released: false, named: false }).hold).toBe('release');
+    // The order the notices are said in: the operator's pause, the owner's Stop, the native read, the ramp (rule 154: no name holds anything).
+    expect(aloneNow({ capabilities: caps, released: false, stopped: true, silenced: true }).hold).toBe('silenced');
+    expect(aloneNow({ capabilities: caps, released: false, stopped: true }).hold).toBe('stopped');
+    expect(aloneNow({ capabilities: caps, released: false }).hold).toBe('release');
     // R2 — past the rung earned, a kind is set but still waits, with no hold over everything.
     const quote = [{ capability: 'quote', mode: 'auto' as const }, { capability: 'greet', mode: 'auto' as const }];
-    expect(aloneNow({ capabilities: quote, released: true, named: true, rung: 1 })).toEqual({ hold: null, alone: ['greet'], setButHeld: ['quote'] });
+    expect(aloneNow({ capabilities: quote, released: true, rung: 1 })).toEqual({ hold: null, alone: ['greet'], setButHeld: ['quote'] });
   });
 
   for (const l of LOCALES) {
-    for (const h of ['stopped', 'silenced', 'name', 'release'] as const) {
+    for (const h of ['stopped', 'silenced', 'release'] as const) {
       it(`${l} · ${h}: no screen says a kind goes out without you; each says it is set and still waits`, () => {
         if (h === 'release') gate.released = false;
         const html = plain(everything(held(h), l));
@@ -94,8 +93,7 @@ describe('V1-417 · one function decides what goes out without the owner', () =>
         expect(html, `${l}/${h}`).not.toContain(esc(plain(t(l, 'employee.actions.eligible', { cap: capabilityName(l, 'recommend') }))));
         // And the reason is said on the page the kinds are on, before them (one notice at the top).
         const page = plain(withAssistantName('Lily', () => renderEmployee(held(h), l, null)));
-        const why = h === 'stopped' ? 'today.stopped.body' : h === 'silenced' ? 'today.silenced.body'
-          : h === 'name' ? 'her.handles.held.why.name' : 'autonomy.notReleased';
+        const why = h === 'stopped' ? 'today.stopped.body' : h === 'silenced' ? 'today.silenced.body' : 'autonomy.notReleased';
         const said = page.indexOf(esc(plain(withAssistantName('Lily', () => t(l, why, { name: 'Lily' })))));
         expect(said, `${l}/${h}`).toBeGreaterThan(0);
         expect(said, `${l}/${h}`).toBeLessThan(page.indexOf('id="reply-types"'));
@@ -155,19 +153,15 @@ describe('w4-business-assistant-26 · the levels come first; before them one lin
       expect(control.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
       expect(control, l).toContain(`<p class="set-help">${esc(t(l, 'as.perm.disclosure'))}</p>`);
       const help = withAssistantName('Lily', () => renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }));
-      expect(notesFor('/app/assistant/permissions?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure']);
-      for (const k of ['autonomy.intro', 'autonomy.needsName', 'autonomy.disclosure'] as const) {
+      expect(notesFor('/app/assistant/permissions?x=1#on-her-own').flatMap((n) => n.lines), l).toEqual(['autonomy.intro', 'autonomy.disclosure']);
+      for (const k of ['autonomy.intro', 'autonomy.disclosure'] as const) {
         expect(html, `${l}/${k}`).not.toContain(esc(withAssistantName('Lily', () => t(l, k))));
         expect(help, `${l}/${k}`).toContain(esc(withAssistantName('Lily', () => t(l, k))));
       }
       expect(help, l).toContain(esc(withAssistantName('Lily', () => t(l, 'her.alone.title'))));
-      // With the name not confirmed: the reason is one notice above the section, with the door to confirm it.
-      const unnamed = withAssistantName('Lily', () => renderEmployee({ ...set, assistantNamed: false }, l, null));
-      const before = unnamed.slice(unnamed.indexOf('id="on-her-own"'), unnamed.indexOf('name="level"'));
-      expect(before.match(/<p[\s>]/g) ?? [], l).toHaveLength(1);
-      const top = unnamed.slice(0, unnamed.indexOf('id="on-her-own"'));
-      expect(top, l).toContain(esc(t(l, 'her.handles.held.why.name')));
-      expect(top, l).toContain('href="/app/assistant/name"');
+      // Rule 154 — no name step: nothing above the section sends the owner to confirm a name.
+      const top = withAssistantName('Nomi', () => renderEmployee({ ...set }, l, null));
+      expect(top.slice(0, top.indexOf('id="on-her-own"')), l).not.toContain('href="/app/assistant/name"');
     });
   }
 });

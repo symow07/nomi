@@ -11,7 +11,7 @@ import * as show from '../../src/api/web/values.js';
  * Jury fix D1 (SELLER-2, IA-3, IA-M3, AGENT-7, DESIGN-31, SELLER-M2): one readiness list with one count, on one page;
  * every other page links to it and repeats no number.
  */
-const none: GoLiveFacts = { profile: false, products: false, prices: false, knowledge: false, claims: false, name: false,
+const none: GoLiveFacts = { profile: false, products: false, prices: false, knowledge: false, claims: false, 
   channel: false, practice: false, outside: false, start: false };
 const all: GoLiveFacts = Object.fromEntries(Object.keys(none).map((k) => [k, true])) as unknown as GoLiveFacts;
 

@@ -115,26 +115,6 @@ export async function updateAssistant(tx: Tx, businessId: BusinessId, id: string
   return 'saved';
 }
 
-/**
- * Her name, and nothing else about her.
- *
- * Getting ready asks for the name alone, so it cannot go through
- * `updateAssistant`: that takes a whole assistant, and a page that does not ask
- * for a role, a note or channels would have to invent all three to say one
- * thing. The row is created if this is the first anyone has said about her —
- * which is the common case, since Getting ready comes before the team page.
- *
- * Audited as a change like any other. The caller stamps the attestation in the
- * same transaction, so the confirmation and what was confirmed cannot drift.
- */
-export async function renameMainAssistant(tx: Tx, businessId: BusinessId, name: string, actor: string): Promise<void> {
-  const current = await ensureDefaultAssistant(tx, businessId, name);
-  if (current.name === name) return;
-  await sql`update assistants set name = ${name}
-             where business_id = ${businessId}::uuid and id = ${current.id}::uuid`.execute(tx);
-  await audit(tx, businessId, 'assistant_changed', actor, { id: current.id, fields: ['name'] });
-}
-
 /** Archive, never erase — and never the default: someone always answers. */
 export async function archiveAssistant(tx: Tx, businessId: BusinessId, id: string, actor: string): Promise<AssistantWrite> {
   const cur = (await sql<{ is_default: boolean }>`
@@ -149,32 +129,14 @@ export async function archiveAssistant(tx: Tx, businessId: BusinessId, id: strin
 }
 
 /**
- * A NAME COUNTS ONCE THE OWNER CHOSE IT (decided 2026-09-23).
+ * THE NAME THE OWNER'S PAGES SAY (rule 154, 2026-12-09: "It's only Nomi").
  *
- * The main assistant's row is created with a default name — Lily, 小雅 — the
- * first time anything needs it, long before the owner has said anything about
- * her. That default is a placeholder for the row, not a name anybody chose, so
- * it is not shown until the owner has said something about it. Three things
- * count as saying it:
- *   · Getting ready recorded `assistant_named_at` (the confirmation);
- *   · the owner saved the main one on the team page — audited as
- *     `assistant_changed` with `name` among its fields;
- *   · the assistant is not the main one: an assistant the owner ADDED was
- *     named in the act of adding her.
- * Otherwise every surface reads null here and says "your assistant" (owner)
- * or no name at all (buyer, model).
- *
- * One expression, used by every read below, so the owner's pages, her alerts,
- * the proof page and the model's own context cannot disagree about it.
+ * The main assistant is Nomi from its first row; no confirmation is waited for,
+ * because no customer reads the name (the disclosure names the business). One
+ * expression, used by every read below, so the owner's pages, alerts and the
+ * proof page cannot disagree about it.
  */
-export const chosenName = (a: 'a') => sql.raw(`
-  case when not ${a}.is_default
-         or exists (select 1 from onboarding_state os
-                     where os.business_id = ${a}.business_id and os.assistant_named_at is not null)
-         or exists (select 1 from channel_audit ca
-                     where ca.business_id = ${a}.business_id and ca.action = 'assistant_changed'
-                       and ca.detail->>'id' = ${a}.id::text and ca.detail->'fields' ? 'name')
-       then ${a}.name end`);
+export const chosenName = (a: 'a') => sql.raw(`${a}.name`);
 
 /**
  * A5.2 — the name a page about the WHOLE business says: the main assistant's,

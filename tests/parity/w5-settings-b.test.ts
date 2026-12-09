@@ -328,7 +328,7 @@ describe('w4-settings-b-outreach-01 to -05 · Who works here', () => {
     // Rule 104 — who answers customers is a table on Settings › Assistant › Name and identity: as wide as its section,
     // each row's acts in the row's own last cell (never squeezed in the name's column), and nothing folded.
     const lily: Assistant = { ...noor, id: '00000000-0000-4000-8000-000000000001', name: 'Lily', role: 'sales', channels: [], isDefault: true };
-    const html = renderNameIdentity({ named: true, pending: 'Lily' }, [lily, noor], 'en', null, OWNER_VIEW);
+    const html = renderNameIdentity({ pending: 'Lily' }, [lily, noor], 'en', null, OWNER_VIEW);
     expect(people('en')).not.toContain('/assistants/');
     expect(html).toContain('<table class="team-table as-team">');
     expect(html).toMatch(/<td class="as-act"><a class="deeper"[^>]*>[\s\S]*?<\/a><form method="post" action="\/app\/settings\/people\/assistants\/[^"]+\/archive" class="set-act">/);

@@ -61,7 +61,7 @@ const scope = (over: Partial<RequestScope> = {}): RequestScope =>
 /* ── fixtures, the smallest each page draws from ─────────────────────────── */
 
 const employee: EmployeeProfile = {
-  knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'),
+  knows: 3, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'),
   stage: 'partial', canDo: ['greet'], needConfirm: ['quote'],
   capabilities: [
     { capability: 'greet', mode: 'auto', promotable: false },

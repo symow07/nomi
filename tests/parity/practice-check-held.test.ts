@@ -52,13 +52,6 @@ describe('Phase 4 · blocker 2 · a reply held for the owner is never reported a
     expect(trust.checks[0]!.detail).toContain('held back: not_earned');
   });
 
-  it('rule 154 — an assistant name nobody confirmed holds nothing: the sentence names the business, not an assistant', async () => {
-    const { effects, trust } = await turn((t) => { t.assistantNamedFlag = false; });
-    expect(effects.outbound).not.toBeNull();
-    expect(effects.heldBack).toBeNull();
-    expect(trust.checks[0]!.pass).toBe(true);
-  });
-
   it('a business with no name still holds it: there is nothing honest to say what is answering', async () => {
     const { effects, trust } = await turn((t) => { t.speakerIs = { name: null, role: null, note: null, business: { name: '', kind: null, country: null, description: null } }; });
     expect(effects.outbound).toBeNull();

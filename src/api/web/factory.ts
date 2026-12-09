@@ -1006,7 +1006,6 @@ export type GoLiveExtras = {
  */
 const BLOCKER_FIX: Readonly<Record<ActivationRefusal, string>> = {
   not_ready: '#list', schema_stale: '#waits', secrets_not_rotated: '#waits',
-  assistant_not_named: '/app/assistant/name',
   no_channel: channelScreenHref('whatsapp'),
   no_allowlist: '/app/settings/channels/whatsapp/test-numbers',
 };
@@ -1046,10 +1045,10 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const wiredOnly = r.blockers.includes('no_channel') && f.connection.connected?.whatsapp === true;
   const teamWaits = r.blockers.filter((b) => TEAM_BLOCKERS.has(b));
   const listDone = x.listComplete ?? !r.blockers.includes('not_ready');
-  // What the one list already holds (getting ready, the name) is said once, as the list; the rest each by its door.
+  // What the one list already holds (getting ready) is said once, as the list; the rest each by its door.
   const ownerBlockers = r.blockers.filter((b) => !TEAM_BLOCKERS.has(b) && !(b === 'no_channel' && wiredOnly)
-    && !(x.listHtml && (b === 'not_ready' || b === 'assistant_not_named')));
-  const listLeft = !!x.listHtml && (!listDone || r.blockers.includes('not_ready') || r.blockers.includes('assistant_not_named'));
+    && !(x.listHtml && b === 'not_ready'));
+  const listLeft = !!x.listHtml && (!listDone || r.blockers.includes('not_ready'));
 
   // ── Start (D3): ONE large act, whichever is next. Stop is just below it. ──
   const pilotOn = r.pilotMode ?? true;

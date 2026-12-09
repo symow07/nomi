@@ -17,7 +17,7 @@ import { withoutIsolates } from './isolates.js';
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const items = checklistFor('retail');
 const view = (seen: readonly ChecklistItem[], over: Partial<ReadyView> = {}): ReadyView => ({
-  items, seen: new Set(seen), named: true, connected: false, earned: false, ...over,
+  items, seen: new Set(seen), connected: false, earned: false, ...over,
 });
 
 describe('G6 · Getting ready, for a workspace that signed itself up', () => {
@@ -30,13 +30,13 @@ describe('G6 · Getting ready, for a workspace that signed itself up', () => {
 
 describe('G6 · the Ready for customers page', () => {
   for (const l of LOCALES) {
-    it(`${l} · the checklist with its count, the three facts, a door to Practice`, () => {
+    it(`${l} · the checklist with its count, the two facts (rule 154: no name), a door to Practice`, () => {
       const name = assistantName(l);
       const html = withoutIsolates(renderReady(view(['quoted', 'bot_answered']), l));
       expect(html).toContain(esc(t(l, 'ready.title')));
       expect(html).not.toContain(`2/${readyTotal(view([]))}`);   // D1: no count outside Getting started
       for (const i of items) expect(html).toContain(esc(withoutIsolates(t(l, `practice.check.${i}` as never, { name }))));
-      expect(html).toContain(esc(withoutIsolates(t(l, 'ready.name.done', { name }))));
+      expect(html).not.toContain(esc(withoutIsolates(t(l, 'ready.name.done', { name }))));
       expect(html).toContain(esc(t(l, 'ready.channel.todo')));
       expect(html).toContain(esc(t(l, 'ready.alone.not')));
       expect(html).toContain('href="/app/assistant/practice"');
@@ -64,14 +64,14 @@ describe('G6 · the machine room is the installation\'s', () => {
 });
 
 describe('Phase 9 · "may send alone" is ticked only when it is true (V1-145)', () => {
-  it('earned but the name unconfirmed: not ticked, and it says the name is what is left', () => {
+  it('not earned: not ticked; earned, ticked with no name waited for (rule 154)', () => {
     for (const l of LOCALES) {
-      const html = withoutIsolates(renderReady(view([], { earned: true, named: false }), l));
+      const html = withoutIsolates(renderReady(view([], { earned: false }), l));
       const facts = html.slice(html.indexOf('id="ready-facts"'));
-      expect(facts, l).toContain(esc(t(l, 'ready.alone.needsName')));
-      expect(facts, l).not.toContain('class="chk ok"');   // nothing in the facts is ticked: name, channel, sending alone
+      expect(facts, l).toContain(esc(t(l, 'ready.alone.not')));
+      expect(facts, l).not.toContain('class="chk ok"');   // nothing in the facts is ticked: channel, sending alone
     }
-    const both = renderReady(view([], { earned: true, named: true }), 'en');
+    const both = renderReady(view([], { earned: true }), 'en');
     // Phase 9 (V1-147) — the row is named for what must be in place, its state in words beside it.
     expect(both).toMatch(new RegExp(`<li class="chk ok"><span class="mk" aria-hidden="true"><span class="shape s-ok" aria-hidden="true"></span></span><span class="lbl">${t('en', 'ready.alone.label')}</span>\\s*<span class="rd-state">[^<]*send alone`));
   });

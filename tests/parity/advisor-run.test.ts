@@ -32,7 +32,7 @@ afterEach(() => { gate.released = null; });
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 
 const waits: EmployeeProfile = {
-  knows: 14, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 14, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: [], needConfirm: ['greet', 'quote'],
   capabilities: Object.entries(modesFor('waits')).map(([capability, mode]) => ({ capability, mode, promotable: false })),
   growth: [], promoted: false, conditions: [], products: 24, words: 3,
