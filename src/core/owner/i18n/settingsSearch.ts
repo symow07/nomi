@@ -100,7 +100,7 @@ export const SETTINGS_SEARCH_ZH: Catalogue = {
   'ss.syn.telegram': '电报',
   'ss.syn.tiktok': '抖音',
   'ss.syn.shopify': '网店, 店铺, 订单, 电商',
-  'ss.syn.assistant': '助手, 小雅',
+  'ss.syn.assistant': '助手, Nomi',
   'ss.syn.identity': '助手的名字, 语气, 风格, 签名',
   'ss.syn.permissions': '自己发送, 审批, 批准, 草稿',
   'ss.syn.promises': '不能说的话, 禁用词, 承诺',

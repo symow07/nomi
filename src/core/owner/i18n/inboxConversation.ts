@@ -54,7 +54,6 @@ export const INBOX_CONVERSATION_EN = {
   'conv.shelf.isDone': 'Marked done',
   'conv.shelf.back': 'Reopen',
   'conv.note.add': 'Add a note',
-  'conv.note.label': 'Note for your team',
   'conv.note.placeholder': 'Only your team sees this. It is never sent.',
   'conv.note.save': 'Save note',
   'conv.note.kind': 'Note',

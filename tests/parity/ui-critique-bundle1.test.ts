@@ -91,6 +91,8 @@ describe('UI critique · Settings is a window (rule 152)', () => {
     expect(LIFT_CSS).not.toContain('.layout:has(.settings-area)');
     expect(LIFT_CSS).toContain('.setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices))');
     expect(LIFT_CSS).toContain('form.search-form');
+    // The owner, 21:31 UTC ("this plus nine thing looks so bad"): the Inbox mark is a dot, its figure not drawn.
+    expect(LIFT_CSS).toMatch(/nav\.side \.navcount\.navcount \{[^}]*inline-size:8px; block-size:8px;[^}]*font-size:0;/);
   });
 
   it('Business profile: languages are chips over their own tick boxes; the menu has no frames', () => {

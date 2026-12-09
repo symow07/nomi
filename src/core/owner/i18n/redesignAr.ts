@@ -562,7 +562,6 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "conv.chip.shopify": "طلب Shopify رُوجع في هذه المحادثة",
   "conv.note.add": "إضافة ملاحظة",
   "conv.note.kind": "ملاحظة",
-  "conv.note.label": "ملاحظة لفريقك",
   "conv.note.placeholder": "لا يراها إلا فريقك. لا تُرسل أبدًا.",
   "conv.note.save": "حفظ الملاحظة",
   "conv.receipt.delivered": "وصلت",

@@ -1609,7 +1609,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(d.lastHumanAction!.at).toBeInstanceOf(Date);
       const html = await render(d);
       expect(html).toContain(`action="/app/inbox/${convId}/reply"`);
-      expect(html).toContain(`action="/app/inbox/${convId}/resume"`);
+      expect(html).toContain(`formaction="/app/inbox/${convId}/resume"`);   // rule 155: the reply form's own second button
       expect(html).toContain('Taken over by you');
     });
 
