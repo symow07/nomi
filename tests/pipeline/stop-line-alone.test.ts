@@ -18,7 +18,7 @@ import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fake
  *     language, a hold (an order waiting for the owner).
  *   · Still the rungs about saying what she is: a language whose sentence is
  *     unsigned (es, fr, pt today; Arabic until 2026-10-11) or unknown drafts
- *     it, and so does a name not confirmed. The operator's switches win.
+ *     it, and so does a business with no name (rule 154: no assistant name is waited for). The operator's switches win.
  *   · Only the line: the hand-off sentence and an ordinary reply wait as before.
  */
 
@@ -127,11 +127,10 @@ describe('D2 · the exception: what she is cannot be said', () => {
     expect((p.tenant.signalRows.get(CONVERSATION) ?? []).map((s) => s.kind)).toContain('language_not_reviewed');
   });
 
-  it('the name not confirmed, or nobody named: the line waits', async () => {
+  it('rule 154: no name confirmed goes alone all the same; no business to name, the line waits', async () => {
     const unnamed = ports();
     unnamed.tenant.assistantNamedFlag = false;
-    expect((await run(unnamed, 'STOP')).fx.outbound).toBeNull();
-    expect(unnamed.tenant.draftsCreated.map((d) => d.draftText)).toEqual([OPT_OUT_REPLIES.en]);
+    expect((await run(unnamed, 'STOP')).fx.outbound).not.toBeNull();
 
     const nobody = ports();
     nobody.tenant.speakerIs = null;

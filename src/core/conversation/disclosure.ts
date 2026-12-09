@@ -35,30 +35,32 @@ export const DISCLOSURE_LOCALES = ['en', 'zh', 'ar', 'es', 'fr', 'pt'] as const;
 export type DisclosureLocale = (typeof DISCLOSURE_LOCALES)[number];
 
 const TEXT: Readonly<Record<DisclosureLocale, string>> = {
-  en: "Hi, I'm {name}, {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
-  // Signed off by the owner, 2026-09-28, unchanged: 人工服务 is the term a
-  // Chinese buyer expects, and the register is right.
-  zh: '您好，我是{name}，{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。',
+  // Rule 154 (the owner, 2026-12-09, on a card: "I'm {shop}'s AI assistant") — the sentence names no assistant: to a
+  // customer the business answers, and asked, the answer is that this is its AI assistant. Each wording below is the
+  // one signed before, with the name and its comma taken out and nothing else changed.
+  en: "Hi, I'm {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
+  // Signed off by the owner, 2026-09-28: 人工服务 is the term a Chinese buyer expects, and the register is right.
+  zh: '您好，我是{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。',
   // The owner changed one phrase, 2026-09-28: «مساعد آلي» (an automated
   // assistant) for «المساعد الذكي» ("the smart assistant"), which named a
   // quality rather than a kind. The second clause was rewritten the same day
   // (#118) so the buyer is addressed in no gender (rule 6) — «فأخبرني» was a
   // masculine imperative. THAT version was confirmed by a native speaker on
-  // 2026-10-11 ("right and natural", the owner) and is signed off below.
-  ar: 'مرحبًا، أنا {name}، مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.',
+  // 2026-10-11 ("right and natural", the owner); rule 154 took out «{name}،».
+  ar: 'مرحبًا، أنا مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.',
   // 2026-09-29 — Spanish and French, for the customers the EU AI Act already
   // covers, who were told in English. Translated to carry the English
   // sentence's meaning; NOT yet read by a native speaker (the gate below).
   // Neither genders the assistant: no article before «asistente de IA», and
   // «l'IA» elides it. The customer is addressed as the English does — plainly,
   // and in no gender.
-  es: 'Hola, soy {name}, asistente de IA de {business}. Si prefieres hablar con una persona de nuestro equipo, solo tienes que decirlo y te responderá en cuanto pueda.',
-  fr: "Bonjour, je suis {name}, l'IA de {business}. Pour parler à une personne de notre équipe, il suffit de le demander : on vous répondra dès que possible.",
+  es: 'Hola, soy asistente de IA de {business}. Si prefieres hablar con una persona de nuestro equipo, solo tienes que decirlo y te responderá en cuanto pueda.',
+  fr: "Bonjour, je suis l'IA de {business}. Pour parler à une personne de notre équipe, il suffit de le demander : on vous répondra dès que possible.",
   // 2026-10-01 — Portuguese (the pt pack), as Brazil writes it («equipe»).
   // NOT yet read by a native speaker (the gate below). «assistente de IA»
   // without an article genders nobody; the customer is addressed through the
   // verb («preferir», «pedir»), in no gender.
-  pt: 'Olá, sou {name}, assistente de IA de {business}. Se preferir falar com uma pessoa da nossa equipe, é só pedir e responderemos assim que possível.',
+  pt: 'Olá, sou assistente de IA de {business}. Se preferir falar com uma pessoa da nossa equipe, é só pedir e responderemos assim que possível.',
 };
 
 const isDisclosureLocale = (v: string): v is DisclosureLocale =>
@@ -107,9 +109,9 @@ const isDisclosureLocale = (v: string): v is DisclosureLocale =>
  * because the flag was a literal nobody had to touch. That cannot happen now.
  */
 const SIGNED: Readonly<Partial<Record<DisclosureLocale, { readonly text: string; readonly by: string }>>> = {
-  en: { text: "Hi, I'm {name}, {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.", by: 'the owner, who wrote it' },
-  zh: { text: '您好，我是{name}，{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。', by: 'the owner, 2026-09-28' },
-  ar: { text: 'مرحبًا، أنا {name}، مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.', by: 'a native speaker, confirmed by the owner, 2026-10-11' },
+  en: { text: "Hi, I'm {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.", by: 'the owner, who wrote it; the name taken out by the owner\'s choice, 2026-12-09' },
+  zh: { text: '您好，我是{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。', by: 'the owner, 2026-09-28; the name taken out by the owner\'s choice, 2026-12-09' },
+  ar: { text: 'مرحبًا، أنا مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.', by: 'a native speaker, confirmed by the owner, 2026-10-11; the name taken out by the owner\'s choice, 2026-12-09' },
   // es, fr, pt: awaiting a native reader (the owner's instruction, 2026-09-29).
   // Never signed by an assistant: a reviewer reads the sentence above, and it is
   // written here in the same commit that names them.
@@ -172,22 +174,18 @@ export function disclosureLocale(detected: string | null | undefined): Disclosur
 /**
  * The sentence itself.
  *
- * `name` is the assistant's, from the `assistants` row the owner confirmed in
- * Getting ready — which is why that step is a gate. With no name and no
- * business name there is nothing honest to substitute, so the caller gets
- * null and sends nothing rather than a sentence with a hole in it.
+ * Rule 154 (2026-12-09) — it names the business and no assistant: `name` is read by no wording any more and is kept
+ * only so callers need not change. With no business name there is nothing honest to say, so the caller gets null and
+ * sends nothing rather than a sentence with a hole in it.
  */
 export function disclosureFor(input: {
   readonly detected: string | null | undefined;
-  readonly name: string | null;
+  readonly name?: string | null;
   readonly business: string | null;
 }): string | null {
-  const name = input.name?.trim();
   const business = input.business?.trim();
-  if (!name || !business) return null;
-  return TEXT[disclosureLocale(input.detected)]
-    .replace('{name}', name)
-    .replace('{business}', business);
+  if (!business) return null;
+  return TEXT[disclosureLocale(input.detected)].replace('{business}', business);
 }
 
 /**
@@ -195,6 +193,13 @@ export function disclosureFor(input: {
  * queued before a wording changed still tells the buyer what it tells him.
  */
 const EARLIER: readonly string[] = [
+  // Every wording until rule 154 (2026-12-09), when the sentence named the assistant.
+  "Hi, I'm {name}, {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
+  '您好，我是{name}，{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。',
+  'مرحبًا، أنا {name}، مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.',
+  'Hola, soy {name}, asistente de IA de {business}. Si prefieres hablar con una persona de nuestro equipo, solo tienes que decirlo y te responderá en cuanto pueda.',
+  "Bonjour, je suis {name}, l'IA de {business}. Pour parler à une personne de notre équipe, il suffit de le demander : on vous répondra dès que possible.",
+  'Olá, sou {name}, assistente de IA de {business}. Se preferir falar com uma pessoa da nossa equipe, é só pedir e responderemos assim que possível.',
   // ar until 2026-09-28 («المساعد الذكي», and «فأخبرني» addressed him as a man).
   'مرحبًا، أنا {name}، المساعد الذكي لدى {business}. إذا أردت التحدث مع شخص من فريقنا فأخبرني، وسيرد عليك في أقرب وقت.',
   // ar for a few hours on 2026-09-28 (#117: «مساعد آلي», the old clause after it).

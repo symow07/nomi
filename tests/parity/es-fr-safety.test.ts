@@ -26,12 +26,12 @@ import { shopOpener } from '../../src/core/scoring/detect.js';
  */
 
 describe('the disclosure, in Spanish and French', () => {
-  it('each is written, names the assistant and the business, and genders nobody', () => {
+  it('each is written, names the business and no assistant (rule 154), and genders nobody', () => {
     // The pt pack (2026-10-01) added Portuguese, its gate shut like these two (pt-safety.test.ts).
     expect(DISCLOSURE_LOCALES).toEqual(['en', 'zh', 'ar', 'es', 'fr', 'pt']);
     const es = disclosureFor({ detected: 'es', name: 'Lily', business: 'Rosa y Barro' })!;
     const fr = disclosureFor({ detected: 'fr-FR', name: 'Lily', business: 'Rose et Argile' })!;
-    expect(es).toContain('Lily');
+    expect(es).not.toContain('Lily');
     expect(es).toContain('Rosa y Barro');
     expect(es).toMatch(/asistente de IA/);
     expect(es).not.toMatch(/\b(?:el|la)\s+asistente\b|\basistenta\b/);

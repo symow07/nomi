@@ -1804,7 +1804,7 @@ export async function commitTurn(
      *
      * Composed BEFORE the mode is settled, because whether it can be composed
      * at all is one of the things that decides the mode. Null when there is
-     * no assistant name or no business name to put in it.
+     * no business name to put in it (rule 154: it names no assistant).
      *
      * One extra lookup per auto turn. Nothing at all on the turns that draft:
      * a draft is read by a person, and a person needs no disclosure.
@@ -1900,7 +1900,8 @@ export async function commitTurn(
       : replyDiffers && await tenant.autonomy.withdrawnIn(capability, languageHead(replyIn!)) ? languageHead(replyIn!)
       : null;
     const sentence = speaksAlone && released ? await disclosureText() : null;
-    const named = speaksAlone && released ? await tenant.autonomy.assistantNamed() : true;
+    // Rule 154 (the owner, 2026-12-09: "I'm {shop}'s AI assistant") — the sentence names no assistant, so no name is
+    // waited for: only the business's name, without which `sentence` is null and the reply drafts (`no_assistant_name`).
     /*
      * S4 — STRICT MODE PER LANGUAGE. In a language whose reader signed a sentence set — the customer's, or (G8) the
      * reply's own — a reply goes alone only when it is made, end to end, of those sentences, their blanks filled by
@@ -1921,7 +1922,7 @@ export async function commitTurn(
     // 5.5 — a reply from the Shopify order lookup waits for the owner whatever the capability's level: whether one may
     // ever go alone is the owner's decision. Without a lookup this is false and nothing below changes.
     const orderHeld = r.orderLookup !== null;
-    const mayDisclose = !speaksAlone || (!orderHeld && earned && vetted && released && proven && withdrawnLanguage === null && strictOk && named && sentence !== null);
+    const mayDisclose = !speaksAlone || (!orderHeld && earned && vetted && released && proven && withdrawnLanguage === null && strictOk && sentence !== null);
     /** What the card and the timeline say about the language, when that is why it waits. */
     /** The language that held it: the customer's, or (G8) the reply's own. */
     const heldBy = language !== UNDETERMINED && tenant.autonomy.released(language) && replyDiffers ? replyIn! : language;
@@ -1943,14 +1944,14 @@ export async function commitTurn(
       await tenant.events.append(req.conversationId, 'autonomy_withheld', {
         capability,
         ...(orderHeld ? { reason: 'order_facts' } : !earned ? { reason: 'not_earned' } : !vetted ? { reason: 'first_quote' } : languageWithheld
-          ? languageWithheld : strictWithheld ? strictWithheld : { reason: named ? 'no_assistant_name' : 'assistant_not_named' }),
+          ? languageWithheld : strictWithheld ? strictWithheld : { reason: 'no_assistant_name' }),
       });
     }
     // Blocker 2 (2026-10-14) — the same reason, for the trust checks (`TurnEffects.heldBack`); or the operator's
     // force-draft switch, when it alone turned a reply that would have gone alone into a draft.
     heldBack = speaksAlone && !mayDisclose
       ? (orderHeld ? 'order_facts' : !earned ? 'not_earned' : !vetted ? 'first_quote' : languageWithheld
-        ? languageWithheld.reason : strictWithheld ? strictWithheld.reason : named ? 'no_assistant_name' : 'assistant_not_named')
+        ? languageWithheld.reason : strictWithheld ? strictWithheld.reason : 'no_assistant_name')
       : mode === 'draft' && speaksAlone && !(r.hold && !stopLine) && switches.forceDraft.includes(capability) ? 'ops_force_draft' : null;
 
     // Rule 153 — a kept answer said again is counted, whether it went alone or waits as a draft.
