@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderPrivacy, renderCookies, renderLegalTerms, renderRefunds, renderDataDeletion } from '../../src/api/web/legal.js';
@@ -68,7 +69,7 @@ describe('decision 3 · the name comes from the deployment, never the repository
   });
 
   it('every legal route hands the pages the name; the boot logs whether one is set, never the name', () => {
-    const app = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
+    const app = webAppSource();
     for (const r of ['renderPrivacy', 'renderDataDeletion', 'renderLegalTerms', 'renderCookies', 'renderRefunds']) {
       expect(app, r).toMatch(new RegExp(`${r}\\([^\\n]*deps\\.operatorPerson \\?\\? null\\)`));
     }

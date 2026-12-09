@@ -434,6 +434,8 @@ function cookieProblems(sources: readonly Source[], whole = true): string[] {
     if (seconds > 0) lifetimes.get(name)!.add(seconds);
   };
 
+  const WRAPPER = /const setCookie = \(reply: FastifyReply, token: string, maxAgeSec: number\) =>\s*writeCookie\(reply, (\w+), token, \{ path: '\/', maxAgeSec \}\);/;
+  const SHARED_WRAPPER = sources.map((x) => WRAPPER.exec(x.text)).find(Boolean) ?? null;
   for (const { file, text } of sources) {
     consts = new Map([...text.matchAll(CONST)].map((m) => [m[1]!, m[2]!]));
     // Ways in this reader does not read: each is a failure until it is taught.
@@ -468,7 +470,8 @@ function cookieProblems(sources: readonly Source[], whole = true): string[] {
       else if (!/\bmaxAgeSec\s*\}$/.test(args[3] ?? '')) problems.push(`${file}: writeCookie(${args[1]}) with no lifetime this reader can find`);
     }
     // The session's wrapper: `setCookie(reply, value, maxAgeSec)` writes the session cookie.
-    const wrapper = /const setCookie = \(reply: FastifyReply, token: string, maxAgeSec: number\) =>\s*writeCookie\(reply, (\w+), token, \{ path: '\/', maxAgeSec \}\);/.exec(text);
+    // Written once, in app.ts, and handed to each area's routes in the kit: a file that calls it without writing it is calling that one.
+    const wrapper = WRAPPER.exec(text) ?? SHARED_WRAPPER;
     const calls = [...text.matchAll(/(?<![.\w])setCookie\(/g)];
     if (calls.length > 0 && !wrapper) problems.push(`${file}: setCookie(…) is not the session's wrapper this reader knows`);
     if (wrapper) {

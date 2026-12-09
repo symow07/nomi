@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { makeLivenessCache, sessionStands, livenessKey } from '../../src/api/web/liveness.js';
@@ -67,7 +68,7 @@ describe('S1 · one question a minute, and none after she removes someone', () =
 });
 
 describe('S1 · the routes that make it true', () => {
-  const app = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
+  const app = webAppSource();
 
   it('A4 · the asking is what records "last seen" — and only the asking that means she is here', () => {
     expect(app).toMatch(/readLiveness\(deps\.db, bid\.value, person\.id, true\)/);

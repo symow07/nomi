@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { withWorkspace, type RequestScope } from '../../src/api/web/say.js';
 import { setupFrom } from '../../src/db/setup.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -278,7 +279,7 @@ describe('w4-today-setup-15 · the checklist is the owner\'s chores; what follow
     });
   }
   it('each screen has its address, lights Setup\'s hub and leads back to the checklist', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.get('/app/onboarding/practice',movedPage('/app/assistant/practice#checklist'))");
     // Jury K1 — "How it is going" left for Reports: the old address and the row open the one Reports page.
     expect(app).toContain("app.get('/app/onboarding/activity', movedPage('/app/results'))");
@@ -387,7 +388,7 @@ describe('V1-006 · w4-today-setup-20 · the machine room says who sees it; its 
     });
   }
   it('it is served only to the installation\'s own workspace, and says so', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toMatch(/if \(s && s\.businessId !== deps\.businessId\) return reply\.callNotFound\(\);/);
     expect(t('en', 'pilot.technical.intro')).not.toMatch(/whoever/);
     expect(t('en', 'pilot.technical.intro')).toMatch(/Only this installation’s own workspace sees this page/);
@@ -431,7 +432,7 @@ describe('w4-today-setup-30 · a mistyped address: no Today tile raised, no dash
       expect(html).not.toContain('class="empty"');
       expect(html).toContain('href="/app"');
     }
-    expect(readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8')).toContain("title: t(locale, 'error.notfound.title'), active: 'none',");
+    expect(webAppSource()).toContain("title: t(locale, 'error.notfound.title'), active: 'none',");
   });
 });
 

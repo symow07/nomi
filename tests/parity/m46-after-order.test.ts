@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   ORDER_STATES, isOrderState, asksOrderStatus, orderStatusReply, type OrderUpdate,
@@ -247,7 +248,7 @@ describe('M46 · the owner page', () => {
   it('it is reachable from the conversation, and registered as routes', async () => {
     const inbox = await readFile(new URL('../../src/api/web/inbox.ts', import.meta.url), 'utf8');
     expect(inbox).toContain('/app/orders/${esc(d.order.id)}');
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.get('/app/orders/:id'");
     expect(app).toContain("app.post('/app/orders/:id/update'");
   });

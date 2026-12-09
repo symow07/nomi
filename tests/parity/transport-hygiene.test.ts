@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +56,7 @@ describe('R4 · transport hygiene, as served', () => {
   });
 
   it('every OAuth callback answers with a redirect; the three that draw a picker send no Referer', () => {
-    const src = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
+    const src = webAppSource();
     const callbacks = [...src.matchAll(/app\.get\('(\/app\/[^']*callback)'[\s\S]*?\n {2}\}\);/g)];
     expect(callbacks.map((m) => m[1]).sort()).toEqual(expect.arrayContaining(['/app/books/quickbooks/callback', '/app/books/sheets/callback', '/app/books/xero/callback']));
     for (const [body, url] of callbacks.map((m) => [m[0], m[1]!] as const)) {

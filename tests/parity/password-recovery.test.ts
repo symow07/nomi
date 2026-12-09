@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loginPage, forgotPasswordPage, setPasswordPage } from '../../src/api/web/layout.js';
@@ -17,7 +18,7 @@ import { withoutIsolates, unisolatedFigures } from './isolates.js';
 
 const MIGRATION = readFileSync(fileURLToPath(new URL('../../migrations/0084_login_recovery.sql', import.meta.url)), 'utf8');
 const PROVEN = readFileSync(fileURLToPath(new URL('../../migrations/0129_login_email_proven.sql', import.meta.url)), 'utf8');
-const APP = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
+const APP = webAppSource();
 /** The body of one route in app.ts, from its registration to the next one. */
 const routeBody = (method: 'get' | 'post', url: string): string => {
   const at = APP.indexOf(`app.${method}('${url}'`);

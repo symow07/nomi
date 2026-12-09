@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { renderConversationDetail, type ConversationDetail, type TimelineMessage } from '../../src/api/web/inbox.js';
@@ -67,7 +68,7 @@ describe('G13 · what is stored, and what is not', () => {
     const voice = await src('src/pipeline/voiceTurn.ts');
     expect(voice).toContain('provider_media_id');
     // The bytes are fetched at the moment she presses play and never written.
-    const app = await src('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.get('/app/inbox/:conversationId/voice/:messageId'"));
     const body = route.slice(0, route.indexOf('app.post('));
     expect(body).not.toMatch(/insert into/i);
@@ -75,7 +76,7 @@ describe('G13 · what is stored, and what is not', () => {
   });
 
   it('the id comes from the ROW, never from the URL', async () => {
-    const app = await src('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.get('/app/inbox/:conversationId/voice/:messageId'"));
     const body = route.slice(0, route.indexOf('app.post('));
     expect(body).toContain('select provider_media_id as media from messages');

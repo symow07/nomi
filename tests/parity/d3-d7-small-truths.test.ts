@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { channelName } from '../../src/api/web/conversations.js';
@@ -104,7 +105,7 @@ describe('D7 · "live" means a buyer can actually be answered', () => {
   });
 
   it('the page asks the database whether she was started, rather than assuming', () => {
-    expect(read('src/api/web/app.ts')).toMatch(/activated: ch\.activated/);
+    expect(webAppSource()).toMatch(/activated: ch\.activated/);
     expect(read('src/api/web/channels.ts')).toMatch(/ch\.activated_at is not null as activated/);
   });
 });

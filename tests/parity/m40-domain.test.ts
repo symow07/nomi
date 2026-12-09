@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   DNS_RECORDS, DOMAIN_CHECK_TTL_MS, checkDkim, checkDmarc, checkDomain, checkSpf,
@@ -243,7 +244,7 @@ describe('Phase 9 · the form names what each field really wants (V1-433)', () =
       expect(t(l, 'domain.field.selector.hint'), l).toContain('nomi');
     }
     // the route's default is the word the hint promises
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toMatch(/String\(b\['selector'\] \?\? ''\)\.trim\(\)\.toLowerCase\(\) \|\| 'nomi'/);
   });
 });

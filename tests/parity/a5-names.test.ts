@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t, tn, assistantName, withAssistantName, makeNameCache } from '../../src/api/web/say.js';
@@ -90,7 +91,7 @@ describe('A5.2 · remembered for a minute, forgotten on a rename', () => {
   });
 
   it('every assistants write that can change the main name forgets it', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     // Three for the name: the team page's add and edit, and Getting ready's
     // confirmation — which, since 2026-09-23, is what makes a default name
     // shown at all. D — six more for the setup count the same cache carries:
@@ -148,11 +149,11 @@ describe('A5.2 · nothing on the owner\'s pages goes round it', () => {
   });
 
   it('no save message is handed the installation\'s one configured name', () => {
-    expect(read('src/api/web/app.ts')).not.toMatch(/name: deps\.employeeName/);
+    expect(webAppSource()).not.toMatch(/name: deps\.employeeName/);
   });
 
   it('the scope is opened on preHandler — after the body is read — and by callback', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src).toMatch(/app\.addHook\('preHandler', \(req, _reply, done\) => \{/);
     // A5 — the scope carries HOW MANY as well as who, because the nav entry
     // reads as her name at one assistant and "Team" at several.

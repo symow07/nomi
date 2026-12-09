@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { EventEmitter } from 'node:events';
@@ -266,7 +267,7 @@ describe('EVERY job handler reports its failure — wrapped once, in startWorker
   });
 
   it('the web handler reports 500s only — after the 4xx return — with the route PATTERN and never the URL', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const handler = app.slice(app.indexOf('app.setErrorHandler('), app.indexOf('const ownerPage = ('));
     const fourXX = handler.indexOf('if (status < 500) return reply.code(status).send(err);');
     const report = handler.indexOf('recordCrash(err, req);');

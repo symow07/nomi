@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -125,7 +126,7 @@ describe('A3 · the page', () => {
 });
 
 describe('A3 · the rules that make it safe', () => {
-  const app = readFileSync(`${root}src/api/web/app.ts`, 'utf8');
+  const app = webAppSource();
   const migration = readFileSync(`${root}migrations/0058_login_codes.sql`, 'utf8');
 
   it('WITHOUT A SENDER NOTHING ASKS FOR A CODE', () => {
@@ -187,7 +188,7 @@ describe('A3 · a host that blocks SMTP still sends the code', () => {
   });
 
   it('a send that fails says why in the log, and never the address or the code', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app).toMatch(/reply\.log\.warn\(\{ reason: mailed\.error, purpose \}, 'system mail could not be sent'\)/);
   });
 });

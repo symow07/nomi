@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { statesAPrice } from '../../src/core/safety/statesPrice.js';
 import { renderAddForm, renderPricesToMe } from '../../src/api/web/products.js';
@@ -74,7 +75,7 @@ describe('K5 · the owner\'s choice', () => {
   });
 
   it('the route is the owner\'s, and completes Setup\'s products step', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toMatch(/app\.post\('\/app\/products\/prices-to-me'[\s\S]{0,200}ownerOnly\(req, reply, 'price_rules'/);
     const setup = readFileSync(new URL('../../src/db/setup.ts', import.meta.url), 'utf8');
     expect(setup).toMatch(/or coalesce\(\(select prices_to_owner from businesses/);

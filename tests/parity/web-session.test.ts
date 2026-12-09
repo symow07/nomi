@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import Fastify from 'fastify';
 import { makeSessionCodec, codeMatches, localPath, parseCookies, SESSION_TTL_MS } from '../../src/api/web/session.js';
 import { readFileSync } from 'node:fs';
@@ -147,7 +148,7 @@ describe('The IDOR audit · the owner\'s code, the language switch, the installa
     expect(hostChannelsFor('b-own', 'b-own', host)).toEqual(host);
     expect(hostChannelsFor('b-other', 'b-own', host)).toEqual({ number: null, instagram: null, messenger: null });
     // the app reads the host's ids in one place only: every route and page asks hostChannels
-    const src = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
+    const src = webAppSource();
     const reads = src.match(/deps\.(connectableNumber|instagramAccountId|messengerPageId)/g) ?? [];
     expect(reads).toHaveLength(3);
     expect(src).toMatch(/const hostChannels = \(businessId: string\) => hostChannelsFor\(businessId, deps\.businessId,\n\s+\{ number: deps\.connectableNumber \?\? null, instagram: deps\.instagramAccountId \?\? null, messenger: deps\.messengerPageId \?\? null \}\);/);

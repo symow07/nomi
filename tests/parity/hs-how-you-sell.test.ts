@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import {
   questionsFor, parseAnswer, linesFor, nextQuestion, figuresIn, hasNoCatalogue,
@@ -205,7 +206,7 @@ describe('HS · the pages, in every language', () => {
     expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/assistant/selling"');
   });
   it('every route is the owner\'s (rule 11)', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     // Phase 9 — the hub draws its own tab title ("How you sell"), so it calls the same gate directly.
     expect(app).toContain("app.get('/app/assistant/selling',");
     expect(app).toContain("if(!personOf(s).isOwner)");
@@ -222,7 +223,7 @@ describe('HS · the pages, in every language', () => {
 
 describe('Phase 9 · B5 · How you sell', () => {
   const css = readFileSync(new URL('../../src/api/web/layout.ts', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+  const app = webAppSource();
   const MAKER_FACTS = { kind: 'manufacturer' as const, profile: profileOf('manufacturer'), pricesToOwner: false, zone: 'UTC' };
   // The page isolates each figure in Arabic; the words are compared without the marks.
   const bare = (html: string) => html.replace(/[\u2066-\u2069]/g, '');

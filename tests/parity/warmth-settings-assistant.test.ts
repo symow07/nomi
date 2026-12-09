@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { sectionSidebar } from '../../src/api/web/sections.js';
 import { readFileSync } from 'node:fs';
 import {
@@ -315,7 +316,7 @@ describe('phase 7 · every screen starts with its way back', () => {
     });
   }
   it('Practice draws its own, first — its transcript\'s "earlier" link is drawn the same way and would hide the shell\'s', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain('bodyHtml: `<div class="assistant-practice"><h1 class="page">');
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -97,14 +98,14 @@ describe('CC-25 · one address for a conversation', () => {
     expect(read('src/api/web/layout.ts')).toContain("export { conversationUrl } from '../../core/owner/addresses.js';");
     expect(read('src/pipeline/notify.ts')).toContain('conversationUrl(');
     for (const f of [
-      'src/api/web/app.ts',            // every redirect back to a conversation, and the voice page's door
       'src/api/web/inbox.ts',          // Buyers' rows, "Earlier messages", "Latest messages"
       'src/api/web/conversations.ts',  // the buyer file
       'src/api/web/calendar.ts', 'src/api/web/orders.ts', 'src/api/web/settings.ts',   // the calendar, an order, samples
       'src/api/web/sequences.ts', 'src/api/web/insights.ts',                           // a follow-up's thread, Today's rows
     ]) expect(read(f), f).toContain('conversationUrl(');
+    expect(webAppSource(), 'the routes: every redirect back to a conversation, and the voice page\'s door').toContain('conversationUrl(');
     // the actions themselves: each route that answers with a redirect back to a conversation
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     for (const route of ['/act', '/takeover', '/handto', '/assistant', '/reply', '/answer-now', '/heard', '/resume']) {
       const at = app.indexOf(`app.post('/app/inbox/:conversationId${route}'`);
       expect(at, route).toBeGreaterThan(-1);
@@ -133,7 +134,7 @@ describe('CC-25 · one address for a conversation', () => {
   });
 
   it('every practice action goes back through `practiceUrl`, and nothing else writes that address', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const practice = app.slice(app.indexOf('// ── Practice (M12.2; per workspace since P3'));
     expect(practice.length).toBeGreaterThan(1000);
     // In the practice routes, `/app/sandbox…` is written only as a ROUTE: a

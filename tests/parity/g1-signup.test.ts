@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { validateSignup, signupCapFrom, signupModeInForce } from '../../src/core/owner/signup.js';
 import { TERMS_KEYS } from '../../src/core/legal/terms.js';
@@ -50,7 +51,7 @@ describe('G1 · the cap, the mode, the operator', () => {
     for (const v of [undefined, '', '0', '-3', '2.5', 'twenty']) expect(signupCapFrom(v), String(v)).toBeNull();
   });
   it('open sign-up without the installation\'s sender reads as closed, and /verify asks the mode again', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     // MAIL — "a sender" is the one codes leave by: the dedicated one, or the installation's own.
     // BOT — the mode is asked on every request (the operator's switch in the database).
     expect(app).toContain("return signupModeInForce(set, deps.signupMode ?? 'invite', { mail: Boolean(codeMail), botCheck: Boolean(botCheck) });");

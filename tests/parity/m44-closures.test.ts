@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { blockingClosure, validateClosure, type FactoryClosure } from '../../src/core/commerce/closures.js';
 import { computeQuote } from '../../src/core/commerce/quote.js';
@@ -228,7 +229,7 @@ describe('M44 · the surface', () => {
     const settings = await readFile(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
     // Phase 7 — a row of My business › How you sell.
     expect(settings).toContain("href: '/app/settings/business/hours'");
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain('app.get(HOURS_PAGE, authed('); // rule 104: Hours and closures, the page's own address
     expect(app).toContain("app.post('/app/settings/closures'");
     expect(app).toContain("app.post('/app/settings/closures/:id/remove'");

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderOwnerAlert } from '../../src/pipeline/notify.js';
 // @ts-expect-error — the operator tool, plain JS on purpose (tools/ is not type-checked).
@@ -15,7 +16,7 @@ const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 
 describe('G7 · stop new connections (KS6\'s flag)', () => {
   it('every step of connecting asks it first: Meta\'s start, its callback, the Page choice, and WhatsApp', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     // KS6 (0115) — the same question now also asks for the operator's approval of a first connection.
     // WA (0120) — and her own WhatsApp number's three steps: start, callback, the number chosen.
     expect(app.match(/const refused = await connectionRefusal\(s\.businessId\);\n    if \(refused\) return channelsFlash\(reply, refused\);/g)).toHaveLength(6);

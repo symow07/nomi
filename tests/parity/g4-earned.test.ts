@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -46,7 +47,7 @@ describe('G4 · the level page', () => {
 
 describe('G4 · the rule, where it is decided', () => {
   it('both grant routes ask it, after the native-review gate, and "waits" never', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     // R2 — rung-aware since 0106: a level, or a capability, past the earned rung.
     expect(app).toContain("if (verb === 'promote' && need <= 2 && need > await rungFor(s.businessId)) {");
     // Rule 104 — the level's two checks are one function (`levelRefusal`), asked by BOTH routes that set a level

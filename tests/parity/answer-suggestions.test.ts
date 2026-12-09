@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { questionKey, suggestionsFrom } from '../../src/core/owner/answerSuggestions.js';
 import { renderAnswerSuggestions } from '../../src/api/web/answerSuggestions.js';
@@ -9,7 +10,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
  * the scripts the buyers write), how they are grouped and ordered, what is never offered, and the page in five
  * languages — the owner decides, staff only see. Over Postgres and the routes: tests/integration/answer-suggestions.test.ts.
  */
-const APP = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+const APP = webAppSource();
 const at = (min: number) => new Date(Date.UTC(2026, 9, 22, 9, min));
 
 describe('S5 · the same question, by its words', () => {

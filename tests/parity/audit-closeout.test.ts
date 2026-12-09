@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { usd } from '../../src/core/types/money.js';
@@ -613,7 +614,7 @@ describe('CC-29 · everything that takes something away asks first, the one way 
   });
 
   it('phase 5 · those set aside at once do not ask, and the route offers the way back on its notice', () => {
-    const app = read(`${WEB}/app.ts`);
+    const app = webAppSource();
     for (const [file, action, restore] of UNDONE) {
       const found = forms.filter((f) => f.file === `${WEB}/${file}` && action.test(f.action));
       expect(found.length, `${file} ${action}`).toBeGreaterThan(0);
@@ -624,7 +625,7 @@ describe('CC-29 · everything that takes something away asks first, the one way 
   });
 
   it('rule 104 · a closure removed asks first AND its notice still offers the way back', () => {
-    const app = read(`${WEB}/app.ts`);
+    const app = webAppSource();
     expect(app).toContain('`/app/settings/closures/${id}/restore');
     expect(app).toContain("app.post('/app/settings/closures/:id/restore'");
   });

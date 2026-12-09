@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { webAppSource } from '../web-app-source.js';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
@@ -28,13 +29,13 @@ const WRITERS = [
 ] as const;
 
 /** Every route registration in a file, with the text of its handler (up to the next registration). */
-function routes(file: string): { path: string; body: string }[] {
-  const text = src(file);
+function routes(file: string | null): { path: string; body: string }[] {
+  const text = file === null ? webAppSource() : src(file);
   const at = [...text.matchAll(/\bapp\.(?:get|post|put|delete)\(\s*(['`])([^'`]+)\1/g)];
   return at.map((m, i) => ({ path: m[2]!, body: text.slice(m.index!, at[i + 1]?.index ?? text.length) }));
 }
 
-const ALL = [...routes('src/api/web/app.ts'), ...routes('src/api/web/instagramCommentRoutes.ts')];
+const ALL = [...routes(null), ...routes('src/api/web/instagramCommentRoutes.ts')];
 
 describe('4.1 fix D3 · every door that connects a channel asks connectionRefusal first', () => {
   const doors = ALL.filter((r) => WRITERS.some((w) => r.body.includes(`${w}(`))
@@ -64,7 +65,7 @@ describe('4.1 fix D3 · every door that connects a channel asks connectionRefusa
   }
 
   it('no writer is called from a route registered any other way (channelAction, a loop the walk cannot read)', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     const viaAction = [...app.matchAll(/channelAction\('([^']+)',[^\n]*/g)].map((m) => m[0]);
     for (const line of viaAction) for (const w of WRITERS) expect(line, line).not.toContain(`${w}(`);
   });

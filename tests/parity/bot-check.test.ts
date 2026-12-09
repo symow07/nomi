@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import {
   botCheckConfigFrom, botCheckRequest, botCheckFrom, limitedDomainOf, BOT_CHECK_WIDGET, SIGNUP_GUARD, type BotCheckFetch,
@@ -70,7 +71,7 @@ describe('BOT · the mode in force', () => {
     expect(signupModeInForce(null, 'invite', { mail: false, botCheck: false })).toBe('invite');
   });
   it('asked on every request, and a read that fails leaves the deployment\'s mode', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app).toContain('const set = await signupModeSet(deps.db).catch(() => null);');
     expect(app).not.toMatch(/const signupMode: SignupMode =/);
     for (const route of ["app.get('/signup'", "app.post('/signup'", "app.post('/login'", "app.post('/verify'"]) {
@@ -81,7 +82,7 @@ describe('BOT · the mode in force', () => {
 });
 
 describe('BOT · the route', () => {
-  const signup = (() => { const app = src('src/api/web/app.ts'); const at = app.indexOf("app.post('/signup'"); return app.slice(at, app.indexOf("app.post('/login'", at)); })();
+  const signup = (() => { const app = webAppSource(); const at = app.indexOf("app.post('/signup'"); return app.slice(at, app.indexOf("app.post('/login'", at)); })();
   it('the check comes before the invitation, the slow hash and the code; the caller limit before all three', () => {
     const check = signup.indexOf('botCheck.verify(');
     expect(check).toBeGreaterThan(0);
@@ -90,7 +91,7 @@ describe('BOT · the route', () => {
     expect(signup.indexOf('domainAllows(')).toBeLessThan(signup.indexOf('sendCode('));
   });
   it('a resend of a sign-up code counts against its domain too', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     const resend = app.slice(app.indexOf("app.post('/verify/resend'"));
     expect(resend.indexOf("pending.purpose === 'signup' && !(await domainAllows(pending.email))")).toBeLessThan(resend.indexOf('reissueOtp('));
   });

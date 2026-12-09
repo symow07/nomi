@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { httpsMailConfigFrom, providerRequest, httpsSystemMailer, cappedMail, type MailFetch } from '../../src/channels/email/httpsMail.js';
 import { refusedByCap } from '../../src/core/ops/mailCap.js';
@@ -77,7 +78,7 @@ describe('MAIL · the daily caps', () => {
 
 describe('MAIL · who sends what', () => {
   it('codes and reset links by the capped sender; a refusal by the caps reads "slow down"', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app).toContain('const codeMail = deps.codeMail ?? deps.systemMail ?? null;');
     expect(app.match(/await codeMail!\.send\(\{/g)).toHaveLength(3);
     expect(app).not.toMatch(/await deps\.systemMail!\.send\(\{/);

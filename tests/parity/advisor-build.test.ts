@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -207,7 +208,7 @@ describe('the wall · the advisor reaches no send, queue, model, pipeline or set
     // 0130 — a kept conversation opened; the card's answer; one conversation deleted.
     // the redesign — earlier conversations on a page of their own.
     expect(routes).toEqual(['GET /app/advisor', 'GET /app/advisor/earlier', 'GET /app/advisor/c/:id', 'GET /app/assistant/ask/panel', 'GET /app/assistant/ask', 'GET /app/assistant/ask/history', 'GET /app/assistant/ask/:id', 'POST /app/advisor', 'POST /app/advisor/consent', 'POST /app/advisor/c/:id/delete']);
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const at = app.indexOf('const advisorIO: AdvisorIO = {');
     expect(at).toBeGreaterThan(0);
     const call = app.slice(at, app.indexOf('\n  };', at) + 5);
@@ -403,7 +404,7 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
     expect(ownName({ id: 'p1', name: '  ' }, null)).toBeNull();
     expect(ownName(null, 'Westlake Canvas Co.')).toBeNull();
     // the app hands the page the person's own name, read against the business's
-    expect(readFileSync(join(ROOT, 'src/api/web/app.ts'), 'utf8')).toMatch(/viewerId: personOf\(s\)\.id, name: ownName\(s\.person, businessName\(\)\) \}/);
+    expect(webAppSource()).toMatch(/viewerId: personOf\(s\)\.id, name: ownName\(s\.person, businessName\(\)\) \}/);
   });
 
   for (const l of LOCALES) {

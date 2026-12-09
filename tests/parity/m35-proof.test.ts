@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { usd } from '../../src/core/types/money.js';
 import { readFile } from 'node:fs/promises';
 import { renderProof, notFoundPage, type ProofView } from '../../src/api/web/proof.js';
@@ -261,14 +262,14 @@ describe('M35 · the link is the only credential, so it must be unguessable', ()
       expect(t(l, 'public.notFound.proof.title'), l).not.toBe(t(l, 'public.notFound.title'));
       expect(notFoundPage(l, 'unsubscribe').includes('dir="rtl"')).toBe(l === 'ar');
     }
-    const src = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     expect(src.match(/notFoundPage\(localeOf\(req\), 'unsubscribe'\)/g)).toHaveLength(2);
     expect(src).toContain("notFoundPage(localeOf(req), 'proof')");
     expect(src).not.toContain('notFoundPage()');
   });
 
   it('the route answers 404 and never 403', async () => {
-    const src = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     const handler = src.slice(src.indexOf("app.get('/p/:token'"), src.indexOf('// ── Auth'));
     expect(handler).toContain('reply.code(404)');
     expect(handler, 'a 403 confirms the quote exists').not.toContain('403');

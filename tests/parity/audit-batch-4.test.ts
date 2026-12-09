@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { usd } from '../../src/core/types/money.js';
 import type { PriceRules } from '../../src/core/commerce/priceRules.js';
 import { renderPriceRules, type PriceRulesView } from '../../src/api/web/priceRules.js';
@@ -58,7 +59,7 @@ describe('B18 · the accountant keeps their own sign-in', () => {
       expect(acct).toContain('<form method="post" action="/logout"');
       expect(acct).not.toContain('href="/app/settings/personal/language"');
     }
-    expect(readFileSync('src/api/web/app.ts', 'utf8')).toContain("movedPage('/app/settings/personal/account#language')");
+    expect(webAppSource()).toContain("movedPage('/app/settings/personal/account#language')");
   });
   it('their rail is the books\' with a door to their sign-in, on every page they reach — never the sales side', () => {
     const page = (path: string) => withWorkspace(scope({ business: 'Atlas Soap', viewerRole: 'accountant' }), () =>

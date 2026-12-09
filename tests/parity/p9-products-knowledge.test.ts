@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { usd } from '../../src/core/types/money.js';
 import {
   renderProductList, renderProductDetail, renderAddForm, renderPricesToMe, renderOpenImport, isUuid, loadProductDetail,
@@ -161,7 +162,7 @@ describe('Products — one product', () => {
     expect(readTierEdits(current, { '10000': '0' }, null)).toEqual({ ok: false, error: 'not_positive' });
     expect(readTierEdits(current, { '10000': '0.70' }, decimal('0.72'))).toEqual({ ok: false, error: 'below_floor' });
     // The route reads the boxes, and the edit writes them through the one audited edit.
-    const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     expect(src).toMatch(/\/\^tier:\\d\+\$\/\.test\(k\)/);
     const prod = readFileSync(new URL('../../src/api/web/products.ts', import.meta.url), 'utf8');
     expect(prod).toContain('update price_tiers set unit_price_usd = ${x.price}');
@@ -224,7 +225,7 @@ describe('Products — one product', () => {
       expect(notFoundImport(l), l).not.toContain(esc(t(l, 'import.gone')));
     }
     expect(t('en', 'product.notFound.body')).not.toMatch(/removed/);
-    const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     // Area 4 wraps the honest missing record in its canonical Products section.
     expect(src).toMatch(/if \(!d\) \{ reply\.code\(404\); return productArea\(renderProductMissing\(locale[\s\S]*?'all'/);
     expect(src).toMatch(/if \(!m\) \{ reply\.code\(404\); return productArea\(notFoundImport\(locale\), locale, 'add'/);
@@ -775,7 +776,7 @@ describe('What your assistant knows', () => {
     + renderPageFactsForm(l) + renderKnowledgePeriod(ops, l, NOW));
 
   it('V1-358 — the page opens on what there is to do; the period\'s counts come last, and no zero tiles', () => {
-    const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     expect(src).toContain('renderAssistantKnowledge(locale,');
     const area = readFileSync(new URL('../../src/api/web/assistantKnowledge.ts', import.meta.url), 'utf8');
     expect(area).toContain("${v.gaps}${v.starter??''}${v.suggestions}");   // D7b: the starter pack sits with what there is to do
@@ -859,7 +860,7 @@ describe('What your assistant knows', () => {
     expect(css).toContain('.kpage .block { max-width:var(--measure-prose); }');
     expect(css).toContain('.kpage .kitem, .kpage .gap, .kpage .empty, .kpage .pform, .kpage .scard { max-width:100%; }');
     // Knowledge is drawn inside the one wrapper, and so is a product's page.
-    const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     expect(src).toContain('renderAssistantKnowledge(locale,');
     const area = readFileSync(new URL('../../src/api/web/assistantKnowledge.ts', import.meta.url), 'utf8');
     expect(area).toContain('<div class="assistant-knowledge">');
@@ -969,7 +970,7 @@ describe('The price-list export', () => {
     for (const l of LOCALES) for (const s of EXPORT_SUBJECTS) expect(downloadName(s, l), `${l} ${s}`).toMatch(/^[a-z]+(?:-[a-z]+)*$/);
     expect(downloadName('products', 'zh')).toBe('products');
     expect(downloadName('products', 'ar')).toBe('products');
-    const src = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     expect(src).toContain('csvFilename(downloadName(subject, localeOf(req)), now)');
   });
 

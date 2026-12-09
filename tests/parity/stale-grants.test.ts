@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { revokeAnswer } from '../../src/core/books/connector.js';
@@ -99,7 +100,7 @@ describe('0213 · Google Sheets: the same rule; the button says the connection e
 });
 
 describe('0212 · where a grant is given back, and where never', () => {
-  const app = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
+  const app = webAppSource();
   const route = (method: string, url: string) => {
     const at = app.indexOf(`app.${method}('${url}'`);
     expect(at, url).toBeGreaterThan(0);

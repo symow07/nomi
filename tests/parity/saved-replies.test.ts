@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { boxWithSaved, savedReplyFor, savedReplyProblem, savedReplyTexts } from '../../src/core/owner/savedReplies.js';
 import { renderSavedReplies, renderSavedReply } from '../../src/api/web/savedReplies.js';
@@ -9,7 +10,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
  * saved reply must be; the pages in five languages; and the one rule the whole item rests on — a saved reply never
  * sends: it is put in the box by a second button of the reply form, and goes only by that form's own reply.
  */
-const APP = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+const APP = webAppSource();
 const INBOX = readFileSync(new URL('../../src/api/web/inbox.ts', import.meta.url), 'utf8');
 
 describe('S1 · the words, the box, the shape', () => {

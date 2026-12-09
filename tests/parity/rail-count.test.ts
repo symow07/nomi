@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type InboxList, type ConversationSummary } from '../../src/api/web/inbox.js';
@@ -129,7 +130,7 @@ describe('the page is "Inbox", in every word for it (the owner, 2026-11-05)', ()
   });
 
   it('Inbox and Customers have distinct working destinations', () => {
-    const app = readFileSync('src/api/web/app.ts', 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.get('/app/inbox',");
     expect(app).toContain("app.get('/app/customers',");
   });

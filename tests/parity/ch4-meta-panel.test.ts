@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { metaReviewFrom, type MetaReview } from '../../src/core/channel/metaReview.js';
 import { renderChannelScreen, type ChannelsData, type InboundLink } from '../../src/api/web/channels.js';
@@ -62,7 +63,7 @@ describe('CH4 · the panel, in every language', () => {
   }
   it('holds nothing back: Connect is offered whatever it says (the owner\'s instruction)', () => {
     const channels = readFileSync(new URL('../../src/api/web/channels.ts', import.meta.url), 'utf8');
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     for (const src of [channels, app]) expect(src).not.toMatch(/metaReview[\s\S]{0,80}(hidden|connect\b.*disabled)/);
     for (const review of [{ state: 'not_submitted' as const }, { state: 'reviewing' as const }, { state: 'approved' as const, on: new Date(Date.UTC(2026, 10, 20)) }]) {
       expect(metaScreen(review, 'en').split('action="/app/connect/meta/start"').length - 1).toBe(2);

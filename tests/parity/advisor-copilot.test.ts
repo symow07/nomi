@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { handoffSummary, forgetHandoff, type HandoffFacts } from '../../src/advisor/handoff.js';
@@ -136,7 +137,7 @@ describe('the walls · nothing here reaches a customer', () => {
   });
 
   it('the route hands the words back or puts them in the box — the one write is the kept words; it never sends', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const at = app.indexOf("app.post('/app/conversations/:conversationId/copilot/suggest'");
     expect(at).toBeGreaterThan(0);
     const body = app.slice(at, app.indexOf('\n  });', at));

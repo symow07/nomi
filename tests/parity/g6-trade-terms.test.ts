@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { validateTradeTerms, MAX_PAYMENT_TERMS } from '../../src/core/commerce/terms.js';
@@ -123,7 +124,7 @@ describe('G6 · the settings page', () => {
     const settings = await src('src/api/web/factory.ts');
     // Phase 7 — a row of My business › How you sell.
     expect(settings).toContain("href: '/app/assistant/selling#terms'");
-    const app = await src('src/api/web/app.ts');
+    const app = webAppSource();
     // Rule 104 — the older address opens the section on How you sell.
     expect(app).toContain("app.get('/app/settings/business/terms', movedPage(`${SELLING_PAGE}#terms`))");
     expect(app).toMatch(/app\.post\(SELLING_PAGE,[\s\S]{0,200}ownerOnly\(req, reply, 'price_rules'/);

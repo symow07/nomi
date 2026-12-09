@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -73,7 +74,7 @@ describe('D6 · the deletion page names every copy no deletion inside Nomi reach
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
   it('the live page is drawn with the configured facts, not the defaults', () => {
-    expect(read('src/api/web/app.ts')).toMatch(/renderDataDeletion\(localeOf\(req\), deps\.legalContact \?\? null, legalFacts,/);
+    expect(webAppSource()).toMatch(/renderDataDeletion\(localeOf\(req\), deps\.legalContact \?\? null, legalFacts,/);
   });
 });
 
@@ -229,7 +230,7 @@ describe('D7 · the terms say what the download holds, not "in full"', () => {
     const src = read('src/api/web/conversations.ts');
     expect(src).toMatch(/function copySection[\s\S]*?if \(!viewer\.isOwner\) return '';/);
     expect(src).toMatch(/\$\{copySection\(f, locale, viewer\)\}\s*\$\{deletionSection\(f, locale, viewer, now\)\}/);
-    expect(read('src/api/web/app.ts')).toMatch(/app\.get\('\/app\/conversations\/:conversationId\/copy\.csv'[\s\S]{0,400}ownerOnly\(req, reply, 'data_rights'/);
+    expect(webAppSource()).toMatch(/app\.get\('\/app\/conversations\/:conversationId\/copy\.csv'[\s\S]{0,400}ownerOnly\(req, reply, 'data_rights'/);
   });
 });
 
@@ -269,7 +270,7 @@ describe('D12 · "carried out again before the service runs": every ledger line 
     const main = read('src/main.ts');
     expect(main).toMatch(/boss\.schedule\(QUEUES\.erasureMail, '\*\/15 \* \* \* \*'/);
     expect(main).toMatch(/mailUnmailedLedger\(db, systemMail, cfg\.LEGAL_CONTACT_EMAIL/);
-    expect(read('src/api/web/app.ts').match(/await markLedgerMailed\(deps\.db, ledgerIds\(/g)?.length).toBe(2);
+    expect(webAppSource().match(/await markLedgerMailed\(deps\.db, ledgerIds\(/g)?.length).toBe(2);
   });
   it('the runbook stops the app before a Railway restore, and says the mailbox holds every line since 0141', () => {
     const doc = read('docs/operations/BACKUP-RESTORE.md');
@@ -281,7 +282,7 @@ describe('D12 · "carried out again before the service runs": every ledger line 
 describe('D13 · settled: "Try it in Practice" copies nothing until the owner sends; then the erasure reaches it', () => {
   it('the link only fills the Practice box — the question rides in the address, which the logs no longer keep (D2)', () => {
     expect(read('src/api/web/knowledge-insights.ts')).toMatch(/const testHref = `\/app\/assistant\/practice\?ask=\$\{encodeURIComponent\(g\.question\)\}#compose`/);
-    expect(read('src/api/web/app.ts')).toMatch(/const prefill = typeof q\.ask === 'string' \? q\.ask : asked\[0\] \?\? '';/);
+    expect(webAppSource()).toMatch(/const prefill = typeof q\.ask === 'string' \? q\.ask : asked\[0\] \?\? '';/);
   });
   it('the erasure deletes a practice conversation that holds their words, twelve characters or more, word for word', () => {
     const sql = read('migrations/0142_practice_copies.sql');

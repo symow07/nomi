@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { morningLines, parseQuietHours, type MorningFacts } from '../../src/core/owner/morningSummary.js';
@@ -74,7 +75,7 @@ describe('Phase 2a · quiet hours and the switch', () => {
       expect(colleague, l).not.toContain('id="morning"');
       expect(colleague, l).not.toContain('name="quietFrom"');
     }
-    expect(read('src/api/web/app.ts')).toContain("if (!quiet || !bid.ok || !personOf(s).isOwner) return flashTo(reply, '/app/settings/alerts#morning', 'alerts.flash.morningBad');");
+    expect(webAppSource()).toContain("if (!quiet || !bid.ok || !personOf(s).isOwner) return flashTo(reply, '/app/settings/alerts#morning', 'alerts.flash.morningBad');");
   });
 });
 

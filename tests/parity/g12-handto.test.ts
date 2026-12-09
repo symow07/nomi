@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -140,7 +141,7 @@ describe('G12 · Mine', () => {
 
   // Jury fix C9 (DESK-4) — "Mine" is a view again, beside "Unassigned": its address opens it.
   it('its address opens the view, as "Unassigned" does', () => {
-    const app = readFileSync(fileURLToPath(new URL('../../src/api/web/app.ts', import.meta.url)), 'utf8');
+    const app = webAppSource();
     expect(app).not.toContain("if (requested === 'mine') return reply.redirect(");
     expect(app).toContain("|| requested === 'mine' || requested === 'unassigned'");
   });

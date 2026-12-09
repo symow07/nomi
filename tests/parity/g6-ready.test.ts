@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderPilotReadiness, type PilotReadiness } from '../../src/api/web/pilot.js';
 import { renderReady, readyComplete, readyTotal, type ReadyView } from '../../src/api/web/ready.js';
@@ -81,7 +82,7 @@ describe('G6 · the Ready for customers page', () => {
 
 describe('G6 · the machine room is the installation\'s', () => {
   it('only the installation\'s own workspace reaches it, and no owner\'s page links to it (phase 9)', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     const at = app.indexOf("app.get('/app/settings/channels/technical', {");
     expect(at).toBeGreaterThan(-1);
     expect(app.slice(at, at + 300)).toContain('if (s && s.businessId !== deps.businessId) return reply.callNotFound();');

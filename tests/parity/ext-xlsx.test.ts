@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { deflateRawSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { xlsxRows, rowsAsCsv, looksLikeXlsx, XLSX_MAX_ROWS } from '../../src/net/xlsx.js';
@@ -76,7 +77,7 @@ describe('EXT · an Excel workbook, read as the table it is', () => {
     expect(xlsxRows(zip({ ...BOOK, 'xl/worksheets/sheet2.xml': many }))).toBeNull();
   });
   it('the file route reads a workbook this way, and the form offers .xlsx', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app).toContain('if (looksLikeXlsx(bytes)) {');
     expect(app).toContain('text = rowsAsCsv(rows);');
     expect(src('src/api/web/storeImport.ts')).toContain('.xlsx,');

@@ -1,4 +1,5 @@
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
+import { webAppSource } from '../web-app-source.js';
 import { sectionSidebar } from '../../src/api/web/sections.js';
 import { withZone } from '../../src/api/web/zone.js';
 import { describe, it, expect } from 'vitest';
@@ -372,7 +373,7 @@ describe('A · Customers is Buyers now — the doors, the map, the redirect', ()
     expect(MERGED_INTO_BUYERS).toBe('/app/conversations');
     expect(CONTEXTUAL_ROUTES).not.toContain('/app/conversations');
     expect(hubFor('/app/conversations/0b5e7c1a-2f3d-4e8a-9c6b-1d2e3f4a5b6c', 'x')).toBe('customers');
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     // the list route is a redirect now, guarded like every other address
     const at = app.indexOf('app.get(MERGED_INTO_BUYERS');
     expect(at).toBeGreaterThan(0);

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { whereSeenFrom } from '../../src/core/owner/whereSeen.js';
 import { renderApprovalCard } from '../../src/api/web/connectionApproval.js';
@@ -66,7 +67,7 @@ describe('KS6 · the card', () => {
 });
 
 describe('KS6 · the two connect routes ask one question', () => {
-  const app = src('src/api/web/app.ts');
+  const app = webAppSource();
   it('no route asks the old stop flag alone', () => {
     expect(app).not.toContain('connectionsStopped(');
     expect(app).toContain("return gate === 'stopped' ? 'connect.flash.paused' : gate === 'approval' ? 'connect.flash.approval'");

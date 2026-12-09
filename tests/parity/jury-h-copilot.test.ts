@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { knownQuestion, KNOWN_QUESTIONS } from '../../src/advisor/answer.js';
@@ -86,7 +87,7 @@ describe('H2 (DESK-36) · the starting questions are answered from the records, 
 
 describe('H3 (DESK-9) · Copilot spends its own allowance, and each answer says what it cost', () => {
   it('every Copilot spend is written as Copilot\'s part, and asks Copilot\'s allowance — never the assistant\'s', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app).toContain('allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),');
     expect(app).toContain("spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),");
     // The draft's translation for the person reading it.
@@ -199,7 +200,7 @@ describe('H4 (DESK-7) · a real summary, drafts for any request, and the reply b
   it('"Draft a reply" with no percentage goes to the assistant\'s own writer, in the customer\'s language', () => {
     const src = read('src/api/web/conversationAdvisor.ts');
     expect(src).toMatch(/answered\.intent === 'draft_reply'[\s\S]{0,200}copilot\.percentMissing[\s\S]{0,120}io\.suggest/);
-    expect(read('src/api/web/app.ts')).toMatch(/conversationAdvisorRoutes\(app, \{\s*\.\.\.advisorIO, renderCopilotPanel, \.\.\.\(deps\.suggestReply \? \{ suggest: deps\.suggestReply \} : \{\}\)/);
+    expect(webAppSource()).toMatch(/conversationAdvisorRoutes\(app, \{\s*\.\.\.advisorIO, renderCopilotPanel, \.\.\.\(deps\.suggestReply \? \{ suggest: deps\.suggestReply \} : \{\}\)/);
   });
 
   it('a rewrite keeps exactly the figures, currencies and links typed, or it is thrown away', async () => {
@@ -218,7 +219,7 @@ describe('H4 (DESK-7) · a real summary, drafts for any request, and the reply b
     const inbox = read('src/api/web/inbox.ts');
     expect(inbox).toContain("['friendly', 'short', 'formal', 'translate', 'expand'] as const");
     expect(inbox).toContain('/copilot/rewrite');
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.post('/app/conversations/:conversationId/copilot/rewrite'"), app.indexOf('S2 (Phase 5, item 19; 0196)'));
     expect(route).toContain('copilotAllowanceOf');
     expect(route).toContain('{ turn: false, copilot: true }');

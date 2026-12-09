@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { renderInsights, MAX_INSIGHTS, COUNTED_INSIGHTS, type InsightsData, type Insight } from '../../src/api/web/insights.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -108,7 +109,7 @@ describe('M34.10 · every insight carries somewhere to go', () => {
   });
 
   it('the production caller renders it on Today', async () => {
-    const src = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     // A1 — HER business, from her session: Today read the environment's one
     // business until a second factory could sign in.
     // Phase 9 (w4-customers-02) — and as THIS reader sees who waits: the quiet-after-a-price line is the Inbox band's.

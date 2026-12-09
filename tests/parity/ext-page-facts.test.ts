@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { pageText, containFacts, parseFactsAnswer, PAGE_FACTS_MAX } from '../../src/core/owner/pageFacts.js';
 import { pageAddress, renderProposal } from '../../src/api/web/pageFacts.js';
@@ -104,7 +105,7 @@ describe('EXT · the model, faked', () => {
 
 describe('EXT · where it is asked', () => {
   it('the public fetcher, within the allowance, the spend recorded; nothing written but ticked lines', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.post('/app/knowledge/from-page'"));
     expect(route).toContain('fetcher: deps.storeFetcher ?? publicFetcher');
     expect(route).toContain("spent: (u) => recordSpendAlone(deps.db, s.businessId, u, { turn: false }),");

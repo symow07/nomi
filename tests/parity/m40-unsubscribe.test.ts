@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   mintUnsubscribe, readUnsubscribe, unsubscribeHeaders, type UnsubscribeClaim,
@@ -79,7 +80,7 @@ describe('M40.2 · the link at the bottom of the message', () => {
     // message before a human sees it.
     expect(unsubscribeHeaders('https://x/u/t')['List-Unsubscribe-Post'])
       .toBe('List-Unsubscribe=One-Click');
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const get = app.slice(app.indexOf("app.get('/u'"), app.indexOf("app.post('/u'"));
     expect(get).not.toContain('applyUnsubscribe');
     expect(app.slice(app.indexOf("app.post('/u'"))).toContain('applyUnsubscribe');
@@ -184,7 +185,7 @@ describe('M40.2 · what the provider says happened', () => {
 
 describe('M40.2 · the webhook', () => {
   it('IS NOT MOUNTED WITHOUT A SECRET — an open endpoint writes permanent rows', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     // G14 — it lives in a scope of its own now, so the signature can be taken
     // over the bytes the provider sent without changing any other route.
     // C4.c — exact route, with the comma: '/hooks/email/inbound' now shares the
@@ -202,7 +203,7 @@ describe('M40.2 · the webhook', () => {
   });
 
   it('G14 · the signature is taken over the RAW body, and parsed only after it passes', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const at = app.indexOf('void app.register(async (scope) => {');
     const body = app.slice(at, app.indexOf("app.get('/u'"));
     expect(body).toContain("scope.addContentTypeParser('application/json', { parseAs: 'string' }");
@@ -213,7 +214,7 @@ describe('M40.2 · the webhook', () => {
   });
 
   it('reads the tenant from the signed token, never from the request', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const body = app.slice(app.indexOf("scope.post('/hooks/email', "), app.indexOf("app.get('/u'"));
     expect(body).toContain('claimFrom(deps.sessionSecret, e.tag)');
     expect(body).not.toMatch(/businessId.*req\.(params|query|body)/);
