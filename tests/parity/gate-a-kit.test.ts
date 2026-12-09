@@ -1,4 +1,5 @@
 import { SETTINGS_MOVES } from '../../src/api/web/settingsNavigation.js';
+import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url';
  */
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const app = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
+const app = webAppSource();
 /**
  * The runbooks held to the tree. The kit, and (the owner, 2026-10-14) the live verification it sends the reader to:
  * "a stale doc pointing at the wrong route is how the wrong thing gets done at 11pm on day 3".

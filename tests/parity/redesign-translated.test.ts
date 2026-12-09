@@ -1,3 +1,4 @@
+import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,7 +59,7 @@ describe('rule 122 · a person sent away from a page is told why', () => {
   });
 
   it('the owner-only gate says whose a page is when it was only opened, and the accountant\'s gate says why', () => {
-    const app = readFileSync(join(process.cwd(), 'src/api/web/app.ts'), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("req.method === 'GET' || req.method === 'HEAD' ? 'staff.pageIsOwners' : 'staff.notAllowed'");
     expect(app).toContain("if (req.method === 'GET') return flashTo(reply, '/app/books', 'books.flash.accountantPage');");
     // Today draws the notice a refusal sent there, rather than dropping it.

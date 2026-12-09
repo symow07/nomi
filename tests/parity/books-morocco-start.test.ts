@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderStartingBalances } from '../../src/api/web/booksSettingsPages.js';
 import { GUIDES, guideLines, helpFor } from '../../src/api/web/helpTopics.js';
@@ -28,7 +29,7 @@ describe('the books of a Moroccan shop start with the advice', () => {
     const other = renderStartingBalances('en', owner, view(false));
     expect(other).not.toContain('id="morocco-start"');
     for (const k of SHORT) expect(other, k).not.toContain(t('en', k));
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const setup = app.slice(app.indexOf("app.get('/app/settings/books/starting-balances'"), app.indexOf('  const closeForm'));
     expect(setup).toContain('renderStartingBalances(locale, personOf(s), { ...got.state, today }, got.sb)');
     expect(readFileSync(new URL('../../src/db/booksClose.ts', import.meta.url), 'utf8')).toContain("const morocco = st?.country === 'MA'");

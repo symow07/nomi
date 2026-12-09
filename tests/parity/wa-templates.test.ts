@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import {
   REOPEN_BODY, REOPEN_TEMPLATE, REOPEN_LANGUAGES, pickReopenLanguage, reopenLanguageOf, renderReopen, reopenParam,
 } from '../../src/core/channel/reopen.js';
@@ -177,7 +178,7 @@ describe('WA-S · the worker, after the 24 hours', () => {
 describe('D4 · one plan for the worker and the owner\'s precheck', () => {
   it('the precheck reads channelSendPlan, never its own copy of the window', async () => {
     const { readFileSync } = await import('node:fs');
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const win = app.slice(app.indexOf('const ownerSendWindow = async'), app.indexOf('const ownerSendWindow = async') + 4000);
     expect(win).toContain('channelSendPlan(pre.channel, pre.lastInboundAt, new Date(), templateState).action');
     expect(win).not.toMatch(/sendPlan\(windowState\(/);

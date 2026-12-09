@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { SURVEY_LOCALES, SURVEY_SIGNED, freeToAsk, surveyFor, surveyScore, surveyText } from '../../src/core/conversation/survey.js';
 import { renderSurveys } from '../../src/api/web/surveys.js';
@@ -66,7 +67,7 @@ describe('S6 · the page, and where it is wired', () => {
     }
   });
   it('the switch is the owner\'s (going live: it lets the assistant write to buyers alone)', () => {
-    const route = src('api/web/app.ts').slice(src('api/web/app.ts').indexOf("app.post('/app/surveys'"));
+    const route = webAppSource().slice(webAppSource().indexOf("app.post('/app/surveys'"));
     expect(route.slice(0, 160)).toContain("ownerOnly(req, reply, 'messaging_activation'");
   });
   it('due when the order is confirmed; asked by the minute\'s sweep; answered before any turn, after the hold', () => {
@@ -101,7 +102,7 @@ describe('K4 · asked after a conversation is closed: built in every language, o
     }
   });
   it('the switch is the owner\'s; closing a conversation notes the ask in the same transaction', () => {
-    const app = src('api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.post('/app/surveys/after-close'"));
     expect(route.slice(0, 200)).toContain("ownerOnly(req, reply, 'messaging_activation'");
     expect(src('db/conversationShelf.ts')).toContain('noteSurveyAfterClose(');

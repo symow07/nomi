@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderPeople, type PeopleView, type TeamMember } from '../../src/api/web/people.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -37,7 +38,7 @@ describe('S3 · the turn on the team page', () => {
   });
 
   it('the routes are the owner\'s; the worker gives a hand-off in turn before its alert, and never a deletion request', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     for (const r of ["app.post('/app/settings/people/turn'", "app.post('/app/settings/people/:id/turn'", "app.post('/app/settings/people/:id/in-turn'", 'app.post(TEAM_PAGE']) {
       const body = app.slice(app.indexOf(r), app.indexOf(r) + 400);
       expect(body, r).toContain("ownerOnly(req, reply, 'people'");

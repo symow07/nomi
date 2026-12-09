@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -110,7 +111,7 @@ describe('A5 · the section on the Name and identity page', () => {
 
 describe('A5 · only the owner decides who answers', () => {
   it('every assistants route passes the owner-only gate for people', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     const routes = [...src.matchAll(/app\.post\('\/app\/settings\/people\/assistants[^']*', async \(req, reply\) => \{\n([^\n]+)\n/g)];
     expect(routes.length).toBe(3);
     for (const r of routes) expect(r[1]).toContain("ownerOnly(req, reply, 'people'");
@@ -154,7 +155,7 @@ describe('A5.4 · handing one buyer to another assistant', () => {
     expect(step).toMatch(/update conversations set assistant_id/);
     expect(step).toMatch(/events\.append\(\s*input\.conversationId as ConversationId, 'assistant_changed'/);
     expect(step).toMatch(/archived_at is null/);
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.post('/app/inbox/:conversationId/assistant'"));
     expect(route.slice(0, 400)).toContain("ownerOnly(req, reply, 'assign_assistant', back)");
   });

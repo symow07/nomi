@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -101,7 +102,7 @@ describe('Phase 1 · the signals, and only as one-way codes', () => {
 });
 
 describe('Phase 1 · the route: scored before a code is sent, refused in plain words, never silently', () => {
-  const app = read('src/api/web/app.ts');
+  const app = webAppSource();
   it('the score comes after the form, the bot check and the invitation, and before any code is mailed', () => {
     const order = ['const v = validateSignup(', 'botCheck.verify(', 'inviteIsOpen(deps.db, v.value.invite!)',
       'await checkSignup(deps.db, signupDigests(', "risk?.score.tier === 'high'", 'const sent = await sendCode(reply, locale, wanted.email'];
@@ -192,7 +193,7 @@ describe('Phase 1 · the operator sees what the check did (0149)', () => {
     expect(renderOwnerAlert('en', 'signup_digest', null, { signups: [], check: { cards: 0, refused: 2, why: [] } })).not.toContain('for a card');
   });
   it('a refusal is counted before the page answers: its points and reasons, nothing a person typed', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     expect(app.indexOf('await markSignupRefused(deps.db, risk.score)')).toBeGreaterThan(app.indexOf("risk?.score.tier === 'high'"));
     expect(app.indexOf('await markSignupRefused(deps.db, risk.score)')).toBeLessThan(app.indexOf('return riskRefusal(reply, locale);'));
     const m = read('migrations/0149_signup_refusals.sql');

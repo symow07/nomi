@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import * as show from '../../src/api/web/values.js';
 import { withWorkspace, type RequestScope } from '../../src/api/web/say.js';
 import { formatMoney } from '../../src/core/owner/i18n/format.js';
@@ -224,7 +225,7 @@ describe('Phase 9 · the shell', () => {
       expect(h, l).not.toContain('<nav class="foot" aria-label="Nomi">');   // the door's foot (since the public batch, three doors)
       expect(h, l).not.toContain('class="langsw"');
     }
-    expect(readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8')).toContain('bodyHtml: notFoundInside(locale),');
+    expect(webAppSource()).toContain('bodyHtml: notFoundInside(locale),');
   });
 });
 

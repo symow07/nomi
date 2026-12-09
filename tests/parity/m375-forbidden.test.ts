@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   guardForbidden, effectiveForbidden, findForbidden, FORBIDDEN_FLOOR,
@@ -177,7 +178,7 @@ describe('M37.5 · the owner surface', () => {
     expect(nav.replace(/\s/g, '')).toContain("'/app/settings/forbidden':'/app/assistant/promises#words'");
     expect(nav.replace(/\s/g, '')).toContain("'/app/assistant/words':'/app/assistant/promises#words'");
     expect(forbiddenSection(view, 'en')).toContain('<section class="set-sec" id="words">');
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain('forbiddenSection(');
     expect(app).toContain("app.post('/app/settings/forbidden'");
     expect(app).toContain("app.post('/app/settings/forbidden/:id/remove'");

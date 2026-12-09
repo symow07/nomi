@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   CHANNEL_REGISTRY, INSTEAD, OUTREACH_CHANNELS, REQUIREMENTS, mayInitiate, mayInitiateWith,
@@ -292,7 +293,7 @@ describe('M39 · what she reads', () => {
     expect(src).toContain('renderReach(locale, satisfied,');
     expect(src).toContain("${reach('whatsapp')}");
     expect(src).toContain("${reach('email')}");
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     // G3 added the configured number as a fifth argument; what this pins is
     // that the page is handed the REAL template state, not a default. The
     // third argument is whether the NUMBER is configured (`whatsappConfigured`

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hashPassword, verifyPassword, PASSWORD_MIN, PASSWORD_MAX } from '../../src/security/password.js';
@@ -217,7 +218,7 @@ describe('A1 · the tenant is made in ONE place', () => {
   });
 
   it('no route inserts a business by itself', () => {
-    const app = readFileSync(`${root}src/api/web/app.ts`, 'utf8');
+    const app = webAppSource();
     expect(app).not.toMatch(/insert into businesses/i);
     expect(app).toContain('provisionAccount(');
   });

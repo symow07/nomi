@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderChatPage } from '../../src/api/web/webChat.js';
 import { telegramFrom } from '../../src/channels/telegram/adapter.js';
@@ -48,7 +49,7 @@ describe('S7 · both channels', () => {
     }
   });
   it('turning either on is the owner\'s (going live)', () => {
-    const app = src('api/web/app.ts');
+    const app = webAppSource();
     for (const path of ['/app/channels/chat', '/app/channels/telegram']) {
       const route = app.slice(app.indexOf(`app.post('${path}'`));
       expect(route.slice(0, 200), path).toContain("ownerOnly(req, reply, 'messaging_activation'");

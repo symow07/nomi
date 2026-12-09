@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { STEP_LINK } from '../../src/api/web/onboarding.js';
 import { renderGuide, captionKeys, WRITTEN_PATH_STEPS } from '../../src/api/web/guide.js';
@@ -12,7 +13,7 @@ import { esc } from '../../src/api/web/layout.js';
  * Jury fix D2 (SELLER-1, SELLER-10, DESIGN-4, AGENT-37): every setup step opens its own form directly, at an address
  * that answers itself (none of the app's permanent moves), and no step is explained by a written menu path.
  */
-const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+const app = webAppSource();
 const MOVED: ReadonlySet<string> = new Set([
   ...[...app.matchAll(/app\.get\('([^'*:]+)',\s*movedPage\(/g)].map((m) => m[1]!),
   ...Object.keys(SETTINGS_MOVES),

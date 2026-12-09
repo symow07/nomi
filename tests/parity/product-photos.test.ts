@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { productPhotoType, productPhotoUrl, productPhotoPath, PHOTO_CHANNELS, PRODUCT_PHOTO_MAX_BYTES } from '../../src/db/productPhotos.js';
 import { metaImageSender, type MetaFetch } from '../../src/channels/meta/messaging.js';
@@ -128,7 +129,7 @@ describe('Phase 2d · the pages', () => {
   });
 
   it('the routes: the public one answers 404 alike and is registered with its reason; the owner’s are owner-only', () => {
-    const src = readFileSync('src/api/web/app.ts', 'utf8');
+    const src = webAppSource();
     expect(src).toMatch(/\{ method: 'GET', url: '\/media\/:token', why: '[^']+' \}/);
     const at = src.indexOf("app.get('/media/:token'");
     const handler = src.slice(at, src.indexOf('});', at));

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GDPR_COUNTRIES, euUkSignupOpenFrom, signupHeldForTransfer } from '../../src/core/legal/transfer.js';
@@ -52,7 +53,7 @@ describe('the EU, the EEA and the UK at sign-up', () => {
 
   it('production reads the switch; the route asks it before a code is sent and again at /verify', () => {
     expect(read('src/main.ts')).toContain(`euUkSignupOpen: euUkSignupOpenFrom(process.env['EU_UK_SIGNUP'])`);
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const held = app.indexOf('if (transferHeld(canonicalCountry(raw.country.trim().toUpperCase())))');
     expect(held).toBeGreaterThan(0);
     // after the age's refusal, before the form's other questions are sent back

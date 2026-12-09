@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { booksFileRows, BOOKS_FILE_HEADER } from '../../src/core/books/booksFile.js';
@@ -64,7 +65,7 @@ describe('A2.4 · the copy itself', () => {
 
 describe('A2.4 · the route', () => {
   it('the owner\'s alone (data_rights), made by makeBooksFile — the one maker, which writes the receipt closing waits for', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const route = app.slice(app.indexOf("app.get('/app/settings/data/books.csv'"), app.indexOf("app.get('/app/settings/data/:file'"));
     expect(route).toContain("ownerOnly(req, reply, 'data_rights'");
     expect(route).toContain('makeBooksFile(deps.db, s.businessId, personOf(s).id');
