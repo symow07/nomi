@@ -72,7 +72,7 @@ including the one live one (Westlake Canvas Co.), must confirm its name after
   personal data goes to a country outside, and on what basis. `/privacy` names where it goes ("DeepSeek (China)";
   messages, pictures and documents "are processed there") and says nothing of a basis or safeguards — none is
   written that we cannot back up. The same question for Morocco is PHASE-5.md §6.4
-  ([§6, item 4](../history/PHASE-5.md#6--the-privacy-load-accepted-as-written-with-the-owners-note)), parked as a lawyer's
+  (§6, item 4; the file was removed on 2026-12-09, see `docs/README.md` for where its text is), parked as a lawyer's
   question.
 - **Workspaces: held at sign-up** (2026-10-28, `src/core/legal/transfer.ts`). A business whose country is in the EU,
   the EEA (Iceland, Liechtenstein, Norway — the GDPR applies there in full) or the UK is told plainly, with the legal

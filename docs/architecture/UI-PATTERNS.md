@@ -208,8 +208,8 @@ decision between two outcomes, not a save).
 
 Approved by Q13 (master prompt §2). Each is built from the parts above and the shell's own values; the only new
 styles are the few lines that place them (`patternsStyle.ts`). Every one is drawn on the gallery,
-`/app/settings/components`, in every language, before any page uses it. A page owner who needs a seventh writes it
-under "Questions for Symow" in `docs/history/JURY-FIXES.md` instead of drawing it.
+`/app/settings/components`, in every language, before any page uses it. A page owner who needs a seventh asks the
+owner instead of drawing it.
 
 | # | Pattern | Helper (`patterns.ts`) | Built from | First page that will use it |
 |---|---|---|---|---|
@@ -233,7 +233,7 @@ Rules each one keeps:
 
 ## Questions for Symow (A1)
 
-These are choices the rules do not make. Each is also listed in `docs/history/JURY-FIXES.md` "Questions for Symow"; until
+These are choices the rules do not make. Each is a question for the owner; until
 answered, the recommended answer is what the helpers draw.
 
 1. **An empty state's next step: a door or a button?** The rules say a link is never drawn as a button, and the

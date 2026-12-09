@@ -50,4 +50,4 @@ customer message ─► src/api/ingress.ts ─► src/pipeline/turn.ts ─► sr
 - The product's rules, one numbered entry each: `docs/team/rules.md` (indexed in `CLAUDE.md` §5).
 - Design tokens and patterns: `docs/architecture/DESIGN-SYSTEM.md`, `docs/architecture/UI-PATTERNS.md`.
 - Deploying, backups, going live: `docs/operations/`.
-- What shipped and what waits: `docs/history/PROGRESS.md`, `docs/history/ROADMAP.md`.
+- Where Nomi stands and what waits: `docs/product/STATE.md`.

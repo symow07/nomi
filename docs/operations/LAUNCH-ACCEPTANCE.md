@@ -57,5 +57,5 @@ customer's wait: the 30 minutes are the stopwatch's, not this number.
 
 Find the workspace's id with `node tools/workspaces.mjs --self-serve`.
 
-Record the result in `docs/history/PROGRESS.md` ("Never run against live Meta"), with
+Record the result in `docs/product/STATE.md` ("What is not proven yet"), with
 the date and the stopwatch time.
