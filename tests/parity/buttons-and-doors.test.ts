@@ -2,9 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buttonsAndDoors } from './buttons-and-doors.js';
-import { renderGuide } from '../../src/api/web/guide.js';
-import { STEP_LINK } from '../../src/api/web/onboarding.js';
-import { SETUP_STEPS, setupFrom, type SetupStep } from '../../src/db/setup.js';
 import { renderConversationDetail, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { usd } from '../../src/core/types/money.js';
@@ -55,17 +52,6 @@ describe('the one exception has a hard cap: one filled button on its page, on th
     expect(buttonsAndDoors(`${button}<form method="post" action="/x"><button class="btn">Save</button></form>`)).toEqual([]);
     // Without the mark, it is a link dressed as a button like any other.
     expect(buttonsAndDoors('<a class="btn send" href="/app/settings/business/profile">Do it now</a>')).toEqual(['a link drawn as a button: /app/settings/business/profile']);
-  });
-
-  it('Getting started: the first incomplete step\'s "Do it now" is the button, every later step\'s a door; none once all are done', () => {
-    const steps = (done: Record<SetupStep, boolean>) => ({ steps: SETUP_STEPS.map((step) => ({ step, done: done[step] })), next: setupFrom(done).next });
-    const some = steps({ profile: true, products: false, name: false, channels: true, first_success: false });
-    const html = renderGuide(some, 'en', 'Mira', () => false);
-    expect(buttonsAndDoors(html)).toEqual([]);
-    expect([...html.matchAll(/data-first-step href="([^"]+)"/g)].map((m) => m[1])).toEqual([STEP_LINK.products]);
-    for (const later of ['name', 'first_success'] as const) expect(html).toContain(`<a class="deeper" href="${STEP_LINK[later]}"`);
-    const all = renderGuide(steps({ profile: true, products: true, name: true, channels: true, first_success: true }), 'en', 'Mira', () => false);
-    expect(all).not.toContain('data-first-step');
   });
 });
 

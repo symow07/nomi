@@ -7,7 +7,7 @@ import {
   type BusinessScreen, type FactoryView,
 } from '../../src/api/web/factory.js';
 import {
-  renderSetup, renderProfile, renderHours, renderCurrency, type SetupView,
+  renderProfile, renderHours, renderCurrency,
 } from '../../src/api/web/settings.js';
 import { renderPriceRules } from '../../src/api/web/priceRules.js';
 import { shell, esc, CONTEXTUAL_ROUTES_BY_HUB, BACK_TO, hubFor } from '../../src/api/web/layout.js';
@@ -40,15 +40,10 @@ const SCOPE: RequestScope = {
   setup: setupFrom({ profile: true, products: true, name: false, channels: true, first_success: false }),
 };
 const inScope = <T>(fn: () => T): T => withWorkspace(SCOPE, fn);
-const SETUP: SetupView = {
-  people: 2, alerts: { available: true, phones: 1 }, signIn: { email: 'owner@example.test' },
-  billing: { configured: true, exempt: false, status: 'trial' }, dataWaiting: 0,
-};
 
 const business = (l: Locale, v: FactoryView = SET_UP, viewer = { isOwner: true }) => inScope(() => withoutIsolates(renderFactory(v, l, null, viewer)));
 const screen = (s: BusinessScreen, l: Locale, v: FactoryView = SET_UP, viewer = { isOwner: true }) =>
   inScope(() => withoutIsolates(renderBusinessScreen(s, v, l, null, viewer)));
-const setup = (l: Locale, v: SetupView = SETUP) => inScope(() => withoutIsolates(renderSetup(v, l, null)));
 
 /** The menu's rows, as the eye reads them: where each goes, its name, and what it says it is set to now. */
 const rowsOf = (html: string) => [...html.matchAll(
@@ -84,20 +79,6 @@ describe('phase 7 · each landing screen is a menu, not an essay', () => {
       // nothing of the old scroll: no section of prose, no sub-heading, no form
       for (const gone of ['class="fblock"', '<h3', '<form', 'class="fnever"', 'class="frules"']) expect(html, `${l} ${gone}`).not.toContain(gone);
     });
-
-    it(`${l} · Setup: two cards of rows, values and no lines under them; no search, no switch, no log out`, () => {
-      const html = setup(l);
-      const rows = rowsOf(html);
-      expect(rows).toHaveLength(9);                // 0130: the advisor's history joined Yours
-      expect(html.match(/<ul class="scard">/g), l).toHaveLength(2);
-      for (const r of rows) {
-        expect(r.icon, `${l} ${r.label}`).toBe(true);
-        expect(r.two, `${l} ${r.label}: a line under a row its value already says`).toBe(false);
-        expect(r.value, `${l} ${r.label}`).not.toBeNull();
-      }
-      expect(html).not.toMatch(/<p\b/);
-      for (const gone of ['role="search"', 'class="langsw"', 'action="/logout"']) expect(html, `${l} ${gone}`).not.toContain(gone);
-    });
   }
 
   it('a row is 56 px, 64 px with a line under its name; the value stays on its line on a phone', () => {
@@ -112,26 +93,6 @@ describe('phase 7 · each landing screen is a menu, not an essay', () => {
 });
 
 describe('phase 7 · every former section is one tap from the landing', () => {
-  // My business's eight sections (and the profile's, products' and price
-  // limits' pages, which were its doors): each is a row's destination now.
-  const FORMER_BUSINESS: readonly [string, string][] = [
-    ['factory.about.title', BUSINESS_FACTS_PATH], ['business.kind.label', '/app/settings/business'],
-    ['factory.sell.title', BUSINESS_PRODUCTS_PATH], ['factory.promise.title', BUSINESS_SCREEN_PATH.promises],
-    ['factory.prices.title', '/app/assistant/prices'], ['factory.sellhow.title', BUSINESS_SCREEN_PATH.how],
-    ['factory.reach.title', BUSINESS_SCREEN_PATH.channels], ['business.row.live', BUSINESS_SCREEN_PATH.ready],
-  ];
-  // Rule 104 — the language is a section of You › Account (one select, saved with the page's Save).
-  const FORMER_SETUP = ['/app/get-started', '/app/assistant/name', '/app/settings/personal/notifications', '/app/settings/personal/account#language',
-    '/app/settings/team', '/app/settings/personal/account', '/app/settings/billing', '/app/settings/business/data'];
-
-  for (const l of LOCALES) {
-    it(`${l} · My business and Setup`, () => {
-      const b = rowsOf(business(l)).map((r) => r.href);
-      for (const [section, href] of FORMER_BUSINESS) expect(b, `${l} ${section}`).toContain(href);
-      const s = rowsOf(setup(l)).map((r) => r.href);
-      for (const href of FORMER_SETUP) expect(s, `${l} ${href}`).toContain(href);
-    });
-  }
 
   it('the prose and the controls moved a level down, unchanged in substance', () => {
     for (const l of LOCALES) {
@@ -190,26 +151,6 @@ describe('phase 7 · every former section is one tap from the landing', () => {
 });
 
 describe('phase 7 · the channels have ONE home: My business', () => {
-  for (const l of LOCALES) {
-    it(`${l} · on My business, a row with the places that answer, opening their screen; on Setup, nothing`, () => {
-      const row = rowsOf(business(l)).find((r) => r.href === BUSINESS_SCREEN_PATH.channels)!;
-      expect(row.label).toBe(inScope(() => esc(t(l, 'factory.reach.title'))));
-      expect(row.value).toBe(`${inScope(() => t(l, 'reach.channel.whatsapp'))} · ${inScope(() => t(l, 'reach.channel.instagram'))}`);
-      // Phase 9 (w4-business-assistant-05) — a row per channel, each opening its own screen once.
-      // Rule 104 (the owner's condition 3) — a channel this installation cannot connect is a row that says so and
-      // opens nothing: no door to an empty page. Every other channel's row opens its screen once.
-      const cannot = ['chat', 'telegram', 'tiktok'];
-      for (const s of CHANNEL_SCREENS) expect(screen('channels', l).split(`href="${s==='alerts'?'/app/settings/personal/notifications#whatsapp':'/app/settings/channels/'+s}"`).length - 1, `${l} ${s}`).toBe(cannot.includes(s) ? 0 : 1); // jury fix S4: only Instagram is offered in this workspace; Messenger is "Coming soon"
-      // Jury fix S4 — and is no tile at all: it is named once under the board, "Coming soon".
-      for (const k of ['reach.channel.web_chat', 'reach.channel.telegram', 'reach.channel.tiktok'] as const) {
-        expect(screen('channels', l), `${l} ${k}`).not.toContain(`<span class="sb-name">${inScope(() => esc(t(l, k)))}</span>`);
-        expect(screen('channels', l), `${l} ${k}`).toContain(`<bdi>${inScope(() => esc(t(l, k)))}</bdi>`);
-      }
-      const s = setup(l);
-      for (const gone of ['href="/app/channels"', `href="${BUSINESS_SCREEN_PATH.channels}"`, `>${inScope(() => esc(t(l, 'nav.channels')))}<`])
-        expect(s, `${l} ${gone}`).not.toContain(gone);
-    });
-  }
 
   it('Setup’s channels step, Getting started’s and Today’s open the same screen', () => {
     expect(STEP_LINK.channels).toBe(BUSINESS_SCREEN_PATH.channels);

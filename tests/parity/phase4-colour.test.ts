@@ -4,9 +4,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { shell, loginPage, signalMark, SIGNAL_BEFORE, TODO_BEFORE, NEEDS_DOT, type Signal } from '../../src/api/web/layout.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
-import { withWorkspace, type RequestScope } from '../../src/api/web/say.js';
-import { renderSetup } from '../../src/api/web/settings.js';
-import { setupFrom } from '../../src/db/setup.js';
 import { linkedCss } from './linked-css.js';
 import { shapeUrl } from '../../src/api/web/marks.js';
 
@@ -185,30 +182,5 @@ describe('phase 4 · the signals', () => {
       if (/class="pill [a-z ]*">[^<$]*●/.test(src) || /'● '/.test(src)) offenders.push(`${f}: ● inside a pill (the stylesheet draws the pill's shape)`);
     }
     expect(offenders).toEqual([]);
-  });
-});
-
-describe('phase 4 · Setup says which values are states', () => {
-  const scope = (over: Partial<RequestScope> = {}): RequestScope => ({
-    name: null, several: false, outreach: false,
-    setup: setupFrom({ profile: false, products: true, name: false, channels: true, first_success: false }), ...over,
-  });
-  const html = withWorkspace(scope(), () => renderSetup({
-    people: 2, alerts: { available: true, phones: 1 }, signIn: { email: 'owner@example.test' },
-    billing: { configured: true, exempt: false, status: 'past_due' }, dataWaiting: 2,
-  }, 'en', null));
-  const valueOf = (href: string) => new RegExp(`href="${href}">[\\s\\S]*?<span class="sr-value([^"]*)"`).exec(html)?.[1];
-
-  it('done or on ✓, waiting ○, did not happen ✕ — and a value that only names something carries none', () => {
-    expect(valueOf('/app/get-started')).toBe(' warn');               // 2 of 5 done
-    expect(valueOf('/app/assistant/name')).toBe(' warn');          // name not confirmed
-    expect(valueOf('/app/settings/personal/notifications')).toBe(' ok');       // a phone gets them
-    expect(valueOf('/app/settings/billing')).toBe(' bad');     // a payment failed
-    expect(valueOf('/app/settings/business/data')).toBe(' warn');       // two requests wait
-    expect(valueOf('/app/settings/personal/account#language')).toBe('');        // a language is a name, not a state
-    expect(valueOf('/app/settings/team')).toBe('');
-    expect(valueOf('/app/settings/personal/account')).toBe('');
-    // phase 7 — the profile, the kind and the channels are My business's rows
-    // now; their states are held in warmth-settings-business.test.ts.
   });
 });

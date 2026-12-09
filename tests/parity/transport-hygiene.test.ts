@@ -1,17 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import Fastify from 'fastify';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { registerWebApp } from '../../src/api/web/app.js';
-
-/**
- * R4 (Intuit's App Assessment, item 9) — transport hygiene on Nomi's own surfaces, as served (no database needed):
- * an answer without its own cache-control is `no-store`, never merely no-cache or private; HSTS where the deployment
- * is HTTPS (secure cookies) and not where it is not; TRACE answered by nothing; every OAuth callback answers with a
- * redirect, never a page (a code in a query string must not reach another site in a Referer).
- */
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const appWith = async (secureCookie: boolean) => {
   const app = Fastify({ logger: false });
   registerWebApp(app, {
