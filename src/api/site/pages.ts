@@ -105,7 +105,7 @@ const DIAL = `<section class="rules" id="alone" aria-labelledby="alone-h"><div c
 <div class="rh"><div><p class="tag">The setting</p><h2 class="h2" id="alone-h">Try the setting.</h2></div><p class="lead">You choose, and you can change it at any time.</p></div>
 ${dialBox()}
 <h3 class="r4">Four things no setting changes</h3>
-<ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Your customers are told.</h4><p>The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
+<ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Asked, your customers are told.</h4><p>It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
 </div></section>`;
 
 /** Today at eight, as one sheet: Home draws it beside "On your side". */
@@ -205,7 +205,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
 </ul></div></section>`,
       how: [['Tell it what you sell', 'Your products, your prices, and the notes customers ask about.'], ['Try it in Practice', 'A copy of your workspace that can send to no one.'], ['Let it answer', 'Every reply waits for your Send until you open more.']],
       never: ['It never promises what nobody will do.', 'A reply never says it will check, ask or come back later. When a person is needed, the conversation comes to you.'],
-      faqs: [langFaq, firstLookFaq, ['Does it say it is an assistant?', 'Yes. The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.'], ['Can I choose how it sounds?', 'Yes, once: plain, warm or formal, short or normal replies, and whether it uses emoji.'], practiceFaq],
+      faqs: [langFaq, firstLookFaq, ['Does it say it is an assistant?', 'When a customer asks, yes, and they can ask for a person. Otherwise it writes as your business. No reply claims to be a person.'], ['Can I choose how it sounds?', 'Yes, once: plain, warm or formal, short or normal replies, and whether it uses emoji.'], practiceFaq],
       next: 'control',
     };
     case 'control': return {
@@ -224,7 +224,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       ],
       how: [['Start with everything waiting', 'Each reply is written for you to Send, Edit or hand back to yourself.'], ['Approve as you go', 'Replies that go out as written count toward the next choice.'], ['Open more when you are ready', 'Products first, then prices. Orders and hand-offs stay yours.']],
       never: ['No setting confirms an order.', 'An order always waits for your tap, and a customer who asks for a person always comes to you.'],
-      faqs: [['Can I change the setting later?', 'Yes, at any time, up or down.'], ['Will my customers know?', 'Yes. The first reply sent without you says they are talking to an assistant and offers a person.'], ['What if I am away?', 'Whatever waits for you keeps waiting, and you are told by e‑mail.'], practiceFaq],
+      faqs: [['Can I change the setting later?', 'Yes, at any time, up or down.'], ['Will my customers know?', 'If they ask, yes: they are told it is an assistant and can ask for a person. Otherwise it writes as your business.'], ['What if I am away?', 'Whatever waits for you keeps waiting, and you are told by e‑mail.'], practiceFaq],
       next: 'orders',
     };
     case 'orders': return {
@@ -334,7 +334,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
 <li><h2>Your data is yours.</h2><p>Download everything as spreadsheets at any time, or close the workspace.</p></li>
 <li><h2>Every company involved is named.</h2><p>The privacy page names each company that handles your messages, with its country. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></li>
 </ol></div></section>`,
-      faqs: [whereFaq, dataFaq, ['Does a customer know they are talking to an assistant?', 'Yes. The first reply sent without you says so and offers a person.']],
+      faqs: [whereFaq, dataFaq, ['Does a customer know they are talking to an assistant?', 'When they ask, yes, and they can ask for a person. Otherwise it writes as your business.']],
       next: 'help',
     };
     case 'help': {
