@@ -86,7 +86,8 @@ d('B24 · one message, one turn — two processes, and a retried photo (requires
   /** Everything the assistant produced in the conversation: drafts, and replies queued to go alone. */
   const answers = (conversationId: string) => tenant((tx) => sql<{ n: number }>`
     select (select count(*) from drafts where conversation_id = ${conversationId}::uuid)::int
-         + (select count(*) from outbound_messages where conversation_id = ${conversationId}::uuid and origin = 'employee')::int as n`
+         -- Rule 154 — with no name step, a reply set to go alone goes alone: counted as it is recorded (auto_sent).
+         + (select count(*) from conversation_events where conversation_id = ${conversationId}::uuid and type = 'auto_sent')::int as n`
     .execute(tx).then((r) => r.rows[0]!.n));
   const idle = (conversationId: string) => until(async () => {
     const r = await sql<{ n: number }>`select count(*)::int as n from pgboss.job where name = 'message.inbound' and state in ('created', 'retry', 'active')
