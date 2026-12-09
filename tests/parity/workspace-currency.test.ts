@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import type { Locale } from '../../src/core/owner/i18n/locale.js';
 import { readFileSync } from 'node:fs';
 import { currencyOfCountry, currencyForSignup, asksCurrency, currencyLabel, currencyInLine } from '../../src/core/owner/currencies.js';
@@ -225,7 +226,7 @@ describe('CUR · the currency changes only until the first price, and only by th
     expect(html).toContain(t('en', 'staff.ownerDecides'));
   });
   it('saving it is the owner\'s, and the check and the write share one lock', () => {
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toMatch(/b\['currency'\] !== '' && personOf\(s\)\.isOwner\) \{\s+const c = await saveCurrency\(/);
     // Rule 104 — the Currency page's Save is the owner's before anything is read or written.
     expect(app).toMatch(/app\.post\(CURRENCY_PAGE, async \(req, reply\) => \{\s+const s = await ownerOnly\(req, reply, 'price_rules', CURRENCY_PAGE\);[\s\S]{0,700}const c = await saveCurrency\(/);

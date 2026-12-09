@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { renderSandbox, renderTryThis, tryItemsFor, trySays, renderPracticeChecklist, TRY_ITEMS, type SandboxView } from '../../src/api/web/sandbox.js';
@@ -15,7 +16,7 @@ import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
  */
 
 const view: SandboxView = { hasConversation: false, conversationId: null, messages: [], lastTurn: null, ownership: 'AI' };
-const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+const app = webAppSource();
 
 describe('D12 · "Try this"', () => {
   it('five for every kind of business, from its own list, a shop asked its price rather than "do you have"', () => {

@@ -500,6 +500,9 @@ D deployment orientation: `docs/team/history.md`
 - i18n: `src/core/owner/i18n/messages.ts` (en/zh/ar, same keys; tests enforce
   completeness, banned terms, flash tone classification in
   `src/core/owner/flashTone.ts`).
+- The owner's routes: `src/api/web/app.ts` builds the kit every route shares (session, guards, page helpers) and
+  registers fourteen `routes*.ts` files, one per area (since 2026-12-09; before, one 12,000-line file). A test that
+  reads the routes' source reads `webAppSource()` in `tests/web-app-source.ts`, never `app.ts` alone.
 - The one send decision: `commitTurn` in `src/pipeline/turn.ts`. The one
   approval path: `applyOwnerCommand` in `src/pipeline/approve.ts`.
 - Design tokens only (`src/api/web/layout.ts`); a state colour needs a

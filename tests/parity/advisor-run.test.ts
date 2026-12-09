@@ -1,4 +1,5 @@
 import { dailyAssistantScreen } from '../../src/api/web/assistantArea.js';
+import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -118,12 +119,12 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
     };
     walk(join(ROOT, 'src'));
     expect(found.map((x) => x.replace(/:\d+:/, ':'))).toEqual([
-      "src/api/web/app.ts: app.get('/app/employee', async (req, reply) => sessionOf(req) ? reply.redirect(ASSISTANT_HOME, 302) : reply.redirect('/login'));",
-      "src/api/web/app.ts: app.get('/app/employee/*', (req, reply) => {",
-      "src/api/web/app.ts: app.post('/app/employee/*', async (req, reply) => !sessionOf(req) ? reply.redirect('/login')",
+      "src/api/web/routesAssistant.ts: app.get('/app/employee', async (req, reply) => sessionOf(req) ? reply.redirect(ASSISTANT_HOME, 302) : reply.redirect('/login'));",
+      "src/api/web/routesAssistant.ts: app.get('/app/employee/*', (req, reply) => {",
+      "src/api/web/routesAssistant.ts: app.post('/app/employee/*', async (req, reply) => !sessionOf(req) ? reply.redirect('/login')",
     ]);
     // a page is sent on, the rest of its address kept; a form goes on as itself, its method and fields kept
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     // Jury fix E12: through the one map of moved addresses, so /app/employee/name reaches the name's page.
     expect(app).toContain("return movedPage(dailyAssistantScreen(suffix) ?? assistantMoved(`/app/settings/${'assistant'}/${suffix}`) ?? ASSISTANT_HOME)(req,reply);");
     expect(app).toContain("reply.redirect(assistantMoved(`/app/settings/${'assistant'}/${(req.params as { '*': string })['*']}`) ?? ASSISTANT_HOME, 308));");

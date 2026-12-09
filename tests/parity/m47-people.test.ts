@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
@@ -103,7 +104,7 @@ describe('M47 · one distinction, and it is named in code', () => {
   // every route and the two owner-only pages (tests/integration/people.test.ts).
 
   it('and NO OTHER route does — this is a list, not a creeping matrix', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const gated = [...app.matchAll(/ownerOnly\(req, reply, '([a-z_]+)'/g)].map((m) => m[1]!);
     expect(new Set(gated)).toEqual(new Set(OWNER_ONLY));
   });
@@ -159,7 +160,7 @@ describe('M47 · the codes', () => {
   it('and the OWNER\'s way in is never a row', async () => {
     const src = await readFile(new URL('../../src/api/web/people.ts', import.meta.url), 'utf8');
     expect(src).toContain("The OWNER's own way in is unchanged");
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     // Her code is compared against the environment, first, before any query.
     expect(app).toMatch(/if \(codeMatches\(code, deps\.accessCode\)\) \{/);
     expect(app).toContain('HER LOGIN NEVER DEPENDS ON A QUERY');
@@ -167,7 +168,7 @@ describe('M47 · the codes', () => {
   });
 
   it('a staff code fails CLOSED when it cannot be verified', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain('A STAFF CODE FAILS CLOSED');
     expect(app).toMatch(/personForCode\([^)]*\)\s*\n?\s*\.catch\(\(\) => null\)/);
   });

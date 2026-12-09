@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import {
   waLoginFrom, waDialogUrl, exchangeWaCode, sharedWabas, wabaNumbers, subscribeWaba, registerNumber, newPin,
@@ -103,7 +104,7 @@ describe('WA · the WhatsApp card', () => {
 
 describe('WA · where it is decided', () => {
   it('owner-only on the decision that goes live; the stop and the approval before anything is asked of Meta', () => {
-    const app = src('src/api/web/app.ts');
+    const app = webAppSource();
     for (const route of ["app.get('/app/connect/whatsapp/start'", "app.get('/app/connect/whatsapp/callback'", "app.post('/app/connect/whatsapp/choose'"]) {
       const body = app.slice(app.indexOf(route), app.indexOf(route) + 900);
       expect(body, route).toContain("ownerOnly(req, reply, 'messaging_activation', channelScreenHref('whatsapp'))");

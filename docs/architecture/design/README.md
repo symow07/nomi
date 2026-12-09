@@ -9,5 +9,9 @@ The pictures were removed from the repository on 2026-12-09 to keep it small
 or `.webm` file refers to one of those; they remain in the git history before
 that date.
 
+The same goes for the machine-written files that sat beside them (picture
+lists, measurements, browser-check results in `.json` and `.csv`): a note
+that links to one refers to the tree before 2026-12-09.
+
 The design system the app is held to is `ui-correction/DESIGN-SYSTEM.md`, with
 `../DESIGN-SYSTEM.md` beside it.
