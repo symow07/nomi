@@ -9,7 +9,7 @@ past one screen per section; a dated account belongs in `docs/history/`.
 - **The assistant.** Answers a business's customers on WhatsApp, Instagram, Messenger, e-mail, web chat, Telegram
   staff groups and TikTok; drafts or sends under the owner's rules; hands over to a person; follows procedures;
   finds products and taught facts by meaning in every language. Writes as the seller, in plain text, and says it is
-  an assistant when asked (rule 149). Keeps every reply and the owner's own in the answer bank, and says a good one
+  the business's AI assistant when asked, with no name of its own (rules 149, 154). Keeps every reply and the owner's own in the answer bank, and says a good one
   again to the same question, also when every model is down (rule 153).
 - **The owner's desk.** Today, Inbox and the conversation page, Customers, Products and orders, the calendar,
   Reports, Copilot, Settings, help written for each page. In en, zh, ar (right to left), es, fr.
@@ -23,7 +23,7 @@ past one screen per section; a dated account belongs in `docs/history/`.
 | | |
 |---|---|
 | Schema | 272 (`REQUIRED_SCHEMA_VERSION`; next migration 0273) |
-| Product rules | 154 in force, numbered to 153 ([`docs/team/rules.md`](../team/rules.md)) |
+| Product rules | 156 in force, numbered to 155 ([`docs/team/rules.md`](../team/rules.md)) |
 | Tests | about 10,600 unit, 53 safety scenarios, about 2,900 integration (CI, six shards) |
 | Production | `app.nomidoes.com` on Railway; `main` deploys on merge |
 

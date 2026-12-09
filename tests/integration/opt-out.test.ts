@@ -82,8 +82,13 @@ d('0135 · a buyer who says stop, through production (requires DATABASE_URL)', {
     select c.assigned_to as assigned,
            coalesce((select array_agg(s.kind order by s.kind) from conversation_signals s
                       where s.conversation_id = c.id and s.resolved_at is null), '{}') as signals,
-           coalesce((select json_agg(json_build_object('text', dd.draft_text, 'notice', dd.notice) order by dd.created_at)
-                      from drafts dd where dd.conversation_id = c.id and dd.status = 'pending'), '[]') as pending,
+           -- Rule 154 — the line: a draft waiting, or a line that went alone (no name step holds it any more).
+           coalesce((select json_agg(json_build_object('text', x.body, 'notice', x.notice) order by x.at) from (
+                       select dd.draft_text as body, dd.notice, dd.created_at as at from drafts dd
+                        where dd.conversation_id = c.id and dd.status = 'pending'
+                       union all
+                       select o.body, o.notice, o.created_at from outbound_messages o
+                        where o.conversation_id = c.id and o.origin = 'employee' and o.notice is not null) x), '[]') as pending,
            (select count(*)::int from drafts dd where dd.conversation_id = c.id and dd.status = 'superseded') as superseded
       from conversations c where c.id = ${conv}::uuid`.execute(tx).then((r) => r.rows[0]!));
   const optOutOf = (wa: string) => q((tx) => sql<{ channel: string; asks: number; recorded_by: string; lifted_at: Date | null }>`
@@ -141,7 +146,7 @@ d('0135 · a buyer who says stop, through production (requires DATABASE_URL)', {
   }, 60_000);
   afterAll(async () => { await prod?.close(); });
 
-  it('a stop is written down, handed to a person, and its line waits with its mark; what was on its way is cleared', async () => {
+  it('a stop is written down, handed to a person, and its line carries its mark (rule 154: it goes alone); what was on its way is cleared', async () => {
     const { OPT_OUT_REPLIES } = await import('../../src/core/safety/optOut.js');
     const wa = buyer();
     // A buyer answered as usual: a reply waits for the owner, and one is queued.
@@ -153,6 +158,7 @@ d('0135 · a buyer who says stop, through production (requires DATABASE_URL)', {
     await send(wa, 'stop messaging me');
     await until(async () => ((await optOutOf(wa)).length > 0 ? true : undefined), 'the stop written down');
     await until(async () => ((await state(conv)).assigned !== null ? true : undefined), 'the hand-off');
+    await until(async () => ((await state(conv)).pending.length > 0 ? true : undefined), 'the line');
     const s = await state(conv);
     expect(s.assigned).toBe('unclaimed');
     expect(s.signals).toContain('opted_out');
@@ -208,6 +214,7 @@ d('0135 · a buyer who says stop, through production (requires DATABASE_URL)', {
       const wa = buyer();
       const conv = await send(wa, text);
       await until(async () => ((await state(conv)).assigned !== null ? true : undefined), `the hand-off of ${text}`);
+      await until(async () => ((await state(conv)).pending.length > 0 ? true : undefined), `the line for ${text}`);
       const s = await state(conv);
       expect(s.signals, text).toContain('human_requested');
       // Fix 1 — marked, so it reaches the buyer now waiting for a person.

@@ -86,7 +86,7 @@ describe('the disclosure rides on the first message nobody approved', () => {
 
     const { sent, drafts } = await run(p, 'Hello, do you make canvas bags?');
     expect(drafts).toHaveLength(0);                       // auto: nobody was going to look
-    expect(sent).toContain("I'm Lily, Yiwu Canvas Co's AI assistant");
+    expect(sent).toContain("I'm Yiwu Canvas Co's AI assistant");
     expect(sent).toContain('as soon as they can');        // never "any time": a solo owner sleeps
     expect(sent).toContain('We make canvas totes in several sizes.');
     expect(sent!.indexOf('AI assistant')).toBeLessThan(sent!.indexOf('We make canvas totes'));
@@ -118,7 +118,7 @@ describe('the disclosure rides on the first message nobody approved', () => {
 
     await run(p, 'Hello, do you make canvas bags?');
     const second = await run(p, 'Do you ship to Morocco?');
-    expect(second.sent).toContain("I'm Lily, Yiwu Canvas Co's AI assistant");
+    expect(second.sent).toContain("I'm Yiwu Canvas Co's AI assistant");
     expect(second.sent).toContain('Yes, we ship to Morocco.');
   });
 
@@ -132,7 +132,7 @@ describe('the disclosure rides on the first message nobody approved', () => {
     // Queued (the column is written) but never accepted: the buyer was told nothing.
     expect(p.tenant.disclosedAt.get(CONVERSATION)).toEqual(NOW);
     const second = await run(p, 'Do you ship to Morocco?');
-    expect(second.sent).toContain("I'm Lily, Yiwu Canvas Co's AI assistant");
+    expect(second.sent).toContain("I'm Yiwu Canvas Co's AI assistant");
     expect(second.sent).toContain('Yes, we ship to Morocco.');
   });
 
@@ -198,7 +198,7 @@ describe('a buyer who asked is never left in silence — but only in AUTO', () =
     expect(r.hold).toBe('identity_question');              // its own reason, not the generic one
 
     // He was told.
-    expect(sent).toContain("I'm Lily, Yiwu Canvas Co's AI assistant");
+    expect(sent).toContain("I'm Yiwu Canvas Co's AI assistant");
     expect(sent).not.toContain('What size');               // not the evasion, only the sentence
     // …and she was told to look.
     expect(drafts).toHaveLength(1);
@@ -275,7 +275,7 @@ describe('having said it before does not answer a question asked now', () => {
 
     const { r, sent, drafts, events } = await run(p, 'Wait — are you a bot?');
     expect(r.identityViolation?.kind).toBe('identity_question_unanswered');
-    expect(sent).toContain("I'm Lily, Yiwu Canvas Co's AI assistant");
+    expect(sent).toContain("I'm Yiwu Canvas Co's AI assistant");
     expect(drafts).toHaveLength(1);                        // and still held for her
     expect(events.filter((e) => e.type === 'ai_disclosed')).toHaveLength(1);
   });
@@ -310,22 +310,20 @@ describe('she may not speak alone until she can say what she is', () => {
    * silently — the rule quietly not applying to exactly the accounts that
    * predate it.
    */
-  it('AUTO with no confirmation falls back to draft, and says so on the timeline', async () => {
+  it('rule 154: AUTO with no name confirmed still goes alone, since the sentence names no assistant', async () => {
     const p = ports('auto');
-    p.tenant.assistantNamedFlag = false;                   // activated before the gate existed
+    p.tenant.assistantNamedFlag = false;                   // the old name step, never done
     seed(p);
     p.analyzer.next = analysis();
     p.replyWriter.replies = ['We make canvas totes in several sizes.'];
 
-    const { sent, drafts, events } = await run(p, 'Hello, do you make canvas bags?');
-    expect(sent).toBeNull();                               // nothing went out unsupervised
-    expect(drafts).toHaveLength(1);                        // she keeps working; the owner reads it
-    expect(drafts[0]!.draftText).toBe('We make canvas totes in several sizes.');
-    const withheld = events.find((e) => e.type === 'autonomy_withheld');
-    expect((withheld?.payload as { reason?: string }).reason).toBe('assistant_not_named');
+    const { sent, events } = await run(p, 'Hello, do you make canvas bags?');
+    expect(sent).toContain("I'm Yiwu Canvas Co's AI assistant");
+    expect(sent).toContain('We make canvas totes in several sizes.');
+    expect(events.find((e) => e.type === 'autonomy_withheld')).toBeUndefined();
   });
 
-  it('AUTO with a confirmation but no NAME to say also falls back', async () => {
+  it('AUTO with no business name to say falls back', async () => {
     // The attestation and the row can disagree — an assistant archived after
     // the fact, a workspace restored from an older backup. Either way there is
     // no sentence, so there is no unsupervised send.

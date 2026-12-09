@@ -69,12 +69,12 @@ const SCENARIOS: Record<string, { text: string; primary: 'price_request' | 'othe
 
 /**
  * sha256 of the system prompt and of the user message, per scenario, on 789972e7 — re-recorded once for B1 (jury
- * fix, 2026-12-07: the writer's prompt now reads the conversation and `first_message`), and the order case once more for B12 (its question changed); the system prompt once more for rule 149 (plain text, house style, 2026-12-09). The property is unchanged: with
+ * fix, 2026-12-07: the writer's prompt now reads the conversation and `first_message`), and the order case once more for B12 (its question changed); the system prompt once more for rule 149 (plain text, house style, 2026-12-09), and both once more for rule 154 (no assistant name in the prompt or CONTEXT, 2026-12-09). The property is unchanged: with
  * the lookup off or absent, both match each other and the base; only a verified order changes them.
  */
 const BASE: Record<string, { system: string; user: string }> = {
-  price_no_port: { system: '10751e7e3b0abc91190db1e18d222d8d6396d507976bd9d6cf73919a24d533d3', user: '71a1d40056f36d4d3e3adfc790c5b23c8ccff28dc4dabd0671ad9ea55de4993e' },
-  order_no_port: { system: '10751e7e3b0abc91190db1e18d222d8d6396d507976bd9d6cf73919a24d533d3', user: '77d346cf9e57f785b7db72b71ad66a32f45fd708be037c3fc503bb7b226be2cc' },
+  price_no_port: { system: 'bb3bc2eddf689143441f1e51729b14b12322529fa79652ead8b1325d3f0c2eff', user: 'af2b98ad7bb861112b559ed427d734ee7156f4a96e0dbdd5f79078921c415535' },
+  order_no_port: { system: 'bb3bc2eddf689143441f1e51729b14b12322529fa79652ead8b1325d3f0c2eff', user: '6e7aad74df7739582c1eba17c4be77950aea429a9078ae7fa72b11eb9d8579e0' },
 };
 const BASE_OF: Record<string, string> = {
   price_no_port: 'price_no_port', price_switch_off: 'price_no_port',

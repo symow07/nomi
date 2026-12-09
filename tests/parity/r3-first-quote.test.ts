@@ -55,7 +55,7 @@ describe('R3 · the turn', () => {
     // 0163 — and not withdrawn in this language.
     // S4 (2026-10-22) — strict mode joined the conditions: where a language is strict, only signed sentences.
     // Changed by the approved 5.5 order-facts patch: a reply using a Shopify order never goes alone (`!orderHeld`).
-    expect(turn).toContain('const mayDisclose = !speaksAlone || (!orderHeld && earned && vetted && released && proven && withdrawnLanguage === null && strictOk && named && sentence !== null);');
+    expect(turn).toContain('const mayDisclose = !speaksAlone || (!orderHeld && earned && vetted && released && proven && withdrawnLanguage === null && strictOk && sentence !== null);');
   });
   it('the reason named: not earned first, then the first quote, then the language', () => {
     // Changed by the approved 5.5 order-facts patch: `order_facts` is named before every other reason.

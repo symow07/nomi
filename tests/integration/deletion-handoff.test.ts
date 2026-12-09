@@ -273,7 +273,7 @@ d('0075 · a deletion request in chat goes to a person, and nothing is sent (req
     expect(f.events).not.toContain('autonomy_withheld');
     const body = await q((tx) => sql<{ body: string }>`
       select body from outbound_messages where conversation_id = ${conv}::uuid`.execute(tx).then((x) => x.rows[0]!.body));
-    expect(body).toMatch(/^Hi, I'm Lily, .+'s AI assistant\./);
+    expect(body).toMatch(/^Hi, I'm .+'s AI assistant\./);
     expect(body.endsWith(`\n\n${ANSWER}`)).toBe(true);
   });
 

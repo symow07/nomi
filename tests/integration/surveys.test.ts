@@ -117,13 +117,17 @@ d('S6 · how did we do? asked only where free (requires DATABASE_URL)', () => {
     expect(await queued(en.conv)).toBe(1);
   });
 
-  it('THE OWNER\'S WORD: switched off since, held by a person, no name for the disclosure it needs — set aside; off, none is due at all', async () => {
+  it('THE OWNER\'S WORD: switched off since, held by a person — set aside; not yet told, asked with the sentence (rule 154: no name needed); off, none is due at all', async () => {
     const held = await buyer();
     await tx((x) => sql`update conversations set assigned_to = 'unclaimed' where id = ${held.conv}::uuid`.execute(x));
-    const unnamed = await buyer({ disclosed: false });
-    expect(await sweep()).toEqual([]);
+    const untold = await buyer({ disclosed: false });
+    expect(await sweep()).toEqual([untold.conv]);
     expect(await ask(held.conv)).toMatchObject({ state: 'skipped', why: 'held' });
-    expect(await ask(unnamed.conv)).toMatchObject({ state: 'skipped', why: 'no_name' });
+    expect(await ask(untold.conv)).toMatchObject({ state: 'sent' });
+    const body = await tx((x) => sql<{ body: string }>`select o.body from survey_asks s join outbound_messages o on o.id = s.outbound_id
+      where s.conversation_id = ${untold.conv}::uuid`.execute(x).then((r) => r.rows[0]!.body));
+    expect(body.startsWith("Hi, I'm Atlas Bags's AI assistant.")).toBe(true);
+    expect(body).not.toMatch(/Lily|Nomi/);
     const later = await buyer();
     await tx((x) => sql`update businesses set surveys_on = false where id = ${BIZ}::uuid`.execute(x));
     expect(await sweep()).toEqual([]);

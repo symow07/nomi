@@ -117,8 +117,12 @@ d('"wants a person", two layers, through production (requires DATABASE_URL)', { 
     select c.assigned_to as assigned,
            coalesce((select array_agg(s.kind order by s.kind) from conversation_signals s
                       where s.conversation_id = c.id and s.resolved_at is null), '{}') as signals,
-           coalesce((select array_agg(dd.draft_text order by dd.created_at) from drafts dd
-                      where dd.conversation_id = c.id), '{}') as drafts,
+           -- Rule 154 — what was said back: a draft, or a line that went alone (no name step holds it any more).
+           coalesce((select array_agg(x.body order by x.at) from (
+                       select dd.draft_text as body, dd.created_at as at from drafts dd where dd.conversation_id = c.id
+                       union all
+                       select e.payload->>'body', e.created_at from conversation_events e
+                        where e.conversation_id = c.id and e.type = 'auto_sent') x), '{}') as drafts,
            (select count(*)::int from deletion_asks a where a.conversation_id = c.id) as asks,
            (select t.answer_path from turns t where t.conversation_id = c.id order by t.created_at desc limit 1) as path,
            coalesce((select array_agg(m.text_content order by m.sent_at) from messages m

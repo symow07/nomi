@@ -94,3 +94,21 @@ export function sayableToOthers(answer: string, customerName: string | null): bo
   if (first.length >= 2 && t.toLowerCase().includes(first.toLowerCase())) return false;
   return true;
 }
+
+/**
+ * Rule 154 — the assistant has no name of its own to a customer. Names it was given before (the old defaults, the
+ * app's own name, and whatever a workspace's assistants are called) mark a kept answer that may never be said again:
+ * one written before the rule could still say "I'm Lily".
+ */
+export const ASSISTANT_NAMES_EVER = ['Lily', '小雅', 'Nomi'] as const;
+
+/** Does this answer say one of these names, as a word of its own (in a script without spaces, anywhere)? */
+export function namesAnAssistant(answer: string, names: readonly string[]): boolean {
+  const t = answer.normalize('NFKC').toLowerCase();
+  for (const raw of [...ASSISTANT_NAMES_EVER, ...names]) {
+    const n = raw.normalize('NFKC').trim().toLowerCase();
+    if (n.length < 2) continue;
+    if (DENSE.test(n) ? t.includes(n) : new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(t)) return true;
+  }
+  return false;
+}

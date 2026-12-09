@@ -42,7 +42,7 @@ export async function allowanceHandoffLine(
     .filter((m) => m.direction === 'inbound').map((m) => m.text).reverse().slice(0, 3);
   const language = gateLanguage([...[...said].reverse(), ...earlier], state.preferredLanguage);
   if (language === UNDETERMINED || !opts.released(language)) return null;
-  if (!(await tenant.autonomy.assistantNamed())) return null;
+  // Rule 154 — the sentence names no assistant, so no confirmed name is waited for.
   const line = handoffReply(fixedLanguage(language), replyWhen({
     week: parseWeek(await tenant.hours()), zone: await tenant.zone(), now: opts.now,
     closures: await tenant.catalog.factoryClosures(),

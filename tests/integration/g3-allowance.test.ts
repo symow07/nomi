@@ -197,7 +197,7 @@ d('G3 · the day\'s allowance (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
       select body from outbound_messages where conversation_id = ${firstConv}::uuid`.execute(tx)).rows[0]?.body), 'the hand-off line');
     expect(analyzer.texts, 'no model was asked').not.toContain('Is it in stock?');
     // Nomi's fixed sentence (no hours set: the one it always was), behind the disclosure: nothing has gone to them yet.
-    expect(said).toContain("I'm Lily, Cedar Lamps's AI assistant");
+    expect(said).toContain("I'm Cedar Lamps's AI assistant");
     expect(said).toContain('someone from our team will reply to you personally');
     expect(await q(async (tx) => (await sql<{ p: string | null }>`
       select answer_path as p from turns where conversation_id = ${firstConv}::uuid order by created_at desc limit 1`.execute(tx)).rows[0]?.p)).toBe('handoff');

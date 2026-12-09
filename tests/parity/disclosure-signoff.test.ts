@@ -20,7 +20,7 @@ describe('the disclosure is signed off against the exact sentence sent', () => {
     expect(template('ar').endsWith(` ${CONFIRMED}`)).toBe(true);
     expect(isSignedOff('ar', template('ar'))).toBe(true);
     const src = readFileSync(new URL('../../src/core/conversation/disclosure.ts', import.meta.url), 'utf8');
-    expect(src).toContain("by: 'a native speaker, confirmed by the owner, 2026-10-11'");
+    expect(src).toContain("by: 'a native speaker, confirmed by the owner, 2026-10-11; the name taken out by the owner\\'s choice, 2026-12-09'");
   });
 
   it('one letter changed, and the language is no longer signed off', () => {

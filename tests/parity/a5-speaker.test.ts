@@ -33,10 +33,10 @@ describe('A5.3 · what reaches the writer', () => {
     expect(speakerContext(undefined)).toEqual({});
   });
 
-  it('who she is and whose business it is, in the owner\'s words', () => {
+  it('what she is there for and whose business it is, in the owner\'s words — and no name (rule 154)', () => {
     expect(speakerContext(noor)).toEqual({
       business: { name: 'Atlas Studio', kind: 'agency', country: 'MA', what_it_sells: 'Social media campaigns for hotels' },
-      speaker: { name: 'Noor', job: 'support', how_to_sound: 'Warm and brief. Never pushy.' },
+      speaker: { job: 'support', how_to_sound: 'Warm and brief. Never pushy.' },
     });
   });
 

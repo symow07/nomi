@@ -8,7 +8,7 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { AnswerBankRepo } from './ports.js';
 import type { BusinessId } from '../core/types/ids.js';
-import { questionKey, sayableToOthers } from '../core/conversation/answerBank.js';
+import { namesAnAssistant, questionKey, sayableToOthers } from '../core/conversation/answerBank.js';
 import { notOwnerTesting } from './handled.js';
 
 /** How long an answer sent alone waits before it counts: a person who stepped in within the day corrected it. */
@@ -35,7 +35,13 @@ async function whose(tx: Tx, businessId: BusinessId | string, conversationId: st
 const customerName = async (tx: Tx, businessId: BusinessId | string, conversationId: string): Promise<string | null> =>
   (await whose(tx, businessId, conversationId)).name;
 
+/** Rule 154 — every name this workspace's assistants carry: an answer that says one is never said again. */
+const assistantNames = async (tx: Tx, businessId: BusinessId | string): Promise<string[]> =>
+  (await sql<{ name: string }>`select name from assistants where business_id = ${businessId}::uuid`.execute(tx)).rows.map((r) => r.name);
+
 export function answerBankRepo(tx: Tx, businessId: BusinessId): AnswerBankRepo {
+  let names: Promise<string[]> | null = null;
+  const named = async (answer: string): Promise<boolean> => namesAnAssistant(answer, await (names ??= assistantNames(tx, businessId)));
   type Keep = Parameters<AnswerBankRepo['keep']>[0];
   const insert = async (e: Omit<Keep, 'as'> & { as: keyof typeof KEPT_AS }): Promise<boolean> => {
     if (!e.key || !e.answer.trim()) return false;
@@ -44,6 +50,7 @@ export function answerBankRepo(tx: Tx, businessId: BusinessId): AnswerBankRepo {
     const whyNot = [...new Set([
       ...e.whyNot,
       ...(sayableToOthers(e.answer, who.name) ? [] : ['personal']),
+      ...(await named(e.answer) ? ['identity'] : []),
       ...(who.testing ? ['test_conversation'] : []),
       ...(/^[a-z]{2}$/.test(e.language) ? [] : ['language_unknown']),
     ])];
@@ -69,6 +76,8 @@ export function answerBankRepo(tx: Tx, businessId: BusinessId): AnswerBankRepo {
         select id, question, answer, closeness, via from answer_bank_find(
           ${q.language}, ${q.productId}::uuid, ${q.phase}, ${q.first}, ${q.priced}, ${q.key},
           ${q.meaning ? [...q.meaning] : null}::real[], ${q.meaningMin}::real, ${q.wordsMin}::real)`.execute(tx)).rows[0];
+      // Rule 154 — kept before the assistant lost its name, an answer may still say one: never said again.
+      if (r && await named(r.answer)) return null;
       return r ? { id: r.id, question: r.question, answer: r.answer, closeness: Number(r.closeness), via: r.via === 'meaning' ? 'meaning' : 'words' } : null;
     },
 
