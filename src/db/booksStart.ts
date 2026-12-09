@@ -79,6 +79,20 @@ export async function dayLocked(tx: Tx, businessId: string, day: string): Promis
   return r.rows[0]?.why != null;
 }
 
+/**
+ * The day the books begin when the owner names none: the year's first day — or, in Morocco, where Avis 24 locks every
+ * period but the current one and the one before as soon as the books begin, the first day of the first period still
+ * open (the same arithmetic as `books_period_floors`). A locked month is never written, so the starting balances must
+ * land in an open one (the owner, 2026-12-09; rule 144).
+ */
+export async function firstOpenStart(tx: Tx, businessId: string, country: string | null, yearStart: string, yearEnd: string, length: 'month' | 'quarter'): Promise<string> {
+  if (country !== 'MA') return yearStart;
+  const r = await sql<{ day: string }>`select (case when x.today < x.s then x.s when x.cur = x.s then x.s else books_period_start(x.s, ${length}, x.cur - 1) end)::text as day
+      from (select ${yearStart}::date as s, books_today(${businessId}::uuid) as today,
+                   books_period_start(${yearStart}::date, ${length}, least(greatest(books_today(${businessId}::uuid), ${yearStart}::date), ${yearEnd}::date)) as cur) x`.execute(tx);
+  return r.rows[0]?.day ?? yearStart;
+}
+
 export type StartingInput = {
   /** Each money account's balance (an overdraft is negative). */
   readonly money: Readonly<Record<string, string>>;
