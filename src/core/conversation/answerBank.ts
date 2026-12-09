@@ -1,0 +1,82 @@
+/**
+ * Rule 153 (0272) — THE ANSWER BANK: what makes a written reply worth keeping, and when a kept one answers again.
+ *
+ * The owner, 2026-12-09: every reply the model writes is kept, said again when the same question comes back, and
+ * still said when every model provider is down. Pure: the rules only. The table and its one reading of "close
+ * enough" are in migrations/0272_answer_bank.sql; the turn that uses them is src/pipeline/turn.ts.
+ *
+ * What is kept is decided twice. Here, by the words: nothing that can carry one customer's details to another (an
+ * address, a link, a long number) and nothing that answers a price, an order or a step of the owner's procedure,
+ * because those are worked out again every time. In the database, by what happened next: only an answer that went
+ * out alone and was not corrected within a day, or one the owner sent or rewrote, is ever said again.
+ */
+
+/** The closest words a kept question may have and still answer this one alone (trigram similarity, 0 to 1). */
+export const BANK_WORDS_MIN = 0.8;
+/** The closest meaning a kept question may have (cosine of the two meanings), with the same words test after it. */
+export const BANK_MEANING_MIN = 0.9;
+/** A kept answer is said again only within these lengths: a fragment or an essay is not an answer to keep. */
+export const BANK_ANSWER_MIN = 2;
+export const BANK_ANSWER_MAX = 1200;
+
+/**
+ * A question as the bank compares it: one form of each letter, lower case, words only, one space between them.
+ * Letters and digits of every script are kept; everything else is a space.
+ */
+export function questionKey(text: string): string {
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .slice(0, 2000);
+}
+
+/** Han, kana and Hangul are written without spaces: compared by pairs of characters, as words. */
+const DENSE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+/** The words of a key, with dense runs cut into pairs of characters. */
+export function keyWords(key: string): Set<string> {
+  const out = new Set<string>();
+  for (const w of key.split(' ')) {
+    if (!w) continue;
+    if (!DENSE.test(w)) { out.add(w); continue; }
+    const chars = [...w];
+    if (chars.length === 1) out.add(w);
+    for (let i = 0; i + 1 < chars.length; i++) out.add(chars[i]! + chars[i + 1]!);
+  }
+  return out;
+}
+
+const numbersIn = (key: string): string => [...key.matchAll(/\p{N}+/gu)].map((m) => m[0]).sort().join(' ');
+
+/**
+ * Were the two questions asking the same thing, for this answer? Close words or a close meaning found the kept one;
+ * this is the last word, and it is strict on purpose:
+ *
+ *   · the same numbers in both ("size 38" is not "size 40");
+ *   · no word that is in only one of the two questions is in the kept answer: "do you ship to France?" kept with
+ *     "Yes, all of France" is never said to "do you ship to Spain?", however close the rest is.
+ */
+export function askedTheSame(asked: string, kept: string, answer: string): boolean {
+  const a = questionKey(asked), k = questionKey(kept);
+  if (!a || !k) return false;
+  if (numbersIn(a) !== numbersIn(k)) return false;
+  const aw = keyWords(a), kw = keyWords(k);
+  const said = keyWords(questionKey(answer));
+  for (const w of aw) if (!kw.has(w) && said.has(w)) return false;
+  for (const w of kw) if (!aw.has(w) && said.has(w)) return false;
+  return true;
+}
+
+/**
+ * May these words be kept to answer someone else? Never one with an e-mail address, a link, a run of six digits or
+ * more (a phone, an order, a tracking number), or the first name of the customer it was written to.
+ */
+export function keepable(answer: string, customerName: string | null): boolean {
+  const t = answer.trim();
+  if (t.length < BANK_ANSWER_MIN || t.length > BANK_ANSWER_MAX) return false;
+  if (/@/.test(t) || /https?:\/\/|www\./i.test(t)) return false;
+  if (/\p{N}{6,}/u.test(t.replace(/[\s.-]/g, ''))) return false;
+  const first = (customerName ?? '').trim().split(/\s+/)[0] ?? '';
+  if (first.length >= 2 && t.toLowerCase().includes(first.toLowerCase())) return false;
+  return true;
+}

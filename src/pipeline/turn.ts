@@ -31,6 +31,7 @@ import { promisesDeletion } from '../core/safety/deletion.js';
 import { carriesOurJson } from '../core/safety/rawOutput.js';
 import { addressPolitely } from '../core/safety/politeChinese.js';
 import { addressesInGender } from '../core/safety/address.js';
+import { askedTheSame, BANK_MEANING_MIN, BANK_WORDS_MIN, questionKey } from '../core/conversation/answerBank.js';
 import { promisesWhatNothingKeeps } from '../core/safety/unkeptPromise.js';
 import { disclosureFor, withDisclosure, withDisclosureFirst, disclosureStanding } from '../core/conversation/disclosure.js';
 import { onlySignedSentences, strictSetFor, type StrictSigned } from '../core/conversation/strict.js';
@@ -318,6 +319,16 @@ export type TurnResult = {
   timings: { retrievalMs: number; analyzerMs: number; replyMs: number; totalMs: number };
   usage: { llmCalls: number; inputTokens: number; outputTokens: number; cachedInputTokens: number };
   fingerprint: DecisionFingerprint;
+  /**
+   * Rule 153 (0272) — the answer bank. `keep`: this reply may be kept with its question (written by the writer, about
+   * nothing worked out afresh each time: no price, order, sample, closure, procedure step or several products), and
+   * how to file it; commitTurn keeps it once it knows whether it went alone or waits as a draft. `used`: the kept
+   * answer this reply said again. Absent on results built before the bank.
+   */
+  bank?: {
+    readonly keep: { readonly key: string; readonly language: string; readonly productId: string | null; readonly phase: string; readonly first: boolean; readonly meaning: readonly number[] | null } | null;
+    readonly used: string | null;
+  };
 };
 
 /** G8 — a forbidden word in her own text, and which of her texts it was in. */
@@ -395,6 +406,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   let promptVersion: string | null = null;
   let modelId: string | null = null;
   let ownUnderstanding: TurnResult['ownUnderstanding'] = null;
+  /** Rule 153 — the analyser could not be reached: the error, thrown again if anything needs a model after all. */
+  let offline = null as { readonly error: unknown } | null;
+  /** Rule 153 — how this reply is filed in the bank, and which kept answer it said again. */
+  let bankKeep: NonNullable<TurnResult['bank']>['keep'] = null;
+  let bankUsed: string | null = null;
 
   // 0229 — the owner's live procedures, read once: the analyser is given their titles, the writer one step.
   const procedures = gated ? [] : await tenant.catalog.procedures();
@@ -409,6 +425,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     timings.retrievalMs = Date.now() - tr;
     searchSpend();
     const ta = Date.now();
+    /*
+     * Rule 153 (0272) — EVERY PROVIDER DOWN: the turn goes on without an analysis, and only an answer kept in the
+     * bank, or one the owner taught, may answer it (below). Anything that would need the writer throws this same
+     * error again, and the queue's retries and hand-over run as they always did.
+     */
     const a = await analyzer.analyze({
       text: req.text,
       state,
@@ -419,8 +440,9 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       ...(procedures.length ? { procedures: procedures.map((p) => ({ id: p.id, title: p.title })) } : {}),
       // B9 — at a run of the owner's branches, their conditions: the analyser says which one this message makes true.
       ...(choicesNow(procedures, state.procedure).length ? { procedureChoices: choicesNow(procedures, state.procedure) } : {}),
-    });
+    }).catch((e: unknown) => { offline = { error: e }; return null; });
     timings.analyzerMs = Date.now() - ta;
+    if (a !== null) {
     usage.llmCalls++;
     usage.inputTokens += a.usage.inputTokens;
     usage.outputTokens += a.usage.outputTokens;
@@ -451,6 +473,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         ...analysis,
         intent: { ...analysis.intent, productCandidate: null },
       };
+    }
     }
   }
 
@@ -857,7 +880,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       const forbiddenTerms = await tenant.catalog.forbiddenTerms();
       // PC (2026-10-04, the owner's decision) — her own products' names and
       // her own codes, read once for the turn: their exact words are set aside
-      // by the numeral guard at every one of its four places below; their
+      // by the numeral guard at every one of its five places below; their
       // figures are never sourced values (core/safety/numerals.ts).
       catalogue = catalogueWords(await productWords());
       const refusalCtx = quoteRefusal ? quoteRefusalContext(quoteRefusal) : null;
@@ -1067,6 +1090,41 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         // the raw answer never ships.
       }
 
+      /*
+       * Rule 153 (0272) — THE ANSWER BANK. Asked again, a reply kept from before is said again without the writer:
+       * the same language, product, stage and first-message-or-not, a question that means the same (its words, or its
+       * meaning and then its words: `askedTheSame`), and only about what is not worked out afresh each time (no price,
+       * order, sample, closure, procedure step or several products). Every guard reads it as it reads the writer's
+       * words, and every figure in it must be one this turn allows today. With every provider down it is the only
+       * answer the writer's place can have; without one, the turn fails as it always did.
+       */
+      const bankFits = tenant.bank !== undefined && gateLang !== UNDETERMINED && !asksAboutBeingAi(req.text)
+        && quote === null && quoteRefusal === null && basket === null && orderCtx === null && sampleCtx === null
+        && closureCtx === null && !(procedureNow && procedureNow.step.kind === 'do');
+      const bankFrame = bankFits ? {
+        key: questionKey(req.text), language: languageHead(gateLang),
+        productId: decision.product?.productId ?? null, phase: state.phase,
+        first: (await history()).length === 0,
+      } : null;
+      if (reply === null && bankFrame && bankFrame.key) {
+        const meaning = offline ? null : (await retriever.meaningOf?.(req.text)) ?? null;
+        const kept = await tenant.bank!.find({ ...bankFrame, meaning, meaningMin: BANK_MEANING_MIN, wordsMin: BANK_WORDS_MIN });
+        const said = kept && askedTheSame(req.text, kept.question, kept.answer) ? kept.answer : null;
+        const numerals = said === null ? null
+          : guardNumerals({ reply: said, quote, state: newState, clientText: req.text, allow: numeralAllow, catalogue });
+        const claimed = numerals?.ok ? guardClaims({ reply: numerals.value, policy: claimsPolicy }) : null;
+        const clean = claimed?.ok ? guardForbidden({ reply: claimed.value, ownerTerms: forbiddenTerms }) : null;
+        if (kept && clean?.ok && addressesInGender(clean.value) === null && promisesWhatNothingKeeps(clean.value) === null
+            && guardIdentity({ reply: clean.value, buyerText: req.text }).ok
+            && stalePrices(clean.value, await tenant.catalog.livePrices()).length === 0) {
+          reply = addressPolitely(clean.value, catalogue);
+          replyDeterministic = true;
+          answerPath = 'banked';
+          bankUsed = kept.id;
+        }
+      }
+      if (reply === null && offline) throw offline.error;
+
       const tw = Date.now();
       // B1 — read once (shared with the analyser's read); only when the writer is about to be asked.
       const earlierSaid = reply === null ? await history() : [];
@@ -1190,6 +1248,11 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         // draft is not locked as "replaced by the disclosure".
         identityViolation = null;
         knowledgeUsed = knowledge.map((s) => s.id);   // facts provided to this reply
+      }
+      // Rule 153 — written by the writer, in the language the gate read: filed for the bank (commitTurn keeps it).
+      const wroteIn = analysis?.language.replyIn ?? null;
+      if (reply !== null && bankFrame && bankFrame.key && (wroteIn === null || languageHead(wroteIn) === bankFrame.language)) {
+        bankKeep = { ...bankFrame, meaning: (await retriever.meaningOf?.(req.text)) ?? null };
       }
       if (writerGaveNothing) {
         // Handed to a person below, whatever an earlier attempt tripped.
@@ -1437,6 +1500,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     notice: reply === null ? null : notice,
     timings, usage,
     fingerprint,
+    // Rule 153 — only while the writer's words, or the kept answer, are still the reply: a hand-off that replaced them
+    // (a deletion promise, prices to the owner, an unanswered identity question) keeps nothing and used nothing.
+    bank: {
+      keep: answerPath === 'model' && reply !== null && notice === null && identityViolation === null ? bankKeep : null,
+      used: answerPath === 'banked' && reply !== null ? bankUsed : null,
+    },
   };
 }
 
@@ -1850,6 +1919,18 @@ export async function commitTurn(
         ? languageWithheld.reason : strictWithheld ? strictWithheld.reason : named ? 'no_assistant_name' : 'assistant_not_named')
       : mode === 'draft' && speaksAlone && !(r.hold && !stopLine) && switches.forceDraft.includes(capability) ? 'ops_force_draft' : null;
 
+    const keepBanked = async (draftId: string | null): Promise<void> => {
+      const k = r.bank?.keep;
+      if (!k || !tenant.bank || reply === null) return;
+      await tenant.bank.keep({
+        conversationId: req.conversationId, turnMessageId: req.messageId, draftId,
+        question: req.text, key: k.key, language: k.language, productId: k.productId, phase: k.phase, first: k.first,
+        answer: reply, meaning: k.meaning,
+      });
+    };
+    // Rule 153 — a kept answer said again is counted, whether it went alone or waits as a draft.
+    if (r.bank?.used && tenant.bank && mode !== 'silent') await tenant.bank.used(r.bank.used);
+
     const recordDisclosure = async (why: 'first_auto_send' | 'identity_question') => {
       // In this turn's transaction, like the draft beside it. The send is
       // queued after the commit, so a queue that never accepts it leaves this
@@ -1955,6 +2036,8 @@ export async function commitTurn(
       // message it answered. Approved drafts and these share one outbound path.
       await tenant.events.append(req.conversationId, 'auto_sent', { capability, messageId: req.messageId, body: outbound.reply,
         ...(r.provenance.replyModel ? { model: r.provenance.replyModel } : {}) });
+      // Rule 153 — sent alone: kept, and said again from a day later unless a person stepped in meanwhile.
+      await keepBanked(null);
     } else {
       /*
        * Decided BEFORE the draft is written, because the draft has to carry
@@ -1977,6 +2060,8 @@ export async function commitTurn(
         ...(quoteId ? { quoteId } : {}),
       });
       draftCreated = { conversationId: req.conversationId, draftId: d.draftId };
+      // Rule 153 — a draft: kept, and said again only once the owner sends it, as written or in their own words.
+      await keepBanked(d.draftId);
       // G10 — the language the reply is in, so the card can say when the owner may not read it.
       const replyLanguage = r.analysis?.language.replyIn ?? r.analysis?.language.detected ?? r.newState.preferredLanguage ?? null;
       await tenant.events.append(req.conversationId, 'draft_pending', {

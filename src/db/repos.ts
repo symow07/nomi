@@ -46,6 +46,7 @@ import type { Signal } from '../core/scoring/signals.js';
 import { PRODUCT_CLAIMS, type AllowedClaim, type ClaimKind } from '../core/safety/claims.js';
 import type { KnowledgeSnippet } from '../core/types/knowledge.js';
 import { disclosesFirst, loadKillSwitches } from './opsFlags.js';
+import { answerBankRepo } from './answerBank.js';
 import { issueProofLinkTx } from './proofs.js';
 import { noteDeletionAsk } from './deletionAsks.js';
 import { recordOptOut } from './optOuts.js';
@@ -881,6 +882,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
 
   return {
     businessId, conversations, clients, catalog, orders, samples, deletionAsks, optOuts, orderProposals, signals, events, audit, autonomy, ops, drafts, knowledge, proofs,
+    bank: answerBankRepo(tx, businessId),
     zone: () => zoneOf(tx, businessId),
     hours: async () => (await sql<{ h: string | null }>`select working_hours as h from businesses where id = ${businessId}`.execute(tx)).rows[0]?.h ?? null,
     orderStaleDays: async () => (await sql<{ d: number }>`select order_stale_days as d from businesses where id = ${businessId}`.execute(tx)).rows[0]?.d ?? ORDER_STALE_DAYS_DEFAULT,

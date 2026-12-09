@@ -62,6 +62,11 @@ export interface Tenant {
   readonly drafts: DraftRepo;
   readonly knowledge: KnowledgeRepo;
   readonly proofs: ProofRepo;
+  /**
+   * Rule 153 (0272) — the answer bank: replies kept with the question they answered, said again when it comes back.
+   * Absent (fakes, tools that build a tenant by hand): nothing is looked up and nothing is kept.
+   */
+  readonly bank?: AnswerBankRepo;
   /** TZ — the workspace's own time zone; night-shift windows and "today" resolve in it. */
   zone(): Promise<string>;
   /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
@@ -81,6 +86,27 @@ export interface Tenant {
 export interface ProofRepo {
   /** Idempotent: one live token per quote. Null when the quote is not ours. */
   issue(quoteId: string): Promise<{ token: string } | null>;
+}
+
+/** Rule 153 (0272) — where a kept answer is found, and how one is kept. */
+export interface AnswerBankRepo {
+  /** The kept answer in force closest to this question, under the same language, product, stage and first-or-not. */
+  find(q: {
+    readonly language: string; readonly productId: string | null; readonly phase: string; readonly first: boolean;
+    readonly key: string; readonly meaning: readonly number[] | null;
+    readonly meaningMin: number; readonly wordsMin: number;
+  }): Promise<{ readonly id: string; readonly question: string; readonly answer: string; readonly closeness: number; readonly via: 'meaning' | 'words' } | null>;
+  /**
+   * Keep a reply with its question. `draftId` null: it went out alone, and counts from a day later. With a draft: it
+   * waits for the owner's decision (src/pipeline/approve.ts). Never kept when it names the customer it went to.
+   */
+  keep(e: {
+    readonly conversationId: string; readonly turnMessageId: string; readonly draftId: string | null;
+    readonly question: string; readonly key: string; readonly language: string; readonly productId: string | null;
+    readonly phase: string; readonly first: boolean; readonly answer: string; readonly meaning: readonly number[] | null;
+  }): Promise<void>;
+  /** A kept answer was said again. */
+  used(id: string): Promise<void>;
 }
 
 /**

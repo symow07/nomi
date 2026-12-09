@@ -173,6 +173,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **147** Today: the day as one band, then what to do and how it is going · [`pages`](rules/pages.md)
 - **148** The customer preview: what a seller wants at a glance, in one calm card · [`inbox`](rules/inbox.md)
 - **149** The assistant writes as the seller, in plain text, and says what it is when asked · [`assistant`](rules/assistant.md)
+- **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
 
 ## Read next
 
