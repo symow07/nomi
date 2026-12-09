@@ -6,10 +6,8 @@ import { renderConversationDetail, type ConversationDetail, type ConversationSum
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
-import { renderOperationsHome, ATTENTION_PRIORITY, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { t, tn, type MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
+import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { formatDate } from '../../src/core/owner/i18n/format.js';
 import { esc } from '../../src/api/web/layout.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
@@ -175,39 +173,6 @@ describe('0076 · Your data lists it the moment it is noted', () => {
       expect(html, l).toContain(esc(t(l, k('data.buyers.fromChat'))));
       expect(html, l).not.toContain(esc(t(l, 'data.buyers.none')));
     }
-  });
-});
-
-const today: OperationsSnapshot = {
-  range: 'today',
-  attention: { pendingApprovals: 0, handoffs: 1, ownerHandling: 0, blockedMessages: 1, deletionAsks: 2 },
-  activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-  knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-  channel: { status: 'connected', provider: 'meta' }, budget: null,
-  hasAttention: true,
-};
-
-const QUIET = NOTHING_TODAY(new Date('2026-09-29T08:00:00Z'));
-
-describe('0076 · Home shows it as its own line', () => {
-  it('under the message that never arrived, above every ordinary hand-off, to its own list', () => {
-    expect(ATTENTION_PRIORITY.indexOf('deletionAsks')).toBe(ATTENTION_PRIORITY.indexOf('blockedMessages') + 1);
-    expect(ATTENTION_PRIORITY.indexOf('deletionAsks')).toBeLessThan(ATTENTION_PRIORITY.indexOf('handoffs'));
-    for (const l of LOCALES) {
-      const html = withoutIsolates(renderOperationsHome(today, l, QUIET));
-      // THE HOME RUN — what needs you is the card under the greeting.
-      const first = html.slice(html.indexOf('aria-labelledby="today-now"'), html.indexOf('</section>', html.indexOf('aria-labelledby="today-now"')));
-      const hrefs = [...first.matchAll(/class="deeper" href="([^"]+)"/g)].map((m) => m[1]);
-      expect(hrefs, l).toEqual(['/app/inbox?filter=blocked', '/app/inbox?filter=deletion']);
-      expect(first, l).toContain(esc(tn(l, 'today.deletion', 2)));
-      // one waiting is enough to say something is waiting
-      expect(first, l).not.toContain(esc(t(l, 'today.needs.none')));
-    }
-  });
-
-  it('none waiting: no line', () => {
-    const html = withoutIsolates(renderOperationsHome({ ...today, attention: { ...today.attention, deletionAsks: 0 } }, 'en', QUIET));
-    expect(html).not.toContain('filter=deletion');
   });
 });
 

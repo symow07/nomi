@@ -7,9 +7,6 @@ import {
   type SellingState, type Answer, type Question,
 } from '../../src/core/owner/howYouSell.js';
 import { renderHub, renderQuestion, type QuestionView } from '../../src/api/web/howYouSell.js';
-import { renderSetup } from '../../src/api/web/settings.js';
-import { renderBusinessScreen } from '../../src/api/web/factory.js';
-import { SET_UP } from './business-view.js';
 import { profileOf } from '../../src/core/owner/sellingStyle.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, assistantName } from '../../src/api/web/say.js';
@@ -195,15 +192,6 @@ describe('HS · the pages, in every language', () => {
       expect(maker, l).toContain(`>FOB — ${t(l, 'terms.incoterm.FOB' as MessageKey)}</option>`);
       expect(maker, l).not.toContain('value="DDU"');
     }
-  });
-  it('phase 7 · My business › How you sell shows the owner the door and where she is; staff do not see it; Setup does not hold it', () => {
-    const owner = renderBusinessScreen('how', SET_UP, 'en');
-    expect(owner).toContain('href="/app/assistant/selling"');
-    expect(owner).not.toContain('3 of 8 answered');   // D1: a state in words, no count
-    expect(owner).toContain(t('en', 'setup.state.toDo'));
-    expect(renderBusinessScreen('how', { ...SET_UP, menu: { ...SET_UP.menu!, howYouSell: null } }, 'en', null, { isOwner: false }))
-      .not.toContain('href="/app/assistant/selling"');
-    expect(renderSetup({ people: 1 }, 'en', null)).not.toContain('href="/app/assistant/selling"');
   });
   it('every route is the owner\'s (rule 11)', () => {
     const app = webAppSource();

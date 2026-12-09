@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
-import { readFileSync } from 'node:fs';
 import { questionKey, suggestionsFrom } from '../../src/core/owner/answerSuggestions.js';
 import { renderAnswerSuggestions } from '../../src/api/web/answerSuggestions.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
