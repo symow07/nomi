@@ -76,6 +76,8 @@ describe('rule 148 · the customer preview', () => {
 
   it('the route serves it, and the sheet\'s close sits inside the card; on a phone it is a bottom sheet', () => {
     expect(webAppSource()).toContain("app.get('/app/customers/:clientId/card'");
+    // Owed is Books data: only a viewer Books lets see it gets it (staff do not), as on Today.
+    expect(webAppSource()).toContain("books: booksShown() && booksMay(personOf(s), 'see') }))");
     expect(PREVIEW_CSS).toContain('dialog.sheet:has(.pview) .sheet-bar { position:absolute;');
     expect(PREVIEW_CSS).toMatch(/@media \(max-width: 720px\)[\s\S]*dialog\.sheet \.pview \{ max-inline-size:none; border-end-start-radius:0; border-end-end-radius:0;/);
   });
