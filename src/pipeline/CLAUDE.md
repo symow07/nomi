@@ -24,3 +24,10 @@ closed.
 - `npm run trust` (the safety scenarios) and `node tools/pre-pilot.mjs --scripted` for anything that touches sending.
 - A change to the analysis prompt or the model needs the live check in `CLAUDE.md` §3, before and after. Never run it
   while the integration suite runs: both start workers on the same queues.
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Rules, Sending: [`docs/team/rules/sending.md`](../../docs/team/rules/sending.md)
+- Rules, The assistant: [`docs/team/rules/assistant.md`](../../docs/team/rules/assistant.md)
+- The channels a reply leaves by: [`src/channels/CLAUDE.md`](../../src/channels/CLAUDE.md)

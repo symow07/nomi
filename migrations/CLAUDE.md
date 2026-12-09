@@ -12,3 +12,9 @@ Numbered SQL files applied in order by `tools/migrate.mjs`. `supabase/schema.sql
 - Before a pull request that migrates is merged: a backup from the same hour (`docs/operations/BACKUP-RESTORE.md`).
   Railway deploys on merge.
 - Comments in old migrations name documents at their old paths. Leave them; `docs/README.md` says where each went.
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Rules, Running it: [`docs/team/rules/operations.md`](../docs/team/rules/operations.md)
+- Queries and tables: [`src/db/CLAUDE.md`](../src/db/CLAUDE.md)
