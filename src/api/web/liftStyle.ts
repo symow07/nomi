@@ -172,6 +172,72 @@ export const LIFT_CSS = `
   .owner-shell main p.business-name, .owner-shell main .il-business { display:none; }
   .owner-shell main .dy-figure { font-size:calc(var(--font-size-title) * 2); }
 }
+
+/* Business profile: fields stacked under their names, languages as chips, the doors beside the form */
+.owner-shell main #profile-form section.set-sec.set-sec { display:block; margin-block-start:var(--space-24); padding:0; border:0; }
+.owner-shell main #profile-form section.set-sec > .set-h.set-h { position:static; margin-block-end:var(--space-20); font-size:var(--font-size-title); }
+.owner-shell main #profile-form .set-rows { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--space-24); margin:0; }
+.owner-shell main #profile-form .set-rows > .setrow.setrow.setrow.setrow { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-8); padding:0; border:0; }
+.owner-shell main #profile-form .fr-l { display:flex; flex-direction:column; gap:var(--space-4); }
+.owner-shell main #profile-form .fr-name { font-size:var(--font-size-small); font-weight:600; }
+.owner-shell main #profile-form .fr-c { display:block; }
+.owner-shell main #profile-form .fr-c > :is(input, select, textarea) { box-sizing:border-box; inline-size:100%; }
+.owner-shell main #profile-form textarea { min-block-size:7rem; }
+.owner-shell main #profile-form .langs { display:flex; flex-wrap:wrap; gap:var(--space-8); }
+.owner-shell main #profile-form .langs .chkbox { position:relative; box-sizing:border-box; min-block-size:40px; padding:0 var(--space-16); gap:var(--space-8); border:1px solid var(--color-control-line); border-radius:var(--radius-chip); background:var(--color-surface); font-size:var(--font-size-small); font-weight:500; cursor:pointer; }
+.owner-shell main #profile-form .langs .chkbox:hover { border-color:var(--color-ink); }
+.owner-shell main #profile-form .langs .chkbox input { position:absolute; inset:0; inline-size:100%; block-size:100%; margin:0; opacity:0; cursor:pointer; }
+.owner-shell main #profile-form .langs .chkbox:has(input:checked) { border-color:var(--color-ink); background:var(--color-ink); color:var(--color-surface); }
+.owner-shell main #profile-form .langs .chkbox:has(input:checked)::before { content:""; flex:none; inline-size:9px; block-size:5px; position:relative; inset-block-start:-2px; border-inline-start:2px solid currentColor; border-block-end:2px solid currentColor; transform:rotate(-45deg); }
+.owner-shell main #profile-form .langs .chkbox:has(input:focus-visible) { box-shadow:0 0 12px 1px var(--color-focus-edge); }
+.owner-shell main #profile-form .set-save { display:flex; flex-direction:row-reverse; justify-content:flex-start; gap:var(--space-8); margin-block-start:var(--space-32); padding-block-start:var(--space-20); border-block-start:1px solid var(--color-border); }
+.owner-shell main #profile-form ~ section.set-sec.set-sec { display:block; margin-block-start:var(--space-32); padding:0; border:0; }
+.owner-shell main #profile-form ~ section.set-sec > .set-h.set-h { position:static; margin-block-end:var(--space-16); font-size:var(--font-size-small); font-weight:600; color:var(--color-ink-secondary); }
+.owner-shell main #profile-form ~ section.set-sec .set-rows { display:grid; gap:var(--space-12); margin:0; }
+.owner-shell main #profile-form ~ section.set-sec .set-rows > .setrow.setrow.setrow.setrow { position:relative; display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-16); border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); }
+.owner-shell main #profile-form ~ section.set-sec .setrow:hover { border-color:var(--color-ink-secondary); }
+.owner-shell main #profile-form ~ section.set-sec .fr-name { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-8); font-weight:600; }
+.owner-shell main #profile-form ~ section.set-sec a.deeper::before { content:""; position:absolute; inset:0; }
+.owner-shell main #profile-form ~ section.set-sec .fr-value { color:var(--color-ink-secondary); font-size:var(--font-size-small); }
+@media (min-width:721px) {
+  .owner-shell main #profile-form .set-rows { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .owner-shell main #profile-form .setrow:has(textarea), .owner-shell main #profile-form .setrow:has(.langs) { grid-column:1 / -1; }
+}
+@media (min-width:1100px) {
+  .owner-shell main #profile-form ~ section.set-sec .set-rows { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width:720px) {
+  .owner-shell main #profile-form .langs .chkbox { min-block-size:44px; }
+}
+
+/* Settings is a window over the app: its menu on one side, the page on the other, one way out */
+.owner-shell main .sa-close { display:none; }
+@media (min-width:1000px) {
+  .owner-shell .layout:has(.settings-area) > .sect { position:fixed; z-index:42; inset-block:4vh; inset-inline-start:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; inline-size:17rem; block-size:auto; margin:0; padding:var(--space-12); border:0; border-start-start-radius:var(--radius-panel); border-end-start-radius:var(--radius-panel); background:var(--color-paper); box-shadow:none; overflow-y:auto; }
+  .owner-shell .layout:has(.settings-area) > .content { position:fixed; z-index:41; inset-block:4vh; inset-inline-start:calc(max(var(--space-24), 50vw - 640px) + 17rem); inset-inline-end:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; block-size:auto; min-block-size:0; margin:0; border:0; border-inline-start:1px solid var(--color-border); border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 200vmax color-mix(in srgb, var(--color-ink) 38%, transparent); overflow-y:auto; }
+  .owner-shell .layout:has(.settings-area) > .content > main { padding:var(--space-32) var(--space-40) var(--space-40); }
+  .owner-shell main .sa-close { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-12)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-12)); display:inline-grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); }
+  .owner-shell main .sa-close:hover { background:var(--color-sand); color:var(--color-ink); }
+  .owner-shell main .sa-close > .xi { inline-size:18px; block-size:18px; }
+  .owner-shell .layout:has(.settings-area) > .content > .help-door { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-8)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-48) + var(--space-8)); }
+}
+
+/* rounder: fields with soft corners, a search field as one bubble */
+.owner-shell main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]), select, textarea) { border-radius:var(--radius-card); }
+.owner-shell main :is(input[type=search], .field-search, .field-search input) { border-radius:var(--radius-chip); }
+.owner-shell main .ss-form .ss-row input { block-size:44px; padding-inline:var(--space-20); border-color:var(--color-border); background-color:var(--color-paper); }
+.owner-shell main .ss-form .ss-row input:hover, .owner-shell main .ss-form .ss-row input:focus { border-color:var(--color-border); background-color:var(--color-surface); }
+/* Settings' menu: rows, each with its round mark, no frames */
+.owner-shell main ul.sa-index-list.sa-index-list { display:flex; flex-direction:column; gap:0; }
+.owner-shell main ul.sa-index-list.sa-index-list > li { border:0; border-radius:var(--radius-panel); background:transparent; box-shadow:none; }
+.owner-shell main ul.sa-index-list.sa-index-list > li:hover { border:0; background:var(--color-sand); }
+.owner-shell main ul.sa-index-list.sa-index-list > li > a { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--space-12); padding:var(--space-12); }
+.owner-shell main ul.sa-index-list.sa-index-list .sa-menu-name { flex-direction:row; align-items:center; gap:var(--space-16); }
+.owner-shell main ul.sa-index-list.sa-index-list .sect-ic { border-radius:var(--radius-chip); }
+.owner-shell main section.sa-menu { margin-block-start:var(--space-24); }
+@media (min-width:1000px) {
+  .owner-shell .layout:has(.settings-area):not(:has(> .sect)) > .content { inset-inline-start:max(var(--space-24), calc(50vw - 640px)); border:0; border-radius:var(--radius-panel); }
+}
 `;
 
 /** The door wears the same field as the shell. */

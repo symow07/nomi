@@ -74,3 +74,22 @@ describe('UI critique · the lift (rule 150)', () => {
     expect(LIFT_CSS + DOOR_LIFT_CSS).not.toMatch(/uppercase|transition|animation/);
   });
 });
+
+describe('UI critique · Settings is a window (rule 151)', () => {
+  it('the profile pop-up opens Settings, and every settings page carries its way out', () => {
+    expect(src('src/api/web/profileMenu.ts')).toContain("row('/app/settings', 'settings', t(locale, 'nav.settings'))");
+    expect(src('src/api/web/settingsArea.ts')).toContain('<a class="sa-close" href="/app"');
+  });
+
+  it('the window is drawn from 1000 px only: a phone keeps the page as the screen', () => {
+    const at = LIFT_CSS.indexOf('.owner-shell .layout:has(.settings-area) > .content { position:fixed;');
+    expect(at).toBeGreaterThan(-1);
+    expect(LIFT_CSS.lastIndexOf('@media (min-width:1000px)', at)).toBeGreaterThan(-1);
+    expect(LIFT_CSS).toContain('.owner-shell main .sa-close { display:none; }');
+  });
+
+  it('Business profile: languages are chips over their own tick boxes; the menu has no frames', () => {
+    expect(LIFT_CSS).toContain('#profile-form .langs .chkbox:has(input:checked)');
+    expect(LIFT_CSS).toContain('ul.sa-index-list.sa-index-list > li { border:0;');
+  });
+});
