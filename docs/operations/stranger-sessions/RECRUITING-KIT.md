@@ -89,7 +89,7 @@ Read it aloud at the start, or send it before the call; ask for a plain "yes". K
 **At the end (5 minutes)**
 1. Ask the three closing questions from the script.
 2. Thank them; give the gift.
-3. Within the hour: copy each failure into `docs/product/JURY-FIXES.md` as a new P1 for its page's owner (the script names
+3. Within the hour: copy each failure into `docs/history/JURY-FIXES.md` as a new P1 for its page's owner (the script names
    the owner of each task's page).
 
 **Pass mark (final gate):** each task succeeds for at least two of three people, and each Settings task (6, 7, 9, 10)

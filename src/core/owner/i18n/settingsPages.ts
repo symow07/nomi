@@ -1,5 +1,5 @@
 /**
- * Jury fixes, thread S, S4 and S5 (2026-12-04; docs/product/JURY-FIXES.md) — the words of the Settings pages redrawn page by
+ * Jury fixes, thread S, S4 and S5 (2026-12-04; docs/history/JURY-FIXES.md) — the words of the Settings pages redrawn page by
  * page: Team's people first with an Invite door, Business profile's three questions first and its two sub-pages,
  * Your data's one download. Every line here is queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
  */

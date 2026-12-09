@@ -1,7 +1,7 @@
 import { checkRegistry } from './registry.js';
 /**
  * E2 (Phase 5; 0206) — THE BUSINESS'S OWN IDENTIFIERS, as its books and its FEC carry them: the ICE, the IF and the
- * RC with its court. A rule is checked only where an official source publishes one (docs/product/PHASE-5.md, E2):
+ * RC with its court. A rule is checked only where an official source publishes one (docs/history/PHASE-5.md, E2):
  *
  *   · ICE — fifteen positions (OMPIC: « composé de 15 positions »; the ICE portal's guide). Spaces as typed are
  *     taken out. Neither "digits only" nor the check key is checked: no official text states either.

@@ -28,7 +28,7 @@ import type { Locale } from '../../src/core/owner/i18n/locale.js';
  * SWITCHED ON AREA BY AREA. Every check runs on every area every time. A failure fails the build only in an area
  * where that check is switched ON (`ON` below): an area goes on as soon as its owner has fixed its failures, and
  * stays on, so nothing new slips in. Failures in the other areas are written to `build-checks-report.json` (in the
- * scratch folder `REPORT_DIR`, when given) and summed in the output, for docs/product/JURY-FIXES.md and their owners.
+ * scratch folder `REPORT_DIR`, when given) and summed in the output, for docs/history/JURY-FIXES.md and their owners.
  */
 type Area = 'home' | 'inbox' | 'customers' | 'products' | 'assistant' | 'books' | 'reports' | 'ask' | 'settings' | 'other';
 type Check = 'places' | 'redirects' | 'titles' | 'english' | 'bidi' | 'facts' | 'words';

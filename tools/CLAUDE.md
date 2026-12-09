@@ -5,7 +5,8 @@ or Python; nothing here is imported by `src/`.
 
 - **Checks run by `npm run check`**: `check-boundaries.mjs` (pure core), `check-reachable.mjs` (no orphan module, and
   the unused-export ceiling in `symbol-baseline.json`), `check-doc-links.mjs` (no dead document link),
-  `check-agent-map.mjs` (the instruction files stay short, linked, and the rule index complete).
+  `check-agent-map.mjs` (the instruction files stay short, linked, and the rule index complete), `docs-index.mjs`
+  (`docs/INDEX.md` lists every document; after adding or renaming one, run it with `--write`).
 - **Tests**: `run-integration-isolated.mjs` (its own Postgres), `run-integration.mjs`, `integration-shards.mjs`,
   `pre-pilot.mjs`.
 - **Schema**: `migrate.mjs`, `migrate-mark.mjs`. **Merging**: `gated-merge.sh`.

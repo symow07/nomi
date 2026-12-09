@@ -1,5 +1,5 @@
 /**
- * Jury fixes, thread J (2026-12-07; docs/product/JURY-FIXES.md) — the door, accounts, billing and the public pages. Sign-up
+ * Jury fixes, thread J (2026-12-07; docs/history/JURY-FIXES.md) — the door, accounts, billing and the public pages. Sign-up
  * asks for the business's name, its kind, its country, an e-mail, a password and two ticks; the kind says what it
  * changes; the age is one tick. The terms gain a section on Books. Every line here is queued for a native read
  * (docs/product/NATIVE-REVIEW-UI.md).
