@@ -283,6 +283,9 @@ export const LIFT_CSS = `
 .owner-shell main .set-rows > .setrow:not(.wk-day) > .fr-c > input:not([type=checkbox],[type=radio]) { inline-size:min(100%, 28rem); }
 .owner-shell main .set-rows > .setrow:not(.wk-day) > .fr-c > input:is([type=number], [inputmode=numeric], [inputmode=decimal]) { inline-size:9rem; }
 .owner-shell main fieldset.choices { margin-block-end:var(--space-12); }
+
+/* The Inbox mark on the rail and the phone bar (the owner, 2026-12-09: "this plus nine thing looks so bad"): one small dot says someone waits; the figure stays for a screen reader's label and inside the Inbox. */
+.owner-shell .layout nav.side .navcount.navcount { position:absolute; inset-block-start:var(--space-8); inset-inline-start:calc(50% + var(--space-8)); inset-inline-end:auto; inline-size:8px; block-size:8px; min-inline-size:0; margin:0; padding:0; overflow:hidden; font-size:0; line-height:0; color:transparent; background:var(--color-cue); border-radius:var(--radius-chip); box-shadow:none; }
 `;
 
 /** The door wears the same field as the shell. */
