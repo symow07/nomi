@@ -15,10 +15,6 @@ import { linkedCss } from './linked-css.js';
  */
 
 const site = (l: Locale) => renderSite({ locale: l, path: '/', contact: 'hello@example.test', signIn: '/login', noindex: false });
-const rule = (css: string, selector: string): string => {
-  const at = css.indexOf(`${selector} {`);
-  return at < 0 ? '' : css.slice(at, css.indexOf('}', at) + 1);
-};
 
 /* Homepage V9 (2026-12-03) replaced the site these findings were about (its example card, its buttons, its cards, its
    prepared mail): tests/parity/site.test.ts holds the page now. The door's and sign-up's halves stay below. */

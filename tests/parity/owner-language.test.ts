@@ -8,8 +8,6 @@ import { parseOwnerReply } from '../../src/core/conversation/cards.js';
 import { renderConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { everyScreen } from './employee-screens.js';
-import { renderOperationsHome } from '../../src/api/web/operations.js';
-import type { TodayData } from '../../src/api/web/today.js';
 import { renderReport } from '../../src/api/web/reports.js';
 import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
 import { SHOPIFY_SCREEN_LABELS, withoutShopifyScreenLabels } from './shopify-screen-labels.js';
@@ -118,29 +116,6 @@ describe('M1 · no owner-facing string is software talk (the whole catalogue)', 
   });
 });
 
-/* ── the rule, over what the surfaces actually render ────────────────────── */
-
-const emptyOps = renderOperationsHome({
-  range: 'today',
-  attention: { pendingApprovals: 2, handoffs: 1, ownerHandling: 0, blockedMessages: 1 },
-  hasAttention: true,
-  activity: { handled: 9, draftsCreated: 3, corrections: 1 },
-  knowledge: { openGaps: 2, recentCorrections: 1, recentlyTaught: 4 },
-  channel: { provider: 'meta', status: 'connected' }, budget: null,
-}, 'zh', {
-  now: new Date('2026-09-29T08:00:00Z'),
-  needs: { total: 2, rows: [{
-    conversationId: 'c1', buyer: 'Ahmed', country: 'AE', status: 'awaiting', needsAction: true,
-    ownership: 'WAITING_HUMAN', heldBy: null, awaitingReview: false, handoffReason: 'human_requested',
-    latestMessage: null, latestAt: new Date('2026-09-29T07:40:00Z'),
-    product: { name: 'Canvas tote', nameZh: '帆布袋' }, quantity: 20000, unitPrice: null,
-  }] },
-  // The warmth run — the hero's faces and the day's three figures replace the last 24 hours and Coming up.
-  handled: { total: 9, people: [{ conversationId: 'c9', clientId: '99999999-9999-4999-8999-999999999999', name: 'Ahmed', photo: null, word: 'quoted' }] },
-  tally: { orders: 1, quotes: 3, afterHours: 2 },
-  sending: ['whatsapp'],
-} satisfies TodayData);
-
 const inboxList = renderInboxList({
   filter: 'all', waitingCount: 2, blockedCount: 1,
   conversations: [{
@@ -188,7 +163,6 @@ const employee = everyScreen({
 
 const LIVE_SURFACES: Record<string, string> = {
   employee,
-  operations: emptyOps,
   inboxList,
   conversationDetail,
   analytics,

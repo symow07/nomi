@@ -4,10 +4,10 @@ import { zoneChoices, zoneLabel, zoneLabelsAmong, zonePlace, zoneKept, zoneCity,
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
-import { type Locale, LOCALE_LABEL, SERVED_LANGUAGES, SERVED_LABEL } from '../../core/owner/i18n/locale.js';
+import { type Locale, SERVED_LANGUAGES, SERVED_LABEL } from '../../core/owner/i18n/locale.js';
 import { type MessageKey, countryName } from '../../core/owner/i18n/messages.js';
 import { datePartOrder, monthNames } from '../../core/owner/i18n/format.js';
-import { t, tn, assistantName, setupState } from './say.js';
+import { t, tn, assistantName } from './say.js';
 import { icon, type IconId, GO } from './icons.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { FORBIDDEN_FLOOR, FLOOR_BY_LANGUAGE } from '../../core/safety/forbiddenWords.js';
@@ -26,7 +26,7 @@ import { decimal } from '../../core/types/decimal.js';
 import { currencyLabel, currencyInLine, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { currencyOf, hasPrices, ratePairOf } from '../../db/currency.js';
 
-import { deeper, back, esc, conversationUrl, ASSISTANT_HOME } from './layout.js';
+import { deeper, back, esc, conversationUrl } from './layout.js';
 import { agentMark } from './agentMark.js';
 import { fieldRow, cardActs, keptValue, keptError, keptInvalid, type Kept } from './rows.js';
 import { pageHead, setSection, setRow, setNotice, saveForm, saveActs, rowAction, searchList, listRow } from './settingsPage.js';
@@ -35,13 +35,6 @@ import { flashBanner, type Flash } from './flash.js';
 import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
 import { validateIdentifiers, keepsMoroccanBooks, ICE_POSITIONS, type Identifiers, type IdentifiersInput, type IdentifierField, type IdentifierError } from '../../core/books/identifiers.js';
 import * as show from './values.js';
-
-/**
- * Phase 7 — My business › How you sell: the menu the terms, samples, closures
- * and rate pages are opened from, and lead back to (factory.ts names it
- * `BUSINESS_SCREEN_PATH.how`; written out here, as factory.ts reads this file).
- */
-import { alertWayName } from './phoneAlerts.js';
 
 /** Phase 4 — in place of a form only the owner may send: the values stay
  *  on the page to read, and this says whose decision they are. */
@@ -403,93 +396,6 @@ export type SetupView = {
   /** 0130 — this person's advisor history is kept now. Absent: it is not. */
   readonly advisorKept?: boolean;
 };
-
-export function renderSetup(v: SetupView, locale: Locale, flash: Flash | null): string {
-  const setup = setupState();
-  const owner = (v.viewer ?? OWNER_VIEW).isOwner;
-  const step = (k: string): boolean | null => setup?.steps.find((x) => x.step === k)?.done ?? null;
-  const toneOf = (done: boolean | null): 'ok' | 'warn' | undefined => done === null ? undefined : done ? 'ok' : 'warn';
-  const named = step('name');
-  const billingTone = !v.billing || !v.billing.configured ? undefined
-    : v.billing.exempt || ['cardSaved', 'trial', 'active'].includes(v.billing.status) ? 'ok' as const
-    : ['past_due', 'lapsed'].includes(v.billing.status) ? 'bad' as const : undefined;
-  const billing = v.billing
-    ? (!v.billing.configured ? t(locale, 'setup.value.notSetUp')
-      : v.billing.exempt ? t(locale, 'setup.value.billing.exempt')
-      : (['none', 'cardSaved', 'trial', 'active', 'past_due', 'lapsed'] as const).includes(v.billing.status as never)
-        ? t(locale, `setup.value.billing.${v.billing.status}` as MessageKey) : '')
-    : '';
-  const start = [
-    // The guided path, with where setting up stands: its five steps are one tap down.
-    menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),
-      value: setup ? (setup.next === null ? t(locale, 'setup.state.done') : t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total })) : null,
-      tone: setup ? toneOf(setup.next === null) : undefined }),
-    menuRow({ href: '/app/assistant/name', icon: 'setup', label: t(locale, 'nav.onboarding'),
-      value: named === null ? null : t(locale, named ? 'setup.value.nameConfirmed' : 'setup.value.nameNotConfirmed'), tone: toneOf(named) }),
-    // The warmth run, phase 8 — Notifications: the row says how they reach this reader now;
-    // phase 9 (w4-settings-a-02) — and, when nothing does, says that, not a way that cannot reach them.
-    menuRow({ href: '/app/settings/alerts', icon: 'alerts', label: t(locale, 'alerts.title'),
-      desc: v.alerts?.way === null ? t(locale, 'setup.alerts.nothing') : null,
-      value: !v.alerts ? null : v.alerts.way !== undefined ? (v.alerts.way ? alertWayName(locale, v.alerts.way) : null)
-        : !v.alerts.available ? t(locale, 'setup.value.unavailable')
-        : v.alerts.phones === 0 ? t(locale, 'setup.value.off') : tn(locale, 'setup.value.phones', v.alerts.phones),
-      tone: v.alerts?.way === null ? 'warn' : v.alerts?.way === undefined && v.alerts?.available && v.alerts.phones > 0 ? 'ok' : undefined }),
-    // The switch, a tap down: the row says which language is in force, in its own name.
-    menuRow({ href: '/app/settings/language', icon: 'language', label: t(locale, 'settings.language.title'), value: LOCALE_LABEL[locale] }),
-  ];
-  const account = [
-    menuRow({ href: owner ? '/app/settings/people' : null, icon: 'people', label: t(locale, 'people.title'), value: tn(locale, 'setup.state.people', v.people) }),
-    menuRow({ href: '/app/settings/account', icon: 'account', label: t(locale, 'account.title'),
-      value: !v.signIn ? null : v.signIn.email ?? t(locale, 'setup.value.accessCode') }),
-    ...(owner ? [
-      menuRow({ href: '/app/settings/billing', icon: 'billing', label: t(locale, 'billing.title'), value: billing, tone: billingTone }),
-      menuRow({ href: '/app/settings/data', icon: 'data', label: t(locale, 'data.title'),
-        value: v.dataWaiting === null || v.dataWaiting === undefined ? null
-          : v.dataWaiting === 0 ? t(locale, 'setup.value.nothingWaiting') : tn(locale, 'setup.value.requests', v.dataWaiting),
-        tone: v.dataWaiting ? 'warn' : undefined }),
-    ] : []),
-    // 0130 — each person's own advisor history: their switch and their download (D4); the owner's workspace and team.
-    menuRow({ href: '/app/settings/advisor-history', icon: 'data', label: t(locale, 'advisor.history.title'),
-      value: t(locale, v.advisorKept ? 'advisor.history.valueOn' : 'advisor.history.valueOff') }),
-  ];
-  return `<h1 class="page">${esc(t(locale, 'nav.setup'))}</h1>
-    ${flashBanner(flash)}
-    ${/* Phase 9 (V1-153) — the screen's own name says what this card is: no third name for setting up above it. */ ''}${menuGroup('start', null, start)}
-    ${menuGroup('account', t(locale, 'setup.group.yours'), account)}`;
-}
-
-// The language switch is Settings › You › Account's `#language` section (rule 104): one select, saved with the page.
-
-/**
- * THE WARMTH RUN (2026-10-03), phase 1 — SETTINGS: the screen the rail's
- * Settings opens. Two rows, each with its shape and where it stands — My
- * business (the business's name) and Setup (its steps, while any is left) —
- * and Log out at the foot, apart from them: it is the one row that does
- * something rather than opening something.
- *
- * THE ADVISOR RUN (2026-10-06) — the assistant's page moved here, whole: the first row is the assistant (its
- * name, its own slot), and the line under it says how much it does alone as it stands, so that control keeps
- * its prominence one level in. Absent (`assistant` not given): the two rows as before.
- */
-export function renderSettingsHome(locale: Locale, flash: Flash | null, assistant?: { readonly alone: string }): string {
-  const setup = setupState();
-  const progress = setup ? (setup.next === null ? t(locale, 'setup.state.done') : t(locale, 'nav.setup.progress', { done: setup.done, total: setup.total })) : '';
-  // One row as every menu draws it (`menuRow`). A step still to do carries the to-do ○ in the
-  // secondary ink (`.sr-value.warn`, w4-whole-06), never the waiting signal.
-  const row = (href: string, shape: Parameters<typeof icon>[0], label: string, value: string, tone?: 'ok' | 'warn') =>
-    menuRow({ href, icon: shape, label, value, ...(tone ? { tone } : {}) });
-  // Phase 9 (w4-today-setup-28) — My business carries no value: the business's name is printed just above the heading.
-  return `<h1 class="page">${esc(t(locale, 'nav.settings'))}</h1>
-    ${flashBanner(flash)}
-    <ul class="scard">
-      ${assistant ? menuRow({ href: ASSISTANT_HOME, agent: true, label: assistantName(locale), desc: assistant.alone }) : ''}
-      ${row('/app/business', 'business', t(locale, 'nav.factory'), '')}
-      ${row('/app/settings/setup', 'setup', t(locale, 'nav.setup'), progress, setup ? (setup.next === null ? 'ok' : 'warn') : undefined)}
-    </ul>
-    <form class="scard sr-foot" method="post" action="/logout">
-      <button class="srow sr-menu sr-out" type="submit">${icon('logout')}<span class="sr-main"><span class="sr-label">${esc(t(locale, 'header.logout'))}</span></span></button>
-    </form>`;
-}
 
 /** The business profile, on its own page (it was inline among Setup's doors). */
 /** TZ — the workspace's zone and the country its choices come from. */

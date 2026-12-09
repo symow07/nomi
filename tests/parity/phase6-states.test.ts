@@ -9,7 +9,6 @@ import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbo
 import { renderAddForm, renderPhotoRefusal } from '../../src/api/web/products.js';
 import { renderPageFactsForm } from '../../src/api/web/pageFacts.js';
 import { renderHours, forbiddenSection, type HoursView, type ForbiddenView } from '../../src/api/web/settings.js';
-import { renderGuide } from '../../src/api/web/guide.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
 import { t, messages } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -127,16 +126,6 @@ describe('phase 6 · nothing waits for something that never comes', () => {
     expect(atWork('Stripe is confirming the card')).toBe('<div class="block working" role="status"><span>Stripe is confirming the card</span>'
       + '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>');
     expect(atWork('x', true)).toContain('' + agentMark(16, 'am as') + ' ');
-  });
-
-  it('the guide: instructions are readable immediately without fetching an outdated recording', () => {
-    const html = renderGuide({ steps: [], next: 'profile' }, 'en', 'Lily');
-    expect(html).not.toContain('<video');
-    expect(html).not.toContain('/assets/guide/');
-    expect(html).toContain('<details class="gs-help" open>');
-    expect(html).not.toContain(t('en', 'guide.profile.cap.1'));   // D2: no written menu path on the page
-    expect(html).toContain(t('en', 'guide.profile.cap.2'));
-    expect(html).toContain('data-first-step href="/app/settings/business/profile"');
   });
 });
 

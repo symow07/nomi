@@ -1,12 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
-import { renderOperationsHome } from '../../src/api/web/operations.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { everyScreen } from './employee-screens.js';
 import { renderFactory } from '../../src/api/web/factory.js';
-import type { OperationsSnapshot } from '../../src/api/web/operations.js';
 import type { FactoryView } from '../../src/api/web/factory.js';
 import type { EmployeeProfile, HerContext } from '../../src/api/web/employee.js';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
@@ -16,16 +13,6 @@ import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.j
  * Never a dead end, never error-styled, never a success that did not happen.
  */
 const NOW = new Date('2026-08-02T10:00:00Z');
-
-const emptyTodaySnapshot: OperationsSnapshot = {
-  range: 'today',
-  attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-  hasAttention: false,
-  activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-  knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-  channel: { provider: 'disabled', status: 'not_connected' }, budget: null,
-};
-const emptyToday = renderOperationsHome(emptyTodaySnapshot, 'en', NOTHING_TODAY(NOW));
 
 const emptyProfile: EmployeeProfile = {
   stage: 'probation', hireDate: null, knows: 0, canDo: [], needConfirm: [], capabilities: [],
@@ -73,7 +60,6 @@ const emptyCalendar = renderCalendar({
 }, 'en');
 
 const SURFACES: readonly (readonly [string, string])[] = [
-  ['Today', emptyToday],
   ['Buyers · needs you', emptyBuyers('pending')],
   ['Buyers · all', emptyBuyers('all')],
   ['小雅', emptyHer],
@@ -107,19 +93,6 @@ describe('Phase F · every empty surface says what happens next', () => {
     // and a search that found nobody is not an achievement
     expect(emptySearch).not.toContain('class="ok"');
     expect(emptySearch).not.toContain('ok-line');
-  });
-
-  it('the quiet branches still lead somewhere', () => {
-    // nobody can reach the assistant yet: the setup step's own door, to connect where customers write (phase 9, w4-today-setup-16)
-    expect(emptyToday).toContain('href="/app/settings/channels"');
-    // The warmth run — "Coming up" left Today (the calendar has its nav entry);
-    // the day's figures keep their door to Results, whatever the day held.
-    expect(emptyToday).toContain('href="/app/analytics"');
-    expect(emptyBuyers('all')).toContain('href="/app/assistant/go-live"');
-    // every buyer, the search let go — phase 4: the whole list is the list's own address
-    expect(emptySearch).toContain('class="deeper" href="/app/inbox?filter=all"');
-    // the warmth run — an empty calendar's one door is adding a date to it
-    expect(emptyCalendar).toContain('<details class="cal-add"><summary>Add a date</summary><form method="post" action="/app/calendar/entries"');
   });
 
   it('does not offer a door into another empty room', () => {

@@ -2,7 +2,6 @@ import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { FLASH_COOKIE } from '../../src/api/web/flash.js';
 import { offlineModels } from '../pipeline/fakes.js';
 import { signUpWithCode, type Outbox, PASSING_BOT_CHECK } from './signUpWithCode.js';
 
@@ -42,12 +41,6 @@ d('phase 6 · states (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   const cookieOf = (r: { headers: Record<string, unknown> }, name: string) =>
     ([] as string[]).concat(r.headers['set-cookie'] as string | string[] ?? [])
       .map((c) => c.split(';')[0]!).find((c) => c.startsWith(`${name}=`) && c !== `${name}=`) ?? '';
-  /** Where an action lands, drawn with the notice it left — as the browser follows the redirect. */
-  const landing = async (r: { statusCode: number; headers: Record<string, unknown> }) => {
-    expect(r.statusCode).toBe(302);
-    const flash = cookieOf(r, FLASH_COOKIE);
-    return prod.app.inject({ method: 'GET', url: settingsHref(String(r.headers['location'])), headers: { cookie: `${cookie}; ${flash}` } });
-  };
   const one = async <T>(q: string, args: unknown[]): Promise<T> => (await admin.query(q, args)).rows[0] as T;
 
   const A = { ...ABOUT, factory: `Rug Room ${RUN}`, name: 'Sami', email: `sami-${RUN}@rugs.example`, password: `rugs-password-${RUN}`, country: 'AE', invite: '' };

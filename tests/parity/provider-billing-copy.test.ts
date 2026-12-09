@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
-import type { TodayData } from '../../src/api/web/today.js';
 import { renderConversationDetail, needsWhy, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderOwnerAlert, operatorSubjectKey, OPERATOR_ALERT_KINDS, goesByMail } from '../../src/pipeline/notify.js';
 import { heartbeatTick } from '../../src/worker/heartbeat.js';
@@ -27,24 +25,6 @@ import { SIGNAL_SAMPLES, PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason,
 const NAME = 'Lily';
 const NOW = new Date('2026-10-04T08:00:00Z');
 
-const snapshot = (refusing: boolean): OperationsSnapshot => ({
-  range: 'today',
-  attention: { pendingApprovals: 0, handoffs: 1, ownerHandling: 0, blockedMessages: 0, deletionAsks: 0, ordersWaiting: 0 },
-  hasAttention: true,
-  activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-  knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-  channel: { provider: 'meta', status: 'connected', live: true },
-  budget: null,
-  ...(refusing ? { providerRefusing: true } : {}),
-});
-const today = (): TodayData => ({
-  now: NOW,
-  needs: { total: 0, rows: [] },
-  handled: { total: 0, people: [] },
-  tally: { orders: 0, quotes: 0, afterHours: 0 },
-  sending: ['instagram'],
-});
-
 const detail = (o: Partial<ConversationDetail>): ConversationDetail => ({
   conversationId: 'c1', buyer: 'Ahmed', country: 'AE', status: 'awaiting',
   product: { name: null, nameZh: null }, quantity: null, quote: null, order: null,
@@ -56,7 +36,6 @@ const detail = (o: Partial<ConversationDetail>): ConversationDetail => ({
 } as ConversationDetail);
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, '’').replace(/\s+/g, ' ');
-const has = (html: string, s: string): boolean => text(html).includes(s.replace(/\s+/g, ' '));
 const say = (l: Locale, k: MessageKey, p?: Record<string, string | number>) => t(l, k, p);
 
 const OWNER_KEYS: readonly MessageKey[] = [
@@ -100,30 +79,6 @@ describe('the words exist in five languages, and are the owner’s words', () =>
         expect(messages[l][k], `${l} ${k}`).toContain('Nomi');
       }
     }
-  });
-});
-
-describe('Today says it while it lasts, and not after', () => {
-  for (const l of LOCALES) {
-    it(`${l}: refusing — the plain sentence, the door to who waits; answering — nothing`, () => {
-      const on = withAssistantName(NAME, () => renderOperationsHome(snapshot(true), l, today()));
-      expect(on).toContain('id="provider-billing"');
-      expect(has(on, say(l, 'today.providerBilling.title', { name: NAME }))).toBe(true);
-      expect(has(on, say(l, 'today.providerBilling.body', { name: NAME }))).toBe(true);
-      expect(on).toContain('/app/inbox?filter=pending');
-      const off = withAssistantName(NAME, () => renderOperationsHome(snapshot(false), l, today()));
-      expect(off).not.toContain('provider-billing');
-      expect(text(off)).not.toContain(text(say(l, 'today.providerBilling.body', { name: NAME })).trim().slice(0, 30));
-    });
-  }
-
-  it('while refusing, Home never says the assistant is taking care of things', () => {
-    const calm = { ...today(), needs: { total: 0, rows: [] } };
-    const quiet = { ...snapshot(false), hasAttention: false, attention: { ...snapshot(false).attention, handoffs: 0 } };
-    // The control: the same calm day, answering, says the assistant is taking care of things…
-    expect(renderOperationsHome(quiet, 'en', calm)).toContain('home-care');
-    // …and refusing, it does not.
-    expect(renderOperationsHome({ ...quiet, providerRefusing: true }, 'en', calm)).not.toContain('home-care');
   });
 });
 

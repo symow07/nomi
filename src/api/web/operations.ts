@@ -20,7 +20,7 @@ import { namesWantedLines } from './namesWanted.js';
 import { countRefusals } from './refusals.js';
 import { allowanceOf, allowanceRenewsAt, type Allowance } from '../../db/allowance.js';
 import { esc, deeper, signalMark, todoMark, ASSISTANT_HOME } from './layout.js';
-import { waitingHead, renderWaitingPeople, renderHandled, renderSending, renderTally, renderGreeting, renderSchedule, type TodayData } from './today.js';
+import { waitingHead, type TodayData } from './today.js';
 import * as show from './values.js';
 import { agentMark } from './agentMark.js';
 
@@ -486,63 +486,5 @@ export function homeParts(
   // Phase 4 — nothing reaches anyone until a channel is connected: that waits for the owner, so it carries ○.
   const notLive = !live ? `<p class="muted notlive">${todoMark()} ${esc(t(locale, 'ops.system.notLive'))}</p>` : '';
   return { name, live, reachable, holding, stopped, silenced, refusing, budget, more, quietNow, calm, head, startCard, finishSetup, notLive };
-}
-
-export function renderOperationsHome(
-  s: OperationsSnapshot, locale: Locale, today: TodayData,
-  /** "Worth your attention" — the insight lines, bare, joined to the first zone. */
-  lead = '',
-): string {
-  const { live, reachable, holding, stopped, silenced, refusing, budget, more, quietNow, calm, head, startCard, finishSetup, name, notLive } = homeParts(s, locale, today, lead);
-  // ── HOME, top to bottom (the home run). The greeting: the assistant is "ready for the day" only when it is.
-  const greeting = `<section class="block home-hello" aria-labelledby="home-hi">
-    ${renderGreeting(today, locale, { state: holding ? 'held' : !live ? 'notLive' : !reachable ? 'noChannel' : 'ready' })}
-  </section>`;
-
-  // What needs you — the raised card (the caught-up box's own lift), its rule above it the page's own.
-  const needsYou = `${startCard}<section class="block home-now" aria-labelledby="today-now">
-    <div class="home-card${quietNow ? ' is-calm' : ''}">
-      ${head}
-      ${refusing}${silenced}${stopped}${budget}
-      ${renderWaitingPeople(today, locale)}
-      ${more ? `<div class="doors">${more}</div>` : ''}
-      ${lead ? `<div class="today-worth">${lead}</div>` : ''}
-    </div>
-  </section>
-  ${finishSetup}`;
-
-  // ── WHAT THE ASSISTANT HANDLED — the headline in its chosen name, the faces with a name and a word
-  //     each (the week's, when today has none). With nothing connected, nobody can reach it: the way
-  //     forward instead of an empty row (M22, F-01), its door the setup step's own (phase 9,
-  //     w4-today-setup-16). The figures follow when there is anything to count, then Results (CC-05);
-  //     sending, only where messaging is live, closes the zone.
-  //     The quiet-day run: never a negative headline — with nobody able to write yet, the tile's name and
-  //     the way there (`renderHandled`, reachable false).
-  const reach = !reachable && (today.handled?.total ?? 0) === 0
-    ? `${renderHandled(today, locale, { ready: false, reachable: false })}${deeper(STEP_LINK.channels, t(locale, 'factory.next.channels', { name }))}`
-    : renderHandled(today, locale, { ready: calm && !holding });
-  const counted = (today.handled?.total ?? 0) > 0 || Object.values(today.tally ?? {}).some((n) => n > 0);
-  const wins = `<section class="home-tile home-wins td" aria-labelledby="today-done">
-    ${reach}
-    ${counted ? `<div class="today-tally tt">${renderTally(today, locale)}</div>` : ''}
-    ${deeper('/app/analytics', t(locale, 'today.results.link'))}
-    ${live ? renderSending(today, locale, Boolean(s.assistantStoppedAt || s.opsSilenced)) : ''}
-    ${notLive}
-  </section>`;
-  const schedule = `<section class="home-tile home-schedule" aria-labelledby="home-schedule">
-    ${renderSchedule(today, locale)}
-  </section>`;
-
-  // 0080 — an order a customer said yes to waits for the owner's tap. The warmth
-  // run, phase 8: how that reaches the owner outside Nomi is their choice on
-  // Notifications, and inside it the rail's card says it; this page no longer
-  // offers its own browser notice.
-
-  return `<div class="home">
-  ${greeting}
-  ${needsYou}
-  <div class="home-grid">${schedule}${wins}</div>
-</div>
-`;
 }
 

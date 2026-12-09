@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { shell } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
-import { renderSettingsHome } from '../../src/api/web/settings.js';
 import { renderListPane, customerFacts, renderPanes } from '../../src/api/web/panes.js';
 import type { InboxList, ConversationSummary } from '../../src/api/web/inbox.js';
 import type { CustomerPanel } from '../../src/db/customerPanel.js';
@@ -57,15 +56,6 @@ describe('the rail', () => {
     // nobody waiting: no number at all, not a zero
     const calm = withWorkspace({ ...SCOPE, needsYou: 0 }, () => shell({ title: 'T', active: 'home', locale: 'en', path: '/app', bodyHtml: '' }));
     expect(calm).toMatch(/<a href="\/app\/inbox" class="navlink" data-nav="inbox"\s*><svg[^>]*>[\s\S]*?<\/svg><span class="nl-body"><span class="nl-text">Inbox<\/span><\/span><\/a>/);
-  });
-
-  // The warmth run: "Log out leaves the rail entirely" — it is the foot of Settings.
-  it('Log out is a button in a form — it changes something — at the foot of Settings, not in the rail', () => {
-    expect(page('/app')).not.toContain('action="/logout"');
-    const home = withWorkspace(SCOPE, () => renderSettingsHome('en', null));
-    expect(home).toMatch(/<form class="scard sr-foot" method="post" action="\/logout">\s*<button class="srow sr-menu sr-out" type="submit">/);
-    expect(buttonsAndDoors(page('/app'))).toEqual([]);
-    expect(buttonsAndDoors(home)).toEqual([]);
   });
 
   it('the tab names the page, then the business — never the assistant', () => {

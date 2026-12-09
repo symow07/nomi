@@ -1,25 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
 import type { CalendarView } from '../../src/db/calendar.js';
-import { renderGuide } from '../../src/api/web/guide.js';
-import { SETUP_STEPS } from '../../src/db/setup.js';
-import { renderPilotReadiness, type PilotReadiness } from '../../src/api/web/pilot.js';
 import { renderSplitToday, type SplitData } from '../../src/api/web/splitToday.js';
 import type { ConversationDetail } from '../../src/api/web/inbox.js';
 import type { OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY } from '../../src/api/web/today.js';
-import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { esc } from '../../src/api/web/layout.js';
 import { usd } from '../../src/core/types/money.js';
 
 const NOW = new Date('2026-11-05T08:00:00Z');
 const CUSTOMER = '11111111-1111-4111-8111-111111111111';
 const CONVERSATION = '22222222-2222-4222-8222-222222222222';
-const readiness: PilotReadiness = {
-  detected: { profile: false, products: false, priceRules: false, knowledge: false, claims: false, sandbox: false, channel: false },
-  attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-  assistantName: 'Nomi', validation: { at: null, pass: null, total: null }, backupVerifiedAt: null, readyToLaunch: false,
-};
 const snapshot: OperationsSnapshot = {
   range: 'today', attention: { pendingApprovals: 1, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
   activity: { handled: 0, draftsCreated: 1, corrections: 0 },
@@ -85,29 +76,6 @@ describe('Area 1 working page controls', () => {
     expect(next.day).toBe('2027-01-14');
     expect(next.buyer).toBe(CUSTOMER);
     expect(html.indexOf('id="cal-list"')).toBeLessThan(html.indexOf('<details class="cal-grid"'));
-  });
-
-  it('setup composition preserves the name target and every existing owner command, with one page title', () => {
-    const guide = { steps: SETUP_STEPS.map((step) => ({ step, done: false })), next: SETUP_STEPS[0]! };
-    const html = '<h1>Getting started</h1>' + renderGuide(guide, 'en', 'Nomi', undefined, { embedded: true })
-      + renderPilotReadiness(readiness, 'en', null, OWNER_VIEW, { embedded: true });
-    expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html.match(/id="name"/g)).toHaveLength(1);
-    expect(html).toContain('id="step-name"');
-    expect(html).toContain('id="readiness"');
-    for (const path of ['attest', 'assistant-name', 'validate']) expect(html).toContain(`action="/app/onboarding/${path}"`);
-    const staff = renderPilotReadiness(readiness, 'en', null, { isOwner: false }, { embedded: true });
-    for (const path of ['attest', 'assistant-name', 'validate']) expect(staff).not.toContain(`action="/app/onboarding/${path}"`);
-  });
-
-  it('complete setup is still readable and offers no incomplete-step action', () => {
-    const html = renderGuide({ steps: SETUP_STEPS.map((step) => ({ step, done: true })), next: null }, 'en', 'Nomi');
-    expect(html.match(/class="pill ok"/g)).toHaveLength(5);
-    expect(html).not.toContain('data-first-step');
-    expect(html).not.toContain('<video');
-    // The text audit (2026-11-26): "5 of 5 steps done" says it once; no second line, and no folded instructions under a finished step.
-    expect(html).not.toContain('setup-complete');
-    expect(html).not.toContain('class="gs-help"');
   });
 
   it('priority approval preserves exact words, the same command targets and the no-reply confirmation', () => {

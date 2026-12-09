@@ -10,7 +10,6 @@ import {
 import type { InterruptionPerson } from '../../src/db/alertChannel.js';
 import type { PhoneSubscription } from '../../src/db/pushSubscriptions.js';
 import { renderPhoneAlerts, alertWayNow, type AlertWaysView, type PhoneAlertsView } from '../../src/api/web/phoneAlerts.js';
-import { renderSetup } from '../../src/api/web/settings.js';
 import { railSaid, railRose, isRailMark, todayWatch, conversationWatch } from '../../src/api/web/live.js';
 import { liveRegion } from '../../src/api/web/flash.js';
 import { shell, conversationUrl, esc } from '../../src/api/web/layout.js';
@@ -420,35 +419,6 @@ describe('the Notifications page, in every language', () => {
     expect(html).not.toContain('type="submit"');
   });
 
-  for (const l of LOCALES) {
-    it(`${l} · PHASE 9 (w4-settings-a-02) · no e-mail address: e-mail is never ticked, and the page says plainly that nothing reaches them`, () => {
-      // nothing can be chosen here: no address, no phone notifications on this installation, no number on a live channel
-      const bare = withoutIsolates(renderPhoneAlerts(view(ownerWays({ email: null }), { publicKey: null }), l, null));
-      expect(radios(bare)).toEqual(['email-', 'browser-', 'whatsapp-']);
-      expect(bare).toContain(`<p class="ways-none">${esc(t(l, 'alerts.way.nothing'))}</p>`);
-      expect(bare).toContain(esc(t(l, 'alerts.way.email.none')));
-      expect(bare).not.toContain(esc(t(l, 'alerts.way.fallback')));     // e-mail is no floor for them
-      expect(bare).not.toContain(esc(t(l, 'alerts.alsoMail')));
-      expect(bare).not.toContain('data-save');
-      expect(bare).not.toContain('type="submit"');
-      // WhatsApp reachable before approval: it may be chosen; nothing is ticked until it is
-      const early = withoutIsolates(renderPhoneAlerts(view(ownerWays({ email: null, whatsapp: 'early', ownerPhone: '+971500000000' }), { publicKey: null }), l, null));
-      expect(radios(early)).toEqual(['email-', 'browser-', 'whatsapp']);
-      expect(early).toContain(`<p class="ways-none">${esc(t(l, 'alerts.way.notYet'))}</p>`);
-      expect(early).toContain(`data-save>`);
-      expect(early).toContain(`<button class="btn send" type="submit">${esc(t(l, 'autonomy.save'))}</button>`);
-      const chosen = withoutIsolates(renderPhoneAlerts(view(ownerWays({ email: null, whatsapp: 'early', ownerPhone: '+971500000000', choice: 'whatsapp' }), { publicKey: null }), l, null));
-      expect(radios(chosen)).toEqual(['email-', 'browser-', 'whatsapp*']);
-      expect(chosen).not.toContain('class="ways-none"');
-      // Setup's row says so too
-      const scope: RequestScope = { name: null, several: false, outreach: false, setup: null };
-      const setup = withWorkspace(scope, () => renderSetup({ people: 1, alerts: { available: false, phones: 0,
-        way: alertWayNow(ownerWays({ email: null }), { publicKey: null, phones: [] }) } }, l, null));
-      expect(setup).toContain(`<span class="sr-desc">${esc(t(l, 'setup.alerts.nothing'))}</span>`);
-      expect(setup).not.toContain(`<bdi>${esc(t(l, 'alerts.way.email'))}</bdi>`);
-    });
-  }
-
   it('PHASE 9 (w4-settings-a-02) · the sender agrees with the page: no address and the default is nothing tried, not e-mail', async () => {
     const asked: string[] = [];
     const ways: InterruptionWays = {
@@ -503,30 +473,6 @@ describe('the Notifications page, in every language', () => {
       expect(html, l).toContain(esc(t(l, 'staff.whatsappAlerts')));
       expect(html, l).toContain(esc(t(l, 'alerts.way.email.none')));
     }
-  });
-
-  it('Setup\'s row is Notifications, and says the way they reach this reader now', () => {
-    const scope: RequestScope = { name: null, several: false, outreach: false, setup: null };
-    const row = (way: 'email' | 'browser' | 'whatsapp' | null) => withWorkspace(scope, () =>
-      renderSetup({ people: 1, alerts: { available: true, phones: 0, way } }, 'en', null));
-    const html = row('email');
-    // Setup is a menu since phase 7: the row is drawn by `menuRow` (its icon, its value in its own direction).
-    expect(html).toMatch(new RegExp(`href="/app/settings/personal/notifications"><svg[\\s\\S]*?</svg><span class="sr-main"><span class="sr-label">${t('en', 'alerts.title')}</span>`));
-    expect(html).toContain(`<span class="sr-value"><bdi>${t('en', 'alerts.way.email')}</bdi></span>`);
-    expect(row('whatsapp')).toContain(`<span class="sr-value"><bdi>${t('en', 'conv.channel.whatsapp')}</bdi></span>`);
-    // Phase 9 (w4-settings-a-02) — nothing reaches them: the row says so, and names no way.
-    expect(row(null)).toContain(`<span class="sr-desc">${t('en', 'setup.alerts.nothing')}</span>`);
-    expect(/href="\/app\/settings\/personal\/notifications">([\s\S]*?)<\/a>/.exec(row(null))![1]).not.toContain('sr-value');
-    // the way it reaches them now — the e-mail a Browser with no phone falls back to
-    const ways = ownerWays({ choice: 'browser' });
-    expect(alertWayNow(ways, { publicKey: 'K', phones: [] })).toBe('email');
-    expect(alertWayNow(ways, { publicKey: 'K', phones: [PHONE] })).toBe('browser');
-    expect(alertWayNow({ ...ways, isOwner: false, choice: null }, { publicKey: 'K', phones: [] })).toBeNull();
-    // WhatsApp chosen before approval, where reachable, is WhatsApp; the default before approval is e-mail
-    expect(alertWayNow(ownerWays({ whatsapp: 'early', choice: 'whatsapp' }), { publicKey: 'K', phones: [] })).toBe('whatsapp');
-    expect(alertWayNow(ownerWays({ whatsapp: 'early' }), { publicKey: 'K', phones: [] })).toBe('email');
-    expect(alertWayNow(ownerWays({ whatsapp: 'open' }), { publicKey: 'K', phones: [] })).toBe('whatsapp');
-    expect(alertWayNow(ownerWays({ whatsapp: 'number', choice: 'whatsapp' }), { publicKey: 'K', phones: [] })).toBe('email');
   });
 
   it('every new line is in five languages, none blank, none untranslated where it should be, none with a software word', () => {

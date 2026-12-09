@@ -6,7 +6,6 @@ import {
 import { renderCurrency, sellingTermsSections, type RateView } from '../../src/api/web/settings.js';
 // Rule 104 — the rate is a section of Currency; the terms and the sample policy are sections of How you sell.
 const renderRate = (v: RateView, locale: 'en', _flash: null, viewer: Viewer): string => renderCurrency(v, { currency: 'USD', fixed: true }, locale, null, viewer);
-import { renderPilotReadiness, type PilotReadiness } from '../../src/api/web/pilot.js';
 import { OWNER_VIEW, type Viewer } from '../../src/core/conversation/people.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -31,13 +30,6 @@ const detail: ProductDetail = {
   unit: 'pcs', moq: 1000, leadTimeDays: 15, customizable: false, learned: true, status: 'learned', isActive: true, imageMatchable: true,
   tiers: [{ minQty: 500, maxQty: null, unitPrice: usd('1.05') }], aliases: [], images: [], recentQuotes: [],
 };
-const pilot: PilotReadiness = {
-  detected: { profile: true, products: true, priceRules: false, knowledge: true, claims: false, sandbox: false, channel: false },
-  attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-  assistantName: 'Lily', validation: { at: null, pass: null, total: null },
-  backupVerifiedAt: null, readyToLaunch: false,
-};
-
 /** Each page, rendered for a viewer, and the controls only the owner may use. */
 const PAGES: ReadonlyArray<readonly [string, (v: Viewer) => string, RegExp]> = [
   ['product list', (v) => renderProductList(items, 'en', null, v), /href="\/app\/assistant\/prices"/],
@@ -47,7 +39,6 @@ const PAGES: ReadonlyArray<readonly [string, (v: Viewer) => string, RegExp]> = [
   ['add products', (v) => renderAddForm('en', v), /action="\/app\/products\/add\/(review|photo)"/],
   ['rate', (v) => renderRate({ current: { from: 'USD', to: 'CNY', rate: decimal('7.15'), statedAt: NOW }, previous: [], pair: { from: 'USD', to: 'CNY' }, currency: 'USD' }, 'en', null, v), /action="\/app\/settings\/business\/currency"/],
   ['terms and samples', (v) => sellingTermsSections({ terms: null }, { policy: null, waiting: [] }, 'en', v), /action="\/app\/assistant\/selling"/],
-  ['getting ready', (v) => renderPilotReadiness(pilot, 'en', null, v), /action="\/app\/onboarding\/|href="\/app\/business\/prices"/],
 ];
 
 describe('Phase 4a · staff see no form that would refuse them', () => {

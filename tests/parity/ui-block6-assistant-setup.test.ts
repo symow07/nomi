@@ -5,7 +5,6 @@
 // follow-ups-page and others.
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
-import { readFileSync } from 'node:fs';
 import { renderEmployee, PERMISSIONS_SAVE, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, withAssistantName } from '../../src/api/web/say.js';

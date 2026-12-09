@@ -5,7 +5,6 @@ import { withWorkspace } from '../../src/api/web/say.js';
 import { SOLAR } from '../../src/api/web/solar.js';
 import { icon, railIcon, GO, BACK, AWAY, type IconId } from '../../src/api/web/icons.js';
 import { agentMark } from '../../src/api/web/agentMark.js';
-import { renderSettingsHome } from '../../src/api/web/settings.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 // @ts-expect-error — the icon tool, plain JS on purpose (tools/ is not type-checked).
@@ -369,22 +368,7 @@ describe('the rail, in Solar\'s Linear set', () => {
 
 describe('the assistant\'s slot: no sparkle, a neutral placeholder, one function', () => {
   const STAR_LINE = '<path d="M11 3.5c.7 4.6 2.9 6.8 7.5 7.5';   // the old two-star sparkle (icons.ts)
-  const STAR_FILLED = "M8 1.2C8.6 5.5 10.5 7.4 14.8 8";          // the four-point star (marks.ts)
-
-  it('drawn by `agentMark`: Solar\'s user-circle, a line, at every size — Settings\' first row and every mark beside words; never the rail (the advisor run)', () => {
-    for (const l of LOCALES) {
-      const row = withWorkspace(SCOPE, () => renderSettingsHome(l, null, { alone: 'x' }));
-      expect(row, l).toContain(`<a class="srow sr-menu sr-two" href="/app/assistant/permissions">${agentMark(24, 'ni')}<span class="sr-main"><span class="sr-label">Lily</span>`);
-      for (const [here, path] of ENTRIES) expect(navOf(page(here, path, l)), `${l} ${here}`).not.toContain('data-mark="agent"');
-    }
-    for (const size of [16, 24, 28, 40]) {
-      const m = agentMark(size, 'am as');
-      expect(m).toContain(`width="${size}" height="${size}"`);
-      expect(m).toContain('data-mark="agent"');
-      expect(m).toContain(SOLAR['user-circle']);
-      expect(isSolar(m)).toBe(true);
-    }
-  });
+  const STAR_FILLED = "M8 1.2C8.6 5.5 10.5 7.4 14.8 8";
 
   it('no sparkle, star or ornament anywhere in the rail — drawn or typed', () => {
     for (const l of LOCALES) {
@@ -411,7 +395,7 @@ describe('the assistant\'s slot: no sparkle, a neutral placeholder, one function
     // List previews name their speaker in words; places drawing an assistant mark still use the shared seal.
     expect(byAssistant('Lily')).toBe('<span class="as">Lily</span>');
     const callers = sources(WEB_DIR).filter(({ src }) => /agentMark\(/.test(code(src))).map(({ f }) => f).sort();
-    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts', 'today.ts']);
+    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts']);
   });
 });
 

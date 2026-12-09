@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import Fastify from 'fastify';
 import { makeSessionCodec, codeMatches, localPath, parseCookies, SESSION_TTL_MS } from '../../src/api/web/session.js';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { hostChannelsFor } from '../../src/api/web/channels.js';
 import { shell, loginPage, NAV } from '../../src/api/web/layout.js';
 import { registerWebApp } from '../../src/api/web/app.js';

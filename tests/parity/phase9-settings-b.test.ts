@@ -518,8 +518,6 @@ describe('V1-540, V1-542, settings-b-outreach-missed-10 · the terms page in Ara
 import { renderContacts, renderSuppressConfirm, CONTACTS_PAGE, type ContactsView } from '../../src/api/web/contacts.js';
 import type { ContactRow } from '../../src/db/contacts.js';
 import { saidFlash } from '../../src/api/web/flash.js';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 const AT = new Date('2026-08-01T02:00:00Z');
 const wa = (i: number): ContactRow => ({

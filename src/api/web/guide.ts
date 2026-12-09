@@ -1,10 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { t } from './say.js';
-import { esc, deeper, todoMark, wordsHtml, fallbackHtml, labelLang } from './layout.js';
+import { esc, deeper, fallbackHtml, labelLang } from './layout.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { SETUP_STEPS, type NamesWanted, type SetupStep } from '../../db/setup.js';
-import { namesWantedLines } from './namesWanted.js';
+import { type NamesWanted, type SetupStep } from '../../db/setup.js';
 import { STEP_LINK } from './onboarding.js';
 import { GO_LIVE_HREF, type GoLiveStepKey } from '../../db/goLive.js';
 import { SETUP_MILESTONE_KEYS, type SetupMilestones, type SetupMilestoneKey } from '../../core/onboard/setupMinutes.js';
@@ -110,43 +109,3 @@ const stepHref = (next: SetupStep | GoLiveStepKey): string =>
   next in STEP_LINK ? STEP_LINK[next as SetupStep] : GO_LIVE_HREF[next as GoLiveStepKey];
 export const firstStepButton = (locale: Locale, next: SetupStep | GoLiveStepKey): string =>
   `<a class="btn send" data-first-step href="${esc(stepHref(next))}">${esc(t(locale, 'guide.do'))}</a>`;
-
-/** Textual setup instructions; recordings remain available at their stable asset addresses. */
-export function renderGuide(
-  v: GuideView, locale: Locale, name: string,
-  _videos: (step: SetupStep, locale: Locale) => boolean = hasVideo,
-  options: GuideOptions = {},
-): string {
-  const items = SETUP_STEPS.map((step) => {
-    const done = v.steps.find((s) => s.step === step)?.done ?? false;
-    // D2 (jury fix, SELLER-1, DESIGN-4, AGENT-37) — the first caption of these four steps is a written menu path, kept
-    // only for the archived recordings' captions; on the page the step's own door opens its form, so it is not said.
-    const words = captionKeys(step).filter((_, i) => i > 0 || !WRITTEN_PATH_STEPS.has(step)).map((k) => wordsHtml(locale, k, { name }));
-    // The canonical setup page keeps #name for the existing name confirmation control.
-    const id = options.embedded && step === 'name' ? 'step-name' : step;
-    return `<li class="guide-step${done ? ' done' : ''}${v.next === step ? ' next' : ''}" id="${id}">
-      <div class="gs-heading">
-        <h2 class="gs-h">${esc(t(locale, `factory.next.${step}` as MessageKey, { name }))}</h2>
-        <span class="pill${done ? ' ok' : ''}">${done ? '' : `${todoMark()} `}${esc(t(locale, done ? 'guide.done' : 'guide.todo'))}</span>
-        ${done ? '' : v.next === step ? firstStepButton(locale, step) : deeper(STEP_LINK[step], t(locale, 'guide.do'))}
-      </div>
-      ${/* The text audit (2026-11-26): a finished step is its heading and its tick; how to do it is for a step still to do. */ done ? '' : `<details class="gs-help"${v.next === step ? ' open' : ''}>
-        <summary>${wordsHtml(locale, 'area1.setup.help')}</summary>
-        <ol class="gs-words">${words.map((w) => `<li>${w}</li>`).join('')}</ol>
-      </details>`}
-      ${step === 'products' && !done ? namesWantedLines(locale, v.names ?? []) : ''}
-    </li>`;
-  }).join('');
-  // UI Block 6 · F38 — progress is said once: how many of the five are done, with the set-up times one press away;
-  // the next step to do is the framed card, its instructions open, and the rest are compact rows.
-  const progress = esc(t(locale, 'guide.progress', {
-    done: show.count(locale, v.steps.filter((s) => s.done).length), total: show.count(locale, SETUP_STEPS.length) }));
-  return `${options.embedded ? '' : `<header class="setup-intro"><h1 class="page">${wordsHtml(locale, 'area1.setup.title')}</h1>
-    <p class="muted">${wordsHtml(locale, 'area1.setup.intro')}</p></header>`}
-    ${options.milestones
-      ? `<details class="gs-progress"><summary>${progress} · ${esc(t(locale, 'guide.progress.times'))}</summary>${
-          renderSetupMilestones(options.milestones, locale, { now: options.now, canManage: options.canManage })}</details>`
-      : `<p class="gs-progress">${progress}</p>`}
-    <ol class="guide setup-steps">${items}</ol>
-    <div class="block"><h2>${esc(t(locale, 'guide.after.title'))}</h2><p>${esc(t(locale, 'guide.after.body', { name }))}</p></div>`;
-}

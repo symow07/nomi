@@ -2,12 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { STEP_LINK } from '../../src/api/web/onboarding.js';
-import { renderGuide, captionKeys, WRITTEN_PATH_STEPS } from '../../src/api/web/guide.js';
 import { SETTINGS_MOVES } from '../../src/api/web/settingsNavigation.js';
 import { SETUP_STEPS } from '../../src/db/setup.js';
-import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { t } from '../../src/core/owner/i18n/messages.js';
-import { esc } from '../../src/api/web/layout.js';
 
 /**
  * Jury fix D2 (SELLER-1, SELLER-10, DESIGN-4, AGENT-37): every setup step opens its own form directly, at an address
@@ -36,13 +32,6 @@ describe('D2 · each setup step opens its own form', () => {
       for (const m of src.matchAll(/(?:deeper\(|href="|stateNext\(|:\s*)'?(\/app\/[a-z0-9/_-]*)['"#?]/g)) {
         expect(MOVED.has(m[1]!), `${file}: ${m[1]}`).toBe(false);
       }
-    }
-  });
-  it('no written menu path on Getting started, in any language', () => {
-    for (const l of LOCALES) {
-      const html = renderGuide({ steps: [], next: 'profile' }, l, 'Lily');
-      for (const step of WRITTEN_PATH_STEPS) expect(html, `${l} ${step}`).not.toContain(esc(t(l, captionKeys(step)[0]!, { name: 'Lily' })));
-      expect(html, l).toContain(`data-first-step href="${STEP_LINK.profile}"`);
     }
   });
 });

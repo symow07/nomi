@@ -9,9 +9,8 @@ import {
 import { renderContactImportUpload, renderContactImportColumns, renderContactImportCheck, renderContactImportDone } from '../../src/api/web/contactImport.js';
 import { renderShopifyCredentials, renderStoreForms } from '../../src/api/web/storeImport.js';
 import { renderAddForm } from '../../src/api/web/products.js';
-import { renderGuide, renderSetupMilestones } from '../../src/api/web/guide.js';
+import { renderSetupMilestones } from '../../src/api/web/guide.js';
 import { shell } from '../../src/api/web/layout.js';
-import { withAssistantName } from '../../src/api/web/say.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
 import { unisolatedFigures, withoutIsolates } from './isolates.js';
 import { linkedCss } from './linked-css.js';
@@ -302,15 +301,6 @@ describe('Block 4.4 · setup views', () => {
     expect(plain(html).match(/Not yet/g)).toHaveLength(4);
     expect(plain(html)).toContain('20 min since you signed up');
     expect(html).not.toContain('<a');
-  });
-
-  it('places four milestone rows before the existing five setup steps without changing them', () => {
-    const html = withAssistantName('Lily', () => renderGuide({ steps: [], next: 'profile' }, 'en', 'Lily', undefined, { milestones, now, canManage: true }));
-    expect(html.match(/class="guide-step/g)).toHaveLength(5);
-    expect(html.match(/data-milestone=/g)).toHaveLength(4);
-    expect(html.indexOf('setup-clock')).toBeLessThan(html.indexOf('guide setup-steps'));
-    expect(html).toContain('href="/app/customers/import"');
-    expect(buttonsAndDoors(html)).toEqual([]);
   });
 
   it('serves scoped styles with black primary actions and phone rows that wrap', () => {

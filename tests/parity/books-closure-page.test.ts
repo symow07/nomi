@@ -4,7 +4,6 @@ import { renderDataRights } from '../../src/api/web/dataRights.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { booksFileRows, BOOKS_FILE_HEADER } from '../../src/core/books/booksFile.js';
 import { csvRows } from '../../src/core/owner/csv.js';
-import { readFileSync } from 'node:fs';
 
 /**
  * A2.4 (the owner, 2026-10-22) — the data page says it in plain words BEFORE the owner presses "close": the books

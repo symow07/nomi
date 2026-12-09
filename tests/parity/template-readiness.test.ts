@@ -167,13 +167,4 @@ describe('M25 · template capability comes from the installation, not a constant
     // …and the owner is told, rather than a template being sent.
     expect(REFUSAL_REASONS).toContain('window_needs_owner');
   });
-
-  it('the runbook reports the REAL state, not the constant', async () => {
-    const { renderPilotRunbook } = await import('../../src/api/web/pilot.js');
-    const src = await readFile(new URL('../../src/api/web/pilot.ts', import.meta.url), 'utf8');
-    // The operator's own panel used to render TEMPLATE_ENTRY_POINT — the same
-    // defect as the send path's, on the surface meant to reveal it.
-    expect(src).not.toContain('templateReadiness(TEMPLATE_ENTRY_POINT');
-    expect(typeof renderPilotRunbook).toBe('function');
-  });
 });

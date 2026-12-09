@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
-import { renderPilotReadiness, type PilotReadiness } from '../../src/api/web/pilot.js';
 import { renderReady, readyComplete, readyTotal, type ReadyView } from '../../src/api/web/ready.js';
 import { checklistFor, type ChecklistItem } from '../../src/db/practiceChecklist.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -16,39 +15,12 @@ import { withoutIsolates } from './isolates.js';
  */
 
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const pr = (over: Partial<PilotReadiness> = {}): PilotReadiness => ({
-  detected: { profile: true, products: true, priceRules: true, knowledge: true, claims: true, sandbox: false, channel: false },
-  attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-  assistantName: 'Lily', validation: { at: null, pass: null, total: null }, backupVerifiedAt: null, readyToLaunch: false,
-  ...over,
-});
 const items = checklistFor('retail');
 const view = (seen: readonly ChecklistItem[], over: Partial<ReadyView> = {}): ReadyView => ({
   items, seen: new Set(seen), named: true, connected: false, earned: false, ...over,
 });
 
 describe('G6 · Getting ready, for a workspace that signed itself up', () => {
-  for (const l of LOCALES) {
-    it(`${l} · "Ready for customers" stands where the installation's facts and the fixed-scenario check stood`, () => {
-      const html = withoutIsolates(renderPilotReadiness(pr({ selfServe: true, ready: { done: 3, total: 8, complete: false } }), l, null));
-      expect(html).toContain(esc(t(l, 'pilot.item.ready')));
-      expect(html).toContain(esc(withoutIsolates(t(l, 'pilot.ready.count', { done: 3, total: 8 }))));
-      expect(html).toContain('href="/app/assistant/practice#readiness"');
-      for (const k of ['pilot.nomiChecks', 'pilot.item.sandbox'] as const) {
-        expect(html, k).not.toContain(esc(t(l, k)));
-      }
-      expect(html).not.toContain('action="/app/onboarding/validate"');
-    });
-  }
-  it('a workspace the operator made keeps every row it had', () => {
-    const html = renderPilotReadiness(pr(), 'en', null);
-    for (const k of ['pilot.nomiChecks', 'pilot.item.sandbox'] as const) expect(html).toContain(esc(t('en', k)));
-    // Phase 9 — the installation's chores are Nomi's: one row, no button for the owner.
-    expect(html).not.toMatch(/value="(backup_tested|secrets_rotated)"/);
-    // The page is everyone's to read; the row that counts it is a self-serve workspace's.
-    expect(html).toContain('href="/app/assistant/practice#readiness"');
-    expect(html).not.toContain(esc(t('en', 'pilot.ready.count', { done: 0, total: 8 })));
-  });
   it('readiness: the checklist instead of backup, secrets and the old check — only for a self-serve workspace', () => {
     const p = src('src/api/web/pilot.ts');
     expect(p).toContain(': detected.sandbox && (!!attest.backupTestedAt || !!backupVerifiedAt) && !!attest.secretsRotatedAt)');

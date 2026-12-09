@@ -4,21 +4,16 @@ import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { connectedChannels, BUYER_CHANNELS, type BuyerChannel } from '../../db/connectedChannels.js';
 import { zoneOf } from '../../db/zone.js';
-import { workspaceZone } from './zone.js';
 import { faceVersions } from '../../db/faces.js';
-import { dayStart, lastWinDay, readHandled, readTally, HANDLED_FACES, type HandledWord, type HandledFace, type Handled, type Tally } from '../../db/handled.js';
+import { dayStart, lastWinDay, readHandled, readTally, type HandledWord, type HandledFace, type Handled, type Tally } from '../../db/handled.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
-import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { loadInboxList, needsWhy, rowState, channelName, type ConversationSummary } from './inbox.js';
+import { loadInboxList, channelName, type ConversationSummary } from './inbox.js';
 import { t, tn, outreachShown } from './say.js';
-import { esc, conversationUrl, signalMark, deeper } from './layout.js';
+import { esc, signalMark } from './layout.js';
 import { loadCalendar, type CalendarEntry } from '../../db/calendar.js';
-import { isDone, homeDateRow } from './calendar.js';
+import { isDone } from './calendar.js';
 import { dayKey, addDays } from '../../core/owner/i18n/format.js';
-import { face, faceLink, type FaceOf } from './faces.js';
-import * as show from './values.js';
-import { GO } from './icons.js';
-import { agentMark } from './agentMark.js';
+import { type FaceOf } from './faces.js';
 
 /**
  * THE WARMTH RUN, PHASE 2 (2026-10-03) — TODAY IN THREE ZONES. The owner's
@@ -169,84 +164,10 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
   };
 }
 
-// ── Home · the greeting ──────────────────────────────────────────────────────
-
-/** Morning from 05:00, afternoon from 12:00, evening from 18:00, in the workspace's own time. */
-export const greetingFor = (hour: number): 'morning' | 'afternoon' | 'evening' =>
-  hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening';
-
-/**
- * THE HOME RUN — the greeting, open on the page: good morning (the workspace's hour), the date, and the
- * assistant by name: ready for the day only when it is (`state` 'ready': customers can reach it and
- * nothing holds it). Before then, when it starts — once sending is switched on, or a channel connected.
- * While it is stopped, silenced or out of its allowance the card under the greeting says so first, so the
- * greeting says nothing of it.
- */
-export function renderGreeting(d: TodayData, locale: Locale, o: { readonly state: 'ready' | 'notLive' | 'noChannel' | 'held' }): string {
-  const when = greetingFor(d.hour ?? 9);
-  const line = o.state === 'ready' ? 'home.ready' : o.state === 'notLive' ? 'home.notYet.live' : o.state === 'noChannel' ? 'home.notYet.channel' : null;
-  return `<h1 class="page" id="home-hi" data-greeting>${esc(t(locale, `home.greet.${when}` as MessageKey))}</h1>
-    <p class="home-date">${esc(show.dayLong(locale, d.now))}</p>${
-    line ? `<p class="home-ready">${agentMark(16, 'am as')} ${esc(t(locale, line))}</p>` : ''}`;
-}
-
-// ── Home · the day's schedule ────────────────────────────────────────────────
-
-/**
- * THE HOME RUN — the headline from the calendar: the next dates (today's first), each drawn as the
- * calendar draws it — the hour or the day, the face, the sentence, a door — under "Today's schedule"
- * when the first is today's, "Coming up" when it is later (however far: `HOME_FAR`). Nothing dated
- * ahead at all: the quiet-day run's rule — a headline states what IS, never an absence — so "Your
- * schedule" and the one small line of what will appear here; the door to the calendar either way.
- */
-export function renderSchedule(d: TodayData, locale: Locale): string {
-  const sc = d.schedule ?? { today: '', entries: [] };
-  const door = deeper('/app/calendar', t(locale, 'nav.calendar'));
-  if (sc.entries.length === 0) {
-    return `<h2 id="home-schedule" class="home-h">${esc(t(locale, 'home.schedule.title'))}</h2>
-      <p class="home-how">${esc(t(locale, 'home.schedule.how'))}</p>${door}`;
-  }
-  const head = sc.entries[0]!.day === sc.today ? 'home.schedule.today' : 'home.schedule.next';
-  return `<h2 id="home-schedule" class="home-h">${esc(t(locale, head))}</h2>
-    <ol class="dl home-dates">${sc.entries.map((e) => homeDateRow(locale, e, d.now, sc.today)).join('')}</ol>${door}`;
-}
-
-// ── 1 · who waits for you ────────────────────────────────────────────────────
-
-/**
- * One person in the band: their face (the card's door), and their name over
- * the one line of why — the Inbox's words — the two a door to the
- * conversation at its newest message. A conversation the owner holds says so
- * in words ("You are handling"), as the Inbox says it under its heading.
- */
-function waitingItem(locale: Locale, c: ConversationSummary, who: FaceOf | undefined): string {
-  const name = c.buyer ?? t(locale, 'common.buyer');
-  const why = rowState(c) === 'yours' ? t(locale, 'buyers.group.yours') : needsWhy(locale, c);
-  const theFace = who
-    ? faceLink(who, { size: 's', label: name, className: 'tw-face' })
-    : `<span class="tw-face">${face({ clientId: c.conversationId, name: c.buyer }, 's')}</span>`;
-  return `<li class="tw-item">${theFace}<a class="tw-go" href="${conversationUrl(c.conversationId)}">`
-    + `<span class="tw-who"><bdi class="tw-name">${esc(name)}</bdi>`
-    + `<span class="tw-why"><bdi>${esc(why)}</bdi></span></span>`
-    + `${GO}</a></li>`;
-}
-
 /** The band's heading: the waiting count in the waiting signal's colour, with its ○. */
 export function waitingHead(locale: Locale, total: number): string {
   return `<h2 id="today-now" class="tw-head"><span class="tw-need">${signalMark('waiting')} ${esc(tn(locale, 'today.waiting', total))}</span></h2>`;
 }
-
-/** The people, the first few by name, in the Inbox's order. */
-export function renderWaitingPeople(d: TodayData, locale: Locale): string {
-  if (d.needs.rows.length === 0) return '';
-  return `<ul class="tw-list">${d.needs.rows.map((c) => waitingItem(locale, c, d.needs.faces?.[c.conversationId])).join('')}</ul>`;
-}
-
-// ── 2 · what the assistant handled ───────────────────────────────────────────
-
-const WORD: Readonly<Record<HandledWord, MessageKey>> = {
-  confirmed: 'today.word.confirmed', quoted: 'today.word.quoted', handed: 'today.word.handed', answered: 'today.word.answered',
-};
 
 /**
  * The name under a face: the first word of the customer's name, so two
@@ -256,66 +177,10 @@ const WORD: Readonly<Record<HandledWord, MessageKey>> = {
  */
 export const shortName = (name: string): string => name.trim().split(/\s+/u)[0] ?? name;
 
-/**
- * The hero: the headline in the assistant's chosen name (rule 7: "your
- * assistant" until one is chosen), then the faces — each the profile card's
- * door, the customer's name and one word of what happened under it — in a row
- * that scrolls sideways (from the right in Arabic) and fades at its end to say
- * so. Past 60 the row ends in one tile that says how many more; it opens
- * nothing, because no list singles out the others (phase 9,
- * w4-today-setup-04). Nothing handled: the fact, in a sentence; no empty row.
- */
-export function renderHandled(d: TodayData, locale: Locale, o: { readonly ready: boolean; readonly reachable?: boolean }): string {
-  const h = d.handled ?? { total: 0, people: [] };
-  if (h.total === 0 || h.people.length === 0) {
-    // The quiet-day run — never one on any rung: the headline names what this tile is, and one small
-    // line says what will appear here (or, nobody able to write yet, the way there). Never an absence.
-    return `<h2 id="today-done" class="td-head is-plain">${esc(t(locale, 'home.wins.title'))}</h2>${
-      o.reachable === false ? `<p class="td-ready">${esc(t(locale, 'home.wins.connect'))}</p>`
-      : `<p class="td-ready">${o.ready ? `${agentMark(16, 'am as')} ` : ''}${esc(t(locale, 'home.wins.ahead'))}</p>`}`;
-  }
-  const drawn = h.people.slice(0, HANDLED_FACES);
-  const faces = drawn.map((p) => {
-    const word = t(locale, WORD[p.word]);
-    const name = p.name ?? t(locale, 'common.buyer');
-    return `<li>${faceLink(p, {
-      size: 'l', className: 'td-face',
-      label: `${name}${locale === 'zh' ? '：' : ': '}${word}`,
-      // The name's own direction, from its own letters (no inner <bdi>, which `dir="auto"` would skip).
-      after: `<span class="td-name" dir="auto">${esc(shortName(name))}</span><span class="td-word">${esc(word)}</span>`,
-    })}</li>`;
-  }).join('');
-  const rest = h.total - drawn.length;
-  const more = rest > 0
-    ? `<li><span class="td-more"><span class="td-plus"><bdi>+${esc(show.count(locale, rest))}</bdi></span>`
-      + `<span class="td-word">${esc(t(locale, 'today.handled.more'))}</span></span></li>`
-    : '';
-  // The home run — the week's, when nothing was handled today; the quiet-day run — older, since its day.
-  const title = d.winsScope === 'week' ? 'home.wins.week' : d.winsScope === 'since' ? 'home.wins.since' : 'today.handled.title';
-  return `<h2 id="today-done" class="td-head">${agentMark(28, 'am as')} ${esc(tn(locale, title, h.total, sinceOf(d, locale)))}</h2>
-    <ul class="td-row">${faces}${more}</ul>`;
-}
-
-/** The 'since' rung's date — its day and month ("Sep 20"), in the workspace's zone — for the headline and the figures. */
-const sinceOf = (d: TodayData, locale: Locale): Record<string, string> =>
-  d.winsScope === 'since' && d.winsSince ? { date: show.dayMonth(locale, dayKey(d.winsSince, workspaceZone())) } : {};
-
 /** Which channels send, or that sending is paused — one line, the channels named. */
 export function renderSending(d: TodayData, locale: Locale, paused: boolean): string {
   if (d.sending.length === 0) return '';
   const state = t(locale, paused ? 'today.sending.paused' : 'today.sending.on');
   const each = d.sending.map((c) => `${esc(channelName(locale, c))} ${signalMark(paused ? 'waiting' : 'ok')} ${esc(state)}`);
   return `<p class="today-foot"><span class="muted">${esc(t(locale, 'today.sending'))}</span> ${each.join(' · ')}</p>`;
-}
-
-// ── 3 · the day's three figures ──────────────────────────────────────────────
-
-/** Three figures, each with its word: a fact each, in ink — no percentage, no trend, no colour. */
-export function renderTally(d: TodayData, locale: Locale): string {
-  const n = d.tally ?? { orders: 0, quotes: 0, afterHours: 0 };
-  const one = (v: number, key: string): string =>
-    `<li><span class="tt-n">${show.count(locale, v)}</span><span class="tt-l">${esc(tn(locale, key, v))}</span></li>`;
-  const head = d.winsScope === 'week' ? 'home.tally.week' : d.winsScope === 'since' ? 'home.tally.since' : 'today.tally.title';
-  return `<h2 id="today-tally" class="tt-head">${esc(t(locale, head, sinceOf(d, locale)))}</h2>
-    <ul class="tt-row">${one(n.orders, 'today.tally.orders')}${one(n.quotes, 'today.tally.quotes')}${one(n.afterHours, 'today.tally.late')}</ul>`;
 }

@@ -25,7 +25,7 @@ import type { PracticeTrust } from '../../src/trust/practiceChecks.js';
 import { renderConversationDetail, type InboxList, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
-import { renderKnowledgeIndex, type ProductKnowledge } from '../../src/api/web/knowledge.js';
+import { renderKnowledgeIndex } from '../../src/api/web/knowledge.js';
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
 import { renderReport } from '../../src/api/web/reports.js';
 import { EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
@@ -135,12 +135,6 @@ const buyerFile = (products: CustomerFile['context']['products'] = [{ sku: 'ZX-1
   timeline: [{ kind: 'quote', at: NOW, text: null, qty: 5000, unitPrice: usd('0.92'), orderStatus: null }],
   context: { products, latestQuote: { qty: 5000, unitPrice: usd('0.92'), total: usd('4600') }, order: null, corrections: [] },
 });
-
-const knowledge: ProductKnowledge = {
-  productId: 'p1', productName: 'Canvas bag',
-  items: [{ id: 'k1', kind: 'specification', label: 'Dimensions', content: '38 x 40 cm', source: 'owner_confirmed' }],
-  certs: [], appliesToProducts: 3,
-};
 
 const ops = (over: Partial<KnowledgeOps> = {}): KnowledgeOps => ({
   range: 'week', hasActivity: false,

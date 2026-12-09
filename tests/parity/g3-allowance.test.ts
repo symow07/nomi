@@ -1,16 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { renderPhotoRefusal } from '../../src/api/web/products.js';
 import { renderOwnerAlert, goesByMail, waitsInApp, ALLOWANCE_ALERT_KINDS } from '../../src/pipeline/notify.js';
 import { allowanceRenewsAt, PHOTO_READS_A_DAY } from '../../src/db/allowance.js';
 import { HOLD_OUTCOME, HOLD_REASON } from '../../src/db/assistantStop.js';
 import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason, SIGNAL_SAMPLES } from '../../src/core/scoring/signals.js';
-import { withZone } from '../../src/api/web/zone.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { t, ASSISTANT_FALLBACK, type MessageKey } from '../../src/core/owner/i18n/messages.js';
+import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 import { withoutIsolates } from './isolates.js';
 
@@ -23,14 +20,6 @@ import { withoutIsolates } from './isolates.js';
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const NOW = new Date('2026-10-01T15:00:00Z');
 const RENEWS = allowanceRenewsAt(NOW);
-const snapshot = (budget: OperationsSnapshot['budget']): OperationsSnapshot => ({
-  range: 'today',
-  attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-  activity: { handled: 3, draftsCreated: 2, corrections: 0 },
-  knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-  channel: { status: 'connected', provider: 'meta' },
-  budget, hasAttention: false,
-});
 
 describe('G3 · the hold', () => {
   it('a third reason, asked last: ops, then the owner\'s Stop, then the allowance', () => {
@@ -71,12 +60,6 @@ describe('G3 · what the owner reads', () => {
     expect(allowanceRenewsAt(new Date('2026-10-01T00:00:00Z')).toISOString()).toBe('2026-10-02T00:00:00.000Z');
   });
   for (const locale of LOCALES) {
-    it(`${locale} · Today: used up, new messages wait, and when that ends — in the workspace's own time`, () => {
-      const html = withoutIsolates(withZone('Asia/Dubai', () => renderOperationsHome(
-        snapshot({ pctUsed: 100, stops: true, reached: true, renewsAt: RENEWS }), locale, NOTHING_TODAY(NOW))));
-      expect(html).toContain(esc(t(locale, 'today.budget.reached', { name: ASSISTANT_FALLBACK[locale], time: '04:00' })));
-      expect(html).not.toContain(esc(t(locale, 'today.budget.thenStops')));
-    });
     it(`${locale} · the two e-mails: how much, and when it renews`, () => {
       const warn = renderOwnerAlert(locale, 'allowance_warn', null, { allowancePct: 82, renewsAt: RENEWS, zone: 'Asia/Dubai' });
       expect(warn).toBe(t(locale, 'notify.allowance_warn', { pct: 82, time: '04:00' }));

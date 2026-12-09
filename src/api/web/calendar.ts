@@ -430,14 +430,6 @@ function dateRow(locale: Locale, e: CalendarEntry, now: Date, today: string | nu
       </li>`;
 }
 
-/**
- * THE HOME RUN (2026-10-05) — Home's schedule draws the next dates as this page does: the same row, its
- * day said ("Today", or the date) as the owed list says it, and a door every time — to the conversation,
- * the order, or the day here.
- */
-export const homeDateRow = (locale: Locale, e: CalendarEntry, now: Date, today: string): string =>
-  dateRow(locale, e, now, today, true);
-
 /** A day's dates in time order: the all-day ones first. */
 const inOrder = (xs: readonly CalendarEntry[]): CalendarEntry[] =>
   xs.slice().sort((a, b) => (a.allDay === b.allDay ? a.at.getTime() - b.at.getTime() : a.allDay ? -1 : 1));

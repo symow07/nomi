@@ -3,10 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { renderOwnerAlert, interrupts, DELETION_ALERT_KINDS, deletionAlertLink } from '../../src/pipeline/notify.js';
 import { renderCustomerFile, DELETION_FLAG_DAYS, type CustomerFile } from '../../src/api/web/conversations.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { t, tn, type MessageKey } from '../../src/core/owner/i18n/messages.js';
+import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 // @ts-expect-error — the operator tool, plain JS on purpose (tools/ is not type-checked).
@@ -132,29 +130,6 @@ describe('D4 · at 60 days the app flags it, and still decides nothing', () => {
       const flagged = section(file({ deletionAsk: ask(ago(61)) }), l);
       expect([...flagged.matchAll(/<form /g)].length, l).toBe(2);
     }
-  });
-
-  const today: OperationsSnapshot = {
-    range: 'today',
-    attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0, deletionAsks: 0, deletionAsksLong: 1 },
-    activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-    knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'connected', provider: 'meta' }, budget: null,
-    hasAttention: true,
-  };
-  const QUIET = NOTHING_TODAY(new Date('2026-12-01T08:00:00Z'));
-
-  it('Today: its own line, a door to Your data — and never "caught up" over it (a recorded request is on no other line)', () => {
-    for (const l of LOCALES) {
-      const html = withoutIsolates(renderOperationsHome(today, l, QUIET));
-      const first = html.slice(html.indexOf('aria-labelledby="today-now"'), html.indexOf('</section>', html.indexOf('aria-labelledby="today-now"')));
-      expect(first, l).toContain(esc(tn(l, 'today.deletion.long', 1)));
-      expect(first, l).toContain('href="/app/settings/business/data#buyers"');
-      expect(first, l).not.toContain(esc(t(l, 'today.calm.title')));
-      expect(first, l).not.toContain(esc(t(l, 'today.needs.none')));
-    }
-    const none = withoutIsolates(renderOperationsHome({ ...today, attention: { ...today.attention, deletionAsksLong: 0 } }, 'en', QUIET));
-    expect(none).not.toContain(esc(tn('en', 'today.deletion.long', 1)));
   });
 
   it('the count is of both kinds, from day 60', () => {

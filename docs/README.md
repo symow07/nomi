@@ -4,7 +4,7 @@ Five folders, by what a reader comes for.
 
 | Folder | What is in it | Start with |
 |---|---|---|
-| [architecture/](architecture/) | How Nomi is built and why: the decision records, the design system, the UI patterns, the build checks | [adr/](architecture/adr/README.md), [DESIGN-SYSTEM.md](architecture/DESIGN-SYSTEM.md), [BUILD-CHECKS.md](architecture/BUILD-CHECKS.md) |
+| [architecture/](architecture/) | How Nomi is built and why: the decision records, the design system, the UI patterns, the build checks | [OVERVIEW.md](architecture/OVERVIEW.md), [CONVENTIONS.md](architecture/CONVENTIONS.md), [adr/](architecture/adr/README.md), [DESIGN-SYSTEM.md](architecture/DESIGN-SYSTEM.md), [BUILD-CHECKS.md](architecture/BUILD-CHECKS.md) |
 | [operations/](operations/) | Running it: deployment, backups, monitoring, incidents, going live, the launch checklists | [DEPLOYMENT.md](operations/DEPLOYMENT.md), [BACKUP-RESTORE.md](operations/BACKUP-RESTORE.md), [LAUNCH-CHECKLIST.md](operations/LAUNCH-CHECKLIST.md) |
 | [product/](product/) | What Nomi is and where it is going: positioning, roadmap, progress, legal, the help articles, the Moroccan chart of accounts | [ROADMAP.md](product/ROADMAP.md), [PROGRESS.md](product/PROGRESS.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
 | [guides/](guides/) | Setting up each channel: Meta, WhatsApp, e-mail, TikTok | [META-CLOUD-API-SETUP.md](guides/META-CLOUD-API-SETUP.md) |

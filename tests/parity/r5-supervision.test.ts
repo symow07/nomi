@@ -4,8 +4,6 @@ import { wrongPrice } from '../../src/pipeline/spotChecks.js';
 import { renderOwnerAlert, goesByMail, waitsInApp, SELF_DEMOTION_REASONS, SELF_DEMOTION_PAGE } from '../../src/pipeline/notify.js';
 import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { screen } from './employee-screens.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, capabilityName, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { formatList } from '../../src/core/owner/i18n/format.js';
@@ -97,27 +95,6 @@ describe('R5 · the owner is told', () => {
 });
 
 describe('R5 · Today and the level page', () => {
-  const snapshot = (supervision: OperationsSnapshot['supervision']): OperationsSnapshot => ({
-    range: 'today',
-    attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-    activity: { handled: 3, draftsCreated: 2, corrections: 0 },
-    knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'connected', provider: 'meta' },
-    budget: null, hasAttention: false, ...(supervision ? { supervision } : {}),
-  });
-  for (const l of LOCALES) {
-    it(`${l} · Today: what stepped back, and the work to check — each a door`, () => {
-      const html = withoutIsolates(renderOperationsHome(snapshot({ spotChecks: 2, demoted: ['quote'] }), l, NOTHING_TODAY(new Date('2026-10-02T09:00:00Z'))));
-      expect(html).toContain('href="/app/assistant/permissions#on-her-own"');
-      expect(html).toContain(esc(t(l, 'today.demoted', { caps: capabilityName(l, 'quote') })));
-      expect(html).toContain('href="/app/assistant/review"');
-    });
-  }
-  it('nothing to say, nothing said', () => {
-    const html = renderOperationsHome(snapshot({ spotChecks: 0, demoted: [] }), 'en', NOTHING_TODAY(new Date('2026-10-02T09:00:00Z')));
-    expect(html).not.toContain('/app/assistant/review');
-    expect(html).not.toContain('href="/app/assistant/permissions#on-her-own"');
-  });
 
   const base: EmployeeProfile = {
     knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',

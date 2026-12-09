@@ -9,14 +9,10 @@ import { readFileSync } from 'node:fs';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
-import { renderGuide, type GuideView } from '../../src/api/web/guide.js';
-import { withAssistantName } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
-import { buttonsAndDoors } from './buttons-and-doors.js';
 import { withoutIsolates } from './isolates.js';
 
 const area = readFileSync(new URL('../../src/api/web/assistantAreaStyle.ts', import.meta.url), 'utf8');
-const split = readFileSync(new URL('../../src/api/web/splitStyle.ts', import.meta.url), 'utf8');
 const view = (over: Partial<SandboxView> = {}): SandboxView => ({
   hasConversation: true, conversationId: 'pc-1',
   messages: [{ direction: 'inbound', text: 'Do you have the rose lip oil?', isImage: false }],
@@ -24,7 +20,6 @@ const view = (over: Partial<SandboxView> = {}): SandboxView => ({
 });
 const TRY = { items: ['retail_price', 'discount_held', 'bot_answered', 'person_handoff', 'handed_over'] as const, seen: new Set<never>(), left: 50, limit: 50 };
 const at = (h: string, s: string) => h.indexOf(s);
-const GUIDE: GuideView = { steps: [{ step: 'profile', done: true }, { step: 'products', done: false }], next: 'products' };
 
 describe('UI Block 6 · F38 — Practice', () => {
   it('the box goes on with the conversation; D12 — "Try this" above it, and no list of the golden situations', () => {
@@ -73,33 +68,6 @@ describe('UI Block 6 · F38 — Practice', () => {
 });
 
 describe('UI Block 6 · F38 — Getting started', () => {
-  const ms = { signedUpAt: null, productsIn: new Date('2026-11-01T10:00:00Z'), contactsIn: null, channelConnected: null, firstReply: null };
-  const guide = (l: (typeof LOCALES)[number]) => withoutIsolates(withAssistantName('Lily', () => renderGuide(
-    GUIDE, l, 'Lily', undefined,
-    { milestones: ms, now: new Date('2026-11-24T10:00:00Z'), canManage: true })));
-
-  it('progress is said once — the count of the five, with the set-up times one press away, before the steps', () => {
-    for (const l of LOCALES) {
-      const html = guide(l);
-      const line = withoutIsolates(esc(t(l, 'guide.progress', { done: '1', total: '5' })));
-      expect(html, l).toContain(`<details class="gs-progress"><summary>${line} · ${esc(t(l, 'guide.progress.times'))}</summary><section class="setup-clock"`);
-      expect(at(html, 'gs-progress'), l).toBeLessThan(at(html, 'guide setup-steps'));
-      expect(html.match(/data-milestone=/g), l).toHaveLength(4);
-    }
-    expect(split).toContain('.gs-progress > summary:focus-visible, .setup-steps summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }');
-  });
-
-  it('the next step is the one framed card, its instructions open; the rest are compact rows, all five kept', () => {
-    for (const l of LOCALES) {
-      const html = guide(l);
-      expect(html.match(/class="guide-step/g), l).toHaveLength(5);
-      expect(html, l).toContain('<li class="guide-step next" id="products">');
-      expect(html.match(/<details class="gs-help" open>/g), l).toHaveLength(1);
-      expect(buttonsAndDoors(html), l).toEqual([]);
-    }
-    expect(split).toContain('.setup-steps .guide-step.next { border:1px solid var(--color-ink); border-radius:var(--radius-card); padding:var(--space-20);');
-    expect(split).toContain('.setup-steps .guide-step:not(.next) { padding-block:var(--space-8); }');
-  });
 
   it('every new label is in all five catalogues, the French its own', () => {
     for (const k of ['guide.progress', 'guide.progress.times'] as MessageKey[]) {

@@ -4,10 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as show from '../../src/api/web/values.js';
 import { t, tn } from '../../src/api/web/say.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { type ConversationSummary } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
-import type { TodayData } from '../../src/api/web/today.js';
 import { t as plain } from '../../src/core/owner/i18n/messages.js';
 import { usd } from '../../src/core/types/money.js';
 import { unisolatedFigures } from './isolates.js';
@@ -95,24 +93,6 @@ describe('pages, in Arabic, from fixtures', () => {
     ownership: 'AI', heldBy: null, awaitingReview: true, handoffReason: null,
     latestMessage: 'I need 500 pcs', latestAt: new Date('2026-09-29T07:40:00Z'),
     product: { name: 'Tote 38x40cm', nameZh: null }, quantity: 20000, unitPrice: usd('0.38'), ...o,
-  });
-  const snapshot: OperationsSnapshot = {
-    range: 'today',
-    attention: { pendingApprovals: 1, handoffs: 1, ownerHandling: 0, blockedMessages: 2, deletionAsks: 1 },
-    activity: { handled: 9, draftsCreated: 3, corrections: 1 },
-    knowledge: { openGaps: 4, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'connected', provider: 'meta', live: true }, budget: { pctUsed: 84, stops: true, reached: false, renewsAt: new Date('2026-09-30T00:00:00Z') },
-    hasAttention: true,
-  };
-  const today: TodayData = {
-    now: NOW, needs: { total: 12, rows: [row({})] },
-    // The warmth run — the hero (+N more past 60 faces) and the three figures, every figure isolated too.
-    handled: { total: 140, people: [{ conversationId: 'h1', clientId: '44444444-4444-4444-8444-444444444444', name: 'Ana', photo: null, word: 'confirmed' }] },
-    tally: { orders: 12, quotes: 5, afterHours: 3 }, sending: ['whatsapp'],
-  };
-
-  it('Today', () => {
-    expect(unisolatedFigures(renderOperationsHome(snapshot, 'ar', today))).toEqual([]);
   });
 
   it('the Buyers list', () => {

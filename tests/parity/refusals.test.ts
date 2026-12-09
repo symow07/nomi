@@ -5,11 +5,9 @@ import { gateOutbound, GATE_REFUSALS, type GateRefusal } from '../../src/core/ch
 import type { SendPlan } from '../../src/core/channel/window.js';
 import { renderConversationDetail, type ConversationDetail, type InboxList } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
-import { renderOperationsHome, ATTENTION_PRIORITY, type OperationsSnapshot } from '../../src/api/web/operations.js';
+import { ATTENTION_PRIORITY } from '../../src/api/web/operations.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { t, tn, type MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
-import { withAssistantName } from '../../src/api/web/say.js';
+import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 
 /**
  * M22 — a refusal is not a failure of the employee. A SILENT refusal is a
@@ -47,19 +45,6 @@ const detail = (refusals: readonly Refusal[]): ConversationDetail => ({
   pendingDraft: null, ownership: 'AI', refusals, uncertainSends: [], handoffReasons: [], unheardReason: null,
   lastHumanAction: null, knowledgeUsed: [], rate: null, leadTimeBlocked: null, sampleAsked: null, proof: { quoteId: null, token: null },
 });
-
-const snapshot = (blockedMessages: number): OperationsSnapshot => ({
-  range: 'today',
-  attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages },
-  activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-  knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-  budget: null,
-  channel: { status: 'connected', provider: 'meta' },
-  hasAttention: blockedMessages > 0,
-});
-
-/** Nobody in the Buyers list's "Needs you": only the blocked count varies. */
-const QUIET = NOTHING_TODAY(new Date('2026-09-29T08:00:00Z'));
 
 // ── coverage: every refusal the gate can produce is explainable ──────────────
 
@@ -183,30 +168,6 @@ describe('M22 · Today reports it, with a real count', () => {
     // confirms or sends until the owner decides.
     expect(ATTENTION_PRIORITY[0]).toBe('ordersWaiting');
     expect(ATTENTION_PRIORITY[1]).toBe('blockedMessages');
-  });
-
-  it('shows the count and links to the conversations it happened in', () => {
-    const html = renderOperationsHome(snapshot(3), 'en', QUIET);
-    // The count inside a sentence (the design pass), the sentence a door.
-    expect(html).toContain(`href="/app/inbox?filter=blocked">${tn('en', 'today.blocked', 3)}`);
-  });
-
-  it('zero refusals is silence, not a green tick about sending', () => {
-    const html = renderOperationsHome(snapshot(0), 'en', QUIET);
-    expect(html).not.toContain(tn('en', 'today.blocked', 0));
-    expect(html).not.toContain('href="/app/inbox?filter=blocked"');
-  });
-
-  it('a blocked message alone is enough to break "all clear"', () => {
-    // Today used to say "you are all caught up" while a buyer waited on a reply
-    // that was never sent. One refusal must be enough to contradict that.
-    // The design pass: the quiet sentence is Today's first heading, "No one is
-    // waiting for you". The RULE is unchanged: one refusal must be enough to
-    // contradict it.
-    const calm = t('en', 'today.needs.none');
-    const home = (n: number) => withAssistantName('Lily', () => renderOperationsHome(snapshot(n), 'en', QUIET));
-    expect(home(1)).not.toContain(calm);
-    expect(home(0)).toContain(calm);
   });
 });
 

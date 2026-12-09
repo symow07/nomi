@@ -90,18 +90,6 @@ describe('B · every page knows which hub it belongs to', () => {
   });
 });
 
-describe('C · Results has a door', () => {
-  it('the link is OUTSIDE any quiet branch', () => {
-    const src = read('src/api/web/operations.ts');
-    // THE HOME RUN: the door closes the wins' tile, drawn on every day,
-    // whatever it held — never inside a branch that can hide it.
-    const at = src.indexOf('const wins = `');
-    const block = src.slice(at, src.indexOf('</section>`;', at));
-    expect(block).toMatch(/\n    \$\{deeper\('\/app\/analytics', t\(locale, 'today\.results\.link'\)\)\}\n/);
-    expect(src).toContain('<div class="home-grid">${schedule}${wins}</div>');
-  });
-});
-
 describe('the advisor run · the rail\'s slot is the advisor\'s; the assistant is a row of Settings', () => {
   /** The rail's entries (the brand block above them names the workspace, not an entry). */
   const rail = (html: string): string => [...html.matchAll(/<a href="[^"]*" class="navlink[\s\S]*?<\/a>/g)].map((m) => m[0]).join('\n');

@@ -4,12 +4,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { renderEmployee, screenHref, EMPLOYEE_SCREENS, aloneInForce, type EmployeeProfile } from '../../src/api/web/employee.js';
-import { renderSettingsHome } from '../../src/api/web/settings.js';
 import { ASSISTANT_HOME } from '../../src/api/web/layout.js';
 import { SETTINGS_MOVES } from '../../src/api/web/settingsNavigation.js';
 import { AREAS } from '../../src/api/web/sections.js';
-import { agentMark } from '../../src/api/web/agentMark.js';
-import { t, withAssistantName, withWorkspace } from '../../src/api/web/say.js';
+import { t, withAssistantName } from '../../src/api/web/say.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { modesFor } from '../../src/core/conversation/autonomyLevel.js';
 
@@ -32,7 +30,6 @@ vi.mock('../../src/core/conversation/disclosure.js', async (importOriginal) => {
 afterEach(() => { gate.released = null; });
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
-const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');
 
 const waits: EmployeeProfile = {
   knows: 14, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
@@ -43,7 +40,6 @@ const waits: EmployeeProfile = {
 const talks: EmployeeProfile = {
   ...waits, capabilities: Object.entries(modesFor('talks')).map(([capability, mode]) => ({ capability, mode, promotable: false })),
 };
-const scope = { name: 'Lily', several: false, outreach: false, setup: null } as const;
 
 describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one level in', () => {
   it('its address is under Settings, and every screen under it', () => {
@@ -52,12 +48,6 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
   });
 
   for (const l of LOCALES) {
-    it(`${l} · Settings opens on the assistant: its own slot, its name, and how much it does alone as it stands — then My business and Setup`, () => {
-      const html = withWorkspace(scope, () => renderSettingsHome(l, null, { alone: 'IN-FORCE' }));
-      const rows = [...html.matchAll(/<li><a class="srow[^"]*" href="([^"]+)">/g)].map((m) => m[1]);
-      expect(rows.slice(0, 3), l).toEqual([ASSISTANT_HOME, '/app/settings/business', '/app/settings']);
-      expect(html, l).toContain(`<a class="srow sr-menu sr-two" href="${ASSISTANT_HOME}">${agentMark(24, 'ni')}<span class="sr-main"><span class="sr-label">Lily</span><span class="sr-desc">IN-FORCE</span></span>`);
-    });
 
     it(`${l} · the row's line is the control's own reading: the level in force — or, held, what is in force`, () => {
       gate.released = true;

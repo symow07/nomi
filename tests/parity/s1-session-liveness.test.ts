@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { makeLivenessCache, sessionStands, livenessKey } from '../../src/api/web/liveness.js';
 import { makeSessionCodec } from '../../src/api/web/session.js';
 import { renderPeople } from '../../src/api/web/people.js';
