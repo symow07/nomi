@@ -193,7 +193,7 @@ export function renderBooksOrders(locale: Locale, orders: readonly OrderToEnter[
       <button class="btn" type="submit">${esc(t(locale, 'books.orders.draft'))}</button></form>`;
   return `<h1 class="page">${esc(t(locale, 'books.orders.title'))}</h1>
     <p class="lede">${esc(t(locale, 'books.orders.lede'))}</p>
-    ${!accountsSet ? `<p role="status"><span class="pill warn long">${esc(t(locale, 'books.orders.setFirst'))}</span> <a class="deeper" href="/app/books#accounts">${esc(t(locale, 'books.accounts.title'))}</a></p>` : ''}
+    ${!accountsSet ? `<p role="status" class="muted">${esc(t(locale, 'books.orders.setFirst'))} <a class="deeper" href="/app/books#accounts">${esc(t(locale, 'books.accounts.title'))}</a></p>` : ''}
     ${accountsSet && c.parties.length === 0 ? `<p role="status"><span class="pill warn long">${esc(t(locale, 'books.orders.addCustomers'))}</span> <a class="deeper" href="/app/books/invoices/new#customer">${esc(t(locale, 'books.invoice.addCustomer'))}</a></p>` : ''}
     ${orders.length === 0 ? `<p class="muted">${esc(t(locale, 'books.orders.none'))}</p>` : `${tableFrame(locale, t(locale, 'books.orders.title'), 'bk-orders bk-cards')}<table>
       <thead><tr><th scope="col">${esc(t(locale, 'books.entry.date'))}</th><th scope="col">${esc(t(locale, 'books.entry.document'))}</th>

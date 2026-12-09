@@ -32,15 +32,18 @@ d('rule 153 · the answer bank (requires DATABASE_URL)', () => {
     const bid = parseBusinessId(biz); if (!bid.ok) throw new Error('fixture');
     return answerBankRepo(t, bid.value);
   };
-  const frame = { language: 'en', productId: null, phase: 'clarification', first: false };
+  const frame = { language: 'en', productId: null, phase: 'clarification', first: false, priced: false };
   const ask = (biz: string, question: string) => tx(biz, async (t) => (await bank(biz, t)).find({
     ...frame, key: question.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), meaning: null, meaningMin: 0.9, wordsMin: 0.8,
   }));
-  const keep = (biz: string, c: string, id: string, question: string, answer: string, draftId: string | null = null) =>
+  const keep = (biz: string, c: string, id: string, question: string, answer: string, draftId: string | null = null,
+    as: 'sent_alone' | 'draft' | 'unsent' | 'refused' = draftId ? 'draft' : 'sent_alone', whyNot: string[] = []) =>
     tx(biz, async (t) => (await bank(biz, t)).keep({
-      ...frame, conversationId: c, turnMessageId: id, draftId, question, answer, meaning: null,
+      ...frame, conversationId: c, turnMessageId: id, draftId, question, answer, meaning: null, as, whyNot,
       key: question.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(),
     }));
+  const rowOf = (id: string) => tx(BIZ, async (t) => (await sql<{ source: string; status: string; reusable: boolean; why_not: string[]; answer: string }>`
+    select source, status, reusable, why_not, answer from answer_bank where turn_message_id = ${id} order by attempt`.execute(t)).rows);
   const due = (biz: string, id: string) => tx(biz, (t) =>
     sql`update answer_bank set active_from = now() - interval '1 minute' where turn_message_id = ${id}`.execute(t));
 
@@ -94,19 +97,49 @@ d('rule 153 · the answer bank (requires DATABASE_URL)', () => {
     ]);
   });
 
-  it('a draft the owner did not send is never said again', async () => {
+  it('a draft the owner did not send stays kept, and is never said again', async () => {
     const { decideBanked } = await import('../../src/db/answerBank.js');
     const draft = randomUUID();
     await keep(BIZ, conv, `ab-${RUN}-4`, 'Can I return a sale item?', 'Yes, within thirty days.', draft);
     await tx(BIZ, (t) => decideBanked(t, BIZ, draft, 'rejected', null));
     expect(await ask(BIZ, 'Can I return a sale item?')).toBeNull();
+    expect(await rowOf(`ab-${RUN}-4`)).toEqual([{ source: 'model_draft', status: 'retired', reusable: false, why_not: [], answer: 'Yes, within thirty days.' }]);
   });
 
-  it('a reply that names the customer it went to is not kept', async () => {
+  it('a reply that names the customer it went to is kept, and never said to another', async () => {
     await keep(BIZ, conv, `ab-${RUN}-5`, 'Do you have gift wrapping?', 'Yes Amira, gift wrapping is free.');
-    const n = await tx(BIZ, async (t) => (await sql<{ n: number }>`
-      select count(*)::int as n from answer_bank where turn_message_id = ${`ab-${RUN}-5`}`.execute(t)).rows[0]!.n);
-    expect(n).toBe(0);
+    await due(BIZ, `ab-${RUN}-5`);
+    expect(await rowOf(`ab-${RUN}-5`)).toEqual([{ source: 'sent_alone', status: 'active', reusable: false, why_not: ['personal'], answer: 'Yes Amira, gift wrapping is free.' }]);
+    expect(await ask(BIZ, 'Do you have gift wrapping?')).toBeNull();
+  });
+
+  it('an attempt a guard refused is kept as refused, with why', async () => {
+    await keep(BIZ, conv, `ab-${RUN}-6`, 'Is shipping free?', 'Shipping is free over €80.', null, 'refused', ['numerals']);
+    expect(await rowOf(`ab-${RUN}-6`)).toEqual([{ source: 'model_refused', status: 'refused', reusable: false, why_not: ['numerals'], answer: 'Shipping is free over €80.' }]);
+  });
+
+  it('the owner\'s own replies are learned with the customer\'s question before them, and said again', async () => {
+    await tx(BIZ, async (t) => {
+      await sql`update clients set preferred_language = 'en' where id = (select client_id from conversations where id = ${conv}::uuid)`.execute(t);
+      await sql`insert into messages (conversation_id, external_id, direction, text_content, sent_at)
+                values (${conv}::uuid, ${`in-${RUN}`}, 'inbound', 'Do you restock the silk scarf?', now() - interval '2 hours')`.execute(t);
+      await sql`insert into messages (conversation_id, external_id, direction, text_content, sent_at)
+                values (${conv}::uuid, ${`echo:own-${RUN}`}, 'outbound', 'Yes, every month, usually in the first week.', now() - interval '1 hour')`.execute(t);
+    });
+    const learned = await tx(BIZ, async (t) => (await bank(BIZ, t)).learnOwnerReplies());
+    expect(learned).toBeGreaterThanOrEqual(1);
+    // Learned once.
+    expect(await tx(BIZ, async (t) => (await bank(BIZ, t)).learnOwnerReplies())).toBe(0);
+    const kept = await tx(BIZ, async (t) => (await sql<{ source: string; status: string; reusable: boolean; first_message: boolean; language: string; question: string }>`
+      select source, status, reusable, first_message, language, question from answer_bank
+       where turn_message_id = (select 'owner:' || id::text from messages where external_id = ${`echo:own-${RUN}`})`.execute(t)).rows[0]);
+    // Nothing went out before the question in this conversation: it is filed as a first message.
+    expect(kept).toEqual({ source: 'owner_typed', status: 'active', reusable: true, first_message: true, language: 'en', question: 'Do you restock the silk scarf?' });
+    const found = await tx(BIZ, async (t) => (await bank(BIZ, t)).find({
+      language: 'en', productId: null, phase: 'clarification', first: true, priced: false,
+      key: 'do you restock the silk scarf', meaning: null, meaningMin: 0.9, wordsMin: 0.8,
+    }));
+    expect(found).toMatchObject({ answer: 'Yes, every month, usually in the first week.' });
   });
 
   it('the app\'s role can take nothing away and rewrite no question', async () => {

@@ -1419,7 +1419,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   const bidOf = (s: OwnerSession) => { const b = parseBusinessId(s.businessId); return b.ok ? b.value : null; };
   /** The books' checklist as the Overview draws it: each step's state read from what is saved. */
   const booksSetupOf=(bid:BusinessId):Promise<BooksSetupState>=>withTenantTx(deps.db,bid,async(tx)=>{const v=await countryBooksOf(tx,bid),c=await closeState(tx,bid),a=await booksAccountsOf(tx,bid),m=await moneyAccountChoices(tx,bid);
-      return {country:v.country,start:c.start?.day??null,years:c.years.length,opening:await startingBalancesDone(tx,bid),accounts:!!a.salesJournalId&&!!a.receivableAccountId&&!!a.salesAccountId,
+      return {country:v.country,chart:v.accounts,start:c.start?.day??null,years:c.years.length,opening:await startingBalancesDone(tx,bid),accounts:!!a.salesJournalId&&!!a.receivableAccountId&&!!a.salesAccountId,
         identifier:!!v.ein||!!v.companyNumber||v.moroccanIds,money:m.filter(x=>x.marked||x.byRule).length};});
   function xeroReady(): boolean { return Boolean(deps.xeroClient && deps.publicBaseUrl && deps.credentialKey); }
   function qboReady(): boolean { return Boolean(deps.qboClient && deps.publicBaseUrl && deps.credentialKey); }

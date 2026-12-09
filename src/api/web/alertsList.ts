@@ -3,7 +3,7 @@ import type { Tx } from '../../db/client.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { DESK_ALERT_PAGE } from '../../pipeline/notify.js';
 import { esc } from './layout.js';
-import { t, tn } from './say.js';
+import { t, tn, needsYouCount } from './say.js';
 import { GO } from './icons.js';
 
 /**
@@ -42,7 +42,10 @@ export async function readAlertsNow(tx: Tx): Promise<AlertsNow> {
 export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly settings: boolean }): string {
   const line = (n: number, key: string, href: string): string => n === 0 ? ''
     : `<li><a href="${esc(href)}"><span class="sa-menu-words"><span>${esc(tn(locale, key, n))}</span></span><span class="sa-menu-end">${GO}</span></a></li>`;
-  const rows = line(a.replies, 'deskAlerts.replies', DESK_ALERT_PAGE.replies_waiting)
+  // The critique's T1: the first line is the one count Today, the Inbox and the rail show, so "what needs you now"
+  // never reads 1 where Today reads 20; the lines under it say which of them are urgent, and why.
+  const rows = line(needsYouCount() ?? 0, 'day.lead.waiting', '/app/inbox?filter=pending')
+    + line(a.replies, 'deskAlerts.replies', DESK_ALERT_PAGE.replies_waiting)
     + line(a.window, 'deskAlerts.window', DESK_ALERT_PAGE.window_closing)
     + line(a.failed, 'deskAlerts.failed', DESK_ALERT_PAGE.delivery_failed);
   return `<div class="alerts-page"><h1 class="page">${esc(t(locale, 'deskAlerts.title'))}</h1>

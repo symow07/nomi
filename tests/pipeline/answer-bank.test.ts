@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeTurn, commitTurn, type TurnPorts } from '../../src/pipeline/turn.js';
 import type { Analysis } from '../../src/core/conversation/decide.js';
 import type { AnswerBankRepo } from '../../src/db/ports.js';
-import { askedTheSame, keepable, questionKey } from '../../src/core/conversation/answerBank.js';
+import { askedTheSame, sayableToOthers, questionKey } from '../../src/core/conversation/answerBank.js';
 import { emptyState, CONVERSATION } from '../parity/fixtures.js';
 import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fakes.js';
 
@@ -10,7 +10,9 @@ import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fake
  * Rule 153 (the owner, 2026-12-09) — "every response … the LLM generates should be in a loop and get stored … Nomi
  * should still be able to respond if a question has been already asked … make it cost less with time."
  *
- *   · a reply the writer wrote is filed with its question; one sent alone is kept as sent alone, a draft as waiting;
+ *   · everything the writer wrote is kept with its question (the owner, 20:15 UTC: "Nomi learns from everything"):
+ *     the reply as it went (alone, a draft), and every attempt a guard refused, with why;
+ *   · only a reply with no reason against it is ever said to another customer;
  *   · the same question again is answered from the bank, with no writer, and the use is counted;
  *   · with every provider down, a kept answer still answers; with none, the turn fails as it always did;
  *   · a kept answer goes through every guard: a figure today's facts do not hold is never said again;
@@ -25,15 +27,21 @@ function memoryBank(): AnswerBankRepo & { rows: Kept[] } {
   return {
     rows,
     async find(q) {
-      // The words half of answer_bank_find, enough for the turn: same frame, the same key.
-      const r = rows.find((x) => x.active && x.language === q.language && x.phase === q.phase && x.first === q.first
-        && x.productId === q.productId && x.key === q.key);
+      // The words half of answer_bank_find, enough for the turn: same frame, the same key, said-again rows only.
+      const r = rows.find((x) => x.active && x.whyNot.length === 0 && x.language === q.language && x.phase === q.phase
+        && x.first === q.first && x.priced === q.priced && x.productId === q.productId && x.key === q.key);
       return r ? { id: r.id, question: r.question, answer: r.answer, closeness: 1, via: 'words' as const } : null;
     },
-    async keep(e) { rows.push({ ...e, id: `b${rows.length + 1}`, uses: 0, active: e.draftId === null }); },
+    async keep(e) { rows.push({ ...e, id: `b${rows.length + 1}`, uses: 0, active: e.as === 'sent_alone' }); },
     async used(id) { const r = rows.find((x) => x.id === id); if (r) r.uses++; },
+    async learnOwnerReplies() { return 0; },
   };
 }
+const keptRow = (question: string, answer: string): Kept => ({
+  id: 'k1', uses: 0, active: true, conversationId: CONVERSATION, turnMessageId: 'old', draftId: null, question,
+  key: questionKey(question), language: 'en', productId: null, phase: 'clarification', first: true, priced: false,
+  answer, meaning: null, as: 'sent_alone', whyNot: [],
+});
 
 function ports() {
   const tenant = new FakeTenant();
@@ -70,7 +78,7 @@ describe('rule 153 · the answer bank in the turn', () => {
     expect(r.answerPath).toBe('model');
     expect(sent).toBe('Yes, we deliver across France in three to five days.');
     expect(bank.rows).toHaveLength(1);
-    expect(bank.rows[0]).toMatchObject({ question: 'Do you deliver to France?', key: 'do you deliver to france', language: 'en', draftId: null, phase: 'clarification' });
+    expect(bank.rows[0]).toMatchObject({ question: 'Do you deliver to France?', key: 'do you deliver to france', language: 'en', draftId: null, phase: 'clarification', as: 'sent_alone', whyNot: [], priced: false });
   });
 
   it('asked again, the kept answer is said with no writer, and its use is counted', async () => {
@@ -90,9 +98,7 @@ describe('rule 153 · the answer bank in the turn', () => {
 
   it('with every provider down, a kept answer still answers; with none, the turn fails as before', async () => {
     const { p, bank } = ports();
-    bank.rows.push({ id: 'k1', uses: 0, active: true, conversationId: CONVERSATION, turnMessageId: 'old', draftId: null,
-      question: 'Do you deliver to France?', key: 'do you deliver to france', language: 'en', productId: null,
-      phase: 'clarification', first: true, answer: 'Yes, we deliver across France.', meaning: null });
+    bank.rows.push(keptRow('Do you deliver to France?', 'Yes, we deliver across France.'));
     const down = new Error('provider unreachable');
     p.analyzer.analyze = async () => { throw down; };
     p.replyWriter.write = async () => { throw down; };
@@ -105,11 +111,33 @@ describe('rule 153 · the answer bank in the turn', () => {
     await expect(computeTurn(p, req('What fabrics do you use?'))).rejects.toBe(down);
   });
 
+  it('everything the writer wrote is kept: the reply as a draft, and each attempt a guard refused, with why', async () => {
+    const { p, bank } = ports();
+    p.tenant.grantRows = [];
+    p.analyzer.next = analysis;
+    p.replyWriter.replies = ['Shipping is free on orders over €80.', 'Shipping depends on where you are.'];
+    const { r, sent } = await turn(p, 'Is shipping free?');
+    expect(sent).toBeNull();
+    expect(r.answerPath).toBe('model');
+    expect(bank.rows.map((x) => ({ as: x.as, answer: x.answer, attempt: x.attempt, whyNot: x.whyNot }))).toEqual([
+      { as: 'draft', answer: 'Shipping depends on where you are.', attempt: 0, whyNot: [] },
+      { as: 'refused', answer: 'Shipping is free on orders over €80.', attempt: 1, whyNot: ['numerals'] },
+    ]);
+    expect(bank.rows[0]!.draftId).not.toBeNull();
+  });
+
+  it('an answer to "are you a bot?" is kept, and never said to another (whyNot: identity)', async () => {
+    const { p, bank } = ports();
+    p.analyzer.next = analysis;
+    p.replyWriter.replies = ['We make canvas totes in three sizes.'];
+    p.tenant.discloseFirst = false;
+    await turn(p, 'Are you a bot? What do you sell?');
+    expect(bank.rows[0]?.whyNot).toContain('identity');
+  });
+
   it('a kept answer with a figure today\'s facts do not hold is not said again: the writer answers', async () => {
     const { p, bank } = ports();
-    bank.rows.push({ id: 'k1', uses: 0, active: true, conversationId: CONVERSATION, turnMessageId: 'old', draftId: null,
-      question: 'How much is shipping?', key: 'how much is shipping', language: 'en', productId: null,
-      phase: 'clarification', first: true, answer: 'Shipping is €25 anywhere.', meaning: null });
+    bank.rows.push(keptRow('How much is shipping?', 'Shipping is €25 anywhere.'));
     p.analyzer.next = analysis;
     p.replyWriter.replies = ['Shipping depends on where you are.'];
     const { r, sent } = await turn(p, 'How much is shipping?');
@@ -139,11 +167,11 @@ describe('rule 153 · what counts as the same question', () => {
   });
 
   it('keeps nothing that can carry one customer\'s details to another', () => {
-    expect(keepable('Yes, we deliver across France.', 'Amira Haddad')).toBe(true);
-    expect(keepable('Thanks Amira, we deliver across France.', 'Amira Haddad')).toBe(false);
-    expect(keepable('Write to us at hello@shop.example.', null)).toBe(false);
-    expect(keepable('See https://shop.example/size-guide', null)).toBe(false);
-    expect(keepable('Your tracking number is 1Z 999 AA1 0123 4567 84.', null)).toBe(false);
-    expect(keepable('Call 06 12 34 56 78.', null)).toBe(false);
+    expect(sayableToOthers('Yes, we deliver across France.', 'Amira Haddad')).toBe(true);
+    expect(sayableToOthers('Thanks Amira, we deliver across France.', 'Amira Haddad')).toBe(false);
+    expect(sayableToOthers('Write to us at hello@shop.example.', null)).toBe(false);
+    expect(sayableToOthers('See https://shop.example/size-guide', null)).toBe(false);
+    expect(sayableToOthers('Your tracking number is 1Z 999 AA1 0123 4567 84.', null)).toBe(false);
+    expect(sayableToOthers('Call 06 12 34 56 78.', null)).toBe(false);
   });
 });

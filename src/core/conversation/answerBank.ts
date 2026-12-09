@@ -5,10 +5,11 @@
  * still said when every model provider is down. Pure: the rules only. The table and its one reading of "close
  * enough" are in migrations/0272_answer_bank.sql; the turn that uses them is src/pipeline/turn.ts.
  *
- * What is kept is decided twice. Here, by the words: nothing that can carry one customer's details to another (an
- * address, a link, a long number) and nothing that answers a price, an order or a step of the owner's procedure,
- * because those are worked out again every time. In the database, by what happened next: only an answer that went
- * out alone and was not corrected within a day, or one the owner sent or rewrote, is ever said again.
+ * Everything is kept (the owner, 20:15 UTC: "Nomi learns from everything"); what may be SAID AGAIN is decided twice.
+ * Here, by the words: nothing that can carry one customer's details to another (`sayableToOthers`), and the reasons
+ * a turn gives (a customer's own order, a procedure step, several products). In the database, by what happened next:
+ * only an answer that went out alone and was not corrected within a day, one the owner sent or rewrote, or one the
+ * owner typed, is ever said again.
  */
 
 /** The closest words a kept question may have and still answer this one alone (trigram similarity, 0 to 1). */
@@ -67,11 +68,24 @@ export function askedTheSame(asked: string, kept: string, answer: string): boole
   return true;
 }
 
+/** Why a kept reply may never be said to another customer. */
+export const NOT_REUSABLE = [
+  'personal',          // it names its customer, or carries an address, a link or a long number (`sayableToOthers`)
+  'order',             // about a customer's own order (a lookup or the order's row)
+  'procedure',         // a step of the owner's procedure: said by the procedure, not by the bank
+  'several_products',  // several products priced as one order
+  'price_refused',     // a price the rules refused to give
+  'identity',          // an answer to "what am I talking to?", or one the identity guard stopped
+  'language_unknown',  // a language nobody could tell
+  'test_conversation', // the owner trying it out
+] as const;
+export type NotReusable = (typeof NOT_REUSABLE)[number];
+
 /**
- * May these words be kept to answer someone else? Never one with an e-mail address, a link, a run of six digits or
- * more (a phone, an order, a tracking number), or the first name of the customer it was written to.
+ * May these words be said to someone else? Never one with an e-mail address, a link, a run of six digits or more (a
+ * phone, an order, a tracking number), the first name of the customer it was written to, or a length no answer has.
  */
-export function keepable(answer: string, customerName: string | null): boolean {
+export function sayableToOthers(answer: string, customerName: string | null): boolean {
   const t = answer.trim();
   if (t.length < BANK_ANSWER_MIN || t.length > BANK_ANSWER_MAX) return false;
   if (/@/.test(t) || /https?:\/\/|www\./i.test(t)) return false;

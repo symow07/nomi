@@ -88,25 +88,34 @@ export interface ProofRepo {
   issue(quoteId: string): Promise<{ token: string } | null>;
 }
 
-/** Rule 153 (0272) — where a kept answer is found, and how one is kept. */
+/** Rule 153 (0272) — where a kept answer is found, and how everything is kept. */
 export interface AnswerBankRepo {
-  /** The kept answer in force closest to this question, under the same language, product, stage and first-or-not. */
+  /**
+   * The kept answer in force closest to this question, under the same language, product, stage, first-or-not and
+   * priced-or-not. Only reusable rows (src/core/conversation/answerBank.ts says which).
+   */
   find(q: {
     readonly language: string; readonly productId: string | null; readonly phase: string; readonly first: boolean;
-    readonly key: string; readonly meaning: readonly number[] | null;
+    readonly priced: boolean; readonly key: string; readonly meaning: readonly number[] | null;
     readonly meaningMin: number; readonly wordsMin: number;
   }): Promise<{ readonly id: string; readonly question: string; readonly answer: string; readonly closeness: number; readonly via: 'meaning' | 'words' } | null>;
   /**
-   * Keep a reply with its question. `draftId` null: it went out alone, and counts from a day later. With a draft: it
-   * waits for the owner's decision (src/pipeline/approve.ts). Never kept when it names the customer it went to.
+   * Keep a reply with its question, whatever became of it (`as`): sent alone (said again from a day later), a draft
+   * (waits for the owner's decision, src/pipeline/approve.ts), never sent, or an attempt a guard refused. `whyNot`:
+   * why it may never be said to another customer; a reply that names its customer gains `personal` here.
    */
   keep(e: {
-    readonly conversationId: string; readonly turnMessageId: string; readonly draftId: string | null;
+    readonly conversationId: string; readonly turnMessageId: string; readonly attempt?: number; readonly draftId: string | null;
     readonly question: string; readonly key: string; readonly language: string; readonly productId: string | null;
-    readonly phase: string; readonly first: boolean; readonly answer: string; readonly meaning: readonly number[] | null;
+    readonly phase: string; readonly first: boolean; readonly priced: boolean; readonly answer: string;
+    readonly meaning: readonly number[] | null;
+    readonly as: 'sent_alone' | 'draft' | 'unsent' | 'refused';
+    readonly whyNot: readonly string[];
   }): Promise<void>;
   /** A kept answer was said again. */
   used(id: string): Promise<void>;
+  /** The owner's own replies to customers (typed in Nomi or in the channel's app) not kept yet: kept now. */
+  learnOwnerReplies(): Promise<number>;
 }
 
 /**
