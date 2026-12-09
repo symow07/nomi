@@ -7,7 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  *
  * Built against Stripe's documented API and never yet run against it: no key
  * exists until the owner makes the account and pastes two variables into
- * Railway (the never-run list in docs/PROGRESS.md). All or none —
+ * Railway (the never-run list in docs/product/PROGRESS.md). All or none —
  * STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET — and the boot says which part
  * is missing. The secret travels only in the Authorization header.
  *

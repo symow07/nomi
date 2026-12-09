@@ -1,5 +1,5 @@
 /**
- * The books' launch blockers (docs/LAUNCH-CHECKLIST.md), as tools/books-area.mjs applies them — kept here, apart from
+ * The books' launch blockers (docs/operations/LAUNCH-CHECKLIST.md), as tools/books-area.mjs applies them — kept here, apart from
  * the tool, so the rule is a function a test can call. Remove an item in the commit that builds it.
  *
  * BLOCKERS hold for every workspace ("Before the books are switched on for ANY workspace"); MOROCCO_BLOCKERS for a

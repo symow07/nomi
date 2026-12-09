@@ -24,7 +24,6 @@ import { t } from './say.js';
 import { esc, back, conversationUrl, wordsHtml } from './layout.js';
 import type { BusinessProfile } from './settings.js';
 import { DOCUMENT_CHANNELS, type InvoiceSendHistory } from '../../db/invoiceSending.js';
-import { REMINDER_DAYS } from '../../core/books/invoiceWords.js';
 import * as show from './values.js';
 
 /**

@@ -12,7 +12,7 @@ import { esc } from '../../src/api/web/layout.js';
 import { DEFAULT_PROCESSOR, processorLabel } from '../../src/core/legal/processors.js';
 
 /**
- * 0130, PR 2 — THE ADVISOR'S MEMORY, through the page (docs/ADVISOR-MEMORY.md; the owner's decisions D1–D9 of
+ * 0130, PR 2 — THE ADVISOR'S MEMORY, through the page (docs/architecture/ADVISOR-MEMORY.md; the owner's decisions D1–D9 of
  * 2026-10-07). The real app, the real database, a real owner and a real member of staff, a scripted model:
  *
  *   · nothing is kept until the owner allows it for the workspace (D1) AND the person says yes; the card asks

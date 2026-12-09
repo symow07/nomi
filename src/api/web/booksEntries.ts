@@ -5,7 +5,7 @@ import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import { addDecimal, compareDecimal, type Decimal } from '../../core/types/decimal.js';
 import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import type { EntryRow, EntryView } from '../../db/booksEntries.js';
-import type { BooksAccounts, OrderToEnter } from '../../db/booksOrders.js';
+import type { OrderToEnter } from '../../db/booksOrders.js';
 import type { BooksField } from '../../core/books/interchange.js';
 import { customHeads, customInputs, customShown } from './booksFields.js';
 import { t } from './say.js';

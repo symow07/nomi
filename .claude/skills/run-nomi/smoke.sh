@@ -75,7 +75,7 @@ node tools/migrate.mjs >/dev/null 2>&1 || fail "migrate"
 psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc "alter role nomi_app login;" >/dev/null 2>&1 || fail "grant login"
 node tools/seed-demo.mjs >/dev/null 2>&1 || fail "seed demo"
 # Practice needs no seed: each workspace practises on its own copy, made on its
-# first practice message (docs/PRACTICE.md).
+# first practice message (docs/architecture/PRACTICE.md).
 
 echo "[3/6] build (tsc → dist)"
 npm run build >/dev/null 2>&1 || fail "build"

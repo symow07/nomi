@@ -7,7 +7,6 @@ import { sql } from 'kysely';
 import { createHmac } from 'node:crypto';
 import { offlineModels } from '../pipeline/fakes.js';
 import { t, tn, ASSISTANT_FALLBACK } from '../../src/core/owner/i18n/messages.js';
-import { assistantName } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 import { compareDecimal, decimal } from '../../src/core/types/decimal.js';
 

@@ -12,7 +12,6 @@ const say=(locale:Locale,key:MessageKey)=>esc(t(locale,key));
 const money=(locale:Locale,value:Decimal,currency:string)=>`<bdi>${booksMoney(locale,value,currency)}</bdi>`;
 const date=(locale:Locale,value:string)=>`<bdi>${esc(booksDay(locale,value))}</bdi>`;
 const entryHref=(id:string,from:string,anchor='entry-'+id)=>`/app/books/advanced/entries/${encodeURIComponent(id)}?from=${encodeURIComponent(from+'#'+anchor)}`;
-const rowHead=(locale:Locale,id:string,label:string,day:string,from:string,anchor='entry-'+id)=>`<p><a href="${esc(entryHref(id,from,anchor))}"><bdi>${esc(label)}</bdi></a></p><p class="caption muted">${date(locale,day)}</p>`;
 /** F47 — nothing in a report's dates and accounts: its own heading and the one way to widen the view. */
 const empty=(locale:Locale,next:string)=>stateBlock('nomatch',{heading:t(locale,'state.report.h'),body:t(locale,'state.report.p'),nextHtml:next});
 const widen=(locale:Locale)=>stateNext('#figure-accounts',t(locale,'booksArea.scope'));

@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 
 /**
- * TIKTOK, OVER THE WIRE — the Business Messaging API's sign-in and the one call that sends (docs/TIKTOK-CHANNEL.md,
+ * TIKTOK, OVER THE WIRE — the Business Messaging API's sign-in and the one call that sends (docs/guides/TIKTOK-CHANNEL.md,
  * surface A). Read from TikTok API for Business's own documentation (2026-10-24); built against a recorded fake of
  * those answers (tests/channels/tiktok-fake.ts). Nothing here has met TikTok: the access steps are the owner's.
  *

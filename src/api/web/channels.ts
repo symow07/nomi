@@ -11,7 +11,7 @@ import {
 } from '../../core/channel/registry.js';
 import type { TemplateState } from '../../core/channel/window.js';
 import { satisfiedRequirements } from '../../core/channel/requirements.js';
-import { canBeEnabled, outreachSettings, setOutreach } from '../../db/outreach.js';
+import { canBeEnabled, outreachSettings } from '../../db/outreach.js';
 import { DAILY_OUTREACH_CEILING } from '../../core/channel/limits.js';
 import { sendingDomain, type SendingDomain } from '../../db/sendingDomain.js';
 import {
@@ -821,7 +821,7 @@ export type ChannelScreenParts = {
 };
 
 /**
- * 0215 — TikTok's screen (docs/TIKTOK-CHANNEL.md, surface A): what it does, what the account must be, TikTok's own
+ * 0215 — TikTok's screen (docs/guides/TIKTOK-CHANNEL.md, surface A): what it does, what the account must be, TikTok's own
  * limits in plain words, the account connected (or that TikTok no longer accepts the access), the messages from the
  * EEA, Switzerland or the UK that TikTok gives Nomi nothing to read from, and the owner's Connect / Disconnect.
  * Staff see the same and that the owner decides. Where this host has no TikTok app, it says so and offers nothing.

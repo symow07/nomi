@@ -8,7 +8,7 @@
  * connected. A Page connected before CH3 was subscribed with the old list and
  * keeps it until this is run once — with each Page's own token, as connecting
  * does. The app's own webhook must have `message_echoes` ticked in Meta's
- * dashboard as well (the operator's, by hand; see docs/FACTORY-PROVISIONING.md).
+ * dashboard as well (the operator's, by hand; see docs/operations/FACTORY-PROVISIONING.md).
  *
  *   railway run --service nomi -- node tools/meta-resubscribe.mjs          # dry run: lists the Pages
  *   railway run --service nomi -- node tools/meta-resubscribe.mjs --yes    # subscribes each
@@ -18,7 +18,7 @@
  * `META_GRAPH_API_VERSION` from the environment — never from the command line.
  * Prints Page names and ids, never a token. Needs `npm run build` first.
  *
- * NEVER RUN AGAINST LIVE META YET (docs/PROGRESS.md, "Never run against live Meta").
+ * NEVER RUN AGAINST LIVE META YET (docs/product/PROGRESS.md, "Never run against live Meta").
  */
 import { toolClient } from './lib/db.mjs';
 

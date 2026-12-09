@@ -1,8 +1,5 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { esc } from './layout.js';
-import { t } from './say.js';
-import {GO} from './icons.js';
 export type AssistantSection='overview'|'knowledge'|'practice'|'review'|'activity'|'ask';
 const sections:readonly [AssistantSection,string,MessageKey][]=[
  ['overview','/app/assistant','assistantArea.overview'],['knowledge','/app/assistant/knowledge','assistantArea.knowledge'],

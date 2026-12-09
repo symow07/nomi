@@ -1,7 +1,7 @@
 /** Owner-facing spending presentation; other locales use the shared English fallback. */
 export const BOOKS_SPENDING_EN = {
   'booksSpending.title': 'Spending',
-  // Block 2 PR 3 (0227) — the spending book: bills, categories, recurring costs. English only, listed in docs/NATIVE-REVIEW-UI.md.
+  // Block 2 PR 3 (0227) — the spending book: bills, categories, recurring costs. English only, listed in docs/product/NATIVE-REVIEW-UI.md.
   'booksSpending.month': 'Spent since {from}: {amount}.',
   'booksSpending.waiting.title': 'Waiting for your tick',
   'booksSpending.waiting.lede': 'A cost that comes back is proposed on its day. Nothing is written to the books until you post it; skipping moves the schedule on.',

@@ -29,7 +29,6 @@ const view: PeopleView = {
 };
 const SCOPE = { name: null, several: false, outreach: false, setup: null, business: 'Juniper Skin' };
 const draw = (l: Locale, v: PeopleView = view, books = true, part: TeamPart = 'main') => withWorkspace({ ...SCOPE, books }, () => renderPeople(v, l, null, NOW, part));
-const named = (l: Locale, k: MessageKey, who: string) => esc(t(l, k, { who: '\u0001' })).replace('\u0001', `<bdi>${esc(who)}</bdi>`);
 
 // The people's section ends where the page's Save form begins (jury fix S4: the people first, the switch after the Save).
 const people = (html: string) => html.slice(html.indexOf('<section class="set-sec" id="people">'), html.indexOf('<form method="post" action="/app/settings/team"'));

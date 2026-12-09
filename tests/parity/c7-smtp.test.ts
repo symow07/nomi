@@ -141,7 +141,7 @@ describe('C7 · half a configuration is no configuration', () => {
   });
 
   it('the checklist documents every SMTP setting the code reads', () => {
-    const doc = readFileSync(fileURLToPath(new URL('../../docs/env-checklist.md', import.meta.url)), 'utf8');
+    const doc = readFileSync(fileURLToPath(new URL('../../docs/operations/env-checklist.md', import.meta.url)), 'utf8');
     for (const name of ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM']) {
       expect(doc, name).toContain(name);
     }

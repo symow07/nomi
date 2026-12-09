@@ -451,7 +451,7 @@ export function assertStableCredentialKey(
     'are already stored, use the value currently in .env:\n' +
     '  grep ^CREDENTIAL_KEY= .env\n' +
     'If .env is gone, the stored credentials are unrecoverable and the channel\n' +
-    'must be re-authorised — see docs/SECRET-ROTATION.md.';
+    'must be re-authorised — see docs/operations/SECRET-ROTATION.md.';
 
   if (opts.production) throw new Error(problem);
   (opts.warn ?? ((m: string) => console.warn(m)))(
@@ -664,7 +664,7 @@ export async function buildProduction(
   // replaced are still opened (never sealed) until tools/rekey.mjs re-seals them.
   const retired = process.env['CREDENTIAL_KEY_PREVIOUS'];
   acceptRetiredKeys(retired ? [deriveKey(retired)] : []);
-  if (retired) console.log('CREDENTIAL_KEY_PREVIOUS is set: tokens sealed with the old key are still opened until tools/rekey.mjs re-seals them. Remove it afterwards (docs/SECRET-ROTATION.md).');
+  if (retired) console.log('CREDENTIAL_KEY_PREVIOUS is set: tokens sealed with the old key are still opened until tools/rekey.mjs re-seals them. Remove it afterwards (docs/operations/SECRET-ROTATION.md).');
   const { db, boss, errors, watch, health, modelClient, primaryModel } = await startWorker({
     DATABASE_URL: cfg.DATABASE_URL, ANTHROPIC_API_KEY: cfg.ANTHROPIC_API_KEY,
     // G11 — the worker mints the proof link a quote carries, so it needs the
@@ -918,7 +918,7 @@ export async function buildProduction(
    */
   const telegramBot = recipientNamed('telegram') ? telegramFrom(process.env, overrides?.telegramFetch) : null;
   /**
-   * 0215 — TikTok direct messages (docs/TIKTOK-CHANNEL.md, surface A): the installation's developer app, from the
+   * 0215 — TikTok direct messages (docs/guides/TIKTOK-CHANNEL.md, surface A): the installation's developer app, from the
    * environment, and only while the privacy page names TikTok (D18). Each business connects its own account; the app's
    * secret checks every delivery to /webhook/tiktok.
    */
@@ -1034,7 +1034,7 @@ export async function buildProduction(
   // G5b — phone alerts: the installation's VAPID pair (pasted by the operator),
   // and the way out to a push service. Unset: no phone alerts, and the page says so.
   const vapid = vapidFrom(process.env);
-  if (!vapid) console.warn('Phone alerts are off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set (docs/env-checklist.md).');
+  if (!vapid) console.warn('Phone alerts are off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set (docs/operations/env-checklist.md).');
   const pushOut = vapid ? {
     keys: vapid,
     fetch: overrides?.pushFetch ?? ((url: string, init: { method: string; headers: Record<string, string>; body: Buffer; signal?: AbortSignal }) => fetch(url, init)),
@@ -1273,7 +1273,7 @@ export async function buildProduction(
     quoteId?: string | null };
   type Drivers = { adapter?: ChannelAdapter; adapters?: AdapterFor; mailHeaders?: MailHeadersFor; mediaOrigin?: string | null; documentBytes?: (url: string) => Promise<MailAttachment | null> };
   /**
-   * P3 — PRACTICE'S SENDS (docs/PRACTICE.md). A practice copy's replies go
+   * P3 — PRACTICE'S SENDS (docs/architecture/PRACTICE.md). A practice copy's replies go
    * through this worker and its send gate like anyone's — Stop, the window,
    * the ceiling — and end at the practice adapter, which has no network. It is
    * picked by the BUSINESS: a copy is handed this map and nothing else, never

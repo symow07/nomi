@@ -24,7 +24,7 @@ import type { PracticeTrust } from '../../src/trust/practiceChecks.js';
 import { renderConversationDetail, type InboxList, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';
-import { renderKnowledgeIndex, renderProductKnowledge, type ProductKnowledge } from '../../src/api/web/knowledge.js';
+import { renderKnowledgeIndex, type ProductKnowledge } from '../../src/api/web/knowledge.js';
 import { renderKnowledgeOps, renderKnowledgePeriod, type KnowledgeOps } from '../../src/api/web/knowledge-insights.js';
 import { renderReport } from '../../src/api/web/reports.js';
 import { EMPTY_REPORT, REPORT_OPTIONS } from './reports-fixture.js';
@@ -41,7 +41,7 @@ import { decimal } from '../../src/core/types/decimal.js';
 const columnless = (s: string): string => s.replace(/<span class="prod-(?:price|sep|moq|k)">/g, '').replace(/<\/span>/g, '');
 
 /**
- * The audit of 2026-09-20 (`docs/AUDIT-2026-09-20.md`), its last open rows,
+ * The audit of 2026-09-20 (`docs/history/AUDIT-2026-09-20.md`), its last open rows,
  * closed on 2026-09-28: one `describe` per row, named by its number. Each
  * holds what was measured on the rendered pages that day and what closes it,
  * in the three languages wherever there is copy.
@@ -737,7 +737,7 @@ describe('CC-09 · the public site exists (#80); what is left is the owner\'s', 
       expect(html, l).not.toContain('/signup');
     }
     // How the domain goes live is written down for the owner, step by step.
-    const dns = read('docs/SITE-DNS.md');
+    const dns = read('docs/operations/SITE-DNS.md');
     for (const step of ['SITE_HOSTS=nomidoes.com,www.nomidoes.com', 'www.nomidoes.com', 'Forwarding', 'What must NOT change']) {
       expect(dns).toContain(step);
     }

@@ -2,7 +2,7 @@ import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Fastify from 'fastify';
 import { sql } from 'kysely';
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { flashSaid, runDigits } from './tenant.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';

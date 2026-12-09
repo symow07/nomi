@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /**
- * GATE A — the pilot kit names only what exists (docs/GATE-A-KIT.md, rewritten 2026-10-14). The July kit sent its
+ * GATE A — the pilot kit names only what exists (docs/operations/GATE-A-KIT.md, rewritten 2026-10-14). The July kit sent its
  * reader to a provider sandbox, a SQL editor, a page and a module that had all gone; this holds the new one to the
  * tree: every file it names is there, every page it sends the owner to is a route, every tool it runs is a tool.
  */
@@ -15,7 +15,7 @@ const app = readFileSync(`${ROOT}src/api/web/app.ts`, 'utf8');
  * The runbooks held to the tree. The kit, and (the owner, 2026-10-14) the live verification it sends the reader to:
  * "a stale doc pointing at the wrong route is how the wrong thing gets done at 11pm on day 3".
  */
-const RUNBOOKS = ['docs/GATE-A-KIT.md', 'docs/LIVE-VERIFICATION.md'] as const;
+const RUNBOOKS = ['docs/operations/GATE-A-KIT.md', 'docs/operations/LIVE-VERIFICATION.md'] as const;
 /** The web modules' named addresses (`export const ASSISTANT_HOME = '/app/assistant/permissions'`), so a route registered by name counts. */
 const NAMED = new Map([...readdirSync(`${ROOT}src/api/web`).filter((f) => f.endsWith('.ts'))
   .flatMap((f) => [...readFileSync(`${ROOT}src/api/web/${f}`, 'utf8').matchAll(/export const ([A-Z_]+) = '(\/[^']+)'/g)])]
@@ -54,7 +54,7 @@ describe('Gate A · the kit\'s own tools', () => {
   it('the observation kinds it points to are the tool\'s nineteen', async () => {
     const { KINDS } = await import('../../tools/pilot-log.mjs' as string) as { KINDS: string[] };
     expect(KINDS).toHaveLength(19);
-    expect(readFileSync(`${ROOT}docs/GATE-A-KIT.md`, 'utf8')).toContain('hesitated_before_approval');
+    expect(readFileSync(`${ROOT}docs/operations/GATE-A-KIT.md`, 'utf8')).toContain('hesitated_before_approval');
     expect(KINDS).toContain('hesitated_before_approval');
   });
 });

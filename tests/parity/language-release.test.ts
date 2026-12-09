@@ -23,7 +23,6 @@ type End = 'sent' | 'told' | 'held' | 'nothing';
 type Verdict = { turns: number; gendered: unknown[]; silent: unknown[]; splits: unknown[]; failed: number; pass: boolean };
 const CONVERSATIONS = CONVERSATIONS_ as readonly (readonly [string, readonly Step[]])[];
 const WORDS = WORDS_ as Words;
-const ENDS = ENDS_ as readonly End[];
 const verdict = verdict_ as (runs: readonly unknown[], o?: { lang?: string; against?: string[]; atLeast?: number; failed?: number }) => Verdict;
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));

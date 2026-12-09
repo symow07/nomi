@@ -6,7 +6,7 @@ import { makeSessionCodec } from '../../src/api/web/session.js';
 import { settingsApp } from './settings-harness.js';
 
 /**
- * THE WARMTH RUN, PHASE 9 — the fix wave, area settings-a (docs/UI-AUDIT.md §8).
+ * THE WARMTH RUN, PHASE 9 — the fix wave, area settings-a (docs/history/UI-AUDIT.md §8).
  *
  * Routes are asked through the real app, with a database that answers every
  * question with nothing — except the rail's count, which says three customers
@@ -108,7 +108,7 @@ describe('V1-006 (the gallery) · the component gallery is no owner\'s page on a
     const read = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
     expect(read('src/main.ts')).toContain("componentGallery: process.env['COMPONENT_GALLERY'] === 'on',");
     expect(read('.claude/skills/run-nomi/smoke.sh')).toContain('COMPONENT_GALLERY=on');
-    expect(read('docs/env-checklist.md')).toContain('| `COMPONENT_GALLERY` |');
+    expect(read('docs/operations/env-checklist.md')).toContain('| `COMPONENT_GALLERY` |');
   });
 });
 

@@ -95,7 +95,7 @@ export type Sheet = {
   /** The customers' and products' names these lines carry — the only names an answer may use. */
   readonly names: readonly string[];
   /**
-   * The customers these lines name, by id (0130, docs/ADVISOR-MEMORY.md §2): a kept turn is linked to each
+   * The customers these lines name, by id (0130, docs/architecture/ADVISOR-MEMORY.md §2): a kept turn is linked to each
    * (`advisor_turn_subjects`), so a customer's erasure finds every turn that names them. Every customer a
    * line names is here; tests/integration/advisor-subjects.test.ts holds it for every entry that names any.
    */

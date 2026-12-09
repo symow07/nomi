@@ -10,21 +10,20 @@ import { decisionExtras, loadDayLine, loadSplitBooks, loadSplitSales, type DayLi
 import { ADVISOR_MAX } from './advisor.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
-import { t, tn, assistantName, businessName, outreachShown } from './say.js';
+import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
 import { approvalChecks, channelName, loadConversationDetail, needsWhy, replyRows, rowState, productName, type ConversationDetail, type ConversationSummary } from './inbox.js';
 import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, shortName, type TodayData } from './today.js';
-import { workspaceZone } from './zone.js';
 import * as show from './values.js';
 import { sendingMarkHere } from './sendingStatus.js';
 
 /**
  * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
  * Today as two panels: Sales (the decision in front of the owner, the stage strip, the recent customers) and Books (money
- * this month, what is owed, payments matched, the year). docs/DESIGN-SYSTEM.md is its design system.
+ * this month, what is owed, payments matched, the year). docs/architecture/DESIGN-SYSTEM.md is its design system.
  *
  * NOTHING HERE DECIDES OR SENDS. Send and Hand to me post to the conversation's own routes (`/act`, `/takeover`), the
  * same approval path as the conversation page; every check on the card is `approvalChecks`, the card's own; every
@@ -150,7 +149,7 @@ const stageRow = (cls: string, label: string, n: number, value: string | null, s
 /** Sales this month: each stage a row with its count, its value where there is one, and a bar against the first. */
 function salesBlock(sales: SplitSales, ordersWaiting: number, locale: Locale): string {
   const money = (m: SplitSales['price']['value']): string | null => (m ? whole(show.money(locale, m)) : null);
-  // A sample is a stage of a business that sells by quantity, or of one whose customers asked for one (docs/DESIGN-SYSTEM.md).
+  // A sample is a stage of a business that sells by quantity, or of one whose customers asked for one (docs/architecture/DESIGN-SYSTEM.md).
   const sampled = sellsByQuantity(sales.kind) || sales.sample.count > 0;
   const counts = [sales.asked, sales.price.count, sales.sample.count, sales.order.count];
   const top = counts.reduce((a, b) => (b > a ? b : a), 1);
@@ -168,12 +167,6 @@ function salesBlock(sales: SplitSales, ordersWaiting: number, locale: Locale): s
   </section>`;
 }
 
-/** How long since the last word, either way: "Today", or the days in the workspace's own calendar. */
-export function quietWords(locale: Locale, lastAt: Date | null, now: Date, zone: string): string {
-  if (!lastAt) return '';
-  const days = Math.round((Date.parse(dayKey(now, zone)) - Date.parse(dayKey(lastAt, zone))) / 86_400_000);
-  return days <= 0 ? t(locale, 'split.title') : tn(locale, 'split.days', days);
-}
 
 // ── Books ────────────────────────────────────────────────────────────────────
 

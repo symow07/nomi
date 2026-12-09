@@ -4,7 +4,7 @@ import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 /**
- * Jury fixes, A6 — THE VERB TABLE (`docs/UI-PATTERNS.md` §13; DESIGN-8). A button that saves says Save, one that adds
+ * Jury fixes, A6 — THE VERB TABLE (`docs/architecture/UI-PATTERNS.md` §13; DESIGN-8). A button that saves says Save, one that adds
  * to a list says Add, a filter says Apply, a search box Search, a new document's form Create, a list's take-out Remove,
  * and the books' writing-in Record — each ONE key per language, so the words cannot drift page by page again.
  */

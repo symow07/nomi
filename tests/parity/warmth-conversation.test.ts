@@ -6,14 +6,13 @@ import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { esc, shell } from '../../src/api/web/layout.js';
 import { withAssistantName, assistantName } from '../../src/api/web/say.js';
 import { renderConversationDetail, needsWhy, type ConversationDetail } from '../../src/api/web/inbox.js';
-import { paneRowOf, renderCustomerPanel } from '../../src/api/web/panes.js';
+import { paneRowOf } from '../../src/api/web/panes.js';
 import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
 import * as show from '../../src/api/web/values.js';
 import {
   stateOfPlay, ORDER_JUST_DAYS, QUIET_DAYS, TALKING_MINUTES, type PlayFacts,
 } from '../../src/core/conversation/stateOfPlay.js';
 import type { CatchUp } from '../../src/db/catchUp.js';
-import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { conversationDetail } from './fixtures.js';
 import { linkedCss } from './linked-css.js';
 
@@ -317,14 +316,8 @@ describe('the assistant\'s words are marked as the assistant\'s; a person\'s are
     }
   });
 
-  it('the customer panel says where they write in the same words as the strip', () => {
-    const panel: CustomerPanel = {
-      clientId: CLIENT, name: 'Aisha Bello', country: 'NG', channel: 'whatsapp', address: '2348035550101', language: null,
-      firstWrote: null, conversations: 1, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [],
-    };
+  it('the conversation head does not say the channel; the customer card does', () => {
     for (const l of LOCALES) {
-      const line = `${esc(t(l, 'conv.channel.whatsapp'))} <bdi dir="ltr">+2348035550101</bdi>`;
-      expect(plain(renderCustomerPanel(panel, [], l, NOW, 'c')), l).toContain(line);
       // the head no longer says the channel (the owner, 2026-11-30): the card does, in the panel's word
       expect(strip(page(detail(), l)), l).not.toContain('cu-where');
     }

@@ -12,7 +12,7 @@ import { rowSwitch, setNotice, type DangerRow } from './settingsPage.js';
 import * as show from './values.js';
 
 /**
- * SETTINGS → THE ADVISOR'S HISTORY, a door of Your data too (0130; docs/ADVISOR-MEMORY.md §3, §5, D1, D2, D4, D6).
+ * SETTINGS → THE ADVISOR'S HISTORY, a door of Your data too (0130; docs/architecture/ADVISOR-MEMORY.md §3, §5, D1, D2, D4, D6).
  *
  *   · Everyone: their own switch (the opt-in sentence, word for word), what it is now, and their own
  *     download (D4). Turning it off asks once, with what it means, then deletes at once (§5a). After a

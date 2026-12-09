@@ -5,7 +5,7 @@ import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
 import { TIKTOK_APP, tiktokFake, tiktokDelivery, customerSays } from '../channels/tiktok-fake.js';
 
 /**
- * 0215 — TIKTOK DIRECT MESSAGES, end to end in the production composition (docs/TIKTOK-CHANNEL.md, surface A), with
+ * 0215 — TIKTOK DIRECT MESSAGES, end to end in the production composition (docs/guides/TIKTOK-CHANNEL.md, surface A), with
  * TikTok a recorded fake of its documented answers. A business's own account: a customer's message is answered through
  * the one queue, turn and send gate, from the account's own grant; the owner typing in TikTok takes the conversation;
  * TikTok's counts hold the send gate; a grant near its end is renewed and kept first; a dead one is marked and nothing

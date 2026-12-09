@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderOwnerAlert } from '../../src/pipeline/notify.js';
-import { renderEmployee, renderEmployeeScreen, type EmployeeProfile } from '../../src/api/web/employee.js';
+import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';

@@ -82,7 +82,7 @@ export const QUEUES = {
    * CC-02a — the once-a-day look at deletion requests: is any open one within
    * seven days of its thirty, or past them? Only the question and the
    * operator alert; the deletion itself is carried out by hand
-   * (docs/DATA-DELETION-RUNBOOK.md).
+   * (docs/operations/DATA-DELETION-RUNBOOK.md).
    */
   deletions: 'ops.deletions',
   /**

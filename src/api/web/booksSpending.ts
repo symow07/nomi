@@ -7,7 +7,7 @@ import type { Decimal } from '../../core/types/decimal.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { booksMay, type Viewer } from '../../core/conversation/people.js';
-import { EVERY, isNoref } from '../../core/books/spending.js';
+import { EVERY } from '../../core/books/spending.js';
 import type { Category, Proposal, Recurring, SpendingChoices, UnpaidBill } from '../../db/booksSpending.js';
 
 /**

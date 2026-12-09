@@ -11,7 +11,7 @@ import { parseLedgerLine } from '../../tools/replay-erasures.mjs';
 import { RULES } from '../../tools/erase-buyer.mjs';
 
 /**
- * 0130 — THE ADVISOR'S MEMORY, the code's side (docs/ADVISOR-MEMORY.md; the owner's decisions of
+ * 0130 — THE ADVISOR'S MEMORY, the code's side (docs/architecture/ADVISOR-MEMORY.md; the owner's decisions of
  * 2026-10-07). tests/integration/advisor-memory.test.ts holds the database's.
  *   D8 "a separate ADVISOR_KEY. If it is missing or wrong, the advisor keeps working …"
  *   "no tool under tools/ opens the encrypted columns or imports the decrypt function."

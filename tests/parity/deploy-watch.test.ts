@@ -143,6 +143,6 @@ describe('0167 · the operator is told, in every language, by e-mail always', ()
     expect(main).toContain('readMain: () => readMainChain(deployRepo, runningCommit, fetch, deployWatchToken), unseen,');
     expect(main).toContain('const unseen = unseenClock();');
     for (const line of main.split('\n').filter((x) => /console\.(log|warn|error)/.test(x))) expect(line).not.toMatch(/\$\{deployWatchToken\}/);
-    expect(src('docs/env-checklist.md')).toContain('DEPLOY_WATCH_GITHUB_TOKEN');
+    expect(src('docs/operations/env-checklist.md')).toContain('DEPLOY_WATCH_GITHUB_TOKEN');
   });
 });

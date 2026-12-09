@@ -1,6 +1,5 @@
 import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { sql } from 'kysely';
 import { randomUUID, createHmac } from 'node:crypto';
 import pg from 'pg';
 import { runDigits, flashSaid } from './tenant.js';

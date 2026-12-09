@@ -44,7 +44,7 @@ describe('CC-02b · the erasure tool is an operator tool, never the app', () => 
   });
 
   it('the runbook names it, and the buyer section is no longer "there is no tool"', () => {
-    const doc = read('docs/DATA-DELETION-RUNBOOK.md');
+    const doc = read('docs/operations/DATA-DELETION-RUNBOOK.md');
     expect(doc).toContain('tools/erase-buyer.mjs');
     expect(doc).not.toMatch(/There is no tool for this yet/);
   });

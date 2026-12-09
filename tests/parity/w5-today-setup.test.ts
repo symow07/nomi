@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 
 /**
  * THE WARMTH RUN, PHASE 9 — the fix wave for Today, setting up, Settings and
- * Setup (docs/UI-AUDIT.md §3), and the whole-product items handed to this area.
+ * Setup (docs/history/UI-AUDIT.md §3), and the whole-product items handed to this area.
  * Each block names the findings it holds; each would fail without its fix.
  */
 

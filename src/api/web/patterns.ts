@@ -2,10 +2,10 @@ import { esc, back, deeper } from './layout.js';
 import { icon } from './icons.js';
 
 /**
- * THE PATTERNS (jury fixes, thread A, item A1; `docs/UI-PATTERNS.md`). The ONE place a page takes its parts from.
+ * THE PATTERNS (jury fixes, thread A, item A1; `docs/architecture/UI-PATTERNS.md`). The ONE place a page takes its parts from.
  *
  * The parts that had no helper of their own until the jury fixes. Each draws exactly what its reference page drew
- * before this file existed (the reference is named in `docs/UI-PATTERNS.md`), and that page now calls it: nothing
+ * before this file existed (the reference is named in `docs/architecture/UI-PATTERNS.md`), and that page now calls it: nothing
  * about the look changed when it was written. The parts that already had one helper keep it where it was (the
  * settings page template in settingsPage.ts, the state block, the notice in flash.ts, the sidebar in sections.ts);
  * the document names each. `tests/parity/ui-patterns.test.ts` holds every helper to its reference markup.

@@ -6,23 +6,23 @@ import { type Money, moneyFromRow, moneyFromStored, numeralOf } from '../../core
 import { decimal, numeralOfDecimal } from '../../core/types/decimal.js';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
 import { isLabelId, listLabels } from '../../db/labels.js';
-import { openedBy, viewersOf } from '../../db/conversationReaders.js';
+import { openedBy } from '../../db/conversationReaders.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import { loadProofLinkState } from './proof.js';
 import { loadCurrentRate } from './settings.js';
-import { type Person, type Viewer, OWNER_VIEW, heldByName, actorName } from '../../core/conversation/people.js';
+import { type Person, type Viewer, OWNER_VIEW, actorName } from '../../core/conversation/people.js';
 import { tenantRepos } from '../../db/repos.js';
 import { type OwnerRate, convertMoney } from '../../core/commerce/exchange.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { sellsByQuantity, tradesForExport } from '../../core/owner/sellingStyle.js';
 import { stageFacts, stageOf, type Stage } from '../../db/customerStage.js';
-import { countryName, orderStatusName, capabilityName, type MessageKey } from '../../core/owner/i18n/messages.js';
+import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { orderSourcedOf, type OrderSourced } from '../../pipeline/orderSourced.js';
 import { sayOnPage } from './shopifyOrders.js';
 import { readReply, differsOn, type ReadingField, type ReadingLine, type ReadingQuote } from '../../core/owner/reading.js';
 import { ownSku } from '../../core/owner/sku.js';
 import { CHANNEL_REGISTRY, type OutreachChannel } from '../../core/channel/registry.js';
-import { t, assistantName, tn, workspaceFrozen, workspaceFrozenWhy } from './say.js';
+import { t, assistantName, workspaceFrozen, workspaceFrozenWhy } from './say.js';
 import { formatList, labelled, dayKey } from '../../core/owner/i18n/format.js';
 import { CLOSING_SOON_MS } from '../../core/channel/window.js';
 import { ownershipOf, type ConversationOwnership } from '../../core/conversation/ownership.js';
@@ -2493,8 +2493,6 @@ const FEW_CHARS = 600;
 /** The strip's separator: a line may break after it, never before it. */
 const CU_SEP = '&nbsp;· ';
 
-/** Items said one after another the way the language lists them, without an "and". */
-const LIST_SEP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '، ', es: ', ', fr: ', ' };
 
 /**
  * THE WARMTH RUN (2026-10-03), phase 5 — THE CATCH-UP STRIP. Whoever opens a
@@ -2575,9 +2573,6 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
   const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
 
-  // A sentence around something already drawn (a list, a figure): the words escaped, then the piece put in.
-  const around = (key: MessageKey, param: string, html: string): string =>
-    esc(t(locale, key, { [param]: '\u0000' })).replace('\u0000', html);
   const speaker = (s: Speaker): string => s === 'buyer' ? `<bdi>${esc(who)}</bdi>`
     : s === 'person' ? esc(t(locale, 'conv.by.you')) : byAssistant(assistantName(locale));
   const head = (key: MessageKey): string => `<b>${esc(t(locale, key))}</b>`;

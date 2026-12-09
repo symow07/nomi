@@ -71,7 +71,7 @@ describe('Phase 2c · the proforma page', () => {
     expect(html).toContain('<dd><bdi>30% deposit, 70% before shipment</bdi></dd>');
   });
 
-  it('NO BANK DETAILS, on purpose: no field for one, and no page in any language names one (docs/PROFORMA-LINK.md)', () => {
+  it('NO BANK DETAILS, on purpose: no field for one, and no page in any language names one (docs/architecture/PROFORMA-LINK.md)', () => {
     // A forwardable page carrying payment details is an invoice-fraud vector. Changing this is the owner's decision.
     const src = readFileSync('src/api/web/proforma.ts', 'utf8');
     const type = src.slice(src.indexOf('export type ProformaView'), src.indexOf('};', src.indexOf('export type ProformaView'))).toLowerCase();

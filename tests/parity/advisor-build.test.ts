@@ -15,7 +15,7 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 
 /**
- * THE ADVISOR BATCH (2026-10-06; docs/ADVISOR-GROUNDING.md, approved). The owner:
+ * THE ADVISOR BATCH (2026-10-06; docs/architecture/ADVISOR-GROUNDING.md, approved). The owner:
  *   "Hard rule, enforced by test: every factual answer comes from a read-only query in src/advisor/reads.ts;
  *   the model only phrases it; missing data returns its fixed sentence and NEVER a figure. Keep the wall —
  *   reads.ts only, each in its own read-only tenant transaction, no sender/queue/setting/pipeline reachable."

@@ -78,7 +78,7 @@ export function transcriberProcessor(env: Readonly<Record<string, string | undef
 }
 
 /**
- * THE ADVISOR'S HISTORY (§9.3 of docs/ADVISOR-MEMORY.md) — what a provider
+ * THE ADVISOR'S HISTORY (§9.3 of docs/architecture/ADVISOR-MEMORY.md) — what a provider
  * itself keeps of a question it was sent, in one line, for the providers this
  * build can describe: checked on 2026-10-07 against DeepSeek's Open Platform
  * terms (effective 2026-04-29) and privacy policy (2026-02-10), and OpenAI's

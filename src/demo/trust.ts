@@ -13,9 +13,6 @@ import type { CapabilityEvidence } from '../core/trust/evidence.js';
 const B = DEMO_BUSINESS.id;
 const sid = (n: number) => `de300000-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`;
 
-const DAY_MS = 24 * 3600 * 1000;
-export const DEMO_NOW = new Date('2026-07-18T10:00:00Z');
-const daysAgo = (d: number) => new Date(DEMO_NOW.getTime() - d * DAY_MS);
 
 /** Promotion that happened: 接待问候, earned on countable evidence. */
 export const DEMO_PROMOTED_EVIDENCE: CapabilityEvidence = {

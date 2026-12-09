@@ -9,11 +9,11 @@
  * customer's name mangled. Embedding Noto to draw every script is a later change, and this is where it goes.
  *
  * What the page says is in ENGLISH, as the text proforma on the order page is ("as most buyers expect it",
- * docs/PROFORMA-LINK.md "Two proformas, two language rules"): the words are few and fixed, and the figures are the
+ * docs/architecture/PROFORMA-LINK.md "Two proformas, two language rules"): the words are few and fixed, and the figures are the
  * invoice's own, as the database checked them. Aligning its language with the owner's or the customer's is the same
  * later decision the proforma's is.
  *
- * NO PAYMENT DETAILS, on purpose — the proforma link's rule (docs/PROFORMA-LINK.md "No bank details"), for the same
+ * NO PAYMENT DETAILS, on purpose — the proforma link's rule (docs/architecture/PROFORMA-LINK.md "No bank details"), for the same
  * reason: the document is made to be forwarded, and a forwardable document carrying an account number is how invoice
  * fraud works. The page says so in one line, so the customer asks the seller.
  *
