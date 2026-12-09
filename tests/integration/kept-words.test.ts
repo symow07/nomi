@@ -171,11 +171,12 @@ d('CC-24 · the owner’s words survive a refusal (requires DATABASE_URL)', () =
       return c.conversationId;
     });
 
-    it('the assistant holds it, and the reply box is on the page with "Hand back after this reply"', async () => {
+    it('the assistant holds it: no reply box until a person takes it (rule 155); "Hand to me" is the way to it', async () => {
       const conv = await fresh('box', '1 minute');
       const html = await page(conv);
-      expect(html).toContain(`action="/app/inbox/${conv}/reply" class="replyform takes"`);
-      expect(html).toMatch(/Hand back to [^<]+ after this reply/);
+      expect(html).not.toContain('class="replyform');
+      expect(html).toContain(`action="/app/inbox/${conv}/takeover"`);
+      expect(html).not.toMatch(/Hand back to [^<]+ after this reply/);
     });
 
     it('sending takes it over: the reply is queued and the conversation is the sender’s', async () => {
@@ -203,8 +204,10 @@ d('CC-24 · the owner’s words survive a refusal (requires DATABASE_URL)', () =
       await post(`/app/inbox/${conv}/reply`, { text: 'Kept, not taken.', takeover: '1', handback: '1' });
       expect(drove.length).toBe(before);
       expect(await holder(conv)).toBeNull();
-      const html = await page(conv);
-      expect(replyBox(html)).toBe('Kept, not taken.');
+      // Rule 155 — the assistant still holds it, so there is no box; the words are kept, and are in the box once it is taken.
+      expect(replyBox(await page(conv))).toBeNull();
+      await post(`/app/inbox/${conv}/takeover`, {});
+      expect(replyBox(await page(conv))).toBe('Kept, not taken.');
     });
   });
 });
