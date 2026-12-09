@@ -65,4 +65,6 @@ export const ALIGN_CSS = `
   /* M4: the area chooser's list is as wide as the page, though its button leaves room for the "?". */
   .owner-shell .content > .area-nav .area-chooser > div { inline-size:calc(100vw - var(--space-32)); }
 }
+/* I5: Hours' days use the page's two columns, so the times start where the time zone's box starts. */
+@media (min-width:721px) { .settings-area .set-rows > .setrow.wk-day { grid-template-columns:minmax(0,22rem) minmax(0,34rem); gap:var(--space-8) var(--space-24); } }
 `;
