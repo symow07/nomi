@@ -240,9 +240,12 @@ describe('rule 109 · the reply area is one box, and what left is one soft colou
 
   it('everything that is not typing a reply waits in the box’s own menu', () => {
     expect(held.indexOf('class="tk-pop reply-more"')).toBeGreaterThan(0);
-    for (const part of ['${last}', '${takeFromColleague}', '${handToForm}', 'photoForm(d, locale)', 'productCardForm(d, locale)', '/resume"', 'href="/app/replies"']) {
+    for (const part of ['${last}', '${takeFromColleague}', '${handToForm}', 'photoForm(d, locale)', 'productCardForm(d, locale)', 'href="/app/replies"']) {
       expect(menu, part).toContain(part);
     }
+    // Rule 154 — handing back is in sight under the box, and the menu does not repeat it.
+    expect(menu).not.toContain('/resume"');
+    expect(held).toContain('<div class="reply-foot">${handBack}<button class="btn reply-resume"');
     // a button that opens, never one that submits; and a name a screen reader says
     expect(menu).toMatch(/<button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false"[^>]*><span class="sr">/);
   });

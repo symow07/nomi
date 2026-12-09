@@ -640,7 +640,9 @@ describe('CC-29 · everything that takes something away asks first, the one way 
     // decisions about one conversation. Practice's Start over left this list
     // with P6: it ERASES now (0089), so it asks first. Recording a deletion
     // request left it with 0126: the one act now deletes, so it asks first.
-    const oneTap = ['/app/inbox/${cid}/resume', '/app/outbound/${esc(u.outboundId)}/leave'];
+    // Rule 154 — handing back is the reply form's own second button now (in sight under the box), still one tap.
+    expect(read(`${WEB}/inbox.ts`)).toContain('formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, \'takeover.action.resume\'))}</button>');
+    const oneTap = ['/app/outbound/${esc(u.outboundId)}/leave'];
     for (const a of oneTap) {
       const f = forms.find((x) => x.action === a);
       expect(f, a).toBeDefined();

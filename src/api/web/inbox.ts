@@ -1824,20 +1824,10 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
-  // Jury fix C5 (DESK-2) — a person can always type. Where the assistant holds the conversation, or it waits for a
-  // person, the box is here too: sending takes the conversation over first (the route asks the send window before it
-  // takes anything), and "Hand back after this reply" gives it back once the reply is queued.
+  // Rule 154 (the owner, 2026-12-09: "the typing box shouldn't be there if [the assistant] is handling the conversation. It
+  // should only pop if a real person is writing… when you click hand to me"): the box is drawn only for a conversation a
+  // person holds. This replaces jury fix C5's box under the assistant's bar; "Hand to me" is the one way to it.
   const handBack = `<label class="handback caption"><input type="checkbox" name="handback" value="1"> ${esc(t(locale, 'takeover.handBack'))}</label>`;
-  const takingBox = (act: string): string => `<form method="post" action="/app/inbox/${cid}/reply" class="replyform takes">
-        <input type="hidden" name="takeover" value="1">
-        <p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
-        ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
-        <div class="answer"><textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-describedby="reply-takes-${esc(d.conversationId)}" required data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
-        <button class="${act}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
-        ${/* H4 (jury fix) — the box's own tools wherever a person can type, before the conversation is taken. */ ''}<div class="reply-tools">${rewriteTools(d.conversationId, locale)}</div>
-        ${handBack}
-        <p class="caption muted" id="reply-takes-${esc(d.conversationId)}">${esc(t(locale, 'takeover.replyTakes'))}</p>
-      </form>`;
 
   switch (d.ownership) {
     case 'AI':
@@ -1849,10 +1839,9 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
       // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
-      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>
-      <div class="card takeover calm">${takingBox('btn send')}</div>`;
+      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
     case 'WAITING_HUMAN':
-      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}${takingBox('btn send')}</div>`;
+      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
       // The owner, 2026-12-01 ("so crowded … people can be intimidated … clear and simple"): ONE box. The pill is the
       // head's (kept here for a screen reader), and everything that is not typing a reply — who holds it, what was
@@ -1870,7 +1859,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
-          ${handBack}
+          ${/* Rule 154 — giving it back, in sight: after this reply (the tick), or now (the button). One control per act: the menu no longer repeats it. */ ''}<div class="reply-foot">${handBack}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button></div>
         </form>
         ${replyToolForms(toolsFor)}
         <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
@@ -1881,7 +1870,6 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
             ${photoForm(d, locale)}
             ${viewer.isOwner ? productCardForm(d, locale) : ''}
             ${(d.savedReplies ?? []).length === 0 ? `<a class="rm-door" href="/app/replies">${esc(t(locale, 'savedReplies.make'))}</a>` : ''}
-            <form method="post" action="/app/inbox/${cid}/resume" class="inline"><button class="btn ghost" type="submit">${esc(t(locale, 'takeover.action.resume'))}</button></form>
           </div></div>
       </div>`;
   }
@@ -3039,6 +3027,9 @@ export function renderConversationDetail(
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
   const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
     ${setAsideForm}
+    ${/* Rule 154 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
+        <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
+        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
@@ -3075,12 +3066,8 @@ export function renderConversationDetail(
     ${log}
     </div></div>
     ${/* 0247 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
-    <div class="conv-acts"${bandOf(acts)}>
+    <div class="conv-acts"${bandOf(acts)}${/* Rule 154 — an act has just been taken here (the notice says which): the reply box arrives. */ flashHtml ? ' data-arrives' : ''}>
     ${acts}
-    <details class="conv-note"><summary>${esc(t(locale, 'conv.note.add'))}</summary>
-      <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/note"><label class="sr" for="conv-note-text">${esc(t(locale, 'conv.note.label'))}</label>
-        <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
-        <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form></details>
     </div>`;
 }
 

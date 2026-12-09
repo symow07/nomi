@@ -50,8 +50,8 @@ describe('a run of messages: one time, one name', () => {
     expect(html).not.toContain('takeover-note');
     expect(html).not.toContain('data-band="take"');
     expect(renderConversationDetail({ ...detail([]), ownership: 'WAITING_HUMAN', handoffReasons: ['human_requested'] } as ConversationDetail, 'en', NOW, null))
-      // Jury fix C5 — the reply box is on a conversation that waits for a person too, and it is the phone's band.
-      .toContain('data-band="reply"');
+      // Rule 154 — no reply box until a person takes it: "Hand to me" is the phone's band where it waits for a person.
+      .toContain('data-band="take"');
   });
 });
 

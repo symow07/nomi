@@ -301,16 +301,27 @@ ${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); m
   border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
 ${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
 ${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-${WS} .conv-note { margin-block-start:var(--space-8); padding-inline:var(--space-16); }
-${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-size:36px; font-size:var(--font-size-small); color:var(--color-ink-secondary); cursor:pointer; }
-${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
+/* Rule 154: the team's note is kept in the head's More menu, under its own small heading. */
+${WS} .conv-more-menu > .conv-note { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:0; }
+${WS} .conv-more-menu > .conv-note > .conv-menu-h { align-self:stretch; }
 ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
 
 /* The owner, 2026-12-01: "this orbit, I'm not comfortable with it. Just delete it from the Copilot." Copilot is its name
    alone: no orb beside the title, an answer's heading, or on the button that opens it. */
 .owner-shell .cp-orb { display:none; }
 
+/* Rule 154: under the box, giving it back: after this reply at the start, now at the end. */
+${WS} .replyform > .reply-foot { grid-column:1 / -1; grid-row:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); margin:var(--space-8) 0 0; }
+${WS} .reply-foot > .handback { display:flex; align-items:center; gap:var(--space-8); min-block-size:var(--control-touch); margin:0; color:var(--color-ink-secondary); }
+${WS} .reply-foot > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
+${WS} .reply-foot > .reply-resume { border-radius:var(--radius-chip); }
+${WS} .conv-acts .replyform > .reply-foot > .btn.reply-resume { background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); }
+${WS} .conv-acts .replyform > .reply-foot > .btn.reply-resume:hover { background:var(--color-sand); }
+${WS} .conv-acts .card.takeover.owner > .replyform:not(:focus-within) { box-shadow:0 0 0 1px var(--color-border); }
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Rule 154: the box arrives when a person has just taken the conversation (the page says so in a notice). */
+  ${WS} .conv-acts[data-arrives] .card.takeover.owner { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
   @media (min-width:1300px) and (min-height:640px) {
     .owner-shell [data-tool-moves] .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }

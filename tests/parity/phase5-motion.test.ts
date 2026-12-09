@@ -175,6 +175,9 @@ const PAGES: Readonly<Record<string, string>> = {
   checks: inShell('/app/assistant/knowledge/checks', renderChecksPage('en', [{ id: 'k-1', kind: 'knowledge', change: null, summary: 'Delivery takes 5 days', status: 'done',
     refs: [], touching: 0, results: [], spentCalls: 0, stoppedByAllowance: false, createdAt: NOW, finishedAt: NOW, decidedAt: null }], null)),
   copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
+  // Rule 154 — a person has just taken the conversation: the notice is up, and the reply box arrives.
+  taken: inShell('/app/inbox/c-1', withZone('Asia/Shanghai', () => `<div class="panes conversation-workspace"><div class="conv">${renderConversationDetail({ ...conversation, pendingDraft: null, ownership: 'OWNER_CONTROLLED' }, 'en', NOW,
+    readFlash(SECRET, mintFlash(SECRET, [{ key: 'takeover.flash.taken_over' }], NOW.getTime()), 'en', NOW.getTime()))}</div></div>`)),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
   /* The help panel (the owner, 2026-11-30): its rows, its box and its last resort rise in one after another. */
   help: inShell('/app/help/page', renderHelp('en', { from: '/app/products', role: 'owner', canAsk: true, canWrite: true })),
