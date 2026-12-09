@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "boundaries": "node tools/check-boundaries.mjs && node tools/check-reachable.mjs && node tools/check-reachable.mjs --symbols --ratchet && node tools/check-doc-links.mjs",
+    "boundaries": "node tools/check-boundaries.mjs && node tools/check-reachable.mjs && node tools/check-reachable.mjs --symbols --ratchet && node tools/check-doc-links.mjs && node tools/check-agent-map.mjs",
     "test": "vitest run",
     "test:parity": "vitest run tests/parity",
     "trust": "node tools/require-node.mjs \"npm run trust\" && vitest run tests/harness/trust-harness.test.ts --disable-console-intercept",

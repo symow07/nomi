@@ -42,8 +42,11 @@ describe('B10 · what arrives on Instagram, as the page and rule 78 say it', () 
     expect(en).toContain('whose caption names one of your products');
     expect(en).toContain('A photo, a voice clip or any other post comes to you');
     expect(en).not.toMatch(/a shared post or a mention in a story comes to you/i);
-    const rules = readFileSync('docs/team/rules.md', 'utf8');
-    const r78 = rules.slice(rules.indexOf('\n78. '), rules.indexOf('\n79. '));
+    const rules = readFileSync('docs/team/rules/assistant.md', 'utf8');
+    const from = rules.indexOf('\n78. ');
+    const next = rules.slice(from + 1).search(/\n\d+\. \*\*|\n## /);
+    expect(from).toBeGreaterThan(-1);
+    const r78 = rules.slice(from, from + 1 + next);
     expect(r78).toContain('A photo or a voice clip on Instagram or Messenger');
   });
 });
