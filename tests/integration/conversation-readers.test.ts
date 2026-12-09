@@ -33,7 +33,8 @@ d('C9 · Mine, Unassigned, who has it open (requires DATABASE_URL + MIGRATE_DATA
   let owner = '';
   let lina = '';
   let open = '';   // nobody holds it; Lina has it open
-  let held = '';   // Lina holds it
+  let held = '';
+  let mine: string;   // rule 155: the reply box (and its Send) is drawn only for a conversation a person holds   // Lina holds it
 
   const tx = async <R>(fn: (x: Tx) => Promise<R>): Promise<R> => {
     const { withTenantTx } = await import('../../src/db/client.js');
@@ -58,12 +59,14 @@ d('C9 · Mine, Unassigned, who has it open (requires DATABASE_URL + MIGRATE_DATA
       const b = parseBusinessId(BIZ); if (!b.ok) throw new Error('fixture');
       open = (await ensureConversation(x, b.value, `ig-c9o-${RUN}`, 'Omar', 'instagram')).conversationId;
       held = (await ensureConversation(x, b.value, `ig-c9h-${RUN}`, 'Hana', 'instagram')).conversationId;
-      for (const c of [open, held]) {
+      mine = (await ensureConversation(x, b.value, `ig-c9m-${RUN}`, 'Mira', 'instagram')).conversationId;
+      for (const c of [open, held, mine]) {
         await sql`insert into messages (conversation_id, external_id, direction, input_type, text_content, sent_at)
                   values (${c}::uuid, ${`c9-${c}`}, 'inbound', 'text', 'Hello?', now() - interval '5 minutes')`.execute(x);
       }
       await sql`update conversations set assigned_to = null where id = ${open}::uuid`.execute(x);
       await sql`update conversations set assigned_to = ${lina} where id = ${held}::uuid`.execute(x);
+      await sql`update conversations set assigned_to = ${owner} where id = ${mine}::uuid`.execute(x);
     });
     app = Fastify({ logger: false });
     const code = `c9-${RUN}`;
@@ -99,7 +102,11 @@ d('C9 · Mine, Unassigned, who has it open (requires DATABASE_URL + MIGRATE_DATA
     expect(html).toMatch(/class="cu-assignee"[^>]*>Not assigned</);
     expect(html).toContain(`action="/app/inbox/${open}/handto"`);
     expect(html).toContain('Also open now: Lina');
-    expect(html).toContain('data-confirm="Lina has this conversation open now. Send your reply anyway?"');
+    // Rule 155 — Send is on a conversation the reader holds: there, a colleague with it open makes it ask.
+    expect(html).not.toContain('class="replyform');
+    await markReaderSeen(db, b.value, mine, lina);
+    expect(await get(`/app/inbox/${mine}`)).toContain('data-confirm="Lina has this conversation open now. Send your reply anyway?"');
+    await admin.query(`update conversation_readers set seen_at = now() - interval '2 minutes' where conversation_id = $1`, [mine]);
     // A minute later, she is not viewing it any more.
     await admin.query(`update conversation_readers set seen_at = now() - interval '2 minutes' where conversation_id = $1`, [open]);
     expect(await get(`/app/inbox/${open}`)).not.toContain('Also open now');
@@ -113,7 +120,7 @@ d('C9 · Mine, Unassigned, who has it open (requires DATABASE_URL + MIGRATE_DATA
     const html = await get(`/app/inbox/${open}`);
     // Nobody else has it open: the line is drawn empty and hidden, and Send is marked so the script can make it ask.
     expect(html).toMatch(/<p class="cu-viewing" role="status" hidden>/);
-    expect(html).toMatch(/<button[^>]*data-viewing-ask[^>]*>Send/);
+    expect(await get(`/app/inbox/${mine}`)).toMatch(/<button[^>]*data-viewing-ask[^>]*>Send/);
     const ask = async () => (await app.inject({ method: 'GET', url: `/app/live/conversation/${open}?since=0.0.d41d8cd9`,
       headers: { cookie, accept: 'application/json' } })).json() as { viewing?: { line: string; ask: string } };
     expect((await ask()).viewing).toEqual({ line: '', ask: '' });
