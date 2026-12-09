@@ -400,7 +400,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
     <p class="lede">${esc(t(locale, 'books.invoice.newLede'))}</p>
     ${problems.map((p) => `<p class="perr" role="alert">${esc(p)}</p>`).join('')}
     <section class="bd-customer" aria-labelledby="bd-customer-h"><h2 id="bd-customer-h">${esc(t(locale, 'books.invoice.customer'))}</h2>
-      ${none ? `<p role="status"><span class="pill warn">${esc(t(locale, 'books.invoice.noCustomer'))}</span></p>`
+      ${none ? `<p role="status" class="muted">${esc(t(locale, 'books.invoice.noCustomer'))}</p>`
         : `<label class="pq"><span class="sr">${esc(t(locale, 'books.invoice.customer'))}</span><select name="party" form="invoice-form" required>${options(c.parties, 'party', false)}</select></label>`}
       <details class="bd-optional bd-add-customer" id="customer"${none ? ' open' : ''}><summary>${esc(t(locale, 'books.invoice.addCustomer'))}</summary>
       ${partyForm}

@@ -30,8 +30,8 @@ export const sendingStateOf = (now: AloneNow): SendingState =>
   now.hold === 'silenced' || now.hold === 'stopped' ? 'stopped' : now.alone.length > 0 ? 'alone' : 'waits';
 
 /** The pages that show the mark from the request's own reading: Today, the Inbox and a conversation (in the Inbox or on a
- * customer's page). The Assistant overview reads it from the profile it already loads. */
-export const SENDING_PAGES = /^\/app(?:\/?(?:\?|$)|\/inbox(?:[/?]|$)|\/customers\/[0-9a-f-]{36}(?:[/?]|$))/i;
+ * customer's page), and Going live, whose answer it stands beside. The Assistant overview reads it from the profile it already loads. */
+export const SENDING_PAGES = /^\/app(?:\/?(?:\?|$)|\/inbox(?:[/?]|$)|\/customers\/[0-9a-f-]{36}(?:[/?]|$)|\/assistant\/go-live(?:[/?]|$))/i;
 
 /** Where the state is changed. */
 export const SENDING_HREF: Readonly<Record<SendingState, string>> = {

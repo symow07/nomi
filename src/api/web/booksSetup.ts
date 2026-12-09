@@ -17,6 +17,8 @@ export type BooksSetupState = {
   /** The business's country (the books' country once chosen). */
   readonly country: string | null;
   /** The books' first day, when set; and how many fiscal years exist. */
+  /** The critique's T3: accounts in the chart. The country is "done" once saving it has loaded them; absent, the old rule. */
+  readonly chart?: number;
   readonly start: string | null;
   readonly years: number;
   /** Jury fix I7 (0269): the opening entry is posted, or the owner said the business started with nothing. */
@@ -35,7 +37,7 @@ type Step = { readonly href: string; readonly title: MessageKey; readonly done: 
 export function booksSetupSteps(locale: Locale, s: BooksSetupState): readonly Step[] {
   const name = (c: string): string => countryName(locale, c) ?? c;
   return [
-    { href: '/app/settings/books/country', title: 'books.country.nav', done: isBooksCountry(s.country),
+    { href: '/app/settings/books/country', title: 'books.country.nav', done: isBooksCountry(s.country) && (s.chart === undefined || s.chart > 0),
       reading: !s.country ? t(locale, 'setupList.notChosen') : isBooksCountry(s.country) ? name(s.country) : t(locale, 'books.country.notYet', { country: name(s.country) }) },
     // Jury fix I7 (BOOKS-12): done only once the balances are in (the opening entry posted, or "started with nothing"),
     // not when the books merely have a start day. A caller that does not read it (`opening` absent) keeps the old rule.
