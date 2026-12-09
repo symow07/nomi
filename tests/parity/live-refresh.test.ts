@@ -155,7 +155,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // reply's own insertion) — 67,000 measured; 66,800 became 67,100, deliberately.
     // Jury fix H5: Copilot's box answers inside the side panel (a card's form, fetched in place) — 68,403 measured; 67,100
     // became 68,500, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(68_500);
+    // Rule 148 (2026-12-09): a customer's face fetches the preview (/card) and its link stays the record — 68,532
+    // measured; 68,500 became 68,600, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(68_600);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while

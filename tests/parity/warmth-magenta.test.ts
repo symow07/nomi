@@ -214,6 +214,7 @@ describe('rounded for warmth: one rule for corners (w4-whole-17; the warmth pass
     '.scard .srow:focus-visible': 'a focus ring inside its card, one pixel inside the card\'s own corner',
     'dialog.sheet .pcard': 'a bottom sheet: square where it meets the foot of the phone',
     'dialog.sheet .help': 'the help in the same bottom sheet: square where it meets the foot of the phone',
+    'dialog.sheet .pview': 'the customer preview in the same bottom sheet: square where it meets the foot of the phone (rule 148)',
     '.listpane .crows': 'a list flat in its pane, no card around it',
     '.listpane .irows': 'a list flat in its pane, no card around it',
     '.sbx-trust .verdict': 'a word, not a box',

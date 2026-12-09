@@ -265,6 +265,18 @@ describe('phase 3 · the script lifts the card into the sheet, and a photo that 
     expect(p.sheet.open).toBe(false);
   });
 
+  it('rule 148 · a customer\'s face fetches the preview (/card) while its link stays the record; any other card link is fetched as it is', async () => {
+    const p = page();
+    const a = { href: `https://nomi.test${cardHref(ID)}#x`, pathname: cardHref(ID), focus: () => undefined };
+    p.click(a);
+    await p.flush(); await p.flush();
+    expect(p.asked).toEqual([`https://nomi.test${cardHref(ID)}/card`]);
+    const help = { href: 'https://nomi.test/app/help/page?from=/app', pathname: '/app/help/page', focus: () => undefined };
+    p.click(help);
+    await p.flush(); await p.flush();
+    expect(p.asked[1]).toBe(help.href);
+  });
+
   it('w4-whole-22 · the pressed face says it is opening until the card is there', async () => {
     const p = page();
     const attrs: Record<string, string> = {};

@@ -741,7 +741,8 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       from = a;
       /* The press is heard at once: the face says it is opening (w4-whole-22). */
       if (a.setAttribute) a.setAttribute('aria-busy', 'true');
-      fetch(a.href, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html' } }).then(function (r) {
+      var src = /^\\/app\\/customers\\/[0-9a-f-]{36}$/i.test(a.pathname || '') ? a.href.split('#')[0] + '/card' : a.href;
+      fetch(src, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'text/html' } }).then(function (r) {
         if (!r.ok || r.type === 'opaqueredirect') throw new Error('no card');
         return r.text();
       }).then(function (html) {
