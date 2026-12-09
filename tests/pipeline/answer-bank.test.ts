@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeTurn, commitTurn, type TurnPorts } from '../../src/pipeline/turn.js';
 import type { Analysis } from '../../src/core/conversation/decide.js';
 import type { AnswerBankRepo } from '../../src/db/ports.js';
-import { askedTheSame, sayableToOthers, questionKey } from '../../src/core/conversation/answerBank.js';
+import { askedTheSame, sayableToOthers, questionKey, namesAnAssistant } from '../../src/core/conversation/answerBank.js';
 import { emptyState, CONVERSATION } from '../parity/fixtures.js';
 import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fakes.js';
 
@@ -173,5 +173,13 @@ describe('rule 153 · what counts as the same question', () => {
     expect(sayableToOthers('See https://shop.example/size-guide', null)).toBe(false);
     expect(sayableToOthers('Your tracking number is 1Z 999 AA1 0123 4567 84.', null)).toBe(false);
     expect(sayableToOthers('Call 06 12 34 56 78.', null)).toBe(false);
+  });
+  it('rule 154: an answer that says an assistant name, old or the workspace\'s own, is found; other words are not', () => {
+    expect(namesAnAssistant("Hi, I'm Lily!", [])).toBe(true);
+    expect(namesAnAssistant('我是小雅，很高兴为您服务。', [])).toBe(true);
+    expect(namesAnAssistant('This is Nomi.', [])).toBe(true);
+    expect(namesAnAssistant('You can call me Sara.', ['Sara'])).toBe(true);
+    expect(namesAnAssistant('Sarah will reply soon.', ['Sara'])).toBe(false);
+    expect(namesAnAssistant('Yes, we deliver across France.', ['Sara'])).toBe(false);
   });
 });

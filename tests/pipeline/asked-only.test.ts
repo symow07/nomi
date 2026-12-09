@@ -56,7 +56,7 @@ describe('rule 149 · the assistant says what it is only when asked', () => {
     p.analyzer.next = analysis;
     p.replyWriter.replies = Array(3).fill('What size were you looking for?');
     const { sent, events } = await run(p, 'Quick question, are you a bot?');
-    expect(sent).toContain("I'm Lily, Halden Studio's AI assistant");
+    expect(sent).toContain("I'm Halden Studio's AI assistant");
     expect(events.some((e) => e.type === 'ai_disclosed')).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe('rule 149 · the assistant says what it is only when asked', () => {
     p.analyzer.next = analysis;
     p.replyWriter.replies = ['We make canvas totes in three sizes.'];
     const { sent, events } = await run(p, 'Hello, do you make canvas bags?');
-    expect(sent).toContain("I'm Lily, Halden Studio's AI assistant");
+    expect(sent).toContain("I'm Halden Studio's AI assistant");
     expect(sent).toContain('We make canvas totes in three sizes.');
     expect(events.filter((e) => e.type === 'ai_disclosed').map((e) => e.payload)).toEqual([{ reason: 'first_auto_send' }]);
   });

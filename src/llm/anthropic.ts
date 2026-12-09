@@ -296,9 +296,9 @@ export function speakerContext(speaker: Speaker | null | undefined): Record<stri
     ...(b.country ? { country: b.country } : {}),
     ...(b.description ? { what_it_sells: b.description } : {}),
   };
-  const who = speaker.name
+  // Rule 154 (2026-12-09) — no name: to a customer the business answers, and asked, it is the business's AI assistant.
+  const who = speaker.role || speaker.note
     ? { speaker: {
-        name: speaker.name,
         ...(speaker.role ? { job: speaker.role } : {}),
         ...(speaker.note ? { how_to_sound: speaker.note } : {}),
       } }

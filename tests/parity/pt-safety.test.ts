@@ -21,9 +21,9 @@ import { shopOpener, personRequestLanguage } from '../../src/core/scoring/detect
  */
 
 describe('the disclosure, in Portuguese', () => {
-  it('written, names the assistant and the business, and genders nobody', () => {
+  it('written, names the business and no assistant (rule 154), and genders nobody', () => {
     const pt = disclosureFor({ detected: 'pt-BR', name: 'Lily', business: 'Rosa & Barro' })!;
-    expect(pt).toContain('Lily');
+    expect(pt).not.toContain('Lily');
     expect(pt).toContain('Rosa & Barro');
     expect(pt).toMatch(/assistente de IA/);
     expect(pt).not.toMatch(/\b(?:o|a|um|uma)\s+assistente\b/);
