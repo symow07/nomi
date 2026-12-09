@@ -381,7 +381,7 @@ export function renderLegalTerms(l: Locale, email: string | null, home = '/site'
     <h2>${k('legal.terms.ours.title')}</h2>
     ${list(['legal.terms.ours.we1', 'legal.terms.ours.we2', 'legal.terms.ours.we3', 'legal.terms.ours.we4'])}
     ${/* Jury fix J5 (STRAT-8) — Books: figures prepared for the owner to check, never filed, no tax advice. Governing
-         law, the legal entity and a processing agreement wait on the company (docs/product/JURY-FIXES.md, blocked: company). */ ''}<h2 id="books">${k('legal.terms.books.title')}</h2><p>${k('legal.terms.books.body')}</p>
+         law, the legal entity and a processing agreement wait on the company (docs/history/JURY-FIXES.md, blocked: company). */ ''}<h2 id="books">${k('legal.terms.books.title')}</h2><p>${k('legal.terms.books.body')}</p>
     <h2>${k('legal.terms.fees.title')}</h2><p>${k('legal.terms.fees.body')}</p>
     <h2>${k('legal.terms.liability.title')}</h2><p>${k('legal.terms.liability.body')}</p>
     <h2>${k('legal.terms.changes.title')}</h2><p>${k('legal.terms.changes.body')}</p>

@@ -97,7 +97,7 @@ Read next: `docs/team/verify.md` (the full detail, and why each step exists).
 Production is `app.nomidoes.com` on Railway; `main` deploys by itself. One workspace is live: the owner's own
 (`channels.activated_at is not null`). Treat every production read as read-only and every write as the owner's.
 
-Read next: `docs/product/PROGRESS.md` (what shipped and what waits on the owner), `docs/team/prs.md`,
+Read next: `docs/product/STATE.md` (one page: what is built, what waits on the owner), `docs/team/prs.md`,
 `docs/team/history.md`. The state of 2026-09-30, as written then: `docs/history/HANDOFF-2026-09-30.md`.
 
 ## 5 · The product rules
@@ -117,7 +117,7 @@ Read next: `docs/team/rules.md` (the index of every rule, and the file for each 
 - Messages: `src/core/owner/i18n/`, the same keys in every language; tests hold completeness and banned words.
 
 Read next: `AGENTS.md` (the map of the code, and the short guide inside each folder), then
-`docs/architecture/OVERVIEW.md` and `docs/architecture/CONVENTIONS.md`. Every other document: `docs/README.md`.
+`docs/architecture/OVERVIEW.md` and `docs/architecture/CONVENTIONS.md`. Every other document, one line each: `docs/INDEX.md`.
 
 ## The map of instruction files
 

@@ -179,4 +179,4 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 
 - The rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
 - Where code lives: [`AGENTS.md`](../../AGENTS.md)
-- Why a rule was decided: [`docs/product/PROGRESS.md`](../product/PROGRESS.md), [`prs.md`](prs.md)
+- Why a rule was decided: [`docs/history/PROGRESS.md`](../history/PROGRESS.md), [`prs.md`](prs.md)

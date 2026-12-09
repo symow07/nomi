@@ -34,7 +34,7 @@ prunes earlier runs' tenants **and their queued pg-boss jobs** first (PR #49).
 If integration goes flaky there, suspect leftover state before suspecting code
 — or run it isolated.
 
-**Phase 5's working rhythm** (the owner, 2026-10-22; the plan is `docs/product/PHASE-5.md`):
+**Phase 5's working rhythm** (the owner, 2026-10-22; the plan is `docs/history/PHASE-5.md`):
 - One branch per block: `phase5-A`, then `phase5-B`, `-C`, `-D`, `-S`.
 - Commit after every finished item **and push the branch** (`git ls-remote` to confirm). A push triggers no CI (CI
   runs on pull requests and nightly) and means a session restart loses nothing.

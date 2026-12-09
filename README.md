@@ -252,7 +252,7 @@ roles file restores with RLS enabled and zero policies. See
 | [docs/operations/OPS-RUNBOOK.md](docs/operations/OPS-RUNBOOK.md) · [docs/operations/INCIDENT-PLAYBOOK.md](docs/operations/INCIDENT-PLAYBOOK.md) | Running it, and when it breaks |
 | [docs/operations/MONITORING.md](docs/operations/MONITORING.md) | How you hear that it broke: error alerts, and the uptime heartbeat |
 | [docs/operations/SECRET-ROTATION.md](docs/operations/SECRET-ROTATION.md) | Rotating credentials |
-| [docs/product/ROADMAP.md](docs/product/ROADMAP.md) | What is next |
+| [docs/history/ROADMAP.md](docs/history/ROADMAP.md) | What is next |
 | [docs/team/rules.md](docs/team/rules.md) | Every product rule in force, numbered, with the tests that hold it |
 | [docs/README.md](docs/README.md) | The map of every other document |
 | [NOTICE](NOTICE) | Third-party material and its licences: the icons are Solar by 480 Design (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; the drawings unchanged), the fonts Noto (OFL 1.1) |
@@ -269,7 +269,7 @@ Proven in production: tenant isolation, the send gate, backups that restore
 held by tests against fakes, not yet proven on real accounts: payment links
 (Stripe), Shopify orders, Instagram comments, ad spend and TikTok.
 
-The running record is [docs/product/PROGRESS.md](docs/product/PROGRESS.md).
+The running record is [docs/history/PROGRESS.md](docs/history/PROGRESS.md).
 
 ### The repository
 

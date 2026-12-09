@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 
 /**
- * A2.1 (Phase 5, 0169) — THE DATABASE REFUSES, whoever asks (docs/product/PHASE-5.md §4, A2's done-criterion):
+ * A2.1 (Phase 5, 0169) — THE DATABASE REFUSES, whoever asks (docs/history/PHASE-5.md §4, A2's done-criterion):
  * an unbalanced entry, a line in a locked period, an edit to a posted entry, and a gap or a repeat in a journal's
  * numbering. Corrections are reversing entries, linked to the original. And the Avis 24 criteria that are the
  * ledger's: a document reference and date on every posted entry, who posted it and when, at most two fiscal years
