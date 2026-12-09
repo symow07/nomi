@@ -9,7 +9,7 @@ import { offlineModels } from '../pipeline/fakes.js';
  * The owner's tap on "Confirm the order" drafts the order's invoice in Books in the same transaction
  * (db/booksOrders.ts, `draftInvoiceOnConfirm`). A draft only: no number, nothing posted. It is made out to ONE
  * stand-in customer the books hold under the code ORDERS — never to the chat customer, whose name is never written
- * into the books (docs/product/PHASE-5.md, decision 17). And nothing the books refuse can stop the order: with the books not
+ * into the books (docs/history/PHASE-5.md, decision 17). And nothing the books refuse can stop the order: with the books not
  * set up, or the stand-in switched off, the order is confirmed and told to the customer all the same, and waits on
  * "Orders into the books" as before. Through the production composition (`buildProduction`), by the page's own route.
  *

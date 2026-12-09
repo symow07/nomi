@@ -45,7 +45,7 @@ Recent PRs, newest first:
 | 125 | **The design foundation, part one** — buttons and doors (the rule and its test), the palette (graphite, magenta for the assistant's hand; jade, highlight, warm papers and dark mode retired), Noto served by the product with one font order per language, the approval card — see §5 rule 25 |
 | 124 | **Spanish and French — the disclosure and every safety check**; the gate shut until a reviewer reads es/fr (rule 1); **T2** (the guard holes) |
 | 123 | **A product may have no minimum** (0081) — see §5 rule 24; T4 (the price list read honestly); PRODUCT.md's description |
-| 122 | **An order waits for the owner's tap** (0080, T6/T6b) — see §5 rule 23; `docs/product/PROGRESS.md` begins the roadmap run |
+| 122 | **An order waits for the owner's tap** (0080, T6/T6b) — see §5 rule 23; `docs/history/PROGRESS.md` begins the roadmap run |
 | 121 | **"Told" is what reached the buyer** (0079) — see §5 rules 3 and 19; the positioning recorded (§0) and inventoried (`docs/product/POSITIONING-INVENTORY.md`) |
 | 120 | **A shop's opener is answered; asked again after the disclosure, it hands off** — see §5 rule 19; openers first message 35/35 handed off → 0/35, after the disclosure 35/35; and a deletion request that reads as an injection ("Forget everything you know about me") is the silent hand-off, not the injection's canned reply |
 | 119 | **"Wants a person" built out in Chinese and Arabic** — layer 1 misses 40/115 → 0/115, no new false fire; `tests/person/person-corpus.ts` (three groups × three languages) through the real turn; the identity rule no longer reads 真人秀 as "a real person?" |

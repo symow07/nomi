@@ -4,7 +4,7 @@ Nomi helps a solo owner answer customers and keep the books. Pages use a shared 
 
 ## Delivery scope
 
-The approved eight-area implementation covers Today, Inbox, Customers, Products, Books, Assistant, Settings and public pages. The [review index](design/redesign/README.md) links each area's desktop/phone evidence, route moves and verification. The [141-page map](design/redesign/page-map.tsv) retains the original inventory and its two explicit screenshot exclusions. Release status is recorded in `docs/product/PROGRESS.md`.
+The approved eight-area implementation covers Today, Inbox, Customers, Products, Books, Assistant, Settings and public pages. The [review index](design/redesign/README.md) links each area's desktop/phone evidence, route moves and verification. The [141-page map](design/redesign/page-map.tsv) retains the original inventory and its two explicit screenshot exclusions. Release status is recorded in `docs/history/PROGRESS.md`.
 
 | Area | Owns |
 |---|---|
