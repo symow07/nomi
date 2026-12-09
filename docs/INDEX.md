@@ -196,7 +196,6 @@ Running it: deploys, backups, incidents, going live.
 - [`docs/operations/MONITORING.md`](../docs/operations/MONITORING.md): Monitoring — how you hear that something is wrong.
 - [`docs/operations/ONBOARDING-RUNBOOK.md`](../docs/operations/ONBOARDING-RUNBOOK.md): First-Customer Onboarding Runbook.
 - [`docs/operations/OPS-RUNBOOK.md`](../docs/operations/OPS-RUNBOOK.md): Ops Runbook (M8).
-- [`docs/operations/POSTGRES-MIGRATION-RUNBOOK.md`](../docs/operations/POSTGRES-MIGRATION-RUNBOOK.md): PostgreSQL Migration Runbook — Supabase → standalone.
 - [`docs/operations/SECRET-ROTATION.md`](../docs/operations/SECRET-ROTATION.md): Secret Rotation Runbook (M10.1).
 - [`docs/operations/SITE-DNS.md`](../docs/operations/SITE-DNS.md): nomidoes.com — putting the site live.
 - [`docs/operations/stranger-sessions/RECORD-SHEET.md`](../docs/operations/stranger-sessions/RECORD-SHEET.md): Record sheet — one per person, one page.
@@ -217,16 +216,6 @@ Setting up each channel.
 
 Kept as written. A record, never instructions.
 
-- [`docs/history/archive/first-run-guide.md`](../docs/history/archive/first-run-guide.md): Nomi — First Run Guide.
-- [`docs/history/archive/GIT-STRATEGY.md`](../docs/history/archive/GIT-STRATEGY.md): Git & Backup Strategy.
-- [`docs/history/archive/n8n-mvp-build-order.md`](../docs/history/archive/n8n-mvp-build-order.md): Nomi — MVP Build Order.
-- [`docs/history/archive/n8n-workflow.md`](../docs/history/archive/n8n-workflow.md): Nomi — n8n Workflow Design.
-- [`docs/history/archive/README.md`](../docs/history/archive/README.md): Archive.
-- [`docs/history/archive/RISK-REVIEW-2026-07-14.md`](../docs/history/archive/RISK-REVIEW-2026-07-14.md): Production Risk Review — 2026-07-14.
-- [`docs/history/archive/workflow-01-build.md`](../docs/history/archive/workflow-01-build.md): YiwuFlow — Workflow 01 Build Guide.
-- [`docs/history/archive/workflow-02-image-extension.md`](../docs/history/archive/workflow-02-image-extension.md): YiwuFlow — Workflow 02: Image Extension.
-- [`docs/history/archive/yiwuflow-milestones.md`](../docs/history/archive/yiwuflow-milestones.md): YiwuFlow — Ship Plan as Milestones.
-- [`docs/history/archive/yiwuflow-ship-roadmap.md`](../docs/history/archive/yiwuflow-ship-roadmap.md): YiwuFlow — Ship Roadmap v3 (Execution Edition).
 - [`docs/history/AUDIT-2026-09-20.md`](../docs/history/AUDIT-2026-09-20.md): Nomi — full audit, 2026-09-20.
 - [`docs/history/DESIGN-V1-BRIEF.md`](../docs/history/DESIGN-V1-BRIEF.md): V1 · The visual design pass — brief for Symow.
 - [`docs/history/DESIGN-V1-REVIEW.md`](../docs/history/DESIGN-V1-REVIEW.md): V1 · a designer's pass over the result — 2026-09-24.
@@ -248,7 +237,6 @@ Kept as written. A record, never instructions.
 - [`docs/history/RESEARCH-2026-10-21-ACCOUNTING-AND-SALES.md`](../docs/history/RESEARCH-2026-10-21-ACCOUNTING-AND-SALES.md): What already exists: accounting connectors and sales agents (2026-10-21).
 - [`docs/history/RESEARCH-2026-10-24-CHINA-USA-LEDGERS.md`](../docs/history/RESEARCH-2026-10-24-CHINA-USA-LEDGERS.md): China, the USA, and the Chinese ledgers — research (2026-10-24, docs only).
 - [`docs/history/SITE-REVIEW-2026-09-18.md`](../docs/history/SITE-REVIEW-2026-09-18.md): Site review — 2026-09-18.
-- [`docs/history/SUPABASE-EXIT-AUDIT.md`](../docs/history/SUPABASE-EXIT-AUDIT.md): Supabase Exit Audit.
 - [`docs/history/superpowers/plans/2026-11-06-public-redesign.md`](../docs/history/superpowers/plans/2026-11-06-public-redesign.md): Public pages redesign.
 - [`docs/history/superpowers/plans/2026-11-06-settings-redesign.md`](../docs/history/superpowers/plans/2026-11-06-settings-redesign.md): Grouped Settings Implementation Plan.
 - [`docs/history/UI-AUDIT-V1.md`](../docs/history/UI-AUDIT-V1.md): Nomi — UI audit. **Long** (181 KB).

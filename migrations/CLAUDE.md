@@ -1,6 +1,6 @@
 # migrations
 
-Numbered SQL files applied in order by `tools/migrate.mjs`. `supabase/schema.sql` is the baseline they start from.
+Numbered SQL files applied in order by `tools/migrate.mjs`. `baseline.sql` is the first tables they start from; like an applied migration, it is never edited.
 
 - **Never edit a file that has been applied.** Checksums catch it and the deploy stops. A fix is a new migration.
 - Take the next free number, and say in your thread or pull request which number you hold: two branches with the

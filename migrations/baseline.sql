@@ -1,7 +1,7 @@
 -- =============================================================================
--- Nomi MVP — Supabase Schema
+-- Nomi — the first tables
 -- Version: 1.0
--- Run this in Supabase SQL editor or via psql
+-- Applied by tools/migrate.mjs to an empty database, before the numbered migrations
 -- =============================================================================
 
 -- Enable required extensions
