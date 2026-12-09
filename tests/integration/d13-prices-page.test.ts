@@ -96,10 +96,11 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(html).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
   });
 
-  it('a shop sees one switch, "Never discount" chosen until it saves, and no three-number table', async () => {
+  it('a shop sees one switch, nothing ticked until it chooses (rule 149), and no three-number table', async () => {
     const html = (await get(SHOP, '/app/assistant/prices')).body;
     expect(html).toContain('Not chosen yet.');
-    expect(html).toMatch(/<input type="radio" name="mode" value="never" checked \/> <span>Never discount<\/span>/);
+    // "Not chosen yet." beside a ticked choice was the page contradicting itself: neither is ticked, and one is required.
+    expect(html).toMatch(/<input type="radio" name="mode" value="never" required \/> <span>Never discount<\/span>/);
     expect(html).toContain('Allow a discount, up to:');
     expect(html).not.toContain('name="floor"');
     expect(html).not.toContain('<table class="pr-table">');
