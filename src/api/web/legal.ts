@@ -70,7 +70,7 @@ function withContents(locale: Locale, body: string): string {
 const LEGAL_READING_CSS=`
   main.legal{max-width:var(--measure-prose);padding-block:var(--space-24) var(--space-48);}
   .legal-copy{padding-top:var(--space-24);}
-  .legal-copy h1{font-family:var(--font-voice);font-weight:400;line-height:1.15;margin-bottom:var(--space-32);}
+  .legal-copy h1{font-weight:700;line-height:var(--line-height-tight);letter-spacing:var(--tracking-tight);margin-bottom:var(--space-32);}
   .legal-copy h2{padding-top:var(--space-24);border-top:1px solid var(--color-border);margin-top:var(--space-48);}
   .legal-copy p,.legal-copy li{font-size:var(--font-size-base);line-height:1.8;}
   .legal-copy a{color:var(--color-accent);}
@@ -81,8 +81,8 @@ const LEGAL_READING_CSS=`
   .legal-toc-title{margin:0 0 var(--space-4);font-size:var(--font-size-small);font-weight:600;color:var(--color-ink);}
   .legal-toc ol{margin:0;padding-inline-start:var(--space-24);}
   .legal-copy .legal-toc li{margin:0;font-size:var(--font-size-small);line-height:1.4;color:var(--color-ink-secondary);}
-  .legal-toc a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--color-ink);}
-  @media (min-width: 40rem){.legal-toc ol{columns:2;column-gap:var(--space-32);}.legal-toc li{break-inside:avoid;}}
+  .legal-toc a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding-block:var(--space-12);box-sizing:border-box;color:var(--color-ink);}
+  @media (min-width: 40rem){.legal-toc ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-32);padding-inline-start:var(--space-24);}.legal-toc ol > li{margin-inline-start:var(--space-8);}}
 `;
 
 /** A sentence from the catalogue with one placeholder made a link — the rest escaped. */

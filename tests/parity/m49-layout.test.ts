@@ -159,7 +159,6 @@ describe('M49 · the two voices are on the right axis', () => {
     ['inbox.ts', 'the buyer\'s own latest message, and the bubble classes'],
     ['conversationStyle.ts', 'scopes --font-voice to the body family for the approved Inbox conversation'],
     ['site.ts', 'approved public website headline'],
-    ['legal.ts', 'approved legal page headline'],
     ['proforma.ts', 'seller heading on the paper document'],
     ['proof.ts', 'a fact the OWNER wrote, quoted to the buyer'],
     ['conversations.ts', 'the buyer\'s own message that asked for their data to be deleted (0076)'],

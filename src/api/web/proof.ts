@@ -8,7 +8,7 @@ import { LOCALES, type Locale, DEFAULT_LOCALE } from '../../core/owner/i18n/loca
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
 
-import { publicFrame, esc, publicTop, PUBLIC_TOP_CSS } from './layout.js';
+import { publicFrame, esc, publicTop, PUBLIC_TOP_CSS, PUB_SHEET_CSS } from './layout.js';
 import { ownSku } from '../../core/owner/sku.js';
 import * as show from './values.js';
 import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
@@ -464,10 +464,10 @@ export function notFoundPage(locale: Locale = DEFAULT_LOCALE, kind: 'proof' | 'p
     ? `<p class="muted">${esc(t(locale, `public.notFound.${kind}.body`))}</p>\n<p>${esc(t(locale, `public.notFound.${kind}.next`))}</p>`
     : `<p class="muted">${esc(t(locale, 'public.notFound.body'))}</p>\n<p>${esc(t(locale, 'public.notFound.unsubscribe'))}</p>`;
   return publicFrame({
-    locale, title: `${title} · Nomi`, noindex: true, mainClass: 'proof', extraCss: PROOF_CSS + PUBLIC_TOP_CSS,
-    body: `${publicTop(locale, '/site', null)}
+    locale, title: `${title} · Nomi`, noindex: true, mainClass: 'pub-sheet', extraCss: PROOF_CSS + PUBLIC_TOP_CSS + PUB_SHEET_CSS,
+    body: `${publicTop(locale, '/site', null)}<section class="sheet">
 <h1>${esc(title)}</h1>
 ${said}
-<p class="solo"><a href="/privacy">${esc(t(locale, 'legal.privacy.title'))}</a> · <a href="/data-deletion">${esc(t(locale, 'legal.deletion.title'))}</a></p>`,
+<p class="solo"><a href="/privacy">${esc(t(locale, 'legal.privacy.title'))}</a> · <a href="/data-deletion">${esc(t(locale, 'legal.deletion.title'))}</a></p></section>`,
   });
 }
