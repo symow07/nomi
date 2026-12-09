@@ -38,7 +38,7 @@ const state = {
   scores: { problem: 0, lead: 0 }, product: null, quantity: null, contact: { email: null },
   pendingQuestion: null, assignedTo: null, preferredLanguage: null, contextSummary: null,
 };
-const speaker = { name: 'Lily', role: 'sales', note: null, business: { name: 'Rose & Oak', kind: 'online_shop', country: null, description: 'Skincare and lip oils.' } };
+const speaker = { name: 'Nomi', role: 'sales', note: null, business: { name: 'Rose & Oak', kind: 'online_shop', country: null, description: 'Skincare and lip oils.' } };
 
 /** Three ways customers really ask. */
 const QUESTIONS = [

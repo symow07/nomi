@@ -100,7 +100,7 @@ const NOW = new Date('2026-10-03T04:00:00Z');
 const uuid = (i: number): string => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
 const scope = (o: Partial<RequestScope> = {}): RequestScope => ({
   name: 'Lily', several: false, outreach: false, needsYou: 2, needsYouAt: 1, zone: 'Asia/Shanghai',
-  setup: setupFrom({ profile: false, products: true, name: false, channels: true, first_success: false }), ...o,
+  setup: setupFrom({ profile: false, products: true, channels: true, first_success: false }), ...o,
 });
 const inShell = (path: string, body: string, locale: 'en' | 'ar' = 'en'): string =>
   withWorkspace(scope(), () => shell({ title: 'T', active: 'home', locale, path, bodyHtml: body }));
@@ -146,7 +146,7 @@ const month = withZone('Asia/Shanghai', () => {
   return renderCalendar({ from: ask.from, to: ask.to, today: TODAY, category: null, buyer: null, buyers: [], categories: [], entries: [] }, 'en', { ask, now: NOW });
 });
 const assistant: EmployeeProfile = {
-  knows: 14, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
+  knows: 14, spotChecks: [], hireDate: new Date('2026-07-09T00:00:00Z'), stage: 'partial',
   canDo: ['greet'], needConfirm: ['quote'], capabilities: [{ capability: 'greet', mode: 'auto', promotable: false }, { capability: 'quote', mode: 'draft', promotable: true }],
   growth: [], promoted: true, conditions: [],
 };

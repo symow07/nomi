@@ -16,7 +16,7 @@ const NOW = new Date('2026-08-02T10:00:00Z');
 
 const emptyProfile: EmployeeProfile = {
   stage: 'probation', hireDate: null, knows: 0, canDo: [], needConfirm: [], capabilities: [],
-  growth: [], promoted: false, conditions: [], assistantNamed: true,
+  growth: [], promoted: false, conditions: [], 
  spotChecks: [],
 };
 const emptyContext: HerContext = {

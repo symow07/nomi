@@ -27,15 +27,13 @@
 import { rungOf } from '../trust/ramp.js';
 import type { Capability } from './autonomy.js';
 
-export type AloneHold = 'silenced' | 'stopped' | 'release' | 'name' | 'ramp';
+export type AloneHold = 'silenced' | 'stopped' | 'release' | 'ramp';
 
 export type AloneFacts = {
   /** Each kind of reply and how it is set. */
   readonly capabilities: readonly { readonly capability: string; readonly mode: 'auto' | 'draft' }[];
   /** Rule 1 — some language's sentence has had its native read. */
   readonly released: boolean;
-  /** Rule 2 — the name customers read is confirmed. */
-  readonly named: boolean;
   /** G4 — sending alone is earned. Absent reads as earned (a workspace the operator made). */
   readonly earned?: boolean;
   /** R2 — how far the switch may go, for a workspace that signed itself up. Absent: no rung binds. */
@@ -59,7 +57,6 @@ export function aloneNow(f: AloneFacts): AloneNow {
   const hold: AloneHold | null = f.silenced ? 'silenced'
     : f.stopped ? 'stopped'
     : !f.released ? 'release'
-    : !f.named ? 'name'
     : f.earned === false ? 'ramp'
     : null;
   const set = f.capabilities.filter((c) => c.mode === 'auto').map((c) => c.capability);

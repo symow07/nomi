@@ -384,7 +384,7 @@ async function setup() {
   // owner has confirmed what buyers will call her, because a message sent
   // without her carries that name. Scenarios 6 and 10 need a real auto-send,
   // so the walkthrough does what a real owner does first.
-  await form('/app/onboarding/assistant-name', { name: 'Lily' });
+  await form('/app/onboarding/assistant-name', { name: 'Nomi' });
 
   step('stating her terms, her closure and a word she forbids');
   // Terms authorise the FOB claim too, which is what lets a quote reply read

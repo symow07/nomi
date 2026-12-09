@@ -142,7 +142,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     const edit = String((req.query as { edit?: unknown }).edit ?? '');
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'settingsArea.identity'), active: 'settings',
-      bodyHtml: renderNameIdentity({ named: e.assistantNamed, pending: (e.pendingName ?? '').trim() || defaultAssistantName(locale) },
+      bodyHtml: renderNameIdentity({ pending: (e.pendingName ?? '').trim() || defaultAssistantName(locale) },
         viewer.isOwner ? await loadAssistants(deps.db, s.businessId) : [], locale, flash, viewer, UUID.test(edit) ? edit : null),
     }));
   });
@@ -196,7 +196,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     if (!r.ok) return null;
     // V1-417 — the notice says what happens now, by the page's own answer (`aloneNow`).
     const held = level !== 'waits' && await loadEmployee(deps.db, s.businessId)
-      .then((e) => aloneNow({ capabilities: e.capabilities, released: (deps.autonomyReleased ?? autonomyReleased)(), named: e.assistantNamed,
+      .then((e) => aloneNow({ capabilities: e.capabilities, released: (deps.autonomyReleased ?? autonomyReleased)(),
         ...(e.earned === undefined ? {} : { earned: e.earned }), stopped: e.stopped === true, silenced: e.silenced === true }).hold !== null)
       .catch(() => false);
     return held ? 'autonomy.flash.savedHeld' : 'autonomy.flash.saved';

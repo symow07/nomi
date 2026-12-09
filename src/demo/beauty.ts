@@ -33,7 +33,7 @@ const uid = (block: string, n: number): string =>
 export const BEAUTY_BUSINESS = {
   id: `${BEAUTY_NAMESPACE}-0000-4000-8000-0000000000b1`,
   name: 'Verbena Beauty',
-  assistantName: 'Lily',
+  assistantName: 'Nomi',
   zone: 'America/New_York',
   country: 'US',
   currency: 'USD',
@@ -171,7 +171,7 @@ const RAW_CUSTOMERS: readonly (readonly [string, string, string, string])[] = [
   ['Chloe Bennett', 'US', '1', 'en'], ['Sophie Turner', 'GB', '44', 'en'], ['Ava Martinez', 'US', '1', 'en'],
   ['Hannah Kim', 'US', '1', 'en'], ['Olivia Brown', 'CA', '1', 'en'], ['Mia Johnson', 'US', '1', 'en'],
   ['Grace Liu', 'CA', '1', 'en'], ['Zara Ahmed', 'GB', '44', 'en'], ['Emily Clarke', 'IE', '353', 'en'],
-  ['Isabella Rossi', 'US', '1', 'en'], ['Amara Okafor', 'NG', '234', 'en'], ['Lily Evans', 'GB', '44', 'en'],
+  ['Isabella Rossi', 'US', '1', 'en'], ['Amara Okafor', 'NG', '234', 'en'], ['Lucy Evans', 'GB', '44', 'en'],
   ['Valentina Ruiz', 'MX', '52', 'es'], ['Harper Wilson', 'AU', '61', 'en'], ['Naledi Mokoena', 'ZA', '27', 'en'],
   ['Ella Thompson', 'US', '1', 'en'], ['Amélie Laurent', 'CA', '1', 'fr'], ['Jasmine Patel', 'US', '1', 'en'],
   ['Ruby Walker', 'AU', '61', 'en'], ['Noura Al Mansoori', 'AE', '971', 'ar'], ['Madison Lee', 'US', '1', 'en'],

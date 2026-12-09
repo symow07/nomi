@@ -97,7 +97,7 @@ describe('R5 · the owner is told', () => {
 describe('R5 · Today and the level page', () => {
 
   const base: EmployeeProfile = {
-    knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',
+    knows: 3, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',
     canDo: [], needConfirm: [], growth: [], promoted: true, conditions: [],
     capabilities: (['greet', 'qualify', 'recommend', 'quote', 'negotiate', 'follow_up'] as const)
       .map((capability) => ({ capability, mode: 'auto' as const, promotable: false })),

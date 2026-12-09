@@ -69,7 +69,7 @@ describe('A5 · who answers a conversation', () => {
 // Rule 104 — the section is on Settings › Assistant › Name and identity now: the main assistant's fields in the
 // page's one form, another's in the same form through its row's Edit (`?edit=<id>`), each Remove on its own row.
 const namePage = (locale: (typeof LOCALES)[number], edit: string | null = null) =>
-  renderNameIdentity({ named: true, pending: lily.name }, [lily, noor], locale, null, OWNER_VIEW, edit);
+  renderNameIdentity({ pending: lily.name }, [lily, noor], locale, null, OWNER_VIEW, edit);
 describe('A5 · the section on the Name and identity page', () => {
   for (const locale of LOCALES) {
     it(`${locale}: the main one cannot be removed or given channels; the other can`, () => {

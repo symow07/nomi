@@ -310,9 +310,8 @@ describe('she may not speak alone until she can say what she is', () => {
    * silently — the rule quietly not applying to exactly the accounts that
    * predate it.
    */
-  it('rule 154: AUTO with no name confirmed still goes alone, since the sentence names no assistant', async () => {
+  it('rule 154: AUTO goes alone with no name step at all, since the sentence names no assistant', async () => {
     const p = ports('auto');
-    p.tenant.assistantNamedFlag = false;                   // the old name step, never done
     seed(p);
     p.analyzer.next = analysis();
     p.replyWriter.replies = ['We make canvas totes in several sizes.'];
@@ -342,7 +341,6 @@ describe('she may not speak alone until she can say what she is', () => {
 
   it('DRAFT is untouched by the gate — it was already drafting', async () => {
     const p = ports('draft');
-    p.tenant.assistantNamedFlag = false;
     seed(p);
     p.analyzer.next = analysis();
     p.replyWriter.replies = ['We make canvas totes in several sizes.'];
@@ -354,17 +352,6 @@ describe('she may not speak alone until she can say what she is', () => {
     expect(events.some((e) => e.type === 'autonomy_withheld')).toBe(false);
   });
 
-  it('and once she confirms the name, auto works as set', async () => {
-    const p = ports('auto');
-    p.tenant.assistantNamedFlag = true;
-    seed(p);
-    p.analyzer.next = analysis();
-    p.replyWriter.replies = ['We make canvas totes in several sizes.'];
-
-    const { sent, drafts } = await run(p, 'Hello, do you make canvas bags?');
-    expect(sent).toContain('AI assistant');
-    expect(drafts).toHaveLength(0);
-  });
 });
 
 describe('the two identity holds are named apart from each other', () => {

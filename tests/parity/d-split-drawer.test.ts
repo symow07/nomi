@@ -22,7 +22,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 const facts = (over: Partial<RequestScope> = {}): RequestScope => ({
   name: null, several: false, outreach: false,
-  setup: setupFrom({ profile: true, products: true, name: false, channels: true, first_success: false }),
+  setup: setupFrom({ profile: true, products: true, channels: true, first_success: false }),
   ...over,
 });
 
@@ -129,14 +129,14 @@ describe('D · the Setup count left the rail', () => {
 
 describe('D · the Today card', () => {
 
-  it('the five steps are the ones the badge counts, the name among them, and each has a door', () => {
-    expect(SETUP_STEPS).toEqual(['profile', 'products', 'name', 'channels', 'first_success']);
+  it('the four steps are the ones the badge counts (rule 154: no name step), and each has a door', () => {
+    expect(SETUP_STEPS).toEqual(['profile', 'products', 'channels', 'first_success']);
     for (const s of SETUP_STEPS) {
       expect(STEP_LINK[s]).toMatch(/^\/app/);
       for (const l of LOCALES) expect(messages[l][`factory.next.${s}` as MessageKey], `${l} ${s}`).toBeTruthy();
     }
     expect(NOTHING_DONE.next).toBe('profile');
-    expect(setupFrom({ profile: true, products: true, name: false, channels: true, first_success: true }).next).toBe('name');
+    expect(setupFrom({ profile: true, products: true, channels: true, first_success: true }).next).toBeNull();
   });
 });
 

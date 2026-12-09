@@ -777,14 +777,6 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
     // 0159 — the operator's hold on a language in this workspace.
     held: async (language) => (await sql<{ v: boolean }>`
       select ${language}::text = any(languages_held) as v from businesses where id = ${businessId}`.execute(tx)).rows[0]?.v === true,
-    async assistantNamed() {
-      const r = await sql<{ named: boolean }>`
-        select (assistant_named_at is not null) as named
-          from onboarding_state where business_id = ${businessId}`.execute(tx);
-      // No row at all is a workspace that has never opened Getting ready, which
-      // is "not confirmed" — the same answer, reached honestly.
-      return r.rows[0]?.named ?? false;
-    },
     async grants() {
       const r = await sql<{ capability: string; mode: string; time_window: string | null }>`
         select capability, mode, time_window from autonomy_policy where business_id = ${businessId}

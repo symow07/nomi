@@ -105,10 +105,10 @@ export const HELP_EN = {
   'help.g.alone.3': 'You can step down at any time, and replies wait for you again at once.',
   'help.g.alone.door': 'Open sending alone',
 
-  'help.g.name.title': 'Your assistant’s name',
-  'help.g.name.1': 'Customers see your account and the name you give the assistant.',
-  'help.g.name.2': 'The name counts once you confirm it, and nothing is sent alone before it is confirmed.',
-  'help.g.name.door': 'Open the name',
+  'help.g.name.title': 'Your assistant is Nomi',
+  'help.g.name.1': 'In the app your assistant is called Nomi. Customers never see that name: replies are written as your business.',
+  'help.g.name.2': 'A customer who asks what they are talking to is told it is your business’s AI assistant.',
+  'help.g.name.door': 'Open identity and tone',
 
   'help.g.disclosure.title': 'What customers are told',
   'help.g.disclosure.1': 'Every reply is written as your business, in your own way of writing. It never names itself or says what it is unless the customer asks.',

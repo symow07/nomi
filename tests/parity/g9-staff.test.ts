@@ -55,7 +55,7 @@ describe('G9a · a staff member is not shown the controls that only refuse', () 
       { capability: 'quote', mode: 'draft', promotable: true },
       { capability: 'qualify', mode: 'auto', promotable: true },
     ],
-    growth: [], promoted: false, conditions: [], assistantNamed: true,
+    growth: [], promoted: false, conditions: [], 
  spotChecks: [],
   };
 

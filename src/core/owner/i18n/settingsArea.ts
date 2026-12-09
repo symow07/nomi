@@ -22,7 +22,7 @@ export const SETTINGS_AREA_EN = {
  'settingsArea.samples':'Samples',
  'settingsArea.data':'Your data',
  'settingsArea.permissions':'Reply permissions',
- 'settingsArea.identity':'Name and identity',
+ 'settingsArea.identity':'Identity and tone',
  'settingsArea.promises':'Promises and words',
  'settingsArea.ready':'Going live',
  'settingsArea.words':'Words to avoid',

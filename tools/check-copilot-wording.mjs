@@ -60,7 +60,7 @@ for (const [want, q] of ROUTES) {
 // 2. SUMMARY — answerConversation's own path, with the model allowed and no workspace (nothing read from a database).
 const at = (h) => `2026-12-08T${h}:00.000Z`;
 const ctx = {
-  businessId: 'demo', conversationId: 'demo', customerId: 'demo', customerName: 'Camille', revision: '1', assistantName: 'Lily',
+  businessId: 'demo', conversationId: 'demo', customerId: 'demo', customerName: 'Camille', revision: '1', assistantName: 'Nomi',
   pendingDraftId: null, assignedTo: null, closed: false, earlier: false, lastOrder: null, pricing: null,
   messages: [
     { id: '1', direction: 'inbound', text: 'Hi! Is the rose serum good for dry skin? I have quite sensitive skin.', at: at('09:00') },

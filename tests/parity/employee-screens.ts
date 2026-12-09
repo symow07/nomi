@@ -29,7 +29,7 @@ export const permissions = (
 /** Settings › Assistant › Name and identity, for a workspace with its one main assistant, named as the profile says. */
 export const namePage = (e: EmployeeProfile, l: Locale, viewer: Viewer = OWNER_VIEW): string => {
   const name = assistantName(l);
-  return renderNameIdentity({ named: e.assistantNamed !== false, pending: name },
+  return renderNameIdentity({ pending: name },
     [{ id: 'a-main', name, role: 'sales', note: null, channels: [], isDefault: true, voice: DEFAULT_VOICE }],
     l, null, viewer);
 };
@@ -37,7 +37,7 @@ export const namePage = (e: EmployeeProfile, l: Locale, viewer: Viewer = OWNER_V
 /** A workspace with nothing set: no kind of reply, no name confirmed. */
 export const NEW_PROFILE: EmployeeProfile = {
   hireDate: null, knows: 0, stage: 'probation', canDo: [], needConfirm: [], capabilities: [],
-  growth: [], promoted: false, conditions: [], spotChecks: [], assistantNamed: false,
+  growth: [], promoted: false, conditions: [], spotChecks: [], 
 };
 /** The follow-up rule's page (jury fix D6: its own page, with its own Save; it was a section of Reply permissions). */
 export const followUpSection = (l: Locale, rule: FollowUpRule, owner: boolean): string =>

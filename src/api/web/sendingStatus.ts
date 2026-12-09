@@ -57,11 +57,9 @@ export async function readSendingFacts(tx: Tx, businessId: BusinessId): Promise<
   const capabilities = (await sql<{ capability: string; mode: string }>`
     select capability, mode from autonomy_policy where business_id = ${businessId}`.execute(tx)).rows
     .map((r) => ({ capability: r.capability, mode: r.mode === 'auto' ? 'auto' as const : 'draft' as const }));
-  const named = (await sql<{ named: boolean }>`
-    select assistant_named_at is not null as named from onboarding_state where business_id = ${businessId}`.execute(tx)).rows[0]?.named === true;
   const ramp = await rampState(tx, businessId);
   return {
-    capabilities, released: autonomyReleased(), named, earned: ramp.rung >= 1, ...(ramp.gated ? { rung: ramp.rung } : {}),
+    capabilities, released: autonomyReleased(), earned: ramp.rung >= 1, ...(ramp.gated ? { rung: ramp.rung } : {}),
     stopped: await assistantStopped(tx, businessId), silenced: (await loadKillSwitches(tx, businessId)).globalSilence,
   };
 }

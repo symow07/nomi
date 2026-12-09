@@ -37,7 +37,7 @@ import { withoutIsolates } from './isolates.js';
 
 const SCOPE: RequestScope = {
   name: 'Lily', several: false, outreach: false, business: 'Yiwu Sunrise Housewares',
-  setup: setupFrom({ profile: true, products: true, name: false, channels: true, first_success: false }),
+  setup: setupFrom({ profile: true, products: true, channels: true, first_success: false }),
 };
 const inScope = <T>(fn: () => T): T => withWorkspace(SCOPE, fn);
 
