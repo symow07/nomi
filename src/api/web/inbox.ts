@@ -1827,7 +1827,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // Rule 154 (the owner, 2026-12-09: "the typing box shouldn't be there if [the assistant] is handling the conversation. It
   // should only pop if a real person is writing… when you click hand to me"): the box is drawn only for a conversation a
   // person holds. This replaces jury fix C5's box under the assistant's bar; "Hand to me" is the one way to it.
-  const handBack = `<label class="handback caption"><input type="checkbox" name="handback" value="1"> ${esc(t(locale, 'takeover.handBack'))}</label>`;
+  // The owner, 20:58 UTC ("should also be hidden inside the details"): the tick is in the box's menu, and still the reply form's own field.
+  const handBack = `<label class="handback caption"><input type="checkbox" name="handback" value="1" form="reply-form"> ${esc(t(locale, 'takeover.handBack'))}</label>`;
 
   switch (d.ownership) {
     case 'AI':
@@ -1848,7 +1849,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // done last, handing it on, a product's photo or card, handing it back — waits in the box's own menu.
       return `<div class="card takeover owner calm">
         <span class="pill owner">${ownerPill}</span>
-        ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform">
+        ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform" id="reply-form">
           ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
@@ -1859,12 +1860,13 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
-          ${/* Rule 154 — giving it back, in sight: after this reply (the tick), or now (the button). One control per act: the menu no longer repeats it. */ ''}<div class="reply-foot">${handBack}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button></div>
+          ${/* Rule 154 — giving it back now, in sight (the button); "after this reply" is a tick in the box's menu. */ ''}<div class="reply-foot"><button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button></div>
         </form>
         ${replyToolForms(toolsFor)}
         <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
           <div class="tk-panel rm-menu" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.more'))}">
             ${last}
+            ${handBack}
             ${takeFromColleague}
             ${handToForm}
             ${photoForm(d, locale)}

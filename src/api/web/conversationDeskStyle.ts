@@ -310,10 +310,10 @@ ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
    alone: no orb beside the title, an answer's heading, or on the button that opens it. */
 .owner-shell .cp-orb { display:none; }
 
-/* Rule 154: under the box, giving it back: after this reply at the start, now at the end. */
-${WS} .replyform > .reply-foot { grid-column:1 / -1; grid-row:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); margin:var(--space-8) 0 0; }
-${WS} .reply-foot > .handback { display:flex; align-items:center; gap:var(--space-8); min-block-size:var(--control-touch); margin:0; color:var(--color-ink-secondary); }
-${WS} .reply-foot > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
+/* Rule 154: under the box, the button that gives it back now; the tick for after this reply is in the menu. */
+${WS} .replyform > .reply-foot { grid-column:1 / -1; grid-row:5; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--space-8) var(--space-16); margin:var(--space-8) 0 0; }
+${WS} .rm-menu > .handback { display:flex; align-items:center; gap:var(--space-8); min-block-size:var(--control-touch); margin:0; color:var(--color-ink-secondary); }
+${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
 ${WS} .reply-foot > .reply-resume { border-radius:var(--radius-chip); }
 ${WS} .conv-acts .replyform > .reply-foot > .btn.reply-resume { background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); }
 ${WS} .conv-acts .replyform > .reply-foot > .btn.reply-resume:hover { background:var(--color-sand); }

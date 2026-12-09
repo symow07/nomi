@@ -12,7 +12,10 @@ describe('the reply box is drawn only for a conversation a person holds (rule 15
     expect(src('src/core/owner/i18n/messages.ts')).not.toContain("'takeover.replyTakes'");
   });
   it('gives the box both ways back, in sight, and the menu no longer repeats one', () => {
-    expect(inbox).toContain('<div class="reply-foot">${handBack}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>');
+    // The owner, 20:58 UTC: "after this reply" is a tick in the box's menu, still the reply form's own field.
+    expect(inbox).toContain('name="handback" value="1" form="reply-form"');
+    expect(inbox).toMatch(/class="tk-panel rm-menu"[^\n]*\n\s*\$\{last\}\n\s*\$\{handBack\}/);
+    expect(inbox).toContain('<div class="reply-foot"><button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>');
     expect(inbox).not.toContain('action="/app/inbox/${cid}/resume" class="inline"');
   });
   it('keeps the team note, in the head\'s More menu and not under the box', () => {
