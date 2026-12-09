@@ -4,7 +4,7 @@ import {
   addDecimal, compareDecimal, divDecimal, mulDecimal, parseDecimal, roundDecimal, signOf, subDecimal, type Decimal,
 } from '../core/types/decimal.js';
 import { CURRENCIES } from '../core/types/money.js';
-import { draftEntry, formFigure, postEntry, refusalOf, type DraftLine, type EntryRefusal } from './booksEntries.js';
+import { draftEntry, formFigure, formPrice, postEntry, refusalOf, type DraftLine, type EntryRefusal } from './booksEntries.js';
 import { booksAccountsOf } from './booksOrders.js';
 
 /**
@@ -225,7 +225,7 @@ export async function draftInvoiceForm(tx: Tx, businessId: string, id: string): 
   lines.forEach((l, i) => {
     // A price typed with tax in is shown as typed: the stored price before tax, at its rate, back to two places.
     const shown = h.inclusive && l.rate !== null ? roundDecimal(divDecimal(mulDecimal(d(l.price), addDecimal(d('100'), d(l.rate))), d('100'), 6), 2) : d(l.price);
-    v[`label${i}`] = l.label; v[`quantity${i}`] = formFigure(l.quantity); v[`price${i}`] = formFigure(shown); v[`account${i}`] = l.account; v[`tax${i}`] = l.tax ?? '';
+    v[`label${i}`] = l.label; v[`quantity${i}`] = formFigure(l.quantity); v[`price${i}`] = formPrice(shown); v[`account${i}`] = l.account; v[`tax${i}`] = l.tax ?? '';
     if (signOf(d(l.discount)) > 0) v[`discount${i}`] = formFigure(l.discount);
   });
   return v;
