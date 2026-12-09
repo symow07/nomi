@@ -38,7 +38,7 @@ const detail: ConversationDetail = {
 };
 const split: SplitData = {
   decision: { detail, extras: { clientId: CUSTOMER, photo: null, thumb: null } },
-  sales: { kind: null, asked: 1, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 }, recent: [] },
+  sales: { kind: null, asked: 1, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 } },
   books: null,
 };
 
@@ -112,7 +112,7 @@ describe('Area 1 working page controls', () => {
 
   it('priority approval preserves exact words, the same command targets and the no-reply confirmation', () => {
     const html = renderSplitToday(snapshot, 'en', NOTHING_TODAY(NOW), '', split, NOW);
-    expect(html.indexOf('id="approve"')).toBeLessThan(html.indexOf('class="sp-panels'));
+    expect(html.indexOf('id="approve"')).toBeLessThan(html.indexOf('class="dy-side'));
     expect(html).toContain(`action="/app/inbox/${CONVERSATION}/act"`);
     expect(html).toContain(`formaction="/app/inbox/${CONVERSATION}/takeover"`);
     expect(html).toContain('name="command" value="send"');

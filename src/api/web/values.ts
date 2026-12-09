@@ -231,6 +231,9 @@ export const dateYear = (locale: Locale, d: Date): string => isolate(locale, f.f
 export const dayLong = (locale: Locale, d: Date): string => isolate(locale, f.formatDayLong(locale, d, workspaceZone()));
 
 /** A time of day: "14:02". */
+/** An hour of any day, as the locale writes a time: a chart's axis (rule 147). No zone: the hour is already the workspace's. */
+export const hourOfDay = (locale: Locale, hour: number): string => isolate(locale, f.formatTime(locale, new Date(Date.UTC(2024, 0, 1, hour)), 'UTC'));
+
 export const time = (locale: Locale, d: Date): string => isolate(locale, f.formatTime(locale, d, workspaceZone()));
 
 /** "Today 09:15", "Yesterday 23:40", "Jul 17 09:15". */

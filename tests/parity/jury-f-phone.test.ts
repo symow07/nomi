@@ -55,6 +55,6 @@ describe('F3 · Arabic money pairs', () => {
   it('Today\'s income and expenses are each one isolate', () => {
     const src = readFileSync(new URL('../../src/api/web/splitToday.ts', import.meta.url), 'utf8');
     expect(src).toContain(`<p class="sp-inout"><bdi>\${esc(t(locale, 'area1.money.income'`);
-    expect(src).toContain(`</bdi> · <bdi>\${esc(t(locale, 'area1.money.expenses'`);
+    expect(src).toContain(`<p class="sp-inout"><bdi>\${esc(t(locale, 'area1.money.expenses'`);
   });
 });
