@@ -17576,3 +17576,5 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
     of هو / هي (`booksStart.equityWhy` uses «يساوي»).
   - fr avoids il / elle (`booksStart.equityWhy` « Ce montant va… », `booksStart.why.done` « c’est déjà enregistré »).
 
+
+- Rule 148 (2026-12-09) — the customer preview's new words, `src/core/owner/i18n/customerPreview.ts` (`preview.*`): zh 待收 / 完整档案, ar «المستحق» / «السجل كاملًا» / «الفواتير: {n}» (a label, no verb, no gender), es «Pendiente» / «Ficha completa», fr « Dû » / « Fiche complète ».
