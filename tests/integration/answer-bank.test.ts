@@ -113,6 +113,25 @@ d('rule 153 · the answer bank (requires DATABASE_URL)', () => {
     expect(await ask(BIZ, 'Do you have gift wrapping?')).toBeNull();
   });
 
+  it('rule 154: a reply that says an assistant name is kept as identity; one kept before the rule is never said again', async () => {
+    await keep(BIZ, conv, `ab-${RUN}-n1`, 'Who am I talking to here?', "I'm Lily, I help with orders.");
+    await due(BIZ, `ab-${RUN}-n1`);
+    expect(await rowOf(`ab-${RUN}-n1`)).toEqual([{ source: 'sent_alone', status: 'active', reusable: false, why_not: ['identity'], answer: "I'm Lily, I help with orders." }]);
+    // kept as reusable while nothing was called Sara (as answers were before rule 154): once an assistant carries the
+    // name, the bank finds the answer and still refuses to say it
+    const quiet = await tx(BIZ, async (t) => {
+      const client = (await sql<{ id: string }>`
+        insert into clients (business_id, phone, display_name) values (${BIZ}, ${`+3363${RUN}`}, 'Lena Hart') returning id::text as id`.execute(t)).rows[0]!.id;
+      return (await sql<{ id: string }>`insert into conversations (business_id, client_id, channel, phase)
+        values (${BIZ}, ${client}::uuid, 'whatsapp', 'clarification') returning id::text as id`.execute(t)).rows[0]!.id;
+    });
+    await keep(BIZ, quiet, `ab-${RUN}-n2`, 'What should I call you?', 'You can call me Sara.');
+    await due(BIZ, `ab-${RUN}-n2`);
+    expect(await ask(BIZ, 'What should I call you?')).toMatchObject({ answer: 'You can call me Sara.' });
+    await tx(BIZ, (t) => sql`insert into assistants (business_id, name) values (${BIZ}::uuid, 'Sara')`.execute(t));
+    expect(await ask(BIZ, 'What should I call you?')).toBeNull();
+  });
+
   it('an attempt a guard refused is kept as refused, with why', async () => {
     await keep(BIZ, conv, `ab-${RUN}-6`, 'Is shipping free?', 'Shipping is free over €80.', null, 'refused', ['numerals']);
     expect(await rowOf(`ab-${RUN}-6`)).toEqual([{ source: 'model_refused', status: 'refused', reusable: false, why_not: ['numerals'], answer: 'Shipping is free over €80.' }]);
