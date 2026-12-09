@@ -113,6 +113,7 @@ import { liveTikTokAccount, markTikTokNeedsAttention, rotateTikTokGrant, type Ti
 import { START_CODE, telegramRoute } from './db/telegram.js';
 import { GREETING_SIGNED, greetingFor, type GreetingSigned } from './core/conversation/greeting.js';
 import { autonomyReleasedFor, disclosureFor, withDisclosure } from './core/conversation/disclosure.js';
+import { disclosesFirst } from './db/opsFlags.js';
 import { assistantNameOfConversation } from './db/assistants.js';
 import type { ChannelEvent, InboundMessageEvent } from './channels/whatsapp/parse.js';
 import { sendDueSurveys, surveyBusinessesDue } from './db/surveys.js';
@@ -2392,9 +2393,11 @@ export async function buildProduction(
           const hello = facts ? greetingFor(e.language, facts.name, overrides?.greetingSigned ?? GREETING_SIGNED) : null;
           // …and only in a language whose disclosure a reader signed: nothing automated reaches a buyer otherwise (0153).
           if (!hello || !facts || !autonomyReleasedFor(hello.locale)) return null;
-          const disclosure = facts.disclosed ? null
+          // Rule 149 — the opening sentence only where the operator switched it on (`disclose_first`).
+          const told = facts.disclosed || !(await disclosesFirst(tx, bid));
+          const disclosure = told ? null
             : disclosureFor({ detected: hello.locale, name: await assistantNameOfConversation(tx, bid, conv.conversationId), business: facts.name });
-          if (!facts.disclosed && !disclosure) return null;
+          if (!told && !disclosure) return null;
           const body = disclosure ? withDisclosure(disclosure, hello.text) : hello.text;
           return (await enqueueOutboundRow(tx, bid, conv.conversationId, body, 'employee')) !== null ? conv.conversationId : null;
         });

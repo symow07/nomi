@@ -1,4 +1,5 @@
 import {settingsHref} from '../../src/api/web/settingsNavigation.js';
+import { discloseFirst } from './disclose-first.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { sql } from 'kysely';
 import { randomUUID, createHmac } from 'node:crypto';
@@ -179,6 +180,7 @@ d('0075 · a deletion request in chat goes to a person, and nothing is sent (req
                 on conflict (business_id) do update set assistant_named_at = now()`.execute(t);
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = BIZ;
     prod = await buildProduction({
       provider: 'meta',

@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The capabilities force_draft holds back, one row each (0014); confirm_order already always drafts. */
 export const FORCE_DRAFT_CAPABILITIES = ['greet', 'qualify', 'recommend', 'quote', 'negotiate', 'follow_up'];
-export const OPERATOR_FLAGS = ['global_silence', 'force_draft', 'connections_off', 'practice_off', 'approve_connections', 'billing_required'];
+export const OPERATOR_FLAGS = ['global_silence', 'force_draft', 'connections_off', 'practice_off', 'approve_connections', 'billing_required', 'disclose_first'];
 /** KS6, BILL — flags that exist only for the whole installation (0115, 0117). */
 export const INSTALLATION_ONLY_FLAGS = ['approve_connections', 'billing_required'];
 /**

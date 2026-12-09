@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -101,6 +102,7 @@ d('G3 · the day\'s allowance (requires DATABASE_URL + MIGRATE_DATABASE_URL)', (
       await sql`insert into logins (business_id, person_id, email, password_hash) values (${BIZ}, ${person}::uuid, ${OWNER}, 'scrypt$never-used')`.execute(tx);
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
     // The cap a workspace made since 0100 is born with, smaller; and yesterday spent to the full.
     await admin.query(`insert into tenant_budgets (business_id, daily_llm_calls, daily_tokens, soft_warn_pct, on_exceeded)
                        values ($1, $2, 1000000, 80, 'pause')`, [BIZ, CAP]);

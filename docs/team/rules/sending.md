@@ -41,7 +41,7 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    always go to a person; holds (a voice-note quantity, a discount past the
    ask-first line) and hand-offs still draft or stop. The ~54 demo copies with
    greet/qualify on auto still draft: no confirmed name, no activated channel.
-3. **Any message sent without approval** carries the AI disclosure on the
+3. **Amended by rule 149 (2026-12-09): the opening sentence goes only where the operator set `disclose_first`; asked, always.** **Any message sent without approval** carries the AI disclosure on the
    first such message of a conversation; again whenever a buyer asks what they
    are talking to. A reply the disclosure replaced cannot be sent unchanged
    (`needs_edit`).

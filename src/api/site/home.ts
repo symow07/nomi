@@ -100,7 +100,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
     ['The price never goes below your lowest.', 'Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.'],
     ['An order always waits for you.', 'No setting lets your assistant confirm an order. The first price of each product waits for you too.'],
     ['Only the promises you made.', 'A refund, a warranty or a delivery term you did not record is kept out of the reply.'],
-    ['Your customers are told.', 'The first reply sent without you says they are talking to an assistant and offers a person. No reply claims to be a person.'],
+    ['Asked, your customers are told.', 'It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.'],
     ['When it cannot answer, it hands over.', 'Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.'],
   ];
   const rules = `<section class="rl6" id="rules" aria-labelledby="rules-h"><div class="wrap">
