@@ -39,7 +39,7 @@ import { CONVERSATION_CSS } from './conversationStyle.js';
 import { CUSTOMERS_CSS } from './customersStyle.js';
 import { CUSTOMER_TOOLS_CSS } from './customerToolsStyle.js';
 import { shapeMask, SHAPE_BOX, SHAPE_CSS } from './marks.js';
-import { icon, iconMask, railIcon, solarSvg, type RailIcon, GO, BACK } from './icons.js';
+import { icon, iconImage, iconMask, railIcon, solarSvg, type RailIcon, GO, BACK } from './icons.js';
 import { agentMark } from './agentMark.js';
 import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
@@ -3560,6 +3560,17 @@ const DOOR_STYLE = `
   /* No word or character left alone on a line (V1-056): a short lead in even lines, the rest pretty. */
   .login .lead { text-wrap:balance; font-size:var(--font-size-base); }
   .login .hint, .login .err, .login .fld-err { text-wrap:pretty; }
+  /* K4 (2026-12-09): a card's sentences fill the card; only a lead over a form stays balanced. */
+  .login main.card > .lead:last-of-type:not(:has(+ form)) { text-wrap:pretty; }
+  /* K5: on a phone the mark stands level with the name, not with the middle of the line under it; the link under the
+     sign-in button stands on the card's middle, as the doors under the card do; a ticked box sits on its label's first line. */
+  @media (max-width:600px) { .login .brand .mark { align-self:start; } }
+  .login .forgot { display:flex; justify-content:center; }
+  label.check.terms { align-items:flex-start; }
+  label.check.terms input { margin-block-start:0.2em; }
+  select:not([multiple]) { appearance:none; -webkit-appearance:none; padding-inline-end:calc(14px + 16px + var(--space-12));
+    background-image:${iconImage('pick', 16, 1.5)}; background-repeat:no-repeat; background-size:16px 16px; background-position:right 14px center; }
+  [dir="rtl"] select:not([multiple]) { background-position:left 14px center; }
   /* V1-031, V1-045, V1-049 — a field, a list and a button are drawn in the page's face,
      not the browser's own. */
   input, select, button, textarea { font-family:inherit; }
