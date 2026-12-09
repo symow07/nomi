@@ -57,7 +57,7 @@ export function renderShopifyOrdersPage(locale: Locale, view: {
   // customer is told ON the page, each one line beside what it is about.
   const head = `<h1 class="page">${text('side.shopify')}</h1><p class="lede set-lede">${text('shopifyOrders.lede')}</p>${flashBanner(view.flash)}
     ${setNotice({ html: text('shopifyOrders.rule'), id: 'rule' })}${setNotice({ html: text('shopifyOrders.drafts'), id: 'drafts' })}`;
-  if (!c) return `${head}<p><span class="pill">${text('shopifyOrders.notConnected')}</span></p>${view.owner ? connectForm(locale, view.refused ?? null) : `<p class="caption">${text('staff.ownerDecides')}</p>`}`;
+  if (!c) return `${head}<p class="muted">${text('shopifyOrders.notConnected')}</p>${view.owner ? connectForm(locale, view.refused ?? null) : `<p class="caption">${text('staff.ownerDecides')}</p>`}`;
 
   const { readsAllOrders } = orderScopes(c.scopes);
   const writes = c.scopes.some((s) => WRITE_SCOPE.test(s));

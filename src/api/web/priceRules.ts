@@ -816,7 +816,7 @@ function renderShopPrices(
       <p class="pr-rule">${esc(sentence)}</p>
       <form method="post" action="${PRICES_PATH}/shop" class="pform pr-switch">
         <fieldset class="pr-choices"><legend class="sr">${esc(t(locale, 'prices.d13.discounts'))}</legend>
-          <label class="pr-choice"><input type="radio" name="mode" value="never"${upTo || pctBad ? '' : ' checked'} /> <span>${esc(t(locale, 'prices.d13.never'))}</span></label>
+          <label class="pr-choice"><input type="radio" name="mode" value="never" required${upTo || pctBad || rulePct === null ? '' : ' checked'} /> <span>${esc(t(locale, 'prices.d13.never'))}</span></label>
           <label class="pr-choice"><input type="radio" name="mode" value="upTo"${upTo || pctBad ? ' checked' : ''} /> <span>${esc(t(locale, 'prices.d13.upTo'))}</span></label>
           <label class="pq pr-pct"><span>${esc(t(locale, 'prices.d13.pct'))}</span>
             <input name="pct" inputmode="decimal" value="${esc(typedPct)}"${pctBad ? ' aria-invalid="true" aria-describedby="pr-pct-err" autofocus' : ''} />

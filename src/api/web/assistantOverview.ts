@@ -6,7 +6,7 @@ import { autonomyReleased } from '../../core/conversation/disclosure.js';
 import type { EmployeeProfile, HerContext } from './employee.js';
 import { aloneInForce } from './employee.js';
 import { sendingMark, sendingStateOf } from './sendingStatus.js';
-import { t, tn, assistantName } from './say.js';
+import { t, tn, assistantName, needsYouCount } from './say.js';
 import { esc } from './layout.js';
 import { GO } from './icons.js';
 import * as show from './values.js';
@@ -19,7 +19,7 @@ export function renderAssistantOverview(e:EmployeeProfile,locale:Locale,viewer:V
  const now=aloneNow({capabilities:e.capabilities,released:autonomyReleased(),named:e.assistantNamed,...(e.earned===undefined?{}:{earned:e.earned}),...(e.ramp?{rung:e.ramp.rung}:{}),stopped:e.stopped===true,silenced:e.silenced===true});
  const reasons:Record<string,MessageKey>={silenced:'today.silenced.title',stopped:'today.stopped.title',release:'her.handles.held.why.release',name:'her.handles.held.why.name',ramp:'her.handles.held.why.ramp'};
  // D4 — "nothing waiting" only when nothing waits: replies for the owner's OK and hand-offs count, not only spot checks.
- const work=([['/app/inbox?filter=pending','ops.card.approvals',waiting?.approvals??0],['/app/inbox?filter=pending','ops.card.waiting',waiting?.handoffs??0],['/app/assistant/review','assistantArea.checks',e.spotChecks.length]] as [string,MessageKey,number][]).filter(([,,n])=>n>0);
+ const work=([['/app/inbox?filter=pending','buyers.group.needsYou',needsYouCount()??0],['/app/inbox?filter=pending','ops.card.approvals',waiting?.approvals??0],['/app/inbox?filter=pending','ops.card.waiting',waiting?.handoffs??0],['/app/assistant/review','assistantArea.checks',e.spotChecks.length]] as [string,MessageKey,number][]).filter(([,,n])=>n>0);
  // Jury fix E15: the mark says the state; the words beside it say only what the mark does not — why replies wait while
  // they are set to go alone, or which go alone. Stopped, and "every reply waits", are the mark's own words.
  const sending=sendingStateOf(now);

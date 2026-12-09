@@ -16842,15 +16842,15 @@ The settings and conversation page use 44 lines; the three notices use 3; the ca
 
 | Key | English pending native review |
 | --- | --- |
-| `followUp.title` | Follow-ups after a quote |
-| `followUp.intro` | When a customer has not answered a quote, prepare one follow-up in your words. You choose Send. Nothing goes on its own. |
-| `followUp.enabled` | Prepare a follow-up after a quote |
+| `followUp.title` | Follow-ups after a price |
+| `followUp.intro` | When a customer has not answered a price you sent, prepare one follow-up in your words. You choose Send. Nothing goes on its own. |
+| `followUp.enabled` | Prepare a follow-up after a price |
 | `followUp.off` | Off |
 | `followUp.on` | On |
 | `followUp.delay` | Days to wait |
 | `followUp.days` | {n} days |
 | `followUp.day` | 1 day |
-| `followUp.clock` | Choose 1 to 7 whole days. Two days means 48 hours after the quote was sent. |
+| `followUp.clock` | Choose 1 to 7 whole days. Two days means 48 hours after the price was sent. |
 | `followUp.wording` | Your follow-up |
 | `followUp.wordsHelp` | Up to 500 characters, kept exactly as you write them. |
 | `followUp.preview` | Preview |
@@ -16863,7 +16863,7 @@ The settings and conversation page use 44 lines; the three notices use 3; the ca
 | `followUp.flash.changed` | This follow-up has changed. Check the conversation before choosing again. |
 | `followUp.run` | Follow-up |
 | `followUp.due` | Due |
-| `followUp.source` | The quote it follows |
+| `followUp.source` | The price it follows |
 | `followUp.planned` | Planned |
 | `followUp.dueNow` | Due for a draft |
 | `followUp.review` | Waiting for you to review |

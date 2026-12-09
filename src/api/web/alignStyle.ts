@@ -71,7 +71,7 @@ export const ALIGN_CSS = `
 /* Bundle 3b. H1: a Books step's "Done" or "To do" stands on the row's middle, level with its arrow. */
 .bs-steps a > .pill { display:inline-flex; align-items:center; align-self:center; margin-block:0; }
 /* H3: a column whose every cell is empty (no invoice can be drafted yet) is not drawn, heading included. */
-.owner-shell main table:not(:has(td.bk-act > *)) :is(th:last-child, td.bk-act) { display:none; }
+.owner-shell main table:has(td.bk-act):not(:has(td.bk-act > *)) :is(th:last-child, td.bk-act) { display:none; }
 /* H4: the filter bar's hidden Apply button takes no room, so the last field ends on the page's edge. */
 .owner-shell .fbar > .fbar-acts:not(:has(> :not(.find-quiet))) { position:absolute; }
 /* I4: a setting that is only a switch keeps it at the row's end, where the row's Download buttons are. */

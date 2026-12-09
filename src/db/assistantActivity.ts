@@ -6,7 +6,7 @@ export type AssistantActivityKind='promote'|'revoke'|'self_demote'|'spotcheck_pa
  * Jury fix K5 (AGENT-32) — every row says who did it (`who`: a person's name, when a person did) and why (`why`), and
  * opens what it is about: its conversation, or the page where what goes alone is set.
  */
-export type AssistantActivityRow={readonly id:string;readonly kind:AssistantActivityKind;readonly capability:string|null;readonly at:Date;readonly why:string|null;readonly language:string|null;readonly conversationId:string|null;readonly who?:string|null};
+export type AssistantActivityRow={readonly id:string;readonly kind:AssistantActivityKind;readonly capability:string|null;readonly at:Date;readonly why:string|null;readonly language:string|null;readonly conversationId:string|null;readonly who?:string|null;/** The critique's T9: whose conversation it is, so a row names the customer. */readonly customer?:string|null};
 /**
  * UI Block 6 · F39 — which events the page shows: all, what the assistant did (K5: sent alone, held, handed over), the
  * sending changes, the reply checks, or the corrections (a check the owner corrected is a correction too).
@@ -50,5 +50,11 @@ export async function readAssistantActivity(tx:Tx,businessId:string,o:AssistantP
    where e.business_id::text=${bid} and not c.owner_testing
      and (e.type='auto_sent' or e.type='handoff' or (e.type='draft_pending' and e.payload ? 'heldBecause'))`;
  const parts=show==='work'?[work]:show==='sending'?[sending]:show==='checks'?[checks]:show==='edits'?[edits,corrected]:[work,sending,checks,edits];
- return readAssistantPage(tx,sql.join(parts,sql` union all `),sql`at desc,id`,o);
+ const page=await readAssistantPage<AssistantActivityRow>(tx,sql.join(parts,sql` union all `),sql`at desc,id`,o);
+ // T9 — the customer's name for the rows of this page only: one more read, of at most a page of conversations.
+ const ids=[...new Set(page.rows.map(r=>r.conversationId).filter((x):x is string=>!!x))];
+ if(!ids.length)return page;
+ const names=new Map((await sql<{id:string;name:string|null}>`select c.id::text as id,cl.display_name as name from conversations c join clients cl on cl.id=c.client_id
+   where c.business_id::text=${bid} and c.id::text in (${sql.join(ids)})`.execute(tx)).rows.map(r=>[r.id,r.name]));
+ return {...page,rows:page.rows.map(r=>r.conversationId&&names.get(r.conversationId)?{...r,customer:names.get(r.conversationId)!}:r)};
 }

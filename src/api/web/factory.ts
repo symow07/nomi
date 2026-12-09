@@ -28,6 +28,7 @@ import { parseBusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { claimName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn, assistantName, webChatConnectable, telegramConnectable, tiktokConnectable } from './say.js';
+import { sendingMarkHere } from './sendingStatus.js';
 
 import { esc, deeper, back, signalMark, todoMark, ASSISTANT_HOME } from './layout.js';
 import { shape } from './marks.js';
@@ -1164,7 +1165,9 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const answer = s.held
     ? `<p class="fready">${todoMark()} ${esc(t(locale, 'factory.ready.answer.held', { name }))}</p>`
     : r.live || s.liveElsewhere.length > 0
-      ? `<p class="fready">${signalMark('ok')} ${esc(t(locale, 'factory.ready.answer.live', { name }))}</p>`
+      // The critique's T1: "is answering" and "every reply waits" are both true at once, so the sending mark every
+      // other page carries stands beside the answer, and the two are read together.
+      ? `<p class="fready">${signalMark('ok')} ${esc(t(locale, 'factory.ready.answer.live', { name }))} ${sendingMarkHere(locale)}</p>`
       : !s.waRelevant
         ? `<p class="fready">${esc(t(locale, 'factory.ready.answer.nothing', { name }))}</p>`
         : r.canActivate

@@ -86,7 +86,7 @@ d('Rule 142 · one customer with Sales, terms, the invoice form (requires DATABA
   it('CUSTOMERS AND SUPPLIERS: empty, then a customer typed in — its own code, the books\' country, its e-mail; a bad address refused in words', async () => {
     const empty = await get('/app/books/customers');
     expect(empty.statusCode).toBe(200);
-    expect(empty.body).toContain('No customers in the books yet');
+    expect(empty.body).toContain('No customer has an invoice yet');
     expect((await get('/app/books/suppliers')).body).toContain('No suppliers yet');
     // Morocco's own fields first; the other countries' behind "Customer abroad".
     const form = (await get('/app/books/customers/new')).body;

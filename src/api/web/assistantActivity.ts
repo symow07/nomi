@@ -43,7 +43,7 @@ export function renderAssistantActivity(page:AssistantPage<AssistantActivityRow>
   // A person's change says who made it and why; it opens the page where what goes alone is set.
   const revokeWhy=g.kind==='revoke'&&g.why&&has(`demote.why.${g.why}`)?`<p class="aa-why">${esc(why)}</p>`:'';
   const by=g.who?`<span class="aa-actor">${esc(t(locale,'aaActivity.by',{who:g.who}))}</span>`:'';
-  const door=g.conversationId?`<a href="${esc(conversationUrl(g.conversationId))}">${esc(t(locale,'assistantArea.conversation'))}</a>`
+  const door=g.conversationId?`<a href="${esc(conversationUrl(g.conversationId))}">${g.customer?`<bdi>${esc(g.customer)}</bdi>`:esc(t(locale,'assistantArea.conversation'))}</a>`
    :g.kind==='promote'||g.kind==='revoke'||g.kind==='self_demote'?`<a href="/app/assistant/permissions">${esc(t(locale,'aaActivity.change'))}</a>`:'';
   return `<li class="aa-event" id="event-${esc(g.id)}"><time datetime="${esc(g.at.toISOString())}">${esc(show.time(locale,g.at))}</time><div class="aa-body">${g.kind==='self_demote'?`<span class="aa-actor">${esc(name)}</span>`:by}<p class="aa-what">${esc(text)}</p>${revokeWhy}${door}</div></li>`;
  };
