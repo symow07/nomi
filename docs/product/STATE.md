@@ -43,6 +43,6 @@ past one screen per section; a dated account belongs in `docs/history/`.
 
 - The rules for working here: [`CLAUDE.md`](../../CLAUDE.md)
 - Every document, one line each: [`docs/INDEX.md`](../INDEX.md)
-- How it got here, as written at the time: [`PROGRESS.md`](../history/PROGRESS.md),
-  [`ROADMAP.md`](../history/ROADMAP.md), [`PHASE-5.md`](../history/PHASE-5.md),
-  [`JURY-FIXES.md`](../history/JURY-FIXES.md); every merged pull request: [`prs.md`](../team/prs.md)
+- How it got here: every merged pull request is in [`prs.md`](../team/prs.md). The running logs of the build
+  (progress, roadmap, phase 5, the jury fixes) were removed on 2026-12-09; [`docs/README.md`](../README.md) says
+  where their last text is.
