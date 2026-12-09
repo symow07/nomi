@@ -70,12 +70,6 @@ export const LIFT_CSS = `
 .owner-shell main section.set-sec { margin-block-start:var(--space-32); padding-block-start:var(--space-32); border-block-start:1px solid var(--color-border); }
 .owner-shell main section.set-sec > :is(h2, .set-h):first-child { margin:0; font-size:var(--font-size-field); font-weight:650; letter-spacing:-0.01em; }
 @media (min-width:1100px) {
-  .owner-shell main section.set-sec:has(> .set-h:first-child):not(:has(table)) { display:grid; grid-template-columns:13rem minmax(0, 1fr); column-gap:var(--space-40); align-items:start; }
-  .owner-shell main section.set-sec:has(> .set-h:first-child):not(:has(table)) > .set-h { grid-column:1; grid-row:1 / span 12; position:sticky; inset-block-start:var(--space-24); }
-  .owner-shell main section.set-sec:has(> .set-h:first-child):not(:has(table)) > :not(.set-h) { grid-column:2; min-inline-size:0; }
-  .owner-shell main section.set-sec:has(> .set-h:first-child):not(:has(table)) > :nth-child(2) { margin-block-start:0; }
-  .owner-shell main section.set-sec .setrow.setrow:not(.wk-day) { grid-template-columns:minmax(0, 17rem) minmax(0, 1fr); }
-  .owner-shell main section.set-sec .set-rows > .setrow:first-child { padding-block-start:0; }
 }
 
 /* a row that is one tick: the box sits beside its own words, never a column away */
@@ -213,13 +207,13 @@ export const LIFT_CSS = `
 /* Settings is a window over the app: its menu on one side, the page on the other, one way out */
 .owner-shell main .sa-close { display:none; }
 @media (min-width:1000px) {
-  .owner-shell .layout:has(.settings-area) > .sect { position:fixed; z-index:42; inset-block:4vh; inset-inline-start:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; inline-size:17rem; block-size:auto; margin:0; padding:var(--space-12); border:0; border-start-start-radius:var(--radius-panel); border-end-start-radius:var(--radius-panel); background:var(--color-paper); box-shadow:none; overflow-y:auto; }
-  .owner-shell .layout:has(.settings-area) > .content { position:fixed; z-index:41; inset-block:4vh; inset-inline-start:calc(max(var(--space-24), 50vw - 640px) + 17rem); inset-inline-end:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; block-size:auto; min-block-size:0; margin:0; border:0; border-inline-start:1px solid var(--color-border); border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 200vmax color-mix(in srgb, var(--color-ink) 38%, transparent); overflow-y:auto; }
-  .owner-shell .layout:has(.settings-area) > .content > main { padding:var(--space-32) var(--space-40) var(--space-40); }
-  .owner-shell main .sa-close { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-12)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-12)); display:inline-grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .sect { position:fixed; z-index:42; inset-block:4vh; inset-inline-start:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; inline-size:17rem; block-size:auto; margin:0; padding:var(--space-12); border:0; border-start-start-radius:var(--radius-panel); border-end-start-radius:var(--radius-panel); background:var(--color-paper); box-shadow:none; overflow-y:auto; }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .content { position:fixed; z-index:41; inset-block:4vh; inset-inline-start:calc(max(var(--space-24), 50vw - 640px) + 17rem); inset-inline-end:max(var(--space-24), calc(50vw - 640px)); box-sizing:border-box; block-size:auto; min-block-size:0; margin:0; border:0; border-inline-start:1px solid var(--color-border); border-start-end-radius:var(--radius-panel); border-end-end-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 200vmax color-mix(in srgb, var(--color-ink) 38%, transparent); overflow-y:auto; }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .content > main { padding:var(--space-32) var(--space-40) var(--space-40); }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) main .sa-close { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-12)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-12)); display:inline-grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); }
   .owner-shell main .sa-close:hover { background:var(--color-sand); color:var(--color-ink); }
   .owner-shell main .sa-close > .xi { inline-size:18px; block-size:18px; }
-  .owner-shell .layout:has(.settings-area) > .content > .help-door { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-8)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-48) + var(--space-8)); }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .content > .help-door { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-8)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-48) + var(--space-8)); }
 }
 
 /* rounder: fields with soft corners, a search field as one bubble */
@@ -236,7 +230,7 @@ export const LIFT_CSS = `
 .owner-shell main ul.sa-index-list.sa-index-list .sect-ic { border-radius:var(--radius-chip); }
 .owner-shell main section.sa-menu { margin-block-start:var(--space-24); }
 @media (min-width:1000px) {
-  .owner-shell .layout:has(.settings-area):not(:has(> .sect)) > .content { inset-inline-start:max(var(--space-24), calc(50vw - 640px)); border:0; border-radius:var(--radius-panel); }
+  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]):not(:has(> .sect)) > .content { inset-inline-start:max(var(--space-24), calc(50vw - 640px)); border:0; border-radius:var(--radius-panel); }
 }
 
 /* Settings opens from the face at the rail's foot, so the rail keeps no second way in */
@@ -255,6 +249,40 @@ export const LIFT_CSS = `
 .owner-shell main #profile-form textarea { min-block-size:2.75rem; }
 .owner-shell main .set-rows .fr-c > select { field-sizing:content; inline-size:auto; min-inline-size:11rem; max-inline-size:100%; }
 .owner-shell .layout .content main :is(input[type=search]:not(.bare), .field-search, .field-search input:not(.bare)) { border-radius:var(--radius-chip); }
+
+/* one search bar everywhere: a bubble as wide as its place, its button inside it */
+.owner-shell main form.search-form { inline-size:100%; max-inline-size:none; }
+.owner-shell main form.search-form .search-row { position:relative; display:block; }
+.owner-shell main form.search-form .search-field { display:block; inline-size:100%; max-inline-size:none; }
+.owner-shell .layout .content main form.search-form .search-field input { box-sizing:border-box; inline-size:100%; max-inline-size:none; block-size:48px; padding-inline-end:7rem; border-radius:var(--radius-chip); }
+.owner-shell main form.search-form .search-row > .btn { position:absolute; inset-block:6px; inset-inline-end:6px; min-block-size:0; block-size:36px; padding-inline:var(--space-20); border:0; background:var(--color-ink); color:var(--color-surface); }
+.owner-shell .layout .content main .field-search input { block-size:44px; }
+/* one form everywhere: a section says its name large; a field sits under its own name; a set of ticks is chips; Save ends the form on its far side */
+.owner-shell main section.set-sec > .set-h.set-h { margin-block-end:var(--space-20); font-size:var(--font-size-title); }
+.owner-shell main .set-rows > .setrow.setrow.setrow.setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices)) { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-8); padding-block:var(--space-12); border:0; }
+.owner-shell main .set-rows > .setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices)) > .fr-l { display:flex; flex-direction:column; gap:var(--space-4); }
+.owner-shell main .set-rows > .setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices)) > .fr-l .fr-name { font-size:var(--font-size-small); font-weight:600; }
+.owner-shell main .set-rows > .setrow > .fr-c > :is(input:not([type=checkbox],[type=radio]), textarea) { box-sizing:border-box; inline-size:100%; }
+.owner-shell main :is(.langs, fieldset.choices) { display:flex; flex-wrap:wrap; gap:var(--space-8); }
+.owner-shell main fieldset.choices > legend { margin-block-end:var(--space-8); }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck) { position:relative; display:inline-flex; align-items:center; box-sizing:border-box; min-block-size:40px; padding:0 var(--space-16); gap:var(--space-8); border:1px solid var(--color-control-line); border-radius:var(--radius-chip); background:var(--color-surface); font-size:var(--font-size-small); font-weight:500; cursor:pointer; }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck):hover { border-color:var(--color-ink); }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck) input { position:absolute; inset:0; inline-size:100%; block-size:100%; margin:0; opacity:0; cursor:pointer; }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck):has(input:checked) { border-color:var(--color-ink); background:var(--color-ink); color:var(--color-surface); }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck):has(input:checked)::before { content:""; flex:none; inline-size:9px; block-size:5px; position:relative; inset-block-start:-2px; border-inline-start:2px solid currentColor; border-block-end:2px solid currentColor; transform:rotate(-45deg); }
+.owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck):has(input:focus-visible) { box-shadow:0 0 12px 1px var(--color-focus-edge); }
+.owner-shell main form .set-save { display:flex; flex-direction:row-reverse; justify-content:flex-start; gap:var(--space-8); margin-block-start:var(--space-32); padding-block-start:var(--space-20); border-block-start:1px solid var(--color-border); }
+@media (max-width:720px) {
+  .owner-shell main :is(.langs .chkbox, fieldset.choices > label.pcheck) { min-block-size:44px; }
+  .owner-shell main section.set-sec > .set-h.set-h { margin-block-end:var(--space-8); font-size:var(--font-size-field); }
+  .owner-shell main .set-rows > .setrow.setrow.setrow.setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices)) { padding-block:var(--space-8); }
+  .owner-shell main form .set-save { margin-block-start:var(--space-16); padding-block-start:var(--space-12); }
+}
+
+.owner-shell main .set-rows > .setrow:not(.wk-day) > .fr-c > select { align-self:flex-start; }
+.owner-shell main .set-rows > .setrow:not(.wk-day) > .fr-c > input:not([type=checkbox],[type=radio]) { inline-size:min(100%, 28rem); }
+.owner-shell main .set-rows > .setrow:not(.wk-day) > .fr-c > input:is([type=number], [inputmode=numeric], [inputmode=decimal]) { inline-size:9rem; }
+.owner-shell main fieldset.choices { margin-block-end:var(--space-12); }
 `;
 
 /** The door wears the same field as the shell. */

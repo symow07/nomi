@@ -83,10 +83,14 @@ describe('UI critique · Settings is a window (rule 152)', () => {
   });
 
   it('the window is drawn from 1000 px only: a phone keeps the page as the screen', () => {
-    const at = LIFT_CSS.indexOf('.owner-shell .layout:has(.settings-area) > .content { position:fixed;');
+    const at = LIFT_CSS.indexOf('.owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .content { position:fixed;');
     expect(at).toBeGreaterThan(-1);
     expect(LIFT_CSS.lastIndexOf('@media (min-width:1000px)', at)).toBeGreaterThan(-1);
     expect(LIFT_CSS).toContain('.owner-shell main .sa-close { display:none; }');
+    // One theme (the owner, 19:38 UTC): the window is Settings' alone; every search is the one bubble; every form is stacked.
+    expect(LIFT_CSS).not.toContain('.layout:has(.settings-area)');
+    expect(LIFT_CSS).toContain('.setrow:not(.wk-day):has(> .fr-c > :is(input:not([type=checkbox],[type=radio]), select, textarea, .langs, fieldset.choices))');
+    expect(LIFT_CSS).toContain('form.search-form');
   });
 
   it('Business profile: languages are chips over their own tick boxes; the menu has no frames', () => {
