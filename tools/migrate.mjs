@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Portable migration runner — ordinary PostgreSQL, no Supabase anything.
+ * Portable migration runner — ordinary PostgreSQL.
  *
  *   node tools/migrate.mjs                # apply bootstrap + pending migrations
  *   node tools/migrate.mjs --status       # show applied vs pending, and the last run's mark
@@ -10,17 +10,12 @@
  * production — the runtime role (nomi_app) cannot run DDL.
  *
  * Order on a clean database:
- *   1. supabase/schema.sql        — baseline tables (plain SQL; extensions
- *                                   pgcrypto + pg_trgm; the filename is
- *                                   historical, the content is portable)
+ *   1. migrations/baseline.sql   — the first tables (plain SQL; extensions
+ *                                   pgcrypto + pg_trgm)
  *   2. migrations/0001..NNNN      — each records itself in _migrations
  *
- * supabase/rls_policies.sql is deliberately NOT applied on plain PostgreSQL:
- * it hardens Supabase's `anon`/`authenticated` roles, which do not exist
- * elsewhere — the threat it guards is Supabase-specific. Tenant isolation for
- * the app comes from migration 0005 (nomi_app role + RLS policies), which
- * IS applied. If those roles exist (i.e. we're pointed at Supabase), it is
- * applied for defence in depth.
+ * Tenant isolation comes from migration 0005 (the nomi_app role and its
+ * row-level policies).
  *
  * Each unit applies inside one transaction: failure rolls back that unit and
  * stops the chain. pgvector is optional by design (0007 degrades to
@@ -141,14 +136,7 @@ every database has the old text, re-record it deliberately:
 
   if (!hasBaseline) {
     console.log('clean database — applying baseline schema');
-    await inTx('supabase/schema.sql (baseline)', readFileSync(join(root, 'supabase/schema.sql'), 'utf8'));
-    const supabaseRoles = (await one(`select 1 as ok from pg_roles where rolname = 'anon'`))?.ok === 1;
-    if (supabaseRoles) {
-      await inTx('supabase/rls_policies.sql (Supabase-role hardening)',
-        readFileSync(join(root, 'supabase/rls_policies.sql'), 'utf8'));
-    } else {
-      console.log('  skipped rls_policies.sql — no Supabase roles here (plain PostgreSQL); 0005 provides tenant RLS');
-    }
+    await inTx('migrations/baseline.sql', readFileSync(join(root, 'migrations/baseline.sql'), 'utf8'));
   }
 
   for (const f of pending) {

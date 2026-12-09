@@ -9,7 +9,7 @@ at [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); `team/` belongs 
 | [operations/](operations/) | Running it: deployment, backups, monitoring, incidents, going live, the launch checklists | [DEPLOYMENT.md](operations/DEPLOYMENT.md), [BACKUP-RESTORE.md](operations/BACKUP-RESTORE.md), [LAUNCH-CHECKLIST.md](operations/LAUNCH-CHECKLIST.md) |
 | [product/](product/) | What Nomi is and where it stands: the one-page state, positioning, legal, the help articles, the Moroccan chart of accounts | [STATE.md](product/STATE.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
 | [guides/](guides/) | Setting up each channel: Meta, WhatsApp, e-mail, TikTok | [META-CLOUD-API-SETUP.md](guides/META-CLOUD-API-SETUP.md) |
-| [history/](history/) | Kept as written, never instructions: dated audits and research, and the archive from before Nomi | [archive/](history/archive/README.md) |
+| [history/](history/) | Kept as written, never instructions: dated audits, reports and research | [HANDOFF-2026-09-30.md](history/HANDOFF-2026-09-30.md) |
 | [team/](team/) | Not Nomi's documents but the instructions for whoever works on it: the numbered product rules (an index, and a file per area), checking and merging, the record of pull requests | [rules.md](team/rules.md), [verify.md](team/verify.md) |
 
 `node tools/check-doc-links.mjs` (part of `npm run check`) holds every link

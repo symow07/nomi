@@ -84,7 +84,7 @@ implementation detail, not a design hierarchy.
   runtime role, and the product the owner sees. A name means what it says.
 
   Applied history keeps what it was applied under — the early migrations,
-  `docs/architecture/adr/` and `docs/history/archive/` — because rewriting a record of what happened
+  and `docs/architecture/adr/` — because rewriting a record of what happened
   is not renaming, it is falsifying. Everything else is Nomi.
 
 ## Accessibility

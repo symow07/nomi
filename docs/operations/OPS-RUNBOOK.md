@@ -16,8 +16,8 @@ Alert channel: Telegram (existing `notify.team` queue). Status page: static
 page updated by hand at first — honesty over automation.
 
 ## Backup / restore drill (run once per hosting provider, record here)
-Database is provider-independent PostgreSQL (see SUPABASE-EXIT-AUDIT.md);
-migration between hosts: POSTGRES-MIGRATION-RUNBOOK.md.
+Database is provider-independent PostgreSQL (ADR-0007);
+moving between hosts is a dump and a restore: `docs/operations/BACKUP-RESTORE.md`.
 1. Confirm the host's automated backup schedule and whether PITR exists —
    do NOT claim either until seen in the provider console (Railway: daily
    backups on volumes; PITR varies by plan).

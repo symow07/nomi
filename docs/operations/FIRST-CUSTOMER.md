@@ -67,4 +67,4 @@ Question per component: does it increase owner trust per hour of owner effort?
 | Floor-price requirement | Keep, but reframe: in draft mode floor price is not needed on day 1 (the owner approves everything). It becomes required only to promote `quote` to auto. **Friction deferred to the moment it buys autonomy = friction the owner accepts.** |
 | RLS / migrations / queues | Invisible to the owner. Zero friction, zero trust. Correctly sunk. |
 | Sheets sync, image pipeline, multi-channel | Zero trust contribution for customer #1. Deferred (see the 50% cut). |
-| Operational burden hotspots | Supabase free-tier pausing (Pro at launch); the DLQ alerts needing Telegram (10-min fix); prompt edits needing golden-set runs (already CI). Support burden = draft-mode edits, which is the learning loop working as designed. |
+| Operational burden hotspots | The DLQ alerts needing Telegram (10-min fix); prompt edits needing golden-set runs (already CI). Support burden = draft-mode edits, which is the learning loop working as designed. |

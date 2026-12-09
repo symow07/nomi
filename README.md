@@ -292,19 +292,11 @@ Where Nomi stands, on one page: [docs/product/STATE.md](docs/product/STATE.md). 
 
 ## 8. What is left from the first version
 
-The product began as n8n workflows against Supabase. The workflows are gone
-(`ADR-0001` records the extraction, `docs/history/SUPABASE-EXIT-AUDIT.md` the database
-exit). Three directories survive, and — contrary to what this section used to
-claim — **two of them are load-bearing**:
+The product began as automation workflows against a hosted database. Those are gone, and so are their
+documents. Three things from that time are still used, each for what it does today:
 
-| Path | Status |
+| Path | What it is |
 |---|---|
-| `prompts/` | **Live.** `src/llm/anthropic.ts` reads `analysis.txt`, `response.txt` and `image_analysis.txt` on every model call. |
-| `supabase/` | **Live.** `tools/migrate.mjs` applies `schema.sql` as the migration baseline; `rls_policies.sql` is applied only when Supabase's own roles exist. The filename is historical; the content is portable SQL. |
-| `samples/` | **Live in tests.** `payloads.json` is the corpus the parity suite replays. |
-
-Only `prompts/order_validation.txt` is inert — it is quoted in a comment in
-`core/types/commerce.ts` as the origin of the confirmation rules, and kept for
-that provenance.
-
-The runtime has never depended on Supabase-the-service.
+| `prompts/` | The texts the model is given on every call (`src/llm/` reads them). |
+| `migrations/baseline.sql` | The first tables. `tools/migrate.mjs` applies it to an empty database before the numbered migrations. |
+| `samples/payloads.json` | The recorded messages the parity tests replay. |
