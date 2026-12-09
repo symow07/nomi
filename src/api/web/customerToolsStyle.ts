@@ -102,9 +102,6 @@ export const CUSTOMER_TOOLS_CSS = `
 .tool-feedback blockquote { margin:var(--space-8) 0 var(--space-24); padding:var(--space-16); background:var(--color-paper); border:1px solid var(--color-border); border-radius:var(--radius-control); font-family:var(--font-family); font-size:var(--font-size-base); overflow-wrap:anywhere; }
 .tool-feedback .row { align-items:start; gap:var(--space-16); padding-block:var(--space-12); }
 .tool-feedback .row > span { font-variant-numeric:tabular-nums; }
-@media (min-width:1200px) {
-  .tool-feedback .feedback-layout { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); }
-}
 @media (max-width:720px) {
   .customer-tools h1.page { font-size:var(--font-size-title); }
   .customer-tools .srow { grid-template-columns:minmax(0, 1fr); }
