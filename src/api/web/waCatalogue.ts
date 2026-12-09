@@ -95,7 +95,7 @@ export function renderCatalogueItem(locale:Locale,p:CatalogueRow,owner:boolean,p
     ${practice?`<p>${words(locale,'waCatalog.practice')}</p>`:owner?'':`<p>${words(locale,'waCatalog.staff')}</p>`}
     <p class="muted">${price(locale,p)} · ${words(locale,status(p))}</p>
     ${p.reasons.length?`<ul class="wc-reasons">${reasons(locale,p)}</ul>`:''}${p.error?`<p>${errorWords(locale,p.error)}</p>`:''}
-    <p><a href="/app/products/${esc(encodeURIComponent(p.id))}">${words(locale,'waCatalog.product')}</a></p>
+    <p><a class="deeper" href="/app/products/${esc(encodeURIComponent(p.id))}">${words(locale,'waCatalog.product')}</a></p>
     ${editable?`<h2>${words(locale,'waCatalog.details')}</h2>${form}`:''}</div>`;
 }
 export function renderCatalogueReview(locale:Locale,review:CatalogueReview,owner:boolean,flash:Flash|null=null):string {

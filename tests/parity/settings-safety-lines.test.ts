@@ -151,7 +151,7 @@ describe('the harness draws every page of the Settings menu', () => {
     // Jury fix I11 (rule 144): four of Books for the owner, two behind "For your accountant"
     expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books')).toHaveLength(4);
     expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books-accountant')).toHaveLength(2);
-    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'books-accountant', 'books-off', 'you']);
+    expect(AREAS.settings.map((g) => g.id)).toEqual(['business', 'reach', 'plan', 'books', 'books-accountant', 'books-off', 'you']);
   });
 });
 

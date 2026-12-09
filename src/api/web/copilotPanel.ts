@@ -81,7 +81,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
   // is named on the privacy page, and the history choice is still asked where it is the person's to make. The line under
   // the title ("Using the current conversation with …") is gone too, on the owner's word: the pane sits beside that conversation.
   return `<section class="copilot-panel${view.answer ? ' has-answer' : ''}" data-copilot-panel data-conversation-id="${esc(view.conversationId)}" data-revision="${esc(view.revision)}" aria-labelledby="copilot-title">
-    <a class="cp-back" href="${conversationUrl(view.conversationId)}">${esc(t(locale, 'inbox.tools.close'))}</a>
+    ${back(conversationUrl(view.conversationId), t(locale, 'inbox.tools.close')).replace('class="back"', 'class="back cp-back"')}
     <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
     </header>
     ${/* The owner, 2026-11-30: before anything is asked, the seal rests faded in the middle of the pane. */ ''}${view.answer ? '' : `<div class="cp-seal" aria-hidden="true">${markDetail(120, null)}</div>`}

@@ -43,6 +43,8 @@ import { icon, iconMask, railIcon, solarSvg, type RailIcon, GO, BACK } from './i
 import { agentMark } from './agentMark.js';
 import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
+import { ALIGN_CSS } from './alignStyle.js';
+import { WIDTH_CSS } from './widthStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
@@ -994,8 +996,13 @@ ${SIGNAL_CSS}${MOTION_CSS}
      sticks to the foot of the screen, where it lay across the form's first
      screen and read as the save of whichever card it covered. */
   .scard > .setrow + .setrow, .scard > .setrow + .fr-acts { border-top:1px solid var(--color-border); }
-  .setrow { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:var(--space-8) var(--space-16);
-    align-items:start; padding:var(--space-12) var(--space-16); }
+  /* Alignment pass (the owner, 2026-12-08): ONE form row everywhere — the label and its help in a column of their own
+     width, the field beside it at a width of its own, both starting at the heading's edge (no inset outside a card). */
+  .setrow { display:grid; grid-template-columns:minmax(0, 22rem) minmax(0, 34rem); gap:var(--space-8) var(--space-24);
+    align-items:start; padding:var(--space-12) 0; }
+  .scard > .setrow { padding-inline:var(--space-16); }
+  /* A form of rows is as wide as its rows: the narrow form measure is for a column of stacked fields. */
+  .owner-shell form:has(> .setrow) { max-width:100%; }
   .fr-l { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; padding-top:var(--space-8); }
   .fr-name { font-weight:500; font-size:var(--font-size-small); }
   .fr-desc { font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
@@ -1363,6 +1370,11 @@ ${SIGNAL_CSS}${MOTION_CSS}
     color:var(--color-brand); background-color:currentColor; ${iconMask('go', 16, 1.5)} forced-color-adjust:none; }
   details[open] > summary::before { transform:rotate(90deg); }
   [dir="rtl"] details:not([open]) > summary::before { transform:scaleX(-1); }
+  /* The alignment audit (2026-12-09, B6): a door written without its arrow ("New entry", "Back to the books") reads
+     as plain text; the stylesheet draws the same caret after it. */
+  .owner-shell a.deeper:not(:has(> .go))::after { content:""; display:inline-block; vertical-align:middle; inline-size:16px; block-size:16px;
+    margin-inline-start:var(--space-4); background-color:var(--color-brand); ${iconMask('go', 16, 1.5)} forced-color-adjust:none; }
+  [dir="rtl"] .owner-shell a.deeper:not(:has(> .go))::after { transform:scaleX(-1); }
   /* The twins of :hover and :focus-visible, so a page can SHOW a state without a
      pointer. Only the components page under Setup wears them. */
   .btn:hover:not(.send):not(.ghost), .btn.is-hover:not(.send):not(.ghost) { background:var(--color-paper); }
@@ -1943,6 +1955,14 @@ const STYLE_PAGES = `
   .filepick:focus-within .btn { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   .filepick input:invalid ~ .filepick-some, .filepick input:valid ~ .filepick-none { display:none; }
   .filepick-some { font-size:var(--font-size-small); color:var(--color-ink); }
+  /* The alignment audit (2026-12-09, B7): a file box not yet in the page's own words is at least drawn as the page's
+     secondary button, on the line of its label, not the browser's raw grey box. */
+  .owner-shell input[type=file]:not(.filepick input) { display:block; max-inline-size:100%; margin-block:var(--space-8); font:inherit; font-size:var(--font-size-small); color:var(--color-ink-secondary); }
+  .owner-shell input[type=file]::file-selector-button { min-height:44px; margin-inline-end:var(--space-12); padding:0 var(--space-16); border:1px solid var(--color-control-line); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink); font:inherit; font-weight:500; cursor:pointer; }
+  .owner-shell input[type=file]::file-selector-button:hover { background:var(--color-sand); }
+  /* B5: a tick box sits on its words' line, never above them. */
+  .owner-shell :is(label.check, .pq > span:has(> input[type=checkbox]:first-child)) { display:flex; align-items:center; gap:var(--space-8); }
+  .owner-shell :is(label.check, .pq > span) > input[type=checkbox]:first-child { flex:none; margin:0; }
   textarea { width:100%; resize:none; margin:var(--space-12) 0; }
   @media (max-width:560px) { .imgs img { width:72px; height:72px; } }
   /* The import review: the photos beside the rows from a wide screen, above them on a phone. */
@@ -3119,7 +3139,7 @@ export const PUBLIC_TOP_CSS = `${LANGSW_CSS}${LANGMENU_CSS}
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,

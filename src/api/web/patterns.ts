@@ -98,9 +98,12 @@ export type LineChart = {
   readonly then?: { readonly values: readonly number[]; readonly label: string; readonly amount: string } | undefined;
   /** What the first and last points are (two dates), drawn under the line. */
   readonly from: string; readonly to: string;
+  /** A page's own report stretches it to the page's width at one height (the owner, 2026-12-09): lines keep their weight and
+   *  the last point is a round cap, so nothing is drawn out of shape. Copilot's picture keeps its proportions. */
+  readonly wide?: boolean | undefined;
 };
 /** The plot's own box, in its own units: the page scales it whole, so a mark keeps its shape at any width. */
-const PLOT = { w: 640, h: 220, pad: 10, top: 18, base: 200 } as const;
+const PLOT_BASE = { w: 640, h: 220, pad: 10, top: 18, base: 200 } as const;
 
 /**
  * 1 · A simple line chart. Its legend says each line in words with its total, so the picture is never the only way
@@ -109,6 +112,7 @@ const PLOT = { w: 640, h: 220, pad: 10, top: 18, base: 200 } as const;
  * which draws through it.
  */
 export const lineChart = (c: LineChart): string => {
+  const PLOT = PLOT_BASE;
   const then = c.then?.values ?? [];
   const n = c.then ? Math.min(c.now.length, then.length) : c.now.length;
   const top = Math.max(1, ...c.now, ...then);
@@ -120,12 +124,12 @@ export const lineChart = (c: LineChart): string => {
     `<li class="${cls}"><span class="ap-key" aria-hidden="true"></span><span dir="auto">${esc(label)}</span> <strong>${bdi(amount)}</strong></li>`;
   return `<div class="ap-trend">
     <ul class="ap-legend">${legend('ap-now', c.nowLabel, c.nowAmount)}${c.then ? legend('ap-then', c.then.label, c.then.amount) : ''}</ul>
-    <div class="ap-plot" dir="ltr"><svg class="ap-chart" viewBox="0 0 ${PLOT.w} ${PLOT.h}" aria-hidden="true" focusable="false">
+    <div class="ap-plot" dir="ltr"><svg class="ap-chart" viewBox="0 0 ${PLOT.w} ${PLOT.h}"${c.wide ? ' data-wide preserveAspectRatio="none"' : ''} aria-hidden="true" focusable="false">
       ${c.then ? `<path class="ap-then-line" d="${line(then)}"/>` : ''}
       <path class="ap-area" d="${line(c.now)}L${x(last).toFixed(1)},${PLOT.base}L${x(0).toFixed(1)},${PLOT.base}Z"/>
       <path class="ap-now-line" pathLength="1" d="${line(c.now)}"/>
-      <circle class="ap-pulse" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="6"/>
-      <circle class="ap-dot" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="5"/>
+      ${c.wide ? `<path class="ap-end" d="M${x(last).toFixed(1)},${y(c.now[last] ?? 0).toFixed(1)}h0"/>` : `<circle class="ap-pulse" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="6"/>
+      <circle class="ap-dot" cx="${x(last).toFixed(1)}" cy="${y(c.now[last] ?? 0).toFixed(1)}" r="5"/>`}
     </svg></div>
     <p class="ap-axis" dir="ltr"><span>${bdi(c.from)}</span><span>${bdi(c.to)}</span></p></div>`;
 };

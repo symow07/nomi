@@ -18,6 +18,15 @@ export const FILTER_BAR_CSS = `
   @media (min-width:721px) {
     .fbar .fbar-more::details-content { content-visibility:visible; display:contents; }
   }
+  .fbar.fbar-fold { flex-wrap:wrap; }
+  .fbar.fbar-fold .fbar-more { display:block; flex:1 0 100%; order:2; }
+  .fbar.fbar-fold .fbar-more::details-content { display:block; }
+  .fbar.fbar-fold .fbar-more:not([open])::details-content { content-visibility:hidden; display:none; }
+  .fbar.fbar-fold .fbar-more > summary { display:flex; align-items:center; gap:var(--space-8); min-block-size:44px; inline-size:fit-content;
+    color:var(--color-ink); font-size:var(--font-size-small); font-weight:500; cursor:pointer; }
+  .fbar.fbar-fold .fbar-more[open] > summary { margin-block-end:var(--space-12); }
+  .fbar.fbar-fold .fbar-n { display:inline-flex; align-items:center; justify-content:center; min-inline-size:1.5em; padding-inline:0.4em;
+    border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); font-size:var(--font-size-small); }
   @media (max-width:720px) {
     .fbar { flex-direction:column; align-items:stretch; gap:var(--space-12); }
     .fbar .fbar-f, .fbar .fbar-q { flex:none; inline-size:100%; }

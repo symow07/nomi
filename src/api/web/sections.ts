@@ -181,6 +181,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.profile', href: '/app/settings/business/profile' },
       { label: 'settingsArea.hours', href: '/app/settings/business/hours' },
       { label: 'settingsArea.currency', href: '/app/settings/business/currency' },
+      // Alignment pass (2026-12-08): the assistant's one row joins the business's group, so no group goes unheaded.
+      { label: 'settings.row.assistant', href: '/app/assistant', shortcut: true, show: notAccountant },
     ] },
     // One entry: each place on the board (switchboard.ts) opens its own page, a sub-page of Channels.
     { id: 'reach', label: 'settings.group.reach', show: notAccountant, items: [
@@ -190,9 +192,6 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     ] },
     // Q8: the assistant's settings live in the Assistant area; Settings shows them as ONE row, a door into that area
     // (a shortcut: it is never "here" in Settings).
-    { id: 'assistant', bare: true, show: notAccountant, items: [
-      { label: 'settings.row.assistant', href: '/app/assistant', shortcut: true },
-    ] },
     // Jury fix E12: a group of one is merged — Team sits with the plan and the data, the workspace's own.
     { id: 'plan', label: 'settings.group.plan', show: owner, items: [
       { label: 'settingsArea.team', href: '/app/settings/team' },
@@ -200,7 +199,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.data', href: '/app/settings/business/data', also: [`${ASSISTANT_SETTINGS}/history-policy`, '/app/settings/personal/advisor-history'] },
     ] },
     { id: 'books', label: 'settingsArea.books', show: () => owner() && booksShown(), items: [
-      { label: 'books.country.nav', href: `${BOOKS_SETTINGS}/country`, also: [`${BOOKS_SETTINGS}/tax`] },
+      { label: 'books.country.nav', href: `${BOOKS_SETTINGS}/country`, also: [`${BOOKS_SETTINGS}/tax`, `${BOOKS_SETTINGS}/switch`] },
       { label: 'booksArea.opening', href: `${BOOKS_SETTINGS}/starting-balances` },
       { label: 'side.booksInvoices', href: `${BOOKS_SETTINGS}/invoices-out` },
       { label: 'booksArea.connections', href: `${BOOKS_SETTINGS}/connections` },

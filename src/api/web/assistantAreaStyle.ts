@@ -17,6 +17,8 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .aa-status{padding-block:var(--space-16);border-block:1px solid var(--color-border);margin-block:var(--space-24) var(--space-32);}
 .aa-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8) var(--space-24);}
 .aa-status p{margin-block:var(--space-8);}
+/* Alignment pass (2026-12-08): the state on the start side, its two doors together on the end side. */
+.aa-status>p{flex:1 1 auto;}
 .aa-k{color:var(--color-ink-secondary);margin-inline-end:var(--space-8);}
 .aa-work{padding-block:0;}
 .aa-work .aa-doors{margin-block:var(--space-8) 0;}
@@ -83,7 +85,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 .assistant-practice .scenariobar{padding-block-start:var(--space-12);border-top:1px solid var(--color-border);}
 .assistant-practice .scenariobar label{flex-basis:100%;}
 .assistant-practice summary:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}
-@media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}
+
 .assistant-practice #readiness{border-top:1px solid var(--color-border);padding-top:var(--space-24);margin-top:var(--space-32);}
 .assistant-area .scheck{padding-block:var(--space-24);border-top:1px solid var(--color-border);}
 .assistant-area .scheck .proposed{border:0;font-family:inherit;font-size:var(--font-size-base);background:var(--color-assistant-wash);padding:var(--space-24);}

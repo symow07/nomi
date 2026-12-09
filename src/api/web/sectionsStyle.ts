@@ -62,7 +62,8 @@ export const SECTIONS_CSS = String.raw`
     max-inline-size:none; overflow:visible;
     opacity:0; visibility:hidden; }
   .owner-shell nav.side :is(a,button).navlink:is(:hover, :focus-visible) .nl-text { opacity:1; visibility:visible; }
-  .owner-shell nav.side .navcount { position:absolute; inset-block-start:2px; inset-inline-end:2px; margin:0; }
+  /* The count sits just past the icon's corner, clear of the drawing (alignment pass, 2026-12-08). */
+  .owner-shell nav.side .navcount { position:absolute; inset-block-start:var(--space-4); inset-inline-start:calc(50% + 12px); inset-inline-end:auto; margin:0; padding:0; line-height:1; }
   .owner-shell nav.side .sp-me { justify-content:center; }
   .owner-shell nav.side .sp-me > span:not(.face) { display:none; }
   .owner-shell .content > .area-nav { display:none; }
@@ -114,19 +115,21 @@ export const SECTIONS_CSS = String.raw`
 /* The sidebar's look (2026-11-26, the owner's reference): a search on top, then each group between thin rules, under a
    small heading; every item an icon and its words, with room around them. */
 /* Jury fix E1: the area's name heads its sidebar. */
-.sect-title { margin:0; padding:var(--space-24) var(--space-24) var(--space-8); font-size:var(--font-size-title); font-weight:600; line-height:var(--line-height-tight); color:var(--color-ink); }
-.sect-search { padding:var(--space-16); border-block-end:1px solid var(--color-border); }
+.sect-title { margin:0; padding:var(--space-24) calc(var(--space-8) + var(--space-12)) var(--space-8); font-size:var(--font-size-title); font-weight:600; line-height:var(--line-height-tight); color:var(--color-ink); }
+.sect-search { padding:var(--space-16) var(--space-8); border-block-end:1px solid var(--color-border); }
 .sect-search label { display:flex; align-items:center; gap:var(--space-8); min-block-size:44px; padding-inline:var(--space-12);
   border:1px solid var(--color-border); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink-secondary); }
 .sect-search input { flex:1; min-inline-size:0; border:0; padding:0; background:transparent; font:inherit; font-size:var(--font-size-small); color:var(--color-ink); }
 .sect-search input:focus { outline:none; }
-.sect-group { padding:var(--space-16); }
+.sect-group { padding:var(--space-16) var(--space-8); }
 .sect-group + .sect-group { border-block-start:1px solid var(--color-border); }
 .sect-head { margin:0; padding:var(--space-4) var(--space-12) var(--space-12); font-size:var(--font-size-caption); font-weight:500;
   color:var(--color-ink-secondary); }
-.sect a { display:flex; align-items:center; gap:var(--space-12); min-block-size:44px; padding:var(--space-8) var(--space-12); border-radius:var(--radius-control);
+/* Alignment pass (the owner, 2026-12-08): an item that takes two lines keeps its icon on its first line, level with the
+   one-line items' icons; title, search, headings and icons share one left edge. */
+.sect a { display:flex; align-items:flex-start; gap:var(--space-12); min-block-size:44px; padding:calc((44px - 1lh) / 2) var(--space-12); border-radius:var(--radius-control);
   font-size:var(--font-size-small); color:var(--color-ink); text-decoration:none; }
-.sect-ic { flex:none; color:var(--color-ink-secondary); }
+.sect-ic { flex:none; color:var(--color-ink-secondary); margin-block-start:calc((1lh - 20px) / 2); }
 .sect a:hover { background:var(--color-sand); }
 .sect a[aria-current] { background:var(--color-sand); font-weight:600; }
 .sect a[aria-current] .sect-ic { color:var(--color-ink); }
