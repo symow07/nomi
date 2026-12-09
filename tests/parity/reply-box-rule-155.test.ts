@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const src = (p: string): string => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
-describe('the reply box is drawn only for a conversation a person holds (rule 154)', () => {
+describe('the reply box is drawn only for a conversation a person holds (rule 155)', () => {
   const inbox = src('src/api/web/inbox.ts');
   it('draws no typing box while the assistant holds the conversation or it waits for a person', () => {
     expect(inbox).not.toContain('class="replyform takes"');

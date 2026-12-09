@@ -171,7 +171,7 @@ d('CC-24 · the owner’s words survive a refusal (requires DATABASE_URL)', () =
       return c.conversationId;
     });
 
-    it('the assistant holds it: no reply box until a person takes it (rule 154); "Hand to me" is the way to it', async () => {
+    it('the assistant holds it: no reply box until a person takes it (rule 155); "Hand to me" is the way to it', async () => {
       const conv = await fresh('box', '1 minute');
       const html = await page(conv);
       expect(html).not.toContain('class="replyform');
@@ -204,8 +204,10 @@ d('CC-24 · the owner’s words survive a refusal (requires DATABASE_URL)', () =
       await post(`/app/inbox/${conv}/reply`, { text: 'Kept, not taken.', takeover: '1', handback: '1' });
       expect(drove.length).toBe(before);
       expect(await holder(conv)).toBeNull();
-      const html = await page(conv);
-      expect(replyBox(html)).toBe('Kept, not taken.');
+      // Rule 155 — the assistant still holds it, so there is no box; the words are kept, and are in the box once it is taken.
+      expect(replyBox(await page(conv))).toBeNull();
+      await post(`/app/inbox/${conv}/takeover`, {});
+      expect(replyBox(await page(conv))).toBe('Kept, not taken.');
     });
   });
 });

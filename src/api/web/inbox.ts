@@ -1824,7 +1824,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // 0247 — the reply box's tools: what this conversation's channel carries, and nothing it does not.
   const toolsFor = { conversationId: d.conversationId, channel: d.channel ?? null, channelName: channelName(locale, d.channel ?? 'whatsapp') };
   const tools = replyTools(locale, toolsFor);
-  // Rule 154 (the owner, 2026-12-09: "the typing box shouldn't be there if [the assistant] is handling the conversation. It
+  // Rule 155 (the owner, 2026-12-09: "the typing box shouldn't be there if [the assistant] is handling the conversation. It
   // should only pop if a real person is writing… when you click hand to me"): the box is drawn only for a conversation a
   // person holds. This replaces jury fix C5's box under the assistant's bar; "Hand to me" is the one way to it.
   // The owner, 20:58 UTC ("should also be hidden inside the details"): the tick is in the box's menu, and still the reply form's own field.
@@ -1851,7 +1851,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         <span class="pill owner">${ownerPill}</span>
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform" id="reply-form">
           ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
-          ${/* Rule 154 — giving it back now, in sight, at the end of the box's first line (the owner, 21:14 UTC: a row of its own made the box "bigger for no reason"). */ ''}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button>
+          ${/* Rule 155 — giving it back now, in sight, at the end of the box's first line (the owner, 21:14 UTC: a row of its own made the box "bigger for no reason"). */ ''}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
@@ -3029,7 +3029,7 @@ export function renderConversationDetail(
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
   const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
     ${setAsideForm}
-    ${/* Rule 154 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
+    ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
         <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
@@ -3068,7 +3068,7 @@ export function renderConversationDetail(
     ${log}
     </div></div>
     ${/* 0247 — Copilot's pane arrives after the page has loaded: the page names its tools' script itself. */ ''}${composerScriptMark()}
-    <div class="conv-acts"${bandOf(acts)}${/* Rule 154 — an act has just been taken here (the notice says which): the reply box arrives. */ flashHtml ? ' data-arrives' : ''}>
+    <div class="conv-acts"${bandOf(acts)}${/* Rule 155 — an act has just been taken here (the notice says which): the reply box arrives. */ flashHtml ? ' data-arrives' : ''}>
     ${acts}
     </div>`;
 }

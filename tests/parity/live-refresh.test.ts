@@ -320,7 +320,7 @@ describe('CC-26 · the half-typed reply is marked for keeping — the two boxes,
     const voiced = renderConversationDetail({ ...base, pendingDraft: null, messages: [
       { direction: 'inbound', text: 'hello', at: NOW, heard: 'voice', id: '11111111-1111-4111-8111-111111111111' }] }, 'en', NOW, null);
     expect(voiced).toContain('name="heard"');
-    // Rule 154 — the assistant holds it, so there is no reply box; the voice correction's words are not kept.
+    // Rule 155 — the assistant holds it, so there is no reply box; the voice correction's words are not kept.
     expect(voiced.match(/data-keep="[^"]*"/g)).toBeNull();
   });
 });

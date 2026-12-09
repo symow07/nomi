@@ -243,7 +243,7 @@ describe('rule 109 · the reply area is one box, and what left is one soft colou
     for (const part of ['${last}', '${takeFromColleague}', '${handToForm}', 'photoForm(d, locale)', 'productCardForm(d, locale)', 'href="/app/replies"']) {
       expect(menu, part).toContain(part);
     }
-    // Rule 154 — handing back is in sight under the box, and the menu does not repeat it.
+    // Rule 155 — handing back is in sight under the box, and the menu does not repeat it.
     expect(menu).not.toContain('/resume"');
     expect(held).toContain('<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>');
     // a button that opens, never one that submits; and a name a screen reader says

@@ -199,7 +199,7 @@ describe('M16.2c · inbox human control surface (localized)', () => {
     expect(html).toContain('the customer asked for a person');   // stored reason, not a summary
     expect(html).toContain('a complaint');
     expect(html).toContain('action="/app/inbox/conv-1/takeover"');
-    // Rule 154 — no typing box until a person takes the conversation; "Hand to me" is the way to it.
+    // Rule 155 — no typing box until a person takes the conversation; "Hand to me" is the way to it.
     expect(html).not.toContain('class="replyform');
     expect(html).not.toContain('name="handback"');
   });

@@ -309,7 +309,7 @@ ${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); m
   border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
 ${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
 ${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-/* Rule 154: the team's note is kept in the head's More menu, under its own small heading. */
+/* Rule 155: the team's note is kept in the head's More menu, under its own small heading. */
 ${WS} .conv-more-menu > .conv-note { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:0; }
 ${WS} .conv-more-menu > .conv-note > .conv-menu-h { align-self:stretch; }
 ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
@@ -318,13 +318,13 @@ ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
    alone: no orb beside the title, an answer's heading, or on the button that opens it. */
 .owner-shell .cp-orb { display:none; }
 
-/* Rule 154: the button that gives it back now is small, at the end of the box's first line, before its menu; the tick for after this reply is in the menu. */
+/* Rule 155: the button that gives it back now is small, at the end of the box's first line, before its menu; the tick for after this reply is in the menu. */
 ${WS} .replyform > .btn.reply-resume { grid-column:1 / -1; grid-row:1; justify-self:end; align-self:center; margin:0; margin-inline-end:calc(36px + var(--space-8)); min-block-size:28px; padding:0 var(--space-12);
   font-size:var(--font-size-caption); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); border-radius:var(--radius-chip); }
 ${WS} .replyform > .btn.reply-resume:hover { background:var(--color-sand); }
 ${WS} .replyform:has(> .reply-resume) > .reply-to { grid-row:1; align-self:center; }
 @media (min-width:721px) { ${WS} .card.takeover.owner:has(.reply-resume) > .reply-more { inset-block-start:var(--space-8); } }
-/* A phone, with no box and no band (rule 154): the page still fills the screen, and the bar with Hand to me stands at its foot. */
+/* A phone, with no box and no band (rule 155): the page still fills the screen, and the bar with Hand to me stands at its foot. */
 @media (max-width:720px) {
   ${WS} > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) { display:flex; flex-direction:column; min-block-size:100dvh; }
   ${WS} > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) > .conv-thread { flex:1 1 auto; }
@@ -337,7 +337,7 @@ ${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; 
 @media (min-width:721px) { ${WS} .conv-acts .card.takeover.owner > .replyform:not(:focus-within) { box-shadow:0 0 0 1px var(--color-border); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Rule 154: the box arrives when a person has just taken the conversation (the page says so in a notice). */
+  /* Rule 155: the box arrives when a person has just taken the conversation (the page says so in a notice). */
   ${WS} .conv-acts[data-arrives] .card.takeover.owner { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
   @media (min-width:1300px) and (min-height:640px) {
