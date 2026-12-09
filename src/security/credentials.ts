@@ -26,7 +26,7 @@ export function encryptSecret(plain: string, key: Buffer, keyVersion = 1): strin
 /**
  * REKEY — the key CREDENTIAL_KEY replaced, during a rotation: tokens it sealed
  * are still OPENED (never sealed) until tools/rekey.mjs has re-sealed them with
- * the current key (docs/SECRET-ROTATION.md). Set once at boot from
+ * the current key (docs/operations/SECRET-ROTATION.md). Set once at boot from
  * CREDENTIAL_KEY_PREVIOUS; empty the rest of the time.
  */
 let retiredKeys: readonly Buffer[] = [];

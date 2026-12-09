@@ -44,18 +44,6 @@ export const STATUS = {
 } as const;
 export type OwnerStatus = keyof typeof STATUS;
 
-/** Units as the owner reads them (catalog stores trade units). */
-export const UNIT_ZH: Record<string, string> = {
-  pcs: '个',
-  sets: '套',
-  pairs: '双',
-  boxes: '箱',
-  cartons: '箱',
-  meters: '米',
-  kg: '公斤',
-};
-export const unitZh = (unit: string): string => UNIT_ZH[unit] ?? unit;
-
 /**
  * Banned on every owner-facing surface (spec permanent rule 3 + M1).
  * Tests render every surface and assert none of these appear.

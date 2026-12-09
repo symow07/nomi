@@ -91,7 +91,7 @@ describe('ui-block9 r3 · 3 · the missing product and the signed-in 404 are the
     }
   });
   it('the design system says what a team member meets, and names the open case', () => {
-    const ds = readFileSync(new URL('../../docs/design/ui-correction/DESIGN-SYSTEM.md', import.meta.url), 'utf8');
+    const ds = readFileSync(new URL('../../docs/architecture/design/ui-correction/DESIGN-SYSTEM.md', import.meta.url), 'utf8');
     const s7 = ds.slice(ds.indexOf('## 7 · States'), ds.indexOf('\n## ', ds.indexOf('## 7 · States') + 5));
     expect(s7).not.toContain('answers the not-found page');
     expect(s7).toContain('`staff.notAllowed`: "Only the owner can do that."');
@@ -107,8 +107,8 @@ describe('ui-block9 r3 · 3 · the missing product and the signed-in 404 are the
 });
 
 describe('ui-block9 r3 · 4 · the twelve round-2 words wait for a native read', () => {
-  it('each is named on docs/NATIVE-REVIEW-UI.md under Block 9', () => {
-    const doc = readFileSync(new URL('../../docs/NATIVE-REVIEW-UI.md', import.meta.url), 'utf8');
+  it('each is named on docs/product/NATIVE-REVIEW-UI.md under Block 9', () => {
+    const doc = readFileSync(new URL('../../docs/product/NATIVE-REVIEW-UI.md', import.meta.url), 'utf8');
     const b9 = doc.slice(doc.indexOf('**The UI correction, Block 9'));
     expect(b9.length).toBeGreaterThan(100);
     // the twelve, written as the list writes a group: `state.customers.h / .p / ...` names each of them

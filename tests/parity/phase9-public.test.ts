@@ -9,13 +9,12 @@ import { messages, t } from '../../src/core/owner/i18n/messages.js';
 import { linkedCss } from './linked-css.js';
 
 /**
- * PHASE 9 — the public pages against the merged defect list (docs/UI-AUDIT-V2.md,
+ * PHASE 9 — the public pages against the merged defect list (docs/history/UI-AUDIT-V2.md,
  * §2): the door, the access code, sign-up, a spent link, a wrong address, the
  * policies. Each block names the findings it holds; each assertion fails on
  * the page as it was at 29e5e5a.
  */
 
-const between = (html: string, a: string, b: string) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
 
 describe('the door says one thing, the site\'s way (V1-032, V1-035, V1-038–V1-040, V1-046, public-missed-10)', () => {
   for (const l of LOCALES) {

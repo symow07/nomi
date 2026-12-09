@@ -1,6 +1,6 @@
 import type { ExtractedLine } from './extract.js';
 import { type Money, type Currency, DOT_THOUSANDS } from '../types/money.js';
-import { type Decimal, decimal, signOf, compareDecimal, fromInteger } from '../types/decimal.js';
+import { type Decimal, signOf, compareDecimal, fromInteger } from '../types/decimal.js';
 import { readWrittenFigure } from '../commerce/amount.js';
 /**
  * M6 — Tolerant catalog import. Messy Excel pastes, forwarded messages,

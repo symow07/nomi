@@ -10,7 +10,7 @@ import { IS_NOT_CUSTOMER } from './notCustomers.js';
 
 /**
  * A — Buyers and Customers are ONE list (the owner's decision 5, 2026-09-28;
- * `docs/IA-PROPOSAL.md` §A). Two pages listed the same people: Buyers ordered
+ * `docs/architecture/IA-PROPOSAL.md` §A). Two pages listed the same people: Buyers ordered
  * them by who needs the owner and stopped at fifty; Customers searched them
  * and stopped at a hundred. This is the one read both became — every
  * conversation of the workspace, in the order the Buyers page groups them,

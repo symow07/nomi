@@ -2,11 +2,10 @@ import { rungOf } from '../core/trust/ramp.js';
 import type { Tenant } from '../db/ports.js';
 import { asksForSample, sampleAnswerContext } from '../core/commerce/samples.js';
 import { asksOrderStatus, orderStageStale, orderStatusDate, orderStatusReply } from '../core/commerce/orderState.js';
-import { formatDate } from '../core/owner/i18n/format.js';
 import { roundMoney, timesQuantity, type Money } from '../core/types/money.js';
 import type { Retriever, RetrievedProduct } from '../retrieval/ports.js';
 import type { Analyzer, ReplyWriter } from '../llm/ports.js';
-import type { ConversationId, Email } from '../core/types/ids.js';
+import type { ConversationId } from '../core/types/ids.js';
 import { extractEmail } from '../core/types/ids.js';
 import type { ConversationState, PendingQuestion } from '../core/types/conversation.js';
 import type { Product, Quote, QuoteRefusal } from '../core/types/commerce.js';
@@ -64,7 +63,6 @@ import { proofUrl } from '../db/proofs.js';
 import {
   guardFallbackReply,
   SAFE_REPLIES,
-  HANDOFF_REPLIES,
   orderBlockedReply,
   quoteRefusalContext,
 } from '../core/conversation/templates.js';

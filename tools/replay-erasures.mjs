@@ -4,7 +4,7 @@
  *
  * A backup cannot be edited: a customer erased today is still inside every
  * backup taken before today, until that backup ages out (dailies 60 days,
- * manual pairs 180 — docs/BACKUP-RESTORE.md). That is what /data-deletion
+ * manual pairs 180 — docs/operations/BACKUP-RESTORE.md). That is what /data-deletion
  * says, and it stays true. What must never happen is a restore that brings
  * them BACK: the service running again on a copy that still holds someone who
  * was told their data is gone.
@@ -13,7 +13,7 @@
  * erased, by id; the request; who acted; when; how many rows of each table —
  * never a name, a number or a word), and this tool carries out again, on a
  * restored copy, every erasure the copy itself does not already hold. It runs
- * BEFORE the app is pointed at the copy (docs/BACKUP-RESTORE.md, "Restore",
+ * BEFORE the app is pointed at the copy (docs/operations/BACKUP-RESTORE.md, "Restore",
  * step 5).
  *
  * WHERE THE LEDGER COMES FROM. The restored copy's own ledger is as old as the

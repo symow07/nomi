@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * WHERE A WHATSAPP NUMBER STANDS WITH META — read-only (docs/GATE-A-KIT.md §1, docs/LIVE-VERIFICATION.md).
+ * WHERE A WHATSAPP NUMBER STANDS WITH META — read-only (docs/operations/GATE-A-KIT.md §1, docs/operations/LIVE-VERIFICATION.md).
  *
  * The pilot's long pole is Meta's, not Nomi's: a number sends only once its display name is usable (the refusal of
  * 2026-09-19 was `#131037`, "display name approval"). This asks Meta what it says about a number today, and prints

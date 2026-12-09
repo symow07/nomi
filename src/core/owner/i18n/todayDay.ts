@@ -1,7 +1,7 @@
 /**
  * Today, the approved design (rule 147; 2026-12-08) — the lead sentence, the day's band and its line, "Needs you" and
  * Copilot's box. A business's customer is a customer; the assistant is its name or "your assistant"; nobody is
- * gendered. Translations are Nomi's own, queued for a native read in docs/NATIVE-REVIEW-UI.md.
+ * gendered. Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */
 type Forms = Record<string, string>;
 /** A counted sentence in every plural form (`tn`): a language fills the forms it does not use with its `other`. */

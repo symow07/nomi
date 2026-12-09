@@ -4,7 +4,7 @@ import { parseBusinessId, type BusinessId } from '../core/types/ids.js';
 import { ensureConversation } from './channels.js';
 
 /**
- * PRACTICE, PER WORKSPACE (docs/PRACTICE.md; 0086, 0087).
+ * PRACTICE, PER WORKSPACE (docs/architecture/PRACTICE.md; 0086, 0087).
  *
  * Each workspace practises on its own copy: a business row whose `practice_of`
  * is the workspace, holding what the assistant answers from and nobody real.

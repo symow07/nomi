@@ -8,11 +8,10 @@ import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, tn } from './say.js';
 
 import { EXPORT_SUBJECTS, EXPORT_MAX_ROWS, exportFileName, type ExportSubject } from './dataExport.js';
-import { back, deeper, esc } from './layout.js';
+import { deeper, esc } from './layout.js';
 import { icon } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
-import { fieldRow, rowsCard, cardActs } from './rows.js';
-import { pageHead, setSection, setNotice, dangerZone, dangerRow } from './settingsPage.js';
+import { pageHead, setSection, dangerZone, dangerRow } from './settingsPage.js';
 import { fold } from './patterns.js';
 import { historyWorkspaceRows, historyDangerRows } from './advisorHistory.js';
 import type { Viewer } from '../../core/conversation/people.js';

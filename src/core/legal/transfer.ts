@@ -1,5 +1,5 @@
 /**
- * A BUSINESS IN THE EU, THE EEA OR THE UK WAITS AT SIGN-UP (the owner, 2026-10-28; docs/LAUNCH-CHECKLIST.md, "Before
+ * A BUSINESS IN THE EU, THE EEA OR THE UK WAITS AT SIGN-UP (the owner, 2026-10-28; docs/operations/LAUNCH-CHECKLIST.md, "Before
  * any customer or workspace in the EU or UK").
  *
  * Replies, pictures and the documents an owner asks Nomi to read go to the model provider, outside those countries.

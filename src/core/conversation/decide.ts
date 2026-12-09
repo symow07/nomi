@@ -102,7 +102,7 @@ export type TurnDecision = {
 };
 
 export function decideTurn(input: TurnInput): TurnDecision {
-  const { state, text, analysis, extractedEmail, signals, quote } = input;
+  const { state, text, analysis, extractedEmail, signals } = input;
 
   const scores = computeScores(signals);
   const email = extractedEmail ?? state.contact.email;

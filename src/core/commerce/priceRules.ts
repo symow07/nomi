@@ -22,7 +22,7 @@ import { readTypedAmount } from './amount.js';
  * own price rules"; it is within ours.
  *
  * THE THREE QUESTIONS, in the order an owner can actually answer them
- * (docs/GTM-READINESS.md §2, stage S2 — six questions, not a form):
+ * (docs/product/GTM-READINESS.md §2, stage S2 — six questions, not a form):
  *
  *   floor          "What is the least you would ever accept for one of these?"
  *   maxDiscountPct "How much can she take off without asking you?"

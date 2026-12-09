@@ -7,13 +7,12 @@ import {
 } from '../../src/core/owner/howYouSell.js';
 import { renderHub, renderQuestion, type QuestionView } from '../../src/api/web/howYouSell.js';
 import { renderSetup } from '../../src/api/web/settings.js';
-import { renderFactory, renderBusinessScreen } from '../../src/api/web/factory.js';
+import { renderBusinessScreen } from '../../src/api/web/factory.js';
 import { SET_UP } from './business-view.js';
 import { profileOf } from '../../src/core/owner/sellingStyle.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, assistantName } from '../../src/api/web/say.js';
 import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { BACK } from '../../src/api/web/icons.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**

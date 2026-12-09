@@ -25,11 +25,11 @@ describe('G8 · the site, for the first group (V9: English, one page for every v
 
 describe('G8 · the operator\'s documents', () => {
   it('the acceptance test, its checker, and the opening sequence', () => {
-    const accept = readFileSync(new URL('../../docs/LAUNCH-ACCEPTANCE.md', import.meta.url), 'utf8');
+    const accept = readFileSync(new URL('../../docs/operations/LAUNCH-ACCEPTANCE.md', import.meta.url), 'utf8');
     expect(accept).toContain('tools/acceptance-check.mjs');
     expect(accept).toContain('under **30 minutes**');
     expect(existsSync(new URL('../../tools/acceptance-check.mjs', import.meta.url))).toBe(true);
-    const golive = readFileSync(new URL('../../docs/GO-LIVE.md', import.meta.url), 'utf8');
-    for (const s of ['SIGNUP_MODE=invite', 'SIGNUP_CAP=20', 'META_APP_REVIEW=approved', 'docs/LAUNCH-ACCEPTANCE.md', 'tools/ops-flags.mjs']) expect(golive, s).toContain(s);
+    const golive = readFileSync(new URL('../../docs/operations/GO-LIVE.md', import.meta.url), 'utf8');
+    for (const s of ['SIGNUP_MODE=invite', 'SIGNUP_CAP=20', 'META_APP_REVIEW=approved', 'docs/operations/LAUNCH-ACCEPTANCE.md', 'tools/ops-flags.mjs']) expect(golive, s).toContain(s);
   });
 });

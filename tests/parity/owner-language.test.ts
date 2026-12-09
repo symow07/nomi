@@ -4,7 +4,6 @@ import { STATUS, TERM, BANNED_OWNER_TERMS, HONEST_ABOUT_AI_KEYS, capabilityStatu
 import { formatRmb, formatMoney, formatQtyZh, formatDateZh, formatWhenZh } from '../../src/core/owner/format.js';
 import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { computeQuote } from '../../src/core/commerce/quote.js';
 import { parseOwnerReply } from '../../src/core/conversation/cards.js';
 import { renderConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
@@ -13,7 +12,6 @@ import { renderOperationsHome } from '../../src/api/web/operations.js';
 import type { TodayData } from '../../src/api/web/today.js';
 import { renderReport } from '../../src/api/web/reports.js';
 import { withOrderTotals, REPORT_OPTIONS } from './reports-fixture.js';
-import { product, tiers, policy } from './fixtures.js';
 import { SHOPIFY_SCREEN_LABELS, withoutShopifyScreenLabels } from './shopify-screen-labels.js';
 
 /**

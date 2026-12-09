@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { talksProgress, sellsProgress, rungOf, rungOfLevel, type RampDecision } from '../../src/core/trust/ramp.js';
-import { renderEmployee, renderEmployeeScreen, type EmployeeProfile } from '../../src/api/web/employee.js';
+import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';

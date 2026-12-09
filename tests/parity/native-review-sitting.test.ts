@@ -6,14 +6,14 @@ import { greetingText } from '../../src/core/conversation/greeting.js';
 import { surveyText, surveyThanksText } from '../../src/core/conversation/survey.js';
 
 /**
- * ONE SITTING, FOUR GATES (the owner, 2026-10-23; docs/NATIVE-REVIEW-UI.md, the section of that date). The four sets
+ * ONE SITTING, FOUR GATES (the owner, 2026-10-23; docs/product/NATIVE-REVIEW-UI.md, the section of that date). The four sets
  * that wait on a native reader — the front page, strict mode's starters, the Telegram /start greeting, the survey's
  * question and thank-you — are shown side by side so one reader signs them in one pass. Presentation only: each set
  * keeps its own gate, and the customer-facing three stay word for word. What a reader signs there must be what is
  * sent, so the section quotes the code exactly; and the front page's flag is read by the front page alone.
  */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const doc = readFileSync(`${ROOT}docs/NATIVE-REVIEW-UI.md`, 'utf8');
+const doc = readFileSync(`${ROOT}docs/product/NATIVE-REVIEW-UI.md`, 'utf8');
 const SECTION = /## 2026-10-23 — ONE SITTING:[\s\S]*$/.exec(doc)?.[0] ?? '';
 const part = (head: string): string => {
   const at = SECTION.indexOf(`\n### ${head}`);

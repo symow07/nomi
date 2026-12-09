@@ -80,28 +80,6 @@ const rowToItem = (r: { id: string; kind: string; label: string; content: string
 
 // ── loaders ──────────────────────────────────────────────────────────────────
 
-export async function loadKnowledgeIndex(db: Db, businessIdRaw: string): Promise<KnowledgeIndex> {
-  const bid = parseBusinessId(businessIdRaw);
-  if (!bid.ok) return { products: [], business: [] };
-  return withTenantTx(db, bid.value, async (tx) => {
-    const products = (await sql<{ id: string; name: string | null; name_zh: string | null; count: number }>`
-      select p.id, p.name, p.name_zh,
-             (select count(*)::int from product_knowledge k where k.product_id = p.id and k.status='active') as count
-        from products p where p.business_id = ${bid.value} and p.is_active
-       order by p.name asc limit 200
-    `.execute(tx)).rows.map((r) => ({ id: r.id, name: r.name, nameZh: r.name_zh, count: r.count }));
-    const business = (await sql<{ id: string; kind: string; label: string; content: string; source: string }>`
-      select id, kind, label, content, source from product_knowledge
-       where business_id = ${bid.value} and product_id is null and status='active'
-       order by created_at desc
-    `.execute(tx)).rows.map(rowToItem);
-    const certs = (await sql<{ claim_key: string }>`
-      select claim_key from claims_policy
-       where business_id = ${bid.value} and kind in ('certification','compliance') and allowed
-    `.execute(tx)).rows.map((r) => r.claim_key);
-    return { products, business, certs, appliesToProducts: products.length };
-  });
-}
 
 export async function loadProductKnowledge(db: Db, businessIdRaw: string, productId: string): Promise<ProductKnowledge | null> {
   const bid = parseBusinessId(businessIdRaw);

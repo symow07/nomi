@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 

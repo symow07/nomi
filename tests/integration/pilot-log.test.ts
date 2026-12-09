@@ -6,7 +6,7 @@ import pg from 'pg';
 
 /**
  * GATE A — tools/pilot-log.mjs, run for real against Postgres: the one writer of `pilot_log` (0012) and the order
- * the pilot's evenings are triaged in (docs/GATE-A-KIT.md §3). What is proved: an entry is written as given; the
+ * the pilot's evenings are triaged in (docs/operations/GATE-A-KIT.md §3). What is proved: an entry is written as given; the
  * triage puts blockers first, then the worst, then the most trust lost, then the oldest, and leaves out what is
  * fixed; a status moves; and every refusal the tool promises writes nothing.
  */

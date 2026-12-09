@@ -12,7 +12,7 @@ import { fromInteger } from '../types/decimal.js';
  * +60, this meant large orders permanently blocked their own confirmation.
  *
  * Storing signals and recomputing means a resolved problem simply stops being
- * in the set, and the score falls. See docs/adr/0003 §4.
+ * in the set, and the score falls. See docs/architecture/adr/0003 §4.
  */
 export type Signal =
   // --- problem signals: something is going wrong. These GATE the close. ---

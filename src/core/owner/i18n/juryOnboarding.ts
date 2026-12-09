@@ -1,6 +1,6 @@
 /**
  * Jury fixes, thread D (onboarding, going live, teaching, Practice), 2026-12-01: the words its pages add, in all five
- * locales; queued for a native read in docs/NATIVE-REVIEW-UI.md. Nobody is gendered, no "AI", a customer is a customer.
+ * locales; queued for a native read in docs/product/NATIVE-REVIEW-UI.md. Nobody is gendered, no "AI", a customer is a customer.
  */
 export const JURY_ONBOARDING_EN = {
   // Jury fix D9 — "Ask it as a customer" and the topics that always come to the owner.

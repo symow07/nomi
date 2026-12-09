@@ -4,7 +4,7 @@ import { tenantRepos } from '../db/repos.js';
 import {
   ownershipOf, canTransition, OWNER_AGENT, type ConversationOwnership,
 } from '../core/conversation/ownership.js';
-import { isProblemSignal, type Signal } from '../core/scoring/signals.js';
+import { isProblemSignal } from '../core/scoring/signals.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
 import { assistantHold, HOLD_OUTCOME } from '../db/assistantStop.js';
 

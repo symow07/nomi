@@ -97,7 +97,7 @@ describe('CC-15 · a phone example from her own country', () => {
 });
 
 describe('CC-27 · the WhatsApp article describes the page that exists', () => {
-  const kb = read('docs/kb/02-connect-whatsapp.md');
+  const kb = read('docs/product/kb/02-connect-whatsapp.md');
 
   it('no pasted connection code, no typed number, no automatic test message', () => {
     for (const promise of ['连接码', '粘贴', '测试消息', '输入接待客户的号码', '自动发'])

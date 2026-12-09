@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { shell, loginPage } from '../../src/api/web/layout.js';
 import { renderSetup, renderSettingsHome } from '../../src/api/web/settings.js';
 import { renderAccount } from '../../src/api/web/account.js';

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { wrongPrice } from '../../src/pipeline/spotChecks.js';
 import { renderOwnerAlert, goesByMail, waitsInApp, SELF_DEMOTION_REASONS, SELF_DEMOTION_PAGE } from '../../src/pipeline/notify.js';
-import { renderEmployee, renderEmployeeScreen, type EmployeeProfile } from '../../src/api/web/employee.js';
+import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { screen } from './employee-screens.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY } from '../../src/api/web/today.js';

@@ -32,7 +32,7 @@ import { packNamesProduct, type PackCase } from '../../core/owner/practicePack.j
 
 /**
  * PRACTICE — the owner plays a customer, and the assistant answers as it
- * would answer them (M12.2; per workspace since P3, docs/PRACTICE.md).
+ * would answer them (M12.2; per workspace since P3, docs/architecture/PRACTICE.md).
  *
  * Each workspace practises on its OWN copy (0086): its catalogue, prices,
  * rules and assistant, and nobody real. A practice message is an ordinary

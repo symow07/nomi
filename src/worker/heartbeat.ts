@@ -164,7 +164,7 @@ export async function startHeartbeat(
   const log = o.log ?? ((line: string) => console.log(line));
   if (!o.url) {
     await boss.unschedule(QUEUES.heartbeat).catch(() => undefined);
-    log('Uptime pings are not configured (HEALTH_PING_URL is unset): nothing outside this host will notice if the app stops. See docs/MONITORING.md.');
+    log('Uptime pings are not configured (HEALTH_PING_URL is unset): nothing outside this host will notice if the app stops. See docs/operations/MONITORING.md.');
     return 'off';
   }
   // The app serves whether or not its heartbeat could be scheduled: a boot that
@@ -205,6 +205,6 @@ async function scheduleHeartbeat(
     if (outcome === 'healthy' && last === 'unhealthy') log('[heartbeat] healthy again');
     last = outcome;
   });
-  log('Uptime pings: every five minutes, to the address in HEALTH_PING_URL (see docs/MONITORING.md).');
+  log('Uptime pings: every five minutes, to the address in HEALTH_PING_URL (see docs/operations/MONITORING.md).');
   return 'on';
 }

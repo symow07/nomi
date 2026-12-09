@@ -1,7 +1,7 @@
 import type { Locale } from '../core/owner/i18n/locale.js';
 
 /**
- * THE ADVISOR'S RULE 4 (docs/ADVISOR-GROUNDING.md): "Every answer is checked before it is shown. Any number,
+ * THE ADVISOR'S RULE 4 (docs/architecture/ADVISOR-GROUNDING.md): "Every answer is checked before it is shown. Any number,
  * date, amount or customer name in the model's sentence that is not in the query's result throws the
  * sentence away." What it checks, in the model's sentence against the facts it was given:
  *

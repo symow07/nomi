@@ -1,7 +1,7 @@
 /**
  * Jury fixes, thread I (Books), bundle 3 (I5–I11, rule 144; 2026-12-08) — the owner switches Books on, the Books home
  * before and after setup, and the smaller Books fixes. Translations are Nomi's own, queued for a native read in
- * docs/NATIVE-REVIEW-UI.md.
+ * docs/product/NATIVE-REVIEW-UI.md.
  */
 type Forms = Record<string, string>;
 /** A counted sentence in every plural form (`tn`): a language fills the forms it does not use with its `other`. */

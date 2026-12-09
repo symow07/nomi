@@ -31,7 +31,7 @@ Any failure exits non-zero (the run shows as failed on Railway) and pings
 is uploaded and recorded first, then the run fails, naming why.
 
 The whole retention picture — the laptop's copies, PITR, the exceptions, how
-to keep a pair longer — is `docs/BACKUP-RESTORE.md`, "How long copies are
+to keep a pair longer — is `docs/operations/BACKUP-RESTORE.md`, "How long copies are
 kept".
 
 ## Variables (all references — nothing is typed by hand)
@@ -41,7 +41,7 @@ kept".
 | `PGHOST` | `${{Postgres.RAILWAY_PRIVATE_DOMAIN}}` |
 | `PGPORT` `PGUSER` `PGPASSWORD` `PGDATABASE` | `${{Postgres.PGPORT}}` … from the Postgres service |
 | `ACCESS_KEY_ID` `SECRET_ACCESS_KEY` `ENDPOINT` `BUCKET` `REGION` | `${{nomi-backups.ACCESS_KEY_ID}}` … from the bucket |
-| `AGE_RECIPIENT` | the age **public** key (in `docs/BACKUP-RESTORE.md`) |
+| `AGE_RECIPIENT` | the age **public** key (in `docs/operations/BACKUP-RESTORE.md`) |
 | `BACKUP_PING_URL` | optional — the Healthchecks.io check URL |
 
 How long copies are kept is not a variable: the 60 and 180 days are code, in

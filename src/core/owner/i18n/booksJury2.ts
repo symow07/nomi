@@ -1,7 +1,7 @@
 /**
  * Jury fixes, thread I (Books), bundle 2 (I2–I4, rule 142; 2026-12-08) — one customer with Sales, invoices that go
  * out by e-mail with the owner's terms and payment details, and the new-invoice form. Translations are Nomi's own,
- * queued for a native read in docs/NATIVE-REVIEW-UI.md.
+ * queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */
 export const BOOKS_JURY2_EN = {
   'booksParty.title': 'Customers and suppliers',

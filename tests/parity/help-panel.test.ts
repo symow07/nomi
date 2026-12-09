@@ -102,12 +102,12 @@ describe('Block 6.1 · every owner page has a help panel', () => {
     }
   });
 
-  it('every docs/kb article is accounted for: the guides it became (each naming it) or why it was left out', () => {
-    const files = readdirSync(`${ROOT}docs/kb`).filter((f) => f.endsWith('.md')).sort();
+  it('every docs/product/kb article is accounted for: the guides it became (each naming it) or why it was left out', () => {
+    const files = readdirSync(`${ROOT}docs/product/kb`).filter((f) => f.endsWith('.md')).sort();
     expect(Object.keys(KB_SOURCES).sort()).toEqual(files);
     for (const [file, became] of Object.entries(KB_SOURCES)) {
       if (!Array.isArray(became)) { expect((became as { dropped: string }).dropped.length, file).toBeGreaterThan(20); continue; }
-      for (const id of became as GuideId[]) expect(GUIDES[id].source, `${file} → ${id}`).toBe(`docs/kb/${file}`);
+      for (const id of became as GuideId[]) expect(GUIDES[id].source, `${file} → ${id}`).toBe(`docs/product/kb/${file}`);
     }
     for (const { id, source: src } of Object.values(GUIDES)) if (src !== 'page') expect(existsSync(`${ROOT}${src}`), id).toBe(true);
   });

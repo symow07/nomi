@@ -9,7 +9,7 @@ import pg from 'pg';
 
 /**
  * A1 — tools/money-sums.mjs, run for real: the before-and-after check of the deploy that carries A1
- * (docs/A1-EXACT-MONEY.md). What is proved: every numeric column is read, each workspace's sum is the exact text
+ * (docs/architecture/A1-EXACT-MONEY.md). What is proved: every numeric column is read, each workspace's sum is the exact text
  * Postgres holds (no float on the way), the compare mode passes only identical files and names what moved, and a
  * role that row security filters is refused rather than given a quietly smaller sum.
  *

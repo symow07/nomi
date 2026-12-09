@@ -1,9 +1,9 @@
 /**
  * Block 6.1 — help that answers: the "?" on every owner page, its guides, its question box and "Write to us".
- * English only, registered in the redesign's English fallback (redesign.ts); listed in docs/NATIVE-REVIEW-UI.md.
+ * English only, registered in the redesign's English fallback (redesign.ts); listed in docs/product/NATIVE-REVIEW-UI.md.
  *
  * The guides (`help.g.*`) are what the help question is grounded on: each is written from the product as built
- * (src/api/web/helpTopics.ts names, for each, the docs/kb article it came from, or the page). A guide's lines are
+ * (src/api/web/helpTopics.ts names, for each, the docs/product/kb article it came from, or the page). A guide's lines are
  * the FACTS the advisor's model may word an answer from, and nothing else.
  */
 export const HELP_EN = {

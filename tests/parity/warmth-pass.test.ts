@@ -8,11 +8,9 @@ import { shell, loginPage, NEEDS_ACT, NEEDS_DOT } from '../../src/api/web/layout
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { renderConversationDetail, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
-import { renderCustomerPanel } from '../../src/api/web/panes.js';
 import { renderDataRights } from '../../src/api/web/dataRights.js';
 import { renderComponents } from '../../src/api/web/components.js';
 import { saveActs } from '../../src/api/web/settingsPage.js';
-import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { OWNER_VIEW } from '../../src/core/conversation/people.js';
 import { usd } from '../../src/core/types/money.js';
 import { conversationDetail } from './fixtures.js';
@@ -354,11 +352,5 @@ describe('faces carry real colour, and never a signal\'s', () => {
       expect(html, l).toMatch(/<li class="row has-face"><a class="face-link" href="\/app\/customers\/5a1e0000-0000-4000-8000-0000000000aa" data-card[^>]*><span class="face face-s t\d"/);
       expect(html, l).toMatch(/<li class="row has-face"><span class="face face-s t\d" aria-hidden="true"><span class="face-i"><svg/);
     }
-  });
-
-  it('the conversation\'s customer panel leads with their face', () => {
-    const p = { clientId: '5a1e0000-0000-4000-8000-0000000000aa', name: 'Aisha Bello', photo: null, country: 'NG', channel: 'whatsapp', address: null, language: 'en',
-      firstWrote: null, conversations: 1, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [] } as CustomerPanel;
-    expect(renderCustomerPanel(p, [], 'ar', new Date(), 'conv-1')).toMatch(/<div class="pn-who"(?: title="[^"]*" tabindex="0")?><span class="face face-m t\d" aria-hidden="true"><span class="face-i">A<\/span><\/span><h2><bdi>Aisha Bello<\/bdi><\/h2><\/div>/);
   });
 });

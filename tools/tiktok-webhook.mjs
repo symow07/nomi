@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 0215 — point TikTok's Business Messaging webhook (event type DIRECT_MESSAGE) at this installation, once, after the
-// app's three variables are set and the privacy page names TikTok (docs/env-checklist.md, docs/TIKTOK-CHANNEL.md §4).
+// app's three variables are set and the privacy page names TikTok (docs/operations/env-checklist.md, docs/guides/TIKTOK-CHANNEL.md §4).
 // It is the app's setting, not a business's: one callback for every business that connects its own account.
 // Run where the secrets are, never with them on the command line:
 //

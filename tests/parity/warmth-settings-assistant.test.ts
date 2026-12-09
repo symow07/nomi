@@ -1,4 +1,3 @@
-import {settingsPageLinks} from '../../src/api/web/settingsArea.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { sectionSidebar } from '../../src/api/web/sections.js';
 import { readFileSync } from 'node:fs';

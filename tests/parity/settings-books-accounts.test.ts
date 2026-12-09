@@ -14,7 +14,7 @@ import { BOOKS_AREA_CSS } from '../../src/api/web/booksAreaStyle.js';
  * THE SETTINGS OVERHAUL (rule 104) — ACCOUNTS, rebuilt. With the Moroccan chart the page used to write the chart four
  * times as dropdowns (872 options each) and once more as 210 tick boxes: 468 KB of HTML, three save buttons, and the
  * chart's own action under an "Advanced" fold. This file pins what replaced it, on the REAL chart
- * (docs/cgnc/plan-normal.tsv, the list migration 0190 loads):
+ * (docs/product/cgnc/plan-normal.tsv, the list migration 0190 loads):
  *   - the chart is written ONCE on the page, as the list the four search fields complete from;
  *   - only the accounts that hold money are listed (those counted by their name, fixed; the owner's own, with Remove);
  *   - ONE Save; the chart's action is in sight; the page is a small fraction of what it was;
@@ -22,7 +22,7 @@ import { BOOKS_AREA_CSS } from '../../src/api/web/booksAreaStyle.js';
  *     form): both are accepted, and words that match no account are refused under their field with what was typed kept.
  */
 const ROOT = join(__dirname, '..', '..');
-const tsv = readFileSync(join(ROOT, 'docs/cgnc/plan-normal.tsv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split('\t'));
+const tsv = readFileSync(join(ROOT, 'docs/product/cgnc/plan-normal.tsv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split('\t'));
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const chart = tsv.map(([code, parent, kind, , title], n) => ({ id: id(n + 1), code: code!, name: title!, kind: kind!, parent: parent! }));
 const parents = new Set(chart.map((a) => a.parent));

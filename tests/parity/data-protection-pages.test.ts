@@ -272,7 +272,7 @@ describe('D12 · "carried out again before the service runs": every ledger line 
     expect(read('src/api/web/app.ts').match(/await markLedgerMailed\(deps\.db, ledgerIds\(/g)?.length).toBe(2);
   });
   it('the runbook stops the app before a Railway restore, and says the mailbox holds every line since 0141', () => {
-    const doc = read('docs/BACKUP-RESTORE.md');
+    const doc = read('docs/operations/BACKUP-RESTORE.md');
     expect(doc).toMatch(/stop the `nomi` service/);
     expect(doc).toMatch(/since\s+0141 \(D12\) a job every fifteen minutes mails every line not yet mailed/);
   });

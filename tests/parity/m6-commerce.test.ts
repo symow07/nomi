@@ -1,14 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { buildInvoice, renderInvoiceEn } from '../../src/core/commerce/invoice.js';
 import { computeQuote } from '../../src/core/commerce/quote.js';
-import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
-import { textWidth } from '../../src/core/owner/components.js';
-import { BOX } from '../../src/core/owner/tokens.js';
 import { product, tiers, policy } from './fixtures.js';
 import { decimal } from '../../src/core/types/decimal.js';
 
 const NOW = new Date('2026-07-18T10:00:00Z');
-const daysAgo = (d: number) => new Date(NOW.getTime() - d * 24 * 3600 * 1000);
 
 /*
  * M34.8 — the buyer-memory, plans/subscription and commercial-copy blocks went

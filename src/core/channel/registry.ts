@@ -175,7 +175,7 @@ export const CHANNEL_REGISTRY: Readonly<Record<OutreachChannel, ChannelCapabilit
     replyWindowHours: null, instead: ['click_to_whatsapp', 'buyer_writes_first'],
     deliveryReceipts: false,
   },
-  // 0215 — a business's own TikTok account, through the Business Messaging API (docs/TIKTOK-CHANNEL.md, surface A).
+  // 0215 — a business's own TikTok account, through the Business Messaging API (docs/guides/TIKTOK-CHANNEL.md, surface A).
   // "You are prohibited from initiating a conversation." Not a plain window: a COUNT per window ("Messaging limits"),
   // held by the send gate from the conversation's own messages (src/core/channel/tiktokLimits.ts) — 10 in the 48 hours
   // after a first message, any number in the 48 hours after each reply, three more after 48 hours of silence. TikTok

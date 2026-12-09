@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { practiceAdapter } from '../../src/channels/practice.js';
 
 /**
- * P3 — PRACTICE'S CHANNEL HAS NO NETWORK (docs/PRACTICE.md). A practice reply
+ * P3 — PRACTICE'S CHANNEL HAS NO NETWORK (docs/architecture/PRACTICE.md). A practice reply
  * runs the whole real pipeline and ends here, where it goes nowhere. What this
  * file may import is the whole guarantee, so the test reads it.
  */

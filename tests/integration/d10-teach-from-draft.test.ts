@@ -47,8 +47,6 @@ d('Jury fix D10 · teach from the draft card (requires DATABASE_URL)', () => {
     select status, owner_edit, sent_text from drafts where id = ${id}::uuid`.execute(x).then((r) => r.rows[0]!));
   const allowed = (key: string) => tx((x) => sql<{ allowed: boolean }>`
     select allowed from claims_policy where business_id = ${BIZ} and claim_key = ${key}`.execute(x).then((r) => r.rows[0]?.allowed ?? null));
-  const editBox = (html: string) => /<textarea id="reply"[^>]*>([\s\S]*?)<\/textarea>/.exec(html)?.[1] ?? null;
-  const closeOthers = () => tx((x) => sql`update drafts set status = 'superseded' where conversation_id = ${conv}::uuid and status = 'pending'`.execute(x));
 
   beforeAll(async () => {
     const { createDb } = await import('../../src/db/client.js');

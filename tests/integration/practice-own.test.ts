@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
 /**
- * EVERY WORKSPACE PRACTISES ON ITS OWN COPY (P5; docs/PRACTICE.md).
+ * EVERY WORKSPACE PRACTISES ON ITS OWN COPY (P5; docs/architecture/PRACTICE.md).
  *
  * Until P5 there was one shared practice tenant, and T1 (#129) kept it to the
  * pilot: any signed-in workspace could otherwise read, write and reset what

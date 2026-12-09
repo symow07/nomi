@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { renderSurveys } from '../../src/api/web/surveys.js';
 
 /**
- * Jury fixes, A5 — ON AND OFF, ONE WAY EACH (DESIGN-22; `docs/UI-PATTERNS.md` §2). The shape says when a change counts:
+ * Jury fixes, A5 — ON AND OFF, ONE WAY EACH (DESIGN-22; `docs/architecture/UI-PATTERNS.md` §2). The shape says when a change counts:
  * the switch (`rowSwitch`, a button with role="switch") acts at once; a tick box is a field that waits for the page's
  * Save. So the switch's track is never drawn on a tick box, and an on/off that acts at once is never a button labelled
  * "Turn on".

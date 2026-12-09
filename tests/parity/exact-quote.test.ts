@@ -10,7 +10,7 @@ import { product, BUSINESS, PRODUCT } from './fixtures.js';
  * A1 (Phase 5) — THE QUOTE ENGINE AND THE ORDER PATH, exact. The arithmetic itself is proven in exact-decimal.test.ts;
  * this drives the REAL `computeQuote` (tier, the owner's discount rule, her authority, her floor) and the REAL order
  * check (`confirmableFromProposal`) over random inputs, against a reference written separately here in exact
- * fractions. docs/PHASE-5.md §2.1: the old floating-point path quoted $5.30 less 5% as $5.03.
+ * fractions. docs/product/PHASE-5.md §2.1: the old floating-point path quoted $5.30 less 5% as $5.03.
  */
 
 // ── the reference: exact rationals, independent of decimal.ts ──────────────────────────────────────────────────────

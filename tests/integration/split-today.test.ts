@@ -6,7 +6,6 @@ import { hashCode } from '../../src/api/web/people.js';
 import { buttonsAndDoors } from '../parity/buttons-and-doors.js';
 import { unisolatedFigures, withoutIsolates } from '../parity/isolates.js';
 import { sheetLinks, linkedCss } from '../parity/linked-css.js';
-import * as show from '../../src/api/web/values.js';
 
 /**
  * THE SPLIT TODAY PREVIEW, over Postgres and the owner's routes (the owner's locked design, 2026-11-04).
@@ -51,7 +50,6 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
   let plain: import('fastify').FastifyInstance;
   let cookie = '';
   let paidLateOn = '';
-  let bankAccount = '';
   let staffCookie = '';
   let plainCookie = '';
   let aisha = '';
@@ -138,7 +136,6 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
       const paid = await invoice(iso(new Date()), null, '1000');
       const p = await inv.recordPayment(x, BIZ, paid, 'owner', { paidOn: iso(new Date()), amount: dec('1000'), journalId: k.bq, accountId: k.bank });
       if (p.kind !== 'recorded') throw new Error(`pay: ${JSON.stringify(p)}`);
-      bankAccount = k.bank;
       // Issued days ago, paid today: one row, "Paid", under the day it was paid.
       paidLateOn = daysAgo(6);
       const late = await invoice(paidLateOn, null, '300');

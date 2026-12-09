@@ -12,7 +12,7 @@ import { saveActs, rowAction } from '../../src/api/web/settingsPage.js';
 import { settingsApp, drawSettingsPage, mainOf } from './settings-harness.js';
 
 /**
- * Jury fixes, A1 — THE PATTERNS (`docs/UI-PATTERNS.md`, `src/api/web/patterns.ts`). Each helper draws exactly the
+ * Jury fixes, A1 — THE PATTERNS (`docs/architecture/UI-PATTERNS.md`, `src/api/web/patterns.ts`). Each helper draws exactly the
  * markup its reference page drew before the helper existed, word for word: a helper that drifts changes every page
  * that uses it, so the look moves only by a decision. And the document and the code name the same parts.
  */
@@ -75,8 +75,8 @@ describe('A1 · the reference pages draw through the helpers', () => {
   });
 });
 
-describe('A1 · docs/UI-PATTERNS.md and patterns.ts name the same parts', () => {
-  const doc = read('docs/UI-PATTERNS.md');
+describe('A1 · docs/architecture/UI-PATTERNS.md and patterns.ts name the same parts', () => {
+  const doc = read('docs/architecture/UI-PATTERNS.md');
   const table = doc.split('\n').filter((l) => /^\| \d+ \|/.test(l));
   const helpers = { ...patterns, ...settingsPage, ...rows, ...stateBlock, ...flash, ...sections, ...marks };
   it('twelve patterns and the six new ones, each with a helper one of the named files exports', () => {

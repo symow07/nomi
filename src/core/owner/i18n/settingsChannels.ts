@@ -2,7 +2,7 @@
  * Jury fix S4 (2026-12-04; thread S) — the words the Channels board and Instagram and Messenger's page add: one
  * status word per place ("Connected", "Not connected", "Waiting for Meta", "Coming soon") and the reason in words,
  * and where Nomi stands with Meta when nothing has been submitted yet (STRAT-5). Written in all five languages;
- * queued for a native read in docs/NATIVE-REVIEW-UI.md.
+ * queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */
 export const SETTINGS_CHANNELS_EN = {
   'chs.waitingMeta': 'Waiting for Meta',

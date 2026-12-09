@@ -1,7 +1,7 @@
 /**
- * Jury fixes, thread S (2026-12-01; docs/JURY-FIXES.md "Settings map") — the Settings menu grouped by the seller's
+ * Jury fixes, thread S (2026-12-01; docs/product/JURY-FIXES.md "Settings map") — the Settings menu grouped by the seller's
  * jobs: the group names, the one line under each row and the "Off" mark. "Needs you" and "Done" reuse
- * `panel.act.waiting` and `setup.state.done`. Every line here is queued for a native read (docs/NATIVE-REVIEW-UI.md).
+ * `panel.act.waiting` and `setup.state.done`. Every line here is queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
  */
 export const SETTINGS_JURY_EN = {
   'settings.group.business': 'Your business',

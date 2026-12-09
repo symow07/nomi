@@ -1,5 +1,5 @@
 export const ASSISTANT_AREA_EN = {
- // Block 3 PR 1 (0228) — the voice, chosen once. English only, listed in docs/NATIVE-REVIEW-UI.md.
+ // Block 3 PR 1 (0228) — the voice, chosen once. English only, listed in docs/product/NATIVE-REVIEW-UI.md.
  'assistants.field.tone':'Tone',
  'assistants.tone.plain':'Plain — neutral and direct',
  'assistants.tone.warm':'Warm — friendly and personal',

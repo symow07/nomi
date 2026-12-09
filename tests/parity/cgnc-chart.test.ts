@@ -8,11 +8,11 @@ import type { Decimal } from '../../src/core/types/decimal.js';
 
 /**
  * D4 (Phase 5, item 10) — the CGNC chart and the Moroccan FEC, held to their sources. The chart: migration 0190 is
- * exactly the list read from the CNC's text page by page (docs/cgnc/plan-normal.tsv), and the accounts a shop uses
+ * exactly the list read from the CNC's text page by page (docs/product/cgnc/plan-normal.tsv), and the accounts a shop uses
  * every day carry the titles the CGNC prints. The FEC: the eighteen fields of Avis 24, annex 3, in its order.
  */
 const ROOT = join(__dirname, '..', '..');
-const tsv = readFileSync(join(ROOT, 'docs/cgnc/plan-normal.tsv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split('\t'));
+const tsv = readFileSync(join(ROOT, 'docs/product/cgnc/plan-normal.tsv'), 'utf8').trim().split('\n').slice(1).map((l) => l.split('\t'));
 const sql = readFileSync(join(ROOT, 'migrations/0190_cgnc_chart.sql'), 'utf8');
 const rows = [...sql.matchAll(/\('cgnc-normal', '([^']+)', '((?:[^']|'')*)', '(\w+)', (?:'([^']+)'|null)\)/g)]
   .map((m) => [m[1]!, m[2]!.replace(/''/g, "'"), m[3]!, m[4] ?? ''] as const);

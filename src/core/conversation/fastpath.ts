@@ -11,7 +11,7 @@ import type { ConversationState, PendingQuestion, Phase } from '../types/convers
  * HISTORY: in the n8n system this path existed but was UNREACHABLE — nothing
  * ever wrote pending_question, so the detector never fired, so
  * product_confirmed_by_client could never become true, so no order could ever
- * be confirmed. See docs/adr/0003. The reply engine now records what it asked
+ * be confirmed. See docs/architecture/adr/0003. The reply engine now records what it asked
  * (pendingQuestion) and this module consumes it.
  */
 

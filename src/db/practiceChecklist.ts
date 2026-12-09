@@ -6,7 +6,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { asksAboutBeingAi } from '../core/safety/identity.js';
 
 /**
- * THE PRACTICE CHECKLIST (P4 part two; docs/PRACTICE.md) — what an owner
+ * THE PRACTICE CHECKLIST (P4 part two; docs/architecture/PRACTICE.md) — what an owner
  * should have seen before customers. Each item is read from the practice
  * copy's own rows, where the real turn left them; once seen it is written on
  * the WORKSPACE (0091 `practice_checks`), because Practice is not kept.

@@ -26,7 +26,7 @@ import type { BusinessId, ConversationId } from '../core/types/ids.js';
  * an expiring link (db/invoiceLinks.ts) the provider fetches — or, for e-mail, that the worker renders and attaches.
  * Where it does not (Instagram, the web chat), or where the PDF cannot be drawn (a name in a script WinAnsi has no
  * codes for, more lines than a page), the order's proforma LINK goes — the page that reads any script. A proforma
- * stays a proforma until paid (docs/PROFORMA-LINK.md): nothing here changes what that page says.
+ * stays a proforma until paid (docs/architecture/PROFORMA-LINK.md): nothing here changes what that page says.
  */
 
 export type SendInvoiceOutcome =

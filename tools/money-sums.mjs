@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * A1 (Phase 5) — every stored amount, summed exactly, per table, per column, per workspace: the before-and-after
- * check for the deploy that carries A1 (docs/A1-EXACT-MONEY.md).
+ * check for the deploy that carries A1 (docs/architecture/A1-EXACT-MONEY.md).
  *
  * A1 rewrites no stored value — Postgres `numeric` was always exact; the floating point was in the code between
  * storage and the quote — so the sums taken before the deploy and after it must be IDENTICAL, to the last digit. A

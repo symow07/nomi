@@ -837,7 +837,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* ONE LIGHT (the owner, 2026-10-11: the ring and the tint read as bands). One curve from the orb to nothing:
      a rise round the orb (MIDDLE of the glow behind its dots, so a far dot reads, lifting by its edge) times a
      fall out to the column's sides, the top and the bar: SPREAD*(1 - s^FALL)^3, s the oval's distance. No layer,
-     no plateau, no seam; it and its slope are 0 where it ends. Chosen by measure (docs/design/advisor-orb-one). */
+     no plateau, no seam; it and its slope are 0 where it ends. Chosen by measure (docs/architecture/design/advisor-orb-one). */
   var MIDDLE = 0.22;
   var SPREAD = 0.46;
   var FALL = 3.2;

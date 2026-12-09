@@ -237,7 +237,6 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
       // Jury fix D3 — Go live is a page of the assistant's own sidebar: it opens on its heading too.
       expect(screen('ready', l).trimStart().startsWith('<h1 class="page">'), `${l} ready`).toBe(true);
       expect(screen('promises', l).match(/<h1 /g), `${l} promises: one heading`).toHaveLength(1);
-      const from = (html: string, href: string) => expect(withoutIsolates(html).trimStart().startsWith(`<a class="back" href="${href}">`), `${l} → ${href}`).toBe(true);
       inScope(() => {
         // Rule 104 — a page of the Settings menu has the menu beside it (and the chooser on a phone): it draws no
         // "back" of its own, and starts with its title, the menu's label, once.

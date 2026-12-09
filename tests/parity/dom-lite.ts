@@ -2,7 +2,7 @@
  * THE MOTION PASS (2026-10-04) — a page as a tree, and a selector asked of it,
  * with no browser: enough of HTML and of CSS selectors to answer "does this
  * rule's selector match anything the product really draws?"
- * (docs/MOTION-TRUTH.md: the old motion test passed when the stylesheet's TEXT
+ * (docs/architecture/MOTION-TRUTH.md: the old motion test passed when the stylesheet's TEXT
  * held the rules, so two rebuilds could say motion was "used" while nothing on
  * a page wore it.)
  *

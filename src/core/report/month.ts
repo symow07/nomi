@@ -81,7 +81,7 @@ export function isMonth(raw: unknown): raw is string {
  * The estimate, or null. It exists only when the owner typed a whole number of minutes from 1 to 60: anything else
  * (nothing set, a figure outside the range) is no estimate at all, never a default. The replies counted are the ones
  * the owner did not have to write: sent alone, and drafts sent as written. A draft the owner edited is not counted —
- * they wrote part of it (the design spec, docs/design/block4/month-report.md §2.2). Shown as its formula:
+ * they wrote part of it (the design spec, docs/architecture/design/block4/month-report.md §2.2). Shown as its formula:
  * minutesPerReply × replies = minutes; the page writes the minutes as hours.
  */
 export function estimateOf(

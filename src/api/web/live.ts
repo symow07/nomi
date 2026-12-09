@@ -3,7 +3,7 @@ import { withTenantTx, type Db } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 import { RECEIVED_KINDS } from '../../core/conversation/inbound.js';
 import { IS_NOT_CUSTOMER } from '../../db/notCustomers.js';
-import { DELETION_WAITING, IS_BLOCKED, ORDER_WAITING, UNANSWERED, needsOwnerFor, readBuyerCounts } from '../../db/buyersList.js';
+import { DELETION_WAITING, IS_BLOCKED, ORDER_WAITING, UNANSWERED, readBuyerCounts } from '../../db/buyersList.js';
 import { WAITING_HUMAN_AGENT } from '../../core/conversation/ownership.js';
 import { readAttention, type AttentionCounts } from './operations.js';
 import { isRefusal, UNCERTAIN } from './refusals.js';

@@ -58,7 +58,7 @@ import { listAllowlist } from '../../channels/allowlist.js';
 import { loadPriceRules, type PriceRulesView } from './priceRules.js';
 import { certTable } from './knowledge.js';
 import { pageHead, setSection, rowAction } from './settingsPage.js';
-import { renderSwitchboard, toolNodes, type BoardNode, type BoardState, type BoardTools } from './switchboard.js';
+import { renderSwitchboard, toolNodes, type BoardNode, type BoardTools } from './switchboard.js';
 import { OWNER_VIEW, actorName, type Person, type Viewer } from '../../core/conversation/people.js';
 import { loadPeople } from './people.js';
 import {

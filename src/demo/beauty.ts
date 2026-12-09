@@ -648,7 +648,7 @@ export function beautyPhotoSql(files: ReadonlyMap<string, Uint8Array>, namespace
 export type BeautyCheck = { readonly key: string; readonly en: string; readonly sql: string };
 
 /**
- * The usability script's list, as SQL (docs/USABILITY-SCRIPT.md "Before the session"). Each statement returns one
+ * The usability script's list, as SQL (docs/operations/USABILITY-SCRIPT.md "Before the session"). Each statement returns one
  * row with a boolean `ok`. The installation-wide lines (a plan to show, five invitations) are the usability tool's
  * own writes and are checked there.
  */

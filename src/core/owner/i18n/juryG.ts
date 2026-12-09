@@ -1,6 +1,6 @@
 /**
  * Jury fixes, thread G (Customers, Products, Orders and Calendar): the words its pages added. Every line here is
- * queued for a native read (docs/NATIVE-REVIEW-UI.md, "Jury fixes, thread G").
+ * queued for a native read (docs/product/NATIVE-REVIEW-UI.md, "Jury fixes, thread G").
  */
 export const JURY_G_EN = {
   'juryG.products.add': 'Add product',

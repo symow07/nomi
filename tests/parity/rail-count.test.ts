@@ -7,7 +7,7 @@ import { shell } from '../../src/api/web/layout.js';
 import { railFigure } from '../../src/api/web/values.js';
 import { railSaid } from '../../src/api/web/live.js';
 import { withWorkspace } from '../../src/api/web/say.js';
-import { messages, t } from '../../src/core/owner/i18n/messages.js';
+import { t } from '../../src/core/owner/i18n/messages.js';
 import { withZone } from '../../src/api/web/zone.js';
 import { linkedCss } from './linked-css.js';
 import { withoutIsolates } from './isolates.js';

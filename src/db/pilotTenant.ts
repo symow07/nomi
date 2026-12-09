@@ -104,7 +104,7 @@ export async function readPilotTenant(
  *
  * ROLLOUT ORDER MATTERS. Deploying this against an installation whose
  * PILOT_BUSINESS_ID is not yet correct will refuse to boot, by design. Provision
- * the factory and set the variable FIRST; see docs/FACTORY-PROVISIONING.md.
+ * the factory and set the variable FIRST; see docs/operations/FACTORY-PROVISIONING.md.
  */
 export async function assertPilotTenant(
   db: Db,

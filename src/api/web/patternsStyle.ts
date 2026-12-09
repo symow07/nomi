@@ -1,5 +1,5 @@
 /**
- * Jury fixes, A2 — where the six approved new patterns sit (patterns.ts; docs/UI-PATTERNS.md). Shell values only:
+ * Jury fixes, A2 — where the six approved new patterns sit (patterns.ts; docs/architecture/UI-PATTERNS.md). Shell values only:
  * the colours, spaces, radii and lift the other sheets already use. The chart uses Copilot's picture styles
  * (askPictureStyle.ts) as they are; a row's state is a pill as it is.
  */

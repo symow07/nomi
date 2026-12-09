@@ -26,7 +26,7 @@ export type Phase = (typeof PHASES)[number];
  * In the n8n system this field was READ (by the fast path, and by order
  * validation rule 8) but WRITTEN BY NOTHING. The fast path was therefore dead
  * code, product_confirmed_by_client could never become true, and no order could
- * ever be confirmed. See docs/adr/0003.
+ * ever be confirmed. See docs/architecture/adr/0003.
  */
 export type PendingQuestion = 'product_confirmation' | 'order_confirmation';
 

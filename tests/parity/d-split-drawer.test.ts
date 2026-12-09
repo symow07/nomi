@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sectionSidebar } from '../../src/api/web/sections.js';
-import { shell, esc, NAV, CONTEXTUAL_ROUTES_BY_HUB, CONTEXTUAL_ROUTES, hubFor, isOutreachRoute, OUTREACH_PREFIXES } from '../../src/api/web/layout.js';
+import { shell, NAV, CONTEXTUAL_ROUTES_BY_HUB, CONTEXTUAL_ROUTES, hubFor, isOutreachRoute, OUTREACH_PREFIXES } from '../../src/api/web/layout.js';
 import { withWorkspace, withAssistantName, outreachShown, setupState, type RequestScope } from '../../src/api/web/say.js';
 import { renderSetup, renderSettingsHome } from '../../src/api/web/settings.js';
 import { renderOperationsHome } from '../../src/api/web/operations.js';
@@ -14,7 +14,7 @@ import { t, messages, type MessageKey } from '../../src/core/owner/i18n/messages
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 /**
- * D — the drawer split (docs/IA-PROPOSAL.md §D, decided 2026-09-21).
+ * D — the drawer split (docs/architecture/IA-PROPOSAL.md §D, decided 2026-09-21).
  *
  * Five entries. What you SELL under My business, how the assistant BEHAVES
  * under its own entry, how the installation is WIRED under Setup. While setup

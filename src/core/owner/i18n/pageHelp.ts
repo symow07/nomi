@@ -3,7 +3,7 @@
  * page it was opened from (src/api/web/helpTopics.ts `PAGE_ARTICLES`), before the longer guides. Two lines at most,
  * saying what the page is for and the one thing worth knowing on it; only what is built.
  *
- * The non-English lines are queued for a native read in docs/NATIVE-REVIEW-UI.md ("Thread E, PR 3"). Nobody is
+ * The non-English lines are queued for a native read in docs/product/NATIVE-REVIEW-UI.md ("Thread E, PR 3"). Nobody is
  * gendered, no "AI", a customer is a customer, no Arabic imperative.
  */
 export const PAGE_HELP_EN = {

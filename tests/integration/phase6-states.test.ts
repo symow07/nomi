@@ -1,13 +1,12 @@
 import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { FLASH_COOKIE } from '../../src/api/web/flash.js';
 import { offlineModels } from '../pipeline/fakes.js';
 import { signUpWithCode, type Outbox, PASSING_BOT_CHECK } from './signUpWithCode.js';
 
 /** The same derivation main.ts makes, so a notice this app minted can be read. */
-const WEB_SECRET = createHmac('sha256', 'a'.repeat(64)).update('yf-web-session').digest('hex');
 
 /**
  * PHASE 6 OF THE UI REBUILD (2026-10-02), through the real production
@@ -50,7 +49,6 @@ d('phase 6 · states (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     return prod.app.inject({ method: 'GET', url: settingsHref(String(r.headers['location'])), headers: { cookie: `${cookie}; ${flash}` } });
   };
   const one = async <T>(q: string, args: unknown[]): Promise<T> => (await admin.query(q, args)).rows[0] as T;
-  const UNDO = (action: string) => `<form method="post" action="${action}" class="undo">`;
 
   const A = { ...ABOUT, factory: `Rug Room ${RUN}`, name: 'Sami', email: `sami-${RUN}@rugs.example`, password: `rugs-password-${RUN}`, country: 'AE', invite: '' };
 

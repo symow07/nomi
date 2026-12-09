@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * REKEY — re-seal every stored token with the current CREDENTIAL_KEY after a
- * rotation (docs/SECRET-ROTATION.md, "Rotating CREDENTIAL_KEY").
+ * rotation (docs/operations/SECRET-ROTATION.md, "Rotating CREDENTIAL_KEY").
  *
  *   dry run (what it would do):
  *     … node tools/rekey.mjs

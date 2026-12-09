@@ -6,7 +6,7 @@
  * product serves draws any of them, so the browser borrowed whatever the
  * device had: ○ and ✓ came out of SF Pro Bold on an English or Arabic page and
  * out of the Chinese face, larger and thinner, on a Chinese one; ✦ out of Zapf
- * Dingbats, an ornament font, on every page (docs/TYPE-ICONS-TRUTH.md §1.3).
+ * Dingbats, an ornament font, on every page (docs/architecture/TYPE-ICONS-TRUTH.md §1.3).
  * The waiting mark changed shape with the language.
  *
  * Now each is DRAWN: one small figure on a 16-unit square, painted in the

@@ -8,7 +8,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
  * answered "what is the least you would accept?" ONCE for everything, as the
  * page invites — and her catalogue stayed switched off, every product reading
  * "Needs a price" beside its price, with the per-product forms gone. Found
- * setting up a demo business on the live site (docs/SITE-REVIEW-2026-09-18.md).
+ * setting up a demo business on the live site (docs/history/SITE-REVIEW-2026-09-18.md).
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];

@@ -20,7 +20,7 @@ import { capabilityName, claimName, languageDisplay, type MessageKey } from '../
 import { t, tn, assistantName } from './say.js';
 import { languageName } from './inbox.js';
 import { labelled, formatList } from '../../core/owner/i18n/format.js';
-import { esc, deeper, back, signalMark, conversationUrl, ASSISTANT_HOME, type Signal } from './layout.js';
+import { esc, deeper, back, signalMark, conversationUrl, ASSISTANT_HOME } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
 import { assistantStopped } from '../../db/assistantStop.js';
@@ -841,7 +841,6 @@ export function renderEmployeeScreen(
   ctx?: HerContext, viewer: Viewer = OWNER_VIEW, extras: ScreenExtras = {},
 ): string {
   const name = assistantName(locale);
-  const st = standing(e, locale);
   const capName = (c: string) => capabilityName(locale, c);
   const dailyTool = screen === 'checks' || screen === 'history' || screen === 'talk' || screen === 'learning';
   const returnTo = screen === 'month' ? '/app' : dailyTool ? '/app/assistant' : ASSISTANT_HOME;

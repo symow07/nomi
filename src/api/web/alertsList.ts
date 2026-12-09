@@ -10,7 +10,7 @@ import { GO } from './icons.js';
  * JURY FIX E7 (2026-12-07) — THE PLACE FOR THE ALERTS LIST, at the foot of the rail (`/app/alerts`). Thread C (C4,
  * 0249) made three things leave Nomi as batched alerts — replies waiting for the owner's OK, customers whose
  * channel's 24-hour window closes within three hours, messages that did not reach their customers today — and asked
- * that the rail's list show the same items (docs/JURY-FIXES.md, "Shared notes"). This page is that list, read now,
+ * that the rail's list show the same items (docs/product/JURY-FIXES.md, "Shared notes"). This page is that list, read now,
  * with the same conditions as `claim_desk_alerts()` (migrations/0249) minus the parts that only decide when to SEND
  * (quiet hours, "told once", the ten minutes' grace): what is true now is shown now. Each line opens the Inbox view
  * the alert itself opens (`DESK_ALERT_PAGE`).

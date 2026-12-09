@@ -6,7 +6,7 @@ import type { SetupStep } from '../../db/setup.js';
  * (helpPanel.ts); this file is the map, and the guides' own sources.
  *
  * A guide is written in English from the product as built (src/core/owner/i18n/help.ts). It names where it came
- * from: a docs/kb article it was rewritten from, or the page it describes. `KB_SOURCES` accounts for every docs/kb
+ * from: a docs/product/kb article it was rewritten from, or the page it describes. `KB_SOURCES` accounts for every docs/product/kb
  * article: the guides it became, or why it was left out. tests/parity/help-panel.test.ts holds both to the folder.
  */
 export type GuideId =
@@ -23,26 +23,26 @@ export type Guide = {
   /** How many lines it has (`help.g.<id>.<n>`). */
   readonly lines: 2 | 3;
   /**
-   * Where it came from: the docs/kb article it was rewritten from (a draft, owner review), or `page` — written from
+   * Where it came from: the docs/product/kb article it was rewritten from (a draft, owner review), or `page` — written from
    * the page it describes. Each was checked against the code and the positioning and says only what is built.
    */
   readonly source: string;
 };
 
 export const GUIDES: Readonly<Record<GuideId, Guide>> = {
-  setup: { id: 'setup', door: '/app/assistant/go-live', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
+  setup: { id: 'setup', door: '/app/assistant/go-live', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
   profile: { id: 'profile', door: '/app/settings/business/profile', video: 'profile', lines: 3, source: 'page' },
-  channels: { id: 'channels', door: '/app/settings/channels', video: 'channels', lines: 3, source: 'docs/kb/02-connect-whatsapp.md' },
-  whatsapp: { id: 'whatsapp', door: '/app/settings/channels/whatsapp', lines: 3, source: 'docs/kb/02-connect-whatsapp.md' },
-  approve: { id: 'approve', door: '/app/inbox', video: 'first_success', lines: 3, source: 'docs/kb/03-approve-edit-skip.md' },
+  channels: { id: 'channels', door: '/app/settings/channels', video: 'channels', lines: 3, source: 'docs/product/kb/02-connect-whatsapp.md' },
+  whatsapp: { id: 'whatsapp', door: '/app/settings/channels/whatsapp', lines: 3, source: 'docs/product/kb/02-connect-whatsapp.md' },
+  approve: { id: 'approve', door: '/app/inbox', video: 'first_success', lines: 3, source: 'docs/product/kb/03-approve-edit-skip.md' },
   inbox: { id: 'inbox', door: '/app/inbox', lines: 3, source: 'page' },
-  products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/kb/04-catalog-import.md' },
-  away: { id: 'away', door: '/app', lines: 3, source: 'docs/kb/05-night-shift.md' },
-  alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/kb/06-promotion-revoke.md' },
+  products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/product/kb/04-catalog-import.md' },
+  away: { id: 'away', door: '/app', lines: 3, source: 'docs/product/kb/05-night-shift.md' },
+  alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/product/kb/06-promotion-revoke.md' },
   name: { id: 'name', door: '/app/assistant/name', video: 'name', lines: 2, source: 'page' },
-  disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/kb/10-buyer-privacy.md' },
-  data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/kb/09-data-export.md' },
-  practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/kb/01-first-ten-minutes.md' },
+  disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/product/kb/10-buyer-privacy.md' },
+  data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/product/kb/09-data-export.md' },
+  practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
   knowledge: { id: 'knowledge', door: '/app/assistant/knowledge', lines: 3, source: 'page' },
   customers: { id: 'customers', door: '/app/customers', lines: 2, source: 'page' },
   calendar: { id: 'calendar', door: '/app/calendar', lines: 2, source: 'page' },
@@ -63,7 +63,7 @@ export const guideDoor = (id: GuideId): MessageKey => `help.g.${id}.door` as Mes
 export const guideLines = (id: GuideId): MessageKey[] =>
   Array.from({ length: GUIDES[id].lines }, (_, i) => `help.g.${id}.${i + 1}` as MessageKey);
 
-/** Every docs/kb article: the guides it became, or why it was left out (listed for the owner). */
+/** Every docs/product/kb article: the guides it became, or why it was left out (listed for the owner). */
 export const KB_SOURCES: Readonly<Record<string, readonly GuideId[] | { readonly dropped: string }>> = {
   '01-first-ten-minutes.md': ['setup', 'practice'],
   '02-connect-whatsapp.md': ['channels', 'whatsapp'],

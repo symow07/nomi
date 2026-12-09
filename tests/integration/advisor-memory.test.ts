@@ -10,7 +10,7 @@ import { planErasure, sameCounts } from '../../tools/erase-buyer.mjs';
 import { parseLedgerLine, ledgerLine } from '../../tools/replay-erasures.mjs';
 
 /**
- * 0130 — THE ADVISOR'S MEMORY, STORAGE AND DELETION (docs/ADVISOR-MEMORY.md; the owner's decisions of
+ * 0130 — THE ADVISOR'S MEMORY, STORAGE AND DELETION (docs/architecture/ADVISOR-MEMORY.md; the owner's decisions of
  * 2026-10-07), against real Postgres, row security on, the app role holding no DELETE:
  *
  *   · nothing is kept without the owner's workspace switch (D1) AND the person's own granted consent —

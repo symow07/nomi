@@ -16,12 +16,12 @@ import { liveRegion } from '../../src/api/web/flash.js';
 import { shell, conversationUrl, esc } from '../../src/api/web/layout.js';
 import { withWorkspace, tn, type RequestScope } from '../../src/api/web/say.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
-import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
+import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
 import { REQUIRED_SCHEMA_VERSION } from '../../src/db/schemaVersion.js';
 import { linkedCss } from './linked-css.js';
 import { withoutIsolates } from './isolates.js';
-import { BACK, GO } from '../../src/api/web/icons.js';
+import { GO } from '../../src/api/web/icons.js';
 
 /**
  * THE WARMTH RUN (2026-10-03), PHASE 8 — NOTIFICATIONS.

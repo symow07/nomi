@@ -22,7 +22,7 @@ import { AR_BANNED_FORMS, AR_NAME_ADJACENT_NOUNS, AR_HUWA_HIYA_THINGS, ZH_IT_THI
  *    feminine address, and (d) every exact form the sweep removed that can be
  *    nothing but a gendered address or a verb about her (AR_BANNED_FORMS). An
  *    implied subject with no marker is beyond a regex; that is what the native
- *    review list is for (docs/NATIVE-REVIEW-UI.md).
+ *    review list is for (docs/product/NATIVE-REVIEW-UI.md).
  *
  * Placeholders are stripped first: `{buyer}` is not a pronoun, and neither was
  * the old `{hers}` (renamed `{own}`).
@@ -99,7 +99,7 @@ describe('Arabic: nothing agrees with her, and nobody is addressed in a gender',
 // only in pronouns. What a regex can hold: the pronouns themselves; an
 // adjective or participle right after {name} and a linking verb ("{name} está
 // lista"); and the owner addressed with one ("¿Estás seguro?", "Bienvenido").
-// The rest is the native read's (docs/NATIVE-REVIEW-UI.md).
+// The rest is the native read's (docs/product/NATIVE-REVIEW-UI.md).
 describe('Spanish: nobody is gendered', () => {
   it('no él / ella / ellos / ellas', () => {
     const bad = entries('es').filter(([, v]) => /(?<![\p{L}])(él|ella|ellos|ellas)(?![\p{L}])/iu.test(strip(v)));
@@ -127,7 +127,7 @@ describe('Spanish: nobody is gendered', () => {
 // participles. What a regex can hold: no elle/elles at all, il/ils only
 // impersonal (il y a, il faut…); no adjective or participle after {name} and
 // a linking verb; the owner never addressed with one ("Vous êtes connecté",
-// "Bienvenu"). The rest is the native read's (docs/NATIVE-REVIEW-UI.md).
+// "Bienvenu"). The rest is the native read's (docs/product/NATIVE-REVIEW-UI.md).
 const FR_IMPERSONAL = /^(?:y\s+a|faut|reste|restait|manque|suffit|est\s+(?:temps|possible|impossible|préférable|inutile|utile|recommandé|conseillé|prudent|trop|déjà|encore)|vaut|s’agit|se\s+peut|n’y\s+a|ne\s+reste|ne\s+faut|n’est)/iu;
 const FR_PERSONAL = (v: string): boolean => [...strip(v).matchAll(/(?<![\p{L}])(elles?|ils?)(?![\p{L}])\s*(.{0,24})/giu)]
   .some((m) => m[1]!.toLowerCase().startsWith('elle') || !FR_IMPERSONAL.test(m[2]!));

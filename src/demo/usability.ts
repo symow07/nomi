@@ -1,7 +1,7 @@
 import { DEMO_BUSINESS, DEMO_NAMESPACE, DEMO_PRODUCTS, demoPhone, type DemoProduct } from './factory.js';
 
 /**
- * The usability workspace — what `docs/USABILITY-SCRIPT.md` "开始前的准备"
+ * The usability workspace — what `docs/operations/USABILITY-SCRIPT.md` "开始前的准备"
  * asks for, laid over the demo factory.
  *
  * The script's five tasks need a workspace that looks real, and each line of

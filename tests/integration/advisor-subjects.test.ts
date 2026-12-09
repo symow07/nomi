@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { CATALOGUE } from '../../src/advisor/catalogue.js';
 
 /**
- * EVERY ADVISOR READ SAYS WHICH CUSTOMERS IT NAMES OR QUOTES (0130, docs/ADVISOR-MEMORY.md §2). A kept advisor
+ * EVERY ADVISOR READ SAYS WHICH CUSTOMERS IT NAMES OR QUOTES (0130, docs/architecture/ADVISOR-MEMORY.md §2). A kept advisor
  * turn is linked to each customer its facts name or quote (`advisor_turn_subjects`), so that a customer's
  * erasure finds every turn that carries them. The links come from the sheet's `subjects`; a customer named
  * in a line, or whose own words a line quotes, and missing there would outlive their own erasure in the

@@ -40,7 +40,6 @@ import { ENGLISH_ON_PURPOSE, BRANDS } from '../parity/english-on-purpose.js';
 const DATABASE_URL = process.env['DATABASE_URL'];
 const d = DATABASE_URL ? describe : describe.skip;
 
-const nsId = (suffix: string) => `${RUN_NS}-0000-4000-8000-${suffix}`;
 
 d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)', () => {
   let app: import('fastify').FastifyInstance;

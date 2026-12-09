@@ -19,7 +19,7 @@ import type { MetaFetch } from './messaging.js';
  * kept (0054). Nobody at Nomi sees it; nothing is pasted.
  *
  * The seven scopes the login configuration carries are the ones the Page token
- * must hold for buyers' messages to arrive at all — `docs/META-SOCIAL-SETUP.md`
+ * must hold for buyers' messages to arrive at all — `docs/guides/META-SOCIAL-SETUP.md`
  * § 6 records the day a Messenger-only token taught us that.
  *
  * WHAT IS OURS AND WHAT IS NOT. Everything below works for any account that

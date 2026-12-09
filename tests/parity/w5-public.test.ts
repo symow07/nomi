@@ -1,23 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { loginPage, signupPage, setPasswordPage, errorPage, esc, gapAfter, FACE_CSS } from '../../src/api/web/layout.js';
-import { renderSite, SITE_CSS } from '../../src/api/site/site.js';
+import { loginPage, signupPage, setPasswordPage, errorPage, esc, gapAfter } from '../../src/api/web/layout.js';
+import { renderSite } from '../../src/api/site/site.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms } from '../../src/api/web/legal.js';
 import { notFoundPage } from '../../src/api/web/proof.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
-import { initialOf, tintOf } from '../../src/api/web/faces.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
+import { t } from '../../src/core/owner/i18n/messages.js';
 import { linkedCss } from './linked-css.js';
 
 /**
  * The fix wave (2026-10-03) — the public pages against the re-audit's list
- * (docs/UI-AUDIT.md §2, w4-public-03 to -14). Each block names the finding it
+ * (docs/history/UI-AUDIT.md §2, w4-public-03 to -14). Each block names the finding it
  * holds; each assertion fails on the pages as they were at 8482b10.
  */
 
-const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../../${rel}`, import.meta.url)), 'utf8');
 const site = (l: Locale) => renderSite({ locale: l, path: '/', contact: 'hello@example.test', signIn: '/login', noindex: false });
 const rule = (css: string, selector: string): string => {
   const at = css.indexOf(`${selector} {`);

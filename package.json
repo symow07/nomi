@@ -1,13 +1,13 @@
 {
   "name": "nomi",
   "version": "1.0.0",
-  "description": "An AI sales employee a factory can trust in front of a real buyer. Answers WhatsApp enquiries in English, 中文 and العربية — quotes only from the owner's own price rules, never states a price, spec or certification she was not given, and hands the conversation to a person when she cannot answer safely.",
+  "description": "An assistant a business can trust in front of a real customer. It answers on WhatsApp, Instagram, Messenger and e-mail under rules the owner sets, never states a price or claim it was not given, hands over to a person when it cannot answer safely, and keeps the books beside the sales.",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "boundaries": "node tools/check-boundaries.mjs && node tools/check-reachable.mjs && node tools/check-reachable.mjs --symbols --ratchet",
+    "boundaries": "node tools/check-boundaries.mjs && node tools/check-reachable.mjs && node tools/check-reachable.mjs --symbols --ratchet && node tools/check-doc-links.mjs",
     "test": "vitest run",
     "test:parity": "vitest run tests/parity",
     "trust": "node tools/require-node.mjs \"npm run trust\" && vitest run tests/harness/trust-harness.test.ts --disable-console-intercept",

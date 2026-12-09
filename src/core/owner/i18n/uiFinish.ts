@@ -1,6 +1,6 @@
 /** UI correction, Block 9 (the cross-cutting finish): the shared filter bar (F07), long lists (F09), records (F10) and
  * the states (F47). Every catalogue is written here, all five, so no word on these pages falls back to English. The
- * non-English lines are listed for a native read in docs/NATIVE-REVIEW-UI.md under "Block 9". */
+ * non-English lines are listed for a native read in docs/product/NATIVE-REVIEW-UI.md under "Block 9". */
 export const UI_FINISH_EN = {
   // F07 — the filter bar: the search stays in view; the other filters open behind this button on a phone.
   'filters.more': 'Filters',

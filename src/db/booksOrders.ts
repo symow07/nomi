@@ -16,7 +16,7 @@ import { defaultSalesTaxCode, pricesHoldTax } from '../core/books/countryPacks.j
  *
  * Once per order: the database keeps one invoice per order that is not discarded (0187), and an order entered the
  * old way (C1, `journal_entries.source_order_id`) is not offered again either. The buyer's name is shown to the owner
- * on the page and NEVER written into the books: a party is the books' own record, not a buyer (docs/PHASE-5.md,
+ * on the page and NEVER written into the books: a party is the books' own record, not a buyer (docs/product/PHASE-5.md,
  * "Decisions — a party is not a buyer").
  */
 export type OrderToEnter = {
@@ -144,7 +144,7 @@ async function defaultTaxOf(tx: Tx, businessId: string, country: string | null, 
  * transaction — the same one line `draftInvoiceFromOrder` writes, with no tax code. A DRAFT ONLY: it posts nothing
  * and takes no number; checking it, changing it and issuing it stay the owner's.
  *
- * WHO IT IS MADE OUT TO. A party is not a buyer and is never linked to one (docs/PHASE-5.md, decision 17), and the
+ * WHO IT IS MADE OUT TO. A party is not a buyer and is never linked to one (docs/product/PHASE-5.md, decision 17), and the
  * buyer's name is never written into the books — so the draft cannot be for "this customer". It is for ONE STAND-IN
  * customer the workspace's books hold under the code `ORDERS`, made the first time it is needed and named in the
  * language of whoever confirmed. It is the owner's party from then on: renamed on its page like any other, and

@@ -1,6 +1,6 @@
 import { excelConnector } from '../../src/books/connectors/excel.js';
 import { conformance } from './conformance.js';
-import { SAMPLE_BOOKS, SAMPLE_WITH_FIELDS } from './sample.js';
+import { SAMPLE_WITH_FIELDS } from './sample.js';
 
 /** B2 — the Nomi workbook passes the same conformance suite as the fake (B1's done-criterion). */
 const excel = excelConnector('MAD');

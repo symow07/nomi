@@ -6,7 +6,7 @@ import { seedRunTenant } from './tenant.js';
 /**
  * A9 — a conversation that needs a person must not fall out of the window.
  *
- * WHAT THE AUDIT SAID, AND WHY IT WAS HALF RIGHT. `docs/AUDIT-2026-09-20.md`
+ * WHAT THE AUDIT SAID, AND WHY IT WAS HALF RIGHT. `docs/history/AUDIT-2026-09-20.md`
  * reported that `limit 50` runs before the filters, "so past 50 conversations a
  * buyer silently vanishes from Needs you". The query does order before it caps,
  * and its `order by` deliberately floats the urgent cases — a comment in

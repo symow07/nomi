@@ -83,7 +83,7 @@ const EN = {
 
   'inbox.tools.retry': 'Try again',
   'inbox.tools.fullPage': 'Open the full page',
-  // The Split Today preview (2026-11-04; docs/DESIGN-SYSTEM.md).
+  // The Split Today preview (2026-11-04; docs/architecture/DESIGN-SYSTEM.md).
   'split.title': 'Today',
   'split.sales': 'Sales',
   'split.viewAll': 'View all',
@@ -228,7 +228,7 @@ const EN = {
   'advisor.failed': 'I couldn\'t look that up just now. Please try again in a moment.',
   'advisor.unavailable': 'Copilot can\'t answer on this installation yet.',
   'advisor.allowanceUsed': "Copilot’s allowance for today is used up, so nothing was looked up. Your assistant still answers customers.",
-  // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
+  // 0130 — the advisor's memory (docs/architecture/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'Keep your Copilot conversations?',
   'advisor.memory.ask': 'Allow Nomi to store your Copilot conversations to help analyse your business over time.',
   'advisor.memory.what': 'Your questions, the answers and the records they drew on are kept by Nomi. No one at Nomi reads them. Each question still goes to {processor} to word its answer.',
@@ -3017,7 +3017,7 @@ const EN = {
   'common.undo': 'Undo',
   'common.notFoundBody': 'It may have been removed, or the link is not quite right.',
   'common.cancel': 'Cancel',
-  // A6, the verb table (docs/UI-PATTERNS.md §13): one key per verb, shared by every button that does that job.
+  // A6, the verb table (docs/architecture/UI-PATTERNS.md §13): one key per verb, shared by every button that does that job.
   'verb.add': 'Add',
   'verb.apply': 'Apply',
   'verb.remove': 'Remove',
@@ -6107,7 +6107,7 @@ const ZH: Record<MessageKey, string> = {
 
   'inbox.tools.retry': '重试',
   'inbox.tools.fullPage': '打开完整页面',
-  // The Split Today preview (2026-11-04; docs/DESIGN-SYSTEM.md).
+  // The Split Today preview (2026-11-04; docs/architecture/DESIGN-SYSTEM.md).
   'split.title': '今天',
   'split.sales': '销售',
   'split.viewAll': '查看全部',
@@ -6251,7 +6251,7 @@ const ZH: Record<MessageKey, string> = {
   'advisor.failed': '现在查不到，请稍后再试。',
   'advisor.unavailable': '这个安装还不能使用 Copilot 回答问题。',
   'advisor.allowanceUsed': "Copilot 今天的额度已用完，所以没有查询。你的助手仍会回复客户。",
-  // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
+  // 0130 — the advisor's memory (docs/architecture/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': '保存你和 Copilot 的对话吗？',
   'advisor.memory.ask': '允许 Nomi 保存你和 Copilot 的对话，以便长期帮助分析你的生意。',
   'advisor.memory.what': '你的问题、回答以及回答所依据的记录会由 Nomi 保存。Nomi 没有任何人会阅读。每个问题仍会发送给 {processor} 来组织回答。',
@@ -8089,7 +8089,7 @@ const ZH: Record<MessageKey, string> = {
   'books.invoice.bankChoose': "选择科目",
   'books.invoice.bankNeeded': "请选择一个银行或现金科目。",
   'books.invoice.noBank': "科目表里还没有银行或现金科目，所以这里还不能登记。请读入一个工作簿，其中要有名称含“银行”或“现金”的科目。",
-  // 0226 — 发出的发票（zh：待母语审读，docs/NATIVE-REVIEW-UI.md）。
+  // 0226 — 发出的发票（zh：待母语审读，docs/product/NATIVE-REVIEW-UI.md）。
   'inbox.draft.held.invoice_window': '这个渠道的回复窗口已关闭超过一天，所以发票 {key} 的提醒先等你。客户再次来信后即可发出，或者你用别的方式联系。',
   'inbox.draft.held.invoice_language': '这位客户不用英文写，而提醒只用英文单独发出，所以发票 {key} 的提醒先等你。',
   'inbox.draft.held.invoice_mailbox': '还没有连接可以发信的邮箱，所以发票 {key} 的提醒先等你。',
@@ -12157,7 +12157,7 @@ const AR: Record<MessageKey, string> = {
 
   'inbox.tools.retry': 'إعادة المحاولة',
   'inbox.tools.fullPage': 'فتح الصفحة كاملة',
-  // The Split Today preview (2026-11-04; docs/DESIGN-SYSTEM.md).
+  // The Split Today preview (2026-11-04; docs/architecture/DESIGN-SYSTEM.md).
   'split.title': 'اليوم',
   'split.sales': 'المبيعات',
   'split.viewAll': 'عرض الكل',
@@ -12301,7 +12301,7 @@ const AR: Record<MessageKey, string> = {
   'advisor.failed': 'تعذّر البحث الآن. يُرجى المحاولة بعد قليل.',
   'advisor.unavailable': 'لا يمكن لـ Copilot الإجابة في هذا التثبيت بعد.',
   'advisor.allowanceUsed': "نفد رصيد Copilot لهذا اليوم، لذلك لم يُبحث عن شيء. الرد على العملاء مستمر.",
-  // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
+  // 0130 — the advisor's memory (docs/architecture/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'حفظ محادثات Copilot؟',
   'advisor.memory.ask': 'السماح لـ Nomi بحفظ محادثات Copilot للمساعدة في تحليل النشاط التجاري مع مرور الوقت.',
   'advisor.memory.what': 'تحفظ Nomi الأسئلة والإجابات والسجلات التي استندت إليها، ولا يقرؤها أحد في Nomi. ويُرسل كل سؤال إلى {processor} لصياغة الإجابة، كما يحدث الآن.',
@@ -14137,7 +14137,7 @@ const AR: Record<MessageKey, string> = {
   'books.invoice.bankChoose': "اختيار حساب",
   'books.invoice.bankNeeded': "يُرجى اختيار حساب بنك أو صندوق.",
   'books.invoice.noBank': "لا يوجد بعد حساب بنك أو صندوق في مخطط الحسابات، لذلك لا يمكن التسجيل هنا. يمكن قراءة مصنّف فيه حساب يحمل اسمه كلمة «بنك» أو «صندوق».",
-  // 0226 — الفواتير الصادرة (ar: تنتظر قراءة أصلية، docs/NATIVE-REVIEW-UI.md).
+  // 0226 — الفواتير الصادرة (ar: تنتظر قراءة أصلية، docs/product/NATIVE-REVIEW-UI.md).
   'inbox.draft.held.invoice_window': 'نافذة الرد على هذه القناة مغلقة منذ أكثر من يوم، لذلك ينتظرك تذكير الفاتورة {key}. يمكن إرساله بعد أن يكتب العميل من جديد، أو التواصل بطريقة أخرى.',
   'inbox.draft.held.invoice_language': 'هذا العميل لا يكتب بالإنجليزية، والتذكيرات تُرسل وحدها بالإنجليزية فقط، لذلك ينتظرك تذكير الفاتورة {key}.',
   'inbox.draft.held.invoice_mailbox': 'لا يوجد بريد متصل للإرسال منه، لذلك ينتظرك تذكير الفاتورة {key}.',
@@ -18162,7 +18162,7 @@ const AR: Record<MessageKey, string> = {
  * UI-es (0119, decision 39) — the owner's pages in Spanish. Addressed with tú;
  * nobody gendered (rule 6): {name} with a verb, never an adjective that agrees,
  * customers as "tu cliente" / "cada cliente" / "quien escribe". Awaits a native
- * read (docs/NATIVE-REVIEW-UI.md); not a gate.
+ * read (docs/product/NATIVE-REVIEW-UI.md); not a gate.
  */
 const ES: Record<MessageKey, string> = {
   ...REDESIGN_EN,
@@ -18209,7 +18209,7 @@ const ES: Record<MessageKey, string> = {
 
   'inbox.tools.retry': 'Intentar de nuevo',
   'inbox.tools.fullPage': 'Abrir la página completa',
-  // The Split Today preview (2026-11-04; docs/DESIGN-SYSTEM.md).
+  // The Split Today preview (2026-11-04; docs/architecture/DESIGN-SYSTEM.md).
   'split.title': 'Hoy',
   'split.sales': 'Ventas',
   'split.viewAll': 'Ver todo',
@@ -18352,7 +18352,7 @@ const ES: Record<MessageKey, string> = {
   'advisor.failed': 'No se pudo consultar ahora. Inténtalo de nuevo en un momento.',
   'advisor.unavailable': 'Copilot todavía no puede responder en esta instalación.',
   'advisor.allowanceUsed': "El cupo de Copilot de hoy se agotó, así que no se consultó nada. Tu asistente sigue respondiendo a los clientes.",
-  // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
+  // 0130 — the advisor's memory (docs/architecture/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': '¿Guardar tus conversaciones con Copilot?',
   'advisor.memory.ask': 'Permite que Nomi guarde tus conversaciones con Copilot para ayudar a analizar tu negocio con el tiempo.',
   'advisor.memory.what': 'Tus preguntas, las respuestas y los registros en que se basan los guarda Nomi. Nadie en Nomi los lee. Cada pregunta sigue enviándose a {processor} para redactar la respuesta.',
@@ -20181,7 +20181,7 @@ const ES: Record<MessageKey, string> = {
   'books.invoice.bankChoose': "Elige una cuenta",
   'books.invoice.bankNeeded': "Elige una cuenta de banco o caja.",
   'books.invoice.noBank': "Tu plan de cuentas aún no tiene una cuenta de banco o caja, así que aquí no se puede registrar nada. Importa una hoja de cálculo con una cuenta que lleve «banco» o «caja» en el nombre.",
-  // 0226 — facturas que salen (es: pendiente de lectura nativa, docs/NATIVE-REVIEW-UI.md).
+  // 0226 — facturas que salen (es: pendiente de lectura nativa, docs/product/NATIVE-REVIEW-UI.md).
   'inbox.draft.held.invoice_window': 'La ventana de este canal lleva cerrada más de un día, así que el recordatorio de la factura {key} te espera. Podrá salir cuando vuelvan a escribir, o puedes contactar de otra forma.',
   'inbox.draft.held.invoice_language': 'Quien escribe no lo hace en inglés, y los recordatorios solo salen solos en inglés, así que el recordatorio de la factura {key} te espera.',
   'inbox.draft.held.invoice_mailbox': 'No hay un buzón conectado desde el que enviar, así que el recordatorio de la factura {key} te espera.',
@@ -24154,7 +24154,7 @@ const ES: Record<MessageKey, string> = {
  * with a verb and never an adjective that agrees, no il/elle for the
  * assistant or a customer, no participle that agrees with the owner. French
  * typography (U+202F before ? ! ;, U+00A0 before : and inside « »). Awaits a
- * native read (docs/NATIVE-REVIEW-UI.md); not a gate.
+ * native read (docs/product/NATIVE-REVIEW-UI.md); not a gate.
  */
 const FR: Record<MessageKey, string> = {
   ...REDESIGN_EN,
@@ -24201,7 +24201,7 @@ const FR: Record<MessageKey, string> = {
 
   'inbox.tools.retry': 'Réessayer',
   'inbox.tools.fullPage': 'Ouvrir la page complète',
-  // The Split Today preview (2026-11-04; docs/DESIGN-SYSTEM.md).
+  // The Split Today preview (2026-11-04; docs/architecture/DESIGN-SYSTEM.md).
   'split.title': "Aujourd'hui",
   'split.sales': 'Ventes',
   'split.viewAll': 'Tout voir',
@@ -24344,7 +24344,7 @@ const FR: Record<MessageKey, string> = {
   'advisor.failed': 'La recherche n’a pas abouti. Réessayez dans un instant.',
   'advisor.unavailable': 'Copilot ne peut pas encore répondre sur cette installation.',
   'advisor.allowanceUsed': "Le quota de Copilot pour aujourd’hui est épuisé : rien n’a été recherché. Votre assistant continue de répondre aux clients.",
-  // 0130 — the advisor's memory (docs/ADVISOR-MEMORY.md §9.1–9.2).
+  // 0130 — the advisor's memory (docs/architecture/ADVISOR-MEMORY.md §9.1–9.2).
   'advisor.memory.title': 'Conserver vos conversations avec Copilot ?',
   'advisor.memory.ask': 'Autoriser Nomi à conserver vos conversations avec Copilot pour aider à analyser votre activité dans la durée.',
   'advisor.memory.what': 'Vos questions, les réponses et les données qui les fondent sont conservées par Nomi. Personne chez Nomi ne les lit. Chaque question est toujours envoyée à {processor} pour rédiger la réponse.',
@@ -26174,7 +26174,7 @@ const FR: Record<MessageKey, string> = {
   'books.invoice.bankChoose': "Choisissez un compte",
   'books.invoice.bankNeeded': "Choisissez un compte de banque ou de caisse.",
   'books.invoice.noBank': "Votre plan comptable n'a pas encore de compte de banque ou de caisse : rien ne peut être enregistré ici. Importez un classeur avec un compte dont le nom contient « banque » ou « caisse ».",
-  // 0226 — factures qui partent (fr : en attente d'une lecture native, docs/NATIVE-REVIEW-UI.md).
+  // 0226 — factures qui partent (fr : en attente d'une lecture native, docs/product/NATIVE-REVIEW-UI.md).
   'inbox.draft.held.invoice_window': 'La fenêtre de ce canal est fermée depuis plus d’un jour : le rappel de la facture {key} vous attend. L’envoi redevient possible quand la personne écrit de nouveau ; vous pouvez aussi la joindre autrement.',
   'inbox.draft.held.invoice_language': 'Cette personne n’écrit pas en anglais, et les rappels ne partent seuls qu’en anglais : le rappel de la facture {key} vous attend.',
   'inbox.draft.held.invoice_mailbox': 'Aucune boîte mail n’est connectée pour l’envoi : le rappel de la facture {key} vous attend.',

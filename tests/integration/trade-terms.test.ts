@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import { seedRunTenant, flashSaid} from './tenant.js';
+import { seedRunTenant } from './tenant.js';
 
 /**
  * G6 — the terms on a proforma are hers, end to end.

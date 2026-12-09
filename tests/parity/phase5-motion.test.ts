@@ -35,7 +35,7 @@ import { parse, select, type El } from './dom-lite.js';
  *
  * The owner: "Motion is wired but unfeelable … the test is whether a person
  * can see it, not whether it exists in the code." This file used to pass when
- * the stylesheet's TEXT held the rules (docs/MOTION-TRUTH.md: it "never
+ * the stylesheet's TEXT held the rules (docs/architecture/MOTION-TRUTH.md: it "never
  * renders a page"). Now it holds three things:
  *
  *   1. every rule that moves something names an element the product really
@@ -48,7 +48,7 @@ import { parse, select, type El } from './dom-lite.js';
  *      asked for less motion.
  *
  * The frames themselves were looked at, by eye, in recordings of each motion
- * firing (docs/design/motion/).
+ * firing (docs/architecture/design/motion/).
  * Undo where taking something away only sets it aside. The assistant at work,
  * shown where its reply will be, and the reply drawn into the page without a
  * reload.

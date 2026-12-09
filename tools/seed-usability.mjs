@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Make the usability workspace ready, then check the script's own list line by line
- * (docs/USABILITY-SCRIPT.md, "Before the session").
+ * (docs/operations/USABILITY-SCRIPT.md, "Before the session").
  *
  *   bash .claude/skills/run-nomi/smoke.sh                              # local instance (the beauty demo)
  *   MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi \

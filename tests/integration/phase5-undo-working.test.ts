@@ -1,13 +1,12 @@
 import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { randomUUID, createHmac } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { FLASH_COOKIE } from '../../src/api/web/flash.js';
 import { offlineModels } from '../pipeline/fakes.js';
 import { signUpWithCode, type Outbox, PASSING_BOT_CHECK } from './signUpWithCode.js';
 
 /** The same derivation main.ts makes, so a notice this app minted can be read. */
-const WEB_SECRET = createHmac('sha256', 'a'.repeat(64)).update('yf-web-session').digest('hex');
 
 /**
  * PHASE 5 OF THE UI REBUILD (2026-10-02), through the real production

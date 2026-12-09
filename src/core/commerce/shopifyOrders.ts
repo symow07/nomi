@@ -182,7 +182,6 @@ export function readOrderAnswer(json: unknown, ask: {
     const delivered = instant(fo['deliveredAt']);
     const expected = instant(fo['estimatedDeliveryAt']);
     const tracking = list(fo['trackingInfo']).slice(0, SHOPIFY_TRACKING_PER_FULFILLMENT).map((t) => {
-      const to = obj(t);
       const number = line(obj(t)?.['number'], 80);
       return number ? { number } : null;
     }).filter((t): t is { number: string } => t !== null);

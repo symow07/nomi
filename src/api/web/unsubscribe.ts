@@ -4,8 +4,7 @@ import { readUnsubscribe, type UnsubscribeClaim } from '../../outbound/unsubscri
 import { suppress } from '../../db/contacts.js';
 import { recordAddressStop } from '../../db/optOuts.js';
 import { t } from './say.js';
-import { dirOf, type Locale } from '../../core/owner/i18n/locale.js';
-import { cssVariables } from '../../core/owner/css.js';
+import { type Locale } from '../../core/owner/i18n/locale.js';
 import { publicFrame, publicTop, PUBLIC_TOP_CSS, esc } from './layout.js';
 
 /**

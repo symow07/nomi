@@ -8,7 +8,7 @@ import { REGULAR_ORDERS, SPEND_STATUSES } from '../../src/db/customerValue.js';
 import { DEMO_CONVERSATIONS, DEMO_NAMESPACE, DEMO_PRODUCTS } from '../../src/demo/factory.js';
 
 /**
- * The usability workspace (docs/USABILITY-SCRIPT.md "开始前的准备") is a
+ * The usability workspace (docs/operations/USABILITY-SCRIPT.md "开始前的准备") is a
  * fixture with a list to meet. This holds the shape of the fixture; the
  * integration test of the same name holds that the app's own readers see it
  * the way the script needs.

@@ -1,7 +1,7 @@
 /**
  * Block G (0255) — the assistant in the team's own staff groups: what it says in a group (`tg.*`, said in the asker's
  * Telegram language) and Settings → Team groups (`tgPage.*`). Every line here is queued for a native read
- * (docs/NATIVE-REVIEW-UI.md).
+ * (docs/product/NATIVE-REVIEW-UI.md).
  */
 export const TEAM_GROUPS_EN = {
   "tg.unnamed": "Your assistant",

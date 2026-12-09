@@ -47,6 +47,6 @@ describe('S2 · labels', () => {
     expect(inbox).toContain('const labelFilter = labels.length ? `<nav class="si-fils" aria-label=');
     expect(inbox).toContain("t(locale, 'labels.filterLabel')");
     expect(row).not.toMatch(/label-on/);
-    expect(readFileSync(new URL('../../src/api/web/panes.ts', import.meta.url), 'utf8')).toContain('${labelsBlock(p, locale, conversationId)}');
+    expect(readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8')).toContain('labelsHtml:labelsBlock(labelled,locale,null,');
   });
 });

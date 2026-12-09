@@ -230,22 +230,22 @@ describe('the wiring', () => {
   });
 
   it('it is documented where an operator looks', () => {
-    expect(read('docs/env-checklist.md')).toContain('`HEALTH_PING_URL`');
+    expect(read('docs/operations/env-checklist.md')).toContain('`HEALTH_PING_URL`');
     expect(read('.env.example')).toContain('#HEALTH_PING_URL=');
-    const doc = read('docs/MONITORING.md');
+    const doc = read('docs/operations/MONITORING.md');
     for (const step of ['Nomi app', 'Period **5 minutes**', 'Grace Time **10 minutes**', 'HEALTH_PING_URL', 'Variables']) {
       expect(doc, step).toContain(step);
     }
   });
 
   it('Railway only replaces a running deploy once /health answers — and still migrates first', () => {
-    // Since 2026-10-28 both are the nomi service's own settings, read back from Railway (docs/DEPLOYMENT.md, "Where
+    // Since 2026-10-28 both are the nomi service's own settings, read back from Railway (docs/operations/DEPLOYMENT.md, "Where
     // the two deploy settings live"). A config file in the repo would override them for every deploy, so none may
     // come back; the repository's part is to say what the service must hold.
     for (const f of ['railway.json', 'railway.toml']) {
       expect(existsSync(fileURLToPath(new URL(`../../${f}`, import.meta.url))), f).toBe(false);
     }
-    const doc = read('docs/DEPLOYMENT.md');
+    const doc = read('docs/operations/DEPLOYMENT.md');
     expect(doc).toContain('Pre-deploy Command: `node tools/migrate.mjs`');
     expect(doc).toContain('Healthcheck Path: `/health`');
   });

@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import Fastify from 'fastify';
-import { sql } from 'kysely';
 import { seedRunTenant, RUN_BIZ } from './tenant.js';
 
 /**

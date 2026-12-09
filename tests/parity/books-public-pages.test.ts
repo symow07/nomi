@@ -9,7 +9,7 @@ import { BOOKS_RETENTION } from '../../src/core/legal/booksRetention.js';
 import { withoutIsolates } from './isolates.js';
 
 /**
- * A6 (2026-10-28; docs/LAUNCH-CHECKLIST.md, "Before the books are switched on for ANY workspace") — the public pages
+ * A6 (2026-10-28; docs/operations/LAUNCH-CHECKLIST.md, "Before the books are switched on for ANY workspace") — the public pages
  * describe the books before anyone's are switched on: what they hold and who sees them, the shop's own Odoo, the
  * provider that reads a paper the owner asks it to (the replies' own provider, D6), what closure keeps, for how long
  * and why, imported history; and, on the deletion page, that a customer's deletion leaves the books' entries that

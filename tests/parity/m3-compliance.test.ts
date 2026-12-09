@@ -7,9 +7,8 @@ import {
   MAX_SEND_ATTEMPTS, RETRY_MAX_MS, SENDING_RECLAIM_MS,
 } from '../../src/core/channel/delivery.js';
 import { gateOutbound, cancelableOnTakeover } from '../../src/core/channel/sendGate.js';
-import { deriveHealth, CHANNEL_STATUS_ZH } from '../../src/core/channel/health.js';
+import { deriveHealth } from '../../src/core/channel/health.js';
 import { renderChannelScreen, testChannel, type ChannelsData } from '../../src/api/web/channels.js';
-import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
@@ -144,7 +143,6 @@ describe('M3 · connection health and 对话渠道 surfaces', () => {
   };
 
   it('the five statuses map to the locked Chinese labels', () => {
-    expect(Object.values(CHANNEL_STATUS_ZH)).toEqual(['已连接', '正在连接', '需要处理', '已断开', '暂时异常']);
     expect(deriveHealth(base, '小雅').status).toBe('connected');
     expect(deriveHealth({ ...base, connecting: true }, '小雅').status).toBe('connecting');
     expect(deriveHealth({ ...base, credentialActive: false }, '小雅').status).toBe('needs_attention');

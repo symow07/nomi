@@ -169,7 +169,7 @@ describe('CC-02, 0126 · closing erases, at once, and the page says so', () => {
   });
 
   it('the runbook exists and names the tool', () => {
-    const doc = read('docs/DATA-DELETION-RUNBOOK.md');
+    const doc = read('docs/operations/DATA-DELETION-RUNBOOK.md');
     expect(doc).toContain('tools/erase-workspace.mjs');
     expect(doc, 'offer the export before the thing that cannot be undone').toMatch(/export first/i);
   });

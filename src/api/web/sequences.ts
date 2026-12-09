@@ -12,7 +12,7 @@ import { t } from './say.js';
 
 import { MAX_HOLD_DAYS } from '../../core/outreach/sequence.js';
 import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
-import { back, deeper, esc, conversationUrl } from './layout.js';
+import { back, esc, conversationUrl } from './layout.js';
 import { fieldRow, rowsCard, cardActs } from './rows.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';

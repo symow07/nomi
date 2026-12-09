@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 /**
  * G21 — the environment documentation matches the environment.
  *
- * `docs/env-checklist.md` opens by promising "everything the running process
+ * `docs/operations/env-checklist.md` opens by promising "everything the running process
  * reads". It was true when it was written and then quietly stopped being: the
  * `PORT` default said 8080 while `validateEnv` used 8787, and the three pool
  * settings in `.env.example` appeared in no table at all. A checklist that is
@@ -34,8 +34,8 @@ async function envNames(dir = SRC): Promise<ReadonlySet<string>> {
 }
 
 describe('G21 · the checklist knows what the code reads', () => {
-  it('every environment variable src/ reads is in docs/env-checklist.md', async () => {
-    const doc = await readFile(new URL('../../docs/env-checklist.md', import.meta.url), 'utf8');
+  it('every environment variable src/ reads is in docs/operations/env-checklist.md', async () => {
+    const doc = await readFile(new URL('../../docs/operations/env-checklist.md', import.meta.url), 'utf8');
     const missing = [...await envNames()].filter((n) => !doc.includes(n)).sort();
     expect(missing, `undocumented environment variables:\n  ${missing.join('\n  ')}`).toEqual([]);
   });
@@ -53,7 +53,7 @@ describe('G21 · the checklist knows what the code reads', () => {
     const main = await readFile(new URL('../../src/main.ts', import.meta.url), 'utf8');
     const fromCode = /PORT[^\n]*\|\|\s*(\d{2,5})/.exec(main)?.[1];
     expect(fromCode, 'validateEnv no longer defaults PORT the way this test reads it').toBeTruthy();
-    const doc = await readFile(new URL('../../docs/env-checklist.md', import.meta.url), 'utf8');
+    const doc = await readFile(new URL('../../docs/operations/env-checklist.md', import.meta.url), 'utf8');
     expect(doc).toContain(`| \`PORT\` | \`${fromCode}\` |`);
     // …and the "verifying" curl at the bottom points at the same port.
     expect(doc).toContain(`http://localhost:${fromCode}/health`);

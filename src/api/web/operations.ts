@@ -11,7 +11,7 @@ import { ownershipOf } from '../../core/conversation/ownership.js';
 import { loadKnowledgeOps, type Range } from './knowledge-insights.js';
 import { loadChannels } from './channels.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
-import { capabilityName, steppedName, type MessageKey } from '../../core/owner/i18n/messages.js';
+import { steppedName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { formatList } from '../../core/owner/i18n/format.js';
 import { t, tn, assistantName, setupState } from './say.js';
 import { STEP_LINK } from './onboarding.js';

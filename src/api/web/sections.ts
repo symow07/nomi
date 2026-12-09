@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, tn, booksShown, viewerRole, outreachShown, exportSettingsShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
 import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
@@ -174,7 +174,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   ],
   ask: [],
   settings: [
-    // Jury fixes, thread S (2026-12-01; docs/JURY-FIXES.md "Settings map") — the groups are named by the seller's jobs.
+    // Jury fixes, thread S (2026-12-01; docs/product/JURY-FIXES.md "Settings map") — the groups are named by the seller's jobs.
     // Twelve entries with Books off (its switch), seventeen with it on (two under "For your accountant"). A page's menu label and its title are ONE key wherever the page
     // already had a title in every language (tests/parity/settings-safety-lines.test.ts holds them equal).
     { id: 'business', label: 'settings.group.business', show: notAccountant, items: [

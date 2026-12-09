@@ -152,7 +152,7 @@ export function erasureNotice(kind: 'customer' | 'workspace', lines: readonly Re
       ? `An owner deleted a customer's data in Nomi. It is gone from the database now.${many ? ` They were ${lines.length} customer records in that workspace (the same phone number or e-mail address); each has its line.` : ''}`
       : 'An owner closed a workspace. Everything in it is gone from the database now.'}\n\n`
       + `The erasure ledger's ${many ? 'lines' : 'line'}, ids only. Keep this mail: if a backup is ever restored, `
-      + `save ${many ? 'these lines' : 'this line'} to a file and give it to tools/replay-erasures.mjs --ledger (docs/BACKUP-RESTORE.md, "Restore").\n\n`
+      + `save ${many ? 'these lines' : 'this line'} to a file and give it to tools/replay-erasures.mjs --ledger (docs/operations/BACKUP-RESTORE.md, "Restore").\n\n`
       + `${json}\n`,
   };
 }

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { PRACTICE_COPY, PRACTICE_COPY_CHILDREN, PRACTICE_SKIP } from './practice-tables.js';
 
 /**
- * PRACTICE, PER WORKSPACE — the copy (P2, 0086; docs/PRACTICE.md), against
+ * PRACTICE, PER WORKSPACE — the copy (P2, 0086; docs/architecture/PRACTICE.md), against
  * Postgres: what `practice_refresh` copies and what it never does, that it
  * refreshes in place, and that a copy can reach nobody.
  */

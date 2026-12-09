@@ -1,15 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync } from 'node:fs';
 import { effectiveMode, NO_KILL_SWITCHES, type KillSwitches } from '../../src/core/ops/killSwitch.js';
 import { PERF_BUDGETS } from '../../src/core/ops/perf.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { computeQuote } from '../../src/core/commerce/quote.js';
-import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
-import { textWidth } from '../../src/core/owner/components.js';
 import { product, tiers, policy } from './fixtures.js';
 
-const T0 = new Date('2026-07-18T08:00:00Z');
-const after = (h: number) => new Date(T0.getTime() + h * 3600 * 1000);
 
 /* ── LLM outage: hold, never drop ────────────────────────────────────────── */
 

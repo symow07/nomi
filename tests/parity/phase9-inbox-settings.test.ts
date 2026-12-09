@@ -524,7 +524,6 @@ const PAGES: Record<string, (l: Locale) => string> = {
   forbidden: (l) => forbiddenSection({ own: [], floor: FORBIDDEN_FLOOR }, l),
 };
 const draw = (page: string, l: Locale): string => withoutIsolates(PAGES[page]!(l));
-const textOf = (h: string) => h.replace(/<[^>]+>/g, ' ');
 
 describe('the settings pages', () => {
   it('V1-465 · V1-470 · V1-476 · V1-478 · V1-499 · V1-506 · each tab names its page by its heading, not "Setup"', () => {

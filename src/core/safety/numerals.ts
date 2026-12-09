@@ -241,7 +241,7 @@ function dotFigures(text: string): { value: number; at: [number, number]; oneWay
 export const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
 
 /**
- * PC (2026-10-04, the owner's decision; docs/PRODUCT-CODE-CHECK.md) — A
+ * PC (2026-10-04, the owner's decision; docs/architecture/PRODUCT-CODE-CHECK.md) — A
  * PRODUCT'S OWN WORDS ARE NOT A FIGURE ANYBODY INVENTED.
  *
  * "The ZX-300 comes in blue" was held for its 300, and every product of the

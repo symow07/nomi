@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { llmClient, requestExtrasFor, type LlmProvider } from '../../src/llm/provider.js';
 import { anthropicReplyWriter, usageOf } from '../../src/llm/anthropic.js';
 import {
-  fromChatCompletion, openAiFetch, speaksOpenAi, toChatCompletion, withoutOutputFormat,
+  fromChatCompletion,
+  speaksOpenAi,
+  toChatCompletion,
+  withoutOutputFormat,
 } from '../../src/llm/openAiFormat.js';
 import { ANALYSIS_SCHEMA, WRITER_SCHEMA } from '../../src/llm/outputSchemas.js';
 import { classifyProviderFailure } from '../../src/llm/providerFailure.js';

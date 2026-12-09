@@ -78,7 +78,6 @@ const page = (active: string, path: string, locale: typeof LOCALES[number] = 'en
 const css = linkedCss(page('home', '/app'));
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
 const bodyOf = (sel: string) => rules.filter((r) => r.sel.split(/,(?![^(]*\))/).map((x) => x.trim()).includes(sel)).map((r) => r.body).join(';');
-const pathOf = (svg: string) => /<path d="([^"]+)"\/>/.exec(svg)?.[1];
 /** The phone's block: the one that dissolves the rail into its row of tiles. */
 const phoneBlock = (() => {
   const at = css.indexOf('nav.side .nl-body { display:contents; }');

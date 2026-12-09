@@ -109,7 +109,7 @@ export const orderStageStale = (at: Date, now: Date, days: number): boolean =>
 /**
  * B12 — the stage, in the customer's language. The positioning rewrite: not everything sold is produced to order, so
  * `in_production` is "being prepared". Each sentence is about the order, never the customer, so none takes a gender.
- * Queued for a native read (docs/NATIVE-REVIEW-UI.md).
+ * Queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
  */
 const STATE_WORDS: Readonly<Record<FixedLanguage, Readonly<Record<ReportedOrderState, string>>>> = {
   en: { confirmed: 'confirmed', in_production: 'being prepared', shipped: 'shipped', cancelled: 'cancelled', pending_confirmation: 'awaiting confirmation' },

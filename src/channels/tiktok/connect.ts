@@ -10,7 +10,7 @@ import {
 } from './api.js';
 
 /**
- * 0215 — A BUSINESS CONNECTS ITS OWN TIKTOK ACCOUNT (docs/TIKTOK-CHANNEL.md, surface A). Owner only, under the same
+ * 0215 — A BUSINESS CONNECTS ITS OWN TIKTOK ACCOUNT (docs/guides/TIKTOK-CHANNEL.md, surface A). Owner only, under the same
  * decision as activating messaging (it decides whose conversations land here, and as whom replies leave), and behind
  * the operator's stop and first-connection approval like every connect (app.ts `connectionRefusal`).
  *

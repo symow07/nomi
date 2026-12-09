@@ -194,7 +194,7 @@ export interface PageTranscriber {
 }
 
 /**
- * THE ADVISOR BATCH (2026-10-06) — the owner's advisor (docs/ADVISOR-GROUNDING.md). The model does two things
+ * THE ADVISOR BATCH (2026-10-06) — the owner's advisor (docs/architecture/ADVISOR-GROUNDING.md). The model does two things
  * and nothing more: it says which question of the fixed catalogue was asked, and it phrases an answer from the
  * facts a read-only query produced. It never sees the database, and what it writes is checked against those
  * facts before anyone reads it (src/advisor/check.ts, rule 4): a figure, a date or a name that is not in them
@@ -207,7 +207,7 @@ export interface AdvisorModel {
     entries: readonly { readonly id: string; readonly ask: string }[];
     /**
      * 0130 — a follow-up's context: at most the last three turns of this one conversation, as the question,
-     * the entry it resolved to and what it named — never an answer or a figure (docs/ADVISOR-MEMORY.md §4).
+     * the entry it resolved to and what it named — never an answer or a figure (docs/architecture/ADVISOR-MEMORY.md §4).
      */
     earlier?: readonly { readonly question: string; readonly entry: string; readonly params: Readonly<Record<string, string | null>> }[];
   }): Promise<{

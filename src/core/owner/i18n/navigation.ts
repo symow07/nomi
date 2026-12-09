@@ -1,6 +1,6 @@
 /** The navigation block (2026-11-25, the owner's decision): a rail of areas and, inside each area, a section sidebar
  * that lists all of it (sections.ts). Every catalogue is written here, all five, so no word in the sidebar falls back
- * to English. The non-English lines are listed for a native read in docs/NATIVE-REVIEW-UI.md under "Navigation". */
+ * to English. The non-English lines are listed for a native read in docs/product/NATIVE-REVIEW-UI.md under "Navigation". */
 export const NAVIGATION_EN = {
   'nav.reports': 'Reports',
   'side.label': 'In this area',

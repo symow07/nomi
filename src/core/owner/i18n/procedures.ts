@@ -1,4 +1,4 @@
-/** Owner-facing procedures presentation (Block 3 PR 2; 0229). English only, listed in docs/NATIVE-REVIEW-UI.md. */
+/** Owner-facing procedures presentation (Block 3 PR 2; 0229). English only, listed in docs/product/NATIVE-REVIEW-UI.md. */
 export const PROCEDURES_EN = {
   'procedures.title': 'Procedures',
   'procedures.lede': 'Your own steps for one situation. The assistant does one step per message; a step that hands to you is where you take over.',

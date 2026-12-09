@@ -22,7 +22,6 @@ import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 const NOW = new Date('2026-08-31T02:00:00Z');
 const SPF_OK = 'v=spf1 include:mail.example.net ~all';
 const DKIM_OK = 'v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQ==';
-const DMARC_OK = 'v=DMARC1; p=quarantine; rua=mailto:d@example.com';
 const INCLUDE = 'mail.example.net';
 
 const check = (over: Partial<DomainCheck> = {}): DomainCheck =>

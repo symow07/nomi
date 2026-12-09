@@ -8,7 +8,6 @@ import { guardNumerals } from '../../src/core/safety/numerals.js';
 import { renderProductList, renderProductDetail, type ProductListItem, type ProductDetail } from '../../src/api/web/products.js';
 import { reviewPage } from './reviewPage.js';
 import { renderProof, type ProofView } from '../../src/api/web/proof.js';
-import { parsePriceLines, validateExtracted } from '../../src/core/onboard/catalogImport.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';

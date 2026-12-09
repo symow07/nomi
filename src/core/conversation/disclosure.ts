@@ -85,7 +85,7 @@ const isDisclosureLocale = (v: string): v is DisclosureLocale =>
  *
  * Until 2026-09-30 it was ONE answer for the whole product: adding es and fr
  * unread (#124) stopped every workspace sending alone, Westlake's included,
- * which nobody had decided (docs/PROGRESS.md, "The owner's questions").
+ * which nobody had decided (docs/product/PROGRESS.md, "The owner's questions").
  *
  * LIFTED for zh 2026-09-28: the owner read the `zh` string above. Arabic was
  * lifted the same day, set back on 2026-10-10 (its second clause had been

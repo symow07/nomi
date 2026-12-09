@@ -4,13 +4,9 @@ import {
   computeImageInquiry, parseCaptionQuantity, MATCH_MIN_RELEVANCE,
   type ImageTurnDeps,
 } from '../../src/pipeline/imageTurn.js';
-import { computeQuote } from '../../src/core/commerce/quote.js';
 import { renderDemoScript, demoSeedSql, DEMO_PRODUCTS, DEMO_BUYERS, DEMO_CONVERSATIONS } from '../../src/demo/factory.js';
 import { whatsappSimulator } from '../../src/channels/whatsapp/simulator.js';
 import { whatsappMediaFetcher } from '../../src/channels/whatsapp/media.js';
-import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
-import { textWidth } from '../../src/core/owner/components.js';
-import { BUDGET } from '../../src/core/owner/tokens.js';
 import { product, tiers, policy } from './fixtures.js';
 import type { RetrievedProduct } from '../../src/retrieval/ports.js';
 import type { ProductId } from '../../src/core/types/ids.js';

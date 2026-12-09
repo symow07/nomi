@@ -12,7 +12,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
  * Now: each long page lists its sections before the first, every section can be linked to, and the cookie table
  * keeps words whole — a labelled block per cookie on a phone, its labels the table's own headings. The legal text is
  * unchanged word for word in every language: proven outside the tests by a before/after visible-text diff of the five
- * pages in the five languages (docs/design/ui-correction/block8; the builder's report), since a test cannot read
+ * pages in the five languages (docs/architecture/design/ui-correction/block8; the builder's report), since a test cannot read
  * cfc71dca. Here: every heading is still written as it was (`<h2>…</h2>`), so the pins on the text still hold.
  */
 const FACTS: LegalFacts = { processor: DEFAULT_PROCESSOR, hosting: HOSTING };

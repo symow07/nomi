@@ -4,7 +4,6 @@ import Fastify from 'fastify';
 import { sql } from 'kysely';
 import { randomUUID, createHmac } from 'node:crypto';
 import { flashSaid, runDigits } from './tenant.js';
-import { t } from '../../src/core/owner/i18n/messages.js';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
 import type { ChannelAdapter } from '../../src/channels/contract.js';
 

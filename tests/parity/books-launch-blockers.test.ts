@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The books' launch blockers (the owner, 2026-10-22; docs/LAUNCH-CHECKLIST.md). While a workspace holding papers
+ * The books' launch blockers (the owner, 2026-10-22; docs/operations/LAUNCH-CHECKLIST.md). While a workspace holding papers
  * cannot close, the books are switched on for nobody: `tools/books-area.mjs --on` refuses, before it connects, and
  * names what is still to build. The tool's list and the checklist's section are one list.
  */
@@ -43,7 +43,7 @@ describe('the books are switched on for nobody while a launch blocker stands', (
 
   it('the tool and the checklist are one list: both items struck (E1 the papers copy, A6 the public pages)', () => {
     expect(blockers()).toEqual([]);
-    const section = /## Before the books are switched on for ANY workspace — BLOCKING[\s\S]*?(?=\n## )/.exec(read('docs/LAUNCH-CHECKLIST.md'))?.[0] ?? '';
+    const section = /## Before the books are switched on for ANY workspace — BLOCKING[\s\S]*?(?=\n## )/.exec(read('docs/operations/LAUNCH-CHECKLIST.md'))?.[0] ?? '';
     expect(section).toContain('tools/books-area.mjs');
     expect(section).toMatch(/~~The owner's copy of their papers, and closure of a workspace holding\s+papers\.~~ \*\*Done \(E1, 0205/);
     expect(section).toMatch(/~~\*\*The public pages describe the books\.\*\*~~ \*\*Done \(A6's lines, 2026-10-28/);
@@ -61,7 +61,7 @@ describe('the books are switched on for nobody while a launch blocker stands', (
     expect(read('tools/books-area.mjs')).toMatch(/const owed = blockersFor\(biz\.country\);\s+if \(want === true && owed\.length > 0\)/);
     // and nothing names a Moroccan item
     expect(run(['--business', BIZ, '--on']).err).not.toContain('And for a Moroccan workspace');
-    const section = /## Before the books are switched on for a MOROCCAN workspace — BLOCKING[\s\S]*?(?=\n## )/.exec(read('docs/LAUNCH-CHECKLIST.md'))?.[0] ?? '';
+    const section = /## Before the books are switched on for a MOROCCAN workspace — BLOCKING[\s\S]*?(?=\n## )/.exec(read('docs/operations/LAUNCH-CHECKLIST.md'))?.[0] ?? '';
     expect(section).toMatch(/~~The business's legal identifiers — ICE, IF and RC — held on its profile,[\s\S]*?~~ \*\*Done \(E2, 0206/);
     expect(section).toMatch(/~~\*\*The FEC named as the DGI requires\.\*\*~~ \*\*Closed \(R2, 0209/);
     expect(section).toContain("Nomi's default filename convention. Your\n  accountant may ask for a different one — you can change it here.");

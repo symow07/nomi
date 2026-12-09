@@ -5,7 +5,7 @@ import type { MetaFetch } from '../meta/messaging.js';
  * WA — A BUSINESS CONNECTS ITS OWN WHATSAPP NUMBER (Meta's Embedded Signup,
  * the Tech Provider path; decision 43). Built as if Tech Provider status and
  * the review had passed: none of it has met Meta's real servers (the
- * never-run list in docs/PROGRESS.md).
+ * never-run list in docs/product/PROGRESS.md).
  *
  * THE FLOW, with no script on our page (the Page connect's shape, C10):
  *

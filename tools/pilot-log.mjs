@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GATE A — THE PILOT LOG (docs/GATE-A-KIT.md §3). Every confusion, hesitation, correction, surprise and moment of
+ * GATE A — THE PILOT LOG (docs/operations/GATE-A-KIT.md §3). Every confusion, hesitation, correction, surprise and moment of
  * trust from the first real owner, written down the evening it happened, and ordered for fixing at the weekend.
  * The table is `pilot_log` (0012); this is its one writer. It was written by hand once (a SQL editor); the module
  * that ordered it (`src/pilot/log.ts`) was removed when no entry had ever been logged (b24f052c) — the kinds and

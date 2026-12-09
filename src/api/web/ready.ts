@@ -15,7 +15,6 @@ import { t, assistantName } from './say.js';
 import { esc, deeper, ASSISTANT_HOME } from './layout.js';
 import { shape } from './marks.js';
 import { STEP_LINK } from './onboarding.js';
-import * as show from './values.js';
 
 /**
  * G6 — "READY FOR CUSTOMERS": the owner's own evidence, on one page, before

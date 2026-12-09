@@ -147,7 +147,7 @@ try {
     process.exit(1);
   }
 
-  console.log('  Next: docs/FIRST-FACTORY-WORKFLOW.md — stage 0 is verifying tenant identity.');
+  console.log('  Next: docs/history/FIRST-FACTORY-WORKFLOW.md — stage 0 is verifying tenant identity.');
   console.log('  The deployment will REFUSE to boot until PILOT_BUSINESS_ID names this row,');
   console.log('  and refuses outright if it ever names the practice sandbox.\n');
 } catch (e) {

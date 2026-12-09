@@ -65,7 +65,7 @@ export type DocumentStores = {
 export function documentStoresFrom(env: Record<string, string | undefined>, credentialKey: Buffer): DocumentStores {
   const stores = storesFrom(env['DOCUMENT_STORES']);
   // B0 — during a CREDENTIAL_KEY rotation the previous key still OPENS (never seals) what it sealed, until
-  // tools/rekey.mjs seals it again with the current one (docs/SECRET-ROTATION.md).
+  // tools/rekey.mjs seals it again with the current one (docs/operations/SECRET-ROTATION.md).
   const retired = env['CREDENTIAL_KEY_PREVIOUS'];
   const current = documentKeyFrom(credentialKey, 1);
   const keys: readonly DocumentKey[] = retired ? [current, documentKeyFrom(deriveKey(retired), 1)] : [current];

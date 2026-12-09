@@ -687,7 +687,6 @@ export function renderProductList(
       nextHtml: viewer.isOwner ? stateNext('/app/products/add', t(locale, 'product.teach')) : `<span class="muted">${esc(t(locale, 'staff.ownerDecides'))}</span>` })}</section>`;
   }
   const cards = items.map((p) => {
-    const u = unitLabel(locale, p.unit);
     // CC-13 — each locale's own colon and gap ("最低起订：500个"); each figure isolated:
     // after an Arabic word a bare "$2.10" is drawn "2.10$".
     // Phase 9 (V1-299) — the price of one unit, as everywhere: "$1.05/pc · Min. order: 500 pcs".

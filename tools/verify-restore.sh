@@ -217,7 +217,7 @@ echo "      (as postgres, bypassing RLS: $ADMIN_N businesses — so (d)=0 is den
 # (e) 0126 — THE ERASURE LEDGER, reported and never counted. A backup cannot be
 # edited: a customer erased after it was taken is still inside it. That does not
 # make the copy unusable; it is what tools/replay-erasures.mjs carries out again
-# after a restore, BEFORE the app is pointed at it (docs/BACKUP-RESTORE.md,
+# after a restore, BEFORE the app is pointed at it (docs/operations/BACKUP-RESTORE.md,
 # "Restore"). Here: the copy's own ledger lines, and any that do not hold in it
 # (none, in a consistent dump: each line is written in its erasure's transaction).
 if [ "$(q "select to_regprocedure('erasure_ledger_unkept()') is not null")" = "t" ]; then

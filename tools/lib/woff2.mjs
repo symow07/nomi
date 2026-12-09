@@ -5,7 +5,7 @@
  * packages the product vendors from promise more than some files hold — the
  * Arabic face's symbols slice claimed U+25A0–27BF, so every English page
  * fetched it twice (for ○ and ✓) and the marks were then drawn by the device's
- * fonts anyway (docs/TYPE-ICONS-TRUTH.md §1.3). This reads the file's own
+ * fonts anyway (docs/architecture/TYPE-ICONS-TRUTH.md §1.3). This reads the file's own
  * character map, so the manifest can promise only what the file draws.
  *
  * WOFF2 (W3C, 2018): a 48-byte header, a table directory, then every table in

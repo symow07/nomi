@@ -221,7 +221,7 @@ export const RULES = Object.freeze({
   promised_dates: { do: 'erase' },
   // 0123 — their photo, as their channel showed it.
   client_faces: { do: 'erase' },
-  // 0130 — the advisor's history (docs/ADVISOR-MEMORY.md). A turn that names them goes WHOLE — with its links
+  // 0130 — the advisor's history (docs/architecture/ADVISOR-MEMORY.md). A turn that names them goes WHOLE — with its links
   // to any other customer it named — and a conversation it leaves with no turn goes too: the planner's step
   // 3b below, and erase_customer_rows in SQL, count the same rows.
   advisor_turn_subjects: { do: 'erase', says: 'every advisor turn that named them goes whole, and a conversation it leaves empty' },
@@ -1487,7 +1487,7 @@ async function main() {
     console.log(`   Request ${req.id} is closed as done, by ${plain(by)}.`);
     console.log('   Tell the owner; confirming to the buyer is theirs.');
     console.log('   Backups still hold them until they age out: dailies after 60 days, any other copy after at most 180');
-    console.log('   (docs/BACKUP-RESTORE.md, "How long copies are kept").');
+    console.log('   (docs/operations/BACKUP-RESTORE.md, "How long copies are kept").');
     console.log('   If a backup is ever restored, tools/replay-erasures.mjs carries this erasure out again (erasure_ledger).\n');
   } catch (e) {
     console.error(`\n✗  ${e instanceof Error ? e.message : String(e)}\n`);

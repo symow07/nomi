@@ -1,7 +1,7 @@
 /**
  * Jury fixes, thread H (Copilot), 2026-12-07: H1 (answers from knowledge and past replies, "Add to reply"), H2
  * (answered from records, no cost), H3 (Copilot's own allowance, what each answer cost). Every line here is queued for a
- * native read (docs/NATIVE-REVIEW-UI.md).
+ * native read (docs/product/NATIVE-REVIEW-UI.md).
  */
 export const COPILOT_JURY_EN = {
   'advisor.none.knowledgeAbout': 'Nothing you have taught answers that yet.',

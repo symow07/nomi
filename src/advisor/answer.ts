@@ -12,7 +12,7 @@ import type { Earlier } from './memory.js';
 import type { Picture } from './picture.js';
 
 /**
- * THE ADVISOR, question to answer (docs/ADVISOR-GROUNDING.md, section 2):
+ * THE ADVISOR, question to answer (docs/architecture/ADVISOR-GROUNDING.md, section 2):
  *   1. the model names which catalogue entry was asked (or none: the owner is told what can be asked);
  *   2. that entry's read runs (src/advisor/reads.ts, read-only) — a "not stored" entry runs nothing;
  *   3. nothing there: the entry's fixed sentence, and the model is not asked;
@@ -21,7 +21,7 @@ import type { Picture } from './picture.js';
  *   5. the page that shows the same thing goes with it.
  * Opinions stand only on the entries the catalogue names for them, under their own label.
  *
- * 0130 — A FOLLOW-UP (docs/ADVISOR-MEMORY.md §4): history only helps understand a follow-up; it is NEVER a
+ * 0130 — A FOLLOW-UP (docs/architecture/ADVISOR-MEMORY.md §4): history only helps understand a follow-up; it is NEVER a
  * source of facts. Step 1 may be given `earlier` — at most the last three turns of this one conversation, as
  * (question, resolved entry, resolved params) — so "and last month?" or "what about her?" resolve; it is
  * never given an answer, a fact line or a figure. Steps 2–4 are unchanged: the read runs again, now; the

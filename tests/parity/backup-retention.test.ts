@@ -662,8 +662,8 @@ describe('the docs say what the code does', () => {
     'recover the state before the rename. Do not prune them because they look stale.',
     '#   5. prune  dailies older than RETENTION_DAYS (the laptop\'s manual pairs at the\n#             bucket root are never touched)',
   ];
-  const FILES = ['docs/BACKUP-RESTORE.md', 'backup/README.md', 'backup/run.sh', 'tools/backup.sh', 'tools/fetch-backup.sh',
-    'docs/DATA-DELETION-RUNBOOK.md', 'docs/FACTORY-PROVISIONING.md'];
+  const FILES = ['docs/operations/BACKUP-RESTORE.md', 'backup/README.md', 'backup/run.sh', 'tools/backup.sh', 'tools/fetch-backup.sh',
+    'docs/operations/DATA-DELETION-RUNBOOK.md', 'docs/operations/FACTORY-PROVISIONING.md'];
 
   it('the patterns catch the old wording (the negative control)', () => {
     for (const old of OLD) expect(FOREVER.some((re) => re.test(old)), old).toBe(true);
@@ -689,13 +689,13 @@ describe('the docs say what the code does', () => {
   });
 
   it('the retention docs and the erasure tool name both numbers', () => {
-    for (const f of ['docs/BACKUP-RESTORE.md', 'backup/README.md', 'docs/DATA-DELETION-RUNBOOK.md']) {
+    for (const f of ['docs/operations/BACKUP-RESTORE.md', 'backup/README.md', 'docs/operations/DATA-DELETION-RUNBOOK.md']) {
       expect(read(f), f).toContain('60 days');
       expect(read(f), f).toContain('180 days');
     }
     // D11 — the newest manual pair is no exception any more: any copy but a daily goes by 180 days.
     expect(read('tools/erase-buyer.mjs')).toMatch(/dailies after 60 days, any other copy after at most 180/);
     expect(read('tools/erase-buyer.mjs')).not.toMatch(/newest manual pair only once/);
-    expect(read('docs/BACKUP-RESTORE.md')).toMatch(/only when one of these tools runs/i);
+    expect(read('docs/operations/BACKUP-RESTORE.md')).toMatch(/only when one of these tools runs/i);
   });
 });

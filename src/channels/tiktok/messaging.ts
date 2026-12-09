@@ -3,7 +3,7 @@ import type { ChannelEvent } from '../whatsapp/parse.js';
 import { sendTikTokText, tiktokSignatureValid, type TikTokFetch } from './api.js';
 
 /**
- * TIKTOK DIRECT MESSAGES, as this product's contract sees them (docs/TIKTOK-CHANNEL.md, surface A; the webhook schema
+ * TIKTOK DIRECT MESSAGES, as this product's contract sees them (docs/guides/TIKTOK-CHANNEL.md, surface A; the webhook schema
  * is TikTok's "Subscribe to Business Messaging Webhook events", read 2026-10-24).
  *
  *   · IN: one POST per event, signed (`Tiktok-Signature`, api.ts). `user_openid` is the business's account — the

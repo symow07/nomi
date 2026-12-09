@@ -14,7 +14,7 @@ import { withoutIsolates } from './isolates.js';
 
 /**
  * THE ADVISOR'S HISTORY ON THE PRIVACY PAGE, ITS COOKIES, AND THE TERMS
- * (docs/ADVISOR-MEMORY.md §9.3–9.5, D7; 2026-10-07). Nothing may be stored
+ * (docs/architecture/ADVISOR-MEMORY.md §9.3–9.5, D7; 2026-10-07). Nothing may be stored
  * before the privacy page describes it, so this ships before the history does:
  *   · "The advisor's history": what is kept, on what basis, where each
  *     question goes and what that provider keeps (one line per provider this

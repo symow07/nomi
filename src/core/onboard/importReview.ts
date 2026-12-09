@@ -1,6 +1,6 @@
 import { lessSure, figuresOn, type FieldConfidence } from './extract.js';
 import type { Currency } from '../types/money.js';
-import { addDecimal, ceilDecimal, compareDecimal, type Decimal, decimal, divDecimal, mulDecimal, parseDecimal, percentNumber, roundDecimal, signOf, subDecimal } from '../types/decimal.js';
+import { addDecimal, ceilDecimal, compareDecimal, type Decimal, decimal, divDecimal, mulDecimal, percentNumber, roundDecimal, signOf, subDecimal } from '../types/decimal.js';
 import { percentDecimal } from '../types/money.js';
 import { readWrittenFigure } from '../commerce/amount.js';
 import { type ExtractedProduct, type RejectReason, ownPriceCount, readWithDecimalComma, validateExtracted, validatePage } from './catalogImport.js';
