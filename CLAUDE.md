@@ -383,6 +383,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 143. **Found by what it means: products and taught facts, in every language** — `docs/team/rules.md`
 144. **Books an owner can switch on and start mid-year; spending, currencies and reports in the owner's words** — `docs/team/rules.md`
 146. **The site is pages, and its screens play** — `docs/team/rules.md`
+147. **Today: the day as one band, then what to do and how it is going** — `docs/team/rules.md`
 
 ## 6 · What's next
 
