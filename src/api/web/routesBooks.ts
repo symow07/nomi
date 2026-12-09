@@ -12,7 +12,7 @@ import { spendingChoices, recordBill, payBill, addCategory, archiveCategory, add
 import { dayOf, isEvery } from '../../core/books/spending.js';
 import { renderBooksOverview, renderBooksReportsHome, booksDay, type ScopeAccount } from './booksOverview.js';
 import { renderBooksSwitchPage, BOOKS_SWITCH_PATH } from './booksSwitch.js';
-import { dayLocked, postStartingBalances, startWithNothing, startingBalancesOf } from '../../db/booksStart.js';
+import { dayLocked, firstOpenStart, postStartingBalances, startWithNothing, startingBalancesOf } from '../../db/booksStart.js';
 import { renderBooksAccountsPage, renderBooksChartPage, renderStartingBalances, renderInvoicesOutPage, renderTaxSection, accountOption, moneyCandidates, POSTING_FIELDS, type AccountsDraft } from './booksSettingsPages.js';
 import { picked } from './settingsPage.js';
 import { addDecimal, compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
@@ -1827,10 +1827,13 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         }
         if (!cur.start) {
           // Jury fix I7 (BOOKS-13): the day the books begin, any day inside the first year (empty: the year's first day).
-          const from = str('books_from') || year.startsOn;
+          const from = str('books_from') || await firstOpenStart(tx, bid, country, year.startsOn, year.endsOn, str('period') === 'quarter' ? 'quarter' : 'month');
           if (!isDayStr(from) || from < year.startsOn || from > year.endsOn) throw new Refused('books.flash.countryRefused', { why: t(locale, 'booksStart.fromBad') });
           const r = await startBooks(tx, bid, from, str('period') === 'quarter' ? 'quarter' : 'month', by);
           if (r.kind === 'refused') throw new Refused('books.flash.countryRefused', { why: closeWhy(locale, r as CloseRefusal) });
+          // A start day locked the moment the books begin (Avis 24's periods) is refused whole, as on Year end: a locked
+          // month is never written, so the opening entry could never be posted (the owner, 2026-12-09; rule 144).
+          if (await dayLocked(tx, bid, from)) throw new Refused('books.flash.countryRefused', { why: t(locale, 'booksStart.startLocked') });
         }
         if (ident) await saveCountryIdentifier(tx, bid, ident.field, ident.value, by);
         if (vatIdent !== undefined) await saveCountryIdentifier(tx, bid, 'vat_number', vatIdent, by);
