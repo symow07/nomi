@@ -11,8 +11,7 @@ owed a plain answer to "what do you keep about me, and how do I make you stop".
 
 They speak to **the people who write in** (buyers), not to the business that
 runs the product. The draft terms for the business itself are in
-`docs/legal/` (Chinese, pilot-era; it still names Supabase, which
-`docs/history/SUPABASE-EXIT-AUDIT.md` records leaving) and are not served anywhere.
+`docs/legal/` (Chinese, pilot-era) and are not served anywhere.
 
 ## What the pages promise
 
