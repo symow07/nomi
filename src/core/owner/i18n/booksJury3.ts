@@ -69,6 +69,10 @@ export const BOOKS_JURY3_EN = {
   "booksStart.why.not_started": "the books have no start day yet (Country and tax)",
   "booksStart.why.done": "they are already recorded",
   "booksStart.why.refused": "the books refused the entry ({reason})",
+  "booksStart.why.locked": "the start day is in a locked month, and a locked month is never changed",
+  "booksStart.locked": "Your start day is in a locked month, and a locked month is never changed, so the starting balances cannot be recorded on it. Reopen that month on Year end first.",
+  "booksStart.lockedDoor": "Year end",
+  "booksStart.startLocked": "That month is locked. Choose the first open month as your start, or reopen that month on Year end first.",
 } as const;
 
 export const BOOKS_JURY3_ZH: Record<keyof typeof BOOKS_JURY3_EN, string> = {
@@ -130,6 +134,10 @@ export const BOOKS_JURY3_ZH: Record<keyof typeof BOOKS_JURY3_EN, string> = {
   "booksStart.why.not_started": "账簿还没有开始日期（国家和税务）",
   "booksStart.why.done": "已经记录过了",
   "booksStart.why.refused": "账簿拒绝了这笔分录（{reason}）",
+  "booksStart.why.locked": "开始日期在已锁定的月份里，已锁定的月份不能再修改",
+  "booksStart.locked": "你的开始日期在已锁定的月份里，已锁定的月份不能再修改，所以期初余额无法记在这一天。请先在“年终结账”重新打开那个月份。",
+  "booksStart.lockedDoor": "年终结账",
+  "booksStart.startLocked": "那个月份已锁定。请选择第一个未锁定的月份作为开始，或先在“年终结账”重新打开那个月份。",
 };
 
 export const BOOKS_JURY3_AR: Record<keyof typeof BOOKS_JURY3_EN, string> = {
@@ -192,6 +200,10 @@ export const BOOKS_JURY3_AR: Record<keyof typeof BOOKS_JURY3_EN, string> = {
   "booksStart.why.not_started": "لا يوم بداية للدفاتر بعد (البلد والضريبة)",
   "booksStart.why.done": "سبق تسجيلها",
   "booksStart.why.refused": "رفضت الدفاتر القيد ({reason})",
+  "booksStart.why.locked": "يوم البداية في شهر مقفل، والشهر المقفل لا يُعدَّل أبدًا",
+  "booksStart.locked": "يوم البداية في شهر مقفل، والشهر المقفل لا يُعدَّل أبدًا، لذلك لا يمكن تسجيل الأرصدة الافتتاحية فيه. المطلوب إعادة فتح ذلك الشهر من صفحة إقفال السنة أولًا.",
+  "booksStart.lockedDoor": "إقفال السنة",
+  "booksStart.startLocked": "ذلك الشهر مقفل. المطلوب اختيار أول شهر مفتوح للبداية، أو إعادة فتح ذلك الشهر من صفحة إقفال السنة أولًا.",
 };
 
 export const BOOKS_JURY3_ES: Record<keyof typeof BOOKS_JURY3_EN, string> = {
@@ -253,6 +265,10 @@ export const BOOKS_JURY3_ES: Record<keyof typeof BOOKS_JURY3_EN, string> = {
   "booksStart.why.not_started": "la contabilidad aún no tiene día de inicio (País e impuestos)",
   "booksStart.why.done": "ya están anotados",
   "booksStart.why.refused": "la contabilidad rechazó el asiento ({reason})",
+  "booksStart.why.locked": "el día de inicio está en un mes cerrado, y un mes cerrado nunca se cambia",
+  "booksStart.locked": "Tu día de inicio está en un mes cerrado, y un mes cerrado nunca se cambia, así que los saldos iniciales no se pueden registrar en ese día. Primero reabre ese mes en Cierre del año.",
+  "booksStart.lockedDoor": "Cierre del año",
+  "booksStart.startLocked": "Ese mes está cerrado. Elige el primer mes abierto como inicio, o primero reabre ese mes en Cierre del año.",
 };
 
 export const BOOKS_JURY3_FR: Record<keyof typeof BOOKS_JURY3_EN, string> = {
@@ -314,4 +330,8 @@ export const BOOKS_JURY3_FR: Record<keyof typeof BOOKS_JURY3_EN, string> = {
   "booksStart.why.not_started": "la comptabilité n’a pas encore de jour de début (Pays et taxes)",
   "booksStart.why.done": "c’est déjà enregistré",
   "booksStart.why.refused": "la comptabilité a refusé l’écriture ({reason})",
+  "booksStart.why.locked": "le jour de départ est dans un mois verrouillé, et un mois verrouillé n’est jamais modifié",
+  "booksStart.locked": "Votre jour de départ est dans un mois verrouillé, et un mois verrouillé n’est jamais modifié : les soldes d’ouverture ne peuvent donc pas y être enregistrés. Rouvrez d’abord ce mois dans Clôture de l’exercice.",
+  "booksStart.lockedDoor": "Clôture de l’exercice",
+  "booksStart.startLocked": "Ce mois est verrouillé. Choisissez le premier mois ouvert comme départ, ou rouvrez d’abord ce mois dans Clôture de l’exercice.",
 };

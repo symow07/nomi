@@ -17,6 +17,8 @@ export type StartingBalances = {
   /** The opening entry already posted (its key), or null. */
   readonly posted: { readonly id: string; readonly key: string } | null;
   readonly none: boolean;
+  /** The start day lies in a locked month (rule 144): a locked month is never written, so nothing can be posted. */
+  readonly locked: boolean;
   readonly money: readonly StartAccount[];
   readonly receivable: StartAccount | null;
   readonly liabilities: readonly StartAccount[];
@@ -56,12 +58,25 @@ export async function startingBalancesOf(tx: Tx, businessId: string): Promise<St
   const liabilities = await leaf('liability');
   const equity = await leaf('equity');
   const receivable = head?.receivable ? (await sql<StartAccount>`select id::text as id, code, name from accounts where id = ${head.receivable}::uuid`.execute(tx)).rows[0] ?? null : null;
+  const locked = head?.day ? await dayLocked(tx, businessId, head.day) : false;
   return {
-    day: head?.day ?? null, currency: head?.currency ?? null, journalId, posted, none: head?.none === true,
+    day: head?.day ?? null, currency: head?.currency ?? null, journalId, posted, none: head?.none === true, locked,
     money, receivable, liabilities, equity,
     payableDefault: liabilities.find((a) => PAYABLE.test(a.name))?.id ?? null,
     equityDefault: equity.find((a) => OWNERS.test(a.name))?.id ?? equity[0]?.id ?? null,
   };
+}
+
+/**
+ * True when `day` may not be written: outside any open year, or on or before its year's lock (the owner's lock, the
+ * books' start, or Avis 24's periods). The database's own predicate (`books_day_writable`), asked before anything is
+ * drafted: a locked month is never modified (the owner, 2026-12-09).
+ */
+export async function dayLocked(tx: Tx, businessId: string, day: string): Promise<boolean> {
+  const r = await sql<{ why: string | null }>`select books_day_writable(${businessId}::uuid,
+      (select f.id from fiscal_years f where f.business_id = ${businessId}::uuid and ${day}::date between f.starts_on and f.ends_on
+        order by f.starts_on desc limit 1), ${day}::date) as why`.execute(tx);
+  return r.rows[0]?.why != null;
 }
 
 export type StartingInput = {
@@ -71,7 +86,7 @@ export type StartingInput = {
   readonly loans: string; readonly loansAccount: string; readonly equityAccount: string;
 };
 export type StartingOutcome = { readonly kind: 'posted'; readonly key: string }
-  | { readonly kind: 'bad'; readonly why: 'amount' | 'nothing' | 'account' | 'not_started' | 'done' }
+  | { readonly kind: 'bad'; readonly why: 'amount' | 'nothing' | 'account' | 'not_started' | 'done' | 'locked' }
   | EntryRefusal;
 
 /** The amounts, read: empty is nothing; anything else must be a number with at most two decimals. */
@@ -86,6 +101,7 @@ export async function postStartingBalances(tx: Tx, businessId: string, by: strin
   const v = await startingBalancesOf(tx, businessId);
   if (!v.day || !v.journalId || !v.currency) return { kind: 'bad', why: 'not_started' };
   if (v.posted || v.none) return { kind: 'bad', why: 'done' };
+  if (v.locked) return { kind: 'bad', why: 'locked' };
   const lines: DraftLine[] = [];
   const line = (accountId: string, amount: Decimal, debitSide: boolean): void => {
     const debit = debitSide === (signOf(amount) > 0);
