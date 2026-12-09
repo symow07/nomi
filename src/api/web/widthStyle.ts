@@ -16,7 +16,7 @@ export const WIDTH_CSS = `
 .owner-shell main .state { box-sizing:border-box; inline-size:100%; }
 .owner-shell main .settings-area .set-rows > .as-disclosure { max-inline-size:100%; }
 @media (min-width:721px) {
-  .owner-shell main .setrow.setrow:not(.wk-day), .owner-shell main .settings-area .set-rows .setrow.setrow:not(.wk-day) { grid-template-columns:minmax(0, 22rem) minmax(0, 1fr); }
+  .owner-shell main .setrow.setrow:not(.wk-day), .owner-shell main .settings-area .set-rows .setrow.setrow:not(.wk-day) { grid-template-columns:minmax(0, 22rem) minmax(0, 1fr); column-gap:var(--space-24); }
 }
 .ap-chart[data-wide] { block-size:220px; }
 .ap-chart[data-wide] :is(.ap-now-line, .ap-then-line, .ap-end) { vector-effect:non-scaling-stroke; }
