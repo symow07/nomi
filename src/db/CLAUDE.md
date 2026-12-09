@@ -19,3 +19,10 @@ Postgres through Kysely. One file per subject (`booksInvoices.ts`, `buyersList.t
 - Ad-hoc production reads use `psql` inside `railway run`, read-only. A connection URL is never a command argument
   (`tests/parity/no-secret-in-argv.test.ts`).
 - Integration tests share one database per run; a test that counts rows must count its own tenant's.
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Rules, Workspaces: [`docs/team/rules/workspaces.md`](../../docs/team/rules/workspaces.md)
+- Rules, Running it: [`docs/team/rules/operations.md`](../../docs/team/rules/operations.md)
+- Migrations: [`migrations/CLAUDE.md`](../../migrations/CLAUDE.md)

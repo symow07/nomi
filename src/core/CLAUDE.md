@@ -26,3 +26,10 @@ No I/O, no clock, no randomness, no `process.env`, no `console`, and no import f
 - Sentences sent to customers without approval are held word for word by tests (the disclosure, the hand-off line).
   Changing one is a product decision, not a refactor.
 - Identifiers may keep export-trade names (buyer, MOQ). Text a person reads may not assume them (`CLAUDE.md` §0).
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Rules, The assistant: [`docs/team/rules/assistant.md`](../../docs/team/rules/assistant.md)
+- Rules, Words and languages: [`docs/team/rules/words.md`](../../docs/team/rules/words.md)
+- Rules, Sending: [`docs/team/rules/sending.md`](../../docs/team/rules/sending.md)

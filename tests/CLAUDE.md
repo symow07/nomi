@@ -16,3 +16,8 @@
 - Many tests quote markup and sentences exactly. That is deliberate: they hold a rule in `docs/team/rules.md`.
 - Integration files share a database for the run. Create your own tenant, count your own rows, leave no queued jobs.
 - A page that no route draws should be deleted with its tests, not kept alive by them (`tools/symbol-baseline.json`).
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Checking and merging: [`docs/team/verify.md`](../docs/team/verify.md)
