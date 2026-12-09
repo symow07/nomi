@@ -86,7 +86,7 @@ suite('A null-turn follow-up uses the existing owner controls (requires DATABASE
   it('shows the held reason, source quote and owner skip; skipping only supersedes this draft', async () => {
     const page = await get(`/app/inbox/${conversation}`);
     expect(page.body).toContain('A follow-up you set. You choose Send.');
-    expect(page.body).toContain('The quote it follows');
+    expect(page.body).toContain('The price it follows');
     const run = (await query(`select id from follow_up_runs where draft_id = $1`, [draft])).rows[0].id;
     expect(page.body).toContain(`/follow-ups/${run}/skip`);
     const before = sent.length;
