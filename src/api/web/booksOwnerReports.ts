@@ -2,7 +2,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { decimal, subDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
 import type { XlsxValue } from '../../net/xlsx.js';
-import { esc } from './layout.js';
+import { esc, back } from './layout.js';
 import { t } from './say.js';
 import { booksMoney, booksDay } from './booksOverview.js';
 import { icon } from './icons.js';
@@ -49,7 +49,7 @@ const rows = (locale: Locale, items: string, none: MessageKey) => items ? `<ul c
 
 export function renderOwnerReport(locale: Locale, r: OwnerReport, pick: PeriodPick, cur: string): string {
   const here = `/app/books/reports/${r.kind}?${pickQuery(pick)}`;
-  const head = `<section class="ba-overview ba-report"><p><a href="/app/books/reports">${say(locale, 'booksArea.reports')}</a></p><h1 class="page">${say(locale, title(r.kind))}</h1><p class="lede">${say(locale, `ownerReport.${r.kind}.hint` as MessageKey)}</p>`;
+  const head = `<section class="ba-overview ba-report"><p>${back('/app/books/reports', t(locale, 'booksArea.reports'))}</p><h1 class="page">${say(locale, title(r.kind))}</h1><p class="lede">${say(locale, `ownerReport.${r.kind}.hint` as MessageKey)}</p>`;
   let body: string;
   switch (r.kind) {
     case 'made': {

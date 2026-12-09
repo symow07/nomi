@@ -399,6 +399,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .gs-heading { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-12) var(--space-20); }
 .gs-heading h2 { margin:0; flex:1; }
 .gs-heading .deeper { margin:0; }
+.gs-heading > form.inline { display:inline-flex; align-items:center; margin:0; }
 .gs-help { max-inline-size:70ch; margin-block-start:var(--space-12); }
 /* UI Block 6 · F38 — the next step is the one framed card, its instructions open; the others are compact rows. */
 .setup-steps .guide-step.next { border:1px solid var(--color-ink); border-radius:var(--radius-card); padding:var(--space-20); background:var(--color-surface); }

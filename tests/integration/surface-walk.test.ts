@@ -616,9 +616,10 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
               && /class="dy-now"/.test(body) && /<figure class="dy-chart" dir="ltr">\s*<svg/.test(res.body) && res.body.includes(whole)) continue;
           // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
           // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
-          // lines and the last point's dot.
-          if (/^ class="ap-chart" viewBox="0 0 \d+ \d+" aria-hidden="true" focusable="false"$/.test(attrs)
-              && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+")\/>)+\s*$/.test(body)
+          // lines and the last point's dot. A page's report stretches it to the page (data-wide, 2026-12-09): its last
+          // point is then a round end of a line of no length, so it stays round when stretched.
+          if (/^ class="ap-chart" viewBox="0 0 \d+ \d+"( data-wide preserveAspectRatio="none")? aria-hidden="true" focusable="false"$/.test(attrs)
+              && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+"|path class="ap-end" d="M[\d.]+,[\d.]+h0")\/>)+\s*$/.test(body)
               && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
           // The public site (rule 115) draws its own paper, not icons: its ink filters (an empty drawing of definitions)
           // and the switchboard's wires (paths only, stretched to their box). Its mark passes above, as everywhere. Since

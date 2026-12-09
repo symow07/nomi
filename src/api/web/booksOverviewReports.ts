@@ -3,7 +3,7 @@ import type {Locale} from '../../core/owner/i18n/locale.js';
 import type {MessageKey} from '../../core/owner/i18n/messages.js';
 import type {BooksOverview,BooksOverviewOptions,OverviewPage,OverviewCashEntry,OverviewProfitEntry,OverviewSupplier,OverviewSupplierEntry,OverviewBankLine,OverviewState} from '../../db/booksOverview.js';
 import type {Decimal} from '../../core/types/decimal.js';
-import {esc} from './layout.js';
+import {esc,back} from './layout.js';
 import {t} from './say.js';
 import {booksMoney,booksDay,booksPager,booksHref,booksScope,type ScopeAccount} from './booksOverview.js';
 import {tableFrame,cellLabel} from './booksEntries.js';
@@ -17,7 +17,7 @@ const rowHead=(locale:Locale,id:string,label:string,day:string,from:string,ancho
 const empty=(locale:Locale,next:string)=>stateBlock('nomatch',{heading:t(locale,'state.report.h'),body:t(locale,'state.report.p'),nextHtml:next});
 const widen=(locale:Locale)=>stateNext('#figure-accounts',t(locale,'booksArea.scope'));
 const toReports=(locale:Locale)=>stateNext('/app/books/reports',t(locale,'booksArea.reports'));
-const frame=(locale:Locale,title:MessageKey,body:string)=>`<section class="ba-overview ba-report"><p><a href="/app/books/reports">${say(locale,'booksArea.reports')}</a></p><h1 class="page">${say(locale,title)}</h1>${body}</section>`;
+const frame=(locale:Locale,title:MessageKey,body:string)=>`<section class="ba-overview ba-report"><p>${back('/app/books/reports',t(locale,'booksArea.reports'))}</p><h1 class="page">${say(locale,title)}</h1>${body}</section>`;
 const scopeNotice=(locale:Locale,state:OverviewState)=>state==='available'?'':`<p>${say(locale,state==='needs_setup'?'booksArea.scopeMissing':state==='needs_review'?'booksArea.reviewHint':'booksArea.notAvailable')}${state==='needs_setup'?` <a href="#figure-accounts">${say(locale,'booksArea.chooseAccounts')}</a>`:''}</p>`;
 const metric=(locale:Locale,key:MessageKey,amount:Decimal|null,currency:string)=>`<div><dt>${say(locale,key)}</dt><dd>${amount===null?say(locale,'booksArea.notAvailable'):money(locale,amount,currency)}</dd></div>`;
 // F25 (UI correction, Block 5) — a statement's rows in one table: each column named once, its figures end-aligned

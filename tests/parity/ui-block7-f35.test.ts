@@ -134,8 +134,9 @@ describe('F35 · hours, zone and currency by their names, each in its one home, 
 });
 
 describe('F35 · labels beside controls on a desk, a stack on a phone; every new line in all five', () => {
+  // The alignment audit (2026-12-09, B2): the two columns are one fixed width on every settings page, so rows line up page to page.
   it('the business forms are two columns from 721 px and one below, in ONE grid for every section of a page', () => {
-    expect(SETTINGS_AREA_CSS).toMatch(/@media\(min-width:721px\)\{\.settings-area \.set-rows>\.setrow\{grid-template-columns:minmax\(0,5fr\) minmax\(0,6fr\)/);
+    expect(SETTINGS_AREA_CSS).toMatch(/@media\(min-width:721px\)\{\.settings-area \.set-rows>\.setrow\{grid-template-columns:minmax\(0,22rem\) minmax\(0,34rem\)/);
     // the older second grid (2fr / 3fr), which put Hours' Add form out of line with its hours, is gone
     expect(SETTINGS_AREA_CSS).not.toContain('.biz-form');
     expect(SETTINGS_AREA_CSS).toContain('.sa-vh{position:absolute;');

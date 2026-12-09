@@ -44,6 +44,8 @@ export interface FilterBar {
   active?: number;
   /** Anything that belongs on the same row after the actions (a door to an import, say). */
   extra?: string;
+  /** The alignment audit (2026-12-09, E1): the fields fold behind "More filters" on every width, open only while one is on. */
+  fold?: boolean;
 }
 
 // The controls pass (2026-11-25): the search field carries its mark inside it (controlsStyle.ts, `.field-search`).
@@ -54,11 +56,11 @@ export function filterBar(o: FilterBar): string {
   const fields = o.fields ?? [];
   const active = o.active ?? 0;
   const more = fields.length
-    ? `<details class="fbar-more" data-fbar data-fbar-on="${active}" open><summary class="fbar-toggle">${esc(t(o.locale, 'filters.more'))}${active ? ` <span class="fbar-n"><bdi>${active}</bdi></span>` : ''}</summary><div class="fbar-fields">${fields.map((f) => field(f)).join('')}</div></details>`
+    ? `<details class="fbar-more" data-fbar data-fbar-on="${active}"${o.fold && !active ? '' : ' open'}><summary class="fbar-toggle">${esc(t(o.locale, 'filters.more'))}${active ? ` <span class="fbar-n"><bdi>${active}</bdi></span>` : ''}</summary><div class="fbar-fields">${fields.map((f) => field(f)).join('')}</div></details>`
     : '';
   const clear = o.clear ? `<a class="fbar-clear" href="${esc(o.clear.href)}">${esc(o.clear.label)}</a>` : '';
   // The controls pass (2026-11-25): a bar that is only a search box searches on Enter, as Intercom's does; its button
   // stays in the form for a keyboard and a screen reader, out of sight, and its label is the box's accessible name.
   const alone = !fields.length && Boolean(o.search);
-  return `<form method="get" action="${esc(o.action)}" class="fbar${alone ? ' fbar-alone' : ''}${o.cls ? ' ' + o.cls : ''}"${alone ? '' : ' data-apply'} role="search" aria-label="${esc(o.name)}">${o.hidden ?? ''}${o.search ? field(o.search, true) : ''}${more}<div class="fbar-acts"><button class="btn${alone ? ' find-quiet' : ''}" type="submit"${alone ? '' : ' data-apply-btn'}>${esc(o.submit)}</button>${clear}</div>${o.extra ?? ''}</form>`;
+  return `<form method="get" action="${esc(o.action)}" class="fbar${alone ? ' fbar-alone' : ''}${o.fold ? ' fbar-fold' : ''}${o.cls ? ' ' + o.cls : ''}"${alone ? '' : ' data-apply'} role="search" aria-label="${esc(o.name)}">${o.hidden ?? ''}${o.search ? field(o.search, true) : ''}${more}<div class="fbar-acts"><button class="btn${alone ? ' find-quiet' : ''}" type="submit"${alone ? '' : ' data-apply-btn'}>${esc(o.submit)}</button>${clear}</div>${o.extra ?? ''}</form>`;
 }
