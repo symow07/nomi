@@ -182,4 +182,4 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 
 - The rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
 - Where code lives: [`AGENTS.md`](../../AGENTS.md)
-- Why a rule was decided: [`docs/history/PROGRESS.md`](../history/PROGRESS.md), [`prs.md`](prs.md)
+- Why a rule was decided: the rule's own text says, and its pull request in [`prs.md`](prs.md)

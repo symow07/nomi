@@ -5,7 +5,7 @@ gate (below). It replaces the July kit, which named a provider's sandbox, a SQL 
 all gone.
 
 **This is a STOP-GATE.** Nothing goes to a real business before the owner names the boss. Phase 4 of
-`docs/history/ROADMAP.md`: cold demo ×3, then the 7-day trust pilot on real WhatsApp traffic, the log written every evening,
+the build's roadmap: cold demo ×3, then the 7-day trust pilot on real WhatsApp traffic, the log written every evening,
 triaged at the weekend into `docs/history/M5-PILOT-FINDINGS.md`.
 
 **Gate A passes** when the boss still uses it unprompted at the end of the week, and the log holds no unfixed
