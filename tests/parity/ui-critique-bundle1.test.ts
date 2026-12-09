@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ALIGN_CSS } from '../../src/api/web/alignStyle.js';
+import { LIFT_CSS, DOOR_LIFT_CSS } from '../../src/api/web/liftStyle.js';
 import { SENDING_PAGES } from '../../src/api/web/sendingStatus.js';
 import { t } from '../../src/api/web/say.js';
 
@@ -43,5 +44,33 @@ describe('UI critique bundle 1 · one truth per fact', () => {
         expect(t(l, k), `${l} ${k}`).not.toMatch(/quote|报价|presupuesto|devis|عرض السعر/);
       }
     }
+  });
+});
+
+describe('UI critique · the lift (rule 150)', () => {
+  it('one state mark: every word for a state shares one pill', () => {
+    expect(LIFT_CSS).toContain(':is(.pill, .set-need, .ca-wait, .pc-wait, .sa-mark, .sb-st) { display:inline-flex;');
+  });
+
+  it('a sentence is not dressed as a pill', () => {
+    expect(src('src/api/web/booksInvoices.ts')).not.toMatch(/class="pill warn">\$\{esc\(t\(locale, 'books\.invoice\.noCustomer'/);
+    expect(src('src/api/web/booksEntries.ts')).toContain(`<p role="status" class="muted">\${esc(t(locale, 'books.orders.setFirst'))}`);
+  });
+
+  it('no fold for a short choice: the Inbox, the Calendar and Customers show their filters, where the browser can', () => {
+    expect(LIFT_CSS).toContain('@supports selector(::details-content)');
+    for (const fold of ['details.il-filter', 'details.cal-tools:not(.cal-add-own)', 'form.ca-filters details.fbar-more']) expect(LIFT_CSS, fold).toContain(fold);
+  });
+
+  it('a settings section is parted by a rule, not boxed: cards are for the Settings menu', () => {
+    const sec = LIFT_CSS.split('\n').filter(l => l.includes('section.set-sec') && l.includes('{'));
+    expect(sec.length).toBeGreaterThan(0);
+    for (const l of sec) expect(l, l).not.toMatch(/box-shadow:var\(--shadow-lift1\)/);
+  });
+
+  it('Settings is a board; the door wears the shell\'s field; no capitals for a heading and nothing that moves', () => {
+    expect(LIFT_CSS).toContain('ul.sa-index-list { display:grid;');
+    expect(DOOR_LIFT_CSS).toContain('var(--color-rail-top)');
+    expect(LIFT_CSS + DOOR_LIFT_CSS).not.toMatch(/uppercase|transition|animation/);
   });
 });
