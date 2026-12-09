@@ -142,6 +142,8 @@ function renderBalancesForm(locale: Locale, sb: StartingBalances): string {
   const title = t(locale, 'booksStart.title', { day: sb.day ? dayOf(locale, sb.day) : '' });
   if (sb.posted) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.posted', { key: sb.posted.key }), door: { href: `/app/books/advanced/entries/${sb.posted.id}`, label: sb.posted.key } }) });
   if (sb.none) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.noneSaid') }) });
+  // A locked month is never written (the owner, 2026-12-09): no form that could only be refused, and the way out named.
+  if (sb.locked) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.locked'), door: { href: '/app/books/year-end', label: t(locale, 'booksStart.lockedDoor') } }) });
   const amount = (id: string, name: string) => `<input id="${esc(id)}" name="${esc(name)}" inputmode="decimal" dir="ltr" autocomplete="off" />`;
   const pick = (id: string, name: string, list: readonly StartAccount[], chosen: string | null) =>
     `<select id="${esc(id)}" name="${esc(name)}">${list.map((a) => `<option value="${esc(a.id)}"${a.id === chosen ? ' selected' : ''}>${esc(`${a.code} · ${a.name}`)}</option>`).join('')}</select>`;

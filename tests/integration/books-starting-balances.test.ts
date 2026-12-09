@@ -6,8 +6,8 @@ import { createDb, withTenantTx, type Db } from '../../src/db/client.js';
 import type { BusinessId } from '../../src/core/types/ids.js';
 import { loadCountryPack } from '../../src/db/booksCountry.js';
 import { COUNTRY_PACKS } from '../../src/core/books/countryPacks.js';
-import { startBooks, statementGaps } from '../../src/db/booksClose.js';
-import { postStartingBalances, startWithNothing, startingBalancesDone, startingBalancesOf } from '../../src/db/booksStart.js';
+import { lockTo, startBooks, statementGaps } from '../../src/db/booksClose.js';
+import { dayLocked, postStartingBalances, startWithNothing, startingBalancesDone, startingBalancesOf } from '../../src/db/booksStart.js';
 import { purgeBusinesses } from './books-db.js';
 
 /**
@@ -33,6 +33,24 @@ d('I7 · starting balances (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { ti
   };
   beforeAll(async () => { admin = new pg.Client({ connectionString: process.env['MIGRATE_DATABASE_URL'] }); await admin.connect(); db = createDb(process.env['DATABASE_URL']!); });
   afterAll(async () => { await db?.destroy(); if (admin) { await purgeBusinesses(admin, businesses, 'books-starting-balances-test'); await admin.end(); } });
+
+  it('a locked month is never changed: a start day in one says so, and nothing is posted (the owner, 2026-12-09)', async () => {
+    const { bid } = await workspace();
+    await withTenantTx(db, bid, async (tx) => {
+      expect((await startBooks(tx, bid, '2026-04-01', 'month', 'owner')).kind).toBe('done');
+      expect(await dayLocked(tx, bid, '2026-04-01')).toBe(false);
+      expect((await startingBalancesOf(tx, bid)).locked).toBe(false);
+      expect((await lockTo(tx, bid, '2026-05-31', 'owner')).kind).toBe('done');
+      expect(await dayLocked(tx, bid, '2026-04-01')).toBe(true);
+      expect(await dayLocked(tx, bid, '2026-06-01')).toBe(false);
+      const v = await startingBalancesOf(tx, bid);
+      expect(v.locked).toBe(true);
+      expect(await postStartingBalances(tx, bid, 'owner', { money: { [v.money[0]!.id]: '100' }, receivable: '', payable: '', payableAccount: '', loans: '', loansAccount: '', equityAccount: v.equityDefault! }))
+        .toEqual({ kind: 'bad', why: 'locked' });
+      expect((await sql<{ n: number }>`select count(*)::int as n from journal_entries e join journals j on j.id = e.journal_id where j.kind = 'opening'`.execute(tx)).rows[0]!.n).toBe(0);
+      expect(await startingBalancesDone(tx, bid)).toBe(false);
+    });
+  });
 
   it('a mid-year start: the balances on that day are posted once, the owner’s money balancing them', async () => {
     const { bid, ids } = await workspace();

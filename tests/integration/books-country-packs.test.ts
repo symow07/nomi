@@ -123,11 +123,21 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
   });
 
   it('MOROCCO: Save loads the CGNC chart, the TVA codes and the first year; the books start on it, monthly; the identifiers are the profile\'s; ten years', async () => {
+    // Rule 144 (the owner, 2026-12-09): a locked month is never written. Avis 24 locks every month but this one and the
+    // one before as soon as the books begin, so a start day named in an earlier month is refused whole, and an empty one
+    // is the first month still open.
+    const month = Number(today.slice(5, 7));
+    const firstOpen = month <= 2 ? `${year()}-01-01` : `${year()}-${String(month - 1).padStart(2, '0')}-01`;
+    if (month >= 3) {
+      expect(await notice('MA', await post('MA', '/app/books/country', { country: 'MA', period: 'month', year_start: `${year()}-01-01`, books_from: `${year()}-01-01` })))
+        .toContain('That month is locked. Choose the first open month as your start');
+      expect((await as('MA', (q) => q(`select count(*)::int as n from fiscal_years`))).rows[0].n).toBe(0);
+    }
     const saved = await post('MA', '/app/books/country', { country: 'MA', period: 'month', year_start: `${year()}-01-01` });
     expect(saved.statusCode).toBe(302);
     expect(await notice('MA', saved)).toContain('Saved: Morocco. Added 871 accounts, 7 journals and 9 tax codes.');
     expect((await as('MA', (q) => q(`select count(*)::int as n from accounts`))).rows[0].n).toBe(871);
-    expect((await as('MA', (q) => q(`select books_start::text as day, period_length from books_settings`))).rows[0]).toEqual({ day: `${year()}-01-01`, period_length: 'month' });
+    expect((await as('MA', (q) => q(`select books_start::text as day, period_length from books_settings`))).rows[0]).toEqual({ day: firstOpen, period_length: 'month' });
     expect((await as('MA', (q) => q(`select starts_on::text as s, ends_on::text as e from fiscal_years`))).rows).toEqual([{ s: `${year()}-01-01`, e: `${year()}-12-31` }]);
     const codes = await taxCodes('MA');
     expect(codes.map((c) => [c.code, c.rate, c.kind, c.account])).toEqual([
