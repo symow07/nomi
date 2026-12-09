@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
@@ -65,14 +66,14 @@ describe('CC-19 · a wrong address, and a page that broke', () => {
     // `/hooks/*` and `/health` sit on the SAME instance as these handlers
     // (mountCommandCenter in main.ts). Meta's retries and the uptime probe must
     // not start receiving a web page, so both handlers negotiate on Accept.
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src).toMatch(/wantsHtml[\s\S]{0,200}text\/html/);
     expect(src).toMatch(/setNotFoundHandler[\s\S]{0,400}if \(!wantsHtml\(req\)\)/);
     expect(src).toMatch(/setErrorHandler[\s\S]{0,700}if \(!wantsHtml\(req\)\)/);
   });
 
   it('a 4xx a route threw on purpose is still the framework\'s to answer', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src, 'only a real fault becomes the page that says nothing')
       .toMatch(/const status = err\.statusCode \?\? 500;\s*\n\s*if \(status < 500\) return reply\.code\(status\)\.send\(err\);/);
   });

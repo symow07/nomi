@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { checkMetaAccount } from '../../src/channels/meta/health.js';
 import { META_LOGIN_SCOPES } from '../../src/channels/meta/connect.js';
 import { renderYourAccounts, type YourAccounts } from '../../src/api/web/yourAccounts.js';
@@ -140,7 +141,7 @@ describe('Phase 9 · B5 · Connecting Messenger and Instagram', () => {
       // Phase 9 (w4-business-assistant-07) — the steps are on Instagram and Messenger's own screen.
       expect(html, l).toContain(`${BACK}${t(l, 'meta.panel.title')}</a></div>\n    <h1 class="page">`);
     }
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     expect(app).toContain("app.get('/app/settings/channels/meta/help', authed('settings',");   // it lights Setup, where Channels sits
   });
 

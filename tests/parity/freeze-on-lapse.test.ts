@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gateOutbound } from '../../src/core/channel/sendGate.js';
@@ -52,7 +53,7 @@ describe('D4 · nothing new is received', () => {
 
 describe('D4 · the dashboard is read-only, with the doors that must stay open', () => {
   it('one gate refuses every write but these, reading the hold fresh', () => {
-    const app = read('src/api/web/app.ts');
+    const app = webAppSource();
     const list = app.slice(app.indexOf('const FROZEN_STILL_OPEN'), app.indexOf('];', app.indexOf('const FROZEN_STILL_OPEN')));
     for (const door of ['billing', 'data\\/(close|delete|withdraw)', 'deletion(\\/(erase|dismiss))?', 'account\\/password',
       'people\\/[^/]+\\/remove', 'phone\\/[^/]+\\/remove', '(mail|meta|whatsapp)\\/disconnect', 'help\\/write']) {

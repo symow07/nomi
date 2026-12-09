@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { renderProfile, type ProfilePart, renderHours, renderCurrency, type BusinessProfile } from '../../src/api/web/settings.js';
 import { saveActs } from '../../src/api/web/settingsPage.js';
@@ -60,7 +61,7 @@ describe('F35 · rule 104 · the profile is one form with one Save', () => {
     expect(f).toContain('>Skin care made in small batches.</textarea>');
     expect(f).toContain('name="contact_email" value="hello@juniper.test"');
     // Working hours left the profile: the route keeps what is stored, so the profile's Save never blanks them.
-    const app = readFileSync(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     const route = app.slice(app.indexOf('app.post(PROFILE_PAGE'), app.indexOf('app.post(PROFILE_PAGE') + 1600);
     expect(route).toContain("workingHours: stored.workingHours ?? ''");
     expect(shown).not.toContain('working_hours');

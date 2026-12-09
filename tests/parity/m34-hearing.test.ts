@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 
 /** V1 close-out — the conversation page's rules, as they sit in the shell's stylesheet. */
@@ -308,7 +309,7 @@ describe('M34 · the owner is told, in her own language', () => {
 
 describe('M34 · a correction supersedes without erasing', () => {
   it('the route keeps the machine reading and records both sides', async () => {
-    const src = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const src = webAppSource();
     const route = src.slice(src.indexOf("'/app/inbox/:conversationId/heard'"));
     // coalesce() is what makes a SECOND correction keep the ORIGINAL machine
     // reading rather than overwriting it with the owner's first attempt.

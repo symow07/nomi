@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
@@ -230,7 +231,7 @@ describe('M45 · the owner surfaces', () => {
     const settings = await readFile(new URL('../../src/api/web/factory.ts', import.meta.url), 'utf8');
     // Phase 7 — a row of My business › How you sell.
     expect(settings).toContain("href: '/app/assistant/selling#samples'");
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     for (const r of ["app.get('/app/settings/business/samples'", "app.post('/app/settings/samples'",
       "app.post('/app/settings/samples/:id/address'", "app.post('/app/settings/samples/:id/handled'"]) {
       expect(app, r).toContain(r);

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
@@ -82,7 +83,7 @@ describe('CC-12 · she can take her own data out', () => {
   });
 
   it('the file is an attachment, not a page, and is never cached', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src).toMatch(/content-disposition.*attachment; filename="\$\{csvFilename/);
     expect(src, 'a proxy holding a copy of her messages is the whole risk')
       .toMatch(/\.header\('cache-control', 'no-store'\)/);
@@ -183,7 +184,7 @@ describe('who may do it', () => {
   });
 
   it('both the page and the file are gated, not only the form', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src).toMatch(/app\.get\('\/app\/settings\/business\/data', ownerPage\('data_rights'/);
     expect(src).toMatch(/app\.get\('\/app\/settings\/data\/:file'[\s\S]{0,200}ownerOnly\(req, reply, 'data_rights'/);
     expect(src).toMatch(/app\.post\('\/app\/settings\/data\/delete'[\s\S]{0,200}ownerOnly\(req, reply, 'data_rights'/);
@@ -257,7 +258,7 @@ describe('the follow-ups · her CONFIGURATION comes out too', () => {
 
 describe('the follow-ups · a request reaches a person, and the page states a timeline', () => {
   it('a NEW request notifies the address the boot refuses to start without', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     expect(src).toMatch(/if \(r === 'asked' && deps\.systemMail && deps\.legalContact\)/);
     expect(src).toMatch(/to: deps\.legalContact/);
     // The note is the business's own words about why they are leaving. It is
@@ -266,7 +267,7 @@ describe('the follow-ups · a request reaches a person, and the page states a ti
   });
 
   it('a failed send loses neither the request nor the owner\'s confirmation', () => {
-    const src = read('src/api/web/app.ts');
+    const src = webAppSource();
     const block = /if \(r === 'asked' && deps\.systemMail[\s\S]*?\n    \}/.exec(src)?.[0] ?? '';
     expect(block, 'the row is written first, by askWorkspaceDeletion, and never instead').not.toBe('');
     expect(block).toMatch(/could not be sent/);

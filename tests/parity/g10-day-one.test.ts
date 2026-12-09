@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { precheckOwnerSend, type ChannelFacts } from '../../src/core/channel/lifecycle.js';
@@ -53,7 +54,7 @@ describe('G10b · she is told his window is shut, when she presses send', () => 
   });
 
   it('both owner send routes ask — the reply AND the approval', async () => {
-    const app = await src('src/api/web/app.ts');
+    const app = webAppSource();
     const act = app.slice(app.indexOf("app.post('/app/inbox/:conversationId/act'"));
     expect(act.slice(0, act.indexOf('applyOwnerCommand('))).toContain('ownerSendVerdict(');
     const reply = app.slice(app.indexOf("app.post('/app/inbox/:conversationId/reply'"));

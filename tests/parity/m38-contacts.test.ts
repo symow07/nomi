@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
 import {
   CONSENT_EVIDENCE, CONTACT_CHANNELS, CONTACT_SOURCES, SUPPRESSION_REASONS,
@@ -268,7 +269,7 @@ describe('M38 · her page', () => {
   });
 
   it('it is registered as routes, and reachable from the Buyers surface', async () => {
-    const app = await readFile(new URL('../../src/api/web/app.ts', import.meta.url), 'utf8');
+    const app = webAppSource();
     for (const r of [
       "app.get('/app/customers/outreach'", "app.post('/app/contacts'",
       "app.post('/app/contacts/consent'", "app.get('/app/customers/outreach/suppress'",
