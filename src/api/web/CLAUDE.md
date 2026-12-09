@@ -28,3 +28,10 @@ Server-rendered HTML for everything under `/app`, plus sign-in and the legal pag
 - CSS comments and class names are served and scanned for banned words ("AI", "token", "stack" and others).
 - `tests/parity/phase5-motion.test.ts` fails on a moving CSS rule that no real page draws.
 - Old addresses stay alive through `movedPage(...)`; do not delete a route people may have bookmarked.
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../../CLAUDE.md)
+- Rules, How pages are built and behave: [`docs/team/rules/pages.md`](../../../docs/team/rules/pages.md)
+- Rules, Inbox and conversations: [`docs/team/rules/inbox.md`](../../../docs/team/rules/inbox.md)
+- Rules, Settings: [`docs/team/rules/settings.md`](../../../docs/team/rules/settings.md)

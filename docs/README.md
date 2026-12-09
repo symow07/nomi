@@ -1,6 +1,7 @@
 # The documents
 
-Five folders, by what a reader comes for.
+Five folders, by what a reader comes for. The instructions for working on the code are a separate set that starts
+at [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); `team/` belongs to it.
 
 | Folder | What is in it | Start with |
 |---|---|---|
@@ -9,7 +10,7 @@ Five folders, by what a reader comes for.
 | [product/](product/) | What Nomi is and where it is going: positioning, roadmap, progress, legal, the help articles, the Moroccan chart of accounts | [ROADMAP.md](product/ROADMAP.md), [PROGRESS.md](product/PROGRESS.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
 | [guides/](guides/) | Setting up each channel: Meta, WhatsApp, e-mail, TikTok | [META-CLOUD-API-SETUP.md](guides/META-CLOUD-API-SETUP.md) |
 | [history/](history/) | Dated reports, audits and research, and the archive from before Nomi. Kept as written | [archive/](history/archive/README.md) |
-| [team/](team/) | The numbered product rules in force, and the record of pull requests | [rules.md](team/rules.md) |
+| [team/](team/) | Not Nomi's documents but the instructions for whoever works on it: the numbered product rules (an index, and a file per area), checking and merging, the record of pull requests | [rules.md](team/rules.md), [verify.md](team/verify.md) |
 
 `node tools/check-doc-links.mjs` (part of `npm run check`) holds every link
 between documents, and every `docs/` path that code or a test names, to the

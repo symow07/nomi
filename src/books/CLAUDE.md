@@ -18,3 +18,8 @@ Books is spread over four places on purpose:
 - Exact decimals only (`docs/architecture/A1-EXACT-MONEY.md`); one currency per workspace.
 - Books is switched on per workspace. With it off, `/app/books` is not found.
 - No claim about a named vendor's compliance or quality goes in this public repository (`CLAUDE.md` §2).
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Rules, Books: [`docs/team/rules/books.md`](../../docs/team/rules/books.md)
