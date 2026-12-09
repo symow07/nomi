@@ -12,7 +12,7 @@ import { spendingChoices, recordBill, payBill, addCategory, archiveCategory, add
 import { dayOf, isEvery } from '../../core/books/spending.js';
 import { renderBooksOverview, renderBooksReportsHome, booksDay, type ScopeAccount } from './booksOverview.js';
 import { renderBooksSwitchPage, BOOKS_SWITCH_PATH } from './booksSwitch.js';
-import { postStartingBalances, startWithNothing, startingBalancesOf } from '../../db/booksStart.js';
+import { dayLocked, postStartingBalances, startWithNothing, startingBalancesOf } from '../../db/booksStart.js';
 import { renderBooksAccountsPage, renderBooksChartPage, renderStartingBalances, renderInvoicesOutPage, renderTaxSection, accountOption, moneyCandidates, POSTING_FIELDS, type AccountsDraft } from './booksSettingsPages.js';
 import { picked } from './settingsPage.js';
 import { addDecimal, compareDecimal, decimal, mulDecimal, roundDecimal, signOf, type Decimal } from '../../core/types/decimal.js';
@@ -1293,7 +1293,16 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const locale = localeOf(req); const str = closeForm(req);
     if (!isDayStr(str('day'))) return flashTo(reply, '/app/books/year-end', 'books.flash.closeRefused', { why: t(locale, 'books.entry.problem.date') });
     const length = str('length') === 'quarter' ? 'quarter' : 'month';
-    const out = await withTenantTx(deps.db, bid, (tx) => startBooks(tx, bid, str('day'), length, personOf(s).id));
+    // A start day in a month that is locked the moment the books begin (Avis 24's periods, rule 144) would leave the
+    // starting balances nowhere to go: a locked month is never written (the owner, 2026-12-09). Refused whole — the
+    // start is rolled back — with the plain way out: the first open month.
+    const LOCKED = Symbol('locked');
+    const out = await withTenantTx(deps.db, bid, async (tx) => {
+      const r = await startBooks(tx, bid, str('day'), length, personOf(s).id);
+      if (r.kind === 'done' && await dayLocked(tx, bid, str('day'))) throw LOCKED;
+      return r;
+    }).catch((e: unknown) => { if (e === LOCKED) return null; throw e; });
+    if (out === null) return flashTo(reply, '/app/books/year-end', 'books.flash.closeRefused', { why: t(locale, 'booksStart.startLocked') });
     return closeBack(reply, out, 'books.flash.booksStarted', { day: show.dateYear(locale, new Date(`${str('day')}T12:00:00Z`)) }, locale);
   });
   app.post('/app/books/closing/open-year', async (req, reply) => {
