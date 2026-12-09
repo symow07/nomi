@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
-import { readFileSync } from 'node:fs';
 import { renderProfile, type ProfilePart, renderHours, renderCurrency, type BusinessProfile } from '../../src/api/web/settings.js';
 import { saveActs } from '../../src/api/web/settingsPage.js';
 import { SETTINGS_AREA_CSS } from '../../src/api/web/settingsAreaStyle.js';

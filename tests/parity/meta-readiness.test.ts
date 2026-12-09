@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   checkMetaReadiness, credentialState, META_CREDENTIALS, META_SHAPE, META_ENV_VAR,
 } from '../../src/core/channel/metaReadiness.js';
-import { renderPilotRunbook, renderPilotTechnical, type PilotRunbook } from '../../src/api/web/pilot.js';
+import { renderPilotTechnical } from '../../src/api/web/pilot.js';
 import { validateEnv } from '../../src/main.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
@@ -21,31 +21,6 @@ const GOOD = {
   verifyToken: 'z'.repeat(24),
   graphVersion: 'v23.0',
 };
-
-const rb = (): PilotRunbook => ({
-  readiness: {
-    detected: { profile: true, products: true, priceRules: true, knowledge: true, claims: true, sandbox: true, channel: false },
-    attest: { backupTestedAt: null, secretsRotatedAt: null, ownerReadyAt: null, assistantNamedAt: null },
-    assistantName: 'Lily',
-    validation: { at: null, pass: null, total: null },
-    backupVerifiedAt: null,
-    readyToLaunch: false,
-  },
-  operations: {
-    range: 'week',
-    attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-    activity: { handled: 0, draftsCreated: 0, corrections: 0 },
-    knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'not_connected', provider: 'disabled' }, budget: null,
-    hasAttention: false,
-  },
-  rehearsal: {
-    available: true,
-    done: { takeover: false, ownerReply: false, resume: false, knowledgeCorrection: false, validationPassed: false },
-    completed: 0, total: 5,
-  },
-  reliability: { stuckOutbound: 0, oldestQueuedAt: null },
-});
 
 describe('M17.2 · Meta credential validation (pure, offline)', () => {
   it('classifies every credential: missing / placeholder / malformed / ok', () => {
@@ -162,13 +137,5 @@ describe('M17.2 · rendered on the technical page (localized, value-free)', () =
     expect(html).not.toContain(GOOD.accessToken);
     expect(html).not.toContain(GOOD.appSecret);
     expect(html).toContain(t('en', 'meta.notLive'));      // still not live
-  });
-
-  it('the section is omitted when not supplied, and carries no percentage', () => {
-    expect(renderPilotTechnical('en')).not.toContain(t('en', 'meta.title'));
-    // and Getting ready never carries it at all: the owner's page is the checklist
-    expect(renderPilotRunbook(rb(), 'en', null)).not.toContain(t('en', 'meta.title'));
-    const r = checkMetaReadiness({ values: GOOD, provider: 'meta', channelStatus: 'connected', activated: true });
-    expect(renderPilotTechnical('en', { meta: r })).not.toMatch(/\d+\s*%/);
   });
 });

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+
 import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';

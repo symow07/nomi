@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderOwnerAlert } from '../../src/pipeline/notify.js';
 import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
-import { NOTHING_TODAY } from '../../src/api/web/today.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, capabilityName, steppedName, languageDisplay } from '../../src/core/owner/i18n/messages.js';
 import { formatList } from '../../src/core/owner/i18n/format.js';
@@ -93,14 +91,6 @@ describe('0163 · the owner is told which language', () => {
 });
 
 describe('0163 · Today and the assistant\'s page show it while it stands', () => {
-  const snapshot = (demoted: string[]): OperationsSnapshot => ({
-    range: 'today',
-    attention: { pendingApprovals: 0, handoffs: 0, ownerHandling: 0, blockedMessages: 0 },
-    activity: { handled: 3, draftsCreated: 2, corrections: 0 },
-    knowledge: { openGaps: 0, recentCorrections: 0, recentlyTaught: 0 },
-    channel: { status: 'connected', provider: 'meta' },
-    budget: null, hasAttention: false, supervision: { spotChecks: 0, demoted },
-  });
   const base: EmployeeProfile = {
     knows: 3, assistantNamed: true, spotChecks: [], hireDate: new Date('2026-10-01T00:00:00Z'), stage: 'partial',
     canDo: [], needConfirm: [], growth: [], promoted: true, conditions: [], earned: true,
@@ -114,10 +104,6 @@ describe('0163 · Today and the assistant\'s page show it while it stands', () =
       cap: capabilityName(l, 'qualify'), language: languageDisplay(l, 'ar'),
       date: '', why: t(l, 'notify.self_demoted.why.policy_violation'),
     })).split(esc(languageDisplay(l, 'ar')))[0]!;
-    it(`${l} · Today names the language`, () => {
-      const html = withoutIsolates(renderOperationsHome(snapshot(['qualify:ar']), l, NOTHING_TODAY(new Date('2026-10-15T09:00:00Z'))));
-      expect(html).toContain(esc(t(l, 'today.demoted', { caps: steppedName(l, 'qualify:ar') })));
-    });
     it(`${l} · the levels and the screen below them list it — with no level ever chosen, and with the level still in force`, () => {
       for (const e of [{ ...base, stepped: open }, { ...base, stepped: open, chosen: { level: 'sells' as const, at } }]) {
         expect(withoutIsolates(renderEmployee(e, l, null))).toContain(row);

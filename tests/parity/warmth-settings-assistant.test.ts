@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { sectionSidebar } from '../../src/api/web/sections.js';
-import { readFileSync } from 'node:fs';
 import {
   renderEmployee, EMPLOYEE_SCREENS, screenHref,
   type EmployeeProfile, type HerContext, type TalkAbout,
