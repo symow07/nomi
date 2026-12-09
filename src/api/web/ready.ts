@@ -30,7 +30,6 @@ import { STEP_LINK } from './onboarding.js';
 export type ReadyView = {
   readonly items: readonly ChecklistItem[];
   readonly seen: ReadonlySet<ChecklistItem>;
-  readonly named: boolean;
   readonly connected: boolean;
   readonly earned: boolean;
   /** The fix wave (V1-417) — the owner's Stop and the operator's pause: nothing goes out alone while either holds. Absent reads as neither. */
@@ -47,9 +46,7 @@ export async function loadReady(db: Db, live: BusinessId): Promise<ReadyView> {
   // B16 — what Practice's copy shows, as Practice reads it: this page was a redraw of Practice behind.
   const { items, seen } = await loadReadiness(db, live);
   return withTenantTx(db, live, async (tx) => {
-    const named = (await sql<{ n: boolean }>`select assistant_named_at is not null as n from onboarding_state where business_id = ${live}::uuid`
-      .execute(tx)).rows[0]?.n ?? false;
-    return { items, seen, named, connected: anyConnected(await connectedChannels(tx, live)), earned: await sendingAloneEarned(tx),
+    return { items, seen, connected: anyConnected(await connectedChannels(tx, live)), earned: await sendingAloneEarned(tx),
       stopped: await assistantStopped(tx, live), silenced: (await loadKillSwitches(tx, live)).globalSilence };
   });
 }
@@ -72,12 +69,12 @@ export function renderReady(v: ReadyView, locale: Locale, options:{embedded?:boo
       <span class="rd-state">${esc(state)}</span>${ok ? '' : door}</li>`;
   // The fix wave (V1-417) — "may send alone" only when nothing holds every
   // reply: the one answer the assistant's page reads (`aloneNow`).
-  const hold = aloneNow({ capabilities: [], released: autonomyReleased(), named: v.named, earned: v.earned,
+  const hold = aloneNow({ capabilities: [], released: autonomyReleased(), earned: v.earned,
     ...(v.stopped ? { stopped: true } : {}), ...(v.silenced ? { silenced: true } : {}) }).hold;
   const alone = hold === null;
   const aloneSaid: MessageKey = hold === 'silenced' ? 'today.silenced.title' : hold === 'stopped' ? 'today.stopped.title'
     : hold === 'release' ? 'her.handles.held.why.release'
-    : !v.earned ? 'ready.alone.not' : v.named ? 'ready.alone.earned' : 'ready.alone.needsName';
+    : !v.earned ? 'ready.alone.not' : 'ready.alone.earned';
   return `${options.embedded?'<section id="readiness"><h2>':'<h1 class="page">'}${esc(t(locale, 'ready.title'))}${options.embedded?'</h2>':'</h1>'}
   <p class="muted">${esc(t(locale, 'ready.intro', { name }))}</p>
   ${options.embedded?'':`<section class="block" aria-labelledby="ready-checks">
@@ -89,11 +86,9 @@ export function renderReady(v: ReadyView, locale: Locale, options:{embedded?:boo
   <section class="block" aria-labelledby="ready-facts">
     <h2 id="ready-facts">${esc(t(locale, 'ready.facts'))}</h2>
     <ul class="checks rd facts">
-      ${fact(v.named, t(locale, 'pilot.attest.assistant_named'), t(locale, v.named ? 'ready.name.done' : 'ready.name.todo', { name }),
-        deeper(STEP_LINK.name, t(locale, 'factory.next.name', { name })))}
       ${fact(v.connected, t(locale, 'nav.channels'), t(locale, v.connected ? 'ready.channel.done' : 'ready.channel.todo'),
         deeper(STEP_LINK.channels, t(locale, 'factory.next.channels', { name })))}
-      ${/* Phase 9 (V1-145) — sending alone needs both: earned AND the name confirmed (commitTurn's gates). */ ''}${fact(alone, t(locale, 'ready.alone.label', { name }),
+      ${/* Phase 9 (V1-145) — sending alone needs it earned (commitTurn's gates; rule 154: no name is waited for). */ ''}${fact(alone, t(locale, 'ready.alone.label', { name }),
         t(locale, aloneSaid, { name }),
         v.earned ? '' : deeper(ASSISTANT_HOME, t(locale, 'ready.alone.go', { name })))}
     </ul>

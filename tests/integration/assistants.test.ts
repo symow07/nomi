@@ -90,56 +90,50 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     expect(await rows()).toEqual([]); // a buyer's message never creates an assistant
   });
 
-  it('opening assistant identity makes the main one, once, with the name she always had', async () => {
+  it('opening assistant identity makes the main one, once: it is Nomi (rule 154)', async () => {
     const a = await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     expect(a.statusCode).toBe(200);
     expect(a.body).toContain('id="assistants"');
     await app.inject({ method: 'GET', url: '/app/assistant/name', headers: { cookie: ownerCookie } });
     const r = await rows();
-    expect(r.map((x) => [x.name, x.role, x.is_default])).toEqual([['Lily', 'sales', true]]);
+    expect(r.map((x) => [x.name, x.role, x.is_default])).toEqual([['Nomi', 'sales', true]]);
   });
 
-  // 2026-09-23 — the row's name at birth is a default nobody chose. Until the
-  // owner confirms it (Getting ready) or saves it (team page), no surface shows
-  // it: the owner reads "your assistant", and the model is given no name.
-  it('a default name nobody chose is not shown — not to the owner, not to the model', async () => {
+  // Rule 154 (the owner, 2026-12-09: "it is always Nomi") — the main one is Nomi from the start, with nothing to
+  // confirm; no page says Lily. The writer is still given no name (src/llm/anthropic.ts, rule 154).
+  it('the main one is Nomi from the start, and no page says Lily', async () => {
     const { mainAssistant } = await import('../../src/db/assistants.js');
     const { tenantRepos } = await import('../../src/db/repos.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
     const bid = parseBusinessId(BIZ); if (!bid.ok) throw new Error('fixture');
-    expect((await tx((t) => mainAssistant(t, bid.value))).name).toBeNull();
+    expect((await tx((t) => mainAssistant(t, bid.value))).name).toBe('Nomi');
     const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
     expect(home.body).not.toContain('Lily');
-    // The advisor run — the assistant is Settings' first row; one nobody named is "Your assistant" there.
     const settings = await app.inject({ method: 'GET', url: '/app/assistant/permissions', headers: { cookie: ownerCookie } });
-    expect(settings.body).toContain('Your assistant');
+    expect(settings.statusCode).toBe(200);
     expect(settings.body).not.toContain('Lily');
     const c = await startConversation('whatsapp', `+8613${RUN}09`);
     const speaker = await tx((t) => tenantRepos(t, bid.value).conversations.speaker(c.conversationId as never));
-    expect(speaker?.name).toBeNull();
+    expect(speaker?.name).toBe('Nomi');
     expect(speaker?.business.name).toBe('Assistants Test Co');
   });
 
-  it('confirming it in Getting ready is what makes it the name everywhere, at once', async () => {
+  it('there is no name step: the old Getting ready address is gone, and the name stays Nomi', async () => {
     const res = await post(ownerCookie, '/app/onboarding/assistant-name', 'name=Lily');
-    expect(res.statusCode).toBe(302);
+    expect(res.statusCode).toBe(404);
     const { mainAssistant } = await import('../../src/db/assistants.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
     const bid = parseBusinessId(BIZ); if (!bid.ok) throw new Error('fixture');
-    expect((await tx((t) => mainAssistant(t, bid.value))).name).toBe('Lily');
-    const home = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
-    expect(home.body).toContain('Lily');
-    // Put it back, so the tests below start from a name nobody confirmed —
-    // the rename path they exercise must count on its own.
-    await tx((t) => sql`update onboarding_state set assistant_named_at = null where business_id = ${BIZ}::uuid`.execute(t));
+    expect((await tx((t) => mainAssistant(t, bid.value))).name).toBe('Nomi');
   });
 
-  it('THE PRODUCTION CALLER: she adds a second one for Instagram and Messenger', async () => {
+  it('THE PRODUCTION CALLER: she adds a second one for Instagram and Messenger; a name posted with it is not taken', async () => {
     const res = await post(ownerCookie, '/app/settings/people/assistants',
       'name=Noor&role=support&channel_instagram=on&channel_messenger=on');
     expect(res.statusCode).toBe(302);
-    expect(flashOf(res)).toContain('Noor');
-    const noor = (await rows()).find((x) => x.name === 'Noor')!;
+    expect(flashOf(res)).toContain('Nomi');
+    const noor = (await rows()).find((x) => x.role === 'support')!;
+    expect(noor.name).toBe('Nomi');
     expect(noor.channels.sort()).toEqual(['instagram', 'messenger']);
     expect(noor.is_default).toBe(false);
     const audit = await tx(async (t) => (await sql<{ action: string; actor: string }>`
@@ -151,20 +145,22 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
   it('a channel has one answerer: a third one cannot also take Instagram', async () => {
     const res = await post(ownerCookie, '/app/settings/people/assistants', 'name=Omar&role=sales&channel_instagram=on');
     expect(flashOf(res)).toMatch(/already belongs/);
-    expect((await rows()).some((x) => x.name === 'Omar')).toBe(false);
+    expect(await rows()).toHaveLength(2);
   });
 
   it('a NEW conversation goes to whoever answers its channel; the old one keeps what it had', async () => {
-    expect((await startConversation('instagram', `ig-${RUN}`)).answeredBy).toBe('Noor');
-    expect((await startConversation('email', `buyer-${RUN}@example.com`)).answeredBy).toBe('Lily');
+    const support = (await rows()).find((x) => x.role === 'support')!.id;
+    const ig = await startConversation('instagram', `ig-${RUN}`);
+    expect(await tx(async (t) => (await sql<{ a: string }>`select assistant_id::text as a from conversations where id = ${ig.conversationId}::uuid`.execute(t)).rows[0]!.a)).toBe(support);
+    expect((await startConversation('email', `buyer-${RUN}@example.com`)).answeredBy).toBe('Nomi');
     expect((await startConversation('whatsapp', `+8613${RUN}01`)).answeredBy).toBeNull(); // the same, still-open conversation
   });
 
-  it('the conversation page names who answers, now that there is more than one', async () => {
+  it('the conversation page names who answers by its job, now that there is more than one (rule 154)', async () => {
     const c = await startConversation('instagram', `ig-${RUN}`);
     const page = await app.inject({ method: 'GET', url: `/app/inbox/${c.conversationId}`, headers: { cookie: ownerCookie } });
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('Answered by Noor');
+    expect(page.body).toContain('Answered by Support');
   });
 
   it('A5.3 — the writer is told who answers THIS conversation, and whose business it is', async () => {
@@ -182,12 +178,10 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
         await repos.conversations.speaker('00000000-0000-4000-8000-000000000000' as never),
       ];
     });
-    expect(noors).toMatchObject({ name: 'Noor', role: 'support',
+    expect(noors).toMatchObject({ name: 'Nomi', role: 'support',
       business: { name: 'Assistants Test Co', kind: 'agency', country: 'MA', description: 'Campaigns for hotels' } });
-    // Started before there was a second one: it has no assistant of its own, so
-    // the main one speaks — nameless, because nobody has confirmed "Lily" yet
-    // (the prompt then writes as the business, without a name).
-    expect(mains).toMatchObject({ name: null, role: 'sales' });
+    // Started before there was a second one: it has no assistant of its own, so the main one speaks.
+    expect(mains).toMatchObject({ name: 'Nomi', role: 'sales' });
     expect(nobody).toBeNull();
   });
 
@@ -195,7 +189,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     const { tenantRepos } = await import('../../src/db/repos.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
     const bid = parseBusinessId(BIZ); if (!bid.ok) throw new Error('fixture');
-    const noor = (await rows()).find((x) => x.name === 'Noor')!;
+    const noor = (await rows()).find((x) => x.role === 'support')!;
     const voiceOf = () => tx(async (t) => (await sql<{ tone: string; length: string; emoji: string; note: string | null }>`
       select tone, length, emoji, note from assistants where id = ${noor.id}::uuid`.execute(t)).rows[0]!);
     expect(await voiceOf()).toMatchObject({ tone: 'warm', length: 'normal', emoji: 'never' });     // what every row had before 0228
@@ -215,22 +209,23 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     expect(page.body).toContain('<option value="formal" selected>');
     const ig = await startConversation('instagram', `ig-${RUN}`);
     const speaker = await tx((t) => tenantRepos(t, bid.value).conversations.speaker(ig.conversationId as never));
-    expect(speaker).toMatchObject({ name: 'Noor', note: 'Short and courteous.', voice: { tone: 'formal', length: 'short', emoji: 'like_customer' } });
+    expect(speaker).toMatchObject({ name: 'Nomi', role: 'support', note: 'Short and courteous.', voice: { tone: 'formal', length: 'short', emoji: 'like_customer' } });
   });
 
   it('A5.4 — she hands ONE buyer to another assistant: the page, the writer and the history all follow', async () => {
     const wa = await startConversation('whatsapp', `+8613${RUN}01`);
-    const noor = (await rows()).find((x) => x.name === 'Noor')!;
+    const noor = (await rows()).find((x) => x.role === 'support')!;
     const before = await app.inject({ method: 'GET', url: `/app/inbox/${wa.conversationId}`, headers: { cookie: ownerCookie } });
     expect(before.body).toContain(`action="/app/inbox/${wa.conversationId}/assistant"`);
-    // Phase 9 (V1-005) — Lily is the default name nobody confirmed (reset above): rule 7, not shown.
-    expect(before.body).not.toContain('Answered by Lily');
+    // Rule 154 — every assistant is Nomi: the page says which by its job.
+    expect(before.body).toContain('Answered by Sales · Main');
+    expect(before.body).not.toContain('Lily');
 
     const res = await post(ownerCookie, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${noor.id}`);
     expect(res.statusCode).toBe(302);
-    expect(flashOf(res)).toContain('Noor answers this customer from now on.');
+    expect(flashOf(res)).toContain('Support answers this customer from now on.');
     const after = await app.inject({ method: 'GET', url: `/app/inbox/${wa.conversationId}`, headers: { cookie: ownerCookie } });
-    expect(after.body).toContain('Answered by Noor');
+    expect(after.body).toContain('Answered by Support');
 
     const { tenantRepos } = await import('../../src/db/repos.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
@@ -240,7 +235,7 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
       (await sql<{ payload: { actor?: string; to?: string } }>`
         select payload from conversation_events where conversation_id = ${wa.conversationId}::uuid and type = 'assistant_changed'`.execute(t)).rows,
     ] as const);
-    expect(speaker?.name).toBe('Noor');
+    expect(speaker?.role).toBe('support');
     expect(events).toHaveLength(1);
     expect(events[0]!.payload.to).toBe(noor.id);
     expect(events[0]!.payload.actor).toBeTruthy();
@@ -257,19 +252,20 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     await post(ownerCookie, `/app/inbox/${wa.conversationId}/assistant`, `assistant=${(await rows()).find((x) => x.is_default)!.id}`);
   });
 
-  it('she changes the name and the job; the main one is never given channels', async () => {
+  it('she changes the job; a name posted is not taken; the main one is never given channels', async () => {
     const all = await rows();
-    const noor = all.find((x) => x.name === 'Noor')!; const lily = all.find((x) => x.is_default)!;
+    const noor = all.find((x) => x.role === 'support')!; const lily = all.find((x) => x.is_default)!;
     await post(ownerCookie, `/app/settings/people/assistants/${noor.id}`, 'name=Nora&role=after_sales&channel_instagram=on');
     await post(ownerCookie, `/app/settings/people/assistants/${lily.id}`, 'name=Lily&role=sales&channel_whatsapp=on');
     const after = await rows();
-    expect(after.find((x) => x.id === noor.id)).toMatchObject({ name: 'Nora', role: 'after_sales', channels: ['instagram'] });
+    expect(after.find((x) => x.id === noor.id)).toMatchObject({ name: 'Nomi', role: 'after_sales', channels: ['instagram'] });
+    expect(after.find((x) => x.id === lily.id)!.name).toBe('Nomi');
     expect(after.find((x) => x.id === lily.id)!.channels).toEqual([]);
   });
 
   it('the main one cannot be removed; the other can, and nothing is erased', async () => {
     const all = await rows();
-    const nora = all.find((x) => x.name === 'Nora')!; const lily = all.find((x) => x.is_default)!;
+    const nora = all.find((x) => x.role === 'after_sales')!; const lily = all.find((x) => x.is_default)!;
     expect(flashOf(await post(ownerCookie, `/app/settings/people/assistants/${lily.id}/archive`))).toMatch(/always has to answer/);
     const res = await post(ownerCookie, `/app/settings/people/assistants/${nora.id}/archive`);
     expect(flashOf(res)).toMatch(/Removed/);
@@ -282,18 +278,17 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     expect(open).toBe('0');
   });
 
-  it('A5.2 — she renames the main one, and every page says the new name at once', async () => {
-    const before = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
-    expect(before.body).toContain('Lily');
+  it('rule 154 — a name posted for the main one is not taken: no page says it', async () => {
     const lily = (await rows()).find((x) => x.is_default)!;
     await post(ownerCookie, `/app/settings/people/assistants/${lily.id}`, 'name=Sara&role=sales');
+    expect((await rows()).find((x) => x.is_default)!.name).toBe('Nomi');
     const after = await app.inject({ method: 'GET', url: '/app', headers: { cookie: ownerCookie } });
     expect(after.statusCode).toBe(200);
-    expect(after.body).toContain('Sara');
+    expect(after.body).not.toContain('Sara');
     expect(after.body).not.toContain('Lily');
   });
 
-  it('A5.2 — and a form she posts answers in that name too (the scope outlives reading the body)', async () => {
+  it('A5.2 — a form she posts answers in the assistant\'s name too (the scope outlives reading the body)', async () => {
     const res = await post(ownerCookie, '/app/settings/closures', 'label=Spring%20Festival&from=2030-02-01&to=2030-02-10');
     expect(res.statusCode).toBe(302);
     // A1 — the notice travels as a KEY now, so `{name}` is filled where the
@@ -305,21 +300,22 @@ d('A5 · more than one assistant (requires DATABASE_URL)', () => {
     const landed = await app.inject({
       method: 'GET', url: settingsHref(String(res.headers['location'])), headers: { cookie: `${ownerCookie}; ${flashCookie}` },
     });
-    expect(landed.body).toContain('Sara');
+    expect(landed.body).toContain('Nomi');
+    expect(landed.body).not.toContain('Sara');
     expect(landed.body).not.toContain('Lily');
   });
 
   it('A5.2 — a conversation page says ITS assistant, even one since removed; the rest of the app says the main one', async () => {
     const c = await tx(async (t) => (await sql<{ id: string }>`
       select c.id::text as id from conversations c join assistants a on a.id = c.assistant_id
-       where c.business_id = ${BIZ}::uuid and a.name = 'Nora' order by c.created_at limit 1`.execute(t)).rows[0]);
-    // Removing Nora handed her OPEN conversations back, so none still names her…
+       where c.business_id = ${BIZ}::uuid and a.role = 'after_sales' and c.is_active order by c.created_at limit 1`.execute(t)).rows[0]);
+    // Removing the after-sales one handed its OPEN conversations back, so none is still its…
     expect(c).toBeUndefined();
     // …and the one that was hers now reads as the main assistant's.
     const conv = await startConversation('instagram', `ig-${RUN}`);
     const page = await app.inject({ method: 'GET', url: `/app/inbox/${conv.conversationId}`, headers: { cookie: ownerCookie } });
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('Sara');
+    expect(page.body).toContain('Nomi');
     expect(page.body).not.toContain('Lily');
   });
 

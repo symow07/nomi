@@ -56,28 +56,16 @@ export function voiceFrom(input: { readonly tone?: string; readonly length?: str
  * moment code decides a name, and after it the `assistants` table is the
  * source for every reading of it.
  *
- * It is a default for the ROW, not a name anybody chose, so it is not SHOWN
- * until the owner confirms it in Getting ready (`chosenName` in db/assistants;
- * before that, copy says "your assistant"). It still matters: it is what the
- * confirmation form offers, and what the row holds meanwhile.
- *
- * Not a translation table, and the difference is deliberate. A name written into
- * a database row is not translated afterwards — it is stored once and shown to
- * everyone, whatever language the page is in. So Arabic takes the Latin name
- * rather than ياسمين: a workspace that signed up in Arabic is read in Arabic
- * and English by the same team, and a name that only works in one of them is
- * the wrong thing to have committed to a row. Chinese keeps 小雅, which is the
- * name that workspace's buyers and staff will actually use.
- *
- * CC-16 is the finding behind this: an Arabic page showed "Lily" because the
- * row had been created from the business's stored locale, so the name stopped
- * following the page. It cannot follow the page — it is her name. This makes
- * the stored name the one that reads acceptably wherever it is shown.
+ * Rule 154 (the owner, 2026-12-09: "There is no such a thing called Lily anymore. It's only Nomi"): Nomi in
+ * every language, shown at once, with no confirmation step. A name stored in a row is not translated afterwards.
  */
+/** The one name every assistant has (rule 154: owners cannot rename it). */
+export const ASSISTANT_NAME = 'Nomi';
+
 export const DEFAULT_ASSISTANT_NAME: Readonly<Record<string, string>> = {
-  en: 'Lily',
-  zh: '小雅',
-  ar: 'Lily',
+  en: 'Nomi',
+  zh: 'Nomi',
+  ar: 'Nomi',
 };
 
 /** Her name at creation, for a locale this build may not know. */

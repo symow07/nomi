@@ -15,7 +15,7 @@ import type { BusinessId, ConversationId } from '../core/types/ids.js';
  */
 
 export type AssistantHandover =
-  | { readonly outcome: 'changed' | 'same'; readonly name: string }
+  | { readonly outcome: 'changed' | 'same'; readonly name: string; readonly role: string; readonly main: boolean }
   | { readonly outcome: 'not_found' | 'unknown_assistant' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,18 +38,18 @@ export async function handToAssistant(
     if (!conv) return { outcome: 'not_found' as const };
 
     // Only someone still on the team can be handed a buyer.
-    const to = (await sql<{ id: string; name: string }>`
-      select id::text as id, name from assistants
+    const to = (await sql<{ id: string; name: string; role: string; main: boolean }>`
+      select id::text as id, name, role, is_default as main from assistants
        where id = ${input.assistantId}::uuid and business_id = ${input.businessId}::uuid
          and archived_at is null limit 1`.execute(tx)).rows[0];
     if (!to) return { outcome: 'unknown_assistant' as const };
-    if (conv.current === to.id) return { outcome: 'same' as const, name: to.name };
+    if (conv.current === to.id) return { outcome: 'same' as const, name: to.name, role: to.role, main: to.main };
 
     await sql`update conversations set assistant_id = ${to.id}::uuid
                where id = ${input.conversationId}::uuid and business_id = ${input.businessId}::uuid`.execute(tx);
     await tenantRepos(tx, input.businessId).events.append(
       input.conversationId as ConversationId, 'assistant_changed',
       { actor: input.actor, from: conv.current, to: to.id });
-    return { outcome: 'changed' as const, name: to.name };
+    return { outcome: 'changed' as const, name: to.name, role: to.role, main: to.main };
   });
 }

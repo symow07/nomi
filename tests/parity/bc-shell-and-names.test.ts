@@ -119,13 +119,13 @@ describe('the advisor run · the rail\'s slot is the advisor\'s; the assistant i
 });
 
 describe('C · what she is called at the start comes from the signup language', () => {
-  it('Chinese keeps 小雅; English and Arabic both take Lily', () => {
-    expect(defaultAssistantName('zh')).toBe('小雅');
-    expect(defaultAssistantName('en')).toBe('Lily');
+  it('rule 154 — Nomi in every language (the owner: "It\'s only Nomi")', () => {
+    expect(defaultAssistantName('zh')).toBe('Nomi');
+    expect(defaultAssistantName('en')).toBe('Nomi');
     // Deliberate: a name is STORED once and then shown to everyone, whatever
     // language the page is in, so it is not a translation. CC-16.
-    expect(defaultAssistantName('ar')).toBe('Lily');
-    expect(defaultAssistantName('pt'), 'a locale this build does not know').toBe('Lily');
+    expect(defaultAssistantName('ar')).toBe('Nomi');
+    expect(defaultAssistantName('pt'), 'a locale this build does not know').toBe('Nomi');
     expect(Object.keys(DEFAULT_ASSISTANT_NAME).sort()).toEqual(['ar', 'en', 'zh']);
   });
 

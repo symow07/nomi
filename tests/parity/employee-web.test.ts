@@ -12,7 +12,7 @@ import { formatList } from '../../src/core/owner/i18n/format.js';
 
 const base: EmployeeProfile = {
   knows: 14,
-  assistantNamed: true,
+  
   spotChecks: [],
   hireDate: new Date('2026-07-09T00:00:00Z'),
   stage: 'partial',
@@ -316,15 +316,10 @@ describe('Phase 9 · "Handled without you" lists only what goes out alone today'
   // or the rung is not earned; the page used to list it as handled anyway,
   // beside a line saying every reply waits.
   const between = (html: string, from: string, to: string) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
-  it('name unconfirmed: greet is set, still waiting, with the reason; nothing is handled', () => {
+  it('rule 154 — no name step: greet set to go alone goes alone; nothing says it waits for a name', () => {
     for (const l of LOCALES) {
-      const html = everyScreen({ ...base, assistantNamed: false }, l, null);
-      // Rule 104 — each kind is a row with its state in a pill: none says it goes out; greet says set, still waiting.
-      expect(html, l).not.toContain(`>${t(l, 'her.handles.alone')}</span>`);
-      const greet = between(html, `<bdi>${t(l, 'capability.greet')}</bdi></th>`, '</tr>');
-      expect(greet, l).toContain(`<span class="pill long">${t(l, 'perm.d6.row.held')}</span>`);   // jury fix D6
-      expect(html, l).toContain(t(l, 'her.handles.held.why.name', { ready: t(l, 'pilot.title') }));
-      expect(html, l).toContain(t(l, 'perm.d6.now.waits'));
+      const html = everyScreen({ ...base }, l, null);
+      expect(html, l).not.toContain(t(l, 'her.handles.held.why.name', { ready: t(l, 'pilot.title') }));
     }
   });
   it('a rung not earned holds it the same way', () => {
@@ -345,7 +340,7 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
   const visible = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]*>/g, ' ');
   // The audit's workspace: greet and qualify set to go alone, the rest waiting, no level matching, name unconfirmed.
   const mix: EmployeeProfile = {
-    ...base, assistantNamed: false, canDo: ['greet', 'qualify'], needConfirm: ['recommend', 'quote', 'negotiate', 'follow_up'],
+    ...base, canDo: ['greet', 'qualify'], needConfirm: ['recommend', 'quote', 'negotiate', 'follow_up'],
     capabilities: [
       { capability: 'greet', mode: 'auto', promotable: false }, { capability: 'qualify', mode: 'auto', promotable: false },
       { capability: 'recommend', mode: 'draft', promotable: false }, { capability: 'quote', mode: 'draft', promotable: false },
@@ -369,30 +364,20 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
     }
   });
 
-  it('V1-419 · V1-420 · what holds the levels sits above them, with its own door, and names no page', () => {
+  it('V1-419 · rule 154 — no name holds the levels: no name line, no door to a name page, no confirm', () => {
     for (const l of LOCALES) {
       const html = renderEmployee(mix, l, null);
-      // Rule 104 — the hold is one line (the long form, `autonomy.needsName`, is in the page's help), above the levels.
-      const hold = html.indexOf(t(l, 'her.handles.held.why.name'));
-      expect(hold, l).toBeGreaterThan(-1);
-      expect(hold, l).toBeLessThan(html.indexOf('name="level"'));
-      expect(renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }), l).toContain(esc(t(l, 'autonomy.needsName')));
-      // Phase 9 (V1-420) — the door opens the Name page, where the name is confirmed.
-      expect(html, l).toContain(`href="/app/assistant/name">${t(l, 'autonomy.confirmName')}`);
-      expect(html.split('href="/app/assistant/name"').length - 1, `${l}: the one door`).toBe(1);
+      expect(html, l).not.toContain(t(l, 'her.handles.held.why.name'));
+      expect(renderHelp(l, { from: '/app/assistant/permissions', role: 'owner', canAsk: false, canWrite: false }), l).not.toContain(esc(t(l, 'autonomy.needsName')));
+      expect(html, l).not.toContain('href="/app/assistant/name"');
       expect(html, l).not.toContain('href="/app/onboarding"');
       expect(html, l).not.toContain(`>${t(l, 'pilot.open')}</a>`);           // the bare "Open"
       expect(visible(html), `${l}: no page called by a name the nav does not use`).not.toContain(t(l, 'pilot.title'));
-      // The card is not a second name under the h1. Rule 104 — the Name and identity page says the name is not
-      // confirmed (one line, with what that means for a customer), with its one act to confirm it.
       expect(html, l).not.toContain('emp-name');
       const named = namePage(mix, l);
-      // Jury fix D15 (SELLER-28) — the name that waits is shown, and the page's own Save confirms it: no second button.
-      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => named.includes(esc(part))), l).toBe(true);
-      expect(named, l).not.toContain('action="/app/onboarding/assistant-name"');
-      expect(named, l).toContain('<input type="hidden" name="confirm_name" value="1" />');
+      expect(named, l).not.toContain('confirm_name');
+      expect(named, l).not.toContain('/app/onboarding/assistant-name');
       expect(named, l).not.toContain('emp-name');
-      expect(namePage({ ...mix, assistantNamed: true }, l), l).not.toContain('/app/onboarding/assistant-name');
     }
   });
 
@@ -479,7 +464,7 @@ describe('Phase 9 · B5 · Your assistant: what is in force, what holds it, in p
   it('missed-11 · w4-business-assistant-26 · the languages that always wait are said beside the levels, which come first', () => {
     expect(disclosureAwaitingReview().length).toBeGreaterThan(0);
     for (const l of LOCALES) {
-      const html = renderEmployee({ ...mix, assistantNamed: true }, l, null);
+      const html = renderEmployee({ ...mix }, l, null);
       const said = t(l, 'autonomy.languages', {
         ready: formatList(l, disclosureReviewed().map((x) => languageName(l, x))),
         waiting: formatList(l, disclosureAwaitingReview().map((x) => languageName(l, x))),

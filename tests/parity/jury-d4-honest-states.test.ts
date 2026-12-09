@@ -41,7 +41,7 @@ describe('D4 · Send says when it cannot send', () => {
 
 describe('D4 · the overview never says nothing waits while something does (AGENT-20)', () => {
   const employee: EmployeeProfile = { hireDate: null, knows: 0, stage: 'probation', canDo: [], needConfirm: [], capabilities: [], growth: [],
-    promoted: false, conditions: [], spotChecks: [], assistantNamed: false };
+    promoted: false, conditions: [], spotChecks: [] };
   const owner = { id: 'owner', name: 'Owner', isOwner: true };
   it('a reply waiting for the OK and a hand-off are counted, each a door to them', () => {
     const html = renderAssistantOverview(employee, 'en', owner, null, undefined, { approvals: 1, handoffs: 2 });

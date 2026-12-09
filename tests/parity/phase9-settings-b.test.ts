@@ -86,7 +86,7 @@ const people = (l: (typeof LOCALES)[number], extra: Partial<Parameters<typeof re
 const SCOPE = { name: null, several: false, outreach: false, setup: null, business: '义乌宏发日用品厂 (demo)' };
 // Rule 104 — who answers customers is on Settings › Assistant › Name and identity (it was a section of the team page).
 const namePage = (l: (typeof LOCALES)[number], named = true, edit: string | null = null) =>
-  renderNameIdentity({ named, pending: lily.name }, [lily, noor], l, null, OWNER_VIEW, edit);
+  renderNameIdentity({ pending: lily.name }, [lily, noor], l, null, OWNER_VIEW, edit);
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('V1-509, V1-519 · adding someone has its own heading, and says how they get in (an e-mailed link since J2)', () => {
@@ -133,7 +133,8 @@ describe('V1-510 · the assistant\'s controls say what they change (rule 104: fi
       expect(html.match(/<button[^>]*>([^<]*)<\/button>/g)?.filter((b) => b.includes(`>${esc(t(l, 'autonomy.save'))}<`)), l).toHaveLength(1);
       expect(html, l).toContain(`>${esc(t(l, 'verb.add'))}</button>`);
       // The other assistant's row says what its door changes, for a screen reader too.
-      expect(html, l).toContain(`aria-label="${esc(`${t(l, 'as.name.edit')}: Noor`)}"`);
+      // Rule 154 — every assistant is Nomi, so the row is named by its job and its channel.
+      expect(html, l).toContain(`aria-label="${esc(`${t(l, 'as.name.edit')}: ${t(l, 'assistants.role.support')} (`)}`);
     }
     expect(t('en', 'assistants.add.summary')).toBe('Add another assistant');
     expect(t('es', 'assistants.add.summary')).not.toMatch(/alguien/);
@@ -141,22 +142,18 @@ describe('V1-510 · the assistant\'s controls say what they change (rule 104: fi
 });
 
 describe('V1-511 · one name for the assistant on the page', () => {
-  it('while the name is unconfirmed, the page says "your assistant" and the row says the name is not confirmed', () => {
+  it('rule 154 — there is no unconfirmed name: no notice, no door to Getting started', () => {
     for (const l of LOCALES) {
-      const html = withWorkspace(SCOPE, () => namePage(l, false));
-      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => html.includes(esc(part))), l).toBe(true);
-      expect(html, l).toContain('href="/app/onboarding"');
-      const intro = html.slice(html.indexOf('id="assistants"'), html.indexOf('<table', html.indexOf('id="assistants"')));
-      expect(intro, l).toContain(esc(t(l, 'assistants.intro')));
-      expect(intro, l).not.toContain('Lily');
-      // The lede says "your assistant" too; the name stands once, marked as the one awaiting confirmation.
-      expect(html.slice(0, html.indexOf('class="set-note"')), l).not.toContain('Lily');
+      const html = withWorkspace(SCOPE, () => namePage(l));
+      expect(t(l, 'as.d15.unconfirmed', { who: '\u0001' }).split('\u0001').every((part) => html.includes(esc(part))), l).toBe(false);
+      expect(html, l).not.toContain('href="/app/onboarding"');
+      expect(html, l).not.toContain('Lily');
     }
   });
-  it('once confirmed, the intro and the list say the name, and nothing says it is unconfirmed', () => {
-    const html = withWorkspace({ ...SCOPE, name: 'Lily' }, () => namePage('en'));
-    expect(html).toContain('goes to Lily.');
-    expect(withWorkspace({ ...SCOPE, name: 'Lily' }, () => people('en', {}, 'roles'))).toContain('Decide what Lily may do without asking');
+  it('the intro and the list say the name, and nothing says it is unconfirmed', () => {
+    const html = withWorkspace({ ...SCOPE, name: 'Nomi' }, () => namePage('en'));
+    expect(html).toContain('goes to Nomi.');
+    expect(withWorkspace({ ...SCOPE, name: 'Nomi' }, () => people('en', {}, 'roles'))).toContain('Decide what Nomi may do without asking');
     expect(html).not.toContain(t('en', 'assistants.unconfirmed'));
   });
 });

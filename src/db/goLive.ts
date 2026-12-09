@@ -18,13 +18,13 @@ import { activeAllowlistCount } from '../channels/allowlist.js';
  * owner none.
  */
 export type GoLiveStepKey =
-  | 'profile' | 'products' | 'prices' | 'knowledge' | 'claims' | 'name' | 'channel' | 'practice' | 'outside' | 'start';
+  | 'profile' | 'products' | 'prices' | 'knowledge' | 'claims' | 'channel' | 'practice' | 'outside' | 'start';
 export const GO_LIVE_STEPS: readonly GoLiveStepKey[] =
-  ['profile', 'products', 'prices', 'knowledge', 'claims', 'name', 'channel', 'practice', 'outside', 'start'];
+  ['profile', 'products', 'prices', 'knowledge', 'claims', 'channel', 'practice', 'outside', 'start'];
 
 /** The owner's own time per step, in minutes (an estimate shown as one; the operator's checks take none of it). */
 export const GO_LIVE_MINUTES: Readonly<Record<GoLiveStepKey, number>> = {
-  profile: 3, products: 10, prices: 3, knowledge: 5, claims: 2, name: 1, channel: 10, practice: 10, outside: 0, start: 1,
+  profile: 3, products: 10, prices: 3, knowledge: 5, claims: 2, channel: 10, practice: 10, outside: 0, start: 1,
 };
 
 /** Jury fix D3 — Go live, the one page: the list, Start, Stop and what waits on others (the Assistant-area map). */
@@ -34,7 +34,7 @@ export const GO_LIVE_PATH = '/app/assistant/go-live';
 export const GO_LIVE_HREF: Readonly<Record<GoLiveStepKey, string>> = {
   profile: '/app/settings/business/profile', products: '/app/products/add', prices: '/app/assistant/prices',
   knowledge: '/app/assistant/knowledge', claims: '/app/assistant/promises#certs',
-  name: '/app/assistant/name', channel: '/app/settings/channels', practice: '/app/assistant/practice',
+  channel: '/app/settings/channels', practice: '/app/assistant/practice',
   outside: `${GO_LIVE_PATH}#step-outside`, start: `${GO_LIVE_PATH}#step-start`,
 };
 
@@ -102,7 +102,6 @@ export async function loadGoLiveList(db: Db, businessId: BusinessId): Promise<Go
     prices: pr.detected.priceRules,
     knowledge: pr.detected.knowledge,
     claims: pr.detected.claims,
-    name: !!pr.attest.assistantNamedAt,
     channel: pr.detected.channel,
     numbersNeeded: numbers < 1,
     practice,

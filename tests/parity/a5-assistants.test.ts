@@ -69,7 +69,7 @@ describe('A5 · who answers a conversation', () => {
 // Rule 104 — the section is on Settings › Assistant › Name and identity now: the main assistant's fields in the
 // page's one form, another's in the same form through its row's Edit (`?edit=<id>`), each Remove on its own row.
 const namePage = (locale: (typeof LOCALES)[number], edit: string | null = null) =>
-  renderNameIdentity({ named: true, pending: lily.name }, [lily, noor], locale, null, OWNER_VIEW, edit);
+  renderNameIdentity({ pending: lily.name }, [lily, noor], locale, null, OWNER_VIEW, edit);
 describe('A5 · the section on the Name and identity page', () => {
   for (const locale of LOCALES) {
     it(`${locale}: the main one cannot be removed or given channels; the other can`, () => {
@@ -132,14 +132,14 @@ describe('A5.4 · handing one buyer to another assistant', () => {
     ownership: 'AI', refusals: [], uncertainSends: [], handoffReasons: [], unheardReason: null, lastHumanAction: null,
     knowledgeUsed: [], rate: null, leadTimeBlocked: null, sampleAsked: null, proof: { quoteId: null, token: null },
   };
-  const choices = [{ id: lily.id, name: 'Lily', current: true }, { id: noor.id, name: 'Noor', current: false }];
+  const choices = [{ id: lily.id, name: 'Nomi', role: 'sales', main: true, current: true }, { id: noor.id, name: 'Nomi', role: 'support', main: false, current: false }];
   const NOW = new Date('2026-09-19T08:00:00Z');
 
-  it('the owner is offered every live assistant, with the one answering now chosen', () => {
+  it('the owner is offered every live assistant by its job (rule 154: each is Nomi), with the one answering now chosen', () => {
     const html = renderConversationDetail({ ...base, assistantChoices: choices }, 'en', NOW, null);
     expect(html).toContain(`action="/app/inbox/${base.conversationId}/assistant"`);
-    expect(html).toMatch(new RegExp(`<option value="${lily.id}" selected>Lily</option>`));
-    expect(html).toContain(`<option value="${noor.id}">Noor</option>`);
+    expect(html).toMatch(new RegExp(`<option value="${lily.id}" selected>Sales · Main</option>`));
+    expect(html).toContain(`<option value="${noor.id}">Support</option>`);
   });
 
   it('not with one assistant, not to staff, and not on a finished conversation', () => {

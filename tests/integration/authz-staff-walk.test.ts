@@ -80,7 +80,7 @@ const STAFF_JOB = new Set([
 const OWNER_REACHED = [
   'POST /app/settings/people', 'POST /app/settings/people/:id/remove', 'POST /app/assistant/permissions/autonomy', 'POST /app/products/:id/edit',
   'POST /app/settings/rate', 'POST /app/settings/samples', 'POST /app/business/deactivate', 'POST /app/business/allowlist/add',
-  'POST /app/channels/domain', 'POST /app/onboarding/assistant-name', 'POST /app/books/chart/cgnc', 'POST /app/settings/books/invoices-out',
+  'POST /app/channels/domain', 'POST /app/books/chart/cgnc', 'POST /app/settings/books/invoices-out',
   'GET /app/conversations/:conversationId/copy.csv', 'POST /app/settings/identifiers',
   // G1 — the erasure's second stage: the owner's walk deletes a customer; staff's never got past the gate.
   'POST /app/conversations/:conversationId/deletion/erase',
@@ -172,7 +172,6 @@ const OWNER_ONLY_ROUTES = [
   'POST /app/connect/whatsapp/choose',
   'POST /app/connect/whatsapp/disconnect',
   'POST /app/conversations/:conversationId/opt-out/lift',
-  'POST /app/onboarding/assistant-name',
   'POST /app/onboarding/attest',
   'POST /app/onboarding/validate',
   'POST /app/settings/business/shopify/connect',

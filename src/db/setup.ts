@@ -25,8 +25,8 @@ import { scriptLanguagesOf, scriptPattern, type ScriptLanguage } from '../core/o
  * approved where nothing could carry it, ticked the step while Before going
  * live said nothing had been sent — and a reply sent alone never ticked it.
  */
-export type SetupStep = 'profile' | 'products' | 'name' | 'channels' | 'first_success';
-export const SETUP_STEPS: readonly SetupStep[] = ['profile', 'products', 'name', 'channels', 'first_success'];
+export type SetupStep = 'profile' | 'products' | 'channels' | 'first_success';
+export const SETUP_STEPS: readonly SetupStep[] = ['profile', 'products', 'channels', 'first_success'];
 
 /** Active products with no name in a served language that has its own script: how many, of how many. */
 export type NamesWanted = { readonly lang: ScriptLanguage; readonly missing: number; readonly of: number };
@@ -113,7 +113,7 @@ export async function namesWantedFor(tx: Tx, businessId: BusinessId): Promise<{
 }
 
 export const NOTHING_DONE: SetupProgress = setupFrom({
-  profile: false, products: false, name: false, channels: false, first_success: false,
+  profile: false, products: false, channels: false, first_success: false,
 });
 
 export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<SetupProgress> {
@@ -121,7 +121,7 @@ export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<Set
   // keep it tenant-safe regardless of a table's RLS, and first_success joins
   // conversations so the sent reply must belong to one of this business's.
   const r = (await sql<{
-    profile_done: boolean; products_done: boolean; name_done: boolean; first_success_done: boolean;
+    profile_done: boolean; products_done: boolean; first_success_done: boolean;
   }>`
     select
       coalesce((select (description is not null and location is not null
@@ -133,8 +133,6 @@ export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<Set
               where p.business_id = ${businessId}::uuid and p.is_active and p.price_usd_per_unit is not null
                 and (exists (select 1 from product_aliases a where a.product_id = p.id) or p.meaning is not null))
        or coalesce((select prices_to_owner from businesses where id = ${businessId}::uuid), false)) as products_done,
-      exists(select 1 from onboarding_state
-              where business_id = ${businessId}::uuid and assistant_named_at is not null) as name_done,
       exists(select 1 from outbound_messages o
                join conversations c on c.id = o.conversation_id and c.business_id = ${businessId}::uuid
               where o.business_id = ${businessId}::uuid and o.origin = 'employee'
@@ -148,7 +146,7 @@ export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<Set
   // On PR 344: never one merely on the default list — that is a suggestion (`scriptNeeds`).
   const { names, suggested } = await namesWantedFor(tx, businessId);
   return setupFrom({
-    profile: r.profile_done, products: r.products_done && names.length === 0, name: r.name_done,
+    profile: r.profile_done, products: r.products_done && names.length === 0,
     channels: channelsDone, first_success: r.first_success_done,
   }, names, suggested);
 }

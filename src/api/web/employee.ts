@@ -76,15 +76,6 @@ export type EmployeeProfile = {
   readonly promoted: boolean;
   readonly conditions: readonly { readonly cond: ConditionCode; readonly met: boolean }[];
   /**
-   * Whether the owner has confirmed what buyers will call her assistant.
-   *
-   * On this page because this is the page where she decides what goes out
-   * without her, and a message that goes out without her announces itself by
-   * that name. Until it is confirmed, every capability she sets to auto still
-   * drafts — so the page has to say so, or she sets a switch that does nothing.
-   */
-  readonly assistantNamed: boolean;
-  /**
    * G4 (0102) — has this workspace earned sending alone? A workspace that
    * signed itself up has not until the ramp (or the operator) says so; until
    * then the page says replies wait, and offers only stepping down. Absent
@@ -148,7 +139,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
   const bid = parseBusinessId(businessIdRaw);
   const empty: EmployeeProfile = {
     hireDate: null, knows: 0, stage: 'probation', canDo: [], needConfirm: [], capabilities: [],
-    growth: [], promoted: false, conditions: [], spotChecks: [], assistantNamed: false,
+    growth: [], promoted: false, conditions: [], spotChecks: [],
   };
   if (!bid.ok) return empty;
   // B16 — the ramp's "Practice checklist complete" reads what is written down; bring it in line with what the
@@ -254,7 +245,6 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
       spotChecks: await loadPendingSpotChecks(tx, bid.value),
       stage: promoted ? 'partial' : 'probation',
       canDo, needConfirm, capabilities, growth, promoted,
-      assistantNamed: onboard?.assistant_named_at != null,
       ...(await rampState(tx, bid.value).then((ramp) => ({ earned: ramp.rung >= 1, ...(ramp.gated ? { ramp } : {}) }))),
       conditions: promoted ? [] : [
         { cond: 'passed_spotcheck', met: passed > 0 },
@@ -452,8 +442,7 @@ export function rampBlock(r: RampState, locale: Locale): string {
     : `<p>${esc(t(locale, 'ramp.talks', { done: r.talks.done, of: r.talks.of, need: r.talks.need, customers: r.talks.customers,
         customersNeed: r.talks.customersNeed, days: r.talks.days, daysNeed: r.talks.daysNeed }))}</p>
       ${r.talks.clean ? '' : `<p class="muted small">${esc(t(locale, 'ramp.talks.flagged', { name }))}</p>`}
-      ${r.checklistComplete ? '' : `<p class="muted small">${esc(t(locale, 'ramp.needs.checklist'))} ${deeper('/app/ready', t(locale, 'ready.title'))}</p>`}
-      ${r.named ? '' : `<p class="muted small">${esc(t(locale, 'ramp.needs.name'))}</p>`}`;
+      ${r.checklistComplete ? '' : `<p class="muted small">${esc(t(locale, 'ramp.needs.checklist'))} ${deeper('/app/ready', t(locale, 'ready.title'))}</p>`}`;
   const sells = !r.sells
     ? `<p class="muted">${esc(t(locale, 'ramp.sells.none'))}</p>`
     : r.sellsEarnedAt
@@ -483,12 +472,12 @@ export function rampBlock(r: RampState, locale: Locale): string {
  */
 const HELD_WHY: Readonly<Record<AloneHold, MessageKey>> = {
   silenced: 'today.silenced.body', stopped: 'today.stopped.body', release: 'her.handles.held.why.release',
-  name: 'her.handles.held.why.name', ramp: 'her.handles.held.why.ramp',
+  ramp: 'her.handles.held.why.ramp',
 };
 export function standing(e: EmployeeProfile, locale: Locale) {
   const name = assistantName(locale);
   const now = aloneNow({
-    capabilities: e.capabilities, released: autonomyReleased(), named: e.assistantNamed,
+    capabilities: e.capabilities, released: autonomyReleased(),
     ...(e.earned === undefined ? {} : { earned: e.earned }), ...(e.ramp ? { rung: e.ramp.rung } : {}),
     ...(e.stopped ? { stopped: true } : {}), ...(e.silenced ? { silenced: true } : {}),
   });
@@ -606,8 +595,6 @@ function standingNotices(e: EmployeeProfile, locale: Locale, viewer: Viewer, st:
           door: { href: '/app/assistant/go-live#stop', label: t(locale, 'assistant.stop.action.stop', { name }) } })
       : '';
   const hold = st.hold === 'release' ? setNotice({ text: t(locale, 'autonomy.notReleased') })
-    : st.hold === 'name' ? setNotice({ text: t(locale, 'her.handles.held.why.name'),
-        door: { href: NAME_HOME, label: t(locale, 'autonomy.confirmName') } })
     : '';
   const notEarned = e.earned === false && viewer.isOwner
     ? setNotice({ html: `<b class="as-said">${esc(t(locale, 'autonomy.notEarned.title'))}</b>${esc(t(locale, 'autonomy.notEarned.body', { name }))}`,

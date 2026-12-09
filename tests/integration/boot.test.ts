@@ -1553,7 +1553,9 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       // Phase B: messaging state is ONE quiet line, not a status card
       expect(res.body).toContain(esc(t('en', 'ops.system.notLive')));
       expect(res.body).toMatch(/class="[^"]*\bnotlive\b[^"]*"/);   // V1 step four: block + muted, same name
-      expect(res.body).not.toContain('class="pill ok"');     // never "Connected" pre-Meta
+      // never "Connected" pre-Meta. Rule 154: with no name step, the demo's sending mark may say replies go alone
+      // (what its permissions allow); that mark is the one green pill, and it says nothing about a connection.
+      expect(res.body.replace(/<a class="send-mark"[^>]*>.*?<\/a>/, '')).not.toContain('class="pill ok"');
     });
 
     it('SECURITY: the Operations Home is owner-gated — unauthenticated /app redirects', async () => {
@@ -2575,34 +2577,13 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       await addToAllowlist(prod.db, bid, ph('971500007070'), 'my own phone', 'owner');
     });
 
-    it('REFUSES until the owner has said what buyers will call her assistant', async () => {
-      // C had the assistant sign off with a name the signup LOCALE chose, so a
-      // factory could meet every other gate and still have its customers
-      // greeted by a name nobody in the business had ever read. This is that
-      // gate, in the shape of the M18.0 one beside it: the fact lives in
-      // `assistants`, the confirmation in `onboarding_state`.
-      const { activate, activationPreconditions } = await import('../../src/channels/activation.js');
+    it('rule 154 — no name step: a workspace with no name confirmed has no name blocker', async () => {
+      // The owner, 2026-12-09: the assistant is Nomi and customers read the business's name, never an assistant's.
+      const { activationPreconditions } = await import('../../src/channels/activation.js');
       await q((tx) => sql`update onboarding_state set assistant_named_at = null
                            where business_id = ${DEMO_BIZ}`.execute(tx as never));
-
       const pre = await activationPreconditions(prod.db, bid, { providerConfigured: true });
-      expect(pre.assistantNamed).toBe(false);
-      expect(pre.blockers).toContain('assistant_not_named');
-      expect((await activate(prod.db, bid, 'owner', { providerConfigured: true })).ok).toBe(false);
-      expect((await channel())!.activated_at, 'activated without a named assistant').toBeNull();
-
-      // Naming her through the same route Getting ready posts to lifts it.
-      const { nameAssistant } = await import('../../src/api/web/pilot.js');
-      expect(await nameAssistant(prod.db, DEMO_BIZ, '  Mei  Ling ', 'owner')).toEqual({ ok: true });
-      const named = await q((tx) => sql<{ name: string }>`
-        select name from assistants where business_id = ${DEMO_BIZ} and is_default and archived_at is null`
-        .execute(tx as never).then((r) => r.rows[0]!.name));
-      expect(named).toBe('Mei Ling');                       // trimmed, inner run collapsed
-      expect((await activationPreconditions(prod.db, bid, { providerConfigured: true })).assistantNamed).toBe(true);
-
-      // An empty name is refused, and the attestation it would have carried is
-      // not written — the two cannot come apart.
-      expect(await nameAssistant(prod.db, DEMO_BIZ, '   ', 'owner')).toEqual({ ok: false, problem: 'name_missing' });
+      expect(pre.blockers).not.toContain('assistant_not_named');
     });
 
     it('activates: writes through the service, audits the actor, and shows it at once', async () => {

@@ -1166,7 +1166,7 @@ export async function buildProduction(
     },
     // Her own mail server (SMTP), so the accounts page can say what actually sends.
     smtpFrom: smtpConfig?.from ?? null,
-      employeeName: process.env['EMPLOYEE_NAME'] ?? '小雅',
+      employeeName: process.env['EMPLOYEE_NAME'] ?? 'Nomi',
       // Named on /privacy and /data-deletion; absent, those pages say to write
       // to the business from the account you used.
       legalContact: cfg.LEGAL_CONTACT_EMAIL ?? null,

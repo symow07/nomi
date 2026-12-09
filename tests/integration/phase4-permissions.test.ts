@@ -124,7 +124,6 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
   /** Every write this phase gates, with a payload that WOULD succeed for the owner. */
   const GATED: ReadonlyArray<readonly [string, string]> = [
     ['/app/onboarding/attest', 'which=owner_ready'],
-    ['/app/onboarding/assistant-name', 'name=Mira'],
     ['/app/onboarding/validate', ''],
     ['/app/business/allowlist/add', 'phone=%2B971500001111&label=Staff%20try'],
     ['/app/business/allowlist/remove', `phone=${encodeURIComponent(LISTED)}`],
@@ -313,18 +312,17 @@ d('Phase 4a · money and going live are the owner’s (requires DATABASE_URL)', 
   it('THE OWNER STILL DOES EACH — Getting ready', async () => {
     for (const [url, payload] of [
       ['/app/onboarding/attest', 'which=owner_ready'],
-      ['/app/onboarding/assistant-name', 'name=Mira'],
       ['/app/onboarding/validate', ''],
     ] as const) {
       const res = await post(ownerCookie, url, payload);
       expect(res.statusCode, url).toBe(302);
       expect(flashSaid(res, SECRET), url).not.toContain(OWNER_NOTICE);
     }
-    const st = await tx((t) => sql<{ owner_ready_at: Date | null; assistant_named_at: Date | null; last_validation_at: Date | null }>`
-      select owner_ready_at, assistant_named_at, last_validation_at from onboarding_state where business_id = ${BIZ}
+    // Rule 154 — there is no name step to do: the assistant is Nomi.
+    const st = await tx((t) => sql<{ owner_ready_at: Date | null; last_validation_at: Date | null }>`
+      select owner_ready_at, last_validation_at from onboarding_state where business_id = ${BIZ}
     `.execute(t).then((r) => r.rows[0]!));
     expect(st.owner_ready_at).not.toBeNull();
-    expect(st.assistant_named_at).not.toBeNull();
     expect(st.last_validation_at).not.toBeNull();
   }, 60_000);
 

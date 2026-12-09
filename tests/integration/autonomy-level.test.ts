@@ -78,9 +78,9 @@ d('T1 · how much she does on her own (requires DATABASE_URL)', () => {
   it('THE PRODUCTION CALLER: she chooses "talks" — four kinds of reply go out alone, prices and orders still wait', async () => {
     const res = await post(ownerCookie, '/app/assistant/permissions/autonomy', 'level=talks');
     expect(res.statusCode).toBe(302);
-    // V1-417 (the fix wave) — the choice is saved, and the notice says what happens NOW: this workspace never
-    // confirmed its assistant's name (rule 2), so every reply still waits, and it says so rather than "works this way".
-    expect(flashSaid(res, SECRET)).toContain('every reply still waits');
+    // V1-417 (the fix wave) — the choice is saved, and the notice says what happens NOW. Rule 154: no name holds a
+    // reply any more, so nothing here holds it and it says "works this way".
+    expect(flashSaid(res, SECRET)).toContain('works this way from the next message');
     const m = await modes();
     for (const c of ['greet', 'qualify', 'recommend', 'follow_up']) expect(m[c], c).toBe('auto');
     for (const c of ['quote', 'negotiate', 'confirm_order']) expect(m[c] ?? 'draft', c).toBe('draft');

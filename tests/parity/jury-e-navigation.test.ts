@@ -96,14 +96,13 @@ describe('E13 · near-empty pages fold into their parent', () => {
 });
 
 describe('E15 · one sending status', () => {
-  const now = (f: Partial<Parameters<typeof aloneNow>[0]>) => aloneNow({ capabilities: [], released: true, named: true, ...f });
+  const now = (f: Partial<Parameters<typeof aloneNow>[0]>) => aloneNow({ capabilities: [], released: true, ...f });
   it('one source: three states read from aloneNow', () => {
     expect(sendingStateOf(now({ stopped: true, capabilities: [{ capability: 'greeting', mode: 'auto' }] }))).toBe('stopped');
     expect(sendingStateOf(now({ silenced: true }))).toBe('stopped');
     expect(sendingStateOf(now({ capabilities: [{ capability: 'greeting', mode: 'auto' }] }))).toBe('alone');
-    // Set to go alone but held (no native read, no name): it waits, as the send gate makes it.
+    // Set to go alone but held (no native read): it waits, as the send gate makes it.
     expect(sendingStateOf(now({ released: false, capabilities: [{ capability: 'greeting', mode: 'auto' }] }))).toBe('waits');
-    expect(sendingStateOf(now({ named: false, capabilities: [{ capability: 'greeting', mode: 'auto' }] }))).toBe('waits');
     expect(sendingStateOf(now({ capabilities: [{ capability: 'greeting', mode: 'draft' }] }))).toBe('waits');
   });
   it('one mark: the approved pill, its one word in every language, a link to where it changes', () => {

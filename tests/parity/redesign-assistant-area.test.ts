@@ -3,7 +3,7 @@ import { sectionSidebar } from '../../src/api/web/sections.js';
 import { assistantSection, assistantArea } from '../../src/api/web/assistantArea.js';
 import { renderAssistantOverview } from '../../src/api/web/assistantOverview.js';
 import type { EmployeeProfile } from '../../src/api/web/employee.js';
-const employee:EmployeeProfile={hireDate:null,knows:0,stage:'probation',canDo:[],needConfirm:[],capabilities:[],growth:[],promoted:false,conditions:[],spotChecks:[],assistantNamed:false};
+const employee:EmployeeProfile={hireDate:null,knows:0,stage:'probation',canDo:[],needConfirm:[],capabilities:[],growth:[],promoted:false,conditions:[],spotChecks:[] };
 describe('Assistant daily work has a distinct home',()=>{
  it('selects the canonical and command-response sections without taking Settings',()=>{
   for(const [path,section] of [['/app/assistant','overview'],['/app/assistant/ask/history','ask'],['/app/advisor','ask'],['/app/knowledge/from-page/a','knowledge'],['/app/sandbox/message','practice'],['/app/assistant/review','review'],['/app/assistant/activity?page=2','activity']])expect(assistantSection(path!)).toBe(section);

@@ -286,12 +286,6 @@ export class FakeTenant implements Tenant {
   selfDemoted: Array<{ capability: string; violations: number; language: string | null }> = [];
   /** 0163 — capability:language pairs withdrawn; none by default. */
   withdrawnPairs: readonly string[] = [];
-  /**
-   * The owner has confirmed what buyers will call her assistant (0065). TRUE
-   * by default so that every test written before the gate still describes the
-   * situation it meant to; a test about the gate sets it false and says so.
-   */
-  assistantNamedFlag = true;
   /** The native-review gate (DISCLOSURE_NATIVE_REVIEW). A test about it sets false. */
   releasedFlag = true;
   /** Per language, when a test needs it (the real gate is per language since 2026-09-30). */
@@ -311,7 +305,6 @@ export class FakeTenant implements Tenant {
       return { demoted: false, action: 'none' };
     },
     withdrawnIn: async (capability: string, language: string) => this.withdrawnPairs.includes(`${capability}:${language}`),
-    assistantNamed: async () => this.assistantNamedFlag,
     // Released by default: these fakes describe what she does once autonomy is
     // allowed at all. The gate itself is proved against the real flag.
     released: (language?: string | null) => (this.releasedFor ? this.releasedFor(language) : this.releasedFlag),

@@ -28,7 +28,6 @@ export type RampState = {
   /** Null when prices go to the owner, or nothing has a price: the ceiling is rung 1. */
   readonly sells: RungProgress | null;
   readonly checklistComplete: boolean;
-  readonly named: boolean;
   readonly talksEarnedAt: Date | null;
   readonly sellsEarnedAt: Date | null;
 };
@@ -44,11 +43,10 @@ export async function rampState(tx: Tx, businessId: BusinessId): Promise<RampSta
   const zone = await zoneOf(tx, businessId);
   const b = (await sql<{
     gated: boolean; talks_earned_at: Date | null; sells_earned_at: Date | null; kind: string | null;
-    prices_to_owner: boolean; priced: boolean; named: boolean; n: number | null;
+    prices_to_owner: boolean; priced: boolean; n: number | null;
   }>`
     select b.signed_up_at is not null as gated, b.talks_earned_at, b.sells_earned_at, b.kind, b.prices_to_owner,
            exists (select 1 from products p where p.business_id = b.id and p.is_active and p.price_usd_per_unit is not null) as priced,
-           coalesce((select assistant_named_at is not null from onboarding_state o where o.business_id = b.id), false) as named,
            (select auto_after_clean_approvals from autonomy_policy a where a.business_id = b.id and a.capability = 'greet') as n
       from businesses b where b.id = ${businessId}::uuid`.execute(tx)).rows[0];
   const rows = (await sql<{
@@ -94,11 +92,10 @@ export async function rampState(tx: Tx, businessId: BusinessId): Promise<RampSta
     .execute(tx)).rows.map((x) => x.item as ChecklistItem));
   // B16 — complete by the one count (`readinessOf`), as Practice and Ready for customers say it.
   const checklistComplete = readinessOf(required, seen).complete;
-  const named = b?.named === true;
-  const talks = talksProgress(decisions, { ...(b?.n ? { n: Number(b.n) } : {}), checklistComplete, named });
+  const talks = talksProgress(decisions, { ...(b?.n ? { n: Number(b.n) } : {}), checklistComplete });
   const sells = sellsProgress(decisions, talks.ready, !(b?.prices_to_owner ?? false) && (b?.priced ?? false));
   return {
-    gated: b?.gated === true, rung: await earnedRung(tx), talks, sells, checklistComplete, named,
+    gated: b?.gated === true, rung: await earnedRung(tx), talks, sells, checklistComplete,
     talksEarnedAt: b?.talks_earned_at ?? null, sellsEarnedAt: b?.sells_earned_at ?? null,
   };
 }
