@@ -32,8 +32,8 @@ describe('S1 · the Settings menu', () => {
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
       .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'You']);
     expect(entries(menu(false))).toEqual([
-      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/settings/channels', '/app/settings/apps', '/app/assistant', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
+      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency', '/app/assistant',
+      '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
       '/app/settings/books/switch', '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
   });

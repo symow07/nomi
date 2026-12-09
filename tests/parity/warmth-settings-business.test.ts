@@ -315,7 +315,7 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
       // ...and nothing else, under the jobs' groups (the assistant's door has no heading of its own).
       expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant'].sort());
-      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'assistant', 'plan', 'books', 'you']);
+      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'plan', 'books', 'you']);
       // Sign out is on Account only.
       expect(html).not.toContain('action="/logout"');
     });

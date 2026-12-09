@@ -114,7 +114,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     sub(title, (definition ? para(definition) : '') + lineChart({
       now, nowLabel, nowAmount: amounts[0],
       ...(then.length >= 2 ? { then: { values: then, label: thenLabel, amount: amounts[1] } } : {}),
-      from: axis(f.steps[0]!), to: axis(f.steps[f.steps.length - 1]!),
+      from: axis(f.steps[0]!), to: axis(f.steps[f.steps.length - 1]!), wide: true,
     }));
   const medianRow = (label: string, x: Figures['firstReply'], y: Figures['firstReply']) => x.medianSeconds === null
     ? para(say('reports.median.none')) + (x.waiting ? para(plural(locale, 'reports.median.waiting', x.waiting)) : '')
@@ -198,7 +198,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     + (hours[slowest]?.medianSeconds != null ? row(say('reports.hour.slowest'), say('reports.hour.value', { hour: show.isolate(locale, hourLabel(slowest)), value: time(hours[slowest]!.medianSeconds) }), null) : ''))
     : para(say('reports.none'));
   const hourChart = hours.some((x) => x.n > 0) ? sub(say('reports.chart.hours'), lineChart({
-    now: hours.map((x) => x.n), nowLabel, nowAmount: count(n.wrote), from: show.isolate(locale, hourLabel(0)), to: show.isolate(locale, hourLabel(23)),
+    now: hours.map((x) => x.n), nowLabel, nowAmount: count(n.wrote), from: show.isolate(locale, hourLabel(0)), to: show.isolate(locale, hourLabel(23)), wide: true,
   })) : '';
   const done = n.resolution.medianSeconds === null ? para(say('reports.done.none'))
     : list(row(say('reports.n.done'), time(n.resolution.medianSeconds), time(b.resolution.medianSeconds), {

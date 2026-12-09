@@ -54,7 +54,8 @@ describe('UI Block 6 · F38 — Practice', () => {
     const older = renderSandbox(view({ transcript: { earlier: null, older: true } }), 'en', { flash: null });
     expect(older).not.toContain('pchecks');
     expect(older).not.toContain('id="compose"');
-    expect(area).toContain('@media (min-width:1200px){.assistant-practice .sbx-pair{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}');
+    // The alignment audit (2026-12-09, F4): the disclosure sits under the box on every width, not alone in a right column.
+    expect(area).not.toContain('grid-template-columns:minmax(0,2fr) minmax(0,1fr)');
     expect(area).toContain('.assistant-practice summary:focus-visible{outline:2px solid transparent;outline-offset:2px;box-shadow:0 0 12px 1px var(--color-focus-edge) !important;}');
   });
 

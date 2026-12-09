@@ -115,9 +115,9 @@ export const SETTINGS_AREA_CSS=`
 .set-add>.setrow+.setrow{border-block-start:1px solid var(--color-border);}
 .set-add>.fr-acts{padding-inline:0;}
 .set-rows>.fnever{margin-block:var(--space-12) 0;}
-@media(min-width:721px){.settings-area .set-add>.setrow{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-8) var(--space-24);}}
+@media(min-width:721px){.settings-area .set-add>.setrow{grid-template-columns:minmax(0,22rem) minmax(0,34rem);gap:var(--space-8) var(--space-24);}}
 @media(max-width:600px){.team-table .as-act{text-align:start;white-space:normal;}.team-table .as-act:empty{display:none;}}
-@media(min-width:721px){.settings-area .set-rows>.setrow{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-8) var(--space-24);}.settings-area .set-rows .fr-l{padding-top:var(--space-8);}}
+@media(min-width:721px){.settings-area .set-rows>.setrow{grid-template-columns:minmax(0,22rem) minmax(0,34rem);gap:var(--space-8) var(--space-24);}.settings-area .set-rows .fr-l{padding-top:var(--space-8);}}
 @media(max-width:720px){.set-switch{min-block-size:44px;min-inline-size:44px;}.set-save .btn{flex:1 1 auto;}.set-danger-row .set-act,.set-danger-row .set-act .btn{flex:1 1 auto;}}
 .ch-states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-8) var(--space-16);margin-top:var(--space-12);}
 .ch-one{display:flex;flex-wrap:wrap;align-items:baseline;}
@@ -141,7 +141,8 @@ export const SETTINGS_AREA_CSS=`
 .set-rows>.fr-acts{padding-inline:0;}
 .settings-area .setrow:has(input[type=checkbox]) label.fr-name{display:flex;align-items:center;min-height:44px;}
 /* Jury fix D (S5 phone check) — a row whose only control is one tick: the tick beside its name, on one line, at every width. */
-.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child){grid-template-columns:auto minmax(0,1fr);align-items:center;}.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child)>.fr-c{order:-1;}.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child) .fr-l{padding-top:0;}
+.settings-area .set-rows>.setrow:has(>.fr-c>:is(.chkbox,input[type=checkbox]):only-child){grid-template-columns:auto minmax(0,1fr);align-items:center;}.settings-area .set-rows>.setrow:has(>.fr-c>:is(.chkbox,input[type=checkbox]):only-child)>.fr-c{order:-1;}.settings-area .set-rows>.setrow:has(>.fr-c>:is(.chkbox,input[type=checkbox]):only-child) .fr-l{padding-top:0;}
+.settings-area .set-rows>.setrow:has(>.fr-c>.chkbox:only-child) .chkbox>span{display:none;}.settings-area .set-rows>.setrow:has(>.fr-c>:is(.chkbox,input[type=checkbox]):only-child) .fr-c{justify-content:center;}
 .biz-door{margin:var(--space-12) 0 0;}
 .settings-area h3.sgroup-h{font-size:var(--font-size-base);font-weight:600;color:var(--color-ink);margin-block:var(--space-24) var(--space-8);}
 .settings-area .closures .btn{background:transparent;color:var(--color-ink);border:1px solid var(--color-ink);}
