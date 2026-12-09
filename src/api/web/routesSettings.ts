@@ -20,7 +20,8 @@ import { readFieldValues } from '../../db/customerFields.js';
 import { renderCustomerRecord, customerArea, customerReturnHref } from './customers.js';
 import { renderPersonSection, renderSamePersonPage, samePersonBack } from './samePerson.js';
 import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, suggestedPairs, unlinkPerson } from '../../db/persons.js';
-import { cardOpenedFrom } from './customerCard.js';
+import { cardOpenedFrom, renderCustomerPreview } from './customerCard.js';
+import { loadCustomerPreview } from '../../db/customerPreview.js';
 import { tenantRepos } from '../../db/repos.js';
 import { APPS_PAGE, renderAppsPage } from './appsPage.js';
 import { makeProformaLink, stopProformaLink } from '../../db/proformaLinks.js';
@@ -805,6 +806,26 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.post('/app/customers/:clientId/person/unlink', samePersonWrite((tx, req, by) => unlinkPerson(tx, clientOf(req), by), 'samePerson.flash.unlinked'));
   app.post('/app/customers/:clientId/person/main', samePersonWrite((tx, req, by) => setPersonMain(tx, clientOf(req), by), 'samePerson.flash.main'));
   app.post('/app/customers/:clientId/person/code', samePersonWrite((tx, req, by) => makeLinkCode(tx, clientOf(req), by), 'samePerson.flash.code'));
+
+  // Rule 148 (2026-12-09) — the preview a face opens (design A): its own page, which the sheet fetches and lifts.
+  app.get('/app/customers/:clientId/card', async (req, reply) => {
+    const s = sessionOf(req);
+    if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    const bid = parseBusinessId(s.businessId);
+    const id = (req.params as { clientId: string }).clientId;
+    const preview = bid.ok && UUID.test(id) ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPreview(tx, {
+      businessId: bid.value, clientId: id, viewerId: personOf(s).id, books: booksShown() })) : null;
+    if (!preview) return reply.code(404).type('text/html; charset=utf-8').send(page(req, {
+      title: t(locale, 'nav.customers'), active: 'customers',
+      bodyHtml: missingPage(locale, t(locale, 'inbox.notFound'), { href: '/app/customers', label: t(locale, 'customers.back') }),
+    }));
+    const openedFrom = cardOpenedFrom(req.headers.referer, req.headers.host);
+    return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
+      title: preview.selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
+      bodyHtml: renderCustomerPreview(preview, locale, new Date(), openedFrom),
+    }));
+  });
 
   app.get('/app/customers/:clientId', async (req, reply) => {
     const s = sessionOf(req);

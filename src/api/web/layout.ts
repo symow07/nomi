@@ -45,6 +45,7 @@ import { SECTIONS_CSS } from './sectionsStyle.js';
 import { POLISH_CSS } from './polishStyle.js';
 import { ALIGN_CSS } from './alignStyle.js';
 import { WIDTH_CSS } from './widthStyle.js';
+import { PREVIEW_CSS } from './customerPreviewStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
@@ -571,7 +572,7 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
   /* Undo, inside the notice that says what was done. */
   .flash.has-undo { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); flex-wrap:wrap; }
   .flash .undo { margin:0; }
-`;
+${PREVIEW_CSS}`;
 
 /**
  * The switcher's rules, defined once: the shell carries them, and so does a
