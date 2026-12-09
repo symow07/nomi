@@ -1851,6 +1851,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         <span class="pill owner">${ownerPill}</span>
         ${/* The warmth pass — the reply answers a customer waiting for the reader: the deep fill (NEEDS_ACT); held by a colleague, it is theirs, and ink. */ ''}<form method="post" action="/app/inbox/${cid}/reply" class="replyform" id="reply-form">
           ${/* The owner, 2026-11-30: the box says what it is and where its words go, as its first line. */ ''}<p class="reply-to">${esc(t(locale, 'conv.reply.on', { channel: channelName(locale, d.channel ?? 'whatsapp') }))}</p>
+          ${/* Rule 154 — giving it back now, in sight, at the end of the box's first line (the owner, 21:14 UTC: a row of its own made the box "bigger for no reason"). */ ''}<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button>
           ${d.ownerUnsentReply ? `<p class="muted" role="note">${esc(t(locale, 'takeover.reply.kept'))}</p>` : ''}
           ${/* The UI correction, Block 2 — what fills the box comes first, then the box and its Send together (`answer`): on a
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
@@ -1860,7 +1861,6 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
-          ${/* Rule 154 — giving it back now, in sight (the button); "after this reply" is a tick in the box's menu. */ ''}<div class="reply-foot"><button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>${esc(t(locale, 'takeover.action.resume'))}</button></div>
         </form>
         ${replyToolForms(toolsFor)}
         <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>

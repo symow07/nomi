@@ -245,7 +245,7 @@ describe('rule 109 · the reply area is one box, and what left is one soft colou
     }
     // Rule 154 — handing back is in sight under the box, and the menu does not repeat it.
     expect(menu).not.toContain('/resume"');
-    expect(held).toContain('<div class="reply-foot"><button class="btn reply-resume"');
+    expect(held).toContain('<button class="btn reply-resume" type="submit" formaction="/app/inbox/${cid}/resume" formnovalidate>');
     // a button that opens, never one that submits; and a name a screen reader says
     expect(menu).toMatch(/<button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false"[^>]*><span class="sr">/);
   });
