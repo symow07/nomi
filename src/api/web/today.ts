@@ -1,7 +1,7 @@
 import { readWaitingSummary, type WaitingSummary } from '../../db/buyersList.js';
 import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../../db/client.js';
-import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
+import { parseBusinessId } from '../../core/types/ids.js';
 import { connectedChannels, BUYER_CHANNELS, type BuyerChannel } from '../../db/connectedChannels.js';
 import { zoneOf } from '../../db/zone.js';
 import { workspaceZone } from './zone.js';

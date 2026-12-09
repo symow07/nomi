@@ -1,13 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { BOX, BUDGET, CARD_ORDER, MARK, DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
+import { BUDGET, DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { shell, loginPage } from '../../src/api/web/layout.js';
-import { actionBar, box, buyerHeader, textWidth } from '../../src/core/owner/components.js';
-import { BANNED_OWNER_TERMS, STATUS } from '../../src/core/owner/vocabulary.js';
+import { STATUS } from '../../src/core/owner/vocabulary.js';
 import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { computeQuote } from '../../src/core/commerce/quote.js';
-import { product, tiers, policy } from './fixtures.js';
 import { withSheets, linkedCss } from './linked-css.js';
 
 /**
@@ -16,7 +13,6 @@ import { withSheets, linkedCss } from './linked-css.js';
  * markers, same section order, same budgets — all sourced from tokens.
  */
 
-const NOW = new Date('2026-07-17T11:30:00Z');
 
 /*
  * M34.11 — the box-grammar and CARD_ORDER blocks went with renderQuoteCard and

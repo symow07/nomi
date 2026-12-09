@@ -33,8 +33,14 @@ one, and while a human holds a conversation the assistant is silent.
 and even then only the numbers on their allowlist can be reached. Going live is
 a decision made in the product, recorded, and reversible in one tap.
 
-Three languages are first-class: **English, 中文, العربية** (RTL). The owner
-picks whichever they are comfortable in; none is the source of truth.
+Five languages are first-class for the owner: **English, 中文, العربية** (right
+to left), **Español** and **Français**. The owner picks whichever they are
+comfortable in; none is the source of truth. Customers are answered in the
+language they write in.
+
+Beside the sales assistant sits **Books**: invoices, credit notes, payments,
+bank matching and reports, with country packs for Morocco, the United Kingdom
+and the United States. A confirmed order drafts its invoice.
 
 ---
 
@@ -167,7 +173,7 @@ npm run build && npm start
 Messaging is **off** unless `WHATSAPP_PROVIDER` is set. With it unset there is no
 adapter, no webhook route, and no outbound worker — the owner surface runs fully.
 
-Environment variables are listed in [`docs/env-checklist.md`](docs/env-checklist.md).
+Environment variables are listed in [`docs/operations/env-checklist.md`](docs/operations/env-checklist.md).
 The app validates them at boot and exits with the names of anything missing or
 malformed; it never prints a value.
 
@@ -211,7 +217,7 @@ implementation details:
 
 ## 5. Deploying
 
-Railway builds on push to `main`. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+Railway builds on push to `main`. See [`docs/operations/DEPLOYMENT.md`](docs/operations/DEPLOYMENT.md).
 
 Apply migrations **before** the new build boots — it refuses to start on a stale
 schema:
@@ -230,7 +236,7 @@ renders.
 
 Back up with **both** parts before a migration — a database dump without its
 roles file restores with RLS enabled and zero policies. See
-[`docs/BACKUP-RESTORE.md`](docs/BACKUP-RESTORE.md).
+[`docs/operations/BACKUP-RESTORE.md`](docs/operations/BACKUP-RESTORE.md).
 
 ---
 
@@ -239,73 +245,55 @@ roles file restores with RLS enabled and zero policies. See
 | Document | |
 |---|---|
 | [PRODUCT.md](PRODUCT.md) | Who the owner is, their devices, the language rules |
-| [docs/adr/](docs/adr/) | The decisions and why, including the ones since regretted |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Where it runs, which build is live, how to verify |
-| [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) | Backup that actually restores |
-| [docs/GO-LIVE.md](docs/GO-LIVE.md) | Turning messaging on, and off again |
-| [docs/OPS-RUNBOOK.md](docs/OPS-RUNBOOK.md) · [docs/INCIDENT-PLAYBOOK.md](docs/INCIDENT-PLAYBOOK.md) | Running it, and when it breaks |
-| [docs/MONITORING.md](docs/MONITORING.md) | How you hear that it broke: error alerts, and the uptime heartbeat |
-| [docs/SECRET-ROTATION.md](docs/SECRET-ROTATION.md) | Rotating credentials |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | What is next |
+| [docs/architecture/adr/](docs/architecture/adr/) | The decisions and why, including the ones since regretted |
+| [docs/operations/DEPLOYMENT.md](docs/operations/DEPLOYMENT.md) | Where it runs, which build is live, how to verify |
+| [docs/operations/BACKUP-RESTORE.md](docs/operations/BACKUP-RESTORE.md) | Backup that actually restores |
+| [docs/operations/GO-LIVE.md](docs/operations/GO-LIVE.md) | Turning messaging on, and off again |
+| [docs/operations/OPS-RUNBOOK.md](docs/operations/OPS-RUNBOOK.md) · [docs/operations/INCIDENT-PLAYBOOK.md](docs/operations/INCIDENT-PLAYBOOK.md) | Running it, and when it breaks |
+| [docs/operations/MONITORING.md](docs/operations/MONITORING.md) | How you hear that it broke: error alerts, and the uptime heartbeat |
+| [docs/operations/SECRET-ROTATION.md](docs/operations/SECRET-ROTATION.md) | Rotating credentials |
+| [docs/product/ROADMAP.md](docs/product/ROADMAP.md) | What is next |
+| [docs/team/rules.md](docs/team/rules.md) | Every product rule in force, numbered, with the tests that hold it |
+| [docs/README.md](docs/README.md) | The map of every other document |
 | [NOTICE](NOTICE) | Third-party material and its licences: the icons are Solar by 480 Design (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; the drawings unchanged), the fonts Noto (OFL 1.1) |
 
 ---
 
 ## 7. Status
 
-**Controlled-pilot ready, messaging deliberately disabled.** Deployed and
-verified in production: schema current, tenant isolation enforced and proven,
-three boot guards active, and the owner surfaces serving a real, intentional
-business tenant.
+Deployed at `app.nomidoes.com` (Railway, from `main`), with one business live
+on it. Public sign-up is off until the owner opens it.
 
-Built and verified:
+Proven in production: tenant isolation, the send gate, backups that restore
+(a nightly drill), and replies on WhatsApp for the live business. Built and
+held by tests against fakes, not yet proven on real accounts: payment links
+(Stripe), Shopify orders, Instagram comments, ad spend and TikTok.
 
-- **Activation** — connect ≠ activate. Preconditions are a live derivation, the
-  owner starts and stops messaging from My business, and the send gate refuses
-  anything the owner has not turned on.
-- **Allowlist** — add and remove numbers from My business, audited. During a
-  pilot the list binds everyone, the owner included.
-- **Refusal visibility** — every way a message can fail to reach a customer is
-  recorded, surfaced on the conversation it belongs to and in Today, and says
-  what happened and what to do about it. A silent refusal is a product defect.
-- **Business rehearsal** — what the assistant cannot answer yet, derived from the owner's
-  own catalogue, prices, taught knowledge and authorised claims. Never blocks
-  activation.
-- **Tenant identity** — the process refuses to boot on a missing tenant, or on
-  the practice sandbox.
-- **The price rules are the owner's** — floor, maximum discount and the point
-  above which a person decides. A product with no rules stated is not sellable:
-  absence means "not answered yet", never a default, so no price is given until
-  the owner has said what they will accept. The owner authors and edits them from
-  My business, and every change is recorded with its before and after.
-- **Pictures** — the assistant reads a customer's photo and matches it to a product,
-  and can send one back. A picture goes out through the same single send path and
-  the same gate as any reply, and an image whose photo cannot be carried is
-  refused rather than quietly sent as its caption alone. A photo the assistant cannot read,
-  or that sits between two of the owner's products, goes to the owner rather
-  than being answered from its caption.
-- **Voice notes** — the assistant hears them, and the words it heard are shown to
-  the owner beside the reply and can be corrected. A voice note it cannot make out
-  is refused and handed over, never treated as silence; and a number heard in a
-  voice note that would set a price waits for the owner, whatever the owner allowed.
+The running record is [docs/product/PROGRESS.md](docs/product/PROGRESS.md).
 
-Not done, and the only external dependency: **Meta / WhatsApp Cloud**. Business
-verification, phone provisioning, credentials, message-template approval, webhook
-registration and channel connection are all outstanding, and activation is
-blocked until they exist. The adapter itself is written and exercised against a
-simulator; no Meta traffic has ever been sent.
+### The repository
 
-Also outstanding: message templates — until Meta approves one, a conversation
-that falls outside the 24-hour window goes back to the owner rather than being
-re-opened. The state is derived from what is actually approved, so the path
-lights up the moment one is.
+| Path | What is there |
+|---|---|
+| `src/core/` | The rules, pure: no I/O, no clock, no randomness. A build check refuses anything else |
+| `src/db/` | Every query, each scoped to one workspace |
+| `src/pipeline/` | One customer turn from message to decision; `turn.ts` holds the one send decision |
+| `src/channels/` | WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat |
+| `src/api/web/` | The owner's pages, rendered on the server; `src/api/site/` is the public site |
+| `src/books/`, `src/payments/`, `src/billing/` | Books connectors, payment links, the subscription |
+| `src/llm/`, `src/retrieval/` | The model client and search over what the owner taught |
+| `migrations/` | The schema, one numbered file per change; an applied file is never edited |
+| `tests/` | `parity` (pages and rules, no database), `integration` (real Postgres), `harness` (the trust scenarios) |
+| `tools/` | The build checks, the operator's commands, the seeds |
+| `assets/` | Fonts, the setup videos, the brand mark |
+| `docs/` | Architecture, operations, product, guides, history |
 
 ---
 
 ## 8. What is left from the first version
 
 The product began as n8n workflows against Supabase. The workflows are gone
-(`ADR-0001` records the extraction, `docs/SUPABASE-EXIT-AUDIT.md` the database
+(`ADR-0001` records the extraction, `docs/history/SUPABASE-EXIT-AUDIT.md` the database
 exit). Three directories survive, and — contrary to what this section used to
 claim — **two of them are load-bearing**:
 

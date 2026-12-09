@@ -20,7 +20,7 @@ import type { Picture } from '../../advisor/picture.js';
 import { pictureHtml } from './askPicture.js';
 
 /**
- * THE ADVISOR (the advisor batch, 2026-10-06; docs/ADVISOR-GROUNDING.md, approved). The owner asks; the
+ * THE ADVISOR (the advisor batch, 2026-10-06; docs/architecture/ADVISOR-GROUNDING.md, approved). The owner asks; the
  * answer's facts come only from src/advisor/reads.ts — read-only queries, in the asker's own workspace —
  * and the model only words them, checked (src/advisor/check.ts). Missing data is said in a fixed sentence,
  * never a figure. Advice is labelled as advice.
@@ -34,7 +34,7 @@ import { pictureHtml } from './askPicture.js';
  *     shell, that pool, and the model. There is no tool, button or path from here to a send, a price or a
  *     setting. tests/parity/advisor-build.test.ts holds the import graph; tests/integration/advisor-build
  *     .test.ts proves a write through its pool is refused, and that asking writes nothing.
- *   · Kept only with consent (0130; docs/ADVISOR-MEMORY.md). The owner switches history on for the workspace
+ *   · Kept only with consent (0130; docs/architecture/ADVISOR-MEMORY.md). The owner switches history on for the workspace
  *     (D1), each person says yes or "Not now" on a card after an answer, and only then is a question and its
  *     answer kept — sealed, in that person's own history, which nobody else can read (D2). Without it, a
  *     question and its answer are drawn once and forgotten. The routes are handed a narrow port for it

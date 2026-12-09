@@ -1,4 +1,4 @@
-/** Owner-facing words for Shopify order questions (0237). English only, listed in docs/NATIVE-REVIEW-UI.md. */
+/** Owner-facing words for Shopify order questions (0237). English only, listed in docs/product/NATIVE-REVIEW-UI.md. */
 export const SHOPIFY_ORDERS_EN = {
   'shopifyOrders.nav': 'Shopify orders',
   'shopifyOrders.title': 'Shopify orders',

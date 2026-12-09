@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import pg from 'pg';
 import { demoSeedSql } from '../../src/demo/factory.js';
-import { ensureQueueSchema, flashSaid } from './tenant.js';
+import { ensureQueueSchema } from './tenant.js';
 import { purgeBusinesses } from './books-db.js';
 
 /**
@@ -31,7 +31,6 @@ d('Authorization audit · fix round: a fact with no id (requires DATABASE_URL + 
   const sess = (r: { headers: Record<string, unknown> }) => ([] as string[]).concat((r.headers['set-cookie'] as string | string[]) ?? [])
     .map((c) => c.split(';')[0]!).find((c) => c.startsWith('yf_session=')) ?? '';
   const login = async (c: string) => sess(await app.inject({ method: 'POST', url: '/login', payload: `code=${encodeURIComponent(c)}`, headers: { 'content-type': 'application/x-www-form-urlencoded' } }));
-  const get = (url: string, who: keyof typeof cookies) => app.inject({ method: 'GET', url, headers: { cookie: cookies[who] } });
 
   beforeAll(async () => {
     admin = new pg.Client({ connectionString: ADMIN_URL }); await admin.connect();

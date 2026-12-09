@@ -6,7 +6,7 @@
  * configured and reports what is still missing. It performs no network call, so
  * running it can never send a message, never contact Meta, and never change the
  * channel's status. Reachability against Meta is a manual go-live step
- * (docs/GO-LIVE.md) precisely because it cannot be done without live credentials.
+ * (docs/operations/GO-LIVE.md) precisely because it cannot be done without live credentials.
  *
  * The shapes here are the SINGLE definition — src/main.ts validates boot
  * environment against these same predicates, so the readiness page and the

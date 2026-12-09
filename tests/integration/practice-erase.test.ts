@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
 /**
- * PRACTICE IS NOT KEPT (P6, 0089; the P1 decision in docs/PRACTICE.md).
+ * PRACTICE IS NOT KEPT (P6, 0089; the P1 decision in docs/architecture/PRACTICE.md).
  * "Try it" puts a real customer's words into Practice, where a deletion request
  * cannot find them. So Start over erases a workspace's practice at once, and a
  * daily job erases practice nothing has happened in for thirty days — the

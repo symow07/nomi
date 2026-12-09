@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
  *   · arithmetic or ordering on `.amount` — `<` on two Decimals COMPILES and compares them as text ("10" < "9"); the
  *     first run of this scan found exactly that on the price-limits page (A1.5, 2026-10-22);
  *   · `Number(…)`, `Math.…(…)`, `toFixed` on an amount, and `Number(…)` of a stored price, total, floor, sum or rate
- *     column — the road the defect took (docs/PHASE-5.md §2.1);
+ *     column — the road the defect took (docs/product/PHASE-5.md §2.1);
  *   · `parseFloat` anywhere.
  *
  * Exact arithmetic lives in src/core/types/decimal.ts and src/core/types/money.ts, and leaves them only by name:

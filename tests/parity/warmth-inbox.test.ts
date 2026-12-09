@@ -19,7 +19,7 @@ import { encodeListKey, parseListKey, lensOf, readBuyersPage, readBuyerCounts } 
 import { readAttention, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, type AttentionItem } from '../../src/db/inboxAttention.js';
 import { whole } from '../../src/api/web/splitToday.js';
 import type { Tx } from '../../src/db/client.js';
-import { withoutIsolates, unisolatedFigures } from './isolates.js';
+import { unisolatedFigures } from './isolates.js';
 import { linkedCss } from './linked-css.js';
 import { compareDecimal, decimal } from '../../src/core/types/decimal.js';
 

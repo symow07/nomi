@@ -1,20 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
+import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
 import { usd } from '../../src/core/types/money.js';
 import { esc, shell } from '../../src/api/web/layout.js';
 import { renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
-import { renderListPane, renderCustomerPanel, paneRowOf } from '../../src/api/web/panes.js';
+import { renderListPane, customerFacts, paneRowOf } from '../../src/api/web/panes.js';
 import { renderCustomerFile, customerFileTitle, type CustomerFile } from '../../src/api/web/conversations.js';
 import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { conversationDetail } from './fixtures.js';
 import { linkedCss } from './linked-css.js';
-import { formatList, labelled, formatDay } from '../../src/core/owner/i18n/format.js';
+import { labelled, formatDay } from '../../src/core/owner/i18n/format.js';
 
 /**
  * Phase 9, round two — the conversation area's S3 and S4 findings
- * (docs/UI-AUDIT-V2.md §5): the conversation page, the draft card, the customer's
+ * (docs/history/UI-AUDIT-V2.md §5): the conversation page, the draft card, the customer's
  * file, the customer panel and Practice. Each is checked on the rendered page,
  * in every locale where the words matter.
  */
@@ -72,7 +72,7 @@ describe('V1-232, V1-271 · one state, one name: the tab\'s, wherever it is said
       const waiting = plain(renderConversationDetail(draft({ ownership: 'WAITING_HUMAN', pendingDraft: null, handoffReasons: ['human_requested'] }), l, NOW, null));
       expect(waiting.split(`<span class="pill warn">${word}</span>`).length - 1, l).toBe(2);
       // the buyer file's pill; the panel's Activity is what happened, and does not say it again (the cleanup, 2026-11-26)
-      expect(plain(renderCustomerPanel(panel(), [], l, NOW, 'conv-here')), l).not.toContain('s-waiting');
+      expect(plain(customerFacts(panel(), [], l, NOW, 'conv-here')), l).not.toContain('s-waiting');
       expect(plain(renderCustomerFile(file(), l, NOW)), l).toContain(`<span class="pill warn">${word}</span>`);
       // and the list's group says it the same way
       expect(t(l, 'buyers.group.needsYou'), l).toBe(t(l, 'inbox.filter.pending'));
@@ -151,18 +151,15 @@ describe('conversation-missed-02 · the list has one name beside the conversatio
   });
 });
 
-describe('V1-234, V1-266, conversation-missed-05 · the customer panel\'s doors', () => {
-  it('the buyer\'s page by the conversation page\'s name; no door to the conversation already open; a door elsewhere set off', () => {
+describe('V1-234, V1-266 · the doors beside a customer\'s prices', () => {
+  it('no door to the conversation already open; a door elsewhere set off', () => {
     for (const l of LOCALES) {
-      const html = renderCustomerPanel(panel({
+      const html = customerFacts(panel({
         prices: [
           { unitPrice: usd('1.45'), name: 'LED String Lights 10m', nameZh: null, at: ago(33), conversationId: 'conv-here', toldAt: null },
           { unitPrice: usd('1.5'), name: 'LED String Lights 10m', nameZh: null, at: ago(9000), conversationId: 'conv-before', toldAt: null },
         ],
       }), [], l, NOW, 'conv-here');
-      // the fix wave (w4-whole-13) — the panel is "About this customer" (its label, its door's words); its door onward is the full page
-      expect(html, l).toContain(`aria-label="${esc(t(l, 'conv.file.title'))}"`);
-      expect(html, l).toContain(`<a class="deeper" href="/app/conversations/conv-here">${esc(t(l, 'panel.fileDoor'))}<span class="go"`);
       expect(html, l).not.toContain('href="/app/inbox/conv-here#latest"');
       expect(html, l).toContain(`<a class="pn-door" href="/app/inbox/conv-before#latest">${esc(t(l, 'panel.priceDoor'))}<span class="go"`);
     }

@@ -4,7 +4,7 @@ import { SPLIT_TOKENS, DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { inkWashDataUri } from '../../src/core/owner/brand.js';
 
 /**
- * THE SPLIT TODAY PREVIEW'S RULES, in its stylesheet (docs/DESIGN-SYSTEM.md "Do and don't"). The page itself is drawn over
+ * THE SPLIT TODAY PREVIEW'S RULES, in its stylesheet (docs/architecture/DESIGN-SYSTEM.md "Do and don't"). The page itself is drawn over
  * real rows in tests/integration/split-today.test.ts.
  */
 const rulesUsing = (needle: string): string[] =>

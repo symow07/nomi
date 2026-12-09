@@ -1,6 +1,6 @@
 /**
  * PRACTICE, PER WORKSPACE — which of a workspace's tables its practice copy
- * takes (P1, the owner's decision of 2026-09-30; docs/PRACTICE.md).
+ * takes (P1, the owner's decision of 2026-09-30; docs/architecture/PRACTICE.md).
  *
  * A practice copy is a second business row, `practice_of` the owner's, that
  * holds what the assistant needs to answer AS THIS BUSINESS — its profile,

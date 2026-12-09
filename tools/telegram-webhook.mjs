@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // S7 (Phase 5, item 22) — point Nomi's Telegram bot at this installation's webhook, once, after its three variables
-// are set (docs/env-checklist.md). Run where the secrets are, never with them on the command line:
+// are set (docs/operations/env-checklist.md). Run where the secrets are, never with them on the command line:
 //
 //   railway run --service nomi -- node tools/telegram-webhook.mjs          # set it
 //   railway run --service nomi -- node tools/telegram-webhook.mjs --check  # say where it points, change nothing

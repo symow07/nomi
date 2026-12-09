@@ -59,7 +59,7 @@ export const OPTIONAL_RECIPIENTS: readonly OptionalRecipient[] = [
   { id: 'telegram', name: 'Telegram', switchedOnBy: (env) => set(env, 'TELEGRAM_BOT_TOKEN'), named: { key: 'legal.privacy.who.telegram' } },
   // 0215 (2026-10-26) — a business's own TikTok account carries its customers' direct messages. Its privacy line is
   // written (`legal.privacy.who.tiktok`, five languages) and waits for the owner's read with counsel's: until it is
-  // named here, the boot refuses TikTok's variables and nothing reaches TikTok (docs/TIKTOK-CHANNEL.md §4).
+  // named here, the boot refuses TikTok's variables and nothing reaches TikTok (docs/guides/TIKTOK-CHANNEL.md §4).
   { id: 'tiktok', name: 'TikTok', switchedOnBy: (env) => set(env, 'TIKTOK_APP_ID', 'TIKTOK_APP_SECRET', 'TIKTOK_AUTH_URL'), named: false },
 ];
 

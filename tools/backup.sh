@@ -236,7 +236,7 @@ sha() { shasum -a 256 "$1" | awk '{print $1}'; }
   echo "roles-$TS.sql    $(wc -c < "$STAGE/roles-$TS.sql" | tr -d ' ') bytes  sha256=$(sha "$STAGE/roles-$TS.sql")"
   echo "nomi-$TS.dump    $(wc -c < "$STAGE/nomi-$TS.dump" | tr -d ' ') bytes  sha256=$(sha "$STAGE/nomi-$TS.dump")"
   echo
-  echo "RESTORE ROLES FIRST. See docs/BACKUP-RESTORE.md. Restoring the .dump"
+  echo "RESTORE ROLES FIRST. See docs/operations/BACKUP-RESTORE.md. Restoring the .dump"
   echo "without roles-$TS.sql yields RLS enabled with zero policies: the data"
   echo "returns, the isolation does not, and nothing reports an error."
   if [ "$RUNTIME_ROLE" = "yiwuflow_app" ]; then

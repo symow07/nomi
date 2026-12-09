@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { usd } from '../../src/core/types/money.js';
 import { parsePriceLines, validateExtracted } from '../../src/core/onboard/catalogImport.js';
-import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
-import { textWidth } from '../../src/core/owner/components.js';
 
-const T0 = new Date('2026-07-18T08:00:00Z');
-const mins = (m: number) => new Date(T0.getTime() + m * 60_000);
 
 /*
  * M34.8 — the five-step onboarding state machine (core/onboard/flow.ts) was

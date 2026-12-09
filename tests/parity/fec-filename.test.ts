@@ -33,7 +33,7 @@ describe('R2 · the FEC\'s file name: a configurable default, never a rule', () 
 
   it('the words, exactly as recorded, and never "required", "official" or the DGI\'s', () => {
     expect(t('en', 'books.fec.filename.note')).toBe("Nomi's default filename convention. Your accountant may ask for a different one — you can change it here.");
-    expect(readFileSync(`${ROOT}docs/PHASE-5.md`, 'utf8')).toContain("Nomi's default filename convention. Your accountant may ask for a different one — you can change it here.");
+    expect(readFileSync(`${ROOT}docs/product/PHASE-5.md`, 'utf8')).toContain("Nomi's default filename convention. Your accountant may ask for a different one — you can change it here.");
     const banned = /required|official|compliant|DGI|obligatoire|officiel|conforme|requerido|obligatorio|oficial|必须|必需|官方|إلزامي|رسمي|مطابق/i;
     for (const l of LOCALES) {
       for (const k of ['books.fec.filename.note', 'books.fec.filename.label', 'books.fec.filename.help'] as const) {

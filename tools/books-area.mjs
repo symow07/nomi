@@ -9,7 +9,7 @@
  * Switching off hides the books; it deletes nothing, and posted books stay the record (0169). There is no owner
  * switch yet: like the outreach area (tools/outreach-area.mjs), an owner turns on nothing they cannot see.
  *
- * BLOCKERS (docs/LAUNCH-CHECKLIST.md, "Before the books are switched on for ANY workspace"): while one is named,
+ * BLOCKERS (docs/operations/LAUNCH-CHECKLIST.md, "Before the books are switched on for ANY workspace"): while one is named,
  * --on refuses, for every workspace, before it connects. MOROCCO_BLOCKERS ("… for a MOROCCAN workspace") hold for a
  * workspace whose country is Morocco, read once connected. Both live in tools/lib/books-blockers.mjs; remove an item
  * there in the commit that builds it.
@@ -31,7 +31,7 @@ if (!business || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 if (has('on') && has('off')) usage('--on or --off, not both.');
 const want = has('on') ? true : has('off') ? false : null;
 if (want === true && BLOCKERS.length > 0) {
-  console.error(`\n✗  The books are not switched on for any workspace yet. Still to build (docs/LAUNCH-CHECKLIST.md):\n${
+  console.error(`\n✗  The books are not switched on for any workspace yet. Still to build (docs/operations/LAUNCH-CHECKLIST.md):\n${
     BLOCKERS.map((b) => `     · ${b}`).join('\n')}${MOROCCO_BLOCKERS.length > 0 ? `\n   And for a Moroccan workspace:\n${MOROCCO_BLOCKERS.map((b) => `     · ${b}`).join('\n')}` : ''}\n\n   Nothing was changed.\n`);
   process.exit(3);
 }
@@ -43,7 +43,7 @@ try {
   if (!biz) { console.error(`\n✗  No business ${business}.\n`); process.exit(1); }
   const owed = blockersFor(biz.country);
   if (want === true && owed.length > 0) {
-    console.error(`\n✗  ${biz.name}: the books are not switched on yet. Still to build (docs/LAUNCH-CHECKLIST.md):\n${owed.map((b) => `     · ${b}`).join('\n')}\n\n   Nothing was changed.\n`);
+    console.error(`\n✗  ${biz.name}: the books are not switched on yet. Still to build (docs/operations/LAUNCH-CHECKLIST.md):\n${owed.map((b) => `     · ${b}`).join('\n')}\n\n   Nothing was changed.\n`);
     process.exit(3);
   }
   if (want === null) {

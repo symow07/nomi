@@ -1,7 +1,7 @@
 /**
  * Jury fixes, thread E (navigation, search and help), 2026-12-07: the words the rail, the phone bar, the search page,
  * the alerts list and the help home add, in all five locales; the non-English lines are queued for a native read in
- * docs/NATIVE-REVIEW-UI.md under "Thread E". Nobody is gendered, no "AI", a customer is a customer.
+ * docs/product/NATIVE-REVIEW-UI.md under "Thread E". Nobody is gendered, no "AI", a customer is a customer.
  */
 export const JURY_NAVIGATION_EN = {
   'sending.label': 'How replies go out',

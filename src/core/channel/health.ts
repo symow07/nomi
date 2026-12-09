@@ -10,13 +10,6 @@
 export type ChannelStatus =
   | 'connected' | 'connecting' | 'needs_attention' | 'disconnected' | 'degraded';
 
-export const CHANNEL_STATUS_ZH: Record<ChannelStatus, string> = {
-  connected: '已连接',
-  connecting: '正在连接',
-  needs_attention: '需要处理',
-  disconnected: '已断开',
-  degraded: '暂时异常',
-};
 
 export type HealthSignals = {
   readonly credentialActive: boolean;      // provider auth currently valid

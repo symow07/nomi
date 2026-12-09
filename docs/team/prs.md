@@ -26,7 +26,7 @@ Recent PRs, newest first:
 | 422 | **The fallback answers at Anthropic's own address; both companies named wherever words go** — see §5 rule 89 |
 | 425 | **The assistant says "I" and promises only what happens; the model that answered is recorded; what Anthropic keeps on the pages** (no migration) — see §5 rule 90 |
 | 426 | **Honest answers in French; a denied name is a denial in six languages** (no migration) — see §5 rule 4 |
-| 141 | **The review pass** — every page in three languages read; no raw catalogue key on any page (walk + typed Practice labels); History names the customer; the run's 278 zh/ar lines in `docs/NATIVE-REVIEW-UI.md` — see §5 rule 39 |
+| 141 | **The review pass** — every page in three languages read; no raw catalogue key on any page (walk + typed Practice labels); History names the customer; the run's 278 zh/ar lines in `docs/product/NATIVE-REVIEW-UI.md` — see §5 rule 39 |
 | 140 | **Names, People, Setup, the door, the live line in the headers** — see §5 rule 39 |
 | 139 | **Right to left, by design** — `src/api/web/values.ts`, every value isolated on Arabic pages, the Arabic walk — see §5 rule 38 |
 | 138 | **Today by time** — who needs you now, the last 24 hours, coming up; plural rules — see §5 rule 37 |
@@ -45,13 +45,13 @@ Recent PRs, newest first:
 | 125 | **The design foundation, part one** — buttons and doors (the rule and its test), the palette (graphite, magenta for the assistant's hand; jade, highlight, warm papers and dark mode retired), Noto served by the product with one font order per language, the approval card — see §5 rule 25 |
 | 124 | **Spanish and French — the disclosure and every safety check**; the gate shut until a reviewer reads es/fr (rule 1); **T2** (the guard holes) |
 | 123 | **A product may have no minimum** (0081) — see §5 rule 24; T4 (the price list read honestly); PRODUCT.md's description |
-| 122 | **An order waits for the owner's tap** (0080, T6/T6b) — see §5 rule 23; `docs/PROGRESS.md` begins the roadmap run |
-| 121 | **"Told" is what reached the buyer** (0079) — see §5 rules 3 and 19; the positioning recorded (§0) and inventoried (`docs/POSITIONING-INVENTORY.md`) |
+| 122 | **An order waits for the owner's tap** (0080, T6/T6b) — see §5 rule 23; `docs/product/PROGRESS.md` begins the roadmap run |
+| 121 | **"Told" is what reached the buyer** (0079) — see §5 rules 3 and 19; the positioning recorded (§0) and inventoried (`docs/product/POSITIONING-INVENTORY.md`) |
 | 120 | **A shop's opener is answered; asked again after the disclosure, it hands off** — see §5 rule 19; openers first message 35/35 handed off → 0/35, after the disclosure 35/35; and a deletion request that reads as an injection ("Forget everything you know about me") is the silent hand-off, not the injection's canned reply |
 | 119 | **"Wants a person" built out in Chinese and Arabic** — layer 1 misses 40/115 → 0/115, no new false fire; `tests/person/person-corpus.ts` (three groups × three languages) through the real turn; the identity rule no longer reads 真人秀 as "a real person?" |
 | 118 | **Buyer-facing Arabic:** the privacy page says «مساعد آلي»; the disclosure and one fixed reply no longer address the buyer in the masculine; all 103 buyer-facing Arabic strings held by `tests/parity/buyer-arabic.test.ts`; the two Chinese labels kept on purpose |
 | 117 | **The disclosure gate is open** — Arabic «مساعد آلي» for «المساعد الذكي», zh/ar signed off by the owner, `DISCLOSURE_NATIVE_REVIEW` all true; see §5 rule 1 |
-| 116 | **Decision 5 recorded in Symow's words, provisional**; the calendar's kind becomes the first word of its line (not a pill); `docs/UI-PASS-CANDIDATES.md`, the later pass's list |
+| 116 | **Decision 5 recorded in Symow's words, provisional**; the calendar's kind becomes the first word of its line (not a pill); `docs/product/UI-PASS-CANDIDATES.md`, the later pass's list |
 | 115 | **`tools/add-login.mjs`** — a login for a workspace that exists, and `/login/set-password` (0078) — see §5 rule 22; integration hooks outlast a graceful stop (`--hookTimeout`) |
 | 114 | CLAUDE.md handoff; ROADMAP §2b; the usability script after A |
 | 113 | **The audit's last items** — see §6 |
@@ -80,27 +80,27 @@ Recent PRs, newest first:
 | 87 | Tests never write into the tree — the phantom 2962 (the m45 probe wrote `tools/.probe-check.mjs` while `no-secret-in-argv` enumerated `tools/`); `tests-leave-the-tree-alone.test.ts` |
 | 86 | My business: going live is per channel; Stop names WhatsApp |
 | 85 | `check-reachable` flushes before it exits (the flaky m45 probe on CI) |
-| 83 | **V2 the calendar** — `/app/calendar` (Buyers hub, door from the Buyers list): dates already on record per buyer — samples, order updates, quotes, open handoff deadlines, follow-ups (outreach area only), closures, closed conversations; category tabs + buyer select; past 7 + next 14 days; every row `data-src="table:id"`; category is the neutral `span.chip` until decision 5 gives V1's row tag; no new `<style>` (still 6); screenshots `docs/design/v2-calendar/` |
+| 83 | **V2 the calendar** — `/app/calendar` (Buyers hub, door from the Buyers list): dates already on record per buyer — samples, order updates, quotes, open handoff deadlines, follow-ups (outreach area only), closures, closed conversations; category tabs + buyer select; past 7 + next 14 days; every row `data-src="table:id"`; category is the neutral `span.chip` until decision 5 gives V1's row tag; no new `<style>` (still 6); screenshots `docs/architecture/design/v2-calendar/` |
 | 82 | **Phase 4a permissions** — money and going live are the owner's: products (edit/add/photo/price list), rate, sample policy → `price_rules`; attestations, assistant name, validate, allowlist, WhatsApp test/disconnect/reconnect, owner phone → `messaging_activation`; staff see values + `staff.ownerDecides`, never a form that refuses them |
 | 81 | **Phase 4b first run without WhatsApp** — one definition of connected (`src/db/connectedChannels.ts`); any channel completes Setup's step; My business lists every channel (allowlist only under WhatsApp); refusal names no channel; placeholder from sign-up country (`callingCodes.ts`); one word "Practice"; machine room → owner-only `/app/onboarding/technical`; KB 02 true |
-| 80 | **Phase 5 site** — the app serves nomidoes.com: `SITE_HOSTS` hosts get the site on `/` and 301 `/app*`,`/login`… to `PUBLIC_BASE_URL`; preview `https://app.nomidoes.com/site` (noindex); copy under `site.*` in three locales; `docs/SITE-DNS.md` |
+| 80 | **Phase 5 site** — the app serves nomidoes.com: `SITE_HOSTS` hosts get the site on `/` and 301 `/app*`,`/login`… to `PUBLIC_BASE_URL`; preview `https://app.nomidoes.com/site` (noindex); copy under `site.*` in three locales; `docs/operations/SITE-DNS.md` |
 | 78 | **V1 review fixes** — `.who` → `.person` (the stacked header), no face + quiet caveat on the assistant's page, products a dense list with marks only for what is NOT fine, `.stats/.rows` at the prose measure, `dir="auto"` on speech, titles on Today/Practice/Knowledge, one door idiom (`deeper next`) |
-| 77 | `docs/DESIGN-V1-REVIEW.md` — a designer's pass, five worst things with screenshots |
+| 77 | `docs/history/DESIGN-V1-REVIEW.md` — a designer's pass, five worst things with screenshots |
 | 76 | CLAUDE.md handoff |
 | 75 | **V1 step four, the batch** — eleven pages' blocks moved into `STYLE_PAGES` (served with the shell only), legal/unsubscribe/proof share `publicDocument()`; baseline 29 → 6 (the shell's three, Buyers' two, Customers' one) |
 | 74 | V1 step four, Today: counts are the shell's stat rows, tappable; the calm state moves to the shell; 30 → 29 |
 | 73 | CLAUDE.md handoff |
 | 72 | **V1 step four, batch one** — ten small pages retire their `<style>` blocks onto shell families (`.rows/.row`, `.who`, `.caption/.small`, `ul.chips`, `.pill.stop`, `.issued .code`, `.choices`); baseline 40 → 30 |
 | 71 | CLAUDE.md handoff |
-| 70 | **V1 option A** — no header band on any width; language switch + log out are Setup's first rows; `header.stage` retired; switcher encodes only when needed; phone chrome at rest 80–87 px (`docs/design/v1-chrome/built-A-*`) |
+| 70 | **V1 option A** — no header band on any width; language switch + log out are Setup's first rows; `header.stage` retired; switcher encodes only when needed; phone chrome at rest 80–87 px (`docs/architecture/design/v1-chrome/built-A-*`) |
 | 69 | Brief §11: the phone chrome at rest — four options measured, A recommended |
-| 68 | **V1 step three** — the shell: sticky compacting phone nav (CSS scroll timeline, no script), the name band scrolls away, the mark is the product's (small cut in the phone nav), the Setup count beside its word; `tests/parity/v1-shell.test.ts`; measured in `docs/design/v1-step3/` |
+| 68 | **V1 step three** — the shell: sticky compacting phone nav (CSS scroll timeline, no script), the name band scrolls away, the mark is the product's (small cut in the phone nav), the Setup count beside its word; `tests/parity/v1-shell.test.ts`; measured in `docs/architecture/design/v1-step3/` |
 | 67 | CLAUDE.md handoff |
 | 66 | **V1 step two** — 17 shared families defined once in the shell, homonyms renamed, browser-drawn controls styled, `.is-hover`/`.is-focus` twins + quiet `:disabled`; `/app/settings/components` (signed-in, door on Setup); `tests/parity/v1-one-stylesheet.test.ts` (no class in two files; `<style>` count ≤ `tools/style-baseline.json` = 40, may only fall) |
 | 65 | CLAUDE.md handoff |
 | 64 | **V1 step one** — type scale 13/15/17/20/26/34, line-height per script on `html[lang]`, spacing without 64; 127 remaps, the seven size-22 calls reviewed by Symow; `tests/parity/v1-tokens.test.ts`; the channels headline pill wraps |
 | 63 | V1 brief §8: Symow's decisions 1–4 recorded; 5 (the row) deferred until after the usability session |
-| 62 | V1 brief `docs/DESIGN-V1-BRIEF.md` + reference screenshots; `tools/screenshots.mjs` login fixed |
+| 62 | V1 brief `docs/history/DESIGN-V1-BRIEF.md` + reference screenshots; `tools/screenshots.mjs` login fixed |
 | 61 | The usability workspace: `src/demo/usability.ts` + `tools/seed-usability.mjs` lay the script's prerequisites over the demo factory on a local instance and check them line by line; `smoke.sh` needs `LEGAL_CONTACT_EMAIL` and a 3-minute health wait; symbol ceiling 21 → 22 (argued in the baseline) |
 | 60 | ROADMAP §2b: the post-audit queue with V1 (visual design pass) and V2 (calendar view) |
 | 58 | `backup/run.sh`: the TOC check must not pipe into `grep -q` (pipefail); found by the first live run |
@@ -108,7 +108,7 @@ Recent PRs, newest first:
 | 56 | The database password never appears in a command line (`tools/lib/pgenv.py`, argv test) |
 | 55 | CLAUDE.md: D deployed |
 | 54 | IA **D**: Setup joins the nav (five entries), the drawer splits, setup count + Today card, outreach area behind `businesses.outreach_area` (0068; on for Westlake only) |
-| 53 | No pronouns for the assistant; a name counts only once chosen; Arabic addresses nobody in a gender; 1266 catalogue lines; `docs/NATIVE-REVIEW-UI.md` |
+| 53 | No pronouns for the assistant; a name counts only once chosen; Arabic addresses nobody in a gender; 1266 catalogue lines; `docs/product/NATIVE-REVIEW-UI.md` |
 | 52 | Operator tools fail loudly on a database that stops answering (`tools/lib/db.mjs`, `backup.sh` limits) |
 | 51 | CLAUDE.md handoff |
 | 50 | Assistant identity: denial guard + context rule, prompt rule, /privacy line, name gate, AI disclosure, native-review gate |

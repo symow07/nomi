@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 /**
- * Jury fixes, A5 — ONE PLACE FOR A FORM'S ACT (DESIGN-8, DESIGN-34; `docs/UI-PATTERNS.md` §11). Settings' Save sits at
+ * Jury fixes, A5 — ONE PLACE FOR A FORM'S ACT (DESIGN-8, DESIGN-34; `docs/architecture/UI-PATTERNS.md` §11). Settings' Save sits at
  * the form's end on the start side; the other form rows (a card's acts, an edit fold's acts, the save bar) sit there
  * too, so "Save" and "Add to the team" are never on opposite sides of the screen.
  */

@@ -13,7 +13,7 @@ import { CHANNEL_REGISTRY } from '../../src/core/channel/registry.js';
 import { TIKTOK_APP, tiktokFake, tiktokDelivery as signed, customerSays } from '../channels/tiktok-fake.js';
 
 /**
- * 0215 — TIKTOK DIRECT MESSAGES (docs/TIKTOK-CHANNEL.md, surface A; the owner, 2026-10-26: the direct-message path
+ * 0215 — TIKTOK DIRECT MESSAGES (docs/guides/TIKTOK-CHANNEL.md, surface A; the owner, 2026-10-26: the direct-message path
  * only). Built against TikTok's documented answers (tests/channels/tiktok-fake.ts); nothing has met TikTok.
  */
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));

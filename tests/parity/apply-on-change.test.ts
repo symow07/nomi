@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { filterBar } from '../../src/api/web/filterBar.js';
 
 /**
- * Jury fixes, A5 — FILTERS APPLY ON CHANGE (DESIGN-27; `docs/UI-PATTERNS.md` §1). Picking a value in a filter shows the
+ * Jury fixes, A5 — FILTERS APPLY ON CHANGE (DESIGN-27; `docs/architecture/UI-PATTERNS.md` §1). Picking a value in a filter shows the
  * result at once: the form carries `data-apply`, its Apply button `data-apply-btn`, and the shared script submits the
  * form on change and puts the button out of sight. With no script the button is drawn and works as before.
  */

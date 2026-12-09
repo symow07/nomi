@@ -12,7 +12,7 @@ import type { Quantity } from './conversation.js';
  *   figure — no price, no MOQ, no discount, no lead time, no shipping cost.
  *
  * Every type here exists so that a number reaching a customer can be traced to
- * a row in the database. See docs/adr/0006.
+ * a row in the database. See docs/architecture/adr/0006.
  */
 
 export type Product = {

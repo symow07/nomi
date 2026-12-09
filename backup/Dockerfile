@@ -1,4 +1,4 @@
-# The scheduled backup, as a Railway cron service (docs/BACKUP-RESTORE.md,
+# The scheduled backup, as a Railway cron service (docs/operations/BACKUP-RESTORE.md,
 # "Scheduled backups"). Built from the repository root with
 # RAILWAY_DOCKERFILE_PATH=backup/Dockerfile, so it can carry the SAME restore
 # drill the laptop runs (tools/verify-restore.sh) and prove every dump before

@@ -17,7 +17,7 @@ import { BOOKS_INVOICE_CSS } from './booksInvoiceStyle.js';
 import { PRODUCTS_CSS } from './productsStyle.js';
 import { WA_CATALOGUE_CSS } from './waCatalogueStyle.js';
 import { PRODUCT_IMPORT_CSS } from './productImportStyle.js';
-import { BUSINESS_KINDS, TEAM_SIZES, CHANNELS_USED, countryOptions } from '../../core/owner/business.js';
+import { BUSINESS_KINDS, countryOptions } from '../../core/owner/business.js';
 import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js';
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
@@ -25,7 +25,7 @@ import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.j
 import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
-import { isolate, railFigure } from './values.js';
+import { railFigure } from './values.js';
 import { markDetail, markSmall, faviconDataUri } from '../../core/owner/brand.js';
 import { INSTALL_LINKS } from './phone.js';
 import { createHash } from 'node:crypto';
@@ -173,7 +173,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
  * (`/app/conversations`) merged into Buyers: the address answers with a
  * redirect to the one list (app.ts), and the buyer's own pages beneath it
  * (`/app/conversations/:id`) did not move — the URLs of pages do not move
- * (`docs/IA-PROPOSAL.md`) — and belong to Buyers, which `hubFor` reads here.
+ * (`docs/architecture/IA-PROPOSAL.md`) — and belong to Buyers, which `hubFor` reads here.
  */
 export const MERGED_INTO_BUYERS = '/app/conversations';
 
@@ -414,7 +414,7 @@ ${(Object.keys(SIGNAL_BEFORE) as Signal[]).map((s) => markBefore(s, SIGNAL_BEFOR
  * PHASE 5 OF THE UI REBUILD (2026-10-02) — MOTION; RETUNED BY THE MOTION PASS
  * (2026-10-04). The owner: "Motion is wired but unfeelable … retune the whole
  * motion layer to land around 200 ms with enough travel to be felt and a
- * natural settle." docs/MOTION-TRUTH.md measured why nothing read as motion:
+ * natural settle." docs/architecture/MOTION-TRUTH.md measured why nothing read as motion:
  * 8 px on a curve that did 90 per cent of it in 100 ms, played while the page
  * was still appearing; nothing left, nothing moved between pages.
  *

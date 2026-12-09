@@ -11,7 +11,7 @@ import { moneyFromRow, type Money } from '../../core/types/money.js';
 import { type Decimal, decimal, signOf, mulDecimal, roundDecimal } from '../../core/types/decimal.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName } from './say.js';
+import { t } from './say.js';
 import { labelled } from '../../core/owner/i18n/format.js';
 import { isGeneratedSku } from '../../core/owner/sku.js';
 import { tradesForExport } from '../../core/owner/sellingStyle.js';
@@ -281,7 +281,6 @@ export const proformaFileName = (v: OrderView): string => `proforma-${v.referenc
 
 export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
   opts: { readonly publicBaseUrl?: string | null | undefined; readonly returnHref?: string } = {}): string {
-  const name = assistantName(locale);
   // G18 — the order's own money, in the order's own currency. Both of these
   // used to be rebuilt as dollars and then hidden unless the order WAS in
   // dollars, so an order taken in ￥ showed her no total and no proforma at

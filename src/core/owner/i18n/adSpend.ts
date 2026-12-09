@@ -1,4 +1,4 @@
-/** Ad spend beside orders (0238). English only, listed in docs/NATIVE-REVIEW-UI.md. */
+/** Ad spend beside orders (0238). English only, listed in docs/product/NATIVE-REVIEW-UI.md. */
 export const AD_SPEND_EN = {
   'adSpend.title': 'Ad spend',
   'adSpend.off': 'See what Meta says you spent on ads beside the orders from those conversations. Connecting asks Meta for one permission: to read your ad accounts\' figures. Nothing is posted or changed.',

@@ -120,7 +120,7 @@ DUMP_SHA="$(sha "$STAGE/nomi-$TS.dump")"
   echo "roles-$TS.sql    $(stat -c %s "$STAGE/roles-$TS.sql") bytes  sha256=$(sha "$STAGE/roles-$TS.sql")"
   echo "nomi-$TS.dump    $DUMP_BYTES bytes  sha256=$DUMP_SHA"
   echo
-  echo "RESTORE ROLES FIRST. See docs/BACKUP-RESTORE.md."
+  echo "RESTORE ROLES FIRST. See docs/operations/BACKUP-RESTORE.md."
 } > "$STAGE/MANIFEST.txt"
 echo "    $DUMP_BYTES bytes, schema $SCHEMA_V, role $RUNTIME_ROLE"
 

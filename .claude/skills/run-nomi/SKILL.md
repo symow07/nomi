@@ -29,7 +29,7 @@ It checks `/health` (including that it leaks no build info), the auth gate on
 every owner surface, the `Secure`/`HttpOnly`/`SameSite` cookie flags over https,
 that no webhook is mounted while messaging is disabled, that the owner pages
 render, and reports the running version. Exit 0 = all passed. Without an access
-code it runs the public checks only. See `docs/DEPLOYMENT.md`.
+code it runs the public checks only. See `docs/operations/DEPLOYMENT.md`.
 
 All paths below are relative to the repo root.
 

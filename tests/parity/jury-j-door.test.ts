@@ -9,7 +9,7 @@ import { asksCurrency } from '../../src/core/owner/currencies.js';
 import { linkedCss } from './linked-css.js';
 
 /**
- * Jury fixes, thread J (2026-12-07; docs/JURY-FIXES.md).
+ * Jury fixes, thread J (2026-12-07; docs/product/JURY-FIXES.md).
  *
  * J1 (SELLER-16, SELLER-M11, STRAT-29) — sign-up asks for the business's name, its kind, its country, an e-mail, a
  * password, "18 or older" and the terms: nothing else. The kind says what it changes before it is chosen; an

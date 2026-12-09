@@ -1,7 +1,7 @@
 import type { MessageKey } from '../core/owner/i18n/messages.js';
 
 /**
- * THE ADVISOR'S CATALOGUE (docs/ADVISOR-GROUNDING.md, section 4; approved 2026-10-06). Every question the
+ * THE ADVISOR'S CATALOGUE (docs/architecture/ADVISOR-GROUNDING.md, section 4; approved 2026-10-06). Every question the
  * advisor answers, as data: what it asks (in English, for the model's routing — the owner may ask in any
  * language), and where its answer comes from.
  *
