@@ -4,7 +4,8 @@ Scripts for checking the build, running the operator's jobs and looking after pr
 or Python; nothing here is imported by `src/`.
 
 - **Checks run by `npm run check`**: `check-boundaries.mjs` (pure core), `check-reachable.mjs` (no orphan module, and
-  the unused-export ceiling in `symbol-baseline.json`), `check-doc-links.mjs` (no dead document link).
+  the unused-export ceiling in `symbol-baseline.json`), `check-doc-links.mjs` (no dead document link),
+  `check-agent-map.mjs` (the instruction files stay short, linked, and the rule index complete).
 - **Tests**: `run-integration-isolated.mjs` (its own Postgres), `run-integration.mjs`, `integration-shards.mjs`,
   `pre-pilot.mjs`.
 - **Schema**: `migrate.mjs`, `migrate-mark.mjs`. **Merging**: `gated-merge.sh`.
@@ -15,3 +16,9 @@ or Python; nothing here is imported by `src/`.
 Rules: a tool that touches production is read-only unless its name says otherwise, connects through `lib/db.mjs`, and
 takes its database password from the environment, never from a command argument. Anything that costs money, touches
 production or sends data out needs the owner's yes first.
+
+## Read next
+
+- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Rules, Running it: [`docs/team/rules/operations.md`](../docs/team/rules/operations.md)
+- Rules, Workspaces and the operator: [`docs/team/rules/workspaces.md`](../docs/team/rules/workspaces.md)
