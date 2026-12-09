@@ -325,10 +325,10 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
     case 'trust': return {
       kicker: 'What stays yours', title: 'The rules that never move.',
       lead: 'These hold on every setting. They are why it is safe to let your assistant answer.',
-      description: 'The rules no setting changes: your word before anything leaves, an assistant that says it is one, and your data yours.',
+      description: 'The rules no setting changes: your word before anything leaves, an assistant that says it is one when asked, and your data yours.',
       after: `<section class="rules6"><div class="wrap"><ol class="six rv">
 <li><h2>Nothing leaves without your word, until you allow it.</h2><p>Every new workspace starts with every reply waiting for your Send. Orders always wait for your tap.</p></li>
-<li><h2>It says it is an assistant.</h2><p>The first reply sent without you says so and offers a person. No reply claims to be a person.</p></li>
+<li><h2>It says it is an assistant when asked.</h2><p>It writes as your business. Asked what they are talking to, a customer is told the truth and can ask for a person. No reply claims to be a person.</p></li>
 <li><h2>Your prices hold.</h2><p>Never below your lowest price. A reply whose number does not match your figures is stopped.</p></li>
 <li><h2>A customer can ask for their data to be deleted.</h2><p>The request comes to you with no reply sent, and their data is deleted in one place. <a href="/data-deletion">How it works</a></p></li>
 <li><h2>Your data is yours.</h2><p>Download everything as spreadsheets at any time, or close the workspace.</p></li>

@@ -385,6 +385,7 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 146. **The site is pages, and its screens play** — `docs/team/rules.md`
 147. **Today: the day as one band, then what to do and how it is going** — `docs/team/rules.md`
 148. **The customer preview: what a seller wants at a glance, in one calm card** — `docs/team/rules.md`
+149. **The assistant writes as the seller, in plain text, and says what it is when asked** — `docs/team/rules.md`
 
 ## 6 · What's next
 

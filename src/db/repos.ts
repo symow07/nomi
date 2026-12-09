@@ -11,6 +11,7 @@ import { sql } from 'kysely';
 const HISTORY_MESSAGE_CHARS = 1000;
 import { autonomyReleasedFor } from '../core/conversation/disclosure.js';
 import { assistantIdForChannel, chosenName } from './assistants.js';
+import { notOwnerTesting } from './handled.js';
 import type { AssistantRole, VoiceEmoji, VoiceLength, VoiceTone } from '../core/owner/assistants.js';
 import { activeProcedures } from './procedures.js';
 import { closureDate } from '../core/commerce/closures.js';
@@ -44,7 +45,7 @@ import type {
 import type { Signal } from '../core/scoring/signals.js';
 import { PRODUCT_CLAIMS, type AllowedClaim, type ClaimKind } from '../core/safety/claims.js';
 import type { KnowledgeSnippet } from '../core/types/knowledge.js';
-import { loadKillSwitches } from './opsFlags.js';
+import { disclosesFirst, loadKillSwitches } from './opsFlags.js';
 import { issueProofLinkTx } from './proofs.js';
 import { noteDeletionAsk } from './deletionAsks.js';
 import { recordOptOut } from './optOuts.js';
@@ -246,8 +247,25 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
                  where d.business_id = c.business_id and d.is_default and d.archived_at is null))
          where c.id = ${id}::uuid and c.business_id = ${businessId}::uuid`.execute(tx)).rows[0];
       if (!r) return null;
+      // Rule 149 — HOW THIS BUSINESS TALKS: the owner's own newest replies (typed in Nomi, edited from a draft, or written
+      // in the channel's own app), for the writer to match their tone. Never one with a figure, an address, a link or
+      // the name of the customer it went to: the writer copies the voice, and nothing in it can carry another
+      // customer's facts. Never from a conversation the owner marked as a test.
+      const house = (await sql<{ t: string }>`
+        select m.text_content as t
+          from messages m
+          join conversations c on c.id = m.conversation_id and c.business_id = ${businessId}::uuid
+          join clients cl on cl.id = c.client_id
+          left join outbound_messages o on m.external_id = 'out:' || o.id::text
+         where m.direction = 'outbound' and (o.origin = 'owner' and o.kind = 'text' or o.id is null and m.external_id like 'echo:%')
+           and length(m.text_content) between 12 and 300
+           and m.text_content !~ '[0-9@]' and m.text_content !~* 'https?://|www[.]'
+           and (coalesce(cl.display_name, '') = '' or position(lower(split_part(cl.display_name, ' ', 1)) in lower(m.text_content)) = 0)
+           and ${notOwnerTesting('m.conversation_id')}
+         order by m.sent_at desc limit 3`.execute(tx)).rows.map((x) => x.t.trim());
       return {
         name: r.a_name, role: r.a_role, note: r.a_note,
+        ...(house.length ? { houseStyle: house } : {}),
         // Block 3 PR 1 — the voice, only where an assistant row answers (the left join found one).
         ...(r.a_tone && r.a_length && r.a_emoji ? { voice: { tone: r.a_tone, length: r.a_length, emoji: r.a_emoji } } : {}),
         business: { name: r.b_name, kind: r.b_kind, country: r.b_country, description: r.b_description },
@@ -782,6 +800,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   // "is she silenced?" has one answer and one query, not two that can drift.
   const ops: import('./ports.js').OpsRepo = {
     switches: () => loadKillSwitches(tx, businessId),
+    disclosesFirst: () => disclosesFirst(tx, businessId),
   };
 
   const drafts: import('./ports.js').DraftRepo = {

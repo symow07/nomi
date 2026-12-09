@@ -90,6 +90,11 @@ export interface ProofRepo {
  */
 export interface OpsRepo {
   switches(): Promise<KillSwitches>;
+  /**
+   * Rule 149 — does this workspace's first reply sent alone open with the sentence saying it is an assistant? Off
+   * unless the operator set `disclose_first` (0271) for it or for everyone. Asked, the assistant always says it.
+   */
+  disclosesFirst(): Promise<boolean>;
 }
 
 /**

@@ -1935,7 +1935,11 @@ export async function commitTurn(
       // answer to "are you a bot? I want a person" — or to «هل أنت روبوت؟» when no reply could be written without a
       // gender — said only that a person would reply. The question was asked now; it is answered now.
       const askedWhatItIs = r.notice === 'handoff' && asksAboutBeingAi(req.text) !== null;
-      const say = r.newState.aiDisclosureDeliveredAt === null || askedWhatItIs ? sentence : null;
+      // Rule 149 (the owner, 2026-12-09: "it will answer that she is an AI assistant only if it's been asked") — the
+      // first reply no longer opens with the sentence, unless the operator switched that on for this workspace
+      // (`disclose_first`, for a market whose law asks for it). Asked, it is always said.
+      const firstTelling = r.newState.aiDisclosureDeliveredAt === null && await tenant.ops.disclosesFirst();
+      const say = firstTelling || askedWhatItIs ? sentence : null;
       // One greeting: the disclosure's; the reply's own opening greeting goes (openingGreeting.ts) — but only from a
       // reply the WRITER wrote. The owner's word-for-word answer (a taught answer, How you sell's words) and every fixed
       // sentence go behind the disclosure exactly as they are (#401's audit, batch 5): nothing of them is trimmed.
@@ -1945,7 +1949,7 @@ export async function commitTurn(
         ...(r.notice ? { notice: r.notice } : {}),
         ...(quoteId ? { quoteId } : {}),
       };
-      if (say) await recordDisclosure(r.newState.aiDisclosureDeliveredAt === null ? 'first_auto_send' : 'identity_question');
+      if (say) await recordDisclosure(firstTelling ? 'first_auto_send' : 'identity_question');
       // R5 (0109) — work sent alone is on the record, so it can be spot-checked
       // once it has left: the words exactly as queued, the capability, and the
       // message it answered. Approved drafts and these share one outbound path.

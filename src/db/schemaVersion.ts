@@ -554,7 +554,8 @@ import type { Db } from './client.js';
 // 268 = meanings: products and taught facts found by what they mean, retrieve_products/retrieve_knowledge re-made, usage kind 'search' (0268; jury fix B2).
 // 269 = starting balances that are balances: the opening entry from a guided form, and the owner's "started with nothing" (`books_settings.opening_none_at`) (0269; jury fix I7).
 // 270 = the meanings by text-embedding-3-large at 1024, one key (meaning_key()), the floor passed by the code (0270; B2's live check). 0269 is Books'.
-export const REQUIRED_SCHEMA_VERSION = 270;
+// 271 = the assistant says what it is when asked; the opening sentence is the operator's `disclose_first` flag (0271; rule 149).
+export const REQUIRED_SCHEMA_VERSION = 271;
 
 export type SchemaState = {
   readonly required: number;
