@@ -3,9 +3,7 @@
 Everything the running process reads. **The app validates these at boot and
 exits with the names of anything missing or malformed; it never prints a value.**
 
-> This file previously described n8n environment variables — Supabase keys, a
-> Telegram bot, SendGrid, mock callback URLs. None of it applied to this
-> product. Rewritten in M25 against `validateEnv` and every `process.env` read
+> Rewritten in M25 against `validateEnv` and every `process.env` read
 > in `src/`, and checked against both again in G21 (2026-09-12), which is when
 > the `PORT` default here stopped saying 8080 and the pool settings stopped
 > being undocumented.
