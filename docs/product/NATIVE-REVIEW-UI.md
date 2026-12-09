@@ -10942,7 +10942,7 @@ If it was not you, ignore this e-mail: the password stays as it is.
 
 Every zh and ar line the time zone (TZ), the currency (CUR) and the positioning rewrite added or changed, for the native readers to take in one sitting. **Not a gate.**
 
-For the Arabic reader to confirm, especially: «عميل / العملاء» for "customer" (it was «مشترٍ», #111; the reasoning is in `docs/product/PROGRESS.md` → "Decided by me"), and «نشاطي التجاري» for "My business" (it was «شركتي»).
+For the Arabic reader to confirm, especially: «عميل / العملاء» for "customer" (it was «مشترٍ», #111; the reasoning is in `docs/history/PROGRESS.md` → "Decided by me"), and «نشاطي التجاري» for "My business" (it was «شركتي»).
 
 Reviewer: ______  Date: ______
 

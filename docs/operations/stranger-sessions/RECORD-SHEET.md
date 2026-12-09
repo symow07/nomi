@@ -28,7 +28,7 @@ failure) · **✗** gave up or out of time.
 2. What was the most confusing moment? ______________________________________________
 3. Would you let it answer your customers? Why, or why not? ____________________________
 
-**Failures to write into `docs/product/JURY-FIXES.md`** (task, screen, what happened):
+**Failures to write into `docs/history/JURY-FIXES.md`** (task, screen, what happened):
 
 1. ____________________________________________________________________________
 2. ____________________________________________________________________________
