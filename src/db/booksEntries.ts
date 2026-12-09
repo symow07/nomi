@@ -132,6 +132,8 @@ async function writeEntryLines(tx: Tx, businessId: string, id: string, lines: re
 
 /** A figure as a form shows it: no trailing zeros ("10.000" reads two ways in a box; "10" one). */
 export const formFigure = (x: string): string => (x.includes('.') ? x.replace(/0+$/, '').replace(/\.$/, '') : x);
+/** A price in a form: as `formFigure`, but a price with one decimal keeps a second (24.50, not 24.5; 24 stays 24). */
+export const formPrice = (x: string): string => { const f = formFigure(x); return /\.\d$/.test(f) ? `${f}0` : f; };
 
 /** 0216 (a) — a draft entry as its form's values (the names `renderNewEntry` reads), or null when it is not a draft. */
 export async function draftEntryForm(tx: Tx, businessId: string, id: string): Promise<Record<string, string> | null> {
