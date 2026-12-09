@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
@@ -81,6 +82,7 @@ d('S7 · the chat page, end to end (requires DATABASE_URL)', { timeout: 180_000 
       key = (await setChatPage(t, BIZ as never, true, 'owner'))!;
     });
     await setup.destroy();
+    await discloseFirst(BIZ);   // rule 149: these tests read the operator's disclose_first mode
     process.env['PILOT_BUSINESS_ID'] = BIZ;
     prod = await buildProduction({
       provider: 'meta', DATABASE_URL: DATABASE_URL!, ANTHROPIC_API_KEY: 'test-key-not-real-just-shape-valid',
