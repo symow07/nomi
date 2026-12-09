@@ -120,7 +120,7 @@ export function cardOpenedFrom(referer: string | undefined, host: string | undef
   if (!referer || !host) return null;
   try {
     const u = new URL(referer);
-    if (u.host !== host) return null;
+    if (u.host !== new URL(`${u.protocol}//${host}`).host) return null; // a default port is dropped on both sides
     const m = /^\/app\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(u.pathname);
     return m ? m[1]!.toLowerCase() : null;
   } catch { return null; }
