@@ -59,7 +59,7 @@ import {
   addAssistantFromForm, archiveAssistantById, assistantFlash, loadAssistants, updateAssistantFromForm,
 } from './assistants.js';
 import { randomBytes } from 'node:crypto';
-import { mayDo, validatePerson } from '../../core/conversation/people.js';
+import { booksMay, mayDo, validatePerson } from '../../core/conversation/people.js';
 import { NAME_HOME } from './employee.js';
 import { loadCustomerFile } from './conversations.js';
 import { labelsBlock, customerFacts } from './panes.js';
@@ -815,7 +815,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const bid = parseBusinessId(s.businessId);
     const id = (req.params as { clientId: string }).clientId;
     const preview = bid.ok && UUID.test(id) ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPreview(tx, {
-      businessId: bid.value, clientId: id, viewerId: personOf(s).id, books: booksShown() })) : null;
+      businessId: bid.value, clientId: id, viewerId: personOf(s).id, books: booksShown() && booksMay(personOf(s), 'see') })) : null;
     if (!preview) return reply.code(404).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'nav.customers'), active: 'customers',
       bodyHtml: missingPage(locale, t(locale, 'inbox.notFound'), { href: '/app/customers', label: t(locale, 'customers.back') }),
