@@ -157,7 +157,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // became 68,500, deliberately.
     // Rule 148 (2026-12-09): a customer's face fetches the preview (/card) and its link stays the record — 68,532
     // measured; 68,500 became 68,600, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(68_600);
+    // The alignment audit (M1, M2): the desk's help opens beside the page, and an opened reply fold comes into view —
+    // 69,440 measured; 68,600 became 69,500, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(69_500);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while

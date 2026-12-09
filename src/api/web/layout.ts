@@ -745,6 +745,7 @@ ${FACE_CSS}
   nav.side :is(a,button).navlink:hover { background: var(--color-surface); color: var(--color-ink); }
   /* The accountant's Log out is a button in a form (it posts): the form gives way, and the button takes a link's face and width. */
   nav.side .navout { display:contents; }
+  @media (min-width: 721px) { nav.side .navfoot.has-me .navout { display:none; } }
   nav.side button.navlink { appearance:none; background:none; border:0; font:inherit; color:inherit; text-align:start; cursor:pointer; inline-size:100%; box-sizing:border-box; }
   /* The entry you are on is unmistakable without a colour: a raised white
      tile on the rail's grey, its word in weight, its icon in the deep magenta
@@ -1521,6 +1522,14 @@ const STYLE_PAGES = `
     dialog.sheet:has(.help) { position:fixed; inset-block:var(--space-8); inset-inline:auto var(--space-8); margin:0; inline-size:420px; max-block-size:none; block-size:auto; }
     dialog.sheet:has(.help)::backdrop { opacity:0; }
     dialog.sheet:has(.help) .help { max-block-size:calc(100vh - var(--space-16)); block-size:calc(100vh - var(--space-16)); }
+  }
+  /* The alignment audit (M1): the open help pushes the page over instead of lying on it, so no filter or button hides. */
+  @media (min-width:961px) {
+    .owner-shell:has(dialog.sheet[open]:not(:modal) .help) .layout > .content { margin-inline-end:calc(420px + var(--space-8)); }
+    dialog.sheet:has(.help):not(:modal) { z-index:30; }
+    /* In a conversation the help takes the Copilot side's place while it is open, so the conversation keeps its width. */
+    .owner-shell:has(dialog.sheet[open]:not(:modal) .help) .conversation-workspace > .conversation-tools { display:none; }
+    .owner-shell:has(dialog.sheet[open]:not(:modal) .help) .conversation-workspace.conversation-workspace { grid-template-columns:300px minmax(0, 1fr); }
   }
   .help > * { flex:none; }
   dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior:contain;
@@ -3135,6 +3144,19 @@ export const PUBLIC_TOP_CSS = `${LANGSW_CSS}${LANGMENU_CSS}
     font-size:var(--font-size-base); color:var(--color-ink); text-decoration:none; }
   .pub-brand .mark { flex:none; }
 `;
+/** The alignment audit (K2, 2026-12-09) — a short public page (a link that does not work, unsubscribe) is drawn like
+ * the sign-in door: the top line and one card under it, the door's width, so every small page outside the app is one shape. */
+export const PUB_SHEET_CSS = `
+  main.pub-sheet { max-width:var(--measure-form); margin:0 auto var(--space-48); padding:0 var(--space-16); box-sizing:content-box; }
+  main.pub-sheet .pub-top { padding-block:var(--space-16) var(--space-12); margin:0 0 var(--space-32); }
+  main.pub-sheet .sheet { padding:var(--space-8) 0 0; }
+  main.pub-sheet .sheet > h1 { font-size:var(--font-size-display); margin-bottom:var(--space-12); }
+  main.pub-sheet .sheet > :last-child { margin-bottom:0; }
+  @media (min-width: 40rem) {
+    main.pub-sheet .sheet { padding:var(--space-32); background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-panel); }
+    main.pub-sheet .sheet, main.pub-sheet .pub-top { margin-inline:calc(-1 * var(--space-32)); }
+  }
+`;
 
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
@@ -3389,7 +3411,10 @@ export function shell(input: {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
     const account = entry('account', '/app/settings/personal/account', 'account.title', 'key');
     const logout = `<form method="post" action="/logout" class="navout"><button class="navlink" type="submit" data-nav="logout">${railIcon('logout')}<span class="nl-body"><span class="nl-text">${esc(t(locale, 'header.logout'))}</span></span></button></form>`;
-    return shellWith(input, `<div class="navgroup">${books}${account}</div><div class="navfoot">${logout}</div>`);
+    // The alignment audit (L2): the accountant's rail ends with the same face as the owner's and staff's, its menu holding
+    // Log out; the button stays for the phone bar, where no face is drawn.
+    const me = input.me ?? input.split?.me ?? '';
+    return shellWith(input, `<div class="navgroup">${books}${account}</div><div class="navfoot${me ? ' has-me' : ''}">${me}${logout}</div>`);
   }
   const visible = NAV.filter((n) => n.id !== 'books' || (role === 'owner' && booksShown()));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;

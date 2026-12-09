@@ -2,7 +2,8 @@
  * The alignment audit, bundle 2 (the owner, 2026-12-09: "all"). Small corrections that put a page's parts on one
  * edge or one line; each names the finding it closes. Loaded last in the split sheet, so it wins over the area sheets.
  */
-import { iconMask } from './icons.js';
+import { iconImage, iconMask } from './icons.js';
+import { EMPTY_TILE } from './stateBlockStyle.js';
 
 export const ALIGN_CSS = `
 .owner-shell .il-page .il-header > h1.page { flex:none; }
@@ -88,4 +89,24 @@ export const ALIGN_CSS = `
 .owner-shell main p:has(> bdi + span.caption) { font-size:var(--font-size-small); color:var(--color-ink-secondary); }
 .owner-shell main p:has(> bdi + span.caption) > bdi { color:var(--color-ink); }
 .owner-shell main p + h2:has(+ .ba-money) { margin-block-start:var(--space-32); }
+/* N2: the Inbox's empty list wears the same mark as every other empty page. */
+.il-empty h3 { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-12); font-weight:600; line-height:var(--line-height-tight); }
+.il-empty h3::before { ${EMPTY_TILE} background-image:${iconImage('kinds', 20, 1.5)}; }
+.il-empty > p:not(:has(> .deeper)) { color:var(--color-ink-secondary); }
+/* I6: a place that is connected but needs the owner keeps a whole line to the seal, like any connected place; its
+   reason takes one line on the wide board (the whole sentence is on its own page), so its mark stays level. */
+.sb-line.is-attention { stroke:var(--color-cue); stroke-width:1.25; stroke-dasharray:none; opacity:.55; }
+@media (min-width:901px) { .sb-why { display:block; white-space:nowrap; text-overflow:ellipsis; -webkit-line-clamp:none; } }
+/* M5: on a desktop the reply box's word choices are one row of small chips (a narrow box scrolls them sideways), so
+   none is left alone on a second line and "Add a note" stays in view. */
+@media (min-width:721px) and (pointer:fine) {
+  .conversation-workspace .reply-tools > .rewrite-tools { min-inline-size:0; max-inline-size:100%; }
+  .conversation-workspace .rewrite-tools .rw-list { flex-wrap:nowrap; gap:var(--space-4); overflow-x:auto; scrollbar-width:none; }
+  .conversation-workspace .rewrite-tools .rw-list > .btn { flex:none; min-block-size:32px; padding-block:var(--space-4); padding-inline:10px; font-size:var(--font-size-small); }
+}
+/* M5: Today on a phone, "No reply needed" takes its row's whole width, so the three answers are two widths, not three. */
+@media (max-width:720px) {
+  .sp-decide .sp-acts-more { flex-wrap:wrap; }
+  .sp-decide .sp-acts-more > .sp-btn { flex:1 1 100%; justify-content:center; }
+}
 `;
