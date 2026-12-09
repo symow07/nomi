@@ -604,7 +604,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // held to the logos' own drawings, so nothing else passes as one.
           // The switchboard's lines (rule 110): one drawing of paths, each a line to the seal, never an icon.
           if (/class="sb-lines"/.test(attrs) && /^(<path class="sb-line is-(on|attention|off|none)" d="[^"]+"\/>)+$/.test(body)) continue;
-          if (/class="(sect-ic sect-logo|sb-logo)"/.test(attrs)) {
+          // Rule 147: Today's waiting rows carry the channel's own logo (`channelMark`), held to the same drawings.
+          if (/class="(sect-ic sect-logo|sb-logo|si-ch)"/.test(attrs)) {
             const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
             continue;
@@ -612,7 +613,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // Today's accessible data chart is a plot, not an icon. Its real values and time direction are
           // checked in split-today.test.ts; every actual icon still belongs to the one family.
           if (target === '/app' && /role="img"/.test(attrs) && /aria-label="[^"]+"/.test(attrs)
-              && /class="sp-tline"/.test(body) && res.body.includes(`<figure class="sp-trend" dir="ltr">${whole}`)) continue;
+              && /class="dy-now"/.test(body) && /<figure class="dy-chart" dir="ltr">\s*<svg/.test(res.body) && res.body.includes(whole)) continue;
           // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
           // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
           // lines and the last point's dot.

@@ -1553,7 +1553,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       // THE HOME RUN: the greeting, what needs you, the schedule, the wins — each
       // under its own heading, in that order; the tab says Home, not the greeting.
       // (The figures join the wins once there is anything to count.)
-      const zones = ['<h1 class="page">', '<div class="sp-priority">', '<div class="sp-panels', '<h2 id="sp-sales">']
+      const zones = ['<h1 class="page">', '<section class="dy-band', '<div class="dy-grid">', '<h2 id="sp-sales">']
         .map((h) => res.body.indexOf(h));
       expect(res.body).toContain(`<title>${esc(t('en', 'split.title'))} · `);
       expect(zones.every((at) => at > 0)).toBe(true);

@@ -43,7 +43,7 @@ d("Today's columns line up (A7)", () => {
     await admin?.end();
   });
 
-  it('the blocks above the panels start where Sales starts and end where Books ends, at 1440 and 1920', async () => {
+  it('the band above the two columns starts where the first starts and ends where the second ends, at 1440 and 1920', async () => {
     const base = await app.listen({ host: '127.0.0.1', port: 0 });
     const { chromium } = await import('playwright');
     const browser = await chromium.launch();
@@ -59,8 +59,9 @@ d("Today's columns line up (A7)", () => {
         const m = await page.evaluate(`(() => {
           const box = (e) => { const r = e.getBoundingClientRect(); return { cls: e.className.split(' ')[0], l: Math.round(r.left), r: Math.round(r.right), w: r.width }; };
           return {
-            panels: [...document.querySelectorAll('.sp-panels:not(.is-one) > .sp-panel')].map(box),
-            blocks: [...document.querySelectorAll('.sp-priority :is(.sp-decide, .sp-attention, .sp-notices)')].map(box).filter((b) => b.w > 0),
+            // Rule 147 — the two columns under the band are the page's edges: the band and the lead line keep to them.
+            panels: [...document.querySelectorAll('.dy-grid > :is(.dy-main, .dy-side)')].map(box),
+            blocks: [...document.querySelectorAll('.dy-band')].map(box).filter((b) => b.w > 0),
           };
         })()`) as { panels: Box[]; blocks: Box[] };
         expect(m.panels.length, `${width} px ${locale}: two panels drawn`).toBe(2);

@@ -13,6 +13,7 @@ import type { CopilotPanelView } from '../../src/api/web/conversationAdvisor.js'
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY, type TodayData } from '../../src/api/web/today.js';
+import { renderSplitToday } from '../../src/api/web/splitToday.js';
 import { renderSetup, renderSettingsHome } from '../../src/api/web/settings.js';
 import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
@@ -160,6 +161,13 @@ const notice = flashBanner(readFlash(SECRET, mintFlash(SECRET, [{ key: 'forbidde
 
 const PAGES: Readonly<Record<string, string>> = {
   today: inShell('/app', withWorkspace(scope(), () => renderOperationsHome(live, 'en', today))),
+  /* Today's band (rule 147): the day's line draws itself in, then its fill, its end point and its rings appear. */
+  day: inShell('/app', withWorkspace(scope(), () => renderSplitToday(live, 'en', today, '', {
+    decision: null, books: null,
+    sales: { kind: null, asked: 0, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 } },
+    day: { hour: 12, today: Array.from({ length: 24 }, (_, h) => (h === 9 || h === 11 ? 2 : 0)), yesterday: Array.from({ length: 24 }, (_, h) => (h === 10 ? 3 : 0)),
+      handed: Array.from({ length: 24 }, (_, h) => (h === 11 ? 1 : 0)), wrote: 5 },
+  }, NOW))),
   conversation: inShell('/app/inbox/c-1', `${notice}${atWork('Lily is writing a reply', true)}${withZone('Asia/Shanghai', () => renderConversationDetail(conversation, 'en', NOW, null))}`),
   setup: inShell('/app/settings/setup', withWorkspace(scope(), () => renderSetup({
     people: 2, alerts: { available: true, phones: 1 }, signIn: { email: 'owner@example.test' },
