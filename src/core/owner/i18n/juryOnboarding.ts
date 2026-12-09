@@ -795,7 +795,7 @@ export const JURY_ONBOARDING_AR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   // Jury fix D15
   'as.d15.unconfirmed': "لم يُؤكَّد الاسم {who} بعد. لا يرى العملاء أي اسم حتى تحفظ هذه الصفحة: الحفظ يؤكّده.",
   'as.d15.disclosure.title': "ما يُقال للعملاء حين يسألون",
-  'as.d15.disclosure.help': "العميل الذي يسأل إن كان يتحدث مع شخص تصله هذه الجملة بلغته.",
+  'as.d15.disclosure.help': "عند السؤال عمّا إذا كان الحديث مع شخص، تصل هذه الجملة بلغة العميل.",
   'as.d15.disclosure.none': "بعد إضافة اسم النشاط في «ملف النشاط» تظهر هنا الجملة التي يقرؤها العملاء أولًا.",
   'as.d15.add': "إضافة مساعد آخر",
   'as.d15.flash.confirmed': "تم الحفظ. الاسم الذي يُقال للعملاء: {name}.",
@@ -1477,7 +1477,7 @@ export const JURY_ONBOARDING_FR: Readonly<Record<keyof typeof JURY_ONBOARDING_EN
   // Jury fix D15
   'as.d15.unconfirmed': "{who} n’est pas encore confirmé. Les clients ne voient aucun nom tant que vous n’enregistrez pas cette page : Enregistrer le confirme.",
   'as.d15.disclosure.title': "Ce qu’on répond aux clients qui demandent",
-  'as.d15.disclosure.help': "Un client qui demande s’il parle à une personne reçoit cette phrase, dans sa langue.",
+  'as.d15.disclosure.help': "À la question « est-ce une personne ? », le client reçoit cette phrase, dans sa langue.",
   'as.d15.disclosure.none': "Ajoutez le nom de votre entreprise dans Profil de l’entreprise pour voir la phrase que les clients lisent en premier.",
   'as.d15.add': "Ajouter un autre assistant",
   'as.d15.flash.confirmed': "Enregistré. Les clients voient le nom {name}.",

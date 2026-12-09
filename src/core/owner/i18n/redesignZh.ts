@@ -802,7 +802,7 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "help.g.knowledge.door": "打开知识",
   "help.g.knowledge.title": "教你的助手",
   "help.g.name.1": "在应用里，你的助手叫 Nomi。客户看不到这个名字：回复都以你的店铺的名义写。",
-  "help.g.name.2": "客户问在和谁聊天时，会被告知这是你店铺的AI助手。",
+  "help.g.name.2": "职责和语气在“身份和语气”里设置；名字一直是 Nomi。",
   "help.g.name.door": "打开身份和语气",
   "help.g.name.title": "你的助手是 Nomi",
   "help.g.practice.1": "在「练习」里你扮演客户写信，助手按照和真实客户一样的规则回答。不会发给任何人。",

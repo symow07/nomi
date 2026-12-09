@@ -107,7 +107,7 @@ export const HELP_EN = {
 
   'help.g.name.title': 'Your assistant is Nomi',
   'help.g.name.1': 'In the app your assistant is called Nomi. Customers never see that name: replies are written as your business.',
-  'help.g.name.2': 'A customer who asks what they are talking to is told it is your business’s AI assistant.',
+  'help.g.name.2': 'Its job and tone are set on Identity and tone; the name stays Nomi.',
   'help.g.name.door': 'Open identity and tone',
 
   'help.g.disclosure.title': 'What customers are told',

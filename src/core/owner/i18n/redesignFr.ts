@@ -802,7 +802,7 @@ export const REDESIGN_FR: Readonly<Record<string, string>> = {
   "help.g.knowledge.door": "Ouvrir Connaissances",
   "help.g.knowledge.title": "Former votre assistant",
   "help.g.name.1": "Dans l’app, votre assistant s’appelle Nomi. Vos clients ne voient jamais ce nom : les réponses sont écrites au nom de votre entreprise.",
-  "help.g.name.2": "Un client qui demande à qui il parle apprend que c’est l’assistant IA de votre entreprise.",
+  "help.g.name.2": "Son rôle et son ton se règlent dans Identité et ton ; le nom reste Nomi.",
   "help.g.name.door": "Ouvrir identité et ton",
   "help.g.name.title": "Votre assistant s’appelle Nomi",
   "help.g.practice.1": "Dans Entraînement, vous écrivez comme un client et l’assistant répond selon les mêmes règles qu’avec de vrais clients. Rien ne part vers personne.",
