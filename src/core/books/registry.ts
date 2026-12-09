@@ -1,6 +1,6 @@
 /**
  * R3 (Phase 5; 0210; the owner, 2026-10-23) — A PARTY'S COMPANY REGISTRY NUMBER, country by country. The database
- * holds the same hard rules (migrations/0210_party_registry.sql); the sources are in docs/product/PHASE-5.md, R3.
+ * holds the same hard rules (migrations/0210_party_registry.sql); the sources are in docs/history/PHASE-5.md, R3.
  *
  *   · HARD (refused): the shape each issuing authority publishes.
  *       FR  SIREN, nine digits ("9 chiffres"); SIRET optional, fourteen digits, its first nine the SIREN.

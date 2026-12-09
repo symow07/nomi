@@ -1,5 +1,5 @@
 /**
- * Jury fixes, thread S, item S1 (2026-12-01; docs/product/JURY-FIXES.md "Settings map") — the Settings menu grouped by the
+ * Jury fixes, thread S, item S1 (2026-12-01; docs/history/JURY-FIXES.md "Settings map") — the Settings menu grouped by the
  * seller's jobs. §3 targets 1, 2 and 9: at most 12 entries with Books off and 17 with it on; every row says in one line
  * what it holds and how it stands (Needs you / Done / Off), the rows that need the seller first; the menu page is never
  * drawn beside a sidebar that repeats it. Closes SELLER-6, SELLER-33, SELLER-M3 (marks and lines; search is S2), IA-12,

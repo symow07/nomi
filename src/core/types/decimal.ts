@@ -1,7 +1,7 @@
 /**
  * A1 (Phase 5, 2026-10-22) — EXACT DECIMALS. The one place money arithmetic happens.
  *
- * THE DEFECT THIS EXISTS FOR (docs/product/PHASE-5.md §2.1). Amounts were stored exactly (Postgres `numeric`) and then turned
+ * THE DEFECT THIS EXISTS FOR (docs/history/PHASE-5.md §2.1). Amounts were stored exactly (Postgres `numeric`) and then turned
  * into floating-point numbers to be discounted, multiplied and rounded. $5.30 less 5% is exactly $5.035; in floating
  * point it is 5.0349999…, and the quote said $5.03 where any rounding rule gives $5.04. Measured over 700,000 price ×
  * discount pairs: 1.34% a cent wrong, every one of them DOWN — the shop under-charged on one discounted quote in 75.

@@ -1,15 +1,15 @@
 # The documents
 
-Five folders, by what a reader comes for. The instructions for working on the code are a separate set that starts
+Five folders, by what a reader comes for. Every file, one line each: [INDEX.md](INDEX.md). The instructions for working on the code are a separate set that starts
 at [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); `team/` belongs to it.
 
 | Folder | What is in it | Start with |
 |---|---|---|
 | [architecture/](architecture/) | How Nomi is built and why: the decision records, the design system, the UI patterns, the build checks | [OVERVIEW.md](architecture/OVERVIEW.md), [CONVENTIONS.md](architecture/CONVENTIONS.md), [adr/](architecture/adr/README.md), [DESIGN-SYSTEM.md](architecture/DESIGN-SYSTEM.md), [BUILD-CHECKS.md](architecture/BUILD-CHECKS.md) |
 | [operations/](operations/) | Running it: deployment, backups, monitoring, incidents, going live, the launch checklists | [DEPLOYMENT.md](operations/DEPLOYMENT.md), [BACKUP-RESTORE.md](operations/BACKUP-RESTORE.md), [LAUNCH-CHECKLIST.md](operations/LAUNCH-CHECKLIST.md) |
-| [product/](product/) | What Nomi is and where it is going: positioning, roadmap, progress, legal, the help articles, the Moroccan chart of accounts | [ROADMAP.md](product/ROADMAP.md), [PROGRESS.md](product/PROGRESS.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
+| [product/](product/) | What Nomi is and where it stands: the one-page state, positioning, legal, the help articles, the Moroccan chart of accounts | [STATE.md](product/STATE.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
 | [guides/](guides/) | Setting up each channel: Meta, WhatsApp, e-mail, TikTok | [META-CLOUD-API-SETUP.md](guides/META-CLOUD-API-SETUP.md) |
-| [history/](history/) | Dated reports, audits and research, and the archive from before Nomi. Kept as written | [archive/](history/archive/README.md) |
+| [history/](history/) | Kept as written, never instructions: the progress log, the roadmap, the phase and jury-fix trackers, dated audits and research, and the archive from before Nomi | [PROGRESS.md](history/PROGRESS.md), [ROADMAP.md](history/ROADMAP.md), [archive/](history/archive/README.md) |
 | [team/](team/) | Not Nomi's documents but the instructions for whoever works on it: the numbered product rules (an index, and a file per area), checking and merging, the record of pull requests | [rules.md](team/rules.md), [verify.md](team/verify.md) |
 
 `node tools/check-doc-links.mjs` (part of `npm run check`) holds every link
@@ -23,7 +23,7 @@ migrations are never edited, so a comment in one may still name the old path:
 
 | Named as | Now at |
 |---|---|
-| `docs/PHASE-5.md` | `docs/product/PHASE-5.md` |
+| `docs/PHASE-5.md`, `docs/product/PHASE-5.md` | `docs/history/PHASE-5.md` |
 | `docs/PRACTICE.md` | `docs/architecture/PRACTICE.md` |
 | `docs/ADVISOR-MEMORY.md` | `docs/architecture/ADVISOR-MEMORY.md` |
 | `docs/IA-PROPOSAL.md` | `docs/architecture/IA-PROPOSAL.md` |
@@ -32,6 +32,7 @@ migrations are never edited, so a comment in one may still name the old path:
 | `docs/DATA-DELETION-RUNBOOK.md` | `docs/operations/DATA-DELETION-RUNBOOK.md` |
 | `docs/BACKUP-RESTORE.md` | `docs/operations/BACKUP-RESTORE.md` |
 | `docs/cgnc/` | `docs/product/cgnc/` |
+| `docs/product/PROGRESS.md`, `ROADMAP.md`, `JURY-FIXES.md` | `docs/history/` (since 2026-12-09) |
 | `docs/PRE-LAUNCH.md` | Kept outside the public repository since 2026-10-16 |
 
 Any other file: same name, inside one of the folders above.

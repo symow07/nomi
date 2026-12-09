@@ -1,6 +1,6 @@
 # A1 · Exact money — the migration notes
 
-Phase 5, block A, item A1 (`docs/product/PHASE-5.md` §2.1 and §3). For whoever deploys the build that carries it, and for
+Phase 5, block A, item A1 (`docs/history/PHASE-5.md` §2.1 and §3). For whoever deploys the build that carries it, and for
 the owner. Written 2026-10-21.
 
 ## What was wrong

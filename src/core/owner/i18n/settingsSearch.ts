@@ -1,5 +1,5 @@
 /**
- * Jury fix S2 (2026-12-04; docs/product/JURY-FIXES.md) — Settings search. The field's words, and for each place it can find
+ * Jury fix S2 (2026-12-04; docs/history/JURY-FIXES.md) — Settings search. The field's words, and for each place it can find
  * the other words a seller might type for it ("opening times" for Hours, "logo" for Business profile), comma
  * separated. A search reads the page's language and English together, so a word typed in English is found on every
  * page. Every line here is queued for a native read (docs/product/NATIVE-REVIEW-UI.md).

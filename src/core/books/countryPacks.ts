@@ -16,7 +16,7 @@
  *   · United States — `us-plain`; no VAT; sales tax as a rate per state the owner types (`ST_<STATE>`, collected on
  *     2100, Sales tax payable); the EIN; seven years (0225, Nomi's own choice).
  *
- * France, Spain and China are not built (RESEARCHED, docs/product/PHASE-5.md §1b): the page names the three it keeps books
+ * France, Spain and China are not built (RESEARCHED, docs/history/PHASE-5.md §1b): the page names the three it keeps books
  * for. Nothing here files anything with any authority.
  */
 export type BooksCountry = 'MA' | 'GB' | 'US';

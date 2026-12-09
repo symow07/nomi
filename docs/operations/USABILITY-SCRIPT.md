@@ -122,7 +122,7 @@ Three questions:
 2. What was the most confusing moment?
 3. Would you let it answer your customers? Why, or why not?
 
-Within the hour, write each failure into `docs/product/JURY-FIXES.md` as a new P1 for the page owner named in the table.
+Within the hour, write each failure into `docs/history/JURY-FIXES.md` as a new P1 for the page owner named in the table.
 
 ## Reading it
 
