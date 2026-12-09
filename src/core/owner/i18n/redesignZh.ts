@@ -785,7 +785,7 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "help.g.data.3": "在「你的数据」底部关闭工作区，会清除其中的一切并让所有人退出登录。无法撤销。",
   "help.g.data.door": "打开你的数据",
   "help.g.data.title": "你的数据",
-  "help.g.disclosure.1": "你批准的回复就是你自己的话。在一个对话里不经过你发出的第一条消息，会告诉客户正在和助手交谈，而不是和真人。",
+  "help.g.disclosure.1": "每条回复都以你的商家身份、按你的写法来写。除非客户问起，回复里不会出现助手的名字，也不会说明是助手在回复。",
   "help.g.disclosure.2": "客户问自己在和什么交谈时，会得到诚实的回答。",
   "help.g.disclosure.3": "客户要找真人时，对话会交给你；拿不准时，助手会停下来等你。",
   "help.g.disclosure.door": "打开名字设置",

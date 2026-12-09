@@ -206,7 +206,7 @@ d('Practice goes through the real pipeline, on the workspace\'s own copy (requir
     expect((await ask('not-a-mark')).statusCode).toBe(400);
   });
 
-  it('a capability the workspace lets send alone sends alone in Practice — the refresh carries it — with the disclosure in front', async () => {
+  it('a capability the workspace lets send alone sends alone in Practice — the refresh carries it — with no disclosure in front (rule 149)', async () => {
     await setAutonomy('auto');
     try {
       replyWriter.replies = ['Yes, there is a minimum order on every tote.'];
@@ -214,7 +214,7 @@ d('Practice goes through the real pipeline, on the workspace\'s own copy (requir
       await say('Do you have a minimum?');
       const conv = (await practiceConv())!;
       const sent = await until(async () => (await sentReplies(conv)).find((x) => x.body.includes('Yes, there is a minimum order on every tote.')), 'the reply sent alone');
-      expect(sent.body).toContain('AI assistant');
+      expect(sent.body).not.toContain('AI assistant');                   // rule 149: said only when asked
       expect(sent.provider).toMatch(/^practice:/);
       nothingReachedAProvider('Yes, there is a minimum order on every tote.');
     } finally {
@@ -242,7 +242,7 @@ d('Practice goes through the real pipeline, on the workspace\'s own copy (requir
     }
   }, 90_000);
 
-  it('P4 — as if sending alone: a reply the workspace would hold goes alone in Practice, with the disclosure; the workspace\'s levels are untouched', async () => {
+  it('P4 — as if sending alone: a reply the workspace would hold goes alone in Practice, with no disclosure (rule 149); the workspace\'s levels are untouched', async () => {
     await post('/app/sandbox/reset');
     const levels = () => inBiz(PILOT, (tx) => sql<{ n: number }>`select count(*)::int as n from autonomy_policy
       where business_id = ${PILOT}::uuid and mode = 'auto'`.execute(tx).then((x) => x.rows[0]!.n));
@@ -255,7 +255,7 @@ d('Practice goes through the real pipeline, on the workspace\'s own copy (requir
       await say('Do you make totes to order?');
       const conv = (await practiceConv())!;
       const sent = await until(async () => (await sentReplies(conv)).find((x) => x.body.includes('Yes, we make totes to order.')), 'the reply, alone');
-      expect(sent.body).toContain('AI assistant');                       // as a customer meets it: the disclosure in front
+      expect(sent.body).not.toContain('AI assistant');                   // as a customer meets it: rule 149, said only when asked
       expect(await pendingDraft(conv)).toBeUndefined();
       expect(await levels()).toBe(before);                                // the workspace's own levels: unchanged
     } finally {

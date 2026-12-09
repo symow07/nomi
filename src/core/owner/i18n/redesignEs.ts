@@ -785,7 +785,7 @@ export const REDESIGN_ES: Readonly<Record<string, string>> = {
   "help.g.data.3": "Cerrar el espacio, al pie de Tus datos, borra todo lo que contiene y cierra la sesión de todos. No se puede deshacer.",
   "help.g.data.door": "Abrir Tus datos",
   "help.g.data.title": "Tus datos",
-  "help.g.disclosure.1": "Una respuesta que aprobaste son tus propias palabras. El primer mensaje enviado sin ti en una conversación le dice al cliente que habla con un asistente, no con una persona.",
+  "help.g.disclosure.1": "Cada respuesta se escribe en nombre de tu negocio, a tu manera de escribir. No dice su nombre ni qué es salvo que el cliente lo pregunte.",
   "help.g.disclosure.2": "Si un cliente pregunta con qué está hablando, recibe una respuesta honesta.",
   "help.g.disclosure.3": "Cuando un cliente pide una persona, la conversación pasa a ti; ante la duda, el asistente se detiene y te espera.",
   "help.g.disclosure.door": "Abrir el nombre",

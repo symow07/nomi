@@ -49,7 +49,8 @@ export async function allowanceHandoffLine(
   }));
   const told = (await sql<{ at: Date | null }>`
     select ai_disclosure_delivered_at as at from conversations where id = ${conversationId}::uuid`.execute(tx)).rows[0]?.at ?? null;
-  if (told) return line;
+  // Rule 149 — the opening sentence only where the operator switched it on (`disclose_first`).
+  if (told || !(await tenant.ops.disclosesFirst())) return line;
   const who = await tenant.conversations.speaker(conversationId);
   const disclosure = disclosureFor({ detected: language, name: who?.name ?? null, business: who?.business.name ?? null });
   return disclosure ? withDisclosure(disclosure, line) : null;
