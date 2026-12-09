@@ -113,6 +113,7 @@ describe('w4-customers-25 · w4-conversation-12 · the card: what they asked abo
     expect(cardOpenedFrom(`https://elsewhere.test/app/inbox/${V(3)}`, 'app.nomidoes.com')).toBeNull();
     expect(cardOpenedFrom('https://app.nomidoes.com/app/inbox', 'app.nomidoes.com')).toBeNull();
     expect(cardOpenedFrom(undefined, 'app.nomidoes.com')).toBeNull();
+    expect(cardOpenedFrom(`http://localhost/app/inbox/${V(3)}`, 'localhost:80')).toBe(V(3)); // a default port, written or not
     expect(cardOpenedFrom('not a url', 'app.nomidoes.com')).toBeNull();
     const app = webAppSource();
     expect(app).toContain('readCustomerSelection(tx, {businessId:bid.value,clientId:id,viewerId:personOf(s).id');
