@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 /**
- * THE ADVISOR'S SEAL (docs/ADVISOR-MEMORY.md, D8; 0130). The advisor's stored words — questions, answers,
+ * THE ADVISOR'S SEAL (docs/architecture/ADVISOR-MEMORY.md, D8; 0130). The advisor's stored words — questions, answers,
  * the facts they drew on, a conversation's title — are sealed with AES-256-GCM under ADVISOR_KEY, a key of
  * their own (not CREDENTIAL_KEY), so a database console, a dump or a backup holds only ciphertext. Each
  * sealed value is stored with its key's fingerprint (`sealed_with`), which names the key without revealing

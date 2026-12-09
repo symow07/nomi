@@ -5,7 +5,7 @@
  *   MIGRATE_DATABASE_URL=<url> node tools/migrate-mark.mjs                    # print the last mark
  *   MIGRATE_DATABASE_URL=<url> node tools/migrate-mark.mjs --expect <sha>     # exit 0 only if it names that commit
  *
- * Against production (docs/DEPLOYMENT.md, "After a deploy"), with the URL from the Postgres service, never on a
+ * Against production (docs/operations/DEPLOYMENT.md, "After a deploy"), with the URL from the Postgres service, never on a
  * command line:
  *
  *   railway run --service Postgres -- sh -c 'MIGRATE_DATABASE_URL="$DATABASE_PUBLIC_URL" node tools/migrate-mark.mjs --expect <merge sha>'

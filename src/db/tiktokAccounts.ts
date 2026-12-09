@@ -3,7 +3,7 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
 /**
- * The TikTok account a business connected itself (0215; docs/TIKTOK-CHANNEL.md, surface A). A store, like
+ * The TikTok account a business connected itself (0215; docs/guides/TIKTOK-CHANNEL.md, surface A). A store, like
  * `metaAccounts`: it decides nothing, and the grant arrives sealed and leaves sealed. The grant is ONE sealed
  * credential — TikTok's access token (a day), its refresh token (a year) and when each ends — so a refresh replaces it
  * whole (`rotateTikTokGrant`), in the same transaction that reads it.

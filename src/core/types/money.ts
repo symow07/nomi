@@ -59,7 +59,7 @@ export type Currency = 'USD' | 'CNY' | 'AED' | 'SAR' | 'BRL' | 'MXN' | 'INR' | '
  *
  * A1 (Phase 5, 2026-10-22) — the amount is an exact DECIMAL (text, see `decimal.ts`), never a floating-point number.
  * It was a `number`, and the quote engine discounted and rounded in floating point: $5.30 less 5% (exactly 5.035) was
- * quoted $5.03 — one discounted quote in 75 a cent too low (docs/PHASE-5.md §2.1). Every operation on an amount is
+ * quoted $5.03 — one discounted quote in 75 a cent too low (docs/product/PHASE-5.md §2.1). Every operation on an amount is
  * one of the functions below; a static test forbids arithmetic on `.amount` anywhere else.
  */
 export type Money = {

@@ -21,7 +21,7 @@ const run: FollowUpRun = {
 // the page's one Save (`PERMISSIONS_SAVE`, which calls the same `readFollowUpRule` and `saveFollowUpRule`).
 describe('Follow-up owner states', () => {
   it('lists every new English-only sentence for native review, with no invented translations', () => {
-    const doc = readFileSync(new URL('../../docs/NATIVE-REVIEW-UI.md', import.meta.url), 'utf8');
+    const doc = readFileSync(new URL('../../docs/product/NATIVE-REVIEW-UI.md', import.meta.url), 'utf8');
     for (const [key, text] of Object.entries(FOLLOW_UPS_EN)) expect(doc).toContain(`| \`${key}\` | ${text} |`);
   });
   for (const locale of ['en', 'ar'] as const) {

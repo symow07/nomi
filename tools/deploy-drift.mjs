@@ -119,7 +119,7 @@ async function main() {
   // day about a watcher nobody has switched on. Once set up, a secret that goes missing pings nothing, and the
   // Healthchecks check alarms on the silence.
   if (!token && !pingUrl) {
-    console.log('Not set up: RAILWAY_DEPLOY_WATCH_TOKEN and DEPLOY_DRIFT_PING_URL are unset (docs/DEPLOY-DRIFT.md). Nothing pinged.');
+    console.log('Not set up: RAILWAY_DEPLOY_WATCH_TOKEN and DEPLOY_DRIFT_PING_URL are unset (docs/operations/DEPLOY-DRIFT.md). Nothing pinged.');
     return;
   }
   if (!token || !repo || (!pingUrl && !dry)) {

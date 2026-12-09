@@ -8,7 +8,7 @@ import { sealAdvisor, openAdvisor, type AdvisorKeys } from './seal.js';
 import { viewerId } from '../db/viewer.js';
 
 /**
- * THE ADVISOR'S MEMORY (0130; docs/ADVISOR-MEMORY.md, the owner's decisions D1–D9 of 2026-10-07). Each
+ * THE ADVISOR'S MEMORY (0130; docs/architecture/ADVISOR-MEMORY.md, the owner's decisions D1–D9 of 2026-10-07). Each
  * person's own advisor conversations, kept only with the workspace's switch (D1) and their own yes, sealed
  * with ADVISOR_KEY (D8), deleted every way through the erasure system that exists.
  *

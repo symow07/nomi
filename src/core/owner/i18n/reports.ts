@@ -1,6 +1,6 @@
 /**
  * Jury fixes K1–K5 (2026-12-07) — the words of the one Reports page and of the assistant's Activity. The same keys in
- * every language; the zh / ar / es / fr lines are queued for a native read in docs/NATIVE-REVIEW-UI.md "Reports".
+ * every language; the zh / ar / es / fr lines are queued for a native read in docs/product/NATIVE-REVIEW-UI.md "Reports".
  * Nobody is gendered; the assistant is "{name}". No percentages: a share is "{alone} of {wrote}".
  */
 export const REPORTS_EN = {

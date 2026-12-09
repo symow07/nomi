@@ -238,7 +238,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else {
       console.log(`\n  ✓ ${name} is attached to ${r.business.name} (${r.business.id}).`);
       console.log('    Its customers\' messages reach that workspace only, and its replies leave from this number.');
-      console.log('    Going live is still the owner\'s step: WhatsApp on My business. Then the round trip (docs/LIVE-VERIFICATION.md §3).\n');
+      console.log('    Going live is still the owner\'s step: WhatsApp on My business. Then the round trip (docs/operations/LIVE-VERIFICATION.md §3).\n');
     }
   } catch (e) {
     console.error(`\n  ✗ ${e instanceof Error ? e.message : String(e)}${e instanceof Refused ? ' Nothing was changed.' : ''}\n`);

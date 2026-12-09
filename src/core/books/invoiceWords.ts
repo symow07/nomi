@@ -28,7 +28,7 @@ export const invoiceAmount = (currency: string, decimal: string): string => `${c
  * 2026-11-06 rule — no autonomous sentence in another language until a native reader signs it — is about what goes
  * unpressed). A reminder the sweep would send alone still goes alone only in English; in any other language it waits
  * for the owner as a draft, now already in the customer's language (outbound/invoiceReminders.ts). Translations are
- * Nomi's own, queued for a native read in docs/NATIVE-REVIEW-UI.md.
+ * Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */
 export const INVOICE_LANGUAGES = ['en', 'fr', 'es', 'pt', 'ar', 'zh'] as const;
 export type InvoiceLanguage = (typeof INVOICE_LANGUAGES)[number];

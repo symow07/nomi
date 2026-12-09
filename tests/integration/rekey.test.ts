@@ -10,7 +10,7 @@ import { SEALED, APP_SEALED } from '../../tools/lib/sealed.mjs';
 
 /**
  * REKEY — tools/rekey.mjs against Postgres: every sealed column, a rotation
- * finished without a token lost (docs/SECRET-ROTATION.md).
+ * finished without a token lost (docs/operations/SECRET-ROTATION.md).
  *
  *   · without the previous key it only counts, and writes nothing;
  *   · a dry run writes nothing; --yes re-seals every token only the previous

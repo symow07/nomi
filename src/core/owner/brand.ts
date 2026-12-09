@@ -99,7 +99,7 @@ export function faviconDataUri(tokens: typeof DESIGN_TOKENS = DESIGN_TOKENS): st
 }
 
 /**
- * The wash behind the Split Today header (docs/DESIGN-SYSTEM.md; the owner's reference, 2026-11-04): rose ink brushed on rice
+ * The wash behind the Split Today header (docs/architecture/DESIGN-SYSTEM.md; the owner's reference, 2026-11-04): rose ink brushed on rice
  * paper, hanging from the top edge with a torn, watery foot, fading to nothing downward and away to the far side. A pale halo
  * first, the ink over it. Base64, as the favicon's: the served sheet stays free of drawing words.
  */

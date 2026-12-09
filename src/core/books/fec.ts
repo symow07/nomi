@@ -3,7 +3,7 @@ import type { Decimal } from '../types/decimal.js';
 /**
  * D4 (Phase 5, item 10) — THE MOROCCAN FEC, « Fichier des Ecritures Comptables », as CNC Avis n° 24 (14 June 2023)
  * lists it in its annex, point 3: for each fiscal year, every entry of every journal, with at least these fields, in
- * this order, under these names. Read from the ministry's own PDF (docs/PHASE-5.md, D4).
+ * this order, under these names. Read from the ministry's own PDF (docs/product/PHASE-5.md, D4).
  *
  * The Avis sets the FIELDS, not the file: no name, separator, encoding or date format, and the DGI has published no
  * upload specification yet. Those are `FEC_ENVELOPE`, one place, until it does.
@@ -31,7 +31,7 @@ export const FEC_ENVELOPE = { separator: '|', lineEnd: '\r\n', dateFormat: 'AAAA
 
 /**
  * R2 (0209; the owner, 2026-10-23) — THE FILE'S NAME IS NOMI'S DEFAULT, NOT A RULE. No official Moroccan FEC file
- * name exists (docs/PHASE-5.md, R2): this is the business's ICE, "FEC" and the fiscal year's last day, and each
+ * name exists (docs/product/PHASE-5.md, R2): this is the business's ICE, "FEC" and the fiscal year's last day, and each
  * workspace may set its own. Never call it required, official or the DGI's.
  */
 export const FEC_FILENAME_DEFAULT = '{ICE}FEC{YYYYMMDD}.txt';

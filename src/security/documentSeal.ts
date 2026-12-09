@@ -10,7 +10,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
  *     key and a leak of one says nothing about the other;
  *   · the workspace and the document's id are the AUTHENTICATED DATA: a sealed blob moved to another workspace's
  *     row, or to another document's, fails to open rather than showing someone else's papers;
- *   · the key version travels with the bytes, so a rotation re-seals (docs/SECRET-ROTATION.md) instead of
+ *   · the key version travels with the bytes, so a rotation re-seals (docs/operations/SECRET-ROTATION.md) instead of
  *     stranding what the old key sealed: while CREDENTIAL_KEY_PREVIOUS is set, the key derived from it opens too
  *     (never seals), and tools/rekey.mjs seals each document again with the current one (B0).
  *

@@ -59,7 +59,7 @@ describe('tools/migrate.mjs writes it where it proves something', () => {
     expect(src.slice(mark - 200, done)).toMatch(/try \{[\s\S]*comment on table[\s\S]*\} catch \(e\) \{[\s\S]*could not be written/);
   });
   it('the deploy docs run the check after every deploy', () => {
-    const doc = read('docs/DEPLOYMENT.md');
+    const doc = read('docs/operations/DEPLOYMENT.md');
     expect(doc).toContain('node tools/migrate-mark.mjs --expect');
   });
 });

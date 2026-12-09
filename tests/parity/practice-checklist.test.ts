@@ -6,7 +6,7 @@ import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
- * P4 part two — THE PRACTICE CHECKLIST, per kind of business (docs/PRACTICE.md),
+ * P4 part two — THE PRACTICE CHECKLIST, per kind of business (docs/architecture/PRACTICE.md),
  * and "your total first".
  */
 const view = (over: Partial<SandboxView> = {}): SandboxView => ({

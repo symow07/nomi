@@ -13,7 +13,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 
 /**
- * THE ADVISOR'S ORB (2026-10-07; the owner's briefs and picks, docs/design/advisor-orb/):
+ * THE ADVISOR'S ORB (2026-10-07; the owner's briefs and picks, docs/architecture/design/advisor-orb/):
  *   "Switch to the library's 'composing' state, using the library's own drawing unchanged: same geometry,
  *   count, placement and timing." — drawn exactly as it ships (the owner's option 1: its dotted columns).
  *   "Only ours: a magenta glow behind the sphere and a soft shadow under it. Glow colour: new deep magenta

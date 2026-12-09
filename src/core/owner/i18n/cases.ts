@@ -1,7 +1,7 @@
 /**
  * Owner-facing "did teaching break anything?" presentation (Block 3 PR 3; 0230). Jury fix D14 (2026-12-04): renamed
  * "Did my change break anything?", under Teach, and written in all five languages (queued for a native read in
- * docs/NATIVE-REVIEW-UI.md).
+ * docs/product/NATIVE-REVIEW-UI.md).
  */
 export const CASES_EN = {
   'cases.title': 'Did my change break anything?',

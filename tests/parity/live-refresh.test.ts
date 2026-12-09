@@ -32,7 +32,7 @@ import { GO } from '../../src/api/web/icons.js';
  *     its door reloads and lands on `#latest`; a half-typed reply survives a
  *     reload, in its own box, and is forgotten once sent.
  * Over Postgres: `tests/integration/live-refresh.test.ts`. In a real browser:
- * `docs/design/live-refresh/`.
+ * `docs/architecture/design/live-refresh/`.
  */
 
 const CONV = '6c1e0000-0000-4000-8000-00000000c026';

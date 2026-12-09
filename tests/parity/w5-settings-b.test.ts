@@ -23,7 +23,7 @@ import { guardClaims } from '../../src/core/safety/claims.js';
  * THE WARMTH RUN, phase 9 — the fix wave for Who works here, the business
  * profile, the rate, samples and terms, and the outreach area (contacts,
  * finding customers, first e-mails): the merged list's findings
- * (docs/UI-AUDIT.md §9), each held here.
+ * (docs/history/UI-AUDIT.md §9), each held here.
  */
 
 const read = (rel: string): string => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');

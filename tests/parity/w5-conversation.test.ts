@@ -18,7 +18,7 @@ import { decimal } from '../../src/core/types/decimal.js';
 
 /**
  * THE WARMTH RUN, phase 9 — the fix wave for a conversation, the draft card,
- * the customer's file and Practice (`docs/UI-AUDIT.md` §5). Each block names
+ * the customer's file and Practice (`docs/history/UI-AUDIT.md` §5). Each block names
  * the finding it holds; each fails without its fix.
  */
 

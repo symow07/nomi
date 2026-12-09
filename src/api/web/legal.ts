@@ -30,7 +30,7 @@ export const TERMS_VERSION: string = createHash('sha256')
  * the business from the account you used, which is always true here and is
  * the way most people will ask anyway.
  *
- * What these pages promise, `docs/LEGAL.md` says how the operator keeps.
+ * What these pages promise, `docs/product/LEGAL.md` says how the operator keeps.
  */
 
 /**
@@ -129,7 +129,7 @@ const updated = (l: Locale, key: 'legal.updated' | 'legal.updated.privacy' | 'le
  * in, never written down here: the privacy page named a processor this
  * installation had stopped using, and said "Nobody else" underneath it.
  *
- * The advisor's history (2026-10-07, docs/ADVISOR-MEMORY.md §9) adds three,
+ * The advisor's history (2026-10-07, docs/architecture/ADVISOR-MEMORY.md §9) adds three,
  * each optional so a composition that does not know them yet says the safe thing:
  *   transcriber     the speech-to-text service, named in the "who" list only
  *                   when one is configured (`transcriberProcessor`); absent or
@@ -381,7 +381,7 @@ export function renderLegalTerms(l: Locale, email: string | null, home = '/site'
     <h2>${k('legal.terms.ours.title')}</h2>
     ${list(['legal.terms.ours.we1', 'legal.terms.ours.we2', 'legal.terms.ours.we3', 'legal.terms.ours.we4'])}
     ${/* Jury fix J5 (STRAT-8) — Books: figures prepared for the owner to check, never filed, no tax advice. Governing
-         law, the legal entity and a processing agreement wait on the company (docs/JURY-FIXES.md, blocked: company). */ ''}<h2 id="books">${k('legal.terms.books.title')}</h2><p>${k('legal.terms.books.body')}</p>
+         law, the legal entity and a processing agreement wait on the company (docs/product/JURY-FIXES.md, blocked: company). */ ''}<h2 id="books">${k('legal.terms.books.title')}</h2><p>${k('legal.terms.books.body')}</p>
     <h2>${k('legal.terms.fees.title')}</h2><p>${k('legal.terms.fees.body')}</p>
     <h2>${k('legal.terms.liability.title')}</h2><p>${k('legal.terms.liability.body')}</p>
     <h2>${k('legal.terms.changes.title')}</h2><p>${k('legal.terms.changes.body')}</p>
@@ -498,7 +498,7 @@ export function renderDataDeletion(l: Locale, email: string | null, facts: Delet
       'legal.deletion.kept.booksCopies',
     ])}${outside}${list([
       'legal.deletion.kept.backups',
-      // 0126 — a restore brings nobody back: tools/replay-erasures.mjs, docs/BACKUP-RESTORE.md.
+      // 0126 — a restore brings nobody back: tools/replay-erasures.mjs, docs/operations/BACKUP-RESTORE.md.
       'legal.deletion.kept.restored',
       // 0130 — the honest limit: a name in the business's own words, with no record behind it.
       'legal.deletion.kept.advisorUnlinked',

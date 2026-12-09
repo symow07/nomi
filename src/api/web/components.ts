@@ -138,7 +138,7 @@ export function renderComponents(locale: Locale): string {
     ${dangerZone(locale, [{ title: t(locale, 'components.sample.label'), what: t(locale, 'components.sample.help'), action: HERE, verb: t(locale, 'components.sample.act'), confirm: t(locale, 'components.sample.ask') }])}
   </div>`;
 
-  // Jury fixes, A2 — the six approved new patterns (docs/UI-PATTERNS.md), each in its place before any page uses it.
+  // Jury fixes, A2 — the six approved new patterns (docs/architecture/UI-PATTERNS.md), each in its place before any page uses it.
   const day = (d: number) => show.date(locale, new Date(Date.UTC(2026, 11, d, 12)));
   const chart = lineChart({ now: [2, 3, 3, 5, 4, 7, 9], nowLabel: t(locale, 'askPicture.trend.now'), nowAmount: show.count(locale, 33),
     then: { values: [1, 2, 4, 3, 4, 5, 5], label: t(locale, 'askPicture.trend.then'), amount: show.count(locale, 24) }, from: day(1), to: day(7) });

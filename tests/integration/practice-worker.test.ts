@@ -5,7 +5,7 @@ import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 
 /**
- * PRACTICE THROUGH THE REAL PIPELINE (P3; docs/PRACTICE.md), in the production
+ * PRACTICE THROUGH THE REAL PIPELINE (P3; docs/architecture/PRACTICE.md), in the production
  * composition: the page → the workspace's own copy (0086) → the inbound queue
  * → the worker and its turn → the approval path → the outbound worker and its
  * send gate → the practice adapter, which has no network.

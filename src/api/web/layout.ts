@@ -173,7 +173,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
  * (`/app/conversations`) merged into Buyers: the address answers with a
  * redirect to the one list (app.ts), and the buyer's own pages beneath it
  * (`/app/conversations/:id`) did not move — the URLs of pages do not move
- * (`docs/IA-PROPOSAL.md`) — and belong to Buyers, which `hubFor` reads here.
+ * (`docs/architecture/IA-PROPOSAL.md`) — and belong to Buyers, which `hubFor` reads here.
  */
 export const MERGED_INTO_BUYERS = '/app/conversations';
 
@@ -414,7 +414,7 @@ ${(Object.keys(SIGNAL_BEFORE) as Signal[]).map((s) => markBefore(s, SIGNAL_BEFOR
  * PHASE 5 OF THE UI REBUILD (2026-10-02) — MOTION; RETUNED BY THE MOTION PASS
  * (2026-10-04). The owner: "Motion is wired but unfeelable … retune the whole
  * motion layer to land around 200 ms with enough travel to be felt and a
- * natural settle." docs/MOTION-TRUTH.md measured why nothing read as motion:
+ * natural settle." docs/architecture/MOTION-TRUTH.md measured why nothing read as motion:
  * 8 px on a curve that did 90 per cent of it in 100 ms, played while the page
  * was still appearing; nothing left, nothing moved between pages.
  *

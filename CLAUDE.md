@@ -1,6 +1,6 @@
 # Nomi — handoff for the next session
 
-**The roadmap run (2026-09-29 → 30) is complete: read `docs/PROGRESS.md`
+**The roadmap run (2026-09-29 → 30) is complete: read `docs/product/PROGRESS.md`
 first.** It says what shipped, what waits on the owner, what was found on the
 way, and how to resume.
 
@@ -10,7 +10,7 @@ French, the design foundation, the calendar and its promised dates, the build
 items (T1, T3, T5, T7, Q1, CH1/CH2/CH5/CH7a, PWR, FAIR, CEIL, REKEY), and the
 design pass (Today by time, right-to-left values, names, Setup, People, the
 door, the live line, the review pass). What waits is the owner's: see
-`docs/PROGRESS.md` "Waiting on the owner". The positioning is recorded in §0 —
+`docs/product/PROGRESS.md` "Waiting on the owner". The positioning is recorded in §0 —
 read it before writing any copy. Written so the next session needs nothing from the
 one that wrote it.
 
@@ -37,7 +37,7 @@ is social media as the sales channel, not manufacturing.
   customer is a *customer*, not a *buyer*; most never receive a *quote*, have
   no *minimum order*, no *lead time*, no *factory*.
 - **Every place the product's words still assume export trade is listed in
-  `docs/POSITIONING-INVENTORY.md`** — customer-facing and owner-facing
+  `docs/product/POSITIONING-INVENTORY.md`** — customer-facing and owner-facing
   separately, each with a suggested neutral wording, and the ones that cannot
   go neutral and must vary by kind of business flagged. Nothing has been
   rewritten yet (the owner's order: inventory first). When copy is rewritten,
@@ -102,13 +102,13 @@ is social media as the sales channel, not manufacturing.
   catch it. Write a new migration instead.
 
 **Before any deploy that migrates:** a backup younger than the day — the
-Railway cron (`backup/`, 03:00 UTC, see `docs/BACKUP-RESTORE.md` "Scheduled
+Railway cron (`backup/`, 03:00 UTC, see `docs/operations/BACKUP-RESTORE.md` "Scheduled
 backups") normally provides it; check `backup_runs` or the bucket's `daily/`.
 Otherwise `tools/backup.sh` by hand. After the deploy, confirm `/health`,
 that `schema_version` equals `REQUIRED_SCHEMA_VERSION`, and that
 `tools/migrate-mark.mjs --expect <merge sha>` proves the pre-deploy step ran
-(`docs/DEPLOYMENT.md`, "Proof it ran"). See
-`docs/LAUNCH-CHECKLIST.md`.
+(`docs/operations/DEPLOYMENT.md`, "Proof it ran"). See
+`docs/operations/LAUNCH-CHECKLIST.md`.
 - A connection URL is never a command argument: pg tools get the password
   through the environment (`tools/lib/pgenv.py`; the cron job uses Railway
   reference variables). `tests/parity/no-secret-in-argv.test.ts` holds it.
@@ -172,7 +172,7 @@ prunes earlier runs' tenants **and their queued pg-boss jobs** first (PR #49).
 If integration goes flaky there, suspect leftover state before suspecting code
 — or run it isolated.
 
-**Phase 5's working rhythm** (the owner, 2026-10-22; the plan is `docs/PHASE-5.md`):
+**Phase 5's working rhythm** (the owner, 2026-10-22; the plan is `docs/product/PHASE-5.md`):
 - One branch per block: `phase5-A`, then `phase5-B`, `-C`, `-D`, `-S`.
 - Commit after every finished item **and push the branch** (`git ls-remote` to confirm). A push triggers no CI (CI
   runs on pull requests and nightly) and means a session restart loses nothing.
@@ -204,7 +204,7 @@ waits.
 
 ## 4 · What is live (production, 2026-09-30)
 
-- **Deployed (2026-09-30):** the merge of #140 (`94a6130`, merged 04:59 UTC), then #141 (see PROGRESS); production `schema_version` = **85** (0084 login recovery, 0085 send ceiling); `/health` ok over IPv4 (from this Mac use `curl -4`: its resolver invents an IPv6 address). The newest scheduled backup `nomi-backup-20260930T030201Z` (schema 85, drill passed) — the first since #122 fixed the drill. The history below is kept for orientation. Earlier: the merge of #123 (`528203b`, 0081 — no minimum), 2026-09-29 07:41 UTC; production `schema_version` = **81**; backup before it `~/nomi-backups/nomi-backup-20260929T072729Z` (schema 80, drill 4/4). Before it, the merge of #122 (`9581518`, 0080 — an order waits for the owner's tap), 2026-09-29 07:03 UTC. Backup before it: `~/nomi-backups/nomi-backup-20260929T064304Z` (manual, schema 79, drill 4/4 — see `docs/PROGRESS.md` "Found on the way": no scheduled backup could pass its drill since 0078 until #122 fixed the drill). Before it, the merge of #121 (0079, the disclosure delivered). Before it
+- **Deployed (2026-09-30):** the merge of #140 (`94a6130`, merged 04:59 UTC), then #141 (see PROGRESS); production `schema_version` = **85** (0084 login recovery, 0085 send ceiling); `/health` ok over IPv4 (from this Mac use `curl -4`: its resolver invents an IPv6 address). The newest scheduled backup `nomi-backup-20260930T030201Z` (schema 85, drill passed) — the first since #122 fixed the drill. The history below is kept for orientation. Earlier: the merge of #123 (`528203b`, 0081 — no minimum), 2026-09-29 07:41 UTC; production `schema_version` = **81**; backup before it `~/nomi-backups/nomi-backup-20260929T072729Z` (schema 80, drill 4/4). Before it, the merge of #122 (`9581518`, 0080 — an order waits for the owner's tap), 2026-09-29 07:03 UTC. Backup before it: `~/nomi-backups/nomi-backup-20260929T064304Z` (manual, schema 79, drill 4/4 — see `docs/product/PROGRESS.md` "Found on the way": no scheduled backup could pass its drill since 0078 until #122 fixed the drill). Before it, the merge of #121 (0079, the disclosure delivered). Before it
   #120 (shop openers), #119, #118, #117 (the gate), #116, the merge of #115
   (`tools/add-login.mjs`, 0078), `079d776` (#113, the audit's last items), #112 (CC-26), #111 (A + the V1
   close-out), #110 (0077, "wants a person" in two layers). `/health` → `{"ok":true,"db":true,"worker":true,"provider":"active"}`;
@@ -403,7 +403,7 @@ last items (#113); Task 5 housekeeping — the `backup` service's unread
   is never shown; `src/core/owner/sku.ts`). **CC-09** needs nothing more in code.
 
 Still the owner's, from before:
-- **DNS** — `docs/SITE-DNS.md` (Railway custom domain `www.nomidoes.com`,
+- **DNS** — `docs/operations/SITE-DNS.md` (Railway custom domain `www.nomidoes.com`,
   `SITE_HOSTS`, GoDaddy www CNAME + apex forwarding; never touch MX/SPF/`app`).
   Until then the site is only at `/site`.
 - CC-28 open vs invite sign-up; the site's zh/ar copy wants a native read;
@@ -412,7 +412,7 @@ Still the owner's, from before:
 - Builder worktrees under `.claude/worktrees/` are picked up by vitest and
   inflate every count ×4 — keep them outside the checkout (the scratchpad).
 
-**V1 is done** (`docs/DESIGN-V1-BRIEF.md`; decisions 1–4 Symow, 2026-09-24;
+**V1 is done** (`docs/history/DESIGN-V1-BRIEF.md`; decisions 1–4 Symow, 2026-09-24;
 decision 5, 2026-09-28: **the row stays** — name, last message, time — to be
 revisited after real daily use). Every owner page and the door link one
 content-hashed stylesheet (`/assets/app.<hash>.css`, `/assets/door.<hash>.css`,
@@ -426,11 +426,11 @@ for banned words. Log out is Setup's last row, a button (`POST /logout`).
 Recurring traps: a CSS comment or class name ships to the browser and is
 scanned (no "token", no "stack", no "%"); a page never paints its own notice
 (`flashBanner`); `<a class="btn">` is still common — the buttons-versus-doors
-rule is not tested yet. Screenshots: `docs/design/v1-closeout/`,
-`docs/design/live-refresh/`; the full set is `node tools/screenshots.mjs` on a
+rule is not tested yet. Screenshots: `docs/architecture/design/v1-closeout/`,
+`docs/architecture/design/live-refresh/`; the full set is `node tools/screenshots.mjs` on a
 local instance.
 
-The queue (`docs/ROADMAP.md` §2b) is down to: the owner runs the usability
+The queue (`docs/product/ROADMAP.md` §2b) is down to: the owner runs the usability
 script, then Phase 6 billing, then Meta Tech Provider (M52 last, always).
 
 **The usability session** (top of the queue, the owner runs it): two commands
@@ -452,7 +452,7 @@ D deployment orientation: `docs/team/history.md`
 - **…written down when the hand-off fires, with its own alert** (#105). Claude's calls, reported: a repeat while one waits REUSES it (counted; the first time is when it was received); a waiting request shows on Today (second row); the alert names no date (none is stored before the owner records it).
 
 **Owner decisions and Claude's calls, 2026-09-28**
-- **Decision 5: the row stays as it is for V1 — deliberately provisional** (Symow, 2026-09-28; recorded in his words, brief §8). A larger UI/UX pass comes later; what it should look at first is `docs/UI-PASS-CANDIDATES.md`. The calendar's kind is its own choice: the first word of the entry's line, never a pill (#116).
+- **Decision 5: the row stays as it is for V1 — deliberately provisional** (Symow, 2026-09-28; recorded in his words, brief §8). A larger UI/UX pass comes later; what it should look at first is `docs/product/UI-PASS-CANDIDATES.md`. The calendar's kind is its own choice: the first word of the entry's line, never a pill (#116).
 - **"Wants a person" in two layers** (rule 19). Claude's calls, reported: the model's layer sits inside the analysis, before any reply; an unreadable answer or a failed turn is a SILENT hand-off (`not_answered`), like an unheard voice note; the analysis gives up after 30 s and one retry; latency measured live +39 ms median; identity questions are answered with the disclosure rather than handed off; the two live hand-offs among the 45 passing mentions are kept.
 - **A** (rule 20): "unread" is not recorded anywhere, so the row says who wrote last (a real per-person "seen" is a migration; since 0223, one "opened" per conversation, rule 86); search leaves message text out (a full-text index is a migration); Customers' VIP-first order is dropped (only the demo seed set VIP); the relationship pill stays on the buyer's page, not the row. Arabic `common.buyer` is مشترٍ now (was عميل), for the native read.
 - **CC-26** (rule 21): 20 s is one constant (`EVERY`); Buyers' line also fires on the assistant's own replies (the list does change — it may be noisy in auto mode); a "this conversation has changed" line when it is handed over, taken or a send is refused; the line is its own door.
@@ -469,7 +469,7 @@ D deployment orientation: `docs/team/history.md`
 - Moving the checkout out of iCloud (steps given 2026-09-23; see §2).
 - C4.d per-channel activation (after the pilot is live); M48 WeChat (needs an
   Official Account); M52 platform reviews (last, always).
-- Native review of the reworded zh/ar UI lines (`docs/NATIVE-REVIEW-UI.md`).
+- Native review of the reworded zh/ar UI lines (`docs/product/NATIVE-REVIEW-UI.md`).
   Not a gate; only the disclosure sentences gate autonomy.
 - Buyer-facing fixed sentences in `src/core/conversation/fastpath.ts` address
   the buyer in the Arabic masculine («تحتاج»). They are on the send path and
@@ -494,9 +494,9 @@ D deployment orientation: `docs/team/history.md`
 
 ## 7 · Where things are
 
-- Roadmap and audit trail: `docs/ROADMAP.md` (blocks A–G; §3 standing
+- Roadmap and audit trail: `docs/product/ROADMAP.md` (blocks A–G; §3 standing
   instructions for every milestone).
-- Launch rules: `docs/LAUNCH-CHECKLIST.md`. Backups: `docs/BACKUP-RESTORE.md`.
+- Launch rules: `docs/operations/LAUNCH-CHECKLIST.md`. Backups: `docs/operations/BACKUP-RESTORE.md`.
 - i18n: `src/core/owner/i18n/messages.ts` (en/zh/ar, same keys; tests enforce
   completeness, banned terms, flash tone classification in
   `src/core/owner/flashTone.ts`).

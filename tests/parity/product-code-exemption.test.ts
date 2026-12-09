@@ -7,7 +7,7 @@ import type { Quote } from '../../src/core/types/commerce.js';
 import { emptyState, PRODUCT } from './fixtures.js';
 
 /**
- * PC (2026-10-04, the owner's decision; docs/PRODUCT-CODE-CHECK.md) — A
+ * PC (2026-10-04, the owner's decision; docs/architecture/PRODUCT-CODE-CHECK.md) — A
  * PRODUCT'S OWN NAME AND CODE PASS BY THEIR TEXT, NEVER BY THEIR VALUE.
  *
  * "Exempt a product's exact catalogue text from the send-path check, never its

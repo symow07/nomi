@@ -6,7 +6,7 @@ import { GO } from './icons.js';
 import { settingsRowsShown } from './sections.js';
 
 /**
- * Jury fix S2 (2026-12-04; docs/JURY-FIXES.md) — Settings search. ONE field at the top of `/app/settings` finds every
+ * Jury fix S2 (2026-12-04; docs/product/JURY-FIXES.md) — Settings search. ONE field at the top of `/app/settings` finds every
  * page, field and option by its label or by another word for it ("opening times" finds Hours, "logo" finds Business
  * profile), in the page's language and in English, and each result goes straight to the field (`#` the field's id).
  * It is a plain GET form read on the server: no script, so it works the same everywhere. A result is offered only when

@@ -23,7 +23,7 @@ import { sendingMarkHere } from './sendingStatus.js';
 /**
  * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
  * Today as two panels: Sales (the decision in front of the owner, the stage strip, the recent customers) and Books (money
- * this month, what is owed, payments matched, the year). docs/DESIGN-SYSTEM.md is its design system.
+ * this month, what is owed, payments matched, the year). docs/architecture/DESIGN-SYSTEM.md is its design system.
  *
  * NOTHING HERE DECIDES OR SENDS. Send and Hand to me post to the conversation's own routes (`/act`, `/takeover`), the
  * same approval path as the conversation page; every check on the card is `approvalChecks`, the card's own; every
@@ -149,7 +149,7 @@ const stageRow = (cls: string, label: string, n: number, value: string | null, s
 /** Sales this month: each stage a row with its count, its value where there is one, and a bar against the first. */
 function salesBlock(sales: SplitSales, ordersWaiting: number, locale: Locale): string {
   const money = (m: SplitSales['price']['value']): string | null => (m ? whole(show.money(locale, m)) : null);
-  // A sample is a stage of a business that sells by quantity, or of one whose customers asked for one (docs/DESIGN-SYSTEM.md).
+  // A sample is a stage of a business that sells by quantity, or of one whose customers asked for one (docs/architecture/DESIGN-SYSTEM.md).
   const sampled = sellsByQuantity(sales.kind) || sales.sample.count > 0;
   const counts = [sales.asked, sales.price.count, sales.sample.count, sales.order.count];
   const top = counts.reduce((a, b) => (b > a ? b : a), 1);

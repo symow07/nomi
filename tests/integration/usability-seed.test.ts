@@ -6,7 +6,7 @@ import {
 } from '../../src/demo/usability.js';
 
 /**
- * The usability workspace (docs/USABILITY-SCRIPT.md "开始前的准备"), proven
+ * The usability workspace (docs/operations/USABILITY-SCRIPT.md "开始前的准备"), proven
  * through the readers the pages use — not through the seed's own counts.
  *
  * The line that matters most is the one A9 fixed: a conversation handed to a

@@ -744,7 +744,7 @@ export type WebDeps = {
    */
   readonly adsLogin?: AdsLogin | null;
   readonly adsFetch?: AdsFetch;
-  /** 0215 — a business connects its own TikTok account (docs/TIKTOK-CHANNEL.md, surface A), where this host has the app. */
+  /** 0215 — a business connects its own TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A), where this host has the app. */
   readonly tiktokConnect?: TikTokConnectDeps;
   /** WA — Embedded Signup: a business connects its own WhatsApp number. Absent: not offered. */
   readonly waLogin?: WaLogin | null;
@@ -5441,7 +5441,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
         subject: `Deletion requested · ${s.businessId}`,
         text: `The installation's own workspace asked for everything to be deleted.\n\n`
           + `workspace: ${s.businessId}\nasked by: ${personOf(s).id}\nasked on: ${when}\n\n`
-          + `Follow docs/DATA-DELETION-RUNBOOK.md — offer the export first; tools/erase-workspace.mjs carries it out.\n`,
+          + `Follow docs/operations/DATA-DELETION-RUNBOOK.md — offer the export first; tools/erase-workspace.mjs carries it out.\n`,
       }).then(
         (m) => { if (!m.ok) req.log.warn({ reason: m.error }, 'deletion request notice could not be sent'); },
         (e: unknown) => req.log.warn({ err: e }, 'deletion request notice could not be sent'),
@@ -9049,7 +9049,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     evict: (businessId) => facts.evict(businessId),
   });
 
-  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/JURY-FIXES.md, the
+  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/product/JURY-FIXES.md, the
   // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
   app.get('/app/get-started', movedPage(GO_LIVE_PATH));
   app.get('/app/assistant/permissions/ready', movedPage(GO_LIVE_PATH));
@@ -9209,7 +9209,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
    * My business and Setup, each with where it stands, and Log out at its foot.
    * Log out left the rail; this is where it lives now.
    */
-  // THE ADVISOR (the advisor batch, 2026-10-06; docs/ADVISOR-GROUNDING.md). Its routes are given these five
+  // THE ADVISOR (the advisor batch, 2026-10-06; docs/architecture/ADVISOR-GROUNDING.md). Its routes are given these five
   // things and nothing more: who asks, their language, the shell, the advisor's read-only pool and the model
   // that words its facts. No sender, queue or setting is within their reach (advisor.ts;
   // tests/parity/advisor-build.test.ts holds the line).
@@ -10790,7 +10790,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   });
 
   /**
-   * 0215 — a business connects its OWN TikTok account (docs/TIKTOK-CHANNEL.md, surface A): owner only, under the same
+   * 0215 — a business connects its OWN TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A): owner only, under the same
    * decision as activating messaging, behind the operator's stop and the first-connection approval. TikTok's own page
    * asks for the permissions; the state cookie ties the callback to the person who pressed Connect.
    */
@@ -11817,7 +11817,7 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
     return flashTo(reply, `${BUSINESS_SCREEN_PATH.promises}#certs`, `knowledge.flash.${r.code}` as MessageKey);
   });
 
-  // ── Practice (M12.2; per workspace since P3, docs/PRACTICE.md) ─────────────
+  // ── Practice (M12.2; per workspace since P3, docs/architecture/PRACTICE.md) ─────────────
   // Each workspace practises on its OWN copy (0086), through the real queue,
   // worker, approval path and send gate; the copy's adapter has no network.
   {

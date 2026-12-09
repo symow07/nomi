@@ -10,7 +10,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 /**
  * V1 · decision 1 (type) and decision 2 (spacing), as Symow decided them on
- * 2026-09-24 (docs/DESIGN-V1-BRIEF.md §8). These are the values the whole
+ * 2026-09-24 (docs/history/DESIGN-V1-BRIEF.md §8). These are the values the whole
  * product now derives from, so they are held here by value — the one place
  * a literal number is the point rather than the defect.
  *

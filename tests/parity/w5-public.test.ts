@@ -10,7 +10,7 @@ import { linkedCss } from './linked-css.js';
 
 /**
  * The fix wave (2026-10-03) — the public pages against the re-audit's list
- * (docs/UI-AUDIT.md §2, w4-public-03 to -14). Each block names the finding it
+ * (docs/history/UI-AUDIT.md §2, w4-public-03 to -14). Each block names the finding it
  * holds; each assertion fails on the pages as they were at 8482b10.
  */
 

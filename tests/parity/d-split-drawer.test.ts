@@ -14,7 +14,7 @@ import { t, messages, type MessageKey } from '../../src/core/owner/i18n/messages
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 /**
- * D — the drawer split (docs/IA-PROPOSAL.md §D, decided 2026-09-21).
+ * D — the drawer split (docs/architecture/IA-PROPOSAL.md §D, decided 2026-09-21).
  *
  * Five entries. What you SELL under My business, how the assistant BEHAVES
  * under its own entry, how the installation is WIRED under Setup. While setup

@@ -1,4 +1,4 @@
-/** Block 2 PR 5 (the finishing roadmap, 2026-11-06) — reports in the owner's words. English only, listed in docs/NATIVE-REVIEW-UI.md. */
+/** Block 2 PR 5 (the finishing roadmap, 2026-11-06) — reports in the owner's words. English only, listed in docs/product/NATIVE-REVIEW-UI.md. */
 export const BOOKS_OWNER_REPORTS_EN = {
   'ownerReport.made': 'Profit and loss', 'ownerReport.money': 'Money in and out', 'ownerReport.tax': 'Tax you owe',
   'ownerReport.customers': 'Top customers', 'ownerReport.unpaid': 'Unpaid invoices by age',

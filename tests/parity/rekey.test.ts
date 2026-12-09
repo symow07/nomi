@@ -10,7 +10,7 @@ import * as tool from '../../tools/lib/sealed.mjs';
 
 /**
  * REKEY — rotating CREDENTIAL_KEY without a token lost
- * (docs/SECRET-ROTATION.md). The parts no database is needed for; the tool on
+ * (docs/operations/SECRET-ROTATION.md). The parts no database is needed for; the tool on
  * real rows is tests/integration/rekey.test.ts.
  */
 

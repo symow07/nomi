@@ -5,7 +5,7 @@
  * assistant says NOTHING — no receipt, no acknowledgment — and a human replies.
  * The assistant must never promise a deletion: only the business can record the
  * request (CC-02, the buyer file) and only Nomi's operator can carry it out
- * (docs/DATA-DELETION-RUNBOOK.md). A cheerful "Done, I've deleted your data!" from a
+ * (docs/operations/DATA-DELETION-RUNBOOK.md). A cheerful "Done, I've deleted your data!" from a
  * model would be a promise to a person that the code cannot keep.
  *
  * Three layers, the first and last deterministic:

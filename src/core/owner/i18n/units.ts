@@ -6,7 +6,7 @@ import type { Locale } from './locale.js';
  * A product's unit is stored as a code (`item`, `pair`, `box` …) and its label is the word for ONE of it, which is
  * right in a price ("$12 per item") and wrong beside a count of several. English, Spanish and French tell one from
  * many, so each has the word for many here; Chinese and Arabic write the same word after any figure (the Arabic
- * counted noun's own grammar is left to the native read, `docs/NATIVE-REVIEW-UI.md`). A unit that is the owner's own
+ * counted noun's own grammar is left to the native read, `docs/product/NATIVE-REVIEW-UI.md`). A unit that is the owner's own
  * word, or already an abbreviation (`pcs`, `kg`, `ml`), is written as it stands.
  */
 const MANY: Readonly<Partial<Record<Locale, Readonly<Record<string, string>>>>> = {

@@ -6,7 +6,7 @@ import { loggableMessage } from '../security/loggable.js';
 /**
  * D12 (the data-protection audit, 2026-10-12; 0141) — EVERY ERASURE'S LEDGER
  * LINE REACHES THE OPERATOR'S MAILBOX, the copy of the ledger that outlives a
- * total loss (docs/BACKUP-RESTORE.md, "Restore"). Ids, who, when and counts
+ * total loss (docs/operations/BACKUP-RESTORE.md, "Restore"). Ids, who, when and counts
  * only — never a word of what was erased.
  */
 
@@ -34,7 +34,7 @@ export function ledgerLinesNotice(lines: readonly Record<string, unknown>[]): { 
     text: 'Deletions carried out in Nomi that you were not yet sent: an advisor\'s history, the twelve-month expiry, '
       + 'a team member removed, an erasure run with an operator\'s tool, or a mail that did not go at the time.\n\n'
       + 'Keep this mail: if a backup is ever restored, save these lines to a file and give it to '
-      + 'tools/replay-erasures.mjs --ledger (docs/BACKUP-RESTORE.md, "Restore").\n\n'
+      + 'tools/replay-erasures.mjs --ledger (docs/operations/BACKUP-RESTORE.md, "Restore").\n\n'
       + `${lines.map((l) => JSON.stringify(mailedLedgerLine(l))).join('\n')}\n`,
   };
 }

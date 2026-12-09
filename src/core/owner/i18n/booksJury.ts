@@ -2,7 +2,7 @@
  * Jury fixes, thread I (Books; 2026-12-08) — the words the Books fixes add, in all five languages. Bundle 1 (I1, rule
  * 141): tax that is right in each country — the report's periods, when tax is due, the tax accounts' own figure, the UK
  * VAT return's boxes and the seller's VAT number, US rates that change and local rates, tax-exempt customers.
- * Translations are Nomi's own, queued for a native read in docs/NATIVE-REVIEW-UI.md.
+ * Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */
 export const BOOKS_JURY_EN = {
   'ownerReport.span.last_month': 'Last month',

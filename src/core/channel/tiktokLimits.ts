@@ -1,6 +1,6 @@
 /**
  * 0215 — HOW MANY MESSAGES TIKTOK LETS A BUSINESS SEND, read from the conversation's own messages
- * (docs/TIKTOK-CHANNEL.md §3; TikTok's "Messaging limits for Business Messaging API", read 2026-10-24):
+ * (docs/guides/TIKTOK-CHANNEL.md §3; TikTok's "Messaging limits for Business Messaging API", read 2026-10-24):
  *
  *   · "You are prohibited from initiating a conversation": nothing goes to someone who never wrote.
  *   · INITIAL WINDOW: "After receiving the first message from a TikTok user, TikTok account can send up to 10 messages

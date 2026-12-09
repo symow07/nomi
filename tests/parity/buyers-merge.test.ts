@@ -18,7 +18,7 @@ import { BANNED_OWNER_TERMS } from '../../src/core/owner/vocabulary.js';
 import { withoutIsolates } from './isolates.js';
 
 /**
- * A — Buyers and Customers are one list (2026-09-28, `docs/IA-PROPOSAL.md` §A),
+ * A — Buyers and Customers are one list (2026-09-28, `docs/architecture/IA-PROPOSAL.md` §A),
  * the name "Buyers" kept. This holds the page: the search box, the paging
  * doors and where a page sits, the read model Customers brought (the channel,
  * who wrote last — "unread", as the messages can say it — and the last

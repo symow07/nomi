@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * G8 — THE LAUNCH ACCEPTANCE TEST, CHECKED (docs/LAUNCH-ACCEPTANCE.md). A
+ * G8 — THE LAUNCH ACCEPTANCE TEST, CHECKED (docs/operations/LAUNCH-ACCEPTANCE.md). A
  * person with no role on Nomi's Meta app does the steps by hand on
  * production; this reads what they left and says, step by step, whether each
  * happened — from the rows the product itself wrote, never from a claim.

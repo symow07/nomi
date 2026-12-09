@@ -821,7 +821,7 @@ export type ChannelScreenParts = {
 };
 
 /**
- * 0215 — TikTok's screen (docs/TIKTOK-CHANNEL.md, surface A): what it does, what the account must be, TikTok's own
+ * 0215 — TikTok's screen (docs/guides/TIKTOK-CHANNEL.md, surface A): what it does, what the account must be, TikTok's own
  * limits in plain words, the account connected (or that TikTok no longer accepts the access), the messages from the
  * EEA, Switzerland or the UK that TikTok gives Nomi nothing to read from, and the owner's Connect / Disconnect.
  * Staff see the same and that the owner decides. Where this host has no TikTok app, it says so and offers nothing.
