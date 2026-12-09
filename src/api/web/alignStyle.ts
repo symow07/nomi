@@ -67,4 +67,25 @@ export const ALIGN_CSS = `
 }
 /* I5: Hours' days use the page's two columns, so the times start where the time zone's box starts. */
 @media (min-width:721px) { .settings-area .set-rows > .setrow.wk-day { grid-template-columns:minmax(0,22rem) minmax(0,34rem); gap:var(--space-8) var(--space-24); } }
+/* Bundle 3b. H1: a Books step's "Done" or "To do" stands on the row's middle, level with its arrow. */
+.bs-steps a > .pill { display:inline-flex; align-items:center; align-self:center; margin-block:0; }
+/* H3: a column whose every cell is empty (no invoice can be drafted yet) is not drawn, heading included. */
+.owner-shell main table:not(:has(td.bk-act > *)) :is(th:last-child, td.bk-act) { display:none; }
+/* H4: the filter bar's hidden Apply button takes no room, so the last field ends on the page's edge. */
+.owner-shell .fbar > .fbar-acts:not(:has(> :not(.find-quiet))) { position:absolute; }
+/* I4: a setting that is only a switch keeps it at the row's end, where the row's Download buttons are. */
+@media (min-width:721px) { .settings-area .setrow > .fr-c:has(> form > .set-switch:only-of-type), .settings-area .setrow > .fr-c > form:has(> .set-switch:only-of-type) { justify-content:flex-end; } }
+/* N3: the count of facts beside the doors is a fact, in the caption's colour, not a link. */
+.aa-facts > span:first-child { color:var(--color-ink-secondary); }
+/* N4: with nothing saved yet, Saved replies shows its empty state alone: no search over nothing, no heading over nothing. */
+.saved-replies-page:has(.state[data-state="empty"]) :is(.saved-search, #saved-in-use) { display:none; }
+/* O4: an invoice line is one row on a wide page, its discount beside its tax code. */
+@media (min-width:1100px) { .owner-shell .bd-edit-line:has(> .bd-line-discount) { grid-template-columns:minmax(0,2.6fr) minmax(0,0.8fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,0.9fr); }
+  .owner-shell .bd-edit-line:has(> .bd-line-product) { grid-template-columns:minmax(0,1.4fr) minmax(0,2.2fr) minmax(0,0.8fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,0.9fr); } }
+/* O5: a lines column with nothing in any row (no tax code on any line) is not printed, heading included. */
+.bd-lines table:not(:has(tbody td:nth-child(4) > span:not(:empty))) :is(th, td):nth-child(4) { display:none; }
+/* O2: the tax accounts' figure and its caveat read as one line in one size, and the return's heading stands apart. */
+.owner-shell main p:has(> bdi + span.caption) { font-size:var(--font-size-small); color:var(--color-ink-secondary); }
+.owner-shell main p:has(> bdi + span.caption) > bdi { color:var(--color-ink); }
+.owner-shell main p + h2:has(+ .ba-money) { margin-block-start:var(--space-32); }
 `;

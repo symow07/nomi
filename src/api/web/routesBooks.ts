@@ -73,7 +73,7 @@ import { accountantPack, type PackWords } from '../../core/books/pack.js';
 import { linkRecorded, lockAdRecord, recordOffer } from '../../db/adSpend.js';
 import { adsAsked, placeName } from './adSpend.js';
 import { parseDecimal } from '../../core/types/decimal.js';
-import { formFigure } from '../../db/booksEntries.js';
+import { formPrice } from '../../db/booksEntries.js';
 import { monthDays } from '../../core/ads/spend.js';
 import { REQUIRED_SCHEMA_VERSION } from '../../db/schemaVersion.js';
 import { xlsxWrite } from '../../net/xlsx.js';
@@ -876,7 +876,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       // where none was typed and the product is priced in the invoice's currency.
       const product = c.products.find((p) => p.id === values[`product${i}`]);
       if (product && !(values[`label${i}`] ?? '').trim()) values[`label${i}`] = product.name.slice(0, 200);
-      if (product && !(values[`price${i}`] ?? '').trim() && product.price !== null && (product.currency ?? c.bookCurrency) === (values['currency'] ?? c.bookCurrency)) values[`price${i}`] = formFigure(product.price);
+      if (product && !(values[`price${i}`] ?? '').trim() && product.price !== null && (product.currency ?? c.bookCurrency) === (values['currency'] ?? c.bookCurrency)) values[`price${i}`] = formPrice(product.price);
       if (product && !(values[`quantity${i}`] ?? '').trim()) values[`quantity${i}`] = '1';
       const label = (values[`label${i}`] ?? '').trim();
       if (!label && !(values[`quantity${i}`] ?? '').trim() && !(values[`price${i}`] ?? '').trim()) continue;

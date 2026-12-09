@@ -14,7 +14,7 @@ import {readStripePage} from '../../db/stripePage.js';
 import {invoiceConversation} from '../../outbound/invoiceSend.js';
 import {sendPaymentLink} from '../../outbound/paymentLinkSend.js';
 import {paymentReason,renderStripePayments} from './stripePayments.js';
-import {publicFrame,wordsHtml} from './layout.js';
+import {publicFrame,publicTop,PUBLIC_TOP_CSS,wordsHtml} from './layout.js';
 import {t} from './say.js';
 import type {Flash} from './flash.js';
 
@@ -108,7 +108,7 @@ export function registerPaymentRoutes(app:FastifyInstance,c:Context):void{
     });return r.state==='posted'?c.redirect(reply,'paymentLinks.flash.posted'):refuse(req,reply,r.reason??'other');
   });
   app.get('/payment/return',async(req,reply)=>{
-    const locale=c.locale(req);return reply.type('text/html; charset=utf-8').send(publicFrame({locale,title:t(locale,'paymentLinks.return.title'),noindex:true,body:`<h1>${wordsHtml(locale,'paymentLinks.return.title')}</h1><p>${wordsHtml(locale,'paymentLinks.return.text')}</p>`}));
+    const locale=c.locale(req);return reply.type('text/html; charset=utf-8').send(publicFrame({locale,title:t(locale,'paymentLinks.return.title'),noindex:true,extraCss:PUBLIC_TOP_CSS,body:`${publicTop(locale,'/site','/payment/return')}<h1>${wordsHtml(locale,'paymentLinks.return.title')}</h1><p>${wordsHtml(locale,'paymentLinks.return.text')}</p>`}));
   });
   if(c.provider){const provider=c.provider;app.register(async scope=>{
     scope.removeContentTypeParser('application/json');
