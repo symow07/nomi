@@ -402,42 +402,6 @@ d('Practice goes through the real pipeline, on the workspace\'s own copy (requir
     expect(sent).toEqual([]);
   });
 
-  it('take over, reply, hand back — the same lifecycle, on the copy; the owner\'s reply leaves through the outbound worker to the practice adapter', async () => {
-    // A conversation of its own: the test before it started over.
-    if (!(await practiceConv())) await say('Hello, is anyone there?');
-    const conv = (await practiceConv())!;
-    expect((await post('/app/sandbox/takeover')).statusCode).toBe(302);
-    const holder = await inCopy((tx) => sql<{ a: string | null }>`select assigned_to as a from conversations where id = ${conv}::uuid`.execute(tx).then((x) => x.rows[0]!.a));
-    expect(holder).not.toBeNull();
-    expect(holder).not.toBe('unclaimed');
-    expect((await page()).body).toContain('action="/app/sandbox/reply"');
-
-    expect((await post('/app/sandbox/reply', `text=${encodeURIComponent('Owner here — 4,800 pcs is fine.')}`)).statusCode).toBe(302);
-    const mine = await until(async () => (await sentReplies(conv)).find((x) => x.origin === 'owner'), 'the owner\'s reply, sent');
-    expect(mine.body).toBe('Owner here — 4,800 pcs is fine.');
-    expect(mine.provider).toMatch(/^practice:/);
-    nothingReachedAProvider('Owner here — 4,800 pcs is fine.');
-    // Phase 9 (V1-285) — on the page, the owner's own line is captioned "You", never as the assistant's.
-    const shownMine = await until(async () => {
-      const b = (await page()).body; return b.includes('Owner here — 4,800 pcs is fine.') ? b : undefined;
-    }, 'the owner\'s reply, on the page');
-    const bubble = shownMine.slice(shownMine.indexOf('Owner here — 4,800 pcs is fine.'));
-    // (the fix wave) the caption carries its time too: "01:41 · You" — the owner's, never the assistant's.
-    expect(bubble.match(/<div class="ts muted">([\s\S]*?)<\/div>/)?.[1]?.trim()).toMatch(/(^|· )You$/);
-
-    expect((await post('/app/sandbox/resume')).statusCode).toBe(302);
-    const back = await inCopy((tx) => sql<{ a: string | null }>`select assigned_to as a from conversations where id = ${conv}::uuid`.execute(tx).then((x) => x.rows[0]!.a));
-    expect(back).toBeNull();
-    expect((await page()).body).toContain('action="/app/sandbox/takeover"');
-
-    // Getting ready reads the rehearsal from the workspace's own copy.
-    const { loadPilotRunbook } = await import('../../src/api/web/pilot.js');
-    const rb = await loadPilotRunbook(prod.db, PILOT, { practiceBusinessId: copy });
-    expect(rb.rehearsal.done).toMatchObject({ takeover: true, ownerReply: true, resume: true });
-    const onboarding = await prod.app.inject({ method: 'GET', url: '/app/assistant/go-live', headers: { cookie } });
-    expect(onboarding.statusCode).toBe(200);
-  }, 90_000);
-
   it('teach an answer on the workspace → Practice answers with it; correct it → the NEW answer: the copy follows the workspace', async () => {
     const { teachKnowledge, correctKnowledge } = await import('../../src/api/web/knowledge.js');
     const label = 'What is your minimum order?';

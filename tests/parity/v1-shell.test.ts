@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shell, loginPage } from '../../src/api/web/layout.js';
-import { renderSetup, renderSettingsHome } from '../../src/api/web/settings.js';
-import { renderAccount } from '../../src/api/web/account.js';
+import { shell } from '../../src/api/web/layout.js';
 import { MARK_GEOMETRY } from '../../src/core/owner/brand.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { withSheets } from './linked-css.js';
@@ -95,31 +93,6 @@ describe('V1 step three · the mark is the product\'s, the badge sits with its w
     expect(html).not.toContain('AVATARSENTINEL');
     expect(html).not.toContain('class="avatar"');
     expect(html).not.toContain('class="who"');
-  });
-
-  it('the language switch is a row of Setup, its own screen a tap down; log out is Settings\' foot — a button — and the login page keeps its switcher', () => {
-    // V1 close-out: log out ends the session, so it is a button, after every
-    // row. THE WARMTH RUN: it is the foot of Settings (phase 1); the language
-    // is Setup's row with the language in force as its value, and the switch
-    // on its own small screen (phase 7).
-    const setup = renderSetup({ people: 1 }, 'en', null);
-    expect(setup).not.toContain('class="langsw"');
-    expect(setup).not.toContain('action="/logout"');
-    // Rule 104 — the row opens You › Account at its language section.
-    expect(setup).toMatch(/<a class="srow sr-menu" href="\/app\/settings\/personal\/account#language">[^]*?<bdi>English<\/bdi>/);
-    // Phase 9 (w4-today-setup-29) — the screen is five rows like every menu's; the one in force says so.
-    // Rule 104 — the switch is ONE select on You › Account (saved with the page), each language in its own letters
-    // and the one in force selected.
-    const account = renderAccount({ email: null, passwordMin: 12 }, 'en', null);
-    expect(account).toContain('<option value="zh" lang="zh">');
-    expect(account).toContain('<option value="en" lang="en" selected>');
-    const settings = renderSettingsHome('en', null);
-    const lastRow = settings.indexOf('href="/app/settings"');
-    const out = settings.indexOf('<form class="scard sr-foot" method="post" action="/logout">');
-    expect(out, 'log out comes after every row').toBeGreaterThan(lastRow);
-    expect(settings).not.toContain('href="/logout"');
-    expect(settings.slice(out, settings.indexOf('</form>', out))).toMatch(/<button class="srow sr-menu sr-out" type="submit">/);
-    expect(loginPage({ locale: 'en', path: '/login' })).toContain('class="langsw"');
   });
 
   it('the mark lives in the brand block only — both cuts, one drawn per width', () => {

@@ -10,7 +10,6 @@ import { renderNewEntry } from '../../src/api/web/booksEntries.js';
 import { renderBooksOff, ACCOUNTANT_ALSO } from '../../src/api/web/books.js';
 import { renderBooksAccountsPage } from '../../src/api/web/booksSettingsPages.js';
 import { renderPeople, type PeopleView } from '../../src/api/web/people.js';
-import { readFileSync } from 'node:fs';
 import { renderAccount, ACCOUNT_SAVE } from '../../src/api/web/account.js';
 import { renderPageFactsForm, isPasted, sourceLabel } from '../../src/api/web/pageFacts.js';
 import { shell } from '../../src/api/web/layout.js';

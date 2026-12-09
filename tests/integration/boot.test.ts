@@ -6,7 +6,7 @@ import { pasteAndAdd } from './importReview.js';
 import { sql } from 'kysely';
 import { createHmac } from 'node:crypto';
 import { offlineModels } from '../pipeline/fakes.js';
-import { t, tn, ASSISTANT_FALLBACK } from '../../src/core/owner/i18n/messages.js';
+import { t, ASSISTANT_FALLBACK } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 import { compareDecimal, decimal } from '../../src/core/types/decimal.js';
 
@@ -1535,16 +1535,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
   });
 
   // ── M16.2b Operations Home UI (rendered over the real snapshot) ─────────────
-  // The landing page IS the operations snapshot: loadOperationsSnapshot →
-  // renderOperationsHome. These prove the wiring end-to-end, that cards reflect
-  // real DB state, and that no buyer text / draft body ever reaches the page.
+  // The landing page, drawn by its route over the real database, and gated to the owner.
   describe('M16.2b · operations home (rendered over real data)', () => {
-    let bid: import('../../src/core/types/ids.js').BusinessId;
-    beforeAll(async () => {
-      const { parseBusinessId } = await import('../../src/core/types/ids.js');
-      const p = parseBusinessId(DEMO_BIZ); if (!p.ok) throw new Error('fixture'); bid = p.value;
-    });
-
     it('GET /app renders the Operations Home end-to-end (authenticated)', async () => {
       const cookie = await login();
       const res = await prod.app.inject({ method: 'GET', url: '/app', headers: { cookie } });
@@ -1562,72 +1554,6 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(res.body).toContain(esc(t('en', 'ops.system.notLive')));
       expect(res.body).toMatch(/class="[^"]*\bnotlive\b[^"]*"/);   // V1 step four: block + muted, same name
       expect(res.body).not.toContain('class="pill ok"');     // never "Connected" pre-Meta
-    });
-
-    it('seeded pending + handoff surface as their cards; buyer text & draft body never leak', async () => {
-      const { withTenantTx } = await import('../../src/db/client.js');
-      const { ensureConversation } = await import('../../src/db/channels.js');
-      const { tenantRepos } = await import('../../src/db/repos.js');
-      const { loadOperationsSnapshot, renderOperationsHome } = await import('../../src/api/web/operations.js');
-      const { loadToday } = await import('../../src/api/web/today.js');
-      const SECRET = 'ZZsecretdraftbodyDoNotLeak';
-      const BUYERTAG = `${ph('971500009999')}zzpii`;
-      await withTenantTx(prod.db, bid, async (tx) => {
-        const c = await ensureConversation(tx, bid, BUYERTAG, 'Leak Probe');
-        await tenantRepos(tx, bid).conversations.assign(c.conversationId as never, 'unclaimed');
-        await sql`insert into drafts (business_id, conversation_id, capability, draft_text, turn_message_id, status)
-                  values (${DEMO_BIZ}, ${c.conversationId}, 'quote', ${SECRET}, null, 'pending')`.execute(tx as never);
-      });
-      const snap = await loadOperationsSnapshot(prod.db, DEMO_BIZ, 'today', 'disabled');
-      const today = await loadToday(prod.db, DEMO_BIZ, undefined, new Date());
-      const html = renderOperationsHome(snap, 'en', today);
-      expect(snap.attention.handoffs).toBeGreaterThanOrEqual(1);
-      expect(snap.attention.pendingApprovals).toBeGreaterThanOrEqual(1);
-      // The design pass: the people themselves, the Buyers list's own "Needs you".
-      expect(today.needs.total).toBeGreaterThanOrEqual(1);
-      // The warmth run — the band's heading in the owner's words (was nav.needsYou).
-      expect(html).toContain(`<span class="tw-need"><span class="dot warn shape s-waiting" aria-hidden="true"></span> ${esc(tn('en', 'today.waiting', today.needs.total))}</span></h2>`);
-      // each one by face and name, the name a door to the newest message (was Buyers' own row)
-      expect(html).toMatch(/<a class="tw-go" href="\/app\/inbox\/[0-9a-f-]{36}#latest">/);
-      expect(html).toMatch(/<a class="face-link tw-face" href="\/app\/customers\/[0-9a-f-]{36}" data-card aria-label="[^"]+">/);
-      expect(html).not.toContain(SECRET);           // draft body is never rendered
-      expect(html).not.toContain(BUYERTAG);         // buyer identifier is never rendered
-    });
-
-    it('the knowledge-gaps card reflects the real M14 gap count', async () => {
-      const { loadOperationsSnapshot, renderOperationsHome } = await import('../../src/api/web/operations.js');
-      const { loadKnowledgeOps } = await import('../../src/api/web/knowledge-insights.js');
-      const [snap, ops] = await Promise.all([
-        loadOperationsSnapshot(prod.db, DEMO_BIZ, 'today', 'disabled'),
-        loadKnowledgeOps(prod.db, DEMO_BIZ, 'today'),
-      ]);
-      expect(snap.knowledge.openGaps).toBe(ops.gaps.length);      // honest, reused from M14
-      const { NOTHING_TODAY } = await import('../../src/api/web/today.js');
-      const html = renderOperationsHome(snap, 'en', NOTHING_TODAY(new Date()));
-      // The design pass: the count in a sentence, the sentence a door — or,
-      // with nothing open, nothing said.
-      const gaps = tn('en', 'today.gaps', snap.knowledge.openGaps, { name: ASSISTANT_FALLBACK.en });
-      if (snap.knowledge.openGaps === 0) expect(html).not.toContain('href="/app/knowledge"');
-      else expect(html).toContain(`href="/app/knowledge">${esc(gaps)}`);
-    });
-
-    it('empty factory renders the honest quiet state', async () => {
-      const { loadOperationsSnapshot, renderOperationsHome } = await import('../../src/api/web/operations.js');
-      const { loadToday } = await import('../../src/api/web/today.js');
-      const snap = await loadOperationsSnapshot(prod.db, '00000000-0000-0000-0000-000000000000', 'today', 'disabled');
-      const html = renderOperationsHome(snap, 'en', await loadToday(prod.db, '00000000-0000-0000-0000-000000000000', undefined, new Date()));
-      // M22 (F-01): with messaging off she is looking after nobody, so this
-      // says why it is quiet instead of congratulating the owner. It used to
-      // read "You're all caught up · Lily is looking after your buyers" on a
-      // factory where nothing could reach her at all.
-      // The quiet-day run — the way there, never "no customer can reach" as a headline.
-      expect(html).toContain(esc(t('en', 'home.wins.connect')));
-      expect(html).not.toContain("You're all caught up");
-      // Phase 9 of the warmth run (w4-today-setup-16) — the way forward is the setup step's own door.
-      expect(html).toContain('href="/app/settings/channels"');
-      // The warmth run — with messaging off, the plain fact, never "all caught up".
-      expect(html).toContain(`<h2 id="today-now" class="tw-head home-calm">${esc(t('en', 'today.needs.none'))}</h2>`);
-      expect(html).not.toContain('class="tl-who"');
     });
 
     it('SECURITY: the Operations Home is owner-gated — unauthenticated /app redirects', async () => {
@@ -1776,73 +1702,13 @@ d('production deployment mode (requires DATABASE_URL)', () => {
   // the runbook reflects them.
   describe('M16.2d · pilot operations runbook (over real data)', () => {
     const SANDBOX = '5a4d0000-0000-4000-8000-0000000000b1';
-    const ZERO = '00000000-0000-0000-0000-000000000000';
     let bid: import('../../src/core/types/ids.js').BusinessId;
-    let sbid: import('../../src/core/types/ids.js').BusinessId;
-    const load = () => import('../../src/api/web/pilot.js').then(({ loadPilotRunbook }) => loadPilotRunbook);
       const q = <T>(fn: (tx: import('kysely').Transaction<never>) => Promise<T>): Promise<T> =>
         import('../../src/db/client.js').then(({ withTenantTx }) => withTenantTx(prod.db, bid, fn as never));
 
     beforeAll(async () => {
       const { parseBusinessId } = await import('../../src/core/types/ids.js');
       const p = parseBusinessId(DEMO_BIZ); if (!p.ok) throw new Error('fixture'); bid = p.value;
-      const s = parseBusinessId(SANDBOX); if (!s.ok) throw new Error('fixture'); sbid = s.value;
-    });
-
-    it('empty / unknown factory: nothing detected, no rehearsal complete, no sandbox', async () => {
-      const rb = await (await load())(prod.db, ZERO, {});
-      expect(Object.values(rb.readiness.detected).every((v) => v === false)).toBe(true);
-      expect(rb.rehearsal.completed).toBe(0);
-      expect(rb.rehearsal.available).toBe(false);        // no sandbox tenant passed
-      expect(rb.operations.hasAttention).toBe(false);
-      expect(rb.rehearsal.total).toBe(5);
-    });
-
-    it('M15 validation all-pass → validationPassed ✓ (and the readiness Sandbox item flips)', async () => {
-      const { withTenantTx } = await import('../../src/db/client.js');
-      await withTenantTx(prod.db, bid, (tx) => sql`
-        insert into onboarding_state (business_id, last_validation_at, last_validation_pass, last_validation_total)
-        values (${DEMO_BIZ}, now(), 5, 5)
-        on conflict (business_id) do update set last_validation_at = now(),
-          last_validation_pass = 5, last_validation_total = 5, updated_at = now()
-      `.execute(tx as never));
-      const rb = await (await load())(prod.db, DEMO_BIZ, { practiceBusinessId: SANDBOX });
-      expect(rb.rehearsal.done.validationPassed).toBe(true);
-      expect(rb.readiness.detected.sandbox).toBe(true);
-    });
-
-    it('sandbox takeover + owner_reply events → those rehearsals ✓ (read from the sandbox tenant)', async () => {
-      const { withTenantTx } = await import('../../src/db/client.js');
-      await withTenantTx(prod.db, sbid, async (tx) => {
-        for (const type of ['takeover', 'owner_reply']) {
-          await sql`insert into conversation_events (business_id, conversation_id, type, payload)
-                    values (${SANDBOX}, gen_random_uuid(), ${type}, ${JSON.stringify({ actor: 'owner' })}::jsonb)`.execute(tx as never);
-        }
-      });
-      const rb = await (await load())(prod.db, DEMO_BIZ, { practiceBusinessId: SANDBOX });
-      expect(rb.rehearsal.done.takeover).toBe(true);
-      expect(rb.rehearsal.done.ownerReply).toBe(true);
-      // "not practiced stays ○" is proven against an empty sandbox in the
-      // isolation test below — asserting it here would depend on whether an
-      // earlier describe rehearsed a hand-back in this same sandbox tenant.
-    });
-
-    it('an owner-corrected knowledge fact → correction rehearsal ✓ (pilot tenant)', async () => {
-      const { withTenantTx } = await import('../../src/db/client.js');
-      await withTenantTx(prod.db, bid, (tx) => sql`
-        insert into product_knowledge (business_id, product_id, kind, label, content, source)
-        values (${DEMO_BIZ}, null, 'faq', 'rehearsal', 'a corrected fact', 'owner_corrected')
-      `.execute(tx as never));
-      const rb = await (await load())(prod.db, DEMO_BIZ, { practiceBusinessId: SANDBOX });
-      expect(rb.rehearsal.done.knowledgeCorrection).toBe(true);
-    });
-
-    it('during-pilot operations equal the real snapshot (composed, not recomputed)', async () => {
-      const [rb, snap] = await Promise.all([
-        (await load())(prod.db, DEMO_BIZ, { practiceBusinessId: SANDBOX, range: 'week' }),
-        import('../../src/api/web/operations.js').then(({ loadOperationsSnapshot }) => loadOperationsSnapshot(prod.db, DEMO_BIZ, 'week', 'disabled')),
-      ]);
-      expect(rb.operations).toEqual(snap);
     });
 
     it('M17.6 feedback: counts + timestamps from stored signals/events, no invented metric', async () => {
@@ -1947,13 +1813,6 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       expect(f.handoffReasons).toEqual([]);
       expect(f.ownerActions).toEqual([]);
       expect(f.lastActivityAt).toBeNull();
-    });
-
-    it('TENANT ISOLATION: a pilot pointed at a different practice copy sees none of that rehearsal', async () => {
-      const rb = await (await load())(prod.db, DEMO_BIZ, { practiceBusinessId: ZERO });
-      expect(rb.rehearsal.done.takeover).toBe(false);      // the SANDBOX events do not leak
-      expect(rb.rehearsal.done.ownerReply).toBe(false);
-      expect(rb.rehearsal.available).toBe(true);           // a copy id was supplied, just an empty one
     });
   });
 

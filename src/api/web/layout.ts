@@ -455,7 +455,7 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
       transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease),
         box-shadow var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease),
         transform var(--motion-fast) var(--motion-ease); }
-    .btn:active, .sp-btn:active, a.srow:active, button.srow:active, .tab:active, nav.side :is(a,button).navlink:active { transform:scale(var(--motion-scale-press)); }
+    .btn:active, .sp-btn:active, a.srow:active, .tab:active, nav.side :is(a,button).navlink:active { transform:scale(var(--motion-scale-press)); }
     nav.side :is(a,button).navlink:hover .ni { transform:translateY(calc(-1 * var(--travel-nudge))); }
     nav.side :is(a,button).navlink:active .ni { transform:none; }
     nav.side a.navlink.active .ni { animation:nomi-settle var(--motion-normal) var(--motion-ease); }
@@ -465,7 +465,6 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
     details:not([open])::details-content { opacity:0; transform:translateY(calc(-1 * var(--travel-fold))); transition:opacity var(--motion-fast) var(--motion-ease-in), content-visibility var(--motion-fast) allow-discrete; }
     details > summary::before { transition:transform var(--motion-fast) var(--motion-ease); }
     .flash, main[data-drawn-again] #approve { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
-    .td-row { scroll-behavior:smooth; }
     .working .dots i { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     .working .dots i + i { animation-delay:var(--motion-fast); }
     .working .dots i + i + i { animation-delay:var(--motion-normal); }

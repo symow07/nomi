@@ -4,8 +4,7 @@ import { nextToSend, DELIVERY_WAIT_CAP_MS, type OutboundRow } from '../../src/ou
 import { parseOwnerReply } from '../../src/core/conversation/cards.js';
 import { capabilityOf, resolveMode, withinWindow } from '../../src/core/conversation/autonomy.js';
 import { whatsappClient } from '../../src/channels/whatsapp/client.js';
-import { computeQuote } from '../../src/core/commerce/quote.js';
-import { product, tiers, policy, PRODUCT } from './fixtures.js';
+import { PRODUCT } from './fixtures.js';
 import type { TurnDecision } from '../../src/core/conversation/decide.js';
 
 /* ── WhatsApp Cloud API parser ─────────────────────────────────────────── */
@@ -133,11 +132,6 @@ describe('outbound sequencer', () => {
 
 /* ── Cards ─────────────────────────────────────────────────────────────── */
 describe('quote card + approval card + owner commands', () => {
-  const quote = (() => {
-    const r = computeQuote({ product: product(), tiers: tiers(), policy: policy(), rules: [], quantity: 5000 });
-    if (!r.ok) throw new Error('fixture');
-    return r.value;
-  })();
 
   /*
    * M34.11 — the quote-card and approval-card blocks went with their renderers.
