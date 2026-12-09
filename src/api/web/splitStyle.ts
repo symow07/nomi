@@ -267,7 +267,7 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
   .split .business-name { display:none; }
   .split .content { padding-block-end:calc(84px + env(safe-area-inset-bottom)); }
   .split .toasts { inset-block-end:calc(84px + env(safe-area-inset-bottom)); }
-  .sp-head { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:0 var(--space-12); padding:var(--space-16) var(--space-24) var(--space-12); }
+  .sp-head { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:0 var(--space-12); padding:var(--space-16) var(--space-16) var(--space-12); }
   .sp-headmark { display:block; line-height:0; }
   .sp-headt { display:contents; }
   .sp-headt > :not(h1) { grid-column:1 / -1; grid-row:2; }
@@ -275,10 +275,9 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
   .sp-new { grid-column:3; grid-row:1; }
   .sp-new .sp-btn { min-block-size:40px; padding-inline:var(--space-12); }
   .split h1.page { font-size:var(--font-size-overview-phone); }
-  /* Alignment pass (2026-12-08): a phone's page edge is 24 px on every page, Today and the Inbox included. */
-  .sp-panels { gap:var(--space-20); padding-inline:var(--space-24); }
-  .sp-start { padding-inline:var(--space-24); }
-  .sp-setup { padding-inline:var(--space-24); }
+  .sp-panels { gap:var(--space-20); padding-inline:var(--space-12); }
+  .sp-start { padding-inline:var(--space-12); }
+  .sp-setup { padding-inline:var(--space-12); }
   .sp-card { padding:var(--space-16); }
   .sp-who .face { inline-size:56px; block-size:56px; font-size:var(--font-size-title); }
   .sp-acts .sp-btn { flex:1 1 auto; }
@@ -494,7 +493,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
      when it is taller than the space above the bar. */
   .owner-shell .nav-more-menu .nav-you { border-block-start:1px solid var(--color-border); margin-block-start:var(--space-4); }
   .owner-shell .nav-more-menu { max-block-size:calc(100dvh - 120px); overflow-y:auto; }
-  .area-nav { padding:var(--space-8) var(--space-24); }
+  .area-nav { padding:var(--space-8) var(--space-16); }
   .area-links { display:none; }
   .area-chooser { display:block; margin:0; }
   .area-chooser > summary { display:flex; align-items:center; justify-content:space-between; min-block-size:44px; font-size:var(--font-size-base); list-style:none; }
