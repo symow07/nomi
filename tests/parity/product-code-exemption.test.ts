@@ -198,10 +198,11 @@ describe('PC · the exemption can never carry a price', () => {
 
 describe('PC · one rule, at every place a reply is checked', () => {
   const src = (rel: string) => readFile(fileURLToPath(new URL(`../../${rel}`, import.meta.url)), 'utf8');
-  it('all four call sites in the turn pass the same catalogue, read once', async () => {
+  it('every call site in the turn passes the same catalogue, read once', async () => {
     const turn = await src('src/pipeline/turn.ts');
     const calls = [...turn.matchAll(/guardNumerals\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
-    expect(calls).toHaveLength(4);   // order status, taught answer, the writer's attempts, the stand-in
+    // Order status, taught answer, a kept answer said again (rule 153), the writer's attempts, the stand-in.
+    expect(calls).toHaveLength(5);
     for (const c of calls) expect(c).toMatch(/\bcatalogue\b/);
     expect(turn.match(/tenant\.catalog\.productWords\(\)/g)).toHaveLength(1);
     // 2026-10-14 — read once, through one memo shared with the close call's question (whichProduct.ts).

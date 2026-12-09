@@ -274,7 +274,10 @@ class HarnessTenant implements Tenant {
   // M34.6 — the trust scenarios run an unsilenced employee; a scenario that
   // wants a switch thrown sets this and says so in its own name.
   switches: KillSwitches = NO_KILL_SWITCHES;
-  ops: OpsRepo = { switches: async () => this.switches };
+  /** Rule 149 — the golden scenarios were written with the opening sentence on (`disclose_first`); a scenario of the
+   *  default, asked-only, sets this false and says so. */
+  discloseFirst = true;
+  ops: OpsRepo = { switches: async () => this.switches, disclosesFirst: async () => this.discloseFirst };
   drafts: DraftRepo = { create: async () => ({ draftId: `d-${++this.draftSeq}` }) };
   knowledge: KnowledgeRepo = {
     retrieve: async ({ query, productId, k }) => {

@@ -1,3 +1,4 @@
+import { decideBanked } from '../db/answerBank.js';
 import { stampRungs } from '../db/ramp.js';
 import { sameWords } from '../db/ownerWords.js';
 import { sql } from 'kysely';
@@ -152,6 +153,9 @@ export async function applyOwnerCommand(
                   or exists (select 1 from people p where p.business_id = ${input.businessId}::uuid
                                 and p.is_owner and p.id::text = ${input.decidedBy}))`.execute(tx);
       }
+      // Rule 153 (0272) — the reply kept with this draft counts from now, as sent or in the owner's words; a draft not
+      // sent is never said again.
+      await decideBanked(tx, input.businessId, draft.id, status === 'approved' || status === 'edited' ? status : 'rejected', sentText);
       // R2 (0106) — every decision counts toward the ramp: a rung earned by it is
       // stamped in this same transaction (a workspace that signed itself up only).
       await stampRungs(tx, input.businessId);
