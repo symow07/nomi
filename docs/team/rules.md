@@ -177,6 +177,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **151** The lift: type, lines and alignment; one state mark; no fold where a choice is short · [`pages`](rules/pages.md)
 - **152** Settings is a window over the app; rounder, with no frames · [`settings`](rules/settings.md)
 - **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
+- **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
 
 ## Read next
 

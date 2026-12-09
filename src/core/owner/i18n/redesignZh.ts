@@ -562,7 +562,6 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "conv.chip.shopify": "这个对话中查过一个 Shopify 订单",
   "conv.note.add": "添加备注",
   "conv.note.kind": "备注",
-  "conv.note.label": "给团队的备注",
   "conv.note.placeholder": "只有你的团队能看到，永远不会发出。",
   "conv.note.save": "保存备注",
   "conv.receipt.delivered": "已送达",

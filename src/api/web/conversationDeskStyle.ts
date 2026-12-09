@@ -95,6 +95,14 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state state"; }
   ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { padding-inline:0; margin-block-start:var(--space-4); }
 }
+/* The owner, 2026-12-09 ("the 'you're handling this' at the top is not aligned with everything and 'gone quiet' just sits in
+   the middle"): the face, the name, who holds it and the head's buttons share ONE line, and where things stand
+   starts beside or under the name, never centred. */
+@media (min-width:721px) {
+  ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line, ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line > .cu-state { justify-content:flex-start; }
+  ${WS} .conv-top:has(> .catchup > .cu-who) .conversation-actions { align-self:start; }
+  @container (inline-size < 900px) { ${WS} .conv-top > .catchup:has(> .cu-who) > .face-link { align-self:start; } }
+}
 /* Jury fix F7 (2026-12-07) — a phone's head in two rows, not five (it stood 269 px tall over a 390 px screen):
    the way back, Done and snooze, Copilot, More and "?" in the first; the face, the name, where things stand and
    who holds it in the second. The way back gives way first: its word ends in an ellipsis where a language's words
@@ -301,16 +309,36 @@ ${WS} .thread-note { inline-size:fit-content; max-inline-size:min(80%, 620px); m
   border:1px dashed var(--color-border); border-radius:var(--radius-card); background:var(--color-sand); }
 ${WS} .thread-note .tn-by { margin:0 0 var(--space-4); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
 ${WS} .thread-note .tn-text { font-size:var(--font-size-small); line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-${WS} .conv-note { margin-block-start:var(--space-8); padding-inline:var(--space-16); }
-${WS} .conv-note > summary { display:inline-flex; align-items:center; min-block-size:36px; font-size:var(--font-size-small); color:var(--color-ink-secondary); cursor:pointer; }
-${WS} .conv-note > form { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:var(--space-8) 0 0; }
+/* Rule 155: the team's note is kept in the head's More menu, under its own small heading. */
+${WS} .conv-more-menu > .conv-note { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:0; }
+${WS} .conv-more-menu > .conv-note > .conv-menu-h { align-self:stretch; }
 ${WS} .conv-note textarea { inline-size:100%; box-sizing:border-box; }
 
 /* The owner, 2026-12-01: "this orbit, I'm not comfortable with it. Just delete it from the Copilot." Copilot is its name
    alone: no orb beside the title, an answer's heading, or on the button that opens it. */
 .owner-shell .cp-orb { display:none; }
 
+/* Rule 155: the button that gives it back now is small, at the end of the box's first line, before its menu; the tick for after this reply is in the menu. */
+${WS} .replyform > .btn.reply-resume { grid-column:1 / -1; grid-row:1; justify-self:end; align-self:center; margin:0; margin-inline-end:calc(36px + var(--space-8)); min-block-size:28px; padding:0 var(--space-12);
+  font-size:var(--font-size-caption); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); border-radius:var(--radius-chip); }
+${WS} .replyform > .btn.reply-resume:hover { background:var(--color-sand); }
+${WS} .replyform:has(> .reply-resume) > .reply-to { grid-row:1; align-self:center; }
+@media (min-width:721px) { ${WS} .card.takeover.owner:has(.reply-resume) > .reply-more { inset-block-start:var(--space-8); } }
+/* A phone, with no box and no band (rule 155): the page still fills the screen, and the bar with Hand to me stands at its foot. */
+@media (max-width:720px) {
+  ${WS} > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) { display:flex; flex-direction:column; min-block-size:100dvh; }
+  ${WS} > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) > .conv-thread { flex:1 1 auto; }
+  ${WS} > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) > .conv-acts { padding-block-end:var(--space-16); }
+}
+/* A phone: the box's first line holds no words, so the button starts it, as tall as a thumb needs. */
+@media (max-width:720px) { ${WS} .replyform > .btn.reply-resume { align-self:flex-start; margin-inline-end:0; min-block-size:36px; font-size:var(--font-size-small); } }
+${WS} .rm-menu > .handback { display:flex; align-items:center; gap:var(--space-8); min-block-size:var(--control-touch); margin:0; color:var(--color-ink-secondary); }
+${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
+@media (min-width:721px) { ${WS} .conv-acts .card.takeover.owner > .replyform:not(:focus-within) { box-shadow:0 0 0 1px var(--color-border); } }
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Rule 155: the box arrives when a person has just taken the conversation (the page says so in a notice). */
+  ${WS} .conv-acts[data-arrives] .card.takeover.owner { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
   .owner-shell .conversation-tools .ct-head > a.back:hover { transform:none; }
   @media (min-width:1300px) and (min-height:640px) {
     .owner-shell [data-tool-moves] .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease); }

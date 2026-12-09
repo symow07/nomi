@@ -148,7 +148,7 @@ describe('the walls · nothing here reaches a customer', () => {
 
   it('the page: a button of the reply form, which fills the box — never a send of its own', () => {
     const inbox = read('src/api/web/inbox.ts');
-    const form = inbox.slice(inbox.indexOf('<form method="post" action="/app/inbox/${cid}/reply" class="replyform">'));
+    const form = inbox.slice(inbox.indexOf('<form method="post" action="/app/inbox/${cid}/reply" class="replyform" id="reply-form">'));
     const button = form.slice(0, form.indexOf('</form>'));
     expect(button).toContain('formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate');
   });

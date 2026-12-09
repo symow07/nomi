@@ -562,7 +562,6 @@ export const REDESIGN_ES: Readonly<Record<string, string>> = {
   "conv.chip.shopify": "Un pedido de Shopify consultado en esta conversación",
   "conv.note.add": "Añadir una nota",
   "conv.note.kind": "Nota",
-  "conv.note.label": "Nota para tu equipo",
   "conv.note.placeholder": "Solo la ve tu equipo. Nunca se envía.",
   "conv.note.save": "Guardar nota",
   "conv.receipt.delivered": "Entregado",
