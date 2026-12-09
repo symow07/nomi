@@ -96,7 +96,7 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(html).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
   });
 
-  it('a shop sees one switch, nothing ticked until it chooses (rule 149), and no three-number table', async () => {
+  it('a shop sees one switch, nothing ticked until it chooses (rule 150), and no three-number table', async () => {
     const html = (await get(SHOP, '/app/assistant/prices')).body;
     expect(html).toContain('Not chosen yet.');
     // "Not chosen yet." beside a ticked choice was the page contradicting itself: neither is ticked, and one is required.

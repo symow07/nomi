@@ -2,7 +2,7 @@
  * The lift (the owner, 2026-12-09, on the page-by-page critique: "I wanted to make it 100 times better", and no more
  * fold-outs that "drop a bunch of boring texts"). One layer over the split sheet, loaded last: titles with weight,
  * lists and figures on white cards with a soft depth, ONE state mark, softer fields, a tint of each person's colour
- * on their face, and the main pages laid out as boards instead of ruled lists. Rule 150.
+ * on their face, and the main pages laid out as boards instead of ruled lists. Rule 151.
  */
 export const LIFT_CSS = `
 /* ── type: a page says its name once, with weight ── */
@@ -238,6 +238,23 @@ export const LIFT_CSS = `
 @media (min-width:1000px) {
   .owner-shell .layout:has(.settings-area):not(:has(> .sect)) > .content { inset-inline-start:max(var(--space-24), calc(50vw - 640px)); border:0; border-radius:var(--radius-panel); }
 }
+
+/* Settings opens from the face at the rail's foot, so the rail keeps no second way in */
+.owner-shell .layout .side .navfoot > a.navlink.nav-desktop[data-nav="settings"] { display:none; }
+
+/* Settings' search: one bubble as wide as the window, its button inside it */
+.owner-shell main form.ss-form { inline-size:100%; max-inline-size:none; }
+.owner-shell main .ss-form .ss-row { position:relative; display:block; }
+.owner-shell main .ss-form .ss-row input { box-sizing:border-box; inline-size:100%; max-inline-size:none; block-size:48px; padding-inline:var(--space-20) 7rem; }
+.owner-shell main .ss-form .ss-row .btn { position:absolute; inset-block:6px; inset-inline-end:6px; min-block-size:0; block-size:36px; padding-inline:var(--space-20); border:0; background:var(--color-ink); color:var(--color-surface); }
+/* typing boxes: a soft fill instead of a drawn frame; a box of several lines is as tall as its words */
+.owner-shell .layout .content main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],.bare), select, textarea:not(.bare)) { border:1px solid transparent; border-radius:var(--radius-card); background-color:color-mix(in srgb, var(--color-ink) 5%, var(--color-surface)); }
+.owner-shell .layout .content main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],.bare), select, textarea:not(.bare)):hover { border-color:transparent; background-color:color-mix(in srgb, var(--color-ink) 8%, var(--color-surface)); }
+.owner-shell .layout .content main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],.bare), select, textarea:not(.bare)):focus { border-color:var(--color-control-line); background-color:var(--color-surface); }
+.owner-shell .layout .content main textarea:not(.bare) { field-sizing:content; min-block-size:2.75rem; max-block-size:18rem; }
+.owner-shell main #profile-form textarea { min-block-size:2.75rem; }
+.owner-shell main .set-rows .fr-c > select { field-sizing:content; inline-size:auto; min-inline-size:11rem; max-inline-size:100%; }
+.owner-shell .layout .content main :is(input[type=search]:not(.bare), .field-search, .field-search input:not(.bare)) { border-radius:var(--radius-chip); }
 `;
 
 /** The door wears the same field as the shell. */

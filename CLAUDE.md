@@ -385,9 +385,9 @@ Every rule below is in force; read its full text in docs/team/rules.md before wo
 146. **The site is pages, and its screens play** — `docs/team/rules.md`
 147. **Today: the day as one band, then what to do and how it is going** — `docs/team/rules.md`
 148. **The customer preview: what a seller wants at a glance, in one calm card** — `docs/team/rules.md`
-149. **One truth per fact, on every page** — `docs/team/rules.md`
-150. **The lift: type, lines and alignment; cards only in Settings; one state mark; no fold where a choice is short** — `docs/team/rules.md`
-151. **Settings is a window over the app; rounder, with no frames** — `docs/team/rules.md`
+150. **One truth per fact, on every page** — `docs/team/rules.md`
+151. **The lift: type, lines and alignment; cards only in Settings; one state mark; no fold where a choice is short** — `docs/team/rules.md`
+152. **Settings is a window over the app; rounder, with no frames** — `docs/team/rules.md`
 
 ## 6 · What's next
 

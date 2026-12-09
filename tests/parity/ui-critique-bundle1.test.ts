@@ -1,5 +1,5 @@
 /**
- * The page-by-page critique of 2026-12-09, bundle 1 (rule 149): the pages stop contradicting each other and themselves.
+ * The page-by-page critique of 2026-12-09, bundle 1 (rule 150): the pages stop contradicting each other and themselves.
  * Source-level pins: each of these went wrong once without any test noticing.
  */
 import { describe, it, expect } from 'vitest';
@@ -47,7 +47,7 @@ describe('UI critique bundle 1 · one truth per fact', () => {
   });
 });
 
-describe('UI critique · the lift (rule 150)', () => {
+describe('UI critique · the lift (rule 151)', () => {
   it('one state mark: every word for a state shares one pill', () => {
     expect(LIFT_CSS).toContain(':is(.pill, .set-need, .ca-wait, .pc-wait, .sa-mark, .sb-st) { display:inline-flex;');
   });
@@ -75,10 +75,11 @@ describe('UI critique · the lift (rule 150)', () => {
   });
 });
 
-describe('UI critique · Settings is a window (rule 151)', () => {
+describe('UI critique · Settings is a window (rule 152)', () => {
   it('the profile pop-up opens Settings, and every settings page carries its way out', () => {
     expect(src('src/api/web/profileMenu.ts')).toContain("row('/app/settings', 'settings', t(locale, 'nav.settings'))");
     expect(src('src/api/web/settingsArea.ts')).toContain('<a class="sa-close" href="/app"');
+    expect(LIFT_CSS).toContain('a.navlink.nav-desktop[data-nav="settings"] { display:none; }');
   });
 
   it('the window is drawn from 1000 px only: a phone keeps the page as the screen', () => {

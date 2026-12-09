@@ -11,7 +11,7 @@ import type {SettingsFacts} from '../../db/settingsStates.js';
 import type {SettingsGroup} from './settingsNavigation.js';
 /** The navigation block (2026-11-25): the section sidebar (sections.ts) is Settings' one menu; this is the page's frame. */
 export function settingsArea(body:string,locale:Locale,_path:string,_viewer:Viewer):string {
- // Rule 151: Settings is a window over the app; this is its way out, back to Today.
+ // Rule 152: Settings is a window over the app; this is its way out, back to Today.
  return `<div class="settings-area"><a class="sa-close" href="/app" aria-label="${esc(t(locale,'pcard.close'))}">${icon('close','xi')}</a><div class="sa-content">${body}</div></div>`;
 }
 /**
