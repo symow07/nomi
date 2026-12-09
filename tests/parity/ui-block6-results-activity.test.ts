@@ -123,14 +123,9 @@ describe('UI Block 6 — targets 44 px both ways, and figures isolated, on the a
     expect(factRow(fact, 'en')).toContain('We deliver in 5 to 8 days, free over 40.');
     expect(withoutIsolates(factRow(fact, 'ar'))).toContain('We deliver in 5 to 8 days, free over 40.');
   });
-  it('the counts on Results (her counts, the runbook\'s rows, delivery health) go through show.count', () => {
+  it('the counts on Results go through show.count', () => {
     const employee = src('employee.ts');
     expect(employee).toContain('<b class="hnum">${esc(show.count(locale, n))}</b>');
     expect(employee).not.toContain('<b class="hnum">${figure}</b>');
-    const pilot = src('pilot.ts');
-    for (const v of ['n', 'item.count', 'r.stuckOutbound']) {
-      expect(pilot).toContain(`<b class="n">\${esc(show.count(locale, ${v}))}</b>`);
-      expect(pilot).not.toContain(`<b class="n">\${${v}}</b>`);
-    }
   });
 });

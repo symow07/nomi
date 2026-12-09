@@ -11,10 +11,9 @@ import { profileMenu } from '../../src/api/web/profileMenu.js';
 import { renderAdvisor } from '../../src/api/web/advisor.js';
 import type { CopilotPanelView } from '../../src/api/web/conversationAdvisor.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
-import { renderOperationsHome, type OperationsSnapshot } from '../../src/api/web/operations.js';
+import { type OperationsSnapshot } from '../../src/api/web/operations.js';
 import { NOTHING_TODAY, type TodayData } from '../../src/api/web/today.js';
 import { renderSplitToday } from '../../src/api/web/splitToday.js';
-import { renderSetup, renderSettingsHome } from '../../src/api/web/settings.js';
 import { renderEmployee, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
 import { withWorkspace, type RequestScope } from '../../src/api/web/say.js';
@@ -28,6 +27,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { linkedCss } from './linked-css.js';
 import { renderHelp } from '../../src/api/web/helpPanel.js';
+import { renderChecksPage } from '../../src/api/web/cases.js';
 import { parse, select, type El } from './dom-lite.js';
 
 /**
@@ -137,7 +137,7 @@ const row = (id: string, o: Partial<ConversationSummary> = {}): ConversationSumm
 });
 const inbox: InboxList = {
   filter: 'all', waitingCount: 1, blockedCount: 0, mineCount: 0, deletionCount: 0, channels: 2,
-  conversations: [row('c-wait', { ownership: 'WAITING_HUMAN', heldBy: 'unclaimed', handoffReason: 'complaint', lastFrom: 'buyer', unanswered: true }), row('c-hers')],
+  conversations: [row('c-wait', { ownership: 'WAITING_HUMAN', heldBy: 'unclaimed', handoffReason: 'complaint', lastFrom: 'buyer', unanswered: true }), row('c-hers', { clientId: 'client-1' })],
   query: '', page: { from: 1, to: 2, total: 2, next: null, prev: null },
 };
 const TODAY = dayKey(NOW, 'Asia/Shanghai');
@@ -160,7 +160,6 @@ const copilotView: CopilotPanelView = {
 const notice = flashBanner(readFlash(SECRET, mintFlash(SECRET, [{ key: 'forbidden.flash.removed' }], NOW.getTime()), 'en', NOW.getTime()));
 
 const PAGES: Readonly<Record<string, string>> = {
-  today: inShell('/app', withWorkspace(scope(), () => renderOperationsHome(live, 'en', today))),
   /* Today's band (rule 147): the day's line draws itself in, then its fill, its end point and its rings appear. */
   day: inShell('/app', withWorkspace(scope(), () => renderSplitToday(live, 'en', today, '', {
     decision: null, books: null,
@@ -169,14 +168,12 @@ const PAGES: Readonly<Record<string, string>> = {
       handed: Array.from({ length: 24 }, (_, h) => (h === 11 ? 1 : 0)), wrote: 5 },
   }, NOW))),
   conversation: inShell('/app/inbox/c-1', `${notice}${atWork('Lily is writing a reply', true)}${withZone('Asia/Shanghai', () => renderConversationDetail(conversation, 'en', NOW, null))}`),
-  setup: inShell('/app/settings/setup', withWorkspace(scope(), () => renderSetup({
-    people: 2, alerts: { available: true, phones: 1 }, signIn: { email: 'owner@example.test' },
-    billing: { configured: true, exempt: false, status: 'active' }, dataWaiting: 0,
-  }, 'en', null))),
-  settings: inShell('/app/settings', renderSettingsHome('en', null)),
   assistant: inShell('/app/assistant/permissions', withWorkspace(scope(), () => renderEmployee(assistant, 'en', null))),
   inbox: inShell('/app/inbox', withZone('Asia/Shanghai', () => renderInboxList(inbox, 'en', NOW))),
   month: inShell('/app/calendar', month),
+  /* A menu's row (the checks list): a row presses as a button does. */
+  checks: inShell('/app/assistant/knowledge/checks', renderChecksPage('en', [{ id: 'k-1', kind: 'knowledge', change: null, summary: 'Delivery takes 5 days', status: 'done',
+    refs: [], touching: 0, results: [], spentCalls: 0, stoppedByAllowance: false, createdAt: NOW, finishedAt: NOW, decidedAt: null }], null)),
   copilot: inShell('/app/inbox/c-1', `${withZone('Asia/Shanghai', () => renderConversationDetail({ ...conversation, pendingDraft: null }, 'en', NOW, null))}${renderConversationTools('c-1', 'en')}${renderCopilotPanel('en', copilotView)}`),
   arabic: inShell('/app', '<p>x</p>', 'ar'),
   /* The help panel (the owner, 2026-11-30): its rows, its box and its last resort rise in one after another. */
@@ -221,13 +218,13 @@ const along = (curve: string, time: number): number => {
 describe('the motion pass · every rule that moves names something the product really draws', () => {
   // UI Block 9 (F44): Today's faces and a menu's groups no longer move on arrival; they stay in the pages read here,
   // which the rules that still move are matched against.
-  it('the pages it is read against are real: Today\'s faces, the draft, a menu, the lenses, the month, the dialogs', () => {
+  it('the pages it is read against are real: the draft, a menu\'s row, a face, the lenses, the month, the dialogs', () => {
     const one = (sel: string) => TREES.flatMap((tr) => select(tr, sel)).length;
-    expect(one('.td-row > li')).toBeGreaterThanOrEqual(8);
     expect(one('#approve')).toBe(1);
     // Rule 104 — the assistant's page is a settings page (Reply permissions): its sections, where the menu's groups were.
     expect(one('.set-sec')).toBeGreaterThanOrEqual(3);
-    expect(one('button.srow')).toBe(1);
+    expect(one('a.srow')).toBe(1);
+    expect(one('.face-link .face')).toBeGreaterThanOrEqual(1);
     expect(one('.si-order .si-fil.on')).toBe(1);
     expect(one('.mo td.sel .mo-d')).toBe(1);
     expect(one('dialog.ask')).toBe(PAGES_COUNT());

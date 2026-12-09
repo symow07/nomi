@@ -494,6 +494,10 @@ D deployment orientation: `docs/team/history.md`
 
 ## 7 · Where things are
 
+- **The map for any agent: `AGENTS.md`.** How the parts fit: `docs/architecture/OVERVIEW.md`. How code here is
+  written, and the traps: `docs/architecture/CONVENTIONS.md`. Each main folder has its own short `CLAUDE.md`
+  (`src/api/web`, `src/core`, `src/db`, `src/pipeline`, `src/channels`, `src/books`, `migrations`, `tests`, `tools`),
+  read when work happens there. Keep them short and true: a guide that is wrong costs more than none.
 - Roadmap and audit trail: `docs/product/ROADMAP.md` (blocks A–G; §3 standing
   instructions for every milestone).
 - Launch rules: `docs/operations/LAUNCH-CHECKLIST.md`. Backups: `docs/operations/BACKUP-RESTORE.md`.

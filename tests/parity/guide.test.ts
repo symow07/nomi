@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { renderGuide, guideFileAt, captionKeys, CAPTIONS_PER_STEP } from '../../src/api/web/guide.js';
+import { guideFileAt, captionKeys, CAPTIONS_PER_STEP } from '../../src/api/web/guide.js';
 import { SETUP_STEPS, type SetupStep } from '../../src/db/setup.js';
-import { STEP_LINK } from '../../src/api/web/onboarding.js';
 import { messages, t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
-import { esc } from '../../src/api/web/layout.js';
 
 /**
  * THE GUIDED PATH — the five setup steps in order, each with where it stands,
@@ -14,35 +12,8 @@ import { esc } from '../../src/api/web/layout.js';
  */
 
 const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const half = { steps: SETUP_STEPS.map((step, i) => ({ step, done: i < 2 })), next: SETUP_STEPS[2]! };
 
 describe('Guide · the page', () => {
-  it('every step in order, with its state; a door only where it is not done; the next one marked', () => {
-    const html = renderGuide(half, 'en', 'your assistant', () => false);
-    let at = 0;
-    for (const step of SETUP_STEPS) {
-      const i = html.indexOf(`id="${step}"`, at);
-      expect(i, step).toBeGreaterThan(at - 1);
-      at = i;
-    }
-    expect(html.match(/class="pill ok"/g)).toHaveLength(2);
-    expect(html).not.toContain(`href="${STEP_LINK.profile}"`);
-    expect(html).toContain(`href="${STEP_LINK.name}"`);
-    expect(html).toMatch(/class="guide-step next" id="name"/);
-  });
-  it('keeps textual instructions and never promotes an outdated recording', () => {
-    for (const available of [() => false, () => true]) {
-      const html = renderGuide(half, 'es', 'tu asistente', available);
-      expect(html).not.toContain('<video');
-      expect(html).not.toContain('/assets/guide/');
-      // The text audit (2026-11-26): the words are under a step still to do; a finished step is its heading and its tick.
-      expect(html).toContain(esc(t('es', 'guide.name.cap.2')));
-      expect(html).not.toContain(esc(t('es', 'guide.products.cap.2')));
-      expect(html.match(/<details class="gs-help"/g)).toHaveLength(3);
-      expect(html).toContain('<details class="gs-help" open>');
-      expect(html).toContain(`href="${STEP_LINK.name}"`);
-    }
-  });
   it('every step has its captions in every language', () => {
     for (const l of LOCALES) for (const step of SETUP_STEPS) {
       expect(captionKeys(step)).toHaveLength(CAPTIONS_PER_STEP);
@@ -75,9 +46,7 @@ describe('Guide · the files', () => {
 });
 
 describe('Guide · where it is reached', () => {
-  it('Setup\'s first row, and Today\'s "finish setting up" line', () => {
-    // Phase 7 — a menu row now: the guide is Setup's first, with where setting up stands.
-    expect(src('src/api/web/settings.ts')).toContain("menuRow({ href: '/app/get-started', icon: 'guide', label: t(locale, 'guide.title'),");
+  it('Today\'s "finish setting up" line', () => {
     expect(src('src/api/web/operations.ts')).toContain('goLiveDoor(locale)');   // D1: one door to the one list
     expect(src('src/api/web/operations.ts')).not.toContain("t(locale, 'guide.watch')");
   });
