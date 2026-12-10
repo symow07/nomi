@@ -162,7 +162,7 @@ body.owner-shell { overscroll-behavior:none; }
   -webkit-mask:linear-gradient(var(--color-ink) 0 0) content-box, linear-gradient(var(--color-ink) 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(var(--color-ink) 0 0) content-box exclude, linear-gradient(var(--color-ink) 0 0); }
 .cp-orbit > .cp-glow { z-index:-1; inset:calc(-1 * var(--space-4)); filter:blur(10px); opacity:0.32; background:color-mix(in srgb, var(--color-cue) 30%, transparent); }
-.owner-shell .layout .cp-composer textarea:not(.bare), .owner-shell .layout .cp-composer textarea:not(.bare):focus {
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare), .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):focus {
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(var(--color-border), var(--color-border)) border-box;
   box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent); }
 .ask-page .ask-form::before { content:""; position:absolute; inset:calc(-1 * var(--space-32)) calc(-1 * var(--space-16)) calc(-1 * var(--space-16)); z-index:-1; pointer-events:none;

@@ -265,6 +265,14 @@ describe('H5 (approved pattern) — ONE Copilot, a side panel from anywhere; Hel
     for (const k of ['advisor.example.1', 'advisor.example.2', 'advisor.example.3'] as const) expect(html).toContain(`name="known" value="${k}"`);
   });
 
+  it('the panel follows the Copilot page (the owner, 2026-12-10): its character, the faded seal, the page\'s cards and its glowing box with emoji and voice', async () => {
+    const html = await run('GET /app/assistant/ask/panel', io(), { query: { from: '/app/inbox' } });
+    expect(html).toContain('data-mark="copilot"');
+    expect(html).toMatch(/<div class="cp-side-start"><div class="cp-seal" aria-hidden="true"><svg class="mark"/);
+    expect(html.match(/<button class="ask-card" type="submit">/g)).toHaveLength(3);
+    expect(html).toMatch(/<form method="post" action="\/app\/advisor" class="cp-side-form" data-card-form>[\s\S]*<div class="cp-composer"><span class="cp-orbit"[\s\S]*data-tk-dictate[\s\S]*class="btn send cp-send"/);
+  });
+
   it('a question asked in the panel is answered in the panel; one the records do not know is asked of Help\'s guides', async () => {
     const asked: (string | null)[] = [];
     spentLog.length = 0;

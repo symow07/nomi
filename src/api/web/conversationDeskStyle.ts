@@ -213,14 +213,14 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
 [data-copilot-slot][aria-busy="true"] .cp-follow { display:none; }
 /* The owner, 2026-12-01 (after Intercom's box, and Claude's): one line, with Ask at its end; it grows upward with what is
    typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
-.owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
   line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }
-.owner-shell .layout .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .owner-shell .cp-composer .btn.cp-send { inset-block-end:var(--space-4); inset-inline-end:var(--space-4); min-block-size:36px; }
 /* The pane's width is the pane's, never its widest word's. */
 .conversation-tools .copilot-panel { box-sizing:border-box; inline-size:100%; min-inline-size:0; margin-inline:0; }
 ${WS} > .conversation-tools { overflow-x:clip; }
-@supports not (field-sizing:content) { .owner-shell .layout .cp-composer textarea:not(.bare) { min-block-size:64px; } }
+@supports not (field-sizing:content) { .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { min-block-size:64px; } }
 
 /* 6 · The owner's reply box: one card, its bar at the foot. */
 ${WS} .replyform > .reply-to { margin:0; font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }

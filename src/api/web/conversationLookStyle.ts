@@ -149,14 +149,14 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-prompts .btn.cp-prompt:not(:disabled):hover { background:var(--color-rail-top); border-color:var(--color-rail-bottom); }
 .copilot-panel .cp-question { margin-block:0 var(--space-16); }
 .cp-composer { position:relative; }
-.owner-shell .layout .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
   border:1px solid transparent; border-radius:var(--radius-panel); font-size:var(--font-size-small);
   /* The owner, 2026-11-29 (after Intercom's Copilot box): the edge is the brand at the foot, fading up the sides to the
      plain hairline by the middle; a soft glow of the same under it. Two backgrounds: the paper inside, the gradient edge. */
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(to top, var(--color-cue), color-mix(in srgb, var(--color-cue) 55%, var(--color-rail-bottom)) 22%, var(--color-rail-bottom) 45%, var(--color-border) 70%) border-box;
   box-shadow:inset 0 -18px 26px -22px color-mix(in srgb, var(--color-cue) 30%, transparent), 0 12px 28px -16px color-mix(in srgb, var(--color-cue) 55%, transparent); }
-.owner-shell .layout .cp-composer textarea:not(.bare):focus { outline:0;
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):focus { outline:0;
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(to top, var(--color-cue), var(--color-rail-bottom) 45%, var(--color-control-line) 80%) border-box;
   box-shadow:inset 0 -18px 26px -22px color-mix(in srgb, var(--color-cue) 30%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--color-cue) 65%, transparent); }

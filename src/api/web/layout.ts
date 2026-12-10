@@ -1555,12 +1555,15 @@ const STYLE_PAGES = `
   .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
   dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
   .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
-  .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
-  .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
+  /* The owner, 2026-12-10: the side panel follows the Copilot page: the faded seal, its cards one under another, its glowing box. */
+  .cp-side-start { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-24); padding-block:var(--space-24) var(--space-16); }
+  .cp-side-start > .cp-seal { min-block-size:0; }
+  .cp-side .ask-cards.cp-side-cards { grid-template-columns:minmax(0, 1fr); gap:var(--space-12); inline-size:100%; }
+  .cp-side .cp-side-cards .ask-card { flex-direction:row; align-items:center; justify-content:flex-start; gap:var(--space-12); min-block-size:56px; padding:var(--space-12) var(--space-16); }
   .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
-  .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
-  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
-  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
+  .cp-side-form { display:block; margin-block-start:auto; padding-block-start:var(--space-12); }
+  .cp-side-form textarea { font:inherit; }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); background:var(--color-surface); }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }

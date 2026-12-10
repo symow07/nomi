@@ -243,7 +243,9 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
   const question = exchange?.answer.kind === 'failed' ? exchange.asked : '';
   const full = thread ? `/app/assistant/ask/${esc(thread)}#latest` : '/app/assistant/ask';
   const hidden = `<input type="hidden" name="panel" value="1">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}`;
-  const starters = atRest ? `<div class="cp-side-start">${STARTERS.map(([k]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="btn ghost" type="submit">${esc(t(locale, k))}</button></form>`).join('')}</div>` : '';
+  // The owner, 2026-12-10: the panel follows the Copilot page ("everything should be renewed and following what we already
+  // worked on"): at rest, the faded seal and the page's three cards, one under another; the page's glowing box at the foot.
+  const starters = atRest ? `<div class="cp-side-start"><div class="cp-seal" aria-hidden="true">${markDetail(96, null)}</div><div class="ask-cards cp-side-cards">${STARTERS.map(([k, icon]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="ask-card" type="submit">${solarSvg('ac-ic', icon, 22)}<span>${esc(t(locale, k))}</span></button></form>`).join('')}</div></div>` : '';
   return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22, 'cm', 'cm-side')}<span>${esc(name)}</span></h1>${deeper(full, t(locale, 'copilot.side.full'))}</header>
     ${flashBanner(history.flash ?? null)}${starters}
     <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
@@ -253,8 +255,8 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
     </div>
     <form method="post" action="/app/advisor" class="cp-side-form" data-card-form>${hidden}${thread ? `<input type="hidden" name="thread" value="${esc(thread)}">` : ''}
       <label class="sr" for="cp-side-q">${esc(t(locale, 'advisor.label'))}</label>
-      <textarea id="cp-side-q" name="q" rows="2" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale, atRest ? 'assistantAsk.placeholder' : 'advisor.followUp'))}">${esc(question)}</textarea>
-      <button class="btn" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
+      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="cp-side-q" name="q" rows="2" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale, atRest ? 'assistantAsk.placeholder' : 'advisor.followUp'))}">${esc(question)}</textarea>
+      ${askTools(locale)}<button class="btn send cp-send" type="submit">${esc(t(locale, 'advisor.ask'))}</button></div>
     </form></div>`;
 }
 
