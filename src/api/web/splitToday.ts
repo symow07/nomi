@@ -322,7 +322,7 @@ function copilotBlock(locale: Locale): string {
     <div class="sp-phead"><h2 id="dy-copilot">${esc(t(locale, 'nav.advisor'))}</h2>${deeper('/app/assistant/ask', t(locale, 'split.viewAll'))}</div>
     <form method="post" action="/app/advisor" class="dy-ask">
       <label class="sr" for="dy-q">${esc(t(locale, 'advisor.label'))}</label>
-      ${copilotMark(20, 'ni cm', 'cm-day')}
+      ${copilotMark(20, 'ni cm')}
       <input id="dy-q" class="bare" name="q" type="text" dir="auto" maxlength="${ADVISOR_MAX}" required autocomplete="off" placeholder="${esc(t(locale, 'day.ask'))}">
       <button class="sp-btn sp-send" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
     </form>

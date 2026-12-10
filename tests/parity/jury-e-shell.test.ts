@@ -42,10 +42,10 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
   it('Copilot and the assistant cannot be confused: two different drawings', () => {
     // The owner, 2026-12-09: Copilot is its own character (no longer the sparkle); the assistant keeps its bubble.
     expect(NAV_ICON['ask']).toBeUndefined();
-    expect(navGlyph('ask')).toBe(copilotMark(28, 'ni cm', 'cm-rail'));
+    expect(navGlyph('ask')).toBe(copilotMark(28, 'ni cm'));
     expect(NAV_ICON['assistant']).toBe('chat-round');
     const r = rail(page('/app'));
-    expect(r).toMatch(/data-nav="ask"[^>]*><svg class="ni cm" data-mark="copilot"/);
+    expect(r).toMatch(/data-nav="ask"[^>]*><span class="ni cm cm-pic cm-28" data-mark="copilot"/);
     expect(r).not.toContain('stars-minimalistic');
   });
   it('the sidebar is headed with its area\'s name', () => {

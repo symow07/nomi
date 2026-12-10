@@ -14,6 +14,8 @@
  *
  * Motion lives in the no-preference block at the end, on the shell's own durations and curve.
  */
+import { COPILOT_PICTURE_WEBP } from '../../core/owner/copilotPicture.js';
+
 const LIST = '.listpane.il-compact-list';
 const WS = '.conversation-workspace';
 /** The lift this page draws with: a hairline and a soft blush shadow (the owner theme's own lift is none). */
@@ -54,9 +56,14 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
   background:radial-gradient(circle at 32% 28%, var(--color-surface) 0, var(--color-rail-bottom) 34%, var(--color-cue) 100%); }
 .cp-orb::after { content:""; position:absolute; inset:3px 5px auto auto; inline-size:4px; block-size:4px; border-radius:var(--radius-chip); background:var(--color-surface); opacity:0.7; }
 .cp-orb.is-small { inline-size:14px; block-size:14px; }
-/* Copilot's character (the owner, 2026-12-09): beside its name in each head, on Today's ask box and on the card's door. Its arch is drawn in the ink. */
-.cm { display:inline-block; flex:none; vertical-align:middle; color:var(--color-ink); }
-nav.side .navlink .ni.cm { color:inherit; }
+/* Copilot's character (the owner, 2026-12-10: his own picture, in a thin round circle): in the rail, beside its name in each head, on Today's ask box and on the card's door. The ring is the ink of the icons beside it. */
+.cm-pic { display:inline-block; flex:none; vertical-align:middle; box-sizing:border-box; border-radius:var(--radius-chip);
+  border:1px solid var(--color-ink); background:var(--color-surface) url(data:image/webp;base64,${COPILOT_PICTURE_WEBP}) center / cover no-repeat; }
+.cm-pic.cm-20 { inline-size:20px; block-size:20px; }
+.cm-pic.cm-22 { inline-size:22px; block-size:22px; }
+.cm-pic.cm-24 { inline-size:24px; block-size:24px; }
+.cm-pic.cm-28 { inline-size:28px; block-size:28px; }
+.owner-shell nav.side .navlink .ni.cm-pic { inline-size:24px; block-size:24px; margin:-2px; }
 .cp-orb.is-small::after { inset:2px 4px auto auto; inline-size:3px; block-size:3px; }
 
 /* 3 · Three voices. */

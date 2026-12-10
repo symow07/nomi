@@ -54,31 +54,11 @@ const SMALL_COIN = 'M17 10a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM20 8h4v4h-4z';
 const FAVICON_GROUND = 'M0 8a8 8 0 1 0 16 0a8 8 0 1 0-16 0z';
 const FAVICON_COIN = 'M1 8a7 7 0 1 0 14 0a7 7 0 1 0-14 0zM2.25 8a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0-11.5 0zM3.25 8a4.75 4.75 0 1 0 9.5 0a4.75 4.75 0 1 0-9.5 0zM5 5h6v6h-6z';
 
-/**
- * COPILOT'S CHARACTER (the owner, 2026-12-09: "a character for it … instead of the stars"; 2026-12-10: "exactly like
- * the image", "in a thin, round circle"). His picture, drawn: a faceless round head and shoulders, a hot magenta
- * ribbon folding over the head and swirling down across the shoulders like a "2", the hollow of the head and the far
- * shoulder falling into near-black wine. No face: it stays a mystery. It sits in a thin round line on the cream.
- *
- * Drawn on a 48 grid. The ring's line is `currentColor` (the ink of the icons beside it). The light is the
- * character's own magenta (`copilot`, the palette's sixth, its alone); the shade runs through the brand (the cue, as the owner theme inks the brand), the coin
- * and the ink. Its gradients need ids, so each place that draws it passes its own `key`: two drawings on one page
- * never share a gradient (a hidden one, the rail's on a phone, would take its paint away from the other). Source of
- * record: `assets/brand/copilot.svg` (brand.test.ts holds the two the same).
- */
-const COPILOT_RING = 'M46 24a22 22 0 1 0-44 0a22 22 0 1 0 44 0Z';
-const COPILOT_BODY = 'M44 49a20 15 0 1 0-40 0a20 15 0 1 0 40 0Z';
-const COPILOT_HEAD = 'M36 20a12 12 0 1 0-24 0a12 12 0 1 0 24 0Z';
-const COPILOT_HOLLOW = 'M28.4 8.6C21.4 10.4 15.4 16.6 14.2 25.6C15 28.4 16.6 30.2 18.4 31.2C24.6 30.2 30.6 26.6 33 21.8C34 16.4 32.4 11 28.4 8.6Z';
-const COPILOT_RIBBON = 'M28.4 8.6C32.4 11 34 16.4 33 21.8C30.6 26.6 24.6 30.6 16.8 34C12.2 36 8 38.8 5.2 42.6L7.6 47C11.6 41.8 17.6 39 23.4 36.8C31 33.8 35.8 28 36 20C36 14.6 32.8 10 28.4 8.6Z';
-const COPILOT_FOLD = 'M28.4 8.6C21.4 10.4 15.4 16.6 14.2 25.6';
-
 /** Exported for the source-parity test, not for drawing with. */
 export const MARK_GEOMETRY = {
   detail: { seal: DETAIL_SEAL, coin: DETAIL_COIN },
   small: { seal: SMALL_SEAL, coin: SMALL_COIN },
   favicon: { ground: FAVICON_GROUND, coin: FAVICON_COIN },
-  copilot: { ring: COPILOT_RING, body: COPILOT_BODY, head: COPILOT_HEAD, hollow: COPILOT_HOLLOW, ribbon: COPILOT_RIBBON, fold: COPILOT_FOLD },
 } as const;
 
 const svg = (grid: number, size: number, seal: string, coin: string, label: string | null): string =>
@@ -156,27 +136,13 @@ export function inkWashDataUri(): string {
   return `data:image/svg+xml;base64,${btoa(doc)}`;
 }
 
-/** A gradient's stops: [offset, colour variable] pairs. */
-const stops = (list: ReadonlyArray<readonly [number, string]>): string =>
-  list.map(([o, c]) => `<stop offset="${o}" stop-color="var(--color-${c})"/>`).join('');
-
 /**
- * Copilot's character, `size` square. `key` names its gradients: give each place on a page its own. Decorative: the
- * words beside it (or the entry's label) name Copilot.
+ * COPILOT'S CHARACTER (the owner, 2026-12-09: "a character for it … instead of the stars"; 2026-12-10: "exactly like the
+ * image", "in a thin, round circle", "you can use the picture"). His own picture, cut to a circle
+ * (`assets/brand/copilot.webp`): a faceless head and shoulders, a magenta ribbon folding over the head and down across
+ * the shoulders. The stylesheet paints it (`.cm-pic`, from `copilotPicture.ts`) inside a thin ring in the ink of the
+ * icons beside it, so the picture is sent once with the sheet. `size` is one of the sizes the sheet draws.
  */
-export const copilotMark = (size = 24, className = 'cm', key = 'cm'): string => {
-  const id = (n: string) => `${key}-${n}`;
-  return `<svg class="${className}" data-mark="copilot" viewBox="0 0 48 48" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs>` +
-    `<clipPath id="${id('in')}"><path d="${COPILOT_RING}"/></clipPath>` +
-    `<radialGradient id="${id('hd')}" cx="0.32" cy="0.3" r="0.8">${stops([[0, 'copilot'], [1, 'cue']])}</radialGradient>` +
-    `<radialGradient id="${id('ho')}" cx="0.52" cy="0.42" r="0.62">${stops([[0, 'ink'], [0.85, 'coin'], [1, 'cue']])}</radialGradient>` +
-    `<linearGradient id="${id('bd')}" x1="0" y1="0" x2="1" y2="0">${stops([[0, 'copilot'], [0.3, 'copilot'], [0.5, 'cue'], [0.66, 'coin'], [0.82, 'coin'], [1, 'cue']])}</linearGradient>` +
-    `<linearGradient id="${id('rb')}" x1="0.8" y1="0" x2="0.1" y2="1">${stops([[0, 'copilot'], [0.6, 'copilot'], [1, 'cue']])}</linearGradient>` +
-    `</defs><path fill="var(--color-coin-ground)" d="${COPILOT_RING}"/><g clip-path="url(#${id('in')})">` +
-    `<path fill="url(#${id('bd')})" d="${COPILOT_BODY}"/>` +
-    `<path fill="url(#${id('hd')})" d="${COPILOT_HEAD}"/>` +
-    `<path fill="url(#${id('ho')})" d="${COPILOT_HOLLOW}"/>` +
-    `<path fill="url(#${id('rb')})" d="${COPILOT_RIBBON}"/>` +
-    `<path fill="none" stroke="var(--color-coin-ground)" stroke-opacity="0.25" stroke-width="0.6" d="${COPILOT_FOLD}"/></g>` +
-    `<path fill="none" stroke="currentColor" stroke-width="1.5" d="${COPILOT_RING}"/></svg>`;
-};
+export type CopilotSize = 20 | 22 | 24 | 28;
+export const copilotMark = (size: CopilotSize = 24, className = 'cm'): string =>
+  `<span class="${className} cm-pic cm-${size}" data-mark="copilot" aria-hidden="true"></span>`;

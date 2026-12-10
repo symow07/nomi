@@ -63,8 +63,6 @@ describe('the palette', () => {
       'coin',
       // The favicon (2026-11-04): the cream disc behind that coin, so it reads on a dark tab bar. Not a magenta.
       'coinGround',
-      // Copilot's character (the owner, 2026-12-10: "exactly like the image"): its hot magenta, the character's alone.
-      'copilot',
       // The UI correction (2026-11-13): a field's or a quiet button's edge, 3:1 or better on white (a separator need not be).
       'controlLine',
       // Where the keyboard is (the owner, 2026-12-01: a soft magenta glow, no ink ring anywhere): a pale tint, drawn blurred.
@@ -94,7 +92,6 @@ describe('the palette', () => {
     expect(C['orbGlow']).toBe('#9A0F5E');
     expect(C['coin']).toBe('#5A0A2E');
     expect(C['coinGround']).toBe('#F5F1EA');
-    expect(C['copilot']).toBe('#E8197F');
     // three shades with three jobs: never one value again
     expect(new Set([C['needs'], C['brand'], C['assistant']]).size).toBe(2);
     expect(C['needsWash']).toBe(C['assistantWash']);
@@ -115,20 +112,13 @@ describe('the palette', () => {
     }
   });
 
-  // The owner, 2026-12-10, raised the ceiling to six for Copilot's character ("exactly like the image"); a seventh fails here.
-  it('six magentas is the ceiling: brand, needs, the orb\'s glow, the mark\'s coin and Copilot\'s character — a seventh fails here', () => {
+  it('five magentas is the ceiling: brand, needs, assistant, the orb\'s glow and the mark\'s coin — a sixth fails here', () => {
     // A magenta: a hue from violet-magenta to raspberry, dark enough to be a colour rather than a wash.
     const light = (h: string) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return (Math.max(...v) + Math.min(...v)) / 2; };
     const magentas = Object.keys(C).filter((k) => { const h = hue(C[k]!); return h >= 290 && h <= 355 && light(C[k]!) <= 0.6; }).sort();
     // The channels' own logo colours (the owner, 2026-11-26) are another company's, not ours: they are held below to
     // the logos alone, so Instagram's gradient is no sixth magenta of the product.
-    expect(magentas.filter((k) => !k.startsWith('logo'))).toEqual(['brand', 'coin', 'copilot', 'needs', 'orbGlow']);
-  });
-
-  it('Copilot\'s magenta is its character\'s alone: named by the tokens and the mark, never a role or a rule of the stylesheet', async () => {
-    const naming = (await sources(SRC)).filter(({ src }) => (/--color-copilot\b|'copilot'\]/.test(src) || /E8197F/i.test(src))).map(({ f }) => f).sort();
-    expect(naming).toEqual(['brand.ts', 'tokens.ts']);
-    expect(Object.values(DESIGN_TOKENS.colorRole)).not.toContain('copilot');
+    expect(magentas.filter((k) => !k.startsWith('logo'))).toEqual(['brand', 'coin', 'needs', 'orbGlow']);
   });
 
   it('the channels\' logo colours are the logos\' alone: named only by the tokens and the logos, never a role', async () => {

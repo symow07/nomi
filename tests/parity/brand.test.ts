@@ -5,6 +5,8 @@ import { shell, loginPage } from '../../src/api/web/layout.js';
 import { MARK_GEOMETRY, copilotMark, markDetail, markSmall, faviconDataUri } from '../../src/core/owner/brand.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { COPILOT_PICTURE_WEBP } from '../../src/core/owner/copilotPicture.js';
+import { CONVERSATION_LOOK_CSS as conversationLookStyle } from '../../src/api/web/conversationLookStyle.js';
 
 /**
  * M30 — the Nomi mark: the seal (2026-10-31), "nomi" in two rows with its "o"
@@ -23,22 +25,15 @@ const page = (locale: 'en' | 'zh' | 'ar' | 'es' | 'fr' = 'en', avatar = markSmal
 /** The drawing of an SVG: its paths' `d`, in order, the fills ignored. */
 const pathsOf = (svg: string): string[] => [...svg.matchAll(/<path [^>]*\bd="([^"]+)"/g)].map((m) => m[1]!);
 
-describe('Copilot\'s character (the owner, 2026-12-10: "exactly like the image", in a thin round circle) cannot drift from assets/brand/copilot.svg', () => {
-  it('draws the same shapes, in the palette\'s own colours, faceless and decorative', async () => {
-    const svg = await readFile(new URL('../../assets/brand/copilot.svg', import.meta.url), 'utf8');
-    const g = MARK_GEOMETRY.copilot;
-    const shapes = [g.ring, g.ring, g.body, g.head, g.hollow, g.ribbon, g.fold, g.ring];
-    expect(pathsOf(svg)).toEqual(shapes);
-    expect(pathsOf(copilotMark())).toEqual(shapes);
-    for (const c of [DESIGN_TOKENS.color.coinGround, DESIGN_TOKENS.color.copilot, DESIGN_TOKENS.color.brand, DESIGN_TOKENS.color.coin, DESIGN_TOKENS.color.ink]) expect(svg).toContain(`"${c}"`);
-    const m = copilotMark(24, 'cm', 'k');
-    for (const v of ['--color-coin-ground', '--color-copilot', '--color-cue', '--color-coin', '--color-ink']) expect(m).toContain(`var(${v})`);
-    expect(m).not.toContain('--color-brand');            // the owner theme inks the brand: the shade is the cue
-    expect(m).toContain('stroke="currentColor"');
-    expect(m).toContain('aria-hidden="true"');
-    expect(m).not.toMatch(/#[0-9A-F]{6}/i);              // no colour typed in
-    // every id is the key's, so two places on one page never share a gradient
-    expect([...m.matchAll(/\bid="([^"]+)"/g)].every((x) => x[1]!.startsWith('k-'))).toBe(true);
+describe('Copilot\'s character (the owner, 2026-12-10: "you can use the picture", in a thin round circle) cannot drift from assets/brand/copilot.webp', () => {
+  it('is his picture, sent once with the sheet, faceless and decorative', async () => {
+    const file = await readFile(new URL('../../assets/brand/copilot.webp', import.meta.url));
+    expect(COPILOT_PICTURE_WEBP).toBe(file.toString('base64'));
+    expect(file.length).toBeLessThan(4096);              // small enough to ride in the stylesheet
+    const m = copilotMark(24, 'cm');
+    expect(m).toBe('<span class="cm cm-pic cm-24" data-mark="copilot" aria-hidden="true"></span>');
+    expect(conversationLookStyle).toContain(`url(data:image/webp;base64,${COPILOT_PICTURE_WEBP})`);
+    for (const size of [20, 22, 24, 28]) expect(conversationLookStyle).toContain(`.cm-pic.cm-${size}`);
   });
 });
 
