@@ -4,7 +4,7 @@ import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { registerWebApp } from '../../src/api/web/app.js';
-import { shell, helpDoor, esc } from '../../src/api/web/layout.js';
+import { shell, helpDoor, esc, hubFor } from '../../src/api/web/layout.js';
 import { guideFileAt, hasVideo } from '../../src/api/web/guide.js';
 import { GUIDES, KB_SOURCES, helpFor, pageFrom, guideLines, guideTitle, guideDoor, FROM_MAX, type GuideId } from '../../src/api/web/helpTopics.js';
 import { renderHelp, helpRoutes, topicsFor, type HelpIO, type HelpViewer } from '../../src/api/web/helpPanel.js';
@@ -59,6 +59,7 @@ describe('Block 6.1 · every owner page has a help panel', () => {
     const routes = (await appRoutes()).filter(ownerPage);
     expect(routes.length).toBeGreaterThan(100);
     const without: string[] = [];
+    let inWindow = 0;
     for (const r of routes) {
       const ids = helpFor(r);
       expect(ids.length, r).toBeGreaterThanOrEqual(2);
@@ -66,9 +67,12 @@ describe('Block 6.1 · every owner page has a help panel', () => {
       for (const id of ids) expect(GUIDES[id], `${r} → ${id}`).toBeDefined();
       const path = r.replace(/:[A-Za-z]+/g, '0b5e7c1a-2f3d-4e8a-9c6b-1d2e3f4a5b01');
       const html = shell({ title: 'x', active: 'home', locale: 'en', path, bodyHtml: '<h1 class="page">x</h1>' });
+      // Rule 156 (the owner, 2026-12-09): a page in the Settings window has no "?" at all; Help is in the profile pop-up.
+      if (hubFor(path, 'home') === 'settings') { expect(html, r).not.toContain('class="help-door"'); inWindow++; continue; }
       if (!html.includes(`<a class="help-door" href="/app/help/page?from=${path.replace(/\/+$/, '') || '/app'}" data-card`)) without.push(r);
     }
     expect(without, 'pages whose shell has no "?"').toEqual([]);
+    expect(inWindow, 'the Settings window\'s pages were read too').toBeGreaterThan(20);
   });
 
   it('every guide\'s door is a page the app has; every video it names resolves through the guide\'s own file route', async () => {

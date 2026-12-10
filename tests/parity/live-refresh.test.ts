@@ -42,7 +42,9 @@ const DRAFT = '7d2f0000-0000-4000-8000-00000000d026';
 const page = (locale: Locale, live?: string, path = '/app') =>
   shell({ title: 'T', active: 'home', locale, path, bodyHtml: '<p>body</p>', ...(live ? { live } : {}) });
 
-const scriptsOf = (html: string) => [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
+// Rule 156: the speculation rules are data the browser reads (which pages to prepare), never code; they are held apart
+// in tests/parity/navigation-ready.test.ts.
+const scriptsOf = (html: string) => [...html.matchAll(/<script\b(?![^>]*type="speculationrules")[^>]*>([\s\S]*?)<\/script>/g)];
 
 describe('CC-26 · the shell links the one script, and nothing else does', () => {
   it('every owner page links it once, deferred, from the assets route, never inline — in every language', () => {
@@ -159,7 +161,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // measured; 68,500 became 68,600, deliberately.
     // The alignment audit (M1, M2): the desk's help opens beside the page, and an opened reply fold comes into view —
     // 69,440 measured; 68,600 became 69,500, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(69_500);
+    // Rule 156 (2026-12-09): Settings' close goes back to the page it opened over, and a page prepared on hover more than a
+    // minute before it is shown is read again — 70,023 measured; 69,500 became 70,100, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(70_100);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
@@ -830,7 +834,7 @@ describe('CC-26 · a half-typed reply survives the refresh — the words, and wh
     first.doc.fire('submit', { target: first.forms[0]! });
     box.fire('blur');
     first.win.fire('pagehide');                  // …and the page is left for the server's answer
-    expect([...memory.keys()]).toEqual([]);
+    expect([...memory.keys()].filter((k) => k !== 'nomi.back')).toEqual([]); // rule 156's one address aside
     typeInto(box, 'Sending these words, and more.');   // back on the same page, still typing
     expect(memory.get(`nomi.words.${CONV}:reply`)).toBe('=Sending these words, and more.');
   });
@@ -846,7 +850,7 @@ describe('CC-26 · a half-typed reply survives the refresh — the words, and wh
     memory.set('someone.else', 'kept');
     const out = new El('FORM'); out.action = 'https://nomi.test/logout';
     first.doc.fire('submit', { target: out });
-    expect([...memory.keys()]).toEqual(['someone.else']);
+    expect([...memory.keys()].filter((k) => k !== 'nomi.back')).toEqual(['someone.else']);
   });
 
   it('back to exactly what the page gave is nothing to keep — and an emptied box is kept as empty', async () => {
@@ -855,7 +859,7 @@ describe('CC-26 · a half-typed reply survives the refresh — the words, and wh
     first.run();
     typeInto(first.boxes[0]!, 'changed');
     typeInto(first.boxes[0]!, EDIT.text);
-    expect([...memory.keys()]).toEqual([]);
+    expect([...memory.keys()].filter((k) => k !== 'nomi.back')).toEqual([]); // rule 156's one address aside
     typeInto(first.boxes[0]!, '');
     const again = standIn({ boxes: [EDIT], memory });
     again.run();

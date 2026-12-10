@@ -116,11 +116,14 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // Jury fixes A5 raised it to 66,800: a filter applies when a choice changes. H1 to 67,100: "Add to reply". H5 to
   // 68,500: Copilot's box answers inside its side panel. Rule 148 to 68,600: a face fetches the customer preview.
   // The alignment audit (M1, M2) to 69,500: the desk's help beside the page, an opened reply fold in view.
-  it('the comment above the 69,500 ceiling names 69,500 and what it measured', () => {
+  // Rule 156 to 70,100: Settings' close goes back where it opened, and a page prepared long ago is read again.
+  it('the comment above the 70,100 ceiling names 70,100 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(69_500)');
+    const at = test.indexOf('toBeLessThan(70_100)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('70,100');
+    expect(comment).toContain('70,023');
     expect(comment).toContain('69,500');
     expect(comment).toContain('69,440');
     expect(comment).toContain('68,600');

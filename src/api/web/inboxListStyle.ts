@@ -89,7 +89,6 @@ export const INBOX_LIST_CSS = `
 .saved-replies-intro { max-inline-size:70ch; margin-block:0 var(--space-32); }
 .saved-reply-rows { list-style:none; margin:0; padding:0; }
 .saved-reply-row { display:grid; grid-template-columns:minmax(0, 1fr) auto 16px; align-items:center; gap:var(--space-16); min-block-size:80px; padding-block:var(--space-16); border-block-end:1px solid var(--color-border); text-decoration:none; color:var(--color-ink); }
-.saved-reply-row:hover .saved-reply-title { text-decoration:underline; }
 .saved-reply-copy { min-inline-size:0; display:grid; gap:var(--space-8); }
 .saved-reply-title { font-weight:600; overflow-wrap:anywhere; }
 .saved-reply-preview { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--color-ink-secondary); font-size:var(--font-size-small); }

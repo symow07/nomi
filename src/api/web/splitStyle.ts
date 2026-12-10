@@ -107,7 +107,6 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-who > .face, .sp-who > a { flex:none; }
 .sp-who-t { min-inline-size:0; }
 .sp-name { display:block; font-family:var(--font-voice); font-size:var(--font-size-title); font-weight:500; line-height:1.3; color:var(--color-ink); text-decoration:none; overflow-wrap:anywhere; }
-.sp-name:hover { text-decoration:underline; }
 .sp-deal { display:flex; align-items:center; gap:var(--space-8); margin:var(--space-4) 0 0; font-size:var(--font-size-small); color:var(--color-ink); }
 .sp-from { margin:var(--space-4) 0 0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .sp-thumb { display:inline-block; flex:none; inline-size:36px; block-size:36px; object-fit:cover; border-radius:var(--radius-control); background:var(--color-sand); }
@@ -148,7 +147,6 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-row { display:grid; grid-template-columns:36px minmax(0, 1fr) 28px 96px 72px 40px 16px; align-items:center; gap:var(--space-8) var(--space-12); min-block-size:52px; padding-block:var(--space-8);
   color:var(--color-ink); text-decoration:none; border-block-start:1px solid var(--color-border); }
 .sp-rows li:first-child .sp-row { border-block-start:0; }
-.sp-row:hover .sp-rname { text-decoration:underline; }
 .sp-row .face { inline-size:36px; block-size:36px; font-size:var(--font-size-small); }
 .sp-rname { display:block; text-align:match-parent; font-size:var(--font-size-small); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* A name in the other direction keeps the page's edge: its own "end" is the page's "start". */
@@ -189,7 +187,6 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 /* N2: Today is longer in some languages; its own content width ends before the chevron. */
 .si-row { position:relative; grid-template-columns:8px 36px minmax(0, 1fr) 28px 96px 88px minmax(8.5em, max-content) 16px; }
 .si-row .si-face { position:relative; z-index:1; display:block; line-height:0; border-radius:50%; }
-.si-row:hover .sp-rname { text-decoration:underline; }
 .si-dot { display:flex; align-items:center; justify-content:center; }
 .split .si-dot .row-dot { flex:none; inline-size:8px; block-size:8px; border-radius:50%; background:var(--color-accent); }
 .si-who { min-inline-size:0; }
@@ -243,7 +240,6 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-late-d { color:var(--color-ink); font-size:var(--font-size-caption); }
 .sp-remind { margin-inline-start:auto; }
 .sp-door { display:flex; align-items:center; gap:var(--space-12); min-block-size:44px; color:var(--color-ink); text-decoration:none; font-size:var(--font-size-small); }
-.sp-door:hover { text-decoration:underline; }
 .sp-door > .go { margin-inline-start:auto; color:var(--color-ink-secondary); }
 .sp-door .ni { inline-size:22px; block-size:22px; flex:none; }
 .sp-phonedoor { display:none; }
@@ -632,7 +628,6 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
   color:var(--color-ink); text-decoration:none; border-block-start:1px solid var(--color-border); }
 .dy-rows li:first-child .dy-row { border-block-start:0; }
 .dy-main > .sp-decide + .sp-attention .dy-rows li:first-child .dy-row { border-block-start:0; }
-.dy-row:hover .dy-name { text-decoration:underline; }
 .dy-ch { display:inline-flex; inline-size:16px; block-size:16px; }
 .dy-ch svg, .dy-ch .si-ch { inline-size:16px; block-size:16px; }
 .dy-name { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -685,7 +680,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .dy-starters { display:grid; margin-block-start:var(--space-8); }
 .dy-starters form { margin:0; }
 .dy-starter { display:block; inline-size:100%; min-block-size:44px; padding:0; text-align:start; font:inherit; font-size:var(--font-size-small); color:var(--color-ink-secondary); background:transparent; border:0; cursor:pointer; }
-.dy-starter:hover { color:var(--color-ink); text-decoration:underline; }
+.dy-starter:hover { color:var(--color-ink); }
 @media (max-width:1100px) {
   .dy-grid { grid-template-columns:minmax(0, 1fr); }
   .dy-band { grid-template-columns:minmax(0, 1fr); gap:var(--space-16); }

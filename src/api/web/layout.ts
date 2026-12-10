@@ -842,7 +842,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .btn.send.needs::before, .sp-btn.sp-send.needs::before { ${NEEDS_DOT} margin-inline-end:0.5em; flex:none; }
   .btn.danger { border-color:var(--color-warn); border-width:1.5px; color:var(--color-warn); font-weight:600; }
   .btn.ghost { background:transparent; border-color:transparent; color:var(--color-ink-secondary); font-weight:400; }
-  .btn.ghost:hover { color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); }
+  .btn.ghost:hover { color:var(--color-ink); }
   .inline { display:inline; }
   .doors { display:flex; flex-direction:column; gap:var(--space-8); margin-top:var(--space-12); }
   /* M49 — a button in a column form stretched to the width of the input above
@@ -930,7 +930,6 @@ ${SIGNAL_CSS}${MOTION_CSS}
   /* The identity system (2026-10-04) — a door is the brand: its words, its chevron, its underline. */
   .deeper { display:flex; width:fit-content; align-items:center; justify-content:center; gap:var(--space-4); min-height:44px; min-inline-size:44px;
     padding:var(--space-8) 0; font-size:var(--font-size-small); color:var(--color-brand); }
-  .deeper:hover, .deeper:focus-visible { text-decoration:underline; text-underline-offset:3px; }
   /* The chevron carries the affordance now that the label does not shout — in the brand, on every door and row. */
   /* The caret is Solar's chevron at 16 px (the Solar run; Phosphor's before), in the brand like the door's words;
      it was the font's character once, a third of the row's icon. */
@@ -940,7 +939,6 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .tlines { list-style:none; margin:var(--space-8) 0 0; padding:0; display:flex; flex-direction:column; }
   .tline { display:flex; align-items:baseline; flex-wrap:wrap; gap:var(--space-4) var(--space-8); min-height:44px; padding:var(--space-8) 0;
     border-bottom:1px solid var(--color-paper); color:var(--color-ink); text-decoration:none; }
-  .tline:hover, .tline:focus-visible { text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
   .tline .go { margin-inline-start:auto; }
   .tl-who { font-weight:600; }
   /* Settings in labelled groups (phase 3 of the UI rebuild): one card of rows
@@ -1096,7 +1094,6 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .tw-item { display:flex; align-items:center; gap:var(--space-12); padding-inline-start:var(--space-12); }
   .tw-go { display:flex; align-items:center; gap:var(--space-8); flex:1 1 auto; min-width:0; min-height:56px;
     padding-block:var(--space-8); padding-inline-end:var(--space-12); color:var(--color-ink); }
-  .tw-go:hover .tw-name, .tw-go:focus-visible .tw-name { text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
   .tw-who { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; }
   .tw-name, .tw-why { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:match-parent; }
   .tw-name { font-weight:600; font-size:var(--font-size-small); }
@@ -1227,12 +1224,12 @@ ${SIGNAL_CSS}${MOTION_CSS}
   /* Audit F14 — a long message: its opening, then the whole of it by one press, closed again by the same press. */
   .bubble.long { white-space:normal; }
   .msg-long > summary { display:block; cursor:pointer; list-style:none; border-radius:var(--radius-control); font:inherit; }
-  .msg-close { display:block; margin-block-start:var(--space-8); min-block-size:44px; padding:var(--space-8) 0; border:0; background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); text-decoration:underline; cursor:pointer; }
+  .msg-close { display:block; margin-block-start:var(--space-8); min-block-size:44px; padding:var(--space-8) 0; border:0; background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); cursor:pointer;font-weight:600; }
   .msg-close[hidden] { display:none; }
   .msg-long > summary::-webkit-details-marker, .msg-long > summary::before { display:none; }
   .msg-opening, .msg-whole { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
   .msg-toggle { display:inline-flex; align-items:center; min-height:44px; font-family:var(--font-family); font-size:var(--font-size-small); font-weight:600;
-    color:var(--color-ink); text-decoration:underline; text-underline-offset:3px; }
+    color:var(--color-ink); }
   .msg-long[open] .msg-opening, .msg-long[open] .mt-more, .msg-long:not([open]) .mt-less { display:none; }
   /* The fix wave (w4-conversation-17) — its name tag over the assistant's words, so it is read first. */
   .msg-by { font-size:var(--font-size-caption); margin-bottom:var(--space-4); }
@@ -1649,7 +1646,6 @@ const STYLE_PAGES = `
   .dl-files .row { padding:var(--space-4) var(--space-16); border-bottom:0; }
   .dl-files .row > span { min-width:0; overflow-wrap:anywhere; }
   .dl-get { display:inline-flex; align-items:center; gap:var(--space-4); min-height:44px; color:var(--color-ink); font-size:var(--font-size-small); text-decoration:none; }
-  .dl-get:hover, .dl-get:focus-visible { text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
   /* The Solar run — the download at 22 px, its line the 22 px one. */
   .dl-get > .ni { inline-size:22px; block-size:22px; flex:none; }
   .data-more { margin:0 0 var(--space-12); }
@@ -1692,7 +1688,6 @@ const STYLE_PAGES = `
   .rbrow { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-4) var(--space-8); min-height:44px; padding:4px 0; border-bottom:1px solid var(--color-paper); }
   .rbrow:last-child { border-bottom:0; }
   a.rbrow, a.pr { color:inherit; text-decoration:none; }
-  a.rbrow:hover .lbl, a.rbrow:focus-visible .lbl, a.pr:hover .lbl, a.pr:focus-visible .lbl { text-decoration:underline; text-underline-offset:3px; }
   .rbgo { display:inline-flex; color:var(--color-brand); }
   .rbrow .lbl { font-size:var(--font-size-small); text-wrap:pretty; }
   .rbrow .n { font-size:var(--font-size-small); font-weight:700; color:var(--color-ink); font-variant-numeric:tabular-nums; }
@@ -1902,7 +1897,7 @@ const STYLE_PAGES = `
   .alform .fld { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-small); }
   .rm { margin-inline-start:var(--space-8); }
   /* M49 — a link is ink; jade is spent on sending and on state. */
-  .blink { color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
+  .blink { color:var(--color-ink);font-weight:600; }
   /* Phase 7 — the channels are rows of their own screen now (the menu row's value carries the state); the cards' rules went with them. */
   .fblock .deeper { margin-top:var(--space-8); }
   /* Doors in a column keep the column's own gap, as everywhere else. */
@@ -2105,7 +2100,7 @@ const STYLE_PAGES = `
   .wa-steps li { margin-bottom:var(--space-8); }
   /* Phase 9 — the Meta help page: a step's title stands above its two lines; a link to Meta looks like a link and says it leaves. */
   .help-line { font-size:var(--font-size-small); margin:var(--space-8) 0 0; max-width:var(--measure-prose); }
-  .help-links a { color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; display:inline-flex; align-items:center; min-height:44px; }
+  .help-links a { color:var(--color-ink); display:inline-flex; align-items:center; min-height:44px;font-weight:600; }
   .help-links .ext { margin-inline-start:var(--space-4); font-size:var(--font-size-small); }
 
   /* ── knowledge.ts — moved here whole in step four: page-specific names, defined once. */
@@ -2219,8 +2214,7 @@ const STYLE_PAGES = `
   .cal-move { display:flex; align-items:center; gap:0 var(--space-12); flex-wrap:wrap; }
   .cal-today { display:inline-flex; align-items:center; min-height:44px; padding:0 var(--space-12); font-weight:600; font-size:var(--font-size-small); }
   .cal-chosen { margin:0; color:var(--color-ink-secondary); }
-  .cal-chosen a { display:inline-flex; align-items:center; min-height:44px; margin-inline-start:var(--space-8); color:var(--color-ink);
-    text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
+  .cal-chosen a { display:inline-flex; align-items:center; min-height:44px; margin-inline-start:var(--space-8); color:var(--color-ink);font-weight:600; }
   /* The page's one fold: choosing one kind or one customer, adding a date, what the marks mean. Closed until reached for. */
   .cal-tools { margin:var(--space-4) 0 0; }
   .cal-tools > summary { color:var(--color-ink-secondary); }
@@ -2391,9 +2385,9 @@ const STYLE_PAGES = `
   /* Phase 9 (V1-171) — the button stands as tall as the field it sends, so their edges meet. */
   .search .btn { align-self:stretch; }
   /* Phase 9 (V1-181, inbox-calendar-missed-06) — the way back from a search is a link in what was found, never beside the field. */
-  .found .clear { display:inline-flex; align-items:center; min-height:44px; color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
+  .found .clear { display:inline-flex; align-items:center; min-height:44px; color:var(--color-ink);font-weight:600; }
   /* Phase 9 (V1-182) — the searched words, marked by weight and a line: no colour of their own. */
-  mark.hit { background:transparent; color:inherit; font-weight:700; text-decoration:underline; text-decoration-color:var(--color-brand); text-decoration-thickness:2px; text-underline-offset:2px; }
+  mark.hit { background:transparent; color:inherit; font-weight:700; }
   /* Grouped by who is speaking. Phase 1 (2026-10-02): the list takes the
      whole column, one ruled sheet of rows, so a laptop shows ten or more. */
   .lhead { display:flex; flex-direction:column; }
@@ -2505,7 +2499,7 @@ const STYLE_PAGES = `
   @media (min-width: 721px) { .tabs.lens { flex:none; } .tabs.lens .tab { flex:none; } }
   .tabs.filters { flex-wrap:wrap; align-items:center; }
   .tabs.filters .clear { display:inline-flex; align-items:center; min-height:44px; font-size:var(--font-size-small);
-    color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); text-underline-offset:3px; }
+    color:var(--color-ink);font-weight:600; }
   .lens-says { margin:0 0 var(--space-12); }
   /* "Needs attention": relationships slipping, in a soft panel above the switch. A face, a name, one
      line that may wrap — nothing cut; five, then the rest folded. */
@@ -2738,7 +2732,7 @@ const STYLE_PAGES = `
     z-index:0; pointer-events:none; }
   .adv-top { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:var(--space-16); min-block-size:var(--space-24); }
   .adv-link { font-size:var(--font-size-small); color:var(--color-ink-secondary); text-decoration:none; }
-  .adv-link:hover, .adv-link:focus-visible { color:var(--color-ink); text-decoration:underline; text-decoration-color:var(--color-brand); }
+  .adv-link:hover, .adv-link:focus-visible { color:var(--color-ink); }
   .adv-hero { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-32); padding-block:var(--space-24); }
   .adv-hello { margin:0; font-size:var(--font-size-display); font-weight:600; text-align:center; text-wrap:balance; }
   .adv-page[data-adv="rest"] .adv-line { display:none; }
@@ -3006,6 +3000,34 @@ export function assetAt(file: string): { readonly body: string | Buffer; readonl
  */
 const WHOLE_PAGE = '<link rel="expect" href="#page-end" blocking="render">';
 const PAGE_END = '<i id="page-end" hidden></i>';
+
+/**
+ * Rule 156 (the owner, 2026-12-09: moving between pages "should be smoother … it has some delays") — THE NEXT PAGE IS
+ * READY BEFORE THE CLICK. Resting the pointer on the way to another page (the rail, an area's sidebar, the phone's
+ * More, the profile pop-up, the Settings menu) asks the browser to prepare that page out of sight, so the click shows
+ * it at once. Only those ways are prepared: they open lists and settings, which a look changes nothing in. A
+ * conversation (opening it marks it read and tells the team who is in it), a card that opens over the page, a
+ * download and Log out are never prepared. A browser that does not know these rules loads on the click, as before.
+ * This is not the page-to-page animation the owner had removed on 2026-11-27 (page-transitions): nothing is drawn
+ * between the two pages and no click is held.
+ */
+const READY_WAYS = '.side a.navlink, .sect a, .nav-more-menu a, .me-pop a.mp-row, .area-chooser a, .settings-area a';
+// Every "/" is written "\/" (the same JSON): no address in the rules reads as a link the page draws, and no "</" can end the script.
+export const SPECULATION = `<script type="speculationrules">${JSON.stringify({
+  prerender: [{
+    source: 'document',
+    where: { and: [
+      { href_matches: '/app/*' },
+      { selector_matches: READY_WAYS },
+      { not: { selector_matches: '[data-card], [download], [target]' } },
+      { not: { href_matches: '/app/inbox/*' } },
+      { not: { href_matches: '/app/conversations/*' } },
+      { not: { href_matches: '/*.csv' } },
+      { not: { href_matches: '/*/callback' } },
+    ] },
+    eagerness: 'moderate',
+  }],
+}).replace(/\//g, '\\/')}</script>`;
 
 const linkTo = (s: Stylesheet): string => `<link rel="stylesheet" href="${s.href}">`;
 
@@ -3432,7 +3454,11 @@ export function shell(input: {
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
   const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
-  return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter((n) => foot.includes(n.id)).map(draw).join('')}${input.me ?? input.split?.me ?? ''}</div>${more}`);
+  // The owner, 2026-12-09 (rule 156): Help is in the profile pop-up, beside Settings, not on the rail. Where no face is
+  // drawn (a fragment, a phone's bar) it stays reachable: the phone's More menu still lists it.
+  const me = input.me ?? input.split?.me ?? '';
+  const onRail = (n: typeof NAV[number]) => foot.includes(n.id) && !(n.id === 'help' && me.includes('data-profile-menu'));
+  return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter(onRail).map(draw).join('')}${me}</div>${more}`);
 
 }
 
@@ -3501,7 +3527,8 @@ ${INSTALL_LINKS}
 ${WHOLE_PAGE}
 ${linkTo(APP_SHEET)}
 ${TYPE_SLOT}\n${linkTo(SPLIT_SHEET)}
-${scriptTo(LIVE_JS)}</head>
+${scriptTo(LIVE_JS)}
+${SPECULATION}</head>
 <body class="owner-shell${input.split ? ' split' : ''}"><a class="skip" href="#main">${esc(t(locale, 'shell.skip'))}</a><div class="layout">
   <nav class="side">
     <div class="brand"><span class="mark-detail">${markDetail(40, null)}</span><span class="mark-small">${markSmall(32, null)}</span>${brandname}</div>
@@ -3509,7 +3536,8 @@ ${scriptTo(LIVE_JS)}</head>
   </nav>${sidebar}
   <div class="content">
     ${chooser}
-    ${/* The owner, 2026-11-29: a page that draws its own "?" in its head (the conversation) gets no second one. */ ''}${input.bodyHtml.includes('data-help-here') ? '' : helpDoor(locale, input.path)}
+    ${/* The owner, 2026-11-29: a page that draws its own "?" in its head (the conversation) gets no second one.
+       The owner, 2026-12-09 (rule 156): the Settings window has no "?" at all; Help is in the profile pop-up. */ ''}${input.bodyHtml.includes('data-help-here') || here === 'settings' ? '' : helpDoor(locale, input.path)}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
 </div>${toasts}${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);

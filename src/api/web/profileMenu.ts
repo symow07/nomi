@@ -15,7 +15,7 @@ export function profileMenu(locale: Locale, person: { readonly id: string; reado
   const business = businessName();
   const alerts = viewerRole() !== 'accountant';
   const owner = viewerRole() === 'owner';
-  const row = (href: string, shape: 'key' | 'bell' | 'shop' | 'users-group-two-rounded' | 'card' | 'settings', label: string): string =>
+  const row = (href: string, shape: 'key' | 'bell' | 'shop' | 'users-group-two-rounded' | 'card' | 'settings' | 'question-circle', label: string): string =>
     `<a class="mp-row" href="${href}">${solarSvg('mp-ic', shape, 20)}<span>${esc(label)}</span></a>`;
   // Jury fix E12: two blocks — the person's own pages, then the workspace's (Billing among them, for the owner).
   const workspace = alerts
@@ -26,7 +26,7 @@ export function profileMenu(locale: Locale, person: { readonly id: string; reado
   return `<div class="me-menu"><button class="sp-me" type="button" data-profile-menu popovertarget="me-pop" aria-haspopup="true" aria-label="${esc(person.name)}">${face({ clientId: person.id, name: person.name }, 'xs')}<span dir="auto">${esc(person.name)}</span></button>
     <div class="me-pop" id="me-pop" popover>
       <div class="mp-who">${face({ clientId: person.id, name: person.name }, 'm')}<p><b dir="auto">${esc(person.name)}</b>${business ? `<bdi>${esc(business)}</bdi>` : ''}</p></div>
-      <nav class="mp-rows mp-settings" aria-label="${esc(t(locale, 'nav.settings'))}">${row('/app/settings', 'settings', t(locale, 'nav.settings'))}</nav>
+      <nav class="mp-rows mp-settings" aria-label="${esc(t(locale, 'nav.settings'))}">${row('/app/settings', 'settings', t(locale, 'nav.settings'))}${row('/app/help', 'question-circle', t(locale, 'nav.help'))}</nav>
       <nav class="mp-rows" aria-label="${esc(person.name)}"><p class="mp-head">${esc(t(locale, 'nav.you'))}</p>${row('/app/settings/personal/account', 'key', t(locale, 'settingsArea.account'))}${alerts ? row('/app/settings/personal/notifications', 'bell', t(locale, 'alerts.title')) : ''}</nav>
       ${workspace}
       <form method="post" action="/logout" class="mp-out"><button class="mp-row" type="submit">${solarSvg('mp-ic', 'logout', 20)}<span>${esc(t(locale, 'header.logout'))}</span></button></form>

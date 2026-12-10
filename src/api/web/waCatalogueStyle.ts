@@ -33,7 +33,6 @@ export const WA_CATALOGUE_CSS=String.raw`
 .wc-tick .sr,.wc-row .sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .wc-m{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-4) var(--space-12);}
 .wc-open{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;}
-.wc-open:hover b{text-decoration:underline;}
 .wc-m .wc-why[open]{flex-basis:100%;}
 .wc-m .wc-why summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--color-ink-secondary);}
 .wc-error{flex-basis:100%;}

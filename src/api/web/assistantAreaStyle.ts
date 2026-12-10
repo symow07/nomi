@@ -105,7 +105,7 @@ main:has(.assistant-area){max-width:var(--measure-column);}
 /* The controls pass (2026-11-25): the summary is the shared button (class btn); only its fold behaviour is here. */
 .ak-add>summary{cursor:pointer;list-style:none;}
 .ak-starter-qs{list-style:none;padding:0;margin:var(--space-8) 0;}
-.ak-starter-qs a{display:flex;align-items:center;min-block-size:44px;text-decoration:underline;text-underline-offset:3px;}
+.ak-starter-qs a{ display:flex;align-items:center;min-block-size:44px;font-weight:600; }
 .ak-add[open]{flex-basis:100%;}
 
 .ak-add .teach>.sub3,.ak-add #from-page>h2{display:none;}
@@ -147,7 +147,7 @@ a.ak-name{display:inline-flex;align-items:center;min-height:44px;}
 .src-long{min-width:0;}
 .src-long>summary{display:block;cursor:pointer;list-style:none;border-radius:var(--radius-control);}
 .src-long>summary::-webkit-details-marker,.src-long>summary::before{display:none;}
-.src-long .src-more{display:inline-flex;align-items:center;min-height:44px;font-size:var(--font-size-small);font-weight:600;color:var(--color-ink);text-decoration:underline;text-underline-offset:3px;}
+.src-long .src-more{ display:inline-flex;align-items:center;min-height:44px;font-size:var(--font-size-small);font-weight:600;color:var(--color-ink); }
 .src-long .src-more::after{content:"";inline-size:0.45em;block-size:0.45em;margin-inline-start:var(--space-8);border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);}
 .src-long[open] .src-more::after{transform:rotate(-135deg) translateY(-2px);}
 .src-long[open] .src-preview{display:none;}
@@ -192,6 +192,6 @@ a.ak-name{display:inline-flex;align-items:center;min-height:44px;}
 .ak-reply{margin:var(--space-4) 0 var(--space-16);padding:var(--space-12) var(--space-16);background:var(--color-paper);border-radius:var(--radius-card);white-space:pre-wrap;overflow-wrap:anywhere;}
 .ak-from{margin:var(--space-4) 0 var(--space-12);padding-inline-start:var(--space-16);}
 .ak-from li{margin-block:var(--space-4);}
-.ak-from a{text-decoration:underline;text-underline-offset:3px;}
+.ak-from a{ font-weight:600; }
 .ak-topics .srow{justify-content:space-between;}
 ` + ASK_PICTURE_CSS;
