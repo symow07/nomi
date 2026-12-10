@@ -1248,6 +1248,16 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   faces();
   begin();
   startRail();
+  /* Rule 156: Settings' close goes back to the page it opened over. */
+  function ways() {
+    var p = location.pathname, b = recall('nomi.back'), x;
+    if (p.indexOf('/app/settings') === 0) { x = doc.querySelector('a[data-close]'); if (x && b && b.indexOf('/app') === 0) x.setAttribute('href', b); }
+    else if (p.indexOf('/app') === 0) note('nomi.back', p + location.search);
+  }
+  if (doc.prerendering) {
+    var made = Date.now();
+    doc.addEventListener('prerenderingchange', function () { if (Date.now() - made > 60000) location.reload(); else ways(); });
+  } else ways();
   window.addEventListener('pagehide', keepNow);
   window.addEventListener('load', function () {
     try { if (history.scrollRestoration === 'manual') history.scrollRestoration = 'auto'; } catch (e) { /* the browser keeps its own */ }

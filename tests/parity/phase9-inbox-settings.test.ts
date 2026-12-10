@@ -144,7 +144,8 @@ describe('the Customers list (V1-165–V1-183, inbox-calendar-new-02/03/05, miss
     expect(list('en')).not.toContain('<mark');
     const odd = list('en', { query: 'b', conversations: [conv('c-x', { buyer: '<b>Bad</b>' })], page: { from: 1, to: 1, total: 1, next: null, prev: null } });
     expect(odd).toContain('&lt;<mark class="hit">b</mark>&gt;Bad&lt;/b&gt;');
-    expect(CSS).toMatch(/mark\.hit \{ background:transparent; color:inherit; font-weight:700; text-decoration:underline;/);
+    // Rule 156 (the owner, 2026-12-09): nothing in a row one can click is underlined; the hit is marked by weight.
+    expect(CSS).toMatch(/mark\.hit \{ background:transparent; color:inherit; font-weight:700; \}/);
   });
 
   // The warmth run, phase 4 — the row is the customer's: no product and no figures on it (what they
