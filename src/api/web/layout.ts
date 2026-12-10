@@ -159,9 +159,8 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   { hub: '/app/settings/business/hours', routes: ['/app/settings/business/hours/holiday'] },
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
-  // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
-  // Rule 158: the sent replies to check are counted on Today, which leads to them.
-  { hub: '/app', routes: ['/app/assistant/review'] },
+  // Rule 158: the sent replies to check are reached from Today, which shows the door only while some wait; the
+  // page lights Today (`belongs`), and is no route a hub must always link to.
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
   { hub: '/app/customers', routes: ['/app/customers/outreach'], outreach: true },

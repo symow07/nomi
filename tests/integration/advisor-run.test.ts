@@ -59,18 +59,18 @@ d('the advisor run · the assistant in Settings, the advisor walled off (require
   it('the assistant\'s page opens in the assistant\'s area (the navigation block), the control first', async () => {
     const settings = await get('/app/settings');
     expect(settings.statusCode).toBe(200);
-    // The jury fixes (Q8): Settings has ONE row for the assistant, a door into its area, where its settings are.
-    expect(settings.body).toContain('href="/app/assistant"');
+    // Rule 158: Settings lists the assistant's pages as its own rows, this one among them.
+    expect(settings.body).toContain('href="/app/assistant/permissions"');
     const page = await get('/app/assistant/permissions');
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('id="on-her-own"');
     // the levels are fields of the page's one form, which the one Save sends
     expect(page.body).toContain('action="/app/assistant/permissions/save"');
     expect(page.body).toContain('name="level"');
-    // Assistant is what is lit in the rail, and this page in the Assistant area's "Settings" group.
-    expect(page.body).toMatch(/data-nav="assistant" aria-current="page"/);
+    // Rule 158: Settings is what is lit, and this page's row in its Assistant group.
+    expect(page.body).toMatch(/data-nav="settings" aria-current="page"/);
     expect(page.body).toContain('<a href="/app/assistant/permissions" aria-current="page">');
-    expect(page.body).toContain('href="/app/assistant"');
+    expect(page.body).not.toContain('data-nav="assistant"');
     expect(page.body).not.toContain('href="/app/employee');
   });
 

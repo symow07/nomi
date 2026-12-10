@@ -24,9 +24,11 @@ d('Approved daily Assistant destinations preserve grants and commands',()=>{
   for(const [old,canonical] of pairs){const r=await get(old!+'?ask=kept%20question&before=old');const target=new URL(canonical!,'http://localhost');const query=new URLSearchParams('ask=kept+question&before=old');for(const [key,value] of target.searchParams)query.set(key,value);expect([r.statusCode,r.headers.location],old).toEqual([302,target.pathname+'?'+query.toString()+target.hash]);expect((await get(old!,'')).headers.location,old).toBe('/login');}
  });
  it('offers daily pages to owner and staff, keeps accountant in Books, and opens without a model or send',async()=>{
-  for(const path of ['/app/assistant','/app/assistant/knowledge','/app/assistant/knowledge?view=products','/app/assistant/knowledge?view=readings','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/ask','/app/assistant/ask/history']){
+  // Rule 158: /app/assistant is a redirect to Settings now; its pages light Settings, the checks light Today.
+  expect((await get('/app/assistant',owner)).headers.location).toBe('/app/settings#assistant');
+  for(const path of ['/app/assistant/knowledge','/app/assistant/knowledge?view=products','/app/assistant/knowledge?view=readings','/app/assistant/practice','/app/assistant/review','/app/assistant/activity','/app/assistant/ask','/app/assistant/ask/history']){
    // The navigation block (2026-11-25): Copilot (once "Ask Nomi") has its own slot in the rail.
-   const lit=path.startsWith('/app/assistant/ask')?'ask':'assistant';
+   const lit=path.startsWith('/app/assistant/ask')?'ask':path==='/app/assistant/review'?'home':'settings';
    for(const cookie of [owner,staff]){const r=await get(path,cookie);expect(r.statusCode,path).toBe(200);expect(r.body,path).toContain(`data-nav="${lit}" aria-current="page"`);expect(r.body.match(/<h1\b/g)?.length,path).toBe(1);}
    expect((await get(path,accountant)).headers.location,path).toBe('/app/books');
   }
@@ -41,8 +43,8 @@ d('Approved daily Assistant destinations preserve grants and commands',()=>{
   const external=await post('/app/knowledge/teach',{from:'https://example.test',kind:'faq',label:'Kept',content:''});expect(external.headers.location).toBe('/app/assistant/knowledge?view=facts');
  });
  it('keeps the authority controls on their own page (Settings › Assistant, rule 104) and returns old employee GETs directly',async()=>{
-  const settings=await get('/app/assistant/permissions');expect(settings.statusCode).toBe(200);expect(settings.body).toContain('data-nav="assistant" aria-current="page"');expect(settings.body).toContain('<a href="/app/assistant/permissions" aria-current="page">');expect(settings.body).toContain('action="/app/assistant/permissions/save"');expect(settings.body).toContain('name="level"');
-  const overview=await get('/app/assistant');expect(overview.body).not.toContain('action="/app/assistant/permissions/autonomy"');
+  const settings=await get('/app/assistant/permissions');expect(settings.statusCode).toBe(200);expect(settings.body).toContain('data-nav="settings" aria-current="page"');expect(settings.body).toContain('<a href="/app/assistant/permissions" aria-current="page">');expect(settings.body).toContain('action="/app/assistant/permissions/save"');expect(settings.body).toContain('name="level"');
+  const overview=await get('/app/assistant');expect(overview.headers.location).toBe('/app/settings#assistant');
   expect((await get('/app/employee/checks?q=kept')).headers.location).toBe('/app/assistant/review?q=kept');
   expect((await post('/app/employee/spot-check/'+missing,{answer:'好'})).statusCode).toBe(308);
   const answer=await post('/app/assistant/permissions/spot-check/'+missing,{answer:'好'},staff);expect(answer.headers.location).toBe('/app/assistant/review');

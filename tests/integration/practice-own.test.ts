@@ -125,8 +125,8 @@ d('P5 · every workspace practises on its own copy, and no other reaches it (req
   });
 
   it('every workspace is offered the door', async () => {
-    // The warmth run (phase 7): Practice is a row of the assistant's menu; My business is what you sell.
-    for (const url of ['/app/assistant']) {
+    // The warmth run (phase 7): Practice is a row of the assistant's menu; since rule 158, a row of Settings.
+    for (const url of ['/app/settings']) {
       const r = await app.inject({ method: 'GET', url: settingsHref(url), headers: { cookie: other } });
       expect(r.statusCode).toBe(200);
       expect(r.body, url).toContain('href="/app/assistant/practice');
