@@ -129,7 +129,9 @@ describe('the picture of an answer · its own file, and its motion', () => {
     expect(served?.current).toBe(true);
     expect(String(served!.body)).toBe(ASK_PICTURE_SCRIPT);
     expect(pictureHtml('en', FLOW, LINES)).toContain(`data-ap-src="${ASK_PICTURE_JS}"`);
-    expect(LIVE_SCRIPT).toContain("document.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))});");
+    // The page's addresses, and (the owner, 2026-12-10: Copilot's panel has the page's box) a card's when it opens.
+    expect(LIVE_SCRIPT).toContain("function ap(r){r.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))})}ap(document);");
+    expect(LIVE_SCRIPT).toContain('function latest(c) { ap(c);');
     expect(LIVE_SCRIPT).not.toContain('ap-ribbon');
   });
 

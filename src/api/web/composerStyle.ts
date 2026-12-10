@@ -10,7 +10,7 @@
  * Nothing here moves.
  */
 const WS = '.owner-shell .conversation-workspace';
-const BOX = '.owner-shell .layout .cp-composer';
+const BOX = '.owner-shell :is(.layout, dialog.sheet) .cp-composer';
 /** The reply card while something waits in its tray: a recording, a note, a chosen file. */
 const SHOWN = `${WS} .replyform:has(.tk-trays > .tk-rec:not([hidden]), .tk-trays > .tk-note:not([hidden]), #tk-file:valid)`;
 /** The phone's reply band (conversationStyle.ts: the box and Send, fixed over the tab bar). */

@@ -3,9 +3,9 @@ import { COPILOT_SCRIPT } from './copilotScript.js';
 /**
  * An answer's picture (askPicture.ts) has a file of its own for its ribbons and its motion: asked for here, from the
  * address the picture names, on a page that has one and on no other. The typing box's tools (composer.ts, 0247) are
- * asked for the same way: every address a page names is asked for, once each.
+ * asked for the same way: every address a page names is asked for, once each, and a card's (Copilot's panel) when it opens.
  */
-const ASK_PICTURE_LOADER = `document.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))});
+const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))})}ap(document);
 `;
 /**
  * CC-26 — THE ONE SCRIPT, as the browser receives it.
@@ -837,7 +837,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.open && !sheet.matches(':modal')) sheet.close(); });
     /* H5: a form in the card (Copilot's box) answers inside it; if it cannot, the form goes as a form. */
-    function latest(c) { var l = c.querySelector && c.querySelector('#latest'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest' }); }
+    function latest(c) { ap(c); var l = c.querySelector('#latest'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest' }); }
     sheet.addEventListener('submit', function (e) {
       var form = e.target;
       if (!form || !form.hasAttribute || !form.hasAttribute('data-card-form') || !window.FormData || !window.URLSearchParams) return;
