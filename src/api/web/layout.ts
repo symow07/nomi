@@ -26,7 +26,7 @@ import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, works
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
 import { railFigure } from './values.js';
-import { markDetail, markSmall, faviconDataUri } from '../../core/owner/brand.js';
+import { markDetail, markSmall, faviconDataUri, copilotMark } from '../../core/owner/brand.js';
 import { INSTALL_LINKS } from './phone.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -110,9 +110,16 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   // The advisor run — the owner's choice: Solar's round chat bubble; since 2026-10-09 without its three dots; since
   // 2026-10-11 unlit, a plain rail icon like the others.
   advisor: 'chat-round', assistant: 'chat-round', customers: 'users-group-rounded', products: 'box', books: 'notebook-minimalistic',
-  // Jury fix E1: Copilot is its sparkle, so it cannot be taken for the assistant's bubble.
-  reports: 'chart-2', ask: 'stars-minimalistic', search: 'magnifier', alerts: 'bell', help: 'question-circle',
+  // Copilot ('ask') is not here: since 2026-12-09 it is its own character (`navGlyph`), never the assistant's bubble.
+  reports: 'chart-2', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
+
+/**
+ * A rail entry's drawing. Copilot is its character (the owner, 2026-12-09: "a character for it … instead of the stars",
+ * on the sidebar and on Copilot), drawn in the icon's box; every other entry is its line icon.
+ */
+export const navGlyph = (id: string): string => id === 'ask' ? copilotMark(28, 'ni cm') : railIcon(NAV_ICON[id] ?? 'home-2');
+
 
 /**
  * Reached from a surface above rather than the nav. Nothing here was removed.
@@ -3400,13 +3407,13 @@ export function shell(input: {
   const { locale } = input;
   const here = hubFor(input.path, input.active);
   const role = viewerRole();
-  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '', attrs = '') => {
+  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon | null, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
     const waiting = id === 'inbox' ? needsYouCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
-    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
+    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${shape ? railIcon(shape) : navGlyph(id)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
@@ -3423,15 +3430,15 @@ export function shell(input: {
   // with the person's own entry (their account), since the face at the rail's foot is not drawn on a phone.
   const behindMore = ['customers', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
   const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
-  // H5 (jury fix, approved pattern) — away from its own page, Copilot's sparkle opens it as a side panel over the page
+  // H5 (jury fix, approved pattern) — away from its own page, Copilot's character opens it as a side panel over the page
   // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
   const from = pageFrom(input.path);
   const side = (n: typeof NAV[number]) => n.id === 'ask' && here !== 'ask'
     ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
-  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
+  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), null, behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
   return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter((n) => foot.includes(n.id)).map(draw).join('')}${input.me ?? input.split?.me ?? ''}</div>${more}`);
 
 }

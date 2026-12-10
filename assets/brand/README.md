@@ -15,6 +15,11 @@ hole, a rim round its edge and a rim round its hole.
                    so it reads on a dark tab bar.
 `favicon-32.svg`   the same on a 32 grid, both rims: the 32 px entry of
                    `/favicon.ico`.
+`copilot.svg`      Copilot's character (2026-12-09): a faceless head and shoulders
+                   in an arch, a magenta ribbon swirling over them, the shade in
+                   the coin's wine, the inside the coin's cream. Drawn on a 48
+                   grid; the arch's line is the ink. It takes the place of the
+                   sparkle in the rail and wherever Copilot opens.
 `retired-figure/`  the figure mark (head, shoulders, body) it replaced. A record;
                    nothing draws it.
 

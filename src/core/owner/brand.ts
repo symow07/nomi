@@ -54,11 +54,30 @@ const SMALL_COIN = 'M17 10a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM20 8h4v4h-4z';
 const FAVICON_GROUND = 'M0 8a8 8 0 1 0 16 0a8 8 0 1 0-16 0z';
 const FAVICON_COIN = 'M1 8a7 7 0 1 0 14 0a7 7 0 1 0-14 0zM2.25 8a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0-11.5 0zM3.25 8a4.75 4.75 0 1 0 9.5 0a4.75 4.75 0 1 0-9.5 0zM5 5h6v6h-6z';
 
+/**
+ * COPILOT'S CHARACTER (the owner, 2026-12-09: "a character for it … instead of the stars"; "just mysterious"). It comes
+ * down from the retired figure (`assets/brand/retired-figure/`): a faceless round head and shoulders standing in an
+ * arch, a magenta ribbon swirling over the head and across the shoulders, the head's hollow and the far shoulder in
+ * the coin's wine, the arch's inside the cream the favicon sits on. No face, no eyes: it stays a mystery.
+ *
+ * Drawn on a 48 grid and shown through its middle 40 (the arch fills the box as the line icons fill theirs), every shape already inside the arch (no clip, so no id: the mark can be drawn many times on one
+ * page). The arch's line is `currentColor`, so it takes the ink of the icons beside it; at 20 px it is 1.5 px, the
+ * rail's line. The magenta is the cue (the brand, kept at the root where the owner theme inks `--color-brand`), the
+ * shade the coin, the inside the coin's ground: the palette's own colours, no new one. Source of record:
+ * `assets/brand/copilot.svg` (brand.test.ts holds the two the same).
+ */
+const COPILOT_ARCH = 'M7 23A17 17 0 0 1 41 23V40Q41 43 38 43H10Q7 43 7 40Z';
+const COPILOT_LIT = 'M7.4 43C8 37 15 32 24 32C33 32 40 37 40.6 43ZM34 21a10 10 0 1 0-20 0a10 10 0 1 0 20 0Z';
+const COPILOT_SHADE = 'M19 43C23.6 36.6 30 33 37 33.4C39.4 35 40.4 38.4 40.6 43ZM27.4 12.2C21 13.8 17.4 20.4 18.4 28.6C22.6 28.2 26.6 26.6 29 23.6C31.6 20 31.2 14.8 27.4 12.2Z';
+const COPILOT_RIBBON = 'M27.4 12.2C31.2 14.8 31.6 20 29 23.6C25.4 28.6 21 31.4 16 33.4L13 43H19C23.6 34.6 33.6 31 34 21.4C34 17 31.6 13.4 27.4 12.2Z';
+const COPILOT_GLINT = 'M20.1 15.6a1.5 1.5 0 1 0-3 0a1.5 1.5 0 1 0 3 0Z';
+
 /** Exported for the source-parity test, not for drawing with. */
 export const MARK_GEOMETRY = {
   detail: { seal: DETAIL_SEAL, coin: DETAIL_COIN },
   small: { seal: SMALL_SEAL, coin: SMALL_COIN },
   favicon: { ground: FAVICON_GROUND, coin: FAVICON_COIN },
+  copilot: { arch: COPILOT_ARCH, lit: COPILOT_LIT, shade: COPILOT_SHADE, ribbon: COPILOT_RIBBON, glint: COPILOT_GLINT },
 } as const;
 
 const svg = (grid: number, size: number, seal: string, coin: string, label: string | null): string =>
@@ -135,3 +154,13 @@ export function inkWashDataUri(): string {
 </svg>`;
   return `data:image/svg+xml;base64,${btoa(doc)}`;
 }
+
+/** Copilot's character, `size` square. Decorative: the words beside it (or the entry's label) name Copilot. */
+export const copilotMark = (size = 24, className = 'cm'): string =>
+  `<svg class="${className}" data-mark="copilot" viewBox="4 4 40 40" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
+  `<path fill="var(--color-coin-ground)" d="${COPILOT_ARCH}"/>` +
+  `<path fill="var(--color-cue)" d="${COPILOT_LIT}"/>` +
+  `<path fill="var(--color-coin)" d="${COPILOT_SHADE}"/>` +
+  `<path fill="var(--color-cue)" d="${COPILOT_RIBBON}"/>` +
+  `<path fill="var(--color-surface)" fill-opacity="0.55" d="${COPILOT_GLINT}"/>` +
+  `<path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="${COPILOT_ARCH}"/></svg>`;

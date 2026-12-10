@@ -10,13 +10,14 @@
  *   E14 · the sidebar's customer search opens Customers, not the Inbox.
  */
 import { describe, expect, it } from 'vitest';
-import { NAV, NAV_ICON, shell, notFoundInside } from '../../src/api/web/layout.js';
+import { NAV, NAV_ICON, navGlyph, shell, notFoundInside } from '../../src/api/web/layout.js';
 import { SECTIONS_CSS } from '../../src/api/web/sectionsStyle.js';
 import { renderHelpHome } from '../../src/api/web/helpPanel.js';
 import { renderSearch, searchHelp, likeOf, snippet } from '../../src/api/web/globalSearch.js';
 import { renderAlerts } from '../../src/api/web/alertsList.js';
 import { withWorkspace, t, type RequestScope } from '../../src/api/web/say.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { copilotMark } from '../../src/core/owner/brand.js';
 
 const OWNER: RequestScope = { name: 'Lily', several: false, outreach: true, setup: null, books: true, viewerRole: 'owner', ads: true, business: 'Atlas Studio' };
 const page = (path: string, scope: Partial<RequestScope> = {}, locale: (typeof LOCALES)[number] = 'en') =>
@@ -39,8 +40,13 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
     expect(SECTIONS_CSS).not.toContain('84px');
   });
   it('Copilot and the assistant cannot be confused: two different drawings', () => {
-    expect(NAV_ICON['ask']).toBe('stars-minimalistic');
+    // The owner, 2026-12-09: Copilot is its own character (no longer the sparkle); the assistant keeps its bubble.
+    expect(NAV_ICON['ask']).toBeUndefined();
+    expect(navGlyph('ask')).toBe(copilotMark(28, 'ni cm'));
     expect(NAV_ICON['assistant']).toBe('chat-round');
+    const r = rail(page('/app'));
+    expect(r).toMatch(/data-nav="ask"[^>]*><svg class="ni cm" data-mark="copilot"/);
+    expect(r).not.toContain('stars-minimalistic');
   });
   it('the sidebar is headed with its area\'s name', () => {
     expect(page('/app/products')).toContain('<aside class="sect" aria-label="In this area"><p class="sect-title">Products</p>');

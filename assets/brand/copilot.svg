@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 40 40" width="40" height="40" role="img" aria-label="Copilot">
+  <path fill="#F5F1EA" d="M7 23A17 17 0 0 1 41 23V40Q41 43 38 43H10Q7 43 7 40Z"/>
+  <path fill="#9A0F5E" d="M7.4 43C8 37 15 32 24 32C33 32 40 37 40.6 43ZM34 21a10 10 0 1 0-20 0a10 10 0 1 0 20 0Z"/>
+  <path fill="#5A0A2E" d="M19 43C23.6 36.6 30 33 37 33.4C39.4 35 40.4 38.4 40.6 43ZM27.4 12.2C21 13.8 17.4 20.4 18.4 28.6C22.6 28.2 26.6 26.6 29 23.6C31.6 20 31.2 14.8 27.4 12.2Z"/>
+  <path fill="#9A0F5E" d="M27.4 12.2C31.2 14.8 31.6 20 29 23.6C25.4 28.6 21 31.4 16 33.4L13 43H19C23.6 34.6 33.6 31 34 21.4C34 17 31.6 13.4 27.4 12.2Z"/>
+  <path fill="#FFFFFF" fill-opacity="0.55" d="M20.1 15.6a1.5 1.5 0 1 0-3 0a1.5 1.5 0 1 0 3 0Z"/>
+  <path fill="none" stroke="#171717" stroke-width="3" stroke-linejoin="round" d="M7 23A17 17 0 0 1 41 23V40Q41 43 38 43H10Q7 43 7 40Z"/>
+</svg>

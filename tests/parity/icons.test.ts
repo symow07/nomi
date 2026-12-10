@@ -296,7 +296,9 @@ describe('the rail, in Solar\'s Linear set', () => {
   it('never a filled icon: nothing in the rail is filled but with "none"', () => {
     for (const [here, path] of ENTRIES) {
       const nav = navOf(page(here, path));
-      const icons = (nav.match(/<svg class="ni[\s\S]*?<\/svg>/g) ?? []).join('');
+      // The owner, 2026-12-09: Copilot's entry is its character, in colour ("instead of the stars"); every other icon stays a line.
+      const icons = (nav.match(/<svg class="ni[\s\S]*?<\/svg>/g) ?? []).filter((s) => !s.includes('data-mark="copilot"')).join('');
+      expect(nav).toContain('data-mark="copilot"');
       expect(icons).not.toContain('viewBox="0 0 256 256"');
       expect(icons.match(/fill="(?!none")[^"]*"/g), here).toBeNull();
     }
@@ -466,7 +468,8 @@ describe('one family on every screen: Solar, no emoji', () => {
   it('on a page, every icon is Solar\'s', () => {
     for (const l of LOCALES) {
       const html = page('advisor', '/app/advisor', l);
-      const svgs = (html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? []).filter((s) => !/class="mark/.test(s));
+      // The marks are drawn, not icons: Nomi's seal, and Copilot's character (the owner, 2026-12-09).
+      const svgs = (html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? []).filter((s) => !/class="mark/.test(s) && !s.includes('data-mark="copilot"'));
       expect(svgs.length, l).toBeGreaterThan(5);
       for (const s of svgs) expect(isSolar(s), `${l}: ${s.slice(0, 80)}`).toBe(true);
     }

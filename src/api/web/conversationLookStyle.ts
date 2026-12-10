@@ -54,6 +54,9 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
   background:radial-gradient(circle at 32% 28%, var(--color-surface) 0, var(--color-rail-bottom) 34%, var(--color-cue) 100%); }
 .cp-orb::after { content:""; position:absolute; inset:3px 5px auto auto; inline-size:4px; block-size:4px; border-radius:var(--radius-chip); background:var(--color-surface); opacity:0.7; }
 .cp-orb.is-small { inline-size:14px; block-size:14px; }
+/* Copilot's character (the owner, 2026-12-09): beside its name in each head, on Today's ask box and on the card's door. Its arch is drawn in the ink. */
+.cm { display:inline-block; flex:none; vertical-align:middle; color:var(--color-ink); }
+nav.side .navlink .ni.cm { color:inherit; }
 .cp-orb.is-small::after { inset:2px 4px auto auto; inline-size:3px; block-size:3px; }
 
 /* 3 · Three voices. */

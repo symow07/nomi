@@ -4,19 +4,20 @@ import { askTools } from './composer.js';
 import { esc, conversationUrl, back, deeper } from './layout.js';
 import { t } from './say.js';
 import * as show from './values.js';
-import { markDetail } from '../../core/owner/brand.js';
+import { markDetail, copilotMark } from '../../core/owner/brand.js';
 
 /**
  * THE COPILOT PANE (the owner, 2026-11-29: "there should be no customer" in it; "the Copilot … is just a snip from the
  * actual Copilot page"). One pane, Copilot alone: the customer's facts are their card and their page, opened from their
- * face and name in the head. Its mark is Copilot's own small orb, not Nomi's seal: Nomi is the one who answers customers.
+ * face and name in the head. Its mark is Copilot's own character (the owner, 2026-12-09), not Nomi's seal: Nomi is the one who
+ * answers customers. The small orb is still drawn under an answer and on the door, and stays hidden (the owner, 2026-12-01).
  */
 export function renderConversationTools(conversationId: string, locale: Locale): string {
   const href = `/app/inbox/${encodeURIComponent(conversationId)}/copilot`;
   return `<aside class="conversation-tools" id="conversation-tools" data-conversation-tools data-copilot-url="${href}" aria-label="${esc(t(locale, 'inbox.tools.ask'))}">
     <header class="ct-head">${/* The owner, 2026-11-30 (after Intercom's): the pane's own corner holds one control that folds it away, drawn as
         the pane it closes. Its words ("Back to conversation") are its name where the pane is the whole screen. */ ''}${back('#latest', t(locale, 'inbox.tools.close'), `data-close-tool title="${esc(t(locale, 'inbox.tools.collapse'))}"`)}
-      <p class="ct-title">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p>
+      <p class="ct-title">${copilotMark(20)}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></p>
     </header>
     ${/* Audit F13 — ONE line says the pane is opening, working, or could not answer: this one, above what it speaks of. The slot starts empty. */ ''}<p class="ct-status" data-tool-status role="status" aria-live="polite"
       data-loading="${esc(t(locale, 'inbox.tools.loading'))}" data-busy="${esc(t(locale, 'inbox.tools.busy'))}"
@@ -82,7 +83,7 @@ export function renderCopilotPanel(locale: Locale, view: CopilotPanelView): stri
   // the title ("Using the current conversation with …") is gone too, on the owner's word: the pane sits beside that conversation.
   return `<section class="copilot-panel${view.answer ? ' has-answer' : ''}" data-copilot-panel data-conversation-id="${esc(view.conversationId)}" data-revision="${esc(view.revision)}" aria-labelledby="copilot-title">
     ${back(conversationUrl(view.conversationId), t(locale, 'inbox.tools.close')).replace('class="back"', 'class="back cp-back"')}
-    <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotOrb()}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
+    <header class="cp-head"><h2 id="copilot-title" tabindex="-1">${copilotMark(22)}<span>${esc(t(locale, 'inbox.tools.ask'))}</span></h2>
     </header>
     ${/* The owner, 2026-11-30: before anything is asked, the seal rests faded in the middle of the pane. */ ''}${view.answer ? '' : `<div class="cp-seal" aria-hidden="true">${markDetail(120, null)}</div>`}
     ${/* The owner, 2026-11-30 (after Intercom's Copilot): an answer is set out in parts, not one block: a heading that says what this is, the words in their paragraphs, then what they rest on. */ ''}${view.answer ? `<section class="cp-answer" aria-label="${esc(t(locale, 'inbox.tools.answer'))}"><h3 class="cp-attribution">${copilotOrb('is-small')}<span>${esc(t(locale, view.intent ? `inbox.tools.head.${view.intent}` : 'inbox.tools.answer'))}</span></h3>${

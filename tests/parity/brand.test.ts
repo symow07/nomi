@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { linkedCss } from './linked-css.js';
 import { readFile } from 'node:fs/promises';
 import { shell, loginPage } from '../../src/api/web/layout.js';
-import { MARK_GEOMETRY, markDetail, markSmall, faviconDataUri } from '../../src/core/owner/brand.js';
+import { MARK_GEOMETRY, copilotMark, markDetail, markSmall, faviconDataUri } from '../../src/core/owner/brand.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
@@ -22,6 +22,21 @@ const page = (locale: 'en' | 'zh' | 'ar' | 'es' | 'fr' = 'en', avatar = markSmal
 
 /** The drawing of an SVG: its paths' `d`, in order, the fills ignored. */
 const pathsOf = (svg: string): string[] => [...svg.matchAll(/<path [^>]*\bd="([^"]+)"/g)].map((m) => m[1]!);
+
+describe('Copilot\'s character (the owner, 2026-12-09) cannot drift from assets/brand/copilot.svg', () => {
+  it('draws the same shapes, in the palette\'s own colours, faceless and decorative', async () => {
+    const svg = await readFile(new URL('../../assets/brand/copilot.svg', import.meta.url), 'utf8');
+    const g = MARK_GEOMETRY.copilot;
+    expect(pathsOf(svg)).toEqual([g.arch, g.lit, g.shade, g.ribbon, g.glint, g.arch]);
+    expect(pathsOf(copilotMark())).toEqual(pathsOf(svg));
+    for (const c of [DESIGN_TOKENS.color.coinGround, DESIGN_TOKENS.color.brand, DESIGN_TOKENS.color.coin, DESIGN_TOKENS.color.ink]) expect(svg).toContain(`"${c}"`);
+    const m = copilotMark(24);
+    for (const v of ['--color-coin-ground', '--color-cue', '--color-coin', '--color-surface']) expect(m).toContain(`var(${v})`);
+    expect(m).toContain('stroke="currentColor"');
+    expect(m).toContain('aria-hidden="true"');
+    expect(m).not.toMatch(/\bid=|#[0-9A-F]{6}/i);   // no ids (it is drawn many times on a page), no colour typed in
+  });
+});
 
 describe('M30 · the inline mark cannot drift from assets/brand/', () => {
   it('matches the source of record, in every cut', async () => {

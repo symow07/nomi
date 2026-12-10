@@ -11,6 +11,7 @@ import { checkPhrasing, type CheckInput } from '../../src/advisor/check.js';
 import type { AdvisorModel } from '../../src/llm/ports.js';
 import type { Db } from '../../src/db/client.js';
 import { NAV, esc } from '../../src/api/web/layout.js';
+import { copilotMark } from '../../src/core/owner/brand.js';
 import { t } from '../../src/api/web/say.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { messages, type MessageKey } from '../../src/core/owner/i18n/messages.js';
@@ -410,8 +411,9 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
   for (const l of LOCALES) {
     it(`${l} · offers visible examples, a native question and the history door`, () => {
       const html=renderAdvisor(l);
-      // The conversation redrawn (the owner, 2026-11-29): the title carries Copilot's own orb, not the seal.
-      expect(html).toContain(`<h1 class="page ask-title"><span class="cp-orb" aria-hidden="true"></span><span>${esc(t(l,'assistantArea.ask'))}</span></h1>`);
+      // The conversation redrawn (the owner, 2026-11-29): the title carries Copilot's own mark, not the seal; since
+      // 2026-12-09 that mark is its character.
+      expect(html).toContain(`<h1 class="page ask-title">${copilotMark(28)}<span>${esc(t(l,'assistantArea.ask'))}</span></h1>`);
       // the text cleanup (2026-11-26): no greeting, and with nothing earlier to show, no history column either
       // The owner, 2026-11-30: the conversations are a side panel the reader opens and closes; it starts closed.
       expect(html).toContain('<details class="ask-threads"><summary');
