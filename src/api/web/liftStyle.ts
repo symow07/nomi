@@ -213,7 +213,6 @@ export const LIFT_CSS = `
   .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) main .sa-close { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-12)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-12)); display:inline-grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); }
   .owner-shell main .sa-close:hover { background:var(--color-sand); color:var(--color-ink); }
   .owner-shell main .sa-close > .xi { inline-size:18px; block-size:18px; }
-  .owner-shell .layout:has(.navfoot > a[data-nav="settings"][aria-current="page"]) > .content > .help-door { position:fixed; z-index:42; inset-block-start:calc(4vh + var(--space-8)); inset-inline-end:calc(max(var(--space-24), 50vw - 640px) + var(--space-48) + var(--space-8)); }
 }
 
 /* rounder: fields with soft corners, a search field as one bubble */

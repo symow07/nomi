@@ -75,7 +75,9 @@ describe('the identity system: the brand draws, the meanings do not', () => {
     expect(wrong).toEqual([]);
     // …and each kind is really drawn: the reading finds what it looks for.
     expect(rings).toBeGreaterThanOrEqual(5);
-    expect(underlines).toBeGreaterThanOrEqual(8);
+    // Rule 156 (the owner, 2026-12-09): nothing in the app is underlined; the sign-in and public pages still are
+    // (tests/parity/navigation-ready.test.ts holds the app's sheets to none).
+    expect(underlines).toBeGreaterThanOrEqual(2);
     expect(on).toBeGreaterThanOrEqual(3);
   });
 

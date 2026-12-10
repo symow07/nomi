@@ -15,7 +15,6 @@ main:has(.product-area){max-width:var(--measure-column);}
 .pa-pager a{justify-content:center;min-width:44px;}
 .pa-products{max-width:100%;}
 .pa-products .prod{gap:var(--space-16);text-decoration:none;scroll-margin-block-start:var(--space-24);}
-.pa-products .prod:hover .prod-h b{text-decoration:underline;text-underline-offset:.2em;}
 .pa-products .prod-h{font-size:var(--font-size-base);overflow-wrap:anywhere;}
 .pa-products .prod-b{font-size:var(--font-size-base);line-height:var(--line-height);font-variant-numeric:tabular-nums;}
 .pa-products .p-tag{display:block;font-size:var(--font-size-small);margin-top:var(--space-4);}
@@ -69,7 +68,6 @@ main:has(.product-area){max-width:var(--measure-column);}
 .pa-products .prod-open{color:inherit;text-decoration:none;}
 .pa-products .prod-open::after{content:"";position:absolute;inset:0;}
 .pa-products .p-fix{position:relative;z-index:1;text-decoration:none;}
-.pa-products .p-fix:hover{text-decoration:underline;}
 .pd-head>.pd-id{grid-area:id;}
 .pd-photo{width:10rem;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-control);}
 .pd-photo img{width:100%;height:100%;object-fit:contain;}

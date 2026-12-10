@@ -148,7 +148,8 @@ describe('Phase 9 · B5 · Connecting Messenger and Instagram', () => {
   it('V1-458 · a link to Meta looks like a link and says it leaves', () => {
     const html = renderMetaHelp('en');
     expect(html).toContain(`${AWAY}<span class="sr">(opens Meta’s site)</span></a>`);
-    expect(css).toMatch(/\.help-links a \{ color:var\(--color-ink\); text-decoration:underline;/);
+    // Rule 156 (the owner, 2026-12-09): no underline in the app; the link stands out by weight and its leaving arrow.
+    expect(css).toMatch(/\.help-links a \{ color:var\(--color-ink\);[^}]*font-weight:600;/);
   });
 
   it('V1-460 · Arabic: the apps are named in Arabic, as on the Channels page', () => {

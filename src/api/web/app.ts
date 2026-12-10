@@ -31,6 +31,7 @@ import { productReturnHref } from './productNavigation.js';
 import { customerArea, customerReturnHref } from './customers.js';
 import { loadOperationsSnapshot } from './operations.js';
 import { profileMenu } from './profileMenu.js';
+import { registerCompression } from './compress.js';
 import { readSendingState, SENDING_PAGES } from './sendingStatus.js';
 import { zoneOf } from '../../db/zone.js';
 import { invoiceConversation, sendInvoice } from '../../outbound/invoiceSend.js';
@@ -767,6 +768,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     if (deps.secureCookie && !reply.hasHeader('strict-transport-security')) reply.header('strict-transport-security', 'max-age=31536000');
     return payload;
   });
+  // Rule 156 — text travels compressed (compress.ts); after the hook above, so it sees each answer's cache-control.
+  registerCompression(app);
   app.addHook('onRequest', async (req, reply) => {
     if (!req.url.startsWith('/app')) return;
     const s = sessionOf(req);
