@@ -124,7 +124,7 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
     expect(comment).toContain('73,700');
-    expect(comment).toContain('73,629');
+    expect(comment).toContain('73,675');
     expect(comment).toContain('70,100');
     expect(comment).toContain('70,023');
     expect(comment).toContain('69,500');

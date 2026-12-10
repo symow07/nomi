@@ -654,7 +654,8 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     doc.addEventListener('input', changed);
     doc.addEventListener('change', changed);
     doc.addEventListener('reset', clean);
-    doc.addEventListener('click', function (e) {
+    /* After in-page handlers. */
+    window.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
       if (going || !a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if ((a.getAttribute('target') && a.getAttribute('target') !== '_self') || a.hasAttribute('download')) return;

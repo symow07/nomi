@@ -102,6 +102,13 @@ describe('rule 104: the settings page template in a real browser', () => {
       await w.page.click('[data-ask-no]');
       expect(await w.page.isVisible('dialog[data-ask]')).toBe(false);
       expect(w.asked).toEqual([]);
+      // A link the page's own script handles in place (a card, the help sheet: delegated on the document, set up after
+      // this script) is not leaving: nothing asks.
+      await w.page.evaluate(`document.addEventListener('click', function f(e) { if (!e.target.closest('#away')) return; e.preventDefault(); window.inPlace = 1; document.removeEventListener('click', f); })`);
+      await w.page.click('#away');
+      await w.page.waitForTimeout(200);
+      expect(await w.page.evaluate('window.inPlace')).toBe(1);
+      expect(await w.page.isVisible('dialog[data-ask]')).toBe(false);
       expect(new URL(w.page.url()).pathname).toBe('/app/settings/team');
       expect(await w.page.inputValue('#f-name')).toBe('After');
       // A reload can only be asked by the browser: its own box, once; staying keeps the words.
