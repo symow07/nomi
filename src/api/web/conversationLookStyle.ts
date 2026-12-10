@@ -62,7 +62,7 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
 .cm-pic.cm-22 { inline-size:22px; block-size:22px; }
 .cm-pic.cm-24 { inline-size:24px; block-size:24px; }
 .cm-pic.cm-28 { inline-size:28px; block-size:28px; }
-.owner-shell nav.side .navlink .ni.cm-pic { inline-size:24px; block-size:24px; margin:-2px; }
+.owner-shell nav.side .navlink .ni.cm-pic { inline-size:24px; block-size:24px; margin:calc((20px - 24px) / 2); }
 .cp-orb.is-small::after { inset:2px 4px auto auto; inline-size:3px; block-size:3px; }
 
 /* 3 · Three voices. */
