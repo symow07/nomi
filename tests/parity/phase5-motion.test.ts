@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
-import { shell, atWork } from '../../src/api/web/layout.js';
+import { shell, atWork, esc } from '../../src/api/web/layout.js';
 import * as TOKENS from '../../src/core/owner/tokens.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { mintFlash, readFlash, flashBanner, liveRegion, UNDO_ACTION } from '../../src/api/web/flash.js';
@@ -687,7 +687,8 @@ describe('phase 5 · asking first in the product\'s own dialog, not the browser\
   it('every owner page carries the dialog, closed, its going-ahead and Cancel in the page\'s language', () => {
     for (const l of LOCALES) {
       const html = shell({ title: 'T', active: 'home', locale: l, path: '/app', bodyHtml: '' });
-      expect(html, l).toContain(`<dialog class="ask" aria-labelledby="ask-q" data-ask><p class="ask-q" id="ask-q" data-ask-q></p>`);
+      // Rule 157: it also carries the three lines it says when a page with unsaved fields is left.
+      expect(html, l).toContain(`<dialog class="ask" aria-labelledby="ask-q" data-ask data-leave-q="${esc(t(l, 'leave.q'))}" data-leave-go="${esc(t(l, 'leave.go'))}" data-leave-stay="${esc(t(l, 'leave.stay'))}"><p class="ask-q" id="ask-q" data-ask-q></p>`);
       expect(html, l).toContain(`data-ask-no autofocus>${t(l, 'common.cancel')}</button>`);
       expect(html, l).not.toMatch(/<dialog[^>]* open/);
     }

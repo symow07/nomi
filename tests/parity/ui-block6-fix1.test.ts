@@ -117,11 +117,14 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // 68,500: Copilot's box answers inside its side panel. Rule 148 to 68,600: a face fetches the customer preview.
   // The alignment audit (M1, M2) to 69,500: the desk's help beside the page, an opened reply fold in view.
   // Rule 156 to 70,100: Settings' close goes back where it opened, and a page prepared long ago is read again.
-  it('the comment above the 70,100 ceiling names 70,100 and what it measured', () => {
+  // Rule 157 to 73,700: only a real change asks before leaving, and in Nomi's own dialog.
+  it('the comment above the 73,700 ceiling names 73,700 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(70_100)');
+    const at = test.indexOf('toBeLessThan(73_700)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('73,700');
+    expect(comment).toContain('73,629');
     expect(comment).toContain('70,100');
     expect(comment).toContain('70,023');
     expect(comment).toContain('69,500');

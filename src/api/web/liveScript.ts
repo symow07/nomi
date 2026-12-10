@@ -505,14 +505,27 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* Phase 5: the product's own dialog in place of the browser's grey box, for
      every button that asks first (its question in data-confirm). Without it,
      or in a browser that cannot, the button still asks with the browser's own. */
+  var askFirst = 0;
   function asking() {
     var box = doc.querySelector('[data-ask]');
     if (!box || typeof box.showModal !== 'function') return;
     var said = box.querySelector('[data-ask-q]');
     var yes = box.querySelector('[data-ask-yes]');
     var no = box.querySelector('[data-ask-no]');
+    var cancel = no.textContent;
     var pending = 0;
     function shut() { pending = 0; box.close(); }
+    /* Rule 157: unsaved fields ask here too; yes runs go. */
+    askFirst = function (q, verb, stay, go) {
+      if (box.open) return false;
+      pending = go;
+      said.textContent = q;
+      yes.textContent = verb;
+      yes.className = 'btn danger';
+      no.textContent = stay;
+      box.showModal();
+      return true;
+    };
     doc.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('button[data-confirm]') : 0;
       if (!b || !b.form || typeof b.form.requestSubmit !== 'function') return;
@@ -528,11 +541,13 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       /* The yes says the act: a switch shows its state, so it names its verb in data-verb. */
       yes.textContent = b.getAttribute('data-verb') || String(b.textContent || '').trim();
       yes.className = 'btn ' + (/(^| )danger( |$)/.test(String(b.className)) ? 'danger' : 'send');
+      no.textContent = cancel;
       box.showModal();
     }, true);
     yes.addEventListener('click', function () {
       var b = pending;
       shut();
+      if (typeof b === 'function') return b();
       /* 0126 — a form that erases carries asked=0; said yes here, it goes with asked=1. With no script, the route asks on a page. */
       var said1 = b && b.form.querySelector ? b.form.querySelector('input[name="asked"]') : 0;
       if (said1) said1.value = '1';
@@ -600,31 +615,81 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     }, true);
   }
 
-  /* Rule 104: one Save per settings page. A form marked data-save is changed once a field in it is typed in or
-     chosen; leaving the page then asks first, in the browser's own words. Sending that form, or its Cancel (a reset),
-     clears the mark. A list's search box is not a field. */
+  /* Rules 104 + 157: a data-save form is changed only while a field differs from how it was drawn. Leaving by a link
+     or another form asks in Nomi's dialog; a reload or closed tab only the browser can ask. Save or Cancel clears it. */
   function unsaved() {
+    var box = doc.querySelector('[data-ask]'), going = false;
     function saved(el) {
       var f = el && !el.hasAttribute('data-list-q') ? (el.form || (el.closest ? el.closest('form') : null)) : null;
       return f && f.hasAttribute('data-save') ? f : null;
     }
-    function changed(e) { var f = e.target && e.target.hasAttribute ? saved(e.target) : null; if (f) f.setAttribute('data-dirty', ''); }
+    function differs(f) {
+      var all = f.elements, i, j, el, t, d;
+      for (i = 0; i < all.length; i++) {
+        el = all[i]; t = el.type;
+        if (el.disabled || el.hasAttribute('data-list-q') || /^(hidden|submit|reset|button|image)$/.test(t) || !el.name) continue;
+        if (t === 'checkbox' || t === 'radio') { if (el.checked !== el.defaultChecked) return true; }
+        else if (t === 'file') { if (el.value) return true; }
+        else if (el.tagName === 'SELECT') {
+          for (j = 0, d = -1; j < el.options.length; j++) if (el.options[j].defaultSelected) { d = j; if (!el.multiple) break; }
+          if (el.multiple) { for (j = 0; j < el.options.length; j++) if (el.options[j].selected !== el.options[j].defaultSelected) return true; }
+          else if (el.selectedIndex !== (d < 0 ? (el.options.length ? 0 : -1) : d)) return true;
+        }
+        else if (String(el.value).replace(/\\r\\n/g, '\\n') !== String(el.defaultValue).replace(/\\r\\n/g, '\\n')) return true;
+      }
+      return false;
+    }
+    function mark(f) { if (differs(f)) f.setAttribute('data-dirty', ''); else f.removeAttribute('data-dirty'); }
+    function changed(e) { var f = e.target && e.target.hasAttribute ? saved(e.target) : null; if (f) mark(f); }
     function clean(e) { var f = e.target; if (f && f.hasAttribute && f.hasAttribute('data-save')) f.removeAttribute('data-dirty'); }
+    function held() {
+      var marked = doc.querySelectorAll('form[data-save][data-dirty]');
+      for (var i = 0; i < marked.length; i++) { mark(marked[i]); if (marked[i].hasAttribute('data-dirty')) return marked[i]; }
+      return null;
+    }
+    function ask(go) {
+      if (!askFirst || !box) return false;
+      return askFirst(box.getAttribute('data-leave-q'), box.getAttribute('data-leave-go'), box.getAttribute('data-leave-stay'), function () { going = true; go(); });
+    }
     doc.addEventListener('input', changed);
     doc.addEventListener('change', changed);
-    doc.addEventListener('submit', clean);
     doc.addEventListener('reset', clean);
+    doc.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (going || !a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if ((a.getAttribute('target') && a.getAttribute('target') !== '_self') || a.hasAttribute('download')) return;
+      var to;
+      try { to = new window.URL(a.href, location.href); } catch (x) { return; }
+      if (to.origin !== location.origin || !/^https?:$/.test(to.protocol)) return;
+      if (to.pathname === location.pathname && to.search === location.search && to.hash) return;
+      if (!held()) return;
+      if (ask(function () { location.href = to.href; })) e.preventDefault();
+    });
+    /* Another form sending: asked before sending() marks it busy. */
+    doc.addEventListener('submit', function (e) {
+      var f = e.target, by = e.submitter;
+      if (!f || !f.hasAttribute || !f.getAttribute) return;
+      if (f.hasAttribute('data-save')) { clean(e); return; }
+      if (going || e.defaultPrevented || f.getAttribute('method') === 'dialog' || (f.getAttribute('target') && f.getAttribute('target') !== '_self')) return;
+      if (f.closest && f.closest('[data-conversation-tools]')) return;
+      if (!held()) return;
+      if (ask(function () { if (typeof f.requestSubmit !== 'function') f.submit(); else if (by && by.form === f) f.requestSubmit(by); else f.requestSubmit(); })) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
     window.addEventListener('beforeunload', function (e) {
-      if (!doc.querySelector('form[data-save][data-dirty]')) return;
+      if (going || !held()) return;
       e.preventDefault();
       e.returnValue = '';
       /* Still here a moment later: the person stayed. The form that was on its way is given back its button. */
       setTimeout(function () {
-        var held = doc.querySelectorAll('[data-sending]'), busy = doc.querySelectorAll('[aria-busy]'), i;
-        for (i = 0; i < held.length; i++) held[i].removeAttribute('data-sending');
+        var wait = doc.querySelectorAll('[data-sending]'), busy = doc.querySelectorAll('[aria-busy]'), i;
+        for (i = 0; i < wait.length; i++) wait[i].removeAttribute('data-sending');
         for (i = 0; i < busy.length; i++) busy[i].removeAttribute('aria-busy');
       }, 0);
     });
+    window.addEventListener('pageshow', function () { going = false; });
   }
 
   /* Rule 104: a long list (data-list) with its rows marked data-row. Over ten rows it gets its search box, and shows
