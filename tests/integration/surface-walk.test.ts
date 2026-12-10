@@ -587,6 +587,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         let navIcons = 0;
         for (const m of nav.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)) {
           if (/class="mark"/.test(m[1]!)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
+          if (/data-mark="copilot"/.test(m[1]!)) continue;              // Copilot's character (the owner, 2026-12-10), brand.ts too
           navIcons++;
           if (!/viewBox="0 0 24 24"/.test(m[1]!) || !/ fill="none"/.test(m[1]!) || !solarDrawings.has(m[2]!)) {
             problems.push(`${at}: a nav icon that is not Solar's Linear drawing: ${m[0].slice(0, 80)}`);
