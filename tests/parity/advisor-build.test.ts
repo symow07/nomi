@@ -413,7 +413,7 @@ describe('the page · a fact, a fixed sentence, advice under its label, and the 
       const html=renderAdvisor(l);
       // The conversation redrawn (the owner, 2026-11-29): the title carries Copilot's own mark, not the seal; since
       // 2026-12-09 that mark is its character.
-      expect(html).toContain(`<h1 class="page ask-title">${copilotMark(28)}<span>${esc(t(l,'assistantArea.ask'))}</span></h1>`);
+      expect(html).toContain(`<h1 class="page ask-title">${copilotMark(28, 'cm', 'cm-page')}<span>${esc(t(l,'assistantArea.ask'))}</span></h1>`);
       // the text cleanup (2026-11-26): no greeting, and with nothing earlier to show, no history column either
       // The owner, 2026-11-30: the conversations are a side panel the reader opens and closes; it starts closed.
       expect(html).toContain('<details class="ask-threads"><summary');

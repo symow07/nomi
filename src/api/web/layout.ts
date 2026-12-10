@@ -118,7 +118,7 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
  * A rail entry's drawing. Copilot is its character (the owner, 2026-12-09: "a character for it … instead of the stars",
  * on the sidebar and on Copilot), drawn in the icon's box; every other entry is its line icon.
  */
-export const navGlyph = (id: string): string => id === 'ask' ? copilotMark(28, 'ni cm') : railIcon(NAV_ICON[id] ?? 'home-2');
+export const navGlyph = (id: string, where: 'rail' | 'more' = 'rail'): string => id === 'ask' ? copilotMark(28, 'ni cm', `cm-${where}`) : railIcon(NAV_ICON[id] ?? 'home-2');
 
 
 /**
@@ -3438,7 +3438,7 @@ export function shell(input: {
   const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), null, behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id, 'more')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
   return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter((n) => foot.includes(n.id)).map(draw).join('')}${input.me ?? input.split?.me ?? ''}</div>${more}`);
 
 }

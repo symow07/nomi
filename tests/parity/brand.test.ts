@@ -23,18 +23,22 @@ const page = (locale: 'en' | 'zh' | 'ar' | 'es' | 'fr' = 'en', avatar = markSmal
 /** The drawing of an SVG: its paths' `d`, in order, the fills ignored. */
 const pathsOf = (svg: string): string[] => [...svg.matchAll(/<path [^>]*\bd="([^"]+)"/g)].map((m) => m[1]!);
 
-describe('Copilot\'s character (the owner, 2026-12-09) cannot drift from assets/brand/copilot.svg', () => {
+describe('Copilot\'s character (the owner, 2026-12-10: "exactly like the image", in a thin round circle) cannot drift from assets/brand/copilot.svg', () => {
   it('draws the same shapes, in the palette\'s own colours, faceless and decorative', async () => {
     const svg = await readFile(new URL('../../assets/brand/copilot.svg', import.meta.url), 'utf8');
     const g = MARK_GEOMETRY.copilot;
-    expect(pathsOf(svg)).toEqual([g.arch, g.lit, g.shade, g.ribbon, g.glint, g.arch]);
-    expect(pathsOf(copilotMark())).toEqual(pathsOf(svg));
-    for (const c of [DESIGN_TOKENS.color.coinGround, DESIGN_TOKENS.color.brand, DESIGN_TOKENS.color.coin, DESIGN_TOKENS.color.ink]) expect(svg).toContain(`"${c}"`);
-    const m = copilotMark(24);
-    for (const v of ['--color-coin-ground', '--color-cue', '--color-coin', '--color-surface']) expect(m).toContain(`var(${v})`);
+    const shapes = [g.ring, g.ring, g.body, g.head, g.hollow, g.ribbon, g.fold, g.ring];
+    expect(pathsOf(svg)).toEqual(shapes);
+    expect(pathsOf(copilotMark())).toEqual(shapes);
+    for (const c of [DESIGN_TOKENS.color.coinGround, DESIGN_TOKENS.color.copilot, DESIGN_TOKENS.color.brand, DESIGN_TOKENS.color.coin, DESIGN_TOKENS.color.ink]) expect(svg).toContain(`"${c}"`);
+    const m = copilotMark(24, 'cm', 'k');
+    for (const v of ['--color-coin-ground', '--color-copilot', '--color-cue', '--color-coin', '--color-ink']) expect(m).toContain(`var(${v})`);
+    expect(m).not.toContain('--color-brand');            // the owner theme inks the brand: the shade is the cue
     expect(m).toContain('stroke="currentColor"');
     expect(m).toContain('aria-hidden="true"');
-    expect(m).not.toMatch(/\bid=|#[0-9A-F]{6}/i);   // no ids (it is drawn many times on a page), no colour typed in
+    expect(m).not.toMatch(/#[0-9A-F]{6}/i);              // no colour typed in
+    // every id is the key's, so two places on one page never share a gradient
+    expect([...m.matchAll(/\bid="([^"]+)"/g)].every((x) => x[1]!.startsWith('k-'))).toBe(true);
   });
 });
 

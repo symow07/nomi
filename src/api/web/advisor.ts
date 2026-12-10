@@ -214,7 +214,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
   const earlier=(history.earlier??[]).filter(r=>r.id!==thread);
   const question=exchange?.answer.kind==='failed'?exchange.asked:'';
   const business=businessName();
-  return `<div class="ask-page"><h1 class="page ask-title">${copilotMark(28)}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
+  return `<div class="ask-page"><h1 class="page ask-title">${copilotMark(28, 'cm', 'cm-page')}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
     <div class="ask-workspace">${threadsDrawer(locale,earlier)}<div class="ask-conversation">
     ${/* The owner, 2026-11-30: an empty Copilot page shows the seal, faded, in its middle, and under it three cards side by
        side, each a question Copilot answers in one tap (this page only, not the side panel); the box sits at the foot. */''}${atRest?`<div class="cp-start"><div class="cp-seal" aria-hidden="true">${markDetail(120,null)}</div>
@@ -244,7 +244,7 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
   const full = thread ? `/app/assistant/ask/${esc(thread)}#latest` : '/app/assistant/ask';
   const hidden = `<input type="hidden" name="panel" value="1">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}`;
   const starters = atRest ? `<div class="cp-side-start">${STARTERS.map(([k]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="btn ghost" type="submit">${esc(t(locale, k))}</button></form>`).join('')}</div>` : '';
-  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22)}<span>${esc(name)}</span></h1>${deeper(full, t(locale, 'copilot.side.full'))}</header>
+  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22, 'cm', 'cm-side')}<span>${esc(name)}</span></h1>${deeper(full, t(locale, 'copilot.side.full'))}</header>
     ${flashBanner(history.flash ?? null)}${starters}
     <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
       ${turns.map((k, i) => { const newest = exchange === null && i === turns.length - 1; return exchangeHtml(locale, k.question, asAnswer(k), newest, newest ? history.cost ?? null : null); }).join('')}

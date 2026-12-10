@@ -167,7 +167,7 @@ export function renderCustomerPreview(p: CustomerPreview, locale: Locale, now: D
   const conversation = c.conversationId ?? p.selection.conversationId;
   const door = conversation && conversation !== openedFrom
     ? `<a class="pv-go pc-open" href="${conversationUrl(conversation)}">${esc(t(locale, 'pcard.open'))}${GO}</a>` : '';
-  const copilot = `<a class="pv-ask" href="/app/assistant/ask/panel?from=${encodeURIComponent(record)}" data-card title="${esc(t(locale, 'preview.copilot'))}" aria-label="${esc(t(locale, 'preview.copilot'))}">${copilotMark(20, 'pv-ic cm')}</a>`;
+  const copilot = `<a class="pv-ask" href="/app/assistant/ask/panel?from=${encodeURIComponent(record)}" data-card title="${esc(t(locale, 'preview.copilot'))}" aria-label="${esc(t(locale, 'preview.copilot'))}">${copilotMark(20, 'pv-ic cm', 'cm-card')}</a>`;
   return `<article class="pview" data-card-body aria-labelledby="pc-name">
     <div class="pv-head"><span class="pv-face">${face({ clientId: c.clientId, name: c.name, photo: c.photo }, 'l')}${mark ? `<span class="pv-mark">${mark}</span>` : ''}</span>
       <div class="pv-who"><h1 class="pv-name" id="pc-name"><bdi>${esc(name)}</bdi></h1>${sub ? `<p class="pv-sub">${sub}</p>` : ''}</div></div>

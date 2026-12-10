@@ -224,6 +224,9 @@ export const DESIGN_TOKENS = {
     // Seal artwork and favicon retain their supplied colours.
     coin: '#5A0A2E',
     coinGround: '#F5F1EA',
+    // Copilot's character (the owner, 2026-12-10: "exactly like the image"): the hot magenta of its light, the
+    // character's alone (brand.ts). The sixth magenta, by the owner's picture.
+    copilot: '#E8197F',
   },
   /**
    * A colour by the JOB it does, named after one of the palette's own (never a
