@@ -10,8 +10,9 @@ import { pageHead, setRow, setSection, saveForm, saveActs, rowSwitch, rowAction,
  * THE SETTINGS OVERHAUL (rule 104) — the template's parts in real Chromium, on a page the shell draws with its own
  * stylesheet and script (no database, no network: every request is answered here).
  *
- * The owner's condition 2: leaving a page with a changed, unsaved field asks first, in the browser's own words; Save
- * and Cancel clear it; a page nobody changed never asks. And the parts that need a browser to be believed: a list
+ * The owner's condition 2, as rule 157 changed it: leaving a page with a changed, unsaved field asks first, in Nomi's
+ * own dialog for a link or another form on the page, in the browser's own words only for a reload or a closed tab;
+ * Save and Cancel clear it; a page nobody changed, or changed and put back, never asks. And the parts that need a browser to be believed: a list
  * over ten rows shows 25 at a time behind "Show more" and filters as its search box is typed in; a row switch is a
  * 44 px target on a phone; nothing widens the page at 390.
  */
@@ -22,6 +23,7 @@ const body = (): string => settingsArea(
   pageHead('Team', 'Who can sign in.')
   + saveForm('/saved', setSection({ title: 'Details', rows: [
     setRow('en', { label: 'Name', forId: 'f-name', needed: true, control: '<input id="f-name" name="name" value="Before" />' }),
+    setRow('en', { label: 'Languages', forId: 'f-es', control: '<label><input type="checkbox" id="f-es" name="lang" value="es" /> Español</label>' }),
     setRow('en', { label: 'Account', forId: 'f-acc', control: pickField('en', { id: 'f-acc', name: 'account', list: 'accs', current: rows[0]! }) }),
   ] }) + pickList('accs', rows) + saveActs('en'))
   + setSection({ title: 'Accounts', rows: searchList('en', `<table class="team-table"><tbody>${rows.map((r, i) =>
@@ -49,7 +51,7 @@ describe('rule 104: the settings page template in a real browser', () => {
   });
   afterAll(async () => { await app.close(); });
 
-  it.skipIf(!CHROMIUM)('unsaved changes ask before the page is left; Save and Cancel clear them; the list searches and shows 25 at a time; 44 px on a phone', async () => {
+  it.skipIf(!CHROMIUM)('unsaved changes ask before the page is left (rule 157: Nomi\'s dialog for links and forms, only real changes); Save and Cancel clear them; the list searches and shows 25 at a time; 44 px on a phone', async () => {
     const { chromium } = await import('playwright');
     const browser = await chromium.launch({ headless: true });
     try {
@@ -75,26 +77,66 @@ describe('rule 104: the settings page template in a real browser', () => {
       expect(w.asked).toEqual([]);
       await w.context.close();
 
-      // 2 · A field typed in: leaving asks (the browser's own prompt); staying keeps the page and what was typed.
+      // 1b · Touched and put back (a chip clicked twice, a word typed and taken out): nothing changed, nothing asks.
+      w = await open(1440);
+      await w.page.click('#f-es');
+      expect(await w.page.getAttribute('form[data-save]', 'data-dirty')).toBe('');
+      await w.page.click('#f-es');
+      await w.page.fill('#f-name', 'Befor');
+      await w.page.fill('#f-name', 'Before');
+      expect(await w.page.getAttribute('form[data-save]', 'data-dirty')).toBeNull();
+      await w.page.click('#away');
+      await w.page.waitForSelector('#there');
+      expect(w.asked).toEqual([]);
+      await w.context.close();
+
+      // 2 · A field typed in: a link asks in Nomi's own dialog, never the browser's box; Keep editing stays with the words.
       w = await open(1440);
       await w.page.fill('#f-name', 'After');
       expect(await w.page.getAttribute('form[data-save]', 'data-dirty')).toBe('');
       await w.page.click('#away');
-      await w.page.waitForTimeout(300);
-      expect(w.asked).toEqual(['beforeunload']);
+      await w.page.waitForSelector('dialog[data-ask][open]');
+      expect(await w.page.textContent('[data-ask-q]')).toBe('Leave without saving? Your changes on this page will be lost.');
+      expect(await w.page.textContent('[data-ask-yes]')).toBe('Leave');
+      expect(await w.page.textContent('[data-ask-no]')).toBe('Keep editing');
+      await w.page.click('[data-ask-no]');
+      expect(await w.page.isVisible('dialog[data-ask]')).toBe(false);
+      expect(w.asked).toEqual([]);
+      // A link the page's own script handles in place (a card, the help sheet: delegated on the document, set up after
+      // this script) is not leaving: nothing asks.
+      await w.page.evaluate(`document.addEventListener('click', function f(e) { if (!e.target.closest('#away')) return; e.preventDefault(); window.inPlace = 1; document.removeEventListener('click', f); })`);
+      await w.page.click('#away');
+      await w.page.waitForTimeout(200);
+      expect(await w.page.evaluate('window.inPlace')).toBe(1);
+      expect(await w.page.isVisible('dialog[data-ask]')).toBe(false);
       expect(new URL(w.page.url()).pathname).toBe('/app/settings/team');
       expect(await w.page.inputValue('#f-name')).toBe('After');
-      // 3 · Cancel puts the form back and clears the mark: leaving asks nothing more.
-      await w.page.click('form[data-save] button[type="reset"]');
-      expect(await w.page.inputValue('#f-name')).toBe('Before');
-      expect(await w.page.getAttribute('form[data-save]', 'data-dirty')).toBeNull();
+      // A reload can only be asked by the browser: its own box, once; staying keeps the words.
+      void w.page.reload().catch(() => undefined);
+      await w.page.waitForTimeout(300);
+      expect(w.asked).toEqual(['beforeunload']);
+      expect(await w.page.inputValue('#f-name')).toBe('After');
+      // Leave goes, and the browser does not ask a second time.
       await w.page.click('#away');
+      await w.page.click('[data-ask-yes]');
       await w.page.waitForSelector('#there');
       expect(w.asked).toEqual(['beforeunload']);
       expect(w.errors).toEqual([]);
       await w.context.close();
 
-      // 4 · Save sends the form without asking; a row's act on a changed page does ask (the fields would be lost).
+      // 3 · Cancel puts the form back and clears the mark: leaving asks nothing.
+      w = await open(1440);
+      await w.page.fill('#f-name', 'After');
+      await w.page.click('form[data-save] button[type="reset"]');
+      expect(await w.page.inputValue('#f-name')).toBe('Before');
+      expect(await w.page.getAttribute('form[data-save]', 'data-dirty')).toBeNull();
+      await w.page.click('#away');
+      await w.page.waitForSelector('#there');
+      expect(w.asked).toEqual([]);
+      expect(w.errors).toEqual([]);
+      await w.context.close();
+
+      // 4 · Save sends the form without asking; a row's act on a changed page asks in the same dialog (the fields would be lost).
       w = await open(1440);
       await w.page.fill('#f-name', 'Saved name');
       await w.page.click('form[data-save] button[type="submit"]');
@@ -104,16 +146,16 @@ describe('rule 104: the settings page template in a real browser', () => {
       await w.context.close();
       w = await open(1440);
       await w.page.fill('#f-name', 'Half done');
+      const before = posted.length;
       await w.page.click('.set-list tr:first-child .set-switch');
-      await w.page.waitForTimeout(300);
-      expect(w.asked).toEqual(['beforeunload']);
+      await w.page.waitForSelector('dialog[data-ask][open]');
+      expect(posted.length).toBe(before);
       expect(new URL(w.page.url()).pathname).toBe('/app/settings/team');
-      w.leave(true);
-      await w.page.click('form[data-save] button[type="reset"]');
-      // The switch sends the state to switch TO, at once, in its own form.
-      await w.page.click('.set-list tr:first-child .set-switch');
+      // The switch sends the state to switch TO, at once, in its own form, once Leave is pressed.
+      await w.page.click('[data-ask-yes]');
       await w.page.waitForSelector('#there');
       expect(posted.at(-1)).toBe('/switched on=0');
+      expect(w.asked).toEqual([]);
       await w.context.close();
 
       // 5 · The list: 30 rows, 25 shown, "Show more" shows the rest; the search box filters and never marks the form.

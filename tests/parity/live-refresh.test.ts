@@ -163,7 +163,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // 69,440 measured; 68,600 became 69,500, deliberately.
     // Rule 156 (2026-12-09): Settings' close goes back to the page it opened over, and a page prepared on hover more than a
     // minute before it is shown is read again — 70,023 measured; 69,500 became 70,100, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(70_100);
+    // Rule 157 (2026-12-10): a settings form is changed only while a field differs from how it was drawn, and a link or
+    // another form asks in Nomi's own dialog instead of the browser's box — 73,675 measured; 70,100 became 73,700, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(73_700);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
