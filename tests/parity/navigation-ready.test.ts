@@ -75,6 +75,10 @@ describe('rule 156 · the next page is ready before the click', () => {
     for (const way of ['.side a.navlink', '.sect a', '.nav-more-menu a', '.me-pop a.mp-row', '.settings-area a']) expect(text).toContain(way);
     for (const never of ['[data-card]', '[download]', '/app/inbox/*', '/app/conversations/*', '/*.csv', '/*/callback']) expect(text).toContain(never);
     expect(r.where.and[0]).toEqual({ href_matches: '/app/*' });
+    // written with "\/": no address in it reads as a link the page draws (a page that must not link a conversation
+    // carries no "/app/inbox/"), and nothing in it can close the script early
+    expect(SPECULATION).not.toContain('/app/inbox/');
+    expect(SPECULATION.slice(0, -'</script>'.length)).not.toContain('</');
   });
 
   it('a page prepared more than a minute before it is shown is read again', () => {

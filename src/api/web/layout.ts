@@ -3012,6 +3012,7 @@ const PAGE_END = '<i id="page-end" hidden></i>';
  * between the two pages and no click is held.
  */
 const READY_WAYS = '.side a.navlink, .sect a, .nav-more-menu a, .me-pop a.mp-row, .area-chooser a, .settings-area a';
+// Every "/" is written "\/" (the same JSON): no address in the rules reads as a link the page draws, and no "</" can end the script.
 export const SPECULATION = `<script type="speculationrules">${JSON.stringify({
   prerender: [{
     source: 'document',
@@ -3026,7 +3027,7 @@ export const SPECULATION = `<script type="speculationrules">${JSON.stringify({
     ] },
     eagerness: 'moderate',
   }],
-})}</script>`;
+}).replace(/\//g, '\\/')}</script>`;
 
 const linkTo = (s: Stylesheet): string => `<link rel="stylesheet" href="${s.href}">`;
 
