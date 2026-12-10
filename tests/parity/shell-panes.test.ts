@@ -45,7 +45,8 @@ describe('the rail', () => {
     expect(at('href="/app/results"')).toBeLessThan(at('<div class="navfoot">'));
     expect(at('<div class="navfoot">')).toBeLessThan(at('href="/app/search"'));
     expect(at('href="/app/help"')).toBeLessThan(at('href="/app/assistant/ask"'));
-    expect(nav.match(/<a [^>]*class="navlink[\s\S]*?<\/a>/g)?.every((a) => a.includes('<svg class="ni sl"'))).toBe(true);
+    // Every entry is a line icon but Copilot's, which is its character (the owner, 2026-12-09).
+    expect(nav.match(/<a [^>]*class="navlink[\s\S]*?<\/a>/g)?.every((a) => a.includes('<svg class="ni sl"') || (a.includes('data-nav="ask"') && a.includes('<span class="ni cm cm-pic cm-28" data-mark="copilot"')))).toBe(true);
   });
 
   it('the customer list is "Inbox" and carries the one number (phase 9: one name for the area, V1-002), and is lit here', () => {

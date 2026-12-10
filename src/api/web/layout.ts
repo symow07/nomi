@@ -26,7 +26,7 @@ import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, works
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
 import { railFigure } from './values.js';
-import { markDetail, markSmall, faviconDataUri } from '../../core/owner/brand.js';
+import { markDetail, markSmall, faviconDataUri, copilotMark } from '../../core/owner/brand.js';
 import { INSTALL_LINKS } from './phone.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -110,9 +110,16 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   // The advisor run — the owner's choice: Solar's round chat bubble; since 2026-10-09 without its three dots; since
   // 2026-10-11 unlit, a plain rail icon like the others.
   advisor: 'chat-round', assistant: 'chat-round', customers: 'users-group-rounded', products: 'box', books: 'notebook-minimalistic',
-  // Jury fix E1: Copilot is its sparkle, so it cannot be taken for the assistant's bubble.
-  reports: 'chart-2', ask: 'stars-minimalistic', search: 'magnifier', alerts: 'bell', help: 'question-circle',
+  // Copilot ('ask') is not here: since 2026-12-09 it is its own character (`navGlyph`), never the assistant's bubble.
+  reports: 'chart-2', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
+
+/**
+ * A rail entry's drawing. Copilot is its character (the owner, 2026-12-09: "a character for it … instead of the stars",
+ * on the sidebar and on Copilot), drawn in the icon's box; every other entry is its line icon.
+ */
+export const navGlyph = (id: string): string => id === 'ask' ? copilotMark(28, 'ni cm') : railIcon(NAV_ICON[id] ?? 'home-2');
+
 
 /**
  * Reached from a surface above rather than the nav. Nothing here was removed.
@@ -1548,13 +1555,19 @@ const STYLE_PAGES = `
   /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
   .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
   dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
+  .cp-full { display:inline-grid; place-items:center; flex:none; inline-size:44px; block-size:44px; margin-inline-start:auto; border-radius:var(--radius-chip);
+    color:var(--color-ink-secondary); text-decoration:none; }
+  .cp-full:hover { background:var(--color-sand); color:var(--color-ink); }
+  .cp-full > .xi { inline-size:20px; block-size:20px; }
+  [dir="rtl"] .cp-full > .xi { transform:scaleX(-1); }
   .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
-  .cp-side-start { display:flex; flex-direction:column; gap:var(--space-8); }
-  .cp-side-start .btn { inline-size:100%; justify-content:flex-start; text-align:start; }
+  /* The owner, 2026-12-10: the side panel follows the Copilot page: the faded seal, its cards one under another, its glowing box. */
+  .cp-side-start { display:flex; flex-direction:column; align-items:stretch; justify-content:center; flex:1; gap:var(--space-24); padding-block:var(--space-24) var(--space-16); }
+  .cp-side-start > .cp-seal { min-block-size:0; }
   .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
-  .cp-side-form { display:flex; gap:var(--space-8); align-items:flex-end; margin-block-start:auto; padding-block-start:var(--space-8); background:var(--color-surface); }
-  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); }
-  .cp-side-form textarea { flex:1; min-inline-size:0; font:inherit; }
+  .cp-side-form { display:block; margin-block-start:auto; padding-block-start:var(--space-12); }
+  .cp-side-form textarea { font:inherit; }
+  dialog.sheet .cp-side-form { position:sticky; z-index:1; inset-block-end:0; padding-block-end:var(--space-4); background:var(--color-surface); }
   .help-guides { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-radius:var(--radius-card);
     background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   .help-guide { position:relative; }
@@ -3428,13 +3441,13 @@ export function shell(input: {
   const { locale } = input;
   const here = hubFor(input.path, input.active);
   const role = viewerRole();
-  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon, extra = '', attrs = '') => {
+  const entry = (id: string, href: string, key: MessageKey, shape: RailIcon | null, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
     const waiting = id === 'inbox' ? needsYouCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
-    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${railIcon(shape)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
+    return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${shape ? railIcon(shape) : navGlyph(id)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {
     const books = entry('books', '/app/books', 'nav.books', 'notebook-minimalistic');
@@ -3452,15 +3465,15 @@ export function shell(input: {
   // at the rail's foot is not drawn on a phone.
   const behindMore = ['books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
   const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
-  // H5 (jury fix, approved pattern) — away from its own page, Copilot's sparkle opens it as a side panel over the page
+  // H5 (jury fix, approved pattern) — away from its own page, Copilot's character opens it as a side panel over the page
   // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
   const from = pageFrom(input.path);
   const side = (n: typeof NAV[number]) => n.id === 'ask' && here !== 'ask'
     ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
-  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), NAV_ICON[n.id] ?? 'home-2', behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
+  const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), null, behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${railIcon(NAV_ICON[n.id] ?? 'home-2')}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
   // The owner, 2026-12-09 (rule 156): Help is in the profile pop-up, beside Settings, not on the rail. Where no face is
   // drawn (a fragment, a phone's bar) it stays reachable: the phone's More menu still lists it.
   const me = input.me ?? input.split?.me ?? '';
