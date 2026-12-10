@@ -40,7 +40,6 @@ ${LIST} .sp-rday { font-size:var(--font-size-caption); color:var(--color-ink-sec
 /* 2 · The head. */
 ${WS} .conv-top { border-block-end:0; padding-block-end:var(--space-8); }
 ${WS} .catchup h1.who .who-door { color:inherit; text-decoration:none; border-radius:var(--radius-control); }
-${WS} .catchup h1.who .who-door:hover { text-decoration:underline; text-underline-offset:3px; }
 ${WS} .catchup h1.who { font-size:var(--font-size-title); }
 ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
 .cp-open { display:inline-flex; align-items:center; gap:var(--space-8); min-block-size:36px; padding-inline:var(--space-12) var(--space-16);

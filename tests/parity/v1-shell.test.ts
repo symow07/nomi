@@ -35,7 +35,8 @@ describe('V1 step three · the collapse is CSS, and cannot be stuck', () => {
   // script, and the one script there is never touches the nav or the scroll.
   it('the collapse needs no script: the shell links one, the live line, deferred and never inline', () => {
     for (const l of LOCALES) {
-      const scripts = [...page(l).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
+      // Rule 156: the speculation rules are data (which pages to prepare), not a script; held in navigation-ready.test.ts.
+      const scripts = [...page(l).matchAll(/<script\b(?![^>]*type="speculationrules")[^>]*>([\s\S]*?)<\/script>/g)];
       expect(scripts, l).toHaveLength(1);
       expect(scripts[0]![0], l).toMatch(/^<script src="\/assets\/live\.[0-9a-f]{16}\.js" defer><\/script>$/);
       expect(scripts[0]![1], l).toBe('');

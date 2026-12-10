@@ -14,7 +14,6 @@ main:has(.customer-area){max-width:var(--measure-column);}
 .ca-customers,.ca-orders,.ca-conversations ul{list-style:none;padding:0;margin:0;}
 .ca-customer{display:grid;grid-template-columns:minmax(14rem,1fr) minmax(8rem,.6fr) minmax(22rem,1.4fr);gap:var(--space-12) var(--space-24);padding-block:var(--space-8);border-top:1px solid var(--color-border);align-items:center;scroll-margin-block-start:var(--space-24);}
 .ca-person{display:flex;align-items:center;gap:var(--space-12);color:var(--color-ink);text-decoration:none;min-width:0;min-height:44px;}
-.ca-person:hover .ca-name{text-decoration:underline;text-underline-offset:.2em;}
 .ca-person>span:last-child{min-width:0;}
 .ca-name{display:block;font-size:var(--font-size-base);font-weight:600;overflow-wrap:anywhere;}
 .ca-contact{display:block;font-size:var(--font-size-small);margin-top:var(--space-4);overflow-wrap:anywhere;}

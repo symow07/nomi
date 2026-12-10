@@ -67,7 +67,7 @@ export const SETTINGS_AREA_CSS=`
 .set-need{display:inline-block;margin-inline-start:var(--space-4);padding:0 var(--space-8);border:1px solid var(--color-ink);border-radius:var(--radius-chip);font-size:var(--font-size-caption);font-weight:600;color:var(--color-ink);}
 .set-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8) var(--space-16);margin:var(--space-16) 0;padding:var(--space-8) var(--space-12);background:var(--color-surface);border:1px solid var(--color-border);border-inline-start:3px solid var(--color-ink);border-radius:var(--radius-control);font-size:var(--font-size-small);}
 .set-note>span{flex:1 1 16em;min-width:0;}
-.set-note>a{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px;}
+.set-note>a{ display:inline-flex;align-items:center;min-height:44px;font-weight:500; }
 .set-save{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-block:var(--space-32) 0;padding-block-start:var(--space-16);border-block-start:1px solid var(--color-border);}
 .set-act{display:inline-flex;margin:0;}
 .tg-pick{gap:var(--space-8);align-items:center;flex-wrap:nowrap;}.tg-pick .btn{white-space:nowrap;flex:none;}.tg-pick select{min-inline-size:0;}
@@ -172,7 +172,7 @@ export const SETTINGS_AREA_CSS=`
 .turn-switch{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12);margin-block:var(--space-12);}
 .dr-close{flex:1 1 100%;}.dr-close .set-act{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-8) var(--space-16);}.dr-close .fld{flex:1 1 14em;margin:0;}
 .dr-index ul{display:flex;flex-wrap:wrap;gap:0 var(--space-24);list-style:none;margin:0 0 var(--space-8);padding:0;}
-.dr-index a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;}
+.dr-index a{ display:inline-flex;align-items:center;min-height:44px;font-weight:600; }
 .dr-index-h{margin:0;font-size:var(--font-size-small);color:var(--color-ink-secondary);}
 .dr-short{margin:0 0 var(--space-8);max-width:var(--measure-prose);}
 .sa-subject.data-review{margin-block:var(--space-8) 0;padding-top:0;border-top:0;}
