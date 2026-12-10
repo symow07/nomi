@@ -43,7 +43,7 @@ export type SplitData = {
   /** Rule 147 — the day, hour by hour. Absent: not read (the band says the figure alone). */
   readonly day?: DayLine;
   /**
-   * Rule 157 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
+   * Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
    * replies it asks a person to check, and the recent questions it could not answer. Absent: not read.
    */
   readonly assistantWork?: { readonly checks: number; readonly questions: readonly string[] };
@@ -336,7 +336,7 @@ function copilotBlock(locale: Locale): string {
 }
 
 /**
- * Rule 157 — what the assistant asks of the owner, on Today now that it has no page of its own: the sent replies to
+ * Rule 158 — what the assistant asks of the owner, on Today now that it has no page of its own: the sent replies to
  * check (a door to them, with how many) and up to three recent questions it could not answer, each opening Knowledge
  * with the question ready to teach. Nothing waiting draws nothing.
  */

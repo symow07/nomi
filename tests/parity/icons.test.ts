@@ -303,7 +303,7 @@ describe('the rail, in Solar\'s Linear set', () => {
     expect(navOf(page('settings', '/app/settings/people'))).toMatch(/class="navlink nav-desktop active" data-nav="settings"/);
   });
 
-  // Rule 157 (the owner, 2026-12-10): the assistant's bubble (Solar's empty chat-round since 2026-10-11) left the rail
+  // Rule 158 (the owner, 2026-12-10): the assistant's bubble (Solar's empty chat-round since 2026-10-11) left the rail
   // with the Assistant entry; nothing in the rail is lit.
   it('the assistant\'s bubble is gone from the rail, and no light is behind any entry, in every language', () => {
     expect(SOLAR['chat-round']).not.toMatch(/H8\.009|H12M|H16"/);                                   // no dots in it

@@ -30,7 +30,7 @@ describe('the rail', () => {
     expect(at('href="/app"')).toBeLessThan(at('href="/app/inbox"'));
     expect(nav).not.toContain('navhead');
     expect(at('href="/app/inbox"')).toBeLessThan(at('href="/app/customers"'));
-    // Rule 157 (2026-12-10): no Assistant entry; Customers is followed by Products.
+    // Rule 158 (2026-12-10): no Assistant entry; Customers is followed by Products.
     expect(nav).not.toContain('href="/app/assistant"');
     expect(at('href="/app/customers"')).toBeLessThan(at('href="/app/products"'));
     expect(at('href="/app/products"')).toBeLessThan(at('<div class="navfoot">'));
@@ -40,7 +40,7 @@ describe('the rail', () => {
     // five entries — the phone's one row — each with its shape
     // the navigation block (2026-11-25): Reports and Ask Nomi joined; Ask Nomi sits at the foot with Settings
     // jury fixes E5–E7: Search, Alerts and Help joined the foot
-    // rule 157: the Assistant entry left the rail
+    // rule 158: the Assistant entry left the rail
     expect(nav.match(/class="navlink[ "]/g)).toHaveLength(11);
     expect(at('href="/app/results"')).toBeLessThan(at('<div class="navfoot">'));
     expect(at('<div class="navfoot">')).toBeLessThan(at('href="/app/search"'));

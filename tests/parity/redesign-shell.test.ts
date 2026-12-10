@@ -34,7 +34,7 @@ describe('approved owner navigation', () => {
     expect(html).toMatch(/href="\/app\/calendar"[^>]*aria-current="page"/);
   });
   it('keeps the assistant\'s daily work on Today; every setting, the assistant\'s too, in Settings', () => {
-    // Rule 157 (the owner, 2026-12-10): no Assistant area. The reply checks are reached from Today; Activity, Going live
+    // Rule 158 (the owner, 2026-12-10): no Assistant area. The reply checks are reached from Today; Activity, Going live
     // and every one of the assistant's settings are Settings' (Q8 had moved them into the Assistant area).
     expect(hubFor('/app/assistant/review', 'settings')).toBe('home');
     for (const path of ['/app/assistant/permissions/history', '/app/assistant/activity', '/app/assistant/go-live',

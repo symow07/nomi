@@ -38,5 +38,5 @@ describe('D4 · Send says when it cannot send', () => {
   }
 });
 
-// D4's overview ("nothing waiting" only when nothing waits) left with the overview itself (rule 157, 2026-12-10): what
-// waits is said once, by Today, and tests/parity/rule-157-assistant-in-settings.test.ts holds where it went.
+// D4's overview ("nothing waiting" only when nothing waits) left with the overview itself (rule 158, 2026-12-10): what
+// waits is said once, by Today, and tests/parity/rule-158-assistant-in-settings.test.ts holds where it went.

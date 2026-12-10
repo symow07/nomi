@@ -71,7 +71,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app', id: 'home' },
   { href: '/app/inbox', id: 'inbox' },
   { href: '/app/customers', id: 'customers' },
-  // Rule 157 (the owner, 2026-12-10): no Assistant entry. Its setup is in Settings, its daily work on Today; Copilot,
+  // Rule 158 (the owner, 2026-12-10): no Assistant entry. Its setup is in Settings, its daily work on Today; Copilot,
   // at the rail's foot, is the one AI entry.
   { href: '/app/products', id: 'products' },
   { href: '/app/books', id: 'books' },
@@ -148,7 +148,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
     '/app/settings/channels', '/app/settings/apps',
     ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
     '/app/settings/personal/account', '/app/settings/personal/notifications',
-    // Rule 157: the assistant's setup pages are rows of the Settings menu.
+    // Rule 158: the assistant's setup pages are rows of the Settings menu.
     '/app/assistant/go-live', ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/activity', '/app/assistant/knowledge',
     '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
     '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice',
@@ -160,7 +160,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The jury fixes (S1): each place on the Channels board is a sub-page of Channels, opened from the board.
   { hub: '/app/settings/channels', routes: [...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify'] },
   // The assistant area keeps its work pages, Go live (D3), and (the jury fixes, Q8) its own settings again.
-  // Rule 157: the sent replies to check are counted on Today, which leads to them.
+  // Rule 158: the sent replies to check are counted on Today, which leads to them.
   { hub: '/app', routes: ['/app/assistant/review'] },
   // M38 — everyone the assistant may write to, reached from the list of
   // everyone who wrote. A — that list is Buyers now (it was Customers).
@@ -3286,7 +3286,7 @@ export function hubFor(path: string, active: string): string {
   const url = (path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '') || '/app';
   // Transitional addresses stay in the destination that will own their content.
   const belongs: readonly [string, readonly string[]][] = [
-    // Rule 157: the sent replies to check are reached from Today, which counts them.
+    // Rule 158: the sent replies to check are reached from Today, which counts them.
     ['home', ['/app/calendar', '/app/assistant/review']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
     ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
@@ -3302,7 +3302,7 @@ export function hubFor(path: string, active: string): string {
     // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    // Rule 157 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
+    // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
@@ -3460,7 +3460,7 @@ export function shell(input: {
   }
   const visible = NAV.filter((n) => n.id !== 'books' || (role === 'owner' && booksShown()));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;
-  // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Customers and Products (rule 157: Customers took the
+  // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Customers and Products (rule 158: Customers took the
   // Assistant's place); the rest is under More, which ends with the person's own entry (their account), since the face
   // at the rail's foot is not drawn on a phone.
   const behindMore = ['books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];

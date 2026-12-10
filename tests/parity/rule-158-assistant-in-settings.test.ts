@@ -10,7 +10,7 @@ import { t } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
- * Rule 157 (the owner, 2026-12-10): "the assistant's setup belongs in Settings, not on the sidebar; it looks like a
+ * Rule 158 (the owner, 2026-12-10): "the assistant's setup belongs in Settings, not on the sidebar; it looks like a
  * duplicate of Copilot". The rail has no Assistant entry; every setup page is a row of the Settings window's three
  * assistant groups and is drawn in that window; its day-to-day work (sent replies to check, questions to teach) is
  * on Today; the old address opens Settings at those groups.
@@ -19,7 +19,7 @@ const SETUP = ['/app/assistant/go-live', '/app/assistant/permissions', '/app/ass
   '/app/assistant/knowledge', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
   '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice'];
 
-describe('rule 157 · the assistant has no rail entry and no area', () => {
+describe('rule 158 · the assistant has no rail entry and no area', () => {
   it('the rail holds Copilot and no Assistant', () => {
     expect(NAV.map((n) => n.id)).not.toContain('assistant');
     expect(NAV.map((n) => n.id)).toContain('ask');
@@ -41,7 +41,7 @@ describe('rule 157 · the assistant has no rail entry and no area', () => {
   });
 });
 
-describe('rule 157 · the Settings menu lists the assistant\'s pages, each with its line', () => {
+describe('rule 158 · the Settings menu lists the assistant\'s pages, each with its line', () => {
   it('three groups, in every language, every row with a line', () => {
     for (const l of LOCALES) {
       const html = settingsMenu(l, settingsRowStates(l, null));
@@ -61,7 +61,7 @@ describe('rule 157 · the Settings menu lists the assistant\'s pages, each with 
   });
 });
 
-describe('rule 157 · Today holds the assistant\'s day-to-day work', () => {
+describe('rule 158 · Today holds the assistant\'s day-to-day work', () => {
   it('sent replies to check: a door with how many; none, no door', () => {
     for (const l of LOCALES) {
       const html = assistantWorkBlock({ checks: 3, questions: [] }, l);

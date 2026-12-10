@@ -1069,7 +1069,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const locale = localeOf(req), s = sessionOf(req), path = o.booksPath??req.url.split('?')[0]!;
     const bodyHtml = s && booksShown() && (path === '/app/books' || path.startsWith('/app/books/'))
       ? booksArea(o.bodyHtml, locale, o.booksPath??path, personOf(s))
-      // Rule 157: the assistant's setup pages are drawn in the Settings window too, keeping their own frame inside it.
+      // Rule 158: the assistant's setup pages are drawn in the Settings window too, keeping their own frame inside it.
       : s && (path === '/app/settings' || settingsGroup(path) || hubFor(path, o.active) === 'settings') && path !== '/app/settings/components'
         ? settingsArea((settingsGroup(path) ? settingsPageLinks(locale,settingsGroup(path)!,path,personOf(s)) : '') + (assistantSection(path) ? assistantArea(o.bodyHtml, locale, path) : o.bodyHtml), locale, path, personOf(s))
         : s && assistantSection(path) ? assistantArea(o.bodyHtml, locale, path) : o.bodyHtml;

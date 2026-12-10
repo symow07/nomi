@@ -281,7 +281,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url,folds}),locale,'orders')};
   }));
 
-  // Rule 157 (the owner, 2026-12-10): the assistant's own page is gone. Its setup is the Settings window's Assistant
+  // Rule 158 (the owner, 2026-12-10): the assistant's own page is gone. Its setup is the Settings window's Assistant
   // groups, where this address now opens; what waited on it (replies to check, questions to teach) is on Today.
   app.get('/app/assistant', movedPage(ASSISTANT_PAGE_NOW));
   for(const screen of ['checks','history','learning','talk'] as const)app.get(`${ASSISTANT_HOME}/${screen}`,movedPage(dailyAssistantScreen(screen)!));

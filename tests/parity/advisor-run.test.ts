@@ -50,7 +50,7 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
 
   for (const l of LOCALES) {
 
-    // Rule 157: the Assistant overview that printed this line is gone; the control's own reading (`standing`) still
+    // Rule 158: the Assistant overview that printed this line is gone; the control's own reading (`standing`) still
     // names the level in force — or, held, what is in force.
     const aloneInForce = (e: EmployeeProfile, locale: typeof l): string => {
       const st = standing(e, locale);
@@ -78,7 +78,7 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
       // the three levels, fields of the page's one form
       expect(html.match(/<input type="radio" name="level" value="(waits|talks|sells)" form="reply-permissions"/g), l).toHaveLength(3);
       expect(html, l).toContain(`<form method="post" action="${ASSISTANT_HOME}/save" class="set-form" data-save id="reply-permissions">`);
-      // Rule 157 (2026-12-10): the assistant's settings are rows of the Settings menu again, in its three assistant
+      // Rule 158 (2026-12-10): the assistant's settings are rows of the Settings menu again, in its three assistant
       // groups, every one still under /app/assistant (E12); Going live, at its own address since jury fix D3, among them.
       const all = AREAS.settings.flatMap((g) => g.items.map((i) => i.href));
       expect(all, l).toEqual(expect.arrayContaining([ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling']));

@@ -27,7 +27,7 @@ const page = (path: string, facts: Partial<RequestScope> = {}, body = '<h1 class
 
 describe('the map: every area of the rail has its sidebar, and each feature one home', () => {
   it('the rail is the areas, Reports and Ask Nomi included, in the approved order', () => {
-    // Rule 157 (2026-12-10): no Assistant entry and no Assistant area.
+    // Rule 158 (2026-12-10): no Assistant entry and no Assistant area.
     expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
     // Jury fixes E5–E7: Search, Alerts and Help are pages of their own, with no sidebar.
     for (const n of NAV.filter((x) => !['search', 'alerts', 'help'].includes(x.id))) expect(Object.keys(AREAS), n.id).toContain(n.id);
@@ -60,14 +60,14 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     // Assistant area's overview as its "Your assistant" row.
     // Jury fixes E2, E8: payment links (Books, and a door from Products) and the assistant's results (Reports, and a door
     // from its area).
-    // Rule 157: the assistant has no area, so neither its door from Settings nor its door to Reports is listed twice.
+    // Rule 158: the assistant has no area, so neither its door from Settings nor its door to Reports is listed twice.
     expect(twice.sort()).toEqual(['/app/books/reports', '/app/payments/stripe', '/app/settings/books/country']);
   });
 
   it('ONE Settings area, grouped by the seller\'s jobs (jury fixes, S1): ten entries, sixteen with Books', () => {
     const groups = (facts: Partial<RequestScope> = {}) => as(facts, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
     expect([...groups().matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11; rule 157
+      .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11; rule 158
     expect(hrefs(groups())).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
       '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
@@ -92,12 +92,12 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       expect(hrefs(groups()), gone).not.toContain(gone);
       expect(currentItem('settings', gone)?.href, gone).toBe(home);
     }
-    // The books' checklist is not a settings page; the assistant's pages are, since rule 157.
+    // The books' checklist is not a settings page; the assistant's pages are, since rule 158.
     expect(currentItem('settings', '/app/settings/books')).toBeNull();
     expect(currentItem('settings', '/app/assistant/name')?.href).toBe('/app/assistant/name');
   });
 
-  // Rule 157 (2026-12-10): the assistant's setup is Settings' own, in three groups; Books keeps ONE "Settings" shortcut.
+  // Rule 158 (2026-12-10): the assistant's setup is Settings' own, in three groups; Books keeps ONE "Settings" shortcut.
   it('the assistant\'s setup is three groups of Settings; Books keeps ONE "Settings" shortcut; Products one to Shopify', () => {
     const side = as({}, () => sectionSidebar('en', 'settings', '/app/assistant/go-live'));
     expect(side).toContain('<p class="sect-head">Assistant</p><a href="/app/assistant/go-live" aria-current="page">');
@@ -159,7 +159,7 @@ describe('who sees what', () => {
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(settings).not.toContain(h);
     // The Books group of Settings is the owner's, as Books › Setup was.
     expect(settings.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
-    // The assistant's settings are a team member's as the owner's (rule 157), but for the owner's Prices.
+    // The assistant's settings are a team member's as the owner's (rule 158), but for the owner's Prices.
     for (const h of ['/app/assistant/permissions', '/app/assistant/knowledge', '/app/assistant/go-live']) expect(settings).toContain(h);
     expect(settings).not.toContain('/app/assistant/prices');
   });
@@ -169,7 +169,7 @@ describe('who sees what', () => {
     // Language is part of Account (rule 104); its address lights Account.
     expect(acc).toEqual(['/app/settings/personal/account']);
     expect(currentItem('settings', '/app/settings/personal/language')?.href).toBe('/app/settings/personal/account');
-    // Rule 157: nor any of the assistant's pages.
+    // Rule 158: nor any of the assistant's pages.
   });
 
   // Jury fix I5 (rule 144): with the books off, the group holds the switch alone, so an owner can turn them on.

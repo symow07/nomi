@@ -48,7 +48,7 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
   // Jury fix E8: nothing on it has to be set, so it is never "Needs you".
   '/app/settings/apps':{desc:d('apps.desc'),mark:m(false)},
-  // Rule 157: the assistant's rows. Going live carries the mark its one row carried: Off when stopped, Needs you until
+  // Rule 158: the assistant's rows. Going live carries the mark its one row carried: Off when stopped, Needs you until
   // the setup is done. The others have nothing that must be set.
   '/app/assistant/go-live':{desc:d('settings.desc.goLive'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
   '/app/assistant/permissions':{desc:d('settings.desc.permissions')},

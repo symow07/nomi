@@ -378,7 +378,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
       const person = personOf(s);
       const now = new Date();
       const loaded = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
-      // Rule 157 — the assistant's day-to-day work is Today's now: the sent replies to check and the questions to teach.
+      // Rule 158 — the assistant's day-to-day work is Today's now: the sent replies to check and the questions to teach.
       const assistantWork = viewerRole() === 'accountant' || !bid.ok ? undefined : await Promise.all([
         withTenantTx(deps.db, bid.value, (tx) => loadPendingSpotChecks(tx, bid.value)),
         loadKnowledgeOps(deps.db, s.businessId, 'month'),

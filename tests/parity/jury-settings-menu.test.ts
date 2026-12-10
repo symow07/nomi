@@ -23,7 +23,7 @@ const ALL_GOOD: SettingsMenuFacts = {
 describe('S1 · the Settings menu', () => {
   // Jury fix E8 adds Apps and connections; E12 merges the group of one (Team) into Your plan.
   // Jury fix I5 (rule 144): with Books off, the Books group holds its switch alone — twelve entries, the target.
-  // Rule 157 (the owner, 2026-12-10): the assistant's one row became its fourteen pages, in three groups of their own —
+  // Rule 158 (the owner, 2026-12-10): the assistant's one row became its fourteen pages, in three groups of their own —
   // twenty-five entries with Books off, thirty with Books on.
   it('twenty-five entries with Books off, thirty with Books on, in the jobs\' groups', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
@@ -44,7 +44,7 @@ describe('S1 · the Settings menu', () => {
     ]);
   });
 
-  it('the assistant\'s pages are Settings\' own rows (rule 157), none of them a shortcut', () => {
+  it('the assistant\'s pages are Settings\' own rows (rule 158), none of them a shortcut', () => {
     const items = AREAS.settings.flatMap((g) => g.items);
     expect(items.find((i) => i.href === '/app/assistant')).toBe(undefined);
     expect(items.filter((i) => i.href.startsWith('/app/assistant/')).every((i) => !i.shortcut)).toBe(true);
@@ -81,7 +81,7 @@ describe('S1 · the Settings menu', () => {
     // Drawn once: not again in its own group.
     expect(entries(html).filter((h) => h === '/app/settings/business/hours')).toHaveLength(1);
     expect(html.indexOf('id="needs-you"')).toBeLessThan(html.indexOf('id="business"'));
-    // The stopped assistant says Off, on Going live (rule 157); a settled row says Done.
+    // The stopped assistant says Off, on Going live (rule 158); a settled row says Done.
     expect(html).toMatch(/href="\/app\/assistant\/go-live"[\s\S]*?<span class="sr-value sa-mark"><bdi>Off<\/bdi>/);
     expect(html).toMatch(/href="\/app\/settings\/team"[\s\S]*?<span class="sr-value sa-mark ok"><bdi>Done<\/bdi>/);
     // Sign out is on Account only.

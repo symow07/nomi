@@ -91,7 +91,7 @@ export function settingsGroup(path:string):SettingsGroup|null {
  return null;
 }
 /**
- * Rule 157 (the owner, 2026-12-10): `/app/assistant` was the assistant's own page. It is gone; its address, and every
+ * Rule 158 (the owner, 2026-12-10): `/app/assistant` was the assistant's own page. It is gone; its address, and every
  * door that led to it, opens the Settings menu at the assistant's groups.
  */
 export const ASSISTANT_PAGE_NOW = '/app/settings#assistant';

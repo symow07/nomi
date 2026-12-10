@@ -224,7 +224,7 @@ describe('phase 7 · every former section is still there, its words and controls
     // The settings overhaul (2026-11-27, rule 104): the assistant's settings are a group of the ONE Settings area, whose
     // menu page is their hub; the Settings sidebar lists them. Its daily tools stay in the assistant's area; the
     // month is a report.
-    // The jury fixes (Q8) made them a group of the Assistant area; rule 157 (2026-12-10) makes them Settings' again,
+    // The jury fixes (Q8) made them a group of the Assistant area; rule 158 (2026-12-10) makes them Settings' again,
     // with the rest of the assistant's setup. The reply checks are reached from Today, which counts them.
     const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/settings')!.routes.filter((r) => /^\/app\/assistant\/(?:permissions|name|promises)$/.test(r));
     expect(routes).toEqual(['/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises']);
@@ -302,7 +302,7 @@ describe('phase 7 · every screen starts with its way back', () => {
     it(`${l}`, () => {
       for (const s of EMPLOYEE_SCREENS) {
         const html = withAssistantName('Lily', () => screen(s, { ...base, spotChecks: [check] }, l, ctx, undefined, { talk }));
-        // Rule 157: the daily screens lead back to Today, which counts what they hold.
+        // Rule 158: the daily screens lead back to Today, which counts what they hold.
         const destination = ['month','checks','history','talk','learning'].includes(s) ? '/app' : '/app/assistant/permissions';
         const label = ['month','checks','history','talk','learning'].includes(s) ? t(l, 'split.title') : 'Lily';
         expect(html.trimStart().startsWith(`<a class="back" href="${destination}">` + BACK + esc(label) + '</a><h1 class="page">'), `${l}/${s}`).toBe(true);

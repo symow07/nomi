@@ -41,7 +41,7 @@ describe('phase 7 · the phone nav is one line', () => {
       const html = nav(page(l));
       expect(html.match(/nl-short">(?!\d)/g) ?? [], l).toEqual([]);
       expect(html.match(/nl-long">/g) ?? [], l).toEqual([]);
-      // Rule 157: the Assistant entry is gone; Customers is the bar's other named entry.
+      // Rule 158: the Assistant entry is gone; Customers is the bar's other named entry.
       for (const id of ['inbox', 'customers'] as const) {
         const key = `nav.${id}` as const;
         const label = t(l, key);

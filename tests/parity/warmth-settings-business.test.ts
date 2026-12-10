@@ -230,7 +230,7 @@ describe('phase 7 · two doors, one data', () => {
     // Product records have their own area; every setting is in Settings, the assistant's too (the settings overhaul,
     // 2026-11-27, rule 104); Going live, a checklist, stays in the assistant's area.
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
-      // Rule 157 (2026-12-10): there is no Assistant area; the assistant's settings, How you sell and Go live are Settings'.
+      // Rule 158 (2026-12-10): there is no Assistant area; the assistant's settings, How you sell and Go live are Settings'.
       expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products' : 'settings');
     expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
@@ -249,7 +249,7 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   for (const [hub, html] of Object.entries(drawn)) {
     it(`${hub} links to every route the map names under it`, () => {
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
-      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections); rule 157 added the assistant's
+      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections); rule 158 added the assistant's
       // thirteen setup pages.
       expect(routes).toHaveLength(29);
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);

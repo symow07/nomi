@@ -94,7 +94,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown(), shortcut: true },
     ] },
   ],
-  // Rule 157 (the owner, 2026-12-10): the assistant has no area of its own. Its setup is the Settings window's
+  // Rule 158 (the owner, 2026-12-10): the assistant has no area of its own. Its setup is the Settings window's
   // "Assistant" groups (below), its day-to-day work is on Today, and the rail keeps Copilot as the one AI entry.
   books: [
     { items: [
@@ -147,7 +147,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.hours', href: '/app/settings/business/hours' },
       { label: 'settingsArea.currency', href: '/app/settings/business/currency' },
     ] },
-    // Rule 157 (the owner, 2026-12-10): everything that sets the assistant up is here, in three groups — going live
+    // Rule 158 (the owner, 2026-12-10): everything that sets the assistant up is here, in three groups — going live
     // and what it may do, what it is taught, and trying it. Every page keeps its /app/assistant address.
     { id: 'assistant', label: 'nav.assistant', show: notAccountant, items: [
       { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },

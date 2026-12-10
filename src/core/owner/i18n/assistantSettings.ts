@@ -1,5 +1,5 @@
 /**
- * Rule 157 (the owner, 2026-12-10) — the assistant's setup lives in the Settings window. These are the one line under
+ * Rule 158 (the owner, 2026-12-10) — the assistant's setup lives in the Settings window. These are the one line under
  * each of its rows on the Settings menu. Every line here is queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
  */
 export const ASSISTANT_SETTINGS_EN = {

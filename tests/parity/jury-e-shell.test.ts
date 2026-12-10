@@ -55,7 +55,7 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
 });
 
 describe('E4 · the phone bar (Q2)', () => {
-  // Rule 157 (2026-12-10): the Assistant entry is gone; Customers takes its place in the bar.
+  // Rule 158 (2026-12-10): the Assistant entry is gone; Customers takes its place in the bar.
   it('Today, Inbox, Customers and Products stay in the bar; the rest is under More, which ends with You', () => {
     const html = page('/app');
     const inBar = [...rail(html).matchAll(/<a href="([^"]+)" class="navlink(?: active)?"/g)].map((m) => m[1]);

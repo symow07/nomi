@@ -28,7 +28,7 @@ const P = '/app/settings/business/profile', H = '/app/settings/business/hours', 
 const CH = '/app/settings/channels', TM = '/app/settings/team', D = '/app/settings/business/data';
 const AC = '/app/settings/personal/account', N = '/app/settings/personal/notifications', BK = '/app/settings/books';
 const ASET = '/app/assistant/permissions';
-// Rule 157: each of the assistant's places belongs to its own row of the menu's Assistant groups.
+// Rule 158: each of the assistant's places belongs to its own row of the menu's Assistant groups.
 
 export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'profile', row: P, href: P, label: 'settingsArea.profile' },

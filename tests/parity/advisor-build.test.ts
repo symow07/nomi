@@ -509,7 +509,7 @@ describe('the routes · signed in only; a fixed sentence asks the database and t
     expect(r.drawn?.title).toBe('Copilot');
     expect(r.logLevel).toBe('warn');
     expect((await ask('POST', io(), { q: 'x' })).logLevel).toBe('warn');
-    // Rule 157: the rail has no Assistant entry; Copilot is its one AI entry.
+    // Rule 158: the rail has no Assistant entry; Copilot is its one AI entry.
     expect(NAV.find((n) => n.id === 'assistant')).toBe(undefined);
     expect(NAV.find((n) => n.id === 'ask')?.href).toBe('/app/assistant/ask');
   });

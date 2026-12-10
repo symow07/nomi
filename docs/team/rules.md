@@ -180,7 +180,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **154** The assistant has no name of its own to customers: it says "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
 - **156** Help in the profile pop-up, none in Settings; nothing clickable underlined; pages compressed and prepared on hover · [`pages`](rules/pages.md)
-- **157** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
+- **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
 
 ## Read next
 

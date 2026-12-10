@@ -820,7 +820,7 @@ export function renderEmployeeScreen(
   const name = assistantName(locale);
   const capName = (c: string) => capabilityName(locale, c);
   const dailyTool = screen === 'checks' || screen === 'history' || screen === 'talk' || screen === 'learning';
-  // Rule 157: the daily screens' way back is Today, which counts what they hold.
+  // Rule 158: the daily screens' way back is Today, which counts what they hold.
   const returnTo = screen === 'month' || dailyTool ? '/app' : ASSISTANT_HOME;
   const returnLabel = screen === 'month' || dailyTool ? t(locale, 'split.title') : name;
   const head = `${back(returnTo, returnLabel)}<h1 class="page">${esc(screenTitle(locale, screen))}</h1>${flashBanner(flash)}`;

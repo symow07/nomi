@@ -17,7 +17,7 @@ describe('UI critique bundle 1 · one truth per fact', () => {
     expect(ALIGN_CSS).not.toMatch(/main table:not\(:has\(td\.bk-act > \*\)\) :is\(th:last-child/);
   });
 
-  // Rule 157: the Assistant overview is gone; Alerts still counts with the one number.
+  // Rule 158: the Assistant overview is gone; Alerts still counts with the one number.
   it('Alerts counts who needs the owner with the one number the rail and Today use', () => {
     for (const p of ['src/api/web/alertsList.ts']) expect(src(p), p).toContain('needsYouCount()');
   });

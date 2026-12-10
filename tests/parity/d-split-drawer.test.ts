@@ -39,7 +39,7 @@ describe('D · five entries', () => {
   // THE ADVISOR RUN (2026-10-06) — the assistant's slot is the advisor's; the assistant is Settings' first row.
   it('Home, Inbox, Calendar, the advisor, Settings — in that order, and no conditional sixth', () => {
     // The navigation block (2026-11-25, the owner's decision): Reports is its own area and Ask Nomi has its own slot.
-    // Rule 157 (2026-12-10): no Assistant entry; its setup is in Settings and Copilot is the rail's one AI entry.
+    // Rule 158 (2026-12-10): no Assistant entry; its setup is in Settings and Copilot is the rail's one AI entry.
     expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
     expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
   });
@@ -66,7 +66,7 @@ describe('D · five entries', () => {
       '/app/settings/channels', '/app/settings/apps',
       ...['country','starting-balances','accounts','invoices-out','connections','fields'].map(s=>'/app/settings/books/'+s),
       '/app/settings/personal/account', '/app/settings/personal/notifications',
-      // Rule 157: and the assistant's setup pages, rows of the menu again.
+      // Rule 158: and the assistant's setup pages, rows of the menu again.
       '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity', '/app/assistant/knowledge',
       '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice',
@@ -92,7 +92,7 @@ describe('D · five entries', () => {
     // The settings overhaul (2026-11-27, rule 104) — every setting lights Settings, the assistant's and the books' too
     // (the navigation block had put them under Assistant and Books). What is not a setting stays where it was: Going
     // live under Assistant, the monthly report under Reports.
-    // The jury fixes (Q8, 2026-12-01) reversed it for the assistant's own settings; rule 157 (2026-12-10) brings them,
+    // The jury fixes (Q8, 2026-12-01) reversed it for the assistant's own settings; rule 158 (2026-12-10) brings them,
     // and the rest of its setup, back into Settings.
     expect(hubFor('/app/assistant/permissions', 'x')).toBe('settings');
     expect(hubFor('/app/assistant/permissions#reply-types', 'x')).toBe('settings');
@@ -112,7 +112,7 @@ describe('D · five entries', () => {
     expect(hubFor('/app/settings/business/data', 'x')).toBe('settings');
     expect(hubFor('/app/settings/channels/whatsapp', 'x')).toBe('settings');
     expect(hubFor('/app/settings/channels/whatsapp/connect', 'x')).toBe('settings');
-    // Jury fix D3 — Getting started is Go live now; its old addresses light it where it is (Settings, rule 157).
+    // Jury fix D3 — Getting started is Go live now; its old addresses light it where it is (Settings, rule 158).
     expect(hubFor('/app/onboarding', 'x')).toBe('settings');
     // the outreach chain still resolves, for a workspace that has it — under
     // Buyers since A (contacts hung off Customers, which merged into Buyers)
