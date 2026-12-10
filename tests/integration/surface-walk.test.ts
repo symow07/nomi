@@ -9,6 +9,7 @@ import { unisolatedFigures, unisolatedLatin } from '../parity/isolates.js';
 import { thirdPartyIn, pageRequests, cssRequests, scriptRequests, offList } from '../parity/third-party.js';
 import { messages } from '../../src/core/owner/i18n/messages.js';
 import { ENGLISH_ON_PURPOSE, BRANDS } from '../parity/english-on-purpose.js';
+import { MARK_GEOMETRY } from '../../src/core/owner/brand.js';
 
 /**
  * M36.0 — EVERY SURFACE, AGAINST A TENANT THAT HAS ROWS IN IT.
@@ -587,7 +588,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         let navIcons = 0;
         for (const m of nav.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)) {
           if (/class="mark"/.test(m[1]!)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
-          if (/data-mark="copilot"/.test(m[1]!)) continue;              // Copilot's character (the owner, 2026-12-10), brand.ts too
+          if (/data-mark="copilot"/.test(m[1]!) && Object.values(MARK_GEOMETRY.copilot).every((d) => m[2]!.includes(`d="${d}"`))) continue; // Copilot's character (2026-12-10)
           navIcons++;
           if (!/viewBox="0 0 24 24"/.test(m[1]!) || !/ fill="none"/.test(m[1]!) || !solarDrawings.has(m[2]!)) {
             problems.push(`${at}: a nav icon that is not Solar's Linear drawing: ${m[0].slice(0, 80)}`);
@@ -600,6 +601,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         for (const m of html.replace(nav, ' ').matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)) {
           const [whole, attrs, body] = [m[0], m[1]!, m[2]!];
           if (/class="mark"/.test(attrs)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
+          // Copilot's character (the owner, 2026-12-10), brand.ts too: held to its own drawing.
+          if (/data-mark="copilot"/.test(attrs) && Object.values(MARK_GEOMETRY.copilot).every((d) => body.includes(`d="${d}"`))) continue;
           // A channel's or a store's own logo beside its item in the sidebar (the owner, 2026-11-26; brandLogos.ts):
           // held to the logos' own drawings, so nothing else passes as one.
           // The switchboard's lines (rule 110): one drawing of paths, each a line to the seal, never an icon.
