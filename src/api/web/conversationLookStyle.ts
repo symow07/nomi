@@ -14,6 +14,8 @@
  *
  * Motion lives in the no-preference block at the end, on the shell's own durations and curve.
  */
+import { COPILOT_PICTURE_WEBP } from '../../core/owner/copilotPicture.js';
+
 const LIST = '.listpane.il-compact-list';
 const WS = '.conversation-workspace';
 /** The lift this page draws with: a hairline and a soft blush shadow (the owner theme's own lift is none). */
@@ -53,6 +55,14 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
   background:radial-gradient(circle at 32% 28%, var(--color-surface) 0, var(--color-rail-bottom) 34%, var(--color-cue) 100%); }
 .cp-orb::after { content:""; position:absolute; inset:3px 5px auto auto; inline-size:4px; block-size:4px; border-radius:var(--radius-chip); background:var(--color-surface); opacity:0.7; }
 .cp-orb.is-small { inline-size:14px; block-size:14px; }
+/* Copilot's character (the owner, 2026-12-10: his own picture, in a thin round circle): in the rail, beside its name in each head, on Today's ask box and on the card's door. The ring is the ink of the icons beside it. */
+.cm-pic { display:inline-block; flex:none; vertical-align:middle; box-sizing:border-box; border-radius:var(--radius-chip);
+  border:1px solid var(--color-ink); background:var(--color-surface) url(data:image/webp;base64,${COPILOT_PICTURE_WEBP}) center / cover no-repeat; }
+.cm-pic.cm-20 { inline-size:20px; block-size:20px; }
+.cm-pic.cm-22 { inline-size:22px; block-size:22px; }
+.cm-pic.cm-24 { inline-size:24px; block-size:24px; }
+.cm-pic.cm-28 { inline-size:28px; block-size:28px; }
+.owner-shell nav.side .navlink .ni.cm-pic { inline-size:24px; block-size:24px; margin:calc((20px - 24px) / 2); }
 .cp-orb.is-small::after { inset:2px 4px auto auto; inline-size:3px; block-size:3px; }
 
 /* 3 · Three voices. */
@@ -145,14 +155,14 @@ ${WS} > .conversation-tools { background:radial-gradient(120% 50% at 100% 0, var
 .copilot-panel .cp-prompts .btn.cp-prompt:not(:disabled):hover { background:var(--color-rail-top); border-color:var(--color-rail-bottom); }
 .copilot-panel .cp-question { margin-block:0 var(--space-16); }
 .cp-composer { position:relative; }
-.owner-shell .layout .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { display:block; inline-size:100%; box-sizing:border-box; min-block-size:88px; margin:0; padding:var(--space-12) var(--space-12) 48px;
   border:1px solid transparent; border-radius:var(--radius-panel); font-size:var(--font-size-small);
   /* The owner, 2026-11-29 (after Intercom's Copilot box): the edge is the brand at the foot, fading up the sides to the
      plain hairline by the middle; a soft glow of the same under it. Two backgrounds: the paper inside, the gradient edge. */
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(to top, var(--color-cue), color-mix(in srgb, var(--color-cue) 55%, var(--color-rail-bottom)) 22%, var(--color-rail-bottom) 45%, var(--color-border) 70%) border-box;
   box-shadow:inset 0 -18px 26px -22px color-mix(in srgb, var(--color-cue) 30%, transparent), 0 12px 28px -16px color-mix(in srgb, var(--color-cue) 55%, transparent); }
-.owner-shell .layout .cp-composer textarea:not(.bare):focus { outline:0;
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):focus { outline:0;
   background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(to top, var(--color-cue), var(--color-rail-bottom) 45%, var(--color-control-line) 80%) border-box;
   box-shadow:inset 0 -18px 26px -22px color-mix(in srgb, var(--color-cue) 30%, transparent), 0 12px 28px -14px color-mix(in srgb, var(--color-cue) 65%, transparent); }

@@ -2,9 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { linkedCss } from './linked-css.js';
 import { readFile } from 'node:fs/promises';
 import { shell, loginPage } from '../../src/api/web/layout.js';
-import { MARK_GEOMETRY, markDetail, markSmall, faviconDataUri } from '../../src/core/owner/brand.js';
+import { MARK_GEOMETRY, copilotMark, markDetail, markSmall, faviconDataUri } from '../../src/core/owner/brand.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { COPILOT_PICTURE_WEBP } from '../../src/core/owner/copilotPicture.js';
+import { CONVERSATION_LOOK_CSS as conversationLookStyle } from '../../src/api/web/conversationLookStyle.js';
 
 /**
  * M30 — the Nomi mark: the seal (2026-10-31), "nomi" in two rows with its "o"
@@ -22,6 +24,18 @@ const page = (locale: 'en' | 'zh' | 'ar' | 'es' | 'fr' = 'en', avatar = markSmal
 
 /** The drawing of an SVG: its paths' `d`, in order, the fills ignored. */
 const pathsOf = (svg: string): string[] => [...svg.matchAll(/<path [^>]*\bd="([^"]+)"/g)].map((m) => m[1]!);
+
+describe('Copilot\'s character (the owner, 2026-12-10: "you can use the picture", in a thin round circle) cannot drift from assets/brand/copilot.webp', () => {
+  it('is his picture, sent once with the sheet, faceless and decorative', async () => {
+    const file = await readFile(new URL('../../assets/brand/copilot.webp', import.meta.url));
+    expect(COPILOT_PICTURE_WEBP).toBe(file.toString('base64'));
+    expect(file.length).toBeLessThan(4096);              // small enough to ride in the stylesheet
+    const m = copilotMark(24, 'cm');
+    expect(m).toBe('<span class="cm cm-pic cm-24" data-mark="copilot" aria-hidden="true"></span>');
+    expect(conversationLookStyle).toContain(`url(data:image/webp;base64,${COPILOT_PICTURE_WEBP})`);
+    for (const size of [20, 22, 24, 28]) expect(conversationLookStyle).toContain(`.cm-pic.cm-${size}`);
+  });
+});
 
 describe('M30 · the inline mark cannot drift from assets/brand/', () => {
   it('matches the source of record, in every cut', async () => {

@@ -135,3 +135,14 @@ export function inkWashDataUri(): string {
 </svg>`;
   return `data:image/svg+xml;base64,${btoa(doc)}`;
 }
+
+/**
+ * COPILOT'S CHARACTER (the owner, 2026-12-09: "a character for it … instead of the stars"; 2026-12-10: "exactly like the
+ * image", "in a thin, round circle", "you can use the picture"). His own picture, cut to a circle
+ * (`assets/brand/copilot.webp`): a faceless head and shoulders, a magenta ribbon folding over the head and down across
+ * the shoulders. The stylesheet paints it (`.cm-pic`, from `copilotPicture.ts`) inside a thin ring in the ink of the
+ * icons beside it, so the picture is sent once with the sheet. `size` is one of the sizes the sheet draws.
+ */
+export type CopilotSize = 20 | 22 | 24 | 28;
+export const copilotMark = (size: CopilotSize = 24, className = 'cm'): string =>
+  `<span class="${className} cm-pic cm-${size}" data-mark="copilot" aria-hidden="true"></span>`;

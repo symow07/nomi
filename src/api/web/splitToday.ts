@@ -8,7 +8,7 @@ import { zoneOf } from '../../db/zone.js';
 import { openSuggestionCount } from '../../db/persons.js';
 import { decisionExtras, loadDayLine, loadSplitBooks, loadSplitSales, type DayLine, type DecisionExtras, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
 import { ADVISOR_MAX } from './advisor.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { markSmall, copilotMark } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
 import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
@@ -322,7 +322,7 @@ function copilotBlock(locale: Locale): string {
     <div class="sp-phead"><h2 id="dy-copilot">${esc(t(locale, 'nav.advisor'))}</h2>${deeper('/app/assistant/ask', t(locale, 'split.viewAll'))}</div>
     <form method="post" action="/app/advisor" class="dy-ask">
       <label class="sr" for="dy-q">${esc(t(locale, 'advisor.label'))}</label>
-      ${solarSvg('ni', 'stars-minimalistic', 20)}
+      ${copilotMark(20, 'ni cm')}
       <input id="dy-q" class="bare" name="q" type="text" dir="auto" maxlength="${ADVISOR_MAX}" required autocomplete="off" placeholder="${esc(t(locale, 'day.ask'))}">
       <button class="sp-btn sp-send" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
     </form>

@@ -64,7 +64,7 @@ ${AT} ${FIELD}:is(:focus, :focus-visible):not(${FRAMED}, ${COPILOT}) { outline:2
 /* A row whose door is the whole row draws the glow once, inside the row, and not round the name as well. */
 .owner-shell .si-door:focus-visible { box-shadow:none !important; }
 /* The Copilot ask box keeps the glow it already has (the owner, 2026-11-30): the same shadow focused as at rest. */
-.owner-shell .layout .cp-composer textarea:not(.bare):is(:focus, :focus-visible) { box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent) !important; }
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):is(:focus, :focus-visible) { box-shadow:0 12px 28px -18px color-mix(in srgb, var(--color-cue) 40%, transparent) !important; }
 .owner-shell :is(.sect-search label, .adv-box):focus-within { outline:2px solid transparent; border-color:var(--color-focus-edge); box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
 /* The frame keeps a clear outline, and so does the reply field where it is its own box (a phone), for a screen that
    forces its own colours and draws no shadow. */

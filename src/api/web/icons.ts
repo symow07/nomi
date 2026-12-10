@@ -98,8 +98,8 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
   | 'key' | 'box' | 'list'
   // The navigation block — Reports and Copilot, each its own area on the rail.
   | 'chart-2' | 'chat-round-dots' | 'chat-square-line'
-  // Jury fixes E1, E4–E7: Copilot's sparkle, the rail's three utilities, and the phone's own entry under More.
-  | 'stars-minimalistic' | 'magnifier' | 'bell' | 'question-circle' | 'user';
+  // Jury fixes E1, E4–E7: the rail's three utilities, and the phone's own entry under More (Copilot is its character, navGlyph).
+  | 'magnifier' | 'bell' | 'question-circle' | 'user';
 export const railIcon = (name: RailIcon): string => solarSvg('ni', name, 28);
 
 /*

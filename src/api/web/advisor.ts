@@ -1,5 +1,5 @@
 import { stateBlock, stateNext } from './stateBlock.js';
-import { markDetail } from '../../core/owner/brand.js';
+import { markDetail, copilotMark } from '../../core/owner/brand.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
@@ -214,7 +214,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
   const earlier=(history.earlier??[]).filter(r=>r.id!==thread);
   const question=exchange?.answer.kind==='failed'?exchange.asked:'';
   const business=businessName();
-  return `<div class="ask-page"><h1 class="page ask-title">${copilotOrb()}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
+  return `<div class="ask-page"><h1 class="page ask-title">${copilotMark(28, 'cm')}<span>${esc(name)}</span></h1>${business ? `<p class="ask-business"><bdi>${esc(business)}</bdi></p>` : ''}${flashBanner(history.flash??null)}
     <div class="ask-workspace">${threadsDrawer(locale,earlier)}<div class="ask-conversation">
     ${/* The owner, 2026-11-30: an empty Copilot page shows the seal, faded, in its middle, and under it three cards side by
        side, each a question Copilot answers in one tap (this page only, not the side panel); the box sits at the foot. */''}${atRest?`<div class="cp-start"><div class="cp-seal" aria-hidden="true">${markDetail(120,null)}</div>
@@ -231,7 +231,7 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
 }
 
 /**
- * H5 (jury fix, approved pattern) — ONE Copilot, opened as a side panel from anywhere: the rail's sparkle and Help's
+ * H5 (jury fix, approved pattern) — ONE Copilot, opened as a side panel from anywhere: the rail's character and Help's
  * "Ask a question" open this, over the page the reader is on (the shell's sheet, as Help's "?" opens). It is the same
  * Copilot as its page: the same conversation going on (D3), kept in the same history when the person keeps one, and
  * "Open the full page" carries on there. Without the page's script it is a page of its own.
@@ -243,8 +243,12 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
   const question = exchange?.answer.kind === 'failed' ? exchange.asked : '';
   const full = thread ? `/app/assistant/ask/${esc(thread)}#latest` : '/app/assistant/ask';
   const hidden = `<input type="hidden" name="panel" value="1">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}`;
-  const starters = atRest ? `<div class="cp-side-start">${STARTERS.map(([k]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="btn ghost" type="submit">${esc(t(locale, k))}</button></form>`).join('')}</div>` : '';
-  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotOrb('is-small')}<span>${esc(name)}</span></h1>${deeper(full, t(locale, 'copilot.side.full'))}</header>
+  // The owner, 2026-12-10: the panel follows the Copilot page ("everything should be renewed and following what we already
+  // worked on"): at rest, the faded seal; the page's glowing box at the foot. No suggestions here ("I don't want any
+  // suggestions to be here"); the full page keeps its three cards. The way to the full page is one round button beside
+  // the close button (the owner, 2026-12-10: "make it just a button"), named by its label.
+  const starters = atRest ? `<div class="cp-side-start"><div class="cp-seal" aria-hidden="true">${markDetail(96, null)}</div></div>` : '';
+  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22, 'cm')}<span>${esc(name)}</span></h1><a class="cp-full" href="${full}" title="${esc(t(locale, 'copilot.side.full'))}" aria-label="${esc(t(locale, 'copilot.side.full'))}">${solarSvg('xi', 'arrow-right-up', 20)}</a></header>
     ${flashBanner(history.flash ?? null)}${starters}
     <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
       ${turns.map((k, i) => { const newest = exchange === null && i === turns.length - 1; return exchangeHtml(locale, k.question, asAnswer(k), newest, newest ? history.cost ?? null : null); }).join('')}
@@ -253,8 +257,8 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
     </div>
     <form method="post" action="/app/advisor" class="cp-side-form" data-card-form>${hidden}${thread ? `<input type="hidden" name="thread" value="${esc(thread)}">` : ''}
       <label class="sr" for="cp-side-q">${esc(t(locale, 'advisor.label'))}</label>
-      <textarea id="cp-side-q" name="q" rows="2" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale, atRest ? 'assistantAsk.placeholder' : 'advisor.followUp'))}">${esc(question)}</textarea>
-      <button class="btn" type="submit">${esc(t(locale, 'advisor.ask'))}</button>
+      <div class="cp-composer"><span class="cp-orbit" aria-hidden="true"><span class="cp-glow"></span><span class="cp-ring"></span></span><textarea id="cp-side-q" name="q" rows="2" dir="auto" maxlength="${ADVISOR_MAX}" required placeholder="${esc(t(locale, atRest ? 'assistantAsk.placeholder' : 'advisor.followUp'))}">${esc(question)}</textarea>
+      ${askTools(locale)}<button class="btn send cp-send" type="submit">${esc(t(locale, 'advisor.ask'))}</button></div>
     </form></div>`;
 }
 
