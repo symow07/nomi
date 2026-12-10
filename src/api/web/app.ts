@@ -129,6 +129,7 @@ import {
   isMoroccanBooksRoute,
   deeper,
   notFoundInside,
+  hubFor,
 } from './layout.js';
 import { FLASH_COOKIE, FLASH_TTL_MS, mintFlash, readFlash, type Flash, type FlashPart, type FlashDoor } from './flash.js';
 import type { SystemMail } from '../../channels/email/systemMail.js';
@@ -1068,8 +1069,9 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const locale = localeOf(req), s = sessionOf(req), path = o.booksPath??req.url.split('?')[0]!;
     const bodyHtml = s && booksShown() && (path === '/app/books' || path.startsWith('/app/books/'))
       ? booksArea(o.bodyHtml, locale, o.booksPath??path, personOf(s))
-      : s && (path === '/app/settings' || settingsGroup(path)) && path !== '/app/settings/components'
-        ? settingsArea((settingsGroup(path) ? settingsPageLinks(locale,settingsGroup(path)!,path,personOf(s)) : '') + o.bodyHtml, locale, path, personOf(s))
+      // Rule 157: the assistant's setup pages are drawn in the Settings window too, keeping their own frame inside it.
+      : s && (path === '/app/settings' || settingsGroup(path) || hubFor(path, o.active) === 'settings') && path !== '/app/settings/components'
+        ? settingsArea((settingsGroup(path) ? settingsPageLinks(locale,settingsGroup(path)!,path,personOf(s)) : '') + (assistantSection(path) ? assistantArea(o.bodyHtml, locale, path) : o.bodyHtml), locale, path, personOf(s))
         : s && assistantSection(path) ? assistantArea(o.bodyHtml, locale, path) : o.bodyHtml;
     // UI correction, Block 5 (check 6) — on the Books pages and their settings, every option's words are isolated on a
     // right-to-left page (an option cannot hold a <bdi>; `isolateOptions`).

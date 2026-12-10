@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { approvalCard, type ConversationDetail } from '../../src/api/web/inbox.js';
-import { renderAssistantOverview } from '../../src/api/web/assistantOverview.js';
 import type { EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/api/web/say.js';
@@ -39,23 +38,5 @@ describe('D4 · Send says when it cannot send', () => {
   }
 });
 
-describe('D4 · the overview never says nothing waits while something does (AGENT-20)', () => {
-  const employee: EmployeeProfile = { hireDate: null, knows: 0, stage: 'probation', canDo: [], needConfirm: [], capabilities: [], growth: [],
-    promoted: false, conditions: [], spotChecks: [] };
-  const owner = { id: 'owner', name: 'Owner', isOwner: true };
-  it('a reply waiting for the OK and a hand-off are counted, each a door to them', () => {
-    const html = renderAssistantOverview(employee, 'en', owner, null, undefined, { approvals: 1, handoffs: 2 });
-    expect(html).toContain(esc(t('en', 'ops.card.approvals')));
-    expect(html).toContain(esc(t('en', 'ops.card.waiting')));
-    expect(html).toContain('href="/app/inbox?filter=pending"');
-    expect(html).not.toContain(esc(t('en', 'assistantArea.none')));
-    expect(html).not.toContain(esc(t('en', 'assistantArea.nothing')));
-  });
-  it('nothing at all: says so, in every language', () => {
-    for (const l of LOCALES) {
-      const html = renderAssistantOverview(employee, l, owner, null, undefined, { approvals: 0, handoffs: 0 });
-      expect(html, l).toContain(esc(t(l, 'assistantArea.nothing')));
-      expect(html, l).not.toContain('pill warn');
-    }
-  });
-});
+// D4's overview ("nothing waiting" only when nothing waits) left with the overview itself (rule 157, 2026-12-10): what
+// waits is said once, by Today, and tests/parity/rule-157-assistant-in-settings.test.ts holds where it went.

@@ -27,7 +27,8 @@ const page = (path: string, facts: Partial<RequestScope> = {}, body = '<h1 class
 
 describe('the map: every area of the rail has its sidebar, and each feature one home', () => {
   it('the rail is the areas, Reports and Ask Nomi included, in the approved order', () => {
-    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
+    // Rule 157 (2026-12-10): no Assistant entry and no Assistant area.
+    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
     // Jury fixes E5–E7: Search, Alerts and Help are pages of their own, with no sidebar.
     for (const n of NAV.filter((x) => !['search', 'alerts', 'help'].includes(x.id))) expect(Object.keys(AREAS), n.id).toContain(n.id);
     // Ask Nomi is one page: nothing to list beside it.
@@ -39,10 +40,6 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
   const SHORTCUTS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     // Jury fix E8: payment links are Books' (Get paid); Products keeps a door to them.
     products: { '/app/settings/business/shopify': 'settings', '/app/payments/stripe': 'books' }, books: { '/app/settings/books/country': 'settings' },
-    // The jury fixes (S1, Q8): Settings shows the assistant as one row, a door into its own area.
-    settings: { '/app/assistant': 'assistant' },
-    // Jury fix E2: the assistant's results are a Reports view; its area keeps a door to it.
-    assistant: { '/app/results#assistant': 'reports' },
   };
 
   it('every item lights the area that lists it — except the books\' reports, shown in Reports too, and the three shortcuts into Settings', () => {
@@ -56,29 +53,36 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     }
   });
 
-  it('no address is listed twice, but for the books\' reports in Reports and the three shortcuts', () => {
+  it('no address is listed twice, but for the books\' reports in Reports and the two shortcuts', () => {
     const all = Object.values(AREAS).flatMap((gs) => gs.flatMap((g) => g.items.map((i) => i.href)));
     const twice = all.filter((h, i) => all.indexOf(h) !== i);
     // The jury fixes (S1): the assistant's settings shortcut is listed once now (Assistant), and Settings lists the
     // Assistant area's overview as its "Your assistant" row.
     // Jury fixes E2, E8: payment links (Books, and a door from Products) and the assistant's results (Reports, and a door
     // from its area).
-    expect(twice.sort()).toEqual(['/app/assistant', '/app/books/reports', '/app/payments/stripe', '/app/results#assistant', '/app/settings/books/country']);
+    // Rule 157: the assistant has no area, so neither its door from Settings nor its door to Reports is listed twice.
+    expect(twice.sort()).toEqual(['/app/books/reports', '/app/payments/stripe', '/app/settings/books/country']);
   });
 
   it('ONE Settings area, grouped by the seller\'s jobs (jury fixes, S1): ten entries, sixteen with Books', () => {
     const groups = (facts: Partial<RequestScope> = {}) => as(facts, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
     expect([...groups().matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11
+      .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11; rule 157
     expect(hrefs(groups())).toEqual([
-      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency', '/app/assistant',
+      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/knowledge', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
+      '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
+      '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
       '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
       '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/invoices-out',
       '/app/settings/books/connections', '/app/settings/books/accounts', '/app/settings/books/fields',
       '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
-    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Your assistant', 'Channels', 'Apps and connections', 'Team', 'Plan and billing',
+    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity',
+      'Knowledge', 'Try it on your own messages', 'How you sell', 'Promises and words', 'Prices', 'Procedures', 'Topics that come to you',
+      'Did my change break anything?', 'Practice', 'Ask it as a customer', 'Channels', 'Apps and connections', 'Team', 'Plan and billing',
       'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications']);
     // What merged into another page is not an item, and its address lights the page that took it in.
     for (const [gone, home] of [['/app/assistant/permissions/history-policy', '/app/settings/business/data'], ['/app/settings/personal/advisor-history', '/app/settings/business/data'],
@@ -88,22 +92,18 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       expect(hrefs(groups()), gone).not.toContain(gone);
       expect(currentItem('settings', gone)?.href, gone).toBe(home);
     }
-    // The books' checklist is not a settings page; nor, in Settings, are the assistant's pages (thread D moves them).
+    // The books' checklist is not a settings page; the assistant's pages are, since rule 157.
     expect(currentItem('settings', '/app/settings/books')).toBeNull();
-    expect(currentItem('settings', '/app/assistant/name')).toBeNull();
+    expect(currentItem('settings', '/app/assistant/name')?.href).toBe('/app/assistant/name');
   });
 
-  it('the Assistant area holds its own settings (Q8); Books keeps ONE "Settings" shortcut; Products one to Shopify', () => {
-    const assistant = as({}, () => hrefs(sectionSidebar('en', 'assistant', '/app/assistant')));
-    // Jury fix D3: Go live is the assistant's own page (/app/assistant/go-live); Q8: its settings are a group here.
-    // Jury fixes E2, E12: the assistant's whole life is here, every page under /app/assistant.
-    expect(assistant.filter((h) => h.startsWith('/app/settings'))).toEqual([]);
+  // Rule 157 (2026-12-10): the assistant's setup is Settings' own, in three groups; Books keeps ONE "Settings" shortcut.
+  it('the assistant\'s setup is three groups of Settings; Books keeps ONE "Settings" shortcut; Products one to Shopify', () => {
+    const side = as({}, () => sectionSidebar('en', 'settings', '/app/assistant/go-live'));
+    expect(side).toContain('<p class="sect-head">Assistant</p><a href="/app/assistant/go-live" aria-current="page">');
+    expect(side).toMatch(/<p class="sect-head">Assistant<\/p>[\s\S]*<p class="sect-head">Teach<\/p>[\s\S]*<p class="sect-head">Try it<\/p>/);
     for (const h of ['/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling',
-      '/app/assistant/knowledge', '/app/assistant/prices', '/app/assistant/practice', '/app/assistant/go-live', '/app/assistant/activity']) expect(assistant, h).toContain(h);
-    const side = as({}, () => sectionSidebar('en', 'assistant', '/app/assistant/go-live'));
-    expect(side).toContain('<p class="sect-head">Go live</p><a href="/app/assistant/go-live" aria-current="page">');
-    expect(side).toMatch(/<p class="sect-head">Teach<\/p>[\s\S]*<p class="sect-head">Try it<\/p>[\s\S]*<p class="sect-head">Go live<\/p>[\s\S]*<p class="sect-head">Results<\/p>/);
-    expect(side).not.toContain('<p class="sect-head">Settings</p>');
+      '/app/assistant/knowledge', '/app/assistant/prices', '/app/assistant/practice', '/app/assistant/go-live', '/app/assistant/activity']) expect(hrefs(side), h).toContain(h);
     const books = as({}, () => sectionSidebar('en', 'books', '/app/books'));
     expect(hrefs(books).filter((h) => h.startsWith('/app/settings'))).toEqual(['/app/settings/books/country']);
     // "Advanced" was a page of two links: they are items now, under "For your accountant".
@@ -159,8 +159,9 @@ describe('who sees what', () => {
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(settings).not.toContain(h);
     // The Books group of Settings is the owner's, as Books › Setup was.
     expect(settings.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
-    // The assistant's settings are one door for a team member, as for the owner (Q8).
-    expect(settings).toContain('/app/assistant');
+    // The assistant's settings are a team member's as the owner's (rule 157), but for the owner's Prices.
+    for (const h of ['/app/assistant/permissions', '/app/assistant/knowledge', '/app/assistant/go-live']) expect(settings).toContain(h);
+    expect(settings).not.toContain('/app/assistant/prices');
   });
 
   it('an accountant\'s Settings is only their own', () => {
@@ -168,8 +169,7 @@ describe('who sees what', () => {
     // Language is part of Account (rule 104); its address lights Account.
     expect(acc).toEqual(['/app/settings/personal/account']);
     expect(currentItem('settings', '/app/settings/personal/language')?.href).toBe('/app/settings/personal/account');
-    // The assistant's area offers an accountant no shortcut into settings they may not see.
-    expect(as({ viewerRole: 'accountant' }, () => hrefs(sectionSidebar('en', 'assistant', '/app/assistant')))).not.toContain('/app/assistant/permissions');
+    // Rule 157: nor any of the assistant's pages.
   });
 
   // Jury fix I5 (rule 144): with the books off, the group holds the switch alone, so an owner can turn them on.
@@ -199,15 +199,15 @@ describe('you are here', () => {
     expect(currentItem('reports', '/app/results/month')?.href).toBe('/app/results');
     expect(currentItem('settings', '/app/settings/channels/technical')?.href).toBe('/app/settings/channels');
     expect(currentItem('reports', '/app/analytics')?.href).toBe('/app/results');
-    expect(currentItem('assistant', '/app/assistant/knowledge/procedures')?.href).toBe('/app/assistant/knowledge/procedures');
-    expect(currentItem('assistant', '/app/assistant/knowledge/abc')?.href).toBe('/app/assistant/knowledge');
+    expect(currentItem('settings', '/app/assistant/knowledge/procedures')?.href).toBe('/app/assistant/knowledge/procedures');
+    expect(currentItem('settings', '/app/assistant/knowledge/abc')?.href).toBe('/app/assistant/knowledge');
     // an exact item is not lit by the pages under it
-    expect(currentItem('assistant', '/app/assistant/zzz')).toBeNull();
+    expect(currentItem('home', '/app/zzz')).toBeNull();
     expect(currentItem('home', '/app/calendar?day=2026-11-05')?.href).toBe('/app/calendar');
   });
 
   it('one aria-current in the sidebar and one in the chooser', () => {
-    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/channels/meta'], ['assistant', '/app/assistant/go-live'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
+    for (const [area, path] of [['settings', '/app/settings/business/hours'], ['settings', '/app/settings/books/tax'], ['settings', '/app/settings/channels/meta'], ['settings', '/app/assistant/go-live'], ['books', '/app/books/advanced/entries'], ['inbox', '/app/inbox/replies']] as const) {
       const side = as({}, () => sectionSidebar('en', area, path));
       const chooser = as({}, () => sectionChooser('en', area, path, ''));
       for (const part of [side, chooser]) expect(part.match(/aria-current="page"/g), `${area} ${path}`).toHaveLength(1);

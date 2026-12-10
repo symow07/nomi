@@ -1,7 +1,6 @@
 import { readAssistantActivity, activityShow } from '../../db/assistantActivity.js';
 import { renderAssistantActivity } from './assistantActivity.js';
 import { dailyAssistantScreen } from './assistantArea.js';
-import { renderAssistantOverview } from './assistantOverview.js';
 import { GO_LIVE_PATH } from '../../db/goLive.js';
 import { workspaceZone } from './zone.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -15,6 +14,7 @@ import { renderCustomers, customerArea } from './customers.js';
 import { suggestedPairs } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
 import { readAttention } from './operations.js';
+import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { foldDoors } from './folds.js';
 import { contactImportScope } from './contactImportRoutes.js';
 import { NOTIFICATIONS_SAVE } from './phoneAlerts.js';
@@ -281,19 +281,14 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url,folds}),locale,'orders')};
   }));
 
-  app.get('/app/assistant', authed('assistant', async (s, req, locale, reply) => {
-    const bid=parseBusinessId(s.businessId);
-    const [employee,context,attention]=await Promise.all([loadEmployee(deps.db,s.businessId),herContext(s.businessId),
-      bid.ok?readAttention(deps.db,bid.value).catch(()=>null):Promise.resolve(null)]);
-    // Jury fix D4 — what waits is counted where Today counts it, so the two pages cannot disagree.
-    const waiting=attention?{approvals:attention.pendingApprovals,handoffs:attention.handoffs}:undefined;
-    return {title:t(locale,'nav.assistant'),bodyHtml:renderAssistantOverview(employee,locale,personOf(s),takeFlash(req,reply),context,waiting)};
-  }));
+  // Rule 157 (the owner, 2026-12-10): the assistant's own page is gone. Its setup is the Settings window's Assistant
+  // groups, where this address now opens; what waited on it (replies to check, questions to teach) is on Today.
+  app.get('/app/assistant', movedPage(ASSISTANT_PAGE_NOW));
   for(const screen of ['checks','history','learning','talk'] as const)app.get(`${ASSISTANT_HOME}/${screen}`,movedPage(dailyAssistantScreen(screen)!));
   app.get('/app/assistant/review',authed('assistant',async(s,req,locale,reply)=>({title:t(locale,'assistantArea.review'),bodyHtml:renderEmployeeScreen('checks',await loadEmployee(deps.db,s.businessId),locale,takeFlash(req,reply),undefined,personOf(s))})));
 
   app.get('/app/assistant/activity',authed('assistant',async(s,req,locale)=>{
-    const bid=parseBusinessId(s.businessId);if(!bid.ok)return missingPage(locale,t(locale,'assistantArea.activityEmpty'),{href:'/app/assistant',label:t(locale,'nav.assistant')});
+    const bid=parseBusinessId(s.businessId);if(!bid.ok)return missingPage(locale,t(locale,'assistantArea.activityEmpty'),{href:ASSISTANT_PAGE_NOW,label:t(locale,'nav.assistant')});
     const pageNumber=Number((req.query as {page?:unknown}).page),only=activityShow((req.query as {show?:unknown}).show);
     const events=await withTenantTx(deps.db,bid.value,tx=>readAssistantActivity(tx,bid.value,{page:pageNumber,show:only}));
     return {title:t(locale,'assistantArea.activity'),bodyHtml:renderAssistantActivity(events,locale,only)};

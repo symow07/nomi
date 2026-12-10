@@ -36,7 +36,6 @@ export type SettingsMenuFacts = SettingsFacts & {
  readonly books?:{readonly country:boolean;readonly opening:boolean;readonly accounts:boolean}|null;
 };
 
-const ASSISTANT_ROW='/app/assistant';
 /** Each row's one line and its mark. Without facts (a page drawn with none), every row has its line and no mark. */
 export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record<string,SettingsRowState> {
  const m=(needs:boolean):SettingsMark|undefined=>f===null?undefined:needs?'needs':'done';
@@ -49,7 +48,22 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
   // Jury fix E8: nothing on it has to be set, so it is never "Needs you".
   '/app/settings/apps':{desc:d('apps.desc'),mark:m(false)},
-  [ASSISTANT_ROW]:{desc:d('settings.desc.assistant'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
+  // Rule 157: the assistant's rows. Going live carries the mark its one row carried: Off when stopped, Needs you until
+  // the setup is done. The others have nothing that must be set.
+  '/app/assistant/go-live':{desc:d('settings.desc.goLive'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},
+  '/app/assistant/permissions':{desc:d('settings.desc.permissions')},
+  '/app/assistant/name':{desc:d('settings.desc.identity')},
+  '/app/assistant/activity':{desc:d('settings.desc.activity')},
+  '/app/assistant/knowledge':{desc:d('settings.desc.knowledge')},
+  '/app/assistant/first-look':{desc:d('settings.desc.firstLook')},
+  '/app/assistant/selling':{desc:d('settings.desc.selling')},
+  '/app/assistant/promises':{desc:d('settings.desc.promises')},
+  '/app/assistant/prices':{desc:d('settings.desc.prices')},
+  '/app/assistant/knowledge/procedures':{desc:d('settings.desc.procedures')},
+  '/app/assistant/knowledge/to-you':{desc:d('settings.desc.topics')},
+  '/app/assistant/knowledge/checks':{desc:d('settings.desc.checks')},
+  '/app/assistant/practice':{desc:d('settings.desc.practice')},
+  '/app/assistant/knowledge#ask-q':{desc:d('settings.desc.ask')},
   '/app/settings/team':{desc:d('settings.desc.team'),mark:m(false)},
   '/app/settings/billing':{desc:d('settings.desc.billing'),mark:m(!!f&&f.billingNeeds)},
   '/app/settings/business/data':{desc:d('settings.desc.data'),mark:m(false)},

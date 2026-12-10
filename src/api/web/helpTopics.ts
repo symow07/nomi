@@ -89,7 +89,6 @@ const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app/orders', ['customers', 'away']],
   ['/app/products', ['products', 'knowledge']],
   ['/app/business/prices', ['products', 'alone']],
-  ['/app/assistant', ['knowledge', 'practice', 'alone']],
   ['/app/assistant/practice', ['practice', 'approve', 'alone']],
   ['/app/assistant/knowledge', ['knowledge', 'practice']],
   ['/app/advisor', ['setup', 'knowledge']],

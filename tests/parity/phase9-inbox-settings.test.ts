@@ -471,7 +471,7 @@ describe('an order', () => {
     expect(hubFor('/app/orders/44444444-4444-4444-8444-444444444444', 'inbox')).toBe('customers');
     for (const l of LOCALES) {
       const page = withWorkspace(SCOPE, () => shell({ title: 'T', active: 'inbox', locale: l, path: '/app/orders/o1', bodyHtml: orderPage(l) }));
-      expect(page, l).toMatch(/<a href="\/app\/customers" class="navlink nav-desktop active" data-nav="customers" aria-current="page"/);
+      expect(page, l).toMatch(/<a href="\/app\/customers" class="navlink active" data-nav="customers" aria-current="page"/);
       expect(orderPage(l), l).toContain(`${shown(l, 'order.back')}</a>`);
     }
     // the fix wave (w4-whole-13) — it opens the conversation, and says so

@@ -4,6 +4,7 @@ import { esc } from './layout.js';
 import { t } from './say.js';
 import { GO } from './icons.js';
 import { settingsRowsShown } from './sections.js';
+import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 
 /**
  * Jury fix S2 (2026-12-04; docs/history/JURY-FIXES.md) — Settings search. ONE field at the top of `/app/settings` finds every
@@ -24,9 +25,10 @@ type Entry = {
 };
 
 const P = '/app/settings/business/profile', H = '/app/settings/business/hours', C = '/app/settings/business/currency';
-const CH = '/app/settings/channels', AS = '/app/assistant', TM = '/app/settings/team', D = '/app/settings/business/data';
+const CH = '/app/settings/channels', TM = '/app/settings/team', D = '/app/settings/business/data';
 const AC = '/app/settings/personal/account', N = '/app/settings/personal/notifications', BK = '/app/settings/books';
 const ASET = '/app/assistant/permissions';
+// Rule 157: each of the assistant's places belongs to its own row of the menu's Assistant groups.
 
 export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'profile', row: P, href: P, label: 'settingsArea.profile' },
@@ -55,11 +57,11 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'telegram', row: CH, href: `${CH}/telegram`, label: 'reach.channel.telegram', page: 'side.channelsAll' },
   { id: 'tiktok', row: CH, href: `${CH}/tiktok`, label: 'business.channel.tiktok', page: 'side.channelsAll' },
   { id: 'shopify', row: CH, href: '/app/settings/business/shopify', label: 'side.shopify', page: 'side.channelsAll' },
-  { id: 'assistant', row: AS, href: AS, label: 'settings.row.assistant' },
-  { id: 'identity', row: AS, href: '/app/assistant/name', label: 'settingsArea.identity', page: 'settings.row.assistant' },
-  { id: 'permissions', row: AS, href: ASET, label: 'settingsArea.permissions', page: 'settings.row.assistant' },
-  { id: 'promises', row: AS, href: '/app/assistant/promises', label: 'settingsArea.promises', page: 'settings.row.assistant' },
-  { id: 'selling', row: AS, href: '/app/assistant/selling', label: 'settingsArea.selling', page: 'settings.row.assistant' },
+  { id: 'assistant', row: '/app/assistant/go-live', href: ASSISTANT_PAGE_NOW, label: 'settings.row.assistant' },
+  { id: 'identity', row: '/app/assistant/name', href: '/app/assistant/name', label: 'settingsArea.identity', page: 'settings.row.assistant' },
+  { id: 'permissions', row: ASET, href: ASET, label: 'settingsArea.permissions', page: 'settings.row.assistant' },
+  { id: 'promises', row: '/app/assistant/promises', href: '/app/assistant/promises', label: 'settingsArea.promises', page: 'settings.row.assistant' },
+  { id: 'selling', row: '/app/assistant/selling', href: '/app/assistant/selling', label: 'settingsArea.selling', page: 'settings.row.assistant' },
   { id: 'team', row: TM, href: TM, label: 'settingsArea.team' },
   { id: 'invite', row: TM, href: `${TM}/invite`, label: 'team.invite', page: 'settingsArea.team' },
   { id: 'roles', row: TM, href: `${TM}/roles`, label: 'team.roles.lines', page: 'settingsArea.team' },

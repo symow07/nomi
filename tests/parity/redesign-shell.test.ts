@@ -16,12 +16,12 @@ describe('approved owner navigation', () => {
     for (const path of ['/app', '/app/books', '/app/products', '/app/settings']) {
       for (const split of [false, true]) {
         // The navigation block (2026-11-25): Reports is its own area, and Ask Nomi has its own slot at the foot.
-        expect(destinations(page(path, {}, split))).toEqual(['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings', 'more']);
+        expect(destinations(page(path, {}, split))).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings', 'more']);
       }
     }
   });
   it('selects the correct area from nested and transitional routes', () => {
-    for (const [path, area] of Object.entries({ '/app/calendar?day=2026-11-05': 'home', '/app/results': 'reports', '/app/results/month': 'reports', '/app/assistant/permissions/month': 'reports', '/app/assistant/go-live': 'assistant', '/app/get-started': 'assistant', '/app/customers/c1': 'customers', '/app/products/p1': 'products', '/app/books/invoices/i1': 'books', '/app/advisor': 'ask', '/app/assistant/ask': 'ask', '/app/knowledge': 'assistant', '/app/settings/books/tax': 'settings', '/app/books/advanced/entries': 'books', '/app/settings/business/shopify': 'settings', '/app/payments/stripe': 'books' })) {
+    for (const [path, area] of Object.entries({ '/app/calendar?day=2026-11-05': 'home', '/app/results': 'reports', '/app/results/month': 'reports', '/app/assistant/permissions/month': 'reports', '/app/assistant/go-live': 'settings', '/app/get-started': 'settings', '/app/customers/c1': 'customers', '/app/products/p1': 'products', '/app/books/invoices/i1': 'books', '/app/advisor': 'ask', '/app/assistant/ask': 'ask', '/app/knowledge': 'settings', '/app/settings/books/tax': 'settings', '/app/books/advanced/entries': 'books', '/app/settings/business/shopify': 'settings', '/app/payments/stripe': 'books' })) {
       expect(hubFor(path, 'settings'), path).toBe(area);
     }
   });
@@ -33,15 +33,13 @@ describe('approved owner navigation', () => {
     for (const href of ['/app', '/app/calendar']) expect(html).toContain(`href="${href}"`);
     expect(html).toMatch(/href="\/app\/calendar"[^>]*aria-current="page"/);
   });
-  it('keeps the assistant\'s daily work in Assistant; every setting, the assistant\'s too, in Settings', () => {
-    // The settings overhaul (2026-11-27, the owner's decision; rule 104): ONE Settings area. The assistant's daily work
-    // (the older addresses of Review and Activity) and Going live, a checklist, stay in its own area.
-    for (const path of ['/app/assistant/permissions/checks', '/app/assistant/permissions/history', '/app/assistant/go-live']) {
-      expect(hubFor(path, 'settings'), path).toBe('assistant');
-    }
-    // The jury fixes (Q8, 2026-12-01): the assistant's own settings live in its area again.
-    for (const path of ['/app/assistant/permissions/alone', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/words']) {
-      expect(hubFor(path, 'settings'), path).toBe('assistant');
+  it('keeps the assistant\'s daily work on Today; every setting, the assistant\'s too, in Settings', () => {
+    // Rule 157 (the owner, 2026-12-10): no Assistant area. The reply checks are reached from Today; Activity, Going live
+    // and every one of the assistant's settings are Settings' (Q8 had moved them into the Assistant area).
+    expect(hubFor('/app/assistant/review', 'settings')).toBe('home');
+    for (const path of ['/app/assistant/permissions/history', '/app/assistant/activity', '/app/assistant/go-live',
+      '/app/assistant/permissions/alone', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/words']) {
+      expect(hubFor(path, 'settings'), path).toBe('settings');
     }
     expect(hubFor('/app/settings/business/hours', 'assistant')).toBe('settings');
   });

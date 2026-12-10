@@ -23,7 +23,7 @@ import { settingsHref } from './settingsNavigation.js';
  * opens belongs to Settings. Web chat, Telegram and TikTok are menu items only where this installation can connect
  * them (the owner's condition 3); elsewhere each is a row on Channels.
  */
-export type AreaId = 'home' | 'inbox' | 'customers' | 'products' | 'assistant' | 'books' | 'reports' | 'ask' | 'settings';
+export type AreaId = 'home' | 'inbox' | 'customers' | 'products' | 'books' | 'reports' | 'ask' | 'settings';
 
 type Item = {
   readonly label: MessageKey;
@@ -94,43 +94,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown(), shortcut: true },
     ] },
   ],
-  // Jury fix E2 (Q8): the Assistant area holds the assistant's whole life — what it is taught, trying it, going live
-  // (Stop is Go live's), its results and its name. Every page here has an address under /app/assistant (E12).
-  assistant: [
-    // Jury fix E13: the reply checks fold into the overview, which counts them ("Replies to check").
-    { items: [{ label: 'assistantArea.overview', href: '/app/assistant', exact: true, also: ['/app/assistant/review', `${ASSISTANT_SETTINGS}/checks`] }] },
-    { label: 'side.teach', show: notAccountant, items: [
-      { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
-      // Jury fix J4 — the free first look: the owner's own customer messages, drafted, nothing kept.
-      { label: 'j4.title', href: '/app/assistant/first-look' },
-      { label: 'settingsArea.selling', href: '/app/assistant/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
-      { label: 'settingsArea.promises', href: '/app/assistant/promises', also: ['/app/assistant/words'] },
-      // Jury fix D13 (E2) — the one Prices page: floors, discounts, "prices go to me", "ask how many first".
-      { label: 'prices.d13.title', href: '/app/assistant/prices', also: ['/app/products/price-limits', '/app/business/prices'], show: owner },
-      { label: 'procedures.title', href: '/app/assistant/knowledge/procedures' },
-      // Jury fix D9 — the topics that always come to the owner.
-      { label: 'd9.topics.title', href: '/app/assistant/knowledge/to-you' },
-      // Jury fix D14 — "Did my change break anything?" is teaching's own check, so it is under Teach.
-      { label: 'cases.title', href: '/app/assistant/knowledge/checks' },
-    ] },
-    { label: 'side.tryIt', items: [
-      { label: 'assistantArea.practice', href: '/app/assistant/practice', also: ['/app/sandbox'] },
-      // Jury fix D9: the "ask it as a customer" box, a place on Knowledge.
-      { label: 'd9.ask.title', href: '/app/assistant/knowledge#ask-q', show: notAccountant },
-    ] },
-    { label: 'side.goLive', show: notAccountant, items: [
-      { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },
-      { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
-    ] },
-    { label: 'side.results', items: [
-      { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
-      // Its results are a Reports view; the door is here, the page is Reports'.
-      { label: 'area1.results.assistant', href: '/app/results#assistant', shortcut: true },
-    ] },
-    { bare: true, show: notAccountant, items: [
-      { label: 'settingsArea.identity', href: '/app/assistant/name' },
-    ] },
-  ],
+  // Rule 157 (the owner, 2026-12-10): the assistant has no area of its own. Its setup is the Settings window's
+  // "Assistant" groups (below), its day-to-day work is on Today, and the rail keeps Copilot as the one AI entry.
   books: [
     { items: [
       { label: 'booksArea.overview', href: '/app/books', exact: true },
@@ -181,8 +146,33 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.profile', href: '/app/settings/business/profile' },
       { label: 'settingsArea.hours', href: '/app/settings/business/hours' },
       { label: 'settingsArea.currency', href: '/app/settings/business/currency' },
-      // Alignment pass (2026-12-08): the assistant's one row joins the business's group, so no group goes unheaded.
-      { label: 'settings.row.assistant', href: '/app/assistant', shortcut: true, show: notAccountant },
+    ] },
+    // Rule 157 (the owner, 2026-12-10): everything that sets the assistant up is here, in three groups — going live
+    // and what it may do, what it is taught, and trying it. Every page keeps its /app/assistant address.
+    { id: 'assistant', label: 'nav.assistant', show: notAccountant, items: [
+      { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },
+      { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
+      { label: 'settingsArea.identity', href: '/app/assistant/name' },
+      { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
+    ] },
+    { id: 'teach', label: 'side.teach', show: notAccountant, items: [
+      { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
+      // Jury fix J4 — the free first look: the owner's own customer messages, drafted, nothing kept.
+      { label: 'j4.title', href: '/app/assistant/first-look' },
+      { label: 'settingsArea.selling', href: '/app/assistant/selling', also: ['/app/settings/business/terms', '/app/settings/business/samples'] },
+      { label: 'settingsArea.promises', href: '/app/assistant/promises', also: ['/app/assistant/words'] },
+      // Jury fix D13 (E2) — the one Prices page: floors, discounts, "prices go to me", "ask how many first".
+      { label: 'prices.d13.title', href: '/app/assistant/prices', also: ['/app/products/price-limits', '/app/business/prices'], show: owner },
+      { label: 'procedures.title', href: '/app/assistant/knowledge/procedures' },
+      // Jury fix D9 — the topics that always come to the owner.
+      { label: 'd9.topics.title', href: '/app/assistant/knowledge/to-you' },
+      // Jury fix D14 — "Did my change break anything?" is teaching's own check.
+      { label: 'cases.title', href: '/app/assistant/knowledge/checks' },
+    ] },
+    { id: 'try', label: 'side.tryIt', show: notAccountant, items: [
+      { label: 'sandbox.title', href: '/app/assistant/practice', also: ['/app/sandbox'] },
+      // Jury fix D9: the "ask it as a customer" box, a place on Knowledge.
+      { label: 'd9.ask.title', href: '/app/assistant/knowledge#ask-q' },
     ] },
     // One entry: each place on the board (switchboard.ts) opens its own page, a sub-page of Channels.
     { id: 'reach', label: 'settings.group.reach', show: notAccountant, items: [
@@ -190,8 +180,6 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       // Jury fix E8: everything that is not a channel — Shopify, payment links, the books' connections, ad spend.
       { label: 'side.apps', href: '/app/settings/apps', also: ['/app/settings/business/shopify'] },
     ] },
-    // Q8: the assistant's settings live in the Assistant area; Settings shows them as ONE row, a door into that area
-    // (a shortcut: it is never "here" in Settings).
     // Jury fix E12: a group of one is merged — Team sits with the plan and the data, the workspace's own.
     { id: 'plan', label: 'settings.group.plan', show: owner, items: [
       { label: 'settingsArea.team', href: '/app/settings/team' },
@@ -225,7 +213,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
 
 /** The rail's label for each area that has a sidebar: the sidebar's heading. */
 const AREA_TITLE: Readonly<Record<AreaId, MessageKey>> = {
-  home: 'split.title', inbox: 'nav.inbox', customers: 'nav.customers', products: 'nav.products', assistant: 'nav.assistant',
+  home: 'split.title', inbox: 'nav.inbox', customers: 'nav.customers', products: 'nav.products',
   books: 'nav.books', reports: 'nav.reports', ask: 'assistantArea.ask', settings: 'nav.settings',
 };
 

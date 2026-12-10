@@ -189,7 +189,7 @@ describe('phase 7 · every former section is still there, its words and controls
       const e: EmployeeProfile = { ...base, spotChecks: [check], conditions: [{ cond: 'passed_spotcheck', met: true }, { cond: 'learned_correction', met: false }] };
       const html = landing(e, l);
       const on = (s: Parameters<typeof screen>[0]) => withAssistantName('Lily', () => screen(s, e, l, ctx, undefined, { talk }));
-      const menu = sectionSidebar(l, 'assistant', '/app/assistant/permissions');
+      const menu = sectionSidebar(l, 'settings', '/app/assistant/permissions');
       // who it is: the Name and identity page, a row of the Settings menu (staff read the role; the owner its fields)
       expect(menu, l).toContain('href="/app/assistant/name"');
       expect(withAssistantName('Lily', () => namePage(e, l, STAFF))).toContain(esc(t(l, 'employee.role.reception')));
@@ -224,14 +224,15 @@ describe('phase 7 · every former section is still there, its words and controls
     // The settings overhaul (2026-11-27, rule 104): the assistant's settings are a group of the ONE Settings area, whose
     // menu page is their hub; the Settings sidebar lists them. Its daily tools stay in the assistant's area; the
     // month is a report.
-    // The jury fixes (Q8): they are a group of the Assistant area again; Settings has one row for them.
-    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/assistant')!.routes.filter((r) => /^\/app\/assistant\/(?:permissions|name|promises)$/.test(r));
+    // The jury fixes (Q8) made them a group of the Assistant area; rule 157 (2026-12-10) makes them Settings' again,
+    // with the rest of the assistant's setup. The reply checks are reached from Today, which counts them.
+    const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === '/app/settings')!.routes.filter((r) => /^\/app\/assistant\/(?:permissions|name|promises)$/.test(r));
     expect(routes).toEqual(['/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises']);
-    const html = landing(base, 'en') + sectionSidebar('en','assistant','/app/assistant/permissions');
+    const html = landing(base, 'en') + sectionSidebar('en','settings','/app/assistant/permissions');
     for (const r of routes) expect(html, r).toContain(`href="${r}"`);
-    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : 'assistant';
+    const area = (s: (typeof EMPLOYEE_SCREENS)[number]) => s === 'month' ? 'reports' : s === 'checks' ? 'home' : 'settings';
     for (const s of EMPLOYEE_SCREENS) expect(hubFor(screenHref(s), 'x'), s).toBe(area(s));
-    expect(EMPLOYEE_SCREENS.filter((s) => area(s) === 'assistant')).toEqual(['talk', 'learning', 'checks', 'history']);
+    expect(EMPLOYEE_SCREENS.filter((s) => area(s) === 'settings')).toEqual(['talk', 'learning', 'history']);
   });
 });
 
@@ -301,8 +302,9 @@ describe('phase 7 · every screen starts with its way back', () => {
     it(`${l}`, () => {
       for (const s of EMPLOYEE_SCREENS) {
         const html = withAssistantName('Lily', () => screen(s, { ...base, spotChecks: [check] }, l, ctx, undefined, { talk }));
-        const destination = s === 'month' ? '/app' : ['checks','history','talk','learning'].includes(s) ? '/app/assistant' : '/app/assistant/permissions';
-        const label = s === 'month' ? t(l, 'split.title') : ['checks','history','talk','learning'].includes(s) ? t(l, 'nav.assistant') : 'Lily';
+        // Rule 157: the daily screens lead back to Today, which counts what they hold.
+        const destination = ['month','checks','history','talk','learning'].includes(s) ? '/app' : '/app/assistant/permissions';
+        const label = ['month','checks','history','talk','learning'].includes(s) ? t(l, 'split.title') : 'Lily';
         expect(html.trimStart().startsWith(`<a class="back" href="${destination}">` + BACK + esc(label) + '</a><h1 class="page">'), `${l}/${s}`).toBe(true);
         expect(html.match(/<h1 /g), `${l}/${s}: one heading`).toHaveLength(1);
       }

@@ -14,16 +14,19 @@ import { AREAS } from '../../src/api/web/sections.js';
  * drawn only when something is there.
  */
 const SECRET = 'x'.repeat(64);
-/** Every page of the Settings menu, whoever is looking: the 23 of rule 104 and the three channels that come and go. */
-export const SETTINGS_MENU_PAGES: readonly { readonly href: string; readonly label: MessageKey; readonly group: string }[] =
-  AREAS.settings.flatMap((g) => g.items.filter((i) => !i.shortcut).map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
 /**
- * The jury fixes (S1, 2026-12-01): settings pages that are not menu entries — each place on the Channels board, and
- * the assistant's pages until thread D moves them into the Assistant area (Settings shows them as one row, Q8).
+ * Every page of the Settings menu, whoever is looking: the 23 of rule 104, the three channels that come and go, and
+ * (rule 157) the assistant's pages. An entry with a '#' opens a place on a page another entry already names (Ask it as
+ * a customer, on Knowledge), so it is not a page of its own here.
+ */
+export const SETTINGS_MENU_PAGES: readonly { readonly href: string; readonly label: MessageKey; readonly group: string }[] =
+  AREAS.settings.flatMap((g) => g.items.filter((i) => !i.shortcut && !i.href.includes('#')).map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
+/**
+ * The jury fixes (S1, 2026-12-01): settings pages that are not menu entries — each place on the Channels board. The
+ * assistant's pages that were listed here are menu entries since rule 157.
  */
 export const SETTINGS_SUB_PAGES: readonly string[] = [
   '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify',
-  '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling',
   // Jury fixes S4 and S5 (2026-12-04): the parts split off Team and Business profile.
   '/app/settings/team/invite', '/app/settings/team/roles', '/app/settings/business/profile/details', '/app/settings/business/profile/contact', '/app/settings/business/hours/holiday',
 ];

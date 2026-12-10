@@ -660,7 +660,7 @@ describe('Your price limits', () => {
 
   it('V1-352 / V1-353 — sections are h2s, a product\'s name is in ink, each "change" is a door; the way back is at the top', () => {
     const en = page('en');
-    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
+    expect(en).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/settings#assistant">/);
     expect(en).toContain(`<h2>${t('en', 'prices.default.title')}</h2>`);
     expect(en).not.toContain('class="sub3">For everything');
     // F28 (Block 4, supervisor approved 2026-11-16): the rows became a table — the name is the row's header cell,

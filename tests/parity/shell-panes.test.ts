@@ -30,17 +30,18 @@ describe('the rail', () => {
     expect(at('href="/app"')).toBeLessThan(at('href="/app/inbox"'));
     expect(nav).not.toContain('navhead');
     expect(at('href="/app/inbox"')).toBeLessThan(at('href="/app/customers"'));
-    expect(at('href="/app/customers"')).toBeLessThan(at('href="/app/assistant"'));
-    // Jury fix E4 (Q2): the assistant comes before Products.
-    expect(at('href="/app/assistant"')).toBeLessThan(at('href="/app/products"'));
-    expect(at('href="/app/assistant"')).toBeLessThan(at('<div class="navfoot">'));
+    // Rule 157 (2026-12-10): no Assistant entry; Customers is followed by Products.
+    expect(nav).not.toContain('href="/app/assistant"');
+    expect(at('href="/app/customers"')).toBeLessThan(at('href="/app/products"'));
+    expect(at('href="/app/products"')).toBeLessThan(at('<div class="navfoot">'));
     expect(at('<div class="navfoot">')).toBeLessThan(at('href="/app/settings"'));
     expect(nav).not.toContain('/logout');
     expect(nav).not.toContain('href="/app/settings/business"');
     // five entries — the phone's one row — each with its shape
     // the navigation block (2026-11-25): Reports and Ask Nomi joined; Ask Nomi sits at the foot with Settings
     // jury fixes E5–E7: Search, Alerts and Help joined the foot
-    expect(nav.match(/class="navlink[ "]/g)).toHaveLength(12);
+    // rule 157: the Assistant entry left the rail
+    expect(nav.match(/class="navlink[ "]/g)).toHaveLength(11);
     expect(at('href="/app/results"')).toBeLessThan(at('<div class="navfoot">'));
     expect(at('<div class="navfoot">')).toBeLessThan(at('href="/app/search"'));
     expect(at('href="/app/help"')).toBeLessThan(at('href="/app/assistant/ask"'));
@@ -50,7 +51,7 @@ describe('the rail', () => {
   it('the customer list is "Inbox" and carries the one number (phase 9: one name for the area, V1-002), and is lit here', () => {
     const html = page('/app/inbox/c-1');
     expect(html).toMatch(/<a href="\/app\/inbox" class="navlink active" data-nav="inbox" aria-current="page" aria-label="Inbox, 3 customers need you"\s*><svg[^>]*>[\s\S]*?<\/svg><span class="nl-body"><span class="nl-text">Inbox<\/span><span class="navcount" aria-hidden="true">3<\/span><\/span><\/a>/);
-    expect(html).toContain('href="/app/customers" class="navlink nav-desktop" data-nav="customers"');
+    expect(html).toContain('href="/app/customers" class="navlink" data-nav="customers"');
     const cal = page('/app/calendar');
     expect(cal).toMatch(/<a href="\/app" class="navlink active" data-nav="home" aria-current="page"/);
     // nobody waiting: no number at all, not a zero

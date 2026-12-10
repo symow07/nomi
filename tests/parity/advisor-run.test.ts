@@ -3,11 +3,12 @@ import { webAppSource } from '../web-app-source.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { renderEmployee, screenHref, EMPLOYEE_SCREENS, aloneInForce, type EmployeeProfile } from '../../src/api/web/employee.js';
+import { renderEmployee, screenHref, EMPLOYEE_SCREENS, standing, type EmployeeProfile } from '../../src/api/web/employee.js';
 import { ASSISTANT_HOME } from '../../src/api/web/layout.js';
 import { SETTINGS_MOVES } from '../../src/api/web/settingsNavigation.js';
 import { AREAS } from '../../src/api/web/sections.js';
 import { t, withAssistantName } from '../../src/api/web/say.js';
+import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { modesFor } from '../../src/core/conversation/autonomyLevel.js';
 
@@ -49,7 +50,13 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
 
   for (const l of LOCALES) {
 
-    it(`${l} · the row's line is the control's own reading: the level in force — or, held, what is in force`, () => {
+    // Rule 157: the Assistant overview that printed this line is gone; the control's own reading (`standing`) still
+    // names the level in force — or, held, what is in force.
+    const aloneInForce = (e: EmployeeProfile, locale: typeof l): string => {
+      const st = standing(e, locale);
+      return st.effective ? t(locale, `autonomy.level.${st.effective}` as MessageKey) : st.nowLabel;
+    };
+    it(`${l} · the control's own reading: the level in force — or, held, what is in force`, () => {
       gate.released = true;
       expect(withAssistantName('Lily', () => aloneInForce(talks, l)), l).toBe(withAssistantName('Lily', () => t(l, 'autonomy.level.talks')));
       expect(withAssistantName('Lily', () => aloneInForce(waits, l)), l).toBe(withAssistantName('Lily', () => t(l, 'autonomy.level.waits')));
@@ -71,12 +78,11 @@ describe('ship 1 · the assistant\'s page is Settings\' first row, whole, one le
       // the three levels, fields of the page's one form
       expect(html.match(/<input type="radio" name="level" value="(waits|talks|sells)" form="reply-permissions"/g), l).toHaveLength(3);
       expect(html, l).toContain(`<form method="post" action="${ASSISTANT_HOME}/save" class="set-form" data-save id="reply-permissions">`);
-      // The jury fixes (Q8): the assistant's settings are a group of the Assistant area; Settings has one row for them.
-      // Jury fix E2: they are spread over its groups (Teach, Go live, its name), every one under /app/assistant (E12).
-      const all = AREAS.assistant.flatMap((g) => g.items.map((i) => i.href));
+      // Rule 157 (2026-12-10): the assistant's settings are rows of the Settings menu again, in its three assistant
+      // groups, every one still under /app/assistant (E12); Going live, at its own address since jury fix D3, among them.
+      const all = AREAS.settings.flatMap((g) => g.items.map((i) => i.href));
       expect(all, l).toEqual(expect.arrayContaining([ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/promises', '/app/assistant/selling']));
-      // Going live keeps its place in the Assistant area's own sidebar, at its own address since jury fix D3
-      expect(AREAS.assistant.flatMap((g) => g.items.map((i) => i.href)), l).toContain('/app/assistant/go-live');
+      expect(all, l).toContain('/app/assistant/go-live');
       // the rows that were setup screens: a part of this page, or a page of the group
       const parts: Record<string, string> = {
         [`${ASSISTANT_HOME}/alone`]: ASSISTANT_HOME, [`${ASSISTANT_HOME}/replies`]: `${ASSISTANT_HOME}#reply-types`,

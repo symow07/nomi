@@ -110,8 +110,8 @@ describe('UI Block 6 — targets 44 px both ways, and figures isolated, on the a
     expect(split).toContain('.area-nav a { display:flex; align-items:center; justify-content:center; min-block-size:44px; min-inline-size:44px;');
     expect(src('followUpStyle.ts')).toContain('.follow-up-settings .follow-up-check{display:flex;gap:var(--space-8);align-items:center;min-block-size:44px}');
     expect(area).toContain('.aa-go{display:inline-flex;align-items:center;gap:var(--space-4);min-block-size:44px;min-inline-size:44px;}');
-    expect(src('assistantOverview.ts')).toContain('<a class="aa-go" href="/app/results#assistant">');
-    expect(src('assistantOverview.ts')).toContain(":''}</p><a class=\"aa-go\" href=\"/app/assistant/permissions\">");
+    // Rule 157: the overview that held two of these links is gone; Today's new rows keep 44 px too.
+    expect(split).toContain('.dy-q { display:grid; grid-template-columns:minmax(0, 1fr) 16px; align-items:center; gap:var(--space-12); min-block-size:44px;');
     // Jury fix E15: the sending mark and E13's doors are links too.
     expect(src('polishStyle.ts')).toContain('.send-mark { display:inline-flex; align-items:center; min-block-size:44px; min-inline-size:44px;');
     expect(src('polishStyle.ts')).toContain('.folds a { display:inline-flex; align-items:center; min-block-size:44px;');

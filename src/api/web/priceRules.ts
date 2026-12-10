@@ -1,3 +1,4 @@
+import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { currencyOf } from '../../db/currency.js';
 import { sql } from 'kysely';
 import { type Money, type Currency, isBelow, moneyFromRow } from '../../core/types/money.js';
@@ -692,7 +693,7 @@ export function renderPriceRules(
   const everything = form(null, v.businessDefault, '', t(locale, 'prices.default.sub', { name }), opened === null, 'h2');
 
   // Phase 9 (V1-353) — the way back is at the top, as on every other page.
-  return `<section class="product-limits">${back('/app/assistant', t(locale, 'assistantArea.overview'))}
+  return `<section class="product-limits">${back(ASSISTANT_PAGE_NOW, t(locale, 'nav.settings'))}
     <h1 class="page">${esc(t(locale, 'prices.d13.title'))}</h1>
     ${flashBanner(flash)}
     <p class="lede">${esc(t(locale, 'prices.lede', { name }))}</p>
@@ -808,7 +809,7 @@ function renderShopPrices(
     </li>`;
   };
 
-  return `<section class="product-limits shop-prices">${back('/app/assistant', t(locale, 'assistantArea.overview'))}
+  return `<section class="product-limits shop-prices">${back(ASSISTANT_PAGE_NOW, t(locale, 'nav.settings'))}
     <h1 class="page">${esc(t(locale, 'prices.d13.title'))}</h1>
     ${flashBanner(flash)}
     <section class="fblock pr-block" id="everything">

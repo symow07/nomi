@@ -497,16 +497,6 @@ export function standing(e: EmployeeProfile, locale: Locale) {
 }
 
 /**
- * THE ADVISOR RUN — Settings' first row: how much the assistant does alone, as it stands — the level in force
- * (its own sentence), or, where none of the three applies, what goes out without the owner now. The same
- * reading the control beside the levels makes (`standing`).
- */
-export const aloneInForce = (e: EmployeeProfile, locale: Locale): string => {
-  const st = standing(e, locale);
-  return st.effective ? t(locale, `autonomy.level.${st.effective}` as MessageKey) : st.nowLabel;
-};
-
-/**
  * R5 — WHAT THE OWNER CHOSE, AND WHAT IS IN FORCE. The level chosen on this
  * page and when; and, where something holds it (V1-417: the Stop, the pause,
  * the native read, the name, the ramp) or the system's own demotions (a guard
@@ -830,8 +820,9 @@ export function renderEmployeeScreen(
   const name = assistantName(locale);
   const capName = (c: string) => capabilityName(locale, c);
   const dailyTool = screen === 'checks' || screen === 'history' || screen === 'talk' || screen === 'learning';
-  const returnTo = screen === 'month' ? '/app' : dailyTool ? '/app/assistant' : ASSISTANT_HOME;
-  const returnLabel = screen === 'month' ? t(locale, 'split.title') : dailyTool ? t(locale, 'nav.assistant') : name;
+  // Rule 157: the daily screens' way back is Today, which counts what they hold.
+  const returnTo = screen === 'month' || dailyTool ? '/app' : ASSISTANT_HOME;
+  const returnLabel = screen === 'month' || dailyTool ? t(locale, 'split.title') : name;
   const head = `${back(returnTo, returnLabel)}<h1 class="page">${esc(screenTitle(locale, screen))}</h1>${flashBanner(flash)}`;
 
   switch (screen) {
