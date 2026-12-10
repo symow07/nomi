@@ -244,9 +244,11 @@ export function renderCopilotSide(locale: Locale, exchange: { readonly asked: st
   const full = thread ? `/app/assistant/ask/${esc(thread)}#latest` : '/app/assistant/ask';
   const hidden = `<input type="hidden" name="panel" value="1">${from ? `<input type="hidden" name="from" value="${esc(from)}">` : ''}`;
   // The owner, 2026-12-10: the panel follows the Copilot page ("everything should be renewed and following what we already
-  // worked on"): at rest, the faded seal and the page's three cards, one under another; the page's glowing box at the foot.
-  const starters = atRest ? `<div class="cp-side-start"><div class="cp-seal" aria-hidden="true">${markDetail(96, null)}</div><div class="ask-cards cp-side-cards">${STARTERS.map(([k, icon]) => `<form method="post" action="/app/advisor" data-card-form>${hidden}<input type="hidden" name="q" value="${esc(t(locale, k))}"><input type="hidden" name="known" value="${esc(k)}"><button class="ask-card" type="submit">${solarSvg('ac-ic', icon, 22)}<span>${esc(t(locale, k))}</span></button></form>`).join('')}</div></div>` : '';
-  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22, 'cm')}<span>${esc(name)}</span></h1>${deeper(full, t(locale, 'copilot.side.full'))}</header>
+  // worked on"): at rest, the faded seal; the page's glowing box at the foot. No suggestions here ("I don't want any
+  // suggestions to be here"); the full page keeps its three cards. The way to the full page is one round button beside
+  // the close button (the owner, 2026-12-10: "make it just a button"), named by its label.
+  const starters = atRest ? `<div class="cp-side-start"><div class="cp-seal" aria-hidden="true">${markDetail(96, null)}</div></div>` : '';
+  return `<div class="help cp-side" data-card-body><header class="cp-side-head"><h1 class="page">${copilotMark(22, 'cm')}<span>${esc(name)}</span></h1><a class="cp-full" href="${full}" title="${esc(t(locale, 'copilot.side.full'))}" aria-label="${esc(t(locale, 'copilot.side.full'))}">${solarSvg('xi', 'arrow-right-up', 20)}</a></header>
     ${flashBanner(history.flash ?? null)}${starters}
     <div class="timeline ask-line">${history.unreadable ? bubble('advisor', `<p>${words(t(locale, 'advisor.thread.unreadable'))}</p>`, name, exchange === null) : ''}
       ${turns.map((k, i) => { const newest = exchange === null && i === turns.length - 1; return exchangeHtml(locale, k.question, asAnswer(k), newest, newest ? history.cost ?? null : null); }).join('')}

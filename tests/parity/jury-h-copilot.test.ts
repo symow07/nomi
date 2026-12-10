@@ -261,15 +261,16 @@ describe('H5 (approved pattern) — ONE Copilot, a side panel from anywhere; Hel
     expect(html).toContain('<input type="hidden" name="panel" value="1"><input type="hidden" name="from" value="/app/inbox">');
     expect(html).toContain(esc(t('en', 'copilot.side.full')));
     expect(html).toContain('href="/app/assistant/ask"');
-    // At rest, its three starting questions, each answered from the records (`known`), in the panel.
-    for (const k of ['advisor.example.1', 'advisor.example.2', 'advisor.example.3'] as const) expect(html).toContain(`name="known" value="${k}"`);
+    // At rest, no starting questions in the panel (the owner, 2026-12-10: "I don't want any suggestions to be here");
+    // the full page keeps its three cards.
+    for (const k of ['advisor.example.1', 'advisor.example.2', 'advisor.example.3'] as const) expect(html).not.toContain(`name="known" value="${k}"`);
   });
 
-  it('the panel follows the Copilot page (the owner, 2026-12-10): its character, the faded seal, the page\'s cards and its glowing box with emoji and voice', async () => {
+  it('the panel follows the Copilot page (the owner, 2026-12-10): its character, the faded seal and its glowing box with emoji and voice, no suggestions', async () => {
     const html = await run('GET /app/assistant/ask/panel', io(), { query: { from: '/app/inbox' } });
     expect(html).toContain('data-mark="copilot"');
     expect(html).toMatch(/<div class="cp-side-start"><div class="cp-seal" aria-hidden="true"><svg class="mark"/);
-    expect(html.match(/<button class="ask-card" type="submit">/g)).toHaveLength(3);
+    expect(html).not.toContain('ask-card');
     expect(html).toMatch(/<form method="post" action="\/app\/advisor" class="cp-side-form" data-card-form>[\s\S]*<div class="cp-composer"><span class="cp-orbit"[\s\S]*data-tk-dictate[\s\S]*class="btn send cp-send"/);
   });
 

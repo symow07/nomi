@@ -1551,12 +1551,15 @@ const STYLE_PAGES = `
   /* Jury fix H5 — Copilot in the same panel: its name and the door to its page on top, the conversation, the box at the foot. */
   .cp-side-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; min-block-size:44px; padding-inline-end:var(--space-48); }
   dialog.sheet .cp-side-head { position:sticky; z-index:1; inset-block-start:0; padding-block:var(--space-12) var(--space-8); background:var(--color-surface); }
+  .cp-full { display:inline-grid; place-items:center; flex:none; inline-size:44px; block-size:44px; margin-inline-start:auto; border-radius:var(--radius-chip);
+    color:var(--color-ink-secondary); text-decoration:none; }
+  .cp-full:hover { background:var(--color-sand); color:var(--color-ink); }
+  .cp-full > .xi { inline-size:20px; block-size:20px; }
+  [dir="rtl"] .cp-full > .xi { transform:scaleX(-1); }
   .cp-side-head h1.page { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-title); }
   /* The owner, 2026-12-10: the side panel follows the Copilot page: the faded seal, its cards one under another, its glowing box. */
-  .cp-side-start { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-24); padding-block:var(--space-24) var(--space-16); }
+  .cp-side-start { display:flex; flex-direction:column; align-items:stretch; justify-content:center; flex:1; gap:var(--space-24); padding-block:var(--space-24) var(--space-16); }
   .cp-side-start > .cp-seal { min-block-size:0; }
-  .cp-side .ask-cards.cp-side-cards { grid-template-columns:minmax(0, 1fr); gap:var(--space-12); inline-size:100%; }
-  .cp-side .cp-side-cards .ask-card { flex-direction:row; align-items:center; justify-content:flex-start; gap:var(--space-12); min-block-size:56px; padding:var(--space-12) var(--space-16); }
   .cp-side .ask-line { display:flex; flex-direction:column; gap:var(--space-12); }
   .cp-side-form { display:block; margin-block-start:auto; padding-block-start:var(--space-12); }
   .cp-side-form textarea { font:inherit; }
