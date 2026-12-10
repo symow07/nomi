@@ -3578,7 +3578,7 @@ export const helpDoor = (locale: Locale, path: string, here = false): string => 
  * dialogs, the button still asks the old way. Closed, it is not there.
  */
 const askDialog = (locale: Locale): string =>
-  `<dialog class="ask" aria-labelledby="ask-q" data-ask><p class="ask-q" id="ask-q" data-ask-q></p><div class="ask-acts">`
+  `<dialog class="ask" aria-labelledby="ask-q" data-ask data-leave-q="${esc(t(locale, 'leave.q'))}" data-leave-go="${esc(t(locale, 'leave.go'))}" data-leave-stay="${esc(t(locale, 'leave.stay'))}"><p class="ask-q" id="ask-q" data-ask-q></p><div class="ask-acts">`
   // Its fill (or its red) is set when it opens, from the button that asked: closed, it is no page's primary act.
   + `<button type="button" class="btn" data-ask-yes>${esc(t(locale, 'common.goAhead'))}</button>`
   + `<button type="button" class="btn" data-ask-no autofocus>${esc(t(locale, 'common.cancel'))}</button></div></dialog>`;

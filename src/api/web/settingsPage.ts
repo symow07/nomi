@@ -18,8 +18,8 @@ import { button } from './patterns.js';
  *
  * THE ONE SAVING RULE (the owner's condition 2): anything inside a table or list ROW acts at once, in its own small
  * form (`rowAction`, `rowSwitch`), asking first when it is risky; FIELDS wait for Save. A form drawn with `saveForm`
- * is watched by the page's script (liveScript.ts `unsaved`): leaving with a changed field asks first, in the
- * browser's own words.
+ * is watched by the page's script (liveScript.ts `unsaved`): leaving with a field that really differs from how it was
+ * drawn asks first, in Nomi's own dialog for a link or another form, in the browser's words only for a reload (rule 157).
  *
  * Lists: `searchList` gives a list over ten rows its search box and shows 25 at a time; `pickList` + `pickField` are
  * a searchable choice among many (a chart of accounts), its options written ONCE per page.
