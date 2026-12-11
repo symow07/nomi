@@ -44,7 +44,7 @@ describe('F7 · the phone conversation head in two rows', () => {
   });
   it('every control in the head keeps a 44 px target', () => {
     expect(phone).toContain('line-height:44px');
-    expect(phone).toContain('.cu-assignee { min-block-size:44px; }');
+    expect(phone).toContain('.conv-assign :is(select, .btn) { min-block-size:44px; }');
   });
   it('the More and snooze menus read down their start edge, over the owner\'s centred button rule', () => {
     expect(CONVERSATION_CSS).toContain('.owner-shell .conv-more-menu .btn { justify-content:flex-start; text-align:start; }');
