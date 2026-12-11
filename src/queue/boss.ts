@@ -266,6 +266,19 @@ export function processRoleFrom(env: Readonly<Record<string, string | undefined>
 /** Does this process take jobs off the queues (and keep them, and fire the cron)? */
 export const takesJobs = (role: ProcessRole): boolean => role !== 'web';
 
+/**
+ * Every queue: notify the worker on each new job (see `useListenNotify`), and keep a finished job two days instead of
+ * pg-boss's seven. Nothing reads finished jobs back but the next sweep, and the timed queues add a row every few
+ * minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default: a failed job is evidence.
+ */
+export const QUIET_QUEUE = { notify: true, deleteAfterSeconds: 2 * 24 * 3600 } as const;
+/**
+ * …except the customers' messages. Their three workers poll a third of an interval apart so that no one workspace's
+ * backlog is handed out first (INBOUND_WORK, below); a notice would wake all three in the same instant and undo it.
+ * Three polls every two seconds is a small cost for that.
+ */
+const queueSettings = (name: string) => name === QUEUES.inbound ? { ...QUIET_QUEUE, notify: false } : QUIET_QUEUE;
+
 export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
   const boss = new PgBoss({
     connectionString,
@@ -273,6 +286,11 @@ export async function startBoss(connectionString: string, role: ProcessRole = 'a
     // migrations run as the app role's owner; pg-boss manages its own schema
     // THE SPLIT — a web process sends jobs only: the cron and the queues' upkeep belong to the worker.
     ...(takesJobs(role) ? {} : { supervise: false, schedule: false }),
+    // QUIET QUEUES (2026-12-11) — a new job wakes the worker through Postgres LISTEN/NOTIFY the moment it is queued,
+    // so its workers poll every 30 s as a backstop instead of every 2 s. With ~45 queues that was ~20 fetches a
+    // second, around the clock: the largest share of all database work (pg_stat_statements, 2026-12-11). One extra
+    // connection, held by the process that takes jobs; a web process only sends, and the send itself notifies.
+    useListenNotify: takesJobs(role),
   });
   if (!takesJobs(role)) {
     // Every `work` call across the app registers nothing here: the worker process takes those jobs.
@@ -294,7 +312,13 @@ export async function startBoss(connectionString: string, role: ProcessRole = 'a
       retryBackoff: true,
       retryDelay: 10,               // seconds, doubled per attempt
       deadLetter: `${name}.dead`,   // exhausted jobs land here and alert
+      ...queueSettings(name),
     });
+  }
+  // A queue made by an older build keeps its old settings (createQueue changes nothing that exists), so the process
+  // that takes jobs brings each one up to date at every boot.
+  if (takesJobs(role)) {
+    for (const name of Object.values(QUEUES)) await boss.updateQueue(name, queueSettings(name));
   }
   return boss;
 }

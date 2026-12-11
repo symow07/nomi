@@ -280,7 +280,9 @@ export async function startWorker(
         ? { ...base, autonomy: { ...base.autonomy, released: rehearsal.autonomyReleased } }
         : base;
       const retriever = hybridRetriever(tx, businessId.value);
-      orderSeen.current = media.orderLookups ? rememberingOrderLookup(media.orderLookups({ db, businessId: businessId.value })) : null;
+      // The lookup's reads and writes ride on the turn's transaction: its own would take a second connection while this
+      // one holds the conversation's lock (the connection cliff, 2026-12-11).
+      orderSeen.current = media.orderLookups ? rememberingOrderLookup(media.orderLookups({ db: tx, businessId: businessId.value })) : null;
       const ports = {
         tenant, retriever, analyzer, replyWriter, now: () => new Date(),
         publicBaseUrl: env.PUBLIC_BASE_URL ?? null,

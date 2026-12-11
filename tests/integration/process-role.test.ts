@@ -36,4 +36,34 @@ d('web and worker processes (requires DATABASE_URL)', () => {
     expect(await Promise.race([taken, new Promise((r) => setTimeout(() => r('timeout'), 20_000))])).toBe(queued);
     expect(seenByWeb).toEqual([]);
   }, 40_000);
+
+  it('a job on a quiet queue wakes the worker at once (NOTIFY), though it polls only every 30 s', async () => {
+    const { startBoss, QUIET_QUEUE, QUEUES } = await import('../../src/queue/boss.js');
+    const QUEUE = `process-quiet-${randomUUID().slice(0, 8)}`;
+    const worker = await startBoss(DATABASE_URL!, 'worker');
+    started.push(worker);
+    const web = await startBoss(DATABASE_URL!, 'web');
+    started.push(web);
+    // The worker brought every real queue up to date at its boot.
+    const outbound = await worker.getQueue(QUEUES.outbound);
+    expect(outbound?.notify).toBe(true);
+    expect(outbound?.deleteAfterSeconds).toBe(QUIET_QUEUE.deleteAfterSeconds);
+    // …but the customers' messages keep their staggered polls (fairness between workspaces).
+    expect((await worker.getQueue(QUEUES.inbound))?.notify).toBe(false);
+
+    await worker.createQueue(QUEUE, QUIET_QUEUE);
+    const marker = randomUUID();
+    let sentAt = 0;
+    const taken = new Promise<number>((resolve) => {
+      // Polling alone would find it only after up to 25 s: under 5 s means the notice woke it.
+      void worker.work<{ marker?: string }>(QUEUE, { pollingIntervalSeconds: 25 }, async ([job]) => {
+        if (job?.data.marker === marker) resolve(Date.now() - sentAt);
+      });
+    });
+    await new Promise((r) => setTimeout(r, 3_000));   // the worker's first fetch has come back empty
+    sentAt = Date.now();
+    await web.send(QUEUE, { marker });
+    const waited = await Promise.race([taken, new Promise<number>((r) => setTimeout(() => r(99_999), 20_000))]);
+    expect(waited).toBeLessThan(5_000);
+  }, 40_000);
 });

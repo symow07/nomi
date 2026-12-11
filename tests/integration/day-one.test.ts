@@ -278,7 +278,7 @@ d('G10 · day-one WhatsApp (requires DATABASE_URL)', { timeout: 40_000 }, () => 
       expect(f, channel).toEqual({ activated: true, pilotMode: true, allowlisted: true });
     }
     // …while WhatsApp keeps its list: C is still not on it, A still is.
-    const onWhatsApp = async (from: string) => tx(async (t) => pilotFactsFor(t, bid.value, await convOf(from)));
+    const onWhatsApp = async (from: string) => { const conv = await convOf(from); return tx((t) => pilotFactsFor(t, bid.value, conv)); };
     expect((await onWhatsApp(C)).allowlisted).toBe(false);
     expect((await onWhatsApp(A)).allowlisted).toBe(true);
   });

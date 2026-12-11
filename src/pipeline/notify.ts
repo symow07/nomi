@@ -622,7 +622,9 @@ async function deliverCommentAlert(deps: NotifyDeps, bid: BusinessId, job: Notif
     if (!alert || alert.outcome === 'sent') return { outcome: 'skipped_quiet' as const };
     await sql`update ig_comment_alerts set claimed_at=now() where comment_id=${job.commentId}::uuid`.execute(tx);
     try {
-      const outcome=await deliverOperatorAlert(deps,bid,job);
+      // The reads and marks of the delivery ride on this transaction: a second one would take a second connection
+      // while this one holds the lock (the connection cliff, 2026-12-11).
+      const outcome=await deliverOperatorAlert({ ...deps, db: tx },bid,job);
       await sql`update ig_comment_alerts set finished_at=now(),outcome=${outcome} where comment_id=${job.commentId}::uuid`.execute(tx);
       return {outcome};
     } catch(error) {
