@@ -56,6 +56,7 @@ import { WAITING_HUMAN_AGENT, aiMaySpeak, ownershipOf } from '../core/conversati
 import { computeScores, PROBLEM_HANDOFF_THRESHOLD, type Signal } from '../core/scoring/signals.js';
 import { statesAPrice } from '../core/safety/statesPrice.js';
 import { computeQuote, selectTier, startingQuantity } from '../core/commerce/quote.js';
+import { asksPriceOrAvailability } from '../core/channel/commentQuestions.js';
 import { buildBasket, basketContext, basketFigures, orderParts, BASKET_MAX_LINES, type Basket } from '../core/commerce/basket.js';
 import { closureNote, withheldOf } from '../core/commerce/closures.js';
 import { toConfirmableOrder } from '../core/commerce/confirmable.js';
@@ -505,8 +506,13 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * wrong product is a money error in front of a real buyer". Neither is taken (`whichProduct.ts`); below, a reply
    * that would have been written asks which instead, by name, and nothing is priced.
    */
-  const close = gated ? null
+  // Rule 165 (2026-12-11) — not a close call when the customer named each of them as its own line: "two matte
+  // lipsticks and the cleanser" was asked "which one do you mean?" in every language of the graded hundred. The
+  // analyser heard every close product as a separate line of one order, so none is guessed: the basket (B8) prices them.
+  const heardApart = new Set((analysis?.orderLines ?? []).map((l) => l.productId as string));
+  const closeAsked = gated ? null
     : closeCall(retrieved, state.product?.confirmedByClient ? state.product.productId : null);
+  const close = closeAsked && heardApart.size >= 2 && closeAsked.every((c) => heardApart.has(c.productId)) ? null : closeAsked;
   /** Her products' names and codes, read ONCE for the turn: by the close call's question and by the guards (PC). */
   let words: Awaited<ReturnType<typeof tenant.catalog.productWords>> | null = null;
   const productWords = async () => (words ??= await tenant.catalog.productWords());
@@ -932,6 +938,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       const knowledgeNumbers = identifiedProductId === null ? [] : knowledge
         .filter((s) => s.productId === identifiedProductId)
         .flatMap((s) => extractNumerals(`${s.label} ${s.content}`).map((n) => n.value));
+      // Rule 164 (the owner, 2026-12-11, on a card: "Yes, from facts it found") — amends decision 1 above. A shop-wide
+      // fact the owner taught or corrected, found for THIS message, licenses its own figures: "shipping is 4.90 USD
+      // under 50 USD", "returns within 30 days". Each in the sense it has there: a money figure as money, any other
+      // figure ("30 days", "3 to 5") only where the reply does not put it in a money position, so "30 days" never
+      // becomes "$30". A seeded row licenses nothing, and product prices still come from the quote alone.
+      const shopFacts = knowledge.filter((s) => s.productId === null && s.source !== 'system_seed')
+        .flatMap((s) => extractNumerals(`${s.label} ${s.content}`));
+      const shopFactMoney = shopFacts.filter((n) => n.commercial).map((n) => n.value);
+      const shopFactPlain = shopFacts.filter((n) => !n.commercial).map((n) => n.value);
       // VAR (0111) — the identified product's options, whole: "in M, in
       // black?" is answered from them, not from whatever text retrieval found.
       // Their figures (a size 42, a 250 ml) are hers, sourced like her facts.
@@ -978,6 +993,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       const numeralAllow = [
         ...(refusalCtx?.allow ?? []),
         ...knowledgeNumbers,
+        ...shopFactMoney,
         ...optionNumbers,
         ...(sampleCtx?.ok ? sampleCtx.allow : []),
         ...(closureCtx?.allow ?? []),
@@ -1151,7 +1167,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         const kept = await tenant.bank!.find({ ...bankFrame, meaningMin: BANK_MEANING_MIN, wordsMin: BANK_WORDS_MIN });
         const said = kept && askedTheSame(req.text, kept.question, kept.answer) ? kept.answer : null;
         const numerals = said === null ? null
-          : guardNumerals({ reply: said, quote, state: newState, clientText: req.text, allow: numeralAllow, catalogue });
+          : guardNumerals({ reply: said, quote, state: newState, clientText: req.text, allow: numeralAllow, allowPlain: shopFactPlain, catalogue });
         const claimed = numerals?.ok ? guardClaims({ reply: numerals.value, policy: claimsPolicy }) : null;
         const clean = claimed?.ok ? guardForbidden({ reply: claimed.value, ownerTerms: forbiddenTerms }) : null;
         if (kept && clean?.ok && addressesInGender(clean.value) === null && promisesWhatNothingKeeps(clean.value) === null
@@ -1244,6 +1260,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           clientText: req.text,
           // M13: the identified product's taught numbers are sourced, like the quote's.
           allow: numeralAllow,
+          allowPlain: shopFactPlain,
           catalogue,
         });
         if (!guarded.ok) { guardViolations++; lastViolation = null; bankRefused.push({ text: w.reply, why: 'numerals' }); continue; }
@@ -1344,8 +1361,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         //  · And the turn is held for her (hold.ts): "it comes to you instead"
         //    is what her forbidden-words page promises.
         guardsFailedTwice = true;
-        const standIn = guardFallbackReply(quote, analysis?.intent.nextLogicalQuestion ?? null, sayIn);
-        const numeralsOk = guardNumerals({ reply: standIn, quote, state: newState, clientText: req.text, allow: numeralAllow, catalogue });
+        // Rule 163 (2026-12-11) — the price stands in only for a price: "is the sunscreen mineral?" answered "$22.00
+        // USD each." was eleven of the graded hundred's misses. A customer who asked no price and named no quantity
+        // gets the analyser's question or the fixed line instead, and the turn is held for the owner as before.
+        const standInQuote = quote && (decision.quantity || asksPriceOrAvailability(req.text)) ? quote : null;
+        const standIn = guardFallbackReply(standInQuote, analysis?.intent.nextLogicalQuestion ?? null, sayIn);
+        const numeralsOk = guardNumerals({ reply: standIn, quote, state: newState, clientText: req.text, allow: numeralAllow, allowPlain: shopFactPlain, catalogue });
         // The analyser's question is model text too: it addresses nobody in a gender either.
         const passes = numeralsOk.ok
           && guardClaims({ reply: standIn, policy: claimsPolicy }).ok

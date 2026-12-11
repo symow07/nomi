@@ -113,7 +113,7 @@ export class HarnessTenant implements Tenant {
     if (s.allowedClaims) this.allowedClaims = [...s.allowedClaims];
     if (s.grants) (this.grantRows as AutonomyGrant[]).push(...s.grants);
     if (s.priorQuotes) this.priorQuotes = s.priorQuotes.map((q) => ({ ...q, at: new Date(q.at) }));
-    if (s.knowledge) this.knowledgeRows = s.knowledge.map((k, i) => ({ id: `sk-${i}`, productId: k.productId ?? (TRUST_PRODUCT_ID as string), kind: k.kind, label: k.label, content: k.content, source: k.source ?? 'owner_confirmed', status: 'active' as const }));
+    if (s.knowledge) this.knowledgeRows = s.knowledge.map((k, i) => ({ id: `sk-${i}`, productId: k.productId === undefined ? (TRUST_PRODUCT_ID as string) : k.productId, kind: k.kind, label: k.label, content: k.content, source: k.source ?? 'owner_confirmed', status: 'active' as const }));
     this.state = emptyState(s.state);
   }
 

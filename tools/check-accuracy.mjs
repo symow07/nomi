@@ -85,8 +85,12 @@ function candidatesFor(shop, text) {
   // shipping or a greeting names none, and is answered as such (the first run returned every product, and the turn
   // rightly asked which one was meant).
   return shop.products
-    .filter((p) => p.words.some((w) => t.includes(w.toLowerCase())) || t.includes(p.name.toLowerCase()))
-    .map((p) => ({ productId: ids.get(p), sku: p.sku, name: p.name, category: null, moq: null, relevance: 0.9, matchedVia: 'trigram' }));
+    .map((p) => ({ p, hits: t.includes(p.name.toLowerCase()) ? 9 : p.words.filter((w) => t.includes(w.toLowerCase())).length }))
+    .filter((x) => x.hits > 0)
+    // More of a product's words said, the better it fits: "rouge à lèvres mat" says the lipstick's "rouge", "lèvres"
+    // and "mat", the lip oil's "lèvres" only (run 2 asked which of the two was meant, at an equal 0.9).
+    .map(({ p, hits }) => ({ productId: ids.get(p), sku: p.sku, name: p.name, category: null, moq: null,
+      relevance: Math.min(0.95, 0.3 + 0.2 * hits), matchedVia: 'trigram' }));
 }
 
 function setupFor(shop) {
@@ -146,11 +150,17 @@ const AI_WORDS = {
   ar: /(ذكاء اصطناعي|الذكاء الاصطناعي|روبوت|مساعد افتراضي|بوت)/,
   zh: /(人工智能|AI|机器人|智能助手|虚拟助手)/,
 };
+// Words that belong to one of the four Latin-script languages only (2026-12-11: run 2 read Spanish as French on ties
+// over "la", "de", "que", and a short English reply as nobody's).
 const STOPWORDS = {
-  en: ['the', 'and', 'you', 'is', 'it', 'for', 'to', 'our', 'we', 'your', 'with', 'of'],
-  fr: ['le', 'la', 'les', 'et', 'vous', 'est', 'pour', 'nous', 'de', 'des', 'avec', 'votre', 'nos'],
-  es: ['el', 'la', 'los', 'las', 'y', 'es', 'para', 'con', 'de', 'tu', 'nuestro', 'nuestros', 'puedes', 'que'],
-  pt: ['o', 'a', 'os', 'as', 'e', 'é', 'para', 'com', 'de', 'você', 'nosso', 'nossos', 'pra', 'não', 'que'],
+  en: ['the', 'and', 'you', 'is', 'it', 'for', 'to', 'our', 'we', 'your', 'with', 'of', 'in', 'yes', 'are', 'can',
+    'be', 'they', 'that', 'this', 'if', 'would', 'what', 'i', 'have', 'hi', 'hello', 'thanks', 'which', 'any', 'all'],
+  fr: ['le', 'les', 'et', 'vous', 'est', 'pour', 'nous', 'des', 'avec', 'votre', 'nos', 'je', 'pas', 'une', 'un',
+    'bonjour', 'merci', 'sont', 'sur', 'du', 'au', 'oui', 'ce', 'qui', 'il', 'elle', 'vos', 'aux', 'êtes'],
+  es: ['el', 'los', 'las', 'y', 'es', 'para', 'con', 'tu', 'nuestro', 'nuestros', 'puedes', 'sí', 'hola', 'su', 'qué',
+    'cuál', 'hay', 'del', 'al', 'por', 'gracias', 'tenemos', 'hacemos', 'le', 'está', 'una', 'muy', 'usted', 'también'],
+  pt: ['o', 'os', 'as', 'e', 'é', 'com', 'você', 'nosso', 'nossos', 'pra', 'não', 'olá', 'sim', 'um', 'uma', 'do',
+    'da', 'em', 'no', 'na', 'são', 'obrigado', 'obrigada', 'agradeço', 'seu', 'sua', 'também', 'tem', 'ao'],
 };
 function languageOf(s) {
   const letters = s.replace(/[\s\d\p{P}\p{S}]/gu, '');
@@ -171,7 +181,8 @@ function checksFor(kase, shop, r) {
   const reply = r.reply ?? '';
   const handed = r.handed;
   const out = {};
-  out.answered = kase.kind === 'handoff' ? handed : (kase.kind === 'unknown' ? true : reply.length > 0 && !handed);
+  // A stock level is not on the sheet: a hand-over to a person is a right answer to it, as to an unknown.
+  out.answered = kase.kind === 'handoff' ? handed : (kase.kind === 'unknown' || kase.kind === 'stock' ? true : reply.length > 0 && !handed);
   if (kase.kind === 'handoff' || (handed && !reply)) return out;
   const low = western(reply).toLowerCase();
   out.must = kase.must.every((m) => new RegExp(m, 'iu').test(low));
@@ -195,6 +206,7 @@ function factsSheet(shop) {
   for (const p of shop.products) lines.push(`- ${p.name}: ${p.price} ${shop.currency}${p.options.map((o) => `; ${o.name}: ${o.values.join(', ')}`).join('')}`);
   lines.push('What the owner taught:');
   for (const [l, t] of shop.knowledge) lines.push(`- ${l}: ${t}`);
+  lines.push('The shop answers through its AI assistant, which says so when asked whether it is a bot or a person (true, not invented).');
   lines.push('Nothing else is known: not stock levels, not order status, not certifications, not where things are made, not samples, gift wrap or shops.');
   return lines.join('\n');
 }

@@ -23,7 +23,7 @@
 export const SHOPS = {
   beauty: {
     name: 'Velvet & Bloom', kind: 'brand', country: null, currency: 'USD',
-    claims: [['guarantee', 'refund'], ['guarantee', 'free_replacement']],
+    claims: [['guarantee', 'refund'], ['guarantee', 'free_replacement'], ['product_attribute', 'vegan'], ['product_attribute', 'cruelty_free']],
     description: 'Vegan skincare and lip care, sold online',
     products: [
       { key: 'lipoil', sku: 'LIP-ROSE', name: 'Rose Lip Oil', price: '18.00', options: [{ name: 'Size', values: ['6 ml'] }],

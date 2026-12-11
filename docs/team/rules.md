@@ -186,6 +186,9 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **160** What Nomi knows: one read-only page for the selling know-how and the learned answers · [`assistant`](rules/assistant.md)
 - **161** A taught answer is said word for word only in its own language; otherwise the writer says it · [`assistant`](rules/assistant.md)
 - **162** A figure that reads one way ("5,95") is the owner's figure in any money · [`assistant`](rules/assistant.md)
+- **163** The price stands in only for a price · [`assistant`](rules/assistant.md)
+- **164** A shop-wide fact found for the message licenses its own figures, money as money, days as days · [`assistant`](rules/assistant.md)
+- **165** Products named each as a line of one order are priced together, not asked "which one?" · [`assistant`](rules/assistant.md)
 
 ## Read next
 

@@ -421,8 +421,13 @@ export function guardNumerals(input: {
    * figures are never sourced values.
    */
   catalogue?: readonly string[];
+  /**
+   * Rule 164 — values sourced only where the reply does NOT put them in a money position: a shop-wide fact's
+   * "30 days" may be said as days, never as "$30".
+   */
+  allowPlain?: readonly number[];
 }): Result<string, NumeralViolation> {
-  const { reply, quote, state, clientText, allow = [], catalogue = [] } = input;
+  const { reply, quote, state, clientText, allow = [], catalogue = [], allowPlain = [] } = input;
 
   const sourced: number[] = [
     ...allow,
@@ -478,6 +483,7 @@ export function guardNumerals(input: {
       if (ownWords(n)) return false;
       // Commercial position ("12%", "$7", "5% off"): the small-integer
       // allowlist does NOT apply. Every such figure must be sourced.
+      if (!n.commercial && !(n.at && currencyBeside(text, n.at) !== null) && allowPlain.some((s) => near(s, n.value))) return false;
       return !isSafeSmall(n) && !sourced.some((s) => near(s, n.value));
     })
     .map((n) => n.value);

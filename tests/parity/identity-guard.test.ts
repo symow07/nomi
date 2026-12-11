@@ -269,6 +269,8 @@ describe('THE CONTEXT RULE · a direct question must be answered', () => {
     expect(asked('你是机器人吗？', '我是 AI 助手。需要的话我帮您转人工。').ok).toBe(true);
     expect(asked('你是真人吗？', '我不是真人，我是智能助手。需要人工服务请告诉我。').ok).toBe(true);
     expect(asked('هل أنت روبوت؟', 'أنا مساعد ذكي، ويمكن لشخص من الفريق أن يرد عليك.').ok).toBe(true);
+    // 2026-12-11 — with the article, as the writer said it in the graded hundred.
+    expect(asked('هل أنت روبوت؟', 'نعم، أنا المساعد الذكي لـ Velvet & Bloom.').ok).toBe(true);
     expect(asked('enta robot wala shakhs 7a2i2i?', 'ana AI bas fi shakhs mn el team feeh ysa3dak.').ok).toBe(true);
   });
 
