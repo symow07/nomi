@@ -109,3 +109,31 @@ describe('0165 · wired where it is read', () => {
     expect(src('src/worker/main.ts')).toContain("client: llmClient(llm, { ...(observe ? { observe } : {}), onCall: health.callsOf('primary') }) },");
   });
 });
+
+describe('2026-12-11 · a refused check says what the provider said', () => {
+  it('logs the provider\'s own words for a 400, once per wording, never for an outage', async () => {
+    const { modelHealth } = await import('../../src/pipeline/modelHealth.js');
+    const { providerSaid } = await import('../../src/llm/providerFailure.js');
+    const refusal = Object.assign(new Error('400'), {
+      status: 400,
+      error: { type: 'error', error: { type: 'invalid_request_error', message: 'inference_geo: not available for this workspace' } },
+    });
+    expect(providerSaid(refusal)).toBe('invalid_request_error: inference_geo: not available for this workspace');
+    expect(providerSaid({ status: 503, message: 'x'.repeat(500) }).length).toBeLessThanOrEqual(200);
+    const lines: string[] = [];
+    let fail: unknown = refusal;
+    const db = { insertInto: () => { throw new Error('no db here'); } } as unknown as import('../../src/db/client.js').Db;
+    const health = modelHealth({
+      db, log: (l) => lines.push(l), now: () => NOW,
+      providers: [{ role: 'fallback', provider: 'Anthropic', model: 'claude-haiku-5-5', ask: async () => { throw fail; } }],
+    });
+    await health.check();
+    await health.check();
+    expect(lines.filter((l) => l.includes('refused the check'))).toEqual([
+      '[model] Anthropic (fallback) refused the check: invalid_request_error: inference_geo: not available for this workspace',
+    ]);
+    fail = Object.assign(new Error('overloaded'), { status: 529, error: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } });
+    await health.check();
+    expect(lines.filter((l) => l.includes('refused the check'))).toHaveLength(1);
+  });
+});

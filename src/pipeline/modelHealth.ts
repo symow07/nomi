@@ -1,6 +1,6 @@
 import type { Db } from '../db/client.js';
 import type { CallObserver } from '../llm/provider.js';
-import { classifyProviderFailure } from '../llm/providerFailure.js';
+import { classifyProviderFailure, providerSaid } from '../llm/providerFailure.js';
 import { logModelCheck, recordModelCheck } from '../db/modelChecks.js';
 import {
   CALL_SLOW_MS, PROBE_SLOW_MS, reasonOf, stateOf,
@@ -63,6 +63,7 @@ export function modelHealth(deps: ModelHealthDeps): ModelHealth {
   const byRole = new Map(deps.providers.map((p) => [p.role, p]));
   const last = new Map<ModelRole, { readonly state: ModelState; readonly at: number }>();
   let pending: Promise<void> = Promise.resolve();
+  const saidLast = new Map<ModelRole, string>();
 
   const said = (p: CheckedProvider, state: ModelState, reason: string | null): void => {
     const before = last.get(p.role)?.state;
@@ -106,6 +107,9 @@ export function modelHealth(deps: ModelHealthDeps): ModelHealth {
       } catch (e) {
         const f = classifyProviderFailure(e);
         outcome = { ok: false, ms: now().getTime() - started, failure: f.kind, status: 'status' in f ? f.status ?? null : null };
+        // A request the provider refused as ours: its own words say which part, once per new wording.
+        const words = f.kind === 'other' ? providerSaid(e) : '';
+        if (words && saidLast.get(p.role) !== words) { saidLast.set(p.role, words); log(`[model] ${p.provider} (${p.role}) refused the check: ${words}`); }
       }
       // A check that fails for our own request's reason still says the provider is not answering it.
       const state = stateOf(outcome, PROBE_SLOW_MS) ?? 'not_answering';
