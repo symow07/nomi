@@ -465,6 +465,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
   html:has(body.owner-shell) { scroll-padding-block-end:100px; }
   .owner-shell .layout { display:block; }
   .owner-shell .content { padding-block-end:88px; }
+  .owner-shell .toasts { inset-block-end:calc(84px + env(safe-area-inset-bottom)); }
   .owner-shell nav.side { position:fixed; inset-block:auto 0; inset-inline:0; inline-size:100%; z-index:5; display:flex; flex-direction:row; align-items:stretch;
     padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); gap:0; background:var(--color-surface); border-inline-end:0; border-block-end:0; border-block-start:1px solid var(--color-border); overflow:visible; animation:none; }
   .owner-shell nav.side .brand, .owner-shell nav.side a.nav-desktop, .owner-shell nav.side .sp-me { display:none; }
