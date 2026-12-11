@@ -106,10 +106,14 @@ export function whisperTranscriber(cfg: {
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
+        // Rule 167 — the provider's own error CODE (a short word such as `model_not_found` or `insufficient_quota`),
+        // never its message, which can echo the request; so the operator can tell a bad key from a retired model.
+        const code = await res.json().then((j) => (j as { error?: { code?: unknown; type?: unknown } })?.error).then((e) =>
+          [e?.code, e?.type].find((v): v is string => typeof v === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(v)) ?? null).catch(() => null);
         return {
           ok: false,
           retryable: res.status === 429 || res.status >= 500,
-          error: `transcription ${res.status}`,
+          error: `transcription ${res.status}${code ? ` ${code}` : ''}`,
         };
       }
       // B11 — a transcription answered is paid for, words or not.
