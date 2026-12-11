@@ -64,7 +64,7 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "area1.money.expenses": "المصروفات {money}",
   "area1.money.income": "الدخل {money}",
   "area1.money.title": "الدخل والمصروفات هذا الشهر",
-  "area1.results.assistant": "المساعد",
+  "area1.results.assistant": "ردود Nomi",
   "area1.results.title": "نتائج المبيعات",
   "area1.results.views": "النتائج المعروضة",
   "area1.sales.ordersOther.one": "{n} طلب بعملة أخرى محسوب أعلاه لكنه مستبعد من المبلغ.",

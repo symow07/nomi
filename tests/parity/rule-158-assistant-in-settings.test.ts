@@ -84,3 +84,12 @@ describe('rule 158 · Today holds the assistant\'s day-to-day work', () => {
     expect(src).toContain("loadKnowledgeOps(deps.db, s.businessId, 'month')");
   });
 });
+
+describe('rule 158 · no other sidebar shows an Assistant with the bubble', () => {
+  it('Reports names its section of the assistant\'s figures "Nomi\'s replies", with a tick', () => {
+    for (const l of LOCALES) expect(t(l, 'area1.results.assistant'), l).toContain('Nomi');
+    const item = AREAS.reports.flatMap((g) => g.items).find((i) => i.href === '/app/results#assistant');
+    expect(item?.label).toBe('area1.results.assistant');
+    expect(readFileSync('src/api/web/sections.ts', 'utf8')).toContain("'/app/results#assistant': 'check-circle'");
+  });
+});
