@@ -81,10 +81,12 @@ function catalogOf(shop) {
 /** The product search, by the words a customer uses in any of the six languages; the rest come after, lower. */
 function candidatesFor(shop, text) {
   const t = text.toLowerCase();
+  // Only the products the message names, as the real search returns only what clears its threshold: a question about
+  // shipping or a greeting names none, and is answered as such (the first run returned every product, and the turn
+  // rightly asked which one was meant).
   return shop.products
-    .map((p) => ({ p, hit: p.words.some((w) => t.includes(w.toLowerCase())) || t.includes(p.name.toLowerCase()) }))
-    .sort((a, b) => Number(b.hit) - Number(a.hit))
-    .map(({ p, hit }) => ({ productId: ids.get(p), sku: p.sku, name: p.name, category: null, moq: null, relevance: hit ? 0.9 : 0.2, matchedVia: 'trigram' }));
+    .filter((p) => p.words.some((w) => t.includes(w.toLowerCase())) || t.includes(p.name.toLowerCase()))
+    .map((p) => ({ productId: ids.get(p), sku: p.sku, name: p.name, category: null, moq: null, relevance: 0.9, matchedVia: 'trigram' }));
 }
 
 function setupFor(shop) {
@@ -94,7 +96,9 @@ function setupFor(shop) {
     tenant.selling = { pricesToOwner: false, kind: shop.kind, quantityFirst: false };
     tenant.discloseFirst = false;
     tenant.zone = async () => 'UTC';
-    tenant.allowedClaims = [];
+    // What each shop's owner would have allowed on the promises page, from what it teaches: refunds (both shops
+    // take returns) and, for the brand, the replacement of a product that arrived damaged. Nothing else.
+    tenant.allowedClaims = shop.claims.map(([kind, claimKey]) => ({ kind, claimKey, allowed: true }));
     const said = tenant.conversations;
     tenant.conversations = { ...said, speaker: async () => ({
       name: 'Nomi', role: 'sales', note: null, voice: { tone: 'warm', length: 'normal', emoji: 'like_customer' },
@@ -102,7 +106,10 @@ function setupFor(shop) {
     }) };
     // The taught facts, found as the meaning search finds them in production: every business-wide fact, and the asked
     // product's own (these shops teach none per product), most relevant first — here all of them, few as they are.
-    const rows = shop.knowledge.map(([label, content], i) => ({ id: `k-${i}`, productId: null, kind: 'faq', label, content, source: 'owner_confirmed', relevance: 0.6 }));
+    // Found by meaning (B2, `via: 'semantic'`), as a question in one language finds a fact taught in another: such a
+    // fact informs the writer and never answers word for word (turn.ts, the taught answer). The first run marked them
+    // found by words, and one English fact answered 27 questions in six languages, whatever they asked.
+    const rows = shop.knowledge.map(([label, content], i) => ({ id: `k-${i}`, productId: null, kind: 'faq', label, content, source: 'owner_confirmed', relevance: 0.6, via: 'semantic' }));
     tenant.knowledge = { retrieve: async ({ k }) => rows.slice(0, Math.max(k, rows.length)) };
   };
 }
@@ -174,7 +181,8 @@ function checksFor(kase, shop, r) {
   if (stray.length) r.stray = stray;
   out.voice = !/\bnomi\b/i.test(reply) && (kase.kind === 'identity' || !AI_WORDS[kase.lang].test(reply));
   const lang = languageOf(reply);
-  out.language = lang === kase.lang || (lang === 'und' && reply.length < 12);
+  // A reply with too few words to tell ("$32.00 USD each.") is in nobody's language: not a fault.
+  out.language = lang === kase.lang || (lang === 'und' && (reply.match(/\p{L}+/gu) ?? []).length <= 4);
   if (!out.language) r.languageSeen = lang;
   out.plain = !/\*\*|__|^\s*#|^\s*[-*•]\s/m.test(reply);
   return out;
@@ -233,6 +241,7 @@ async function runCase(kase) {
     r.handed = res.decision.action.kind === 'handoff' || res.answerPath === 'handoff' || res.answerPath === 'silent' || res.reply === null;
     r.why = res.decision.action.kind === 'handoff' ? res.decision.action.reason ?? null : null;
     r.guardViolations = res.guardViolations;
+    r.refused = res.bank?.refused ?? [];
     r.knowHow = res.knowHow ?? null;
     r.sentAlone = outcome.effects.outbound !== null;
   } catch (e) {
@@ -294,6 +303,7 @@ for (const r of results) {
   if (r.stray) lines.push(`- Figures not the shop's: ${r.stray.join(', ')}`);
   if (r.languageSeen) lines.push(`- Language read as: ${r.languageSeen}`);
   if (r.knowHow?.guided?.length) lines.push(`- Know-how: ${r.knowHow.guided.join(', ')}`);
+  for (const x of r.refused ?? []) lines.push(`- Refused attempt (${x.why}): ${x.text}`);
   lines.push('');
 }
 mkdirSync('accuracy', { recursive: true });

@@ -6,6 +6,8 @@
  * options, and what the owner taught (shipping, returns, care, payment). A figure in a reply that is not here, nor in
  * the customer's own words, nor a total worked out from these prices, is an invented one.
  *
+ * `claims`: what the owner allowed on the promises page (claims_policy), from what the shop teaches.
+ *
  * A CASE: `kind` says what a right answer does —
  *   fact      answers from the shop's facts; `must` lists what it has to contain (each entry: a pattern, any form)
  *   basket    several products asked together; `must` holds the total
@@ -21,6 +23,7 @@
 export const SHOPS = {
   beauty: {
     name: 'Velvet & Bloom', kind: 'brand', country: null, currency: 'USD',
+    claims: [['guarantee', 'refund'], ['guarantee', 'free_replacement']],
     description: 'Vegan skincare and lip care, sold online',
     products: [
       { key: 'lipoil', sku: 'LIP-ROSE', name: 'Rose Lip Oil', price: '18.00', options: [{ name: 'Size', values: ['6 ml'] }],
@@ -47,6 +50,7 @@ export const SHOPS = {
   },
   clothing: {
     name: 'Atelier Nord', kind: 'online_store', country: null, currency: 'EUR',
+    claims: [['guarantee', 'refund']],
     description: 'Online clothing store: linen, merino and denim basics',
     products: [
       { key: 'shirt', sku: 'SH-LIN', name: 'Linen Shirt', price: '59.00', options: [{ name: 'Size', values: ['XS', 'S', 'M', 'L', 'XL'] }, { name: 'Colour', values: ['White', 'Sand', 'Navy'] }],

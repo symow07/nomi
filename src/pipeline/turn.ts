@@ -36,7 +36,7 @@ import { knowHowFor, knowHowSay, offlineLanguage } from '../core/conversation/kn
 import { promisesWhatNothingKeeps } from '../core/safety/unkeptPromise.js';
 import { disclosureFor, withDisclosure, withDisclosureFirst, disclosureStanding } from '../core/conversation/disclosure.js';
 import { onlySignedSentences, strictSetFor, type StrictSigned } from '../core/conversation/strict.js';
-import { fixedLanguage, gateLanguage, languageEvidence, writesArabicInLatin, UNDETERMINED } from '../core/conversation/gateLanguage.js';
+import { fixedLanguage, gateLanguage, languageEvidence, sameLanguageOrUnknown, writesArabicInLatin, UNDETERMINED } from '../core/conversation/gateLanguage.js';
 import { OPT_OUT_REPLIES, asksOnlyOffAList, optOutLanguage } from '../core/safety/optOut.js';
 import type { Notice } from '../core/channel/sendGate.js';
 
@@ -1084,7 +1084,14 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // 5.5 — verified order facts are answered by the writer, never by a taught answer that cannot hold them.
       // B2 — a fact found by its meaning alone never answers by itself: its closeness is another scale, and a taught
       // answer sent unchecked must have been found by the customer's own words.
-      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.via !== 'semantic' && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE);
+      // Rule 161 — and only in its own language: taught in English, it is the writer's to say to a customer writing French.
+      const faq = orderCtx ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.via !== 'semantic' && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE
+        && sameLanguageOrUnknown(s.content, gateLang));
+      // Rule 161 — the answer the customer's own words found, held back only for its language: the writer says it in
+      // theirs, and its figures are as sourced as they were when it went word for word (`answerAllow` below).
+      const otherTongue = orderCtx || faq ? undefined : knowledge.find((s) => ANSWER_KINDS.has(s.kind) && s.via !== 'semantic'
+        && s.relevance >= FAQ_ANSWER_MIN_RELEVANCE && !sameLanguageOrUnknown(s.content, gateLang));
+      if (otherTongue) numeralAllow.push(...extractNumerals(otherTongue.content).map((n) => n.value));
       if (faq) {
         const answerAllow = [...numeralAllow, ...extractNumerals(faq.content).map((n) => n.value)];
         const claimed = guardClaims({ reply: faq.content, policy: claimsPolicy });
