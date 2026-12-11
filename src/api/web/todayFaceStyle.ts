@@ -216,7 +216,7 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc-tabrow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); margin-block-end:var(--space-12); }
 .fc-tabrow .fc-tabs { margin:0; }
 .fc .fc-notes { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin:0; padding:0; list-style:none; }
-.fc-note { display:inline-flex; align-items:center; gap:var(--space-8); padding:var(--space-4) var(--space-12) var(--space-4) var(--space-4); border-radius:var(--radius-chip); font-size:var(--font-size-small); font-weight:500; color:var(--color-ink); background:var(--color-surface); box-shadow:var(--shadow-lift1); text-decoration:none; }
+.fc-note { display:inline-flex; flex:none; white-space:nowrap; align-items:center; gap:var(--space-8); padding:var(--space-4) var(--space-12) var(--space-4) var(--space-4); border-radius:var(--radius-chip); font-size:var(--font-size-small); font-weight:500; color:var(--color-ink); background:var(--color-surface); box-shadow:var(--shadow-lift1); text-decoration:none; }
 .fc-note .cm { inline-size:28px; block-size:28px; }
 .fc-note.is-clear { padding-inline-start:var(--space-12); }
 .fc-note .go { display:grid; place-items:center; color:var(--color-cue); }
