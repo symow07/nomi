@@ -556,7 +556,9 @@ import type { Db } from './client.js';
 // 270 = the meanings by text-embedding-3-large at 1024, one key (meaning_key()), the floor passed by the code (0270; B2's live check). 0269 is Books'.
 // 271 = the assistant says what it is when asked; the opening sentence is the operator's `disclose_first` flag (0271; rule 149).
 // 272 = the answer bank: replies kept with their question and said again, also with every provider down (0272; rule 153).
-export const REQUIRED_SCHEMA_VERSION = 273;
+// 273 = the assistant is Nomi (0273; rule 154).
+// 274 = the business's logo on its invoices: books_settings.logo_type, logo_bytes, logo_at (0274; the owner, 2026-12-11).
+export const REQUIRED_SCHEMA_VERSION = 274;
 
 export type SchemaState = {
   readonly required: number;

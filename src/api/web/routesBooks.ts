@@ -21,6 +21,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { withTenantTx, type Tx } from '../../db/client.js';
 import { savedTotalOf, renderInvoiceTotal, renderCreditTotal, creditInvoiceOf } from './booksInvoices.js';
+import { invoiceLogoOf, invoiceLogoStamp, LOGO_MAX_BYTES, removeInvoiceLogo, saveInvoiceLogo } from '../../db/invoiceLogo.js';
 import { invoicePdfViewOf, invoiceSendHistory, invoiceSendingOn, invoiceSettingsOf, saveInvoiceSettings, sendableInvoice } from '../../db/invoiceSending.js';
 import { invoicePdf, invoicePdfFilename } from '../../core/books/invoicePdf.js';
 import { randomBytes } from 'node:crypto';
@@ -736,8 +737,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const locale = localeOf(req);
-    const v = await withTenantTx(deps.db, bid, (tx) => invoiceSettingsOf(tx, bid));
-    const body = renderInvoicesOutPage(locale, v, booksMay(personOf(s), 'post'));
+    const [v, logo] = await withTenantTx(deps.db, bid, async (tx) => [await invoiceSettingsOf(tx, bid), await invoiceLogoStamp(tx, bid)] as const);
+    const body = renderInvoicesOutPage(locale, v, booksMay(personOf(s), 'post'), undefined, logo);
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'side.booksInvoices'), active: 'settings', bodyHtml: flashBanner(takeFlash(req, reply)) + body }));
   });
   app.post('/app/settings/books/invoices-out', async (req, reply) => {
@@ -761,6 +762,46 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const orderTo = 'orderTo' in f ? (str('orderTo') === 'stand_in' ? 'stand_in' as const : 'customer' as const) : was.orderTo;
     await withTenantTx(deps.db, bid, (tx) => saveInvoiceSettings(tx, bid, { on, termsDays: days, paymentDetails: payment || null, paper, orderTo }));
     return flashTo(reply, '/app/settings/books/invoices-out', on === was.on ? 'booksSend.flash.settingsSaved' : on ? 'invoice.flash.switchedOn' : 'invoice.flash.switchedOff');
+  });
+  /**
+   * 0274 (the owner, 2026-12-11: "the customer should be able to upload their logo… so it can be printed on the
+   * invoice") — the business's logo: uploaded and removed by the owner on Settings › Books › Invoices; served, signed
+   * in, to anyone who may see the books, for the invoice's page. One file, read whole; what it is comes from its bytes.
+   */
+  app.post('/app/settings/books/invoices-out/logo', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const back = '/app/settings/books/invoices-out#logo';
+    if (!booksMay(personOf(s), 'post')) return flashTo(reply, back, 'invoice.flash.ownerOnly');
+    let bytes: Buffer | null = null;
+    try {
+      for await (const part of req.parts({ limits: { files: 1, parts: 2, fileSize: LOGO_MAX_BYTES + 1 } })) {
+        if (part.type === 'file') { const got = await part.toBuffer(); if (part.fieldname === 'logo') bytes = got; }
+      }
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code;
+      return flashTo(reply, back, code === 'FST_REQ_FILE_TOO_LARGE' ? 'invoiceLook.logo.flash.too_large' : 'invoiceLook.logo.flash.failed');
+    }
+    if (!bytes || bytes.length === 0) return flashTo(reply, back, 'invoiceLook.logo.flash.empty');
+    const file = bytes;
+    const out = await withTenantTx(deps.db, bid, (tx) => saveInvoiceLogo(tx, bid, new Uint8Array(file)));
+    return flashTo(reply, back, `invoiceLook.logo.flash.${out}` as MessageKey);
+  });
+  app.post('/app/settings/books/invoices-out/logo/remove', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const back = '/app/settings/books/invoices-out#logo';
+    if (!booksMay(personOf(s), 'post')) return flashTo(reply, back, 'invoice.flash.ownerOnly');
+    const gone = await withTenantTx(deps.db, bid, (tx) => removeInvoiceLogo(tx, bid));
+    return flashTo(reply, back, gone ? 'invoiceLook.logo.flash.removed' : 'invoiceLook.logo.flash.failed');
+  });
+  app.get('/app/books/logo', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const logo = await withTenantTx(deps.db, bid, (tx) => invoiceLogoOf(tx, bid));
+    if (!logo) return reply.callNotFound();
+    // The address carries when it changed (?v=…): a new logo is a new address, so this one may be kept a long time.
+    return reply.type(logo.type).header('cache-control', 'private, max-age=31536000, immutable').header('x-content-type-options', 'nosniff').send(logo.bytes);
   });
   /**
    * C2 (item 5) — INVOICES AND PAYMENTS. The list and each invoice are the books' to see; drafting, issuing,
@@ -993,7 +1034,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     });
     if (!got.v) return reply.callNotFound();
     return reply.type('text/html; charset=utf-8').send(page(req, { title: got.v.key ?? t(locale, 'books.entry.state.draft'), active: 'settings',
-      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderInvoice(locale, personOf(s), got.v, got.pay, booksToday(), {...invoiceContext(req), issuer:await loadBusinessProfile(deps.db,s.businessId), ...(got.sending ? { sending: got.sending } : {})})}${renderInvoicePaymentDoor(id,locale,booksMay(personOf(s),'post'),!['draft','discarded'].includes(got.v.status),got.paymentLinks,got.links)}` }));
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderInvoice(locale, personOf(s), got.v, got.pay, booksToday(), {...invoiceContext(req), issuer:await loadBusinessProfile(deps.db,s.businessId), logo:await withTenantTx(deps.db,bid,(tx)=>invoiceLogoStamp(tx,bid)), ...(got.sending ? { sending: got.sending } : {})})}${renderInvoicePaymentDoor(id,locale,booksMay(personOf(s),'post'),!['draft','discarded'].includes(got.v.status),got.paymentLinks,got.links)}` }));
   });
   /**
    * 0226 — SEND THE INVOICE from its page (the owner's alone): the same one path as from the conversation
@@ -1177,7 +1218,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const c = got.c;
     if (!c) return reply.callNotFound();
     return reply.type('text/html; charset=utf-8').send(page(req, { title: c.key ?? t(locale, 'books.entry.state.draft'), active: 'settings',
-      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderCreditNote(locale, personOf(s), c, {...invoiceContext(req), issuer:await loadBusinessProfile(deps.db,s.businessId), ...(got.v ? { creditInvoice: creditInvoiceOf(got.v) } : {})})}` }));
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderCreditNote(locale, personOf(s), c, {...invoiceContext(req), issuer:await loadBusinessProfile(deps.db,s.businessId), logo:await withTenantTx(deps.db,bid,(tx)=>invoiceLogoStamp(tx,bid)), ...(got.v ? { creditInvoice: creditInvoiceOf(got.v) } : {})})}` }));
   });
   app.post('/app/books/credit-notes/:id/issue', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
