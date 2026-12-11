@@ -34,7 +34,8 @@ let kseq = 0;
 const krow = (over: {
   productId?: string | null; kind: string; label: string; content: string; source?: KnowledgeSource; status?: 'active' | 'archived';
 }) => ({
-  id: `k-${++kseq}`, productId: over.productId ?? (PRODUCT as string),
+  // `productId: null` is a shop-wide row: `??` would have turned it into the product's.
+  id: `k-${++kseq}`, productId: over.productId === undefined ? (PRODUCT as string) : over.productId,
   kind: over.kind as never, label: over.label, content: over.content,
   source: over.source ?? 'owner_confirmed', status: over.status ?? 'active' as const,
 });
@@ -71,7 +72,10 @@ describe('M13 · knowledge answers, guarded', () => {
     expect(r.replyDeterministic).toBe(true);    // fell back
   });
 
-  it('DECISION 1: a business-level number is NOT sourced for the identified product', async () => {
+  // Rule 164 (the owner, 2026-12-11) amends decision 1: a shop-wide fact FOUND for this message licenses its own
+  // figures, each in its own sense. The one below is not found ("how long have you made this?" shares no word with
+  // it), so its 1998 stays unsayable.
+  it('rule 164: a shop-wide fact the message did not find still licenses nothing', async () => {
     const p = ports();
     p.tenant.seed(CONVERSATION, emptyState());
     p.tenant.knowledgeRows.push(krow({ productId: null, kind: 'production_note', label: 'Factory', content: 'Established 1998, 500 staff.' }));
@@ -81,6 +85,60 @@ describe('M13 · knowledge answers, guarded', () => {
     const r = await computeTurn(p, req('how long have you made this?'));
     expect(r.guardViolations).toBe(2);          // 1998 is business-level → not in the allow-set
     expect(r.reply).not.toContain('1998');
+  });
+
+  const returns = () => krow({ productId: null, kind: 'usage', label: 'Delivery', content: 'Delivery takes 3 to 5 days at home, and 21 days abroad.' });
+  
+  it('rule 164: a shop-wide fact found for the message licenses its figures ("21 days abroad")', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push(returns());
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['Delivery abroad takes 21 days.'];
+    const r = await computeTurn(p, req('how long is delivery abroad?'));
+    expect(r.guardViolations).toBe(0);
+    expect(r.reply).toContain('21 days');
+  });
+
+  it('rule 164: ... but only in its own sense: "21 days" never becomes "$21"', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push(returns());
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['Delivery abroad costs $21.', 'Delivery abroad costs $21.'];
+    const r = await computeTurn(p, req('how long is delivery abroad?'));
+    expect(r.guardViolations).toBe(2);
+    expect(r.reply).not.toContain('$21');
+  });
+
+  it('rule 164: a seeded shop-wide row licenses nothing', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push({ ...returns(), source: 'system_seed' as const });
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['Delivery abroad takes 21 days.', 'Delivery abroad takes 21 days.'];
+    const r = await computeTurn(p, req('how long is delivery abroad?'));
+    expect(r.guardViolations).toBe(2);
+  });
+
+  it('rule 164: a money figure in a shop-wide fact is sayable as money', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push(krow({ productId: null, kind: 'usage', label: 'Shipping', content: 'Shipping costs $4.90, free over $50.' }));
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['Shipping is $4.90, and free over $50.'];
+    const r = await computeTurn(p, req('how much is shipping?'));
+    expect(r.guardViolations).toBe(0);
+  });
+
+  it('rule 164: a figure with its currency code beside it is money too ("5.95 EUR")', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push(krow({ productId: null, kind: 'usage', label: 'Shipping', content: 'EU shipping is 5.95 EUR, worldwide 14.95 EUR.' }));
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['EU shipping costs 5.95 EUR and worldwide shipping costs 14.95 EUR.'];
+    const r = await computeTurn(p, req('how much is shipping?'));
+    expect(r.guardViolations).toBe(0);
   });
 
   it('FAQ path: a strong match ships the owner answer verbatim — no LLM call', async () => {
