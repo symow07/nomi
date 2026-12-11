@@ -215,17 +215,21 @@ describe('the one saving rule', () => {
     expect(saveActs('en')).toBe('<div class="set-save"><button class="btn send" type="submit">Save</button><button class="btn" type="reset">Cancel</button></div>');
   });
 
-  it('unsaved changes: the page\'s script marks a changed data-save form and asks, in the browser\'s own words, before the page is left', () => {
+  it('unsaved changes (rule 104 as rule 157 changed it): only a real change is marked, and leaving asks in Nomi\'s own dialog where it can', () => {
     const at = LIVE_SCRIPT.indexOf('function unsaved()');
     const fn = LIVE_SCRIPT.slice(at, LIVE_SCRIPT.indexOf('function lists()', at));
     expect(at).toBeGreaterThan(0);
     expect(LIVE_SCRIPT).toMatch(/\n {2}unsaved\(\);\n/);
-    for (const part of ["doc.addEventListener('input', changed)", "doc.addEventListener('change', changed)", "doc.addEventListener('submit', clean)",
-      "doc.addEventListener('reset', clean)", "window.addEventListener('beforeunload'", "form[data-save][data-dirty]", 'e.preventDefault();', "e.returnValue = '';"])
+    for (const part of ["doc.addEventListener('input', changed)", "doc.addEventListener('change', changed)", "doc.addEventListener('reset', clean)",
+      "window.addEventListener('beforeunload'", "form[data-save][data-dirty]", 'e.preventDefault();', "e.returnValue = '';",
+      // A change is a field that differs from what the page was drawn with, checked again before anything asks.
+      'el.defaultChecked', 'el.defaultValue', 'defaultSelected', 'function held()',
+      // A link or another form asks in the product's own dialog (askFirst, the data-confirm dialog's), with its three lines.
+      "askFirst(box.getAttribute('data-leave-q'), box.getAttribute('data-leave-go'), box.getAttribute('data-leave-stay')"])
       expect(fn, part).toContain(part);
-    // The browser's own prompt only: no dialog of the product's, and no alert.
-    expect(fn).not.toMatch(/\balert\(|\bconfirm\(|showModal/);
+    expect(fn).not.toMatch(/\balert\(|\bconfirm\(/);
     // A list's search box is not a field.
     expect(fn).toContain("data-list-q");
+    for (const l of LOCALES) for (const k of ['leave.q', 'leave.go', 'leave.stay'] as const) expect(messages[l][k], `${l} ${k}`).toBeTruthy();
   });
 });
