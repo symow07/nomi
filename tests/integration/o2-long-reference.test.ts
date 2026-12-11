@@ -100,7 +100,8 @@ d('O2: a long order reference on the customer summary never widens the page', ()
         // Three unchanged runs at 70b34c16 proved the old negative control
         // deterministic: the bad rule reached x=465–467 while the document
         // stayed 360px. Keep that control against the actual scroll region.
-        await page.locator('#record-prices > summary').click();
+        // Rule 168 (2026-12-11): the record draws it unfolded now, in its own section; nothing to open.
+        expect(await page.locator('#record-prices').count(), where).toBe(1);
         await link.scrollIntoViewIfNeeded();
         expect(await link.isVisible(), where).toBe(true);
         type Reading = { vw: number; sw: number; bodySW: number; region: { l: number; r: number; width: number; sw: number }; text: string; rects: { l: number; r: number }[]; boxes: string[] };

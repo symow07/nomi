@@ -5,9 +5,8 @@ import { renderSandbox, type SandboxView } from '../../src/api/web/sandbox.js';
 import { usd } from '../../src/core/types/money.js';
 import { esc, shell } from '../../src/api/web/layout.js';
 import { renderConversationDetail, type ConversationDetail, type ConversationSummary, type InboxList } from '../../src/api/web/inbox.js';
-import { renderListPane, customerFacts, paneRowOf } from '../../src/api/web/panes.js';
+import { renderListPane, paneRowOf } from '../../src/api/web/panes.js';
 import { renderCustomerFile, customerFileTitle, type CustomerFile } from '../../src/api/web/conversations.js';
-import type { CustomerPanel } from '../../src/db/customerPanel.js';
 import { conversationDetail } from './fixtures.js';
 import { linkedCss } from './linked-css.js';
 import { labelled, formatDay } from '../../src/core/owner/i18n/format.js';
@@ -40,13 +39,6 @@ const row = (id: string, over: Partial<ConversationSummary> = {}): ConversationS
   product: { name: null, nameZh: null }, quantity: null, unitPrice: null, ...over,
 });
 
-const panel = (over: Partial<CustomerPanel> = {}): CustomerPanel => ({
-  clientId: 'cl-1', name: 'Aisha Bello', country: 'NG', channel: 'whatsapp', address: '2345000000261', language: 'en',
-  firstWrote: ago(35), conversations: 1, askedAbout: [],
-  prices: [{ unitPrice: usd('1.45'), name: 'LED String Lights 10m', nameZh: null, at: ago(33), conversationId: 'conv-here', toldAt: null }],
-  samples: [], promised: [], orders: [], activity: [{ kind: 'waiting', at: ago(33) }], ...over,
-});
-
 const file = (over: Partial<CustomerFile> = {}): CustomerFile => ({
   conversationId: 'conv-here', buyer: 'Aisha Bello', country: 'NG', channel: 'whatsapp',
   status: { t: 'awaiting' }, statusTone: 'warn', needsOwner: true,
@@ -72,7 +64,6 @@ describe('V1-232, V1-271 · one state, one name: the tab\'s, wherever it is said
       const waiting = plain(renderConversationDetail(draft({ ownership: 'WAITING_HUMAN', pendingDraft: null, handoffReasons: ['human_requested'] }), l, NOW, null));
       expect(waiting.split(`<span class="pill warn">${word}</span>`).length - 1, l).toBe(2);
       // the buyer file's pill; the panel's Activity is what happened, and does not say it again (the cleanup, 2026-11-26)
-      expect(plain(customerFacts(panel(), [], l, NOW, 'conv-here')), l).not.toContain('s-waiting');
       expect(plain(renderCustomerFile(file(), l, NOW)), l).toContain(`<span class="pill warn">${word}</span>`);
       // and the list's group says it the same way
       expect(t(l, 'buyers.group.needsYou'), l).toBe(t(l, 'inbox.filter.pending'));
@@ -151,20 +142,7 @@ describe('conversation-missed-02 · the list has one name beside the conversatio
   });
 });
 
-describe('V1-234, V1-266 · the doors beside a customer\'s prices', () => {
-  it('no door to the conversation already open; a door elsewhere set off', () => {
-    for (const l of LOCALES) {
-      const html = customerFacts(panel({
-        prices: [
-          { unitPrice: usd('1.45'), name: 'LED String Lights 10m', nameZh: null, at: ago(33), conversationId: 'conv-here', toldAt: null },
-          { unitPrice: usd('1.5'), name: 'LED String Lights 10m', nameZh: null, at: ago(9000), conversationId: 'conv-before', toldAt: null },
-        ],
-      }), [], l, NOW, 'conv-here');
-      expect(html, l).not.toContain('href="/app/inbox/conv-here#latest"');
-      expect(html, l).toContain(`<a class="pn-door" href="/app/inbox/conv-before#latest">${esc(t(l, 'panel.priceDoor'))}<span class="go"`);
-    }
-  });
-});
+// V1-234, V1-266 (the price doors) left with the old customer column; rule 168 drew the record without a price list.
 
 describe('V1-279, V1-284 · the buyer\'s page says where its doors go, and its tab says which page it is', () => {
   it('the waiting reply\'s door names the reply; the tab is not the conversation\'s', () => {

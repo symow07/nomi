@@ -424,7 +424,8 @@ describe('the assistant\'s slot: no sparkle, a neutral placeholder, one function
     // List previews name their speaker in words; places drawing an assistant mark still use the shared seal.
     expect(byAssistant('Lily')).toBe('<span class="as">Lily</span>');
     const callers = sources(WEB_DIR).filter(({ src }) => /agentMark\(/.test(code(src))).map(({ f }) => f).sort();
-    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts']);
+    // Rule 168: the customer record's story marks what Nomi sent; its facts (panes.ts) mark who acted.
+    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'customerRecord.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts']);
   });
 });
 

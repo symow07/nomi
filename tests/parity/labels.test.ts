@@ -48,6 +48,7 @@ describe('S2 · labels', () => {
     expect(inbox).toContain('const labelFilter = labels.length ? `<nav class="si-fils" aria-label=');
     expect(inbox).toContain("t(locale, 'labels.filterLabel')");
     expect(row).not.toMatch(/label-on/);
-    expect(webAppSource()).toContain('labelsHtml:labelsBlock(labelled,locale,null,');
+    // Rule 168: the record's labels block is still the panel's own (labelsBlock), drawn when the reader may see labels.
+    expect(webAppSource()).toMatch(/labelsHtml:\s*(?:labelled\s*\?\s*)?labelsBlock\(labelled,\s*locale,\s*null,/);
   });
 });

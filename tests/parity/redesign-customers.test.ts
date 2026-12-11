@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sectionSidebar, sectionChooser } from '../../src/api/web/sections.js';
-import { renderCustomers, renderCustomerRecord, customerArea, customerReturnHref } from '../../src/api/web/customers.js';
+import { renderCustomers, customerArea, customerReturnHref } from '../../src/api/web/customers.js';
+import { renderRecord } from '../../src/api/web/customerRecord.js';
+import { renderRecordPrivacy } from '../../src/api/web/conversations.js';
+import type { CustomerProfile } from '../../src/db/customerProfile.js';
+import type { Viewer } from '../../src/core/conversation/people.js';
 import { renderCustomerOrders } from '../../src/api/web/customerOrders.js';
 import { renderOrder, type OrderView } from '../../src/api/web/orders.js';
 import { moneyFromRow } from '../../src/core/types/money.js';
@@ -43,32 +47,32 @@ describe('Customers area presents the stored records without changing commands',
   expect(customerReturnHref('https://evil.test/app/customers')).toBe('/app/customers');
   expect(customerReturnHref('/app/customers/orders?state=shipped&x=bad#order-00000000-0000-0000-0000-000000000001')).toBe('/app/customers/orders?state=shipped#order-00000000-0000-0000-0000-000000000001');
  });
- it('combines one heading with the existing scoped actions and compact-card contract',()=>{
-  const html=renderCustomerRecord(selection,file,'en',now);
-  expect(html.match(/<h1\b/g)).toHaveLength(1);expect(html).toContain('data-card-body');expect(html).toContain('This conversation');
-  expect(html).toContain(`/app/conversations/${cid}/name`);expect(html).toContain('id="copy"');expect(html).toContain('id="deletion"');
-  expect(html).toContain('pc-full');expect(html).toContain('conversation=');
+ // Rule 168 (2026-12-11) — the record redrawn (customerRecord.ts).
+ const profile:CustomerProfile={since:now,email:null,phone:null,handles:[],holder:null,people:[],rate:{asked:0,answered:0},conversations:[],story:[],involved:{nomi:false,people:[]}};
+ const record=(sel:CustomerSelection,f:CustomerFile|null,viewer?:Viewer,returnHref?:string)=>renderRecord({selection:sel,profile,details:null,labels:[],labelsHtml:'',personHtml:'',
+  privacyHtml:f&&f.conversationId===sel.conversationId?renderRecordPrivacy(f,'en',now,viewer,returnHref):'',mayEdit:viewer?.isOwner!==false,...(returnHref?{returnHref}:{})},'en',now);
+ it('one heading, the history, the profile column and the privacy acts',()=>{
+  const html=record(selection,file);
+  expect(html.match(/<h1\b/g)).toHaveLength(1);expect(html).toContain('History');expect(html).toContain('Information');
+  expect(html).toContain('id="copy"');expect(html).toContain('id="deletion"');expect(html).toContain(`href="/app/inbox/${cid}#latest"`);
  });
- it('carries only explicit safe list return context through rename and stop-contact forms',()=>{
+ it('carries only explicit safe list return context through the stop-contact form and the way back',()=>{
   const href='/app/customers?q=A&after=cursor#customer-'+id;
-  const html=renderCustomerRecord(selection,file,'en',now,undefined,{returnHref:href});
-  for(const action of ['name','opt-out/record']) {
-   const form=html.split(`action="/app/conversations/${cid}/${action}"`)[1]?.split('</form>')[0];
-   expect(form).toContain(`name="from" value="/app/customers?q=A&amp;after=cursor#customer-${id}"`);
-  }
-  expect(renderCustomerRecord(selection,file,'en',now)).not.toContain('name="from"');
+  const html=record(selection,file,undefined,href);
+  const form=html.split(`action="/app/conversations/${cid}/opt-out/record"`)[1]?.split('</form>')[0];
+  expect(form).toContain(`name="from" value="/app/customers?q=A&amp;after=cursor#customer-${id}"`);
+  expect(record(selection,file)).not.toContain('name="from"');
   expect(html.slice(html.indexOf('id="deletion"'))).not.toContain('name="from"');
  });
- it('keeps staff controls scoped and omits owner-only copy and erasure actions',()=>{
-  const html=renderCustomerRecord(selection,file,'en',now,{isOwner:false});
-  expect(html).not.toContain('id="copy"');expect(html).not.toContain('/erase');
-  expect(html).toContain(`/app/conversations/${cid}/opt-out/record`);expect(html).toContain(`/app/conversations/${cid}/name`);
+ it('keeps staff controls scoped and omits owner-only copy, erasure and edit',()=>{
+  const html=record(selection,file,{isOwner:false});
+  expect(html).not.toContain('id="copy"');expect(html).not.toContain('/erase');expect(html).not.toContain('/details"');
+  expect(html).toContain(`/app/conversations/${cid}/opt-out/record`);
  });
- it('never invents conversation commands or borrows a mismatched file',()=>{
+ it('never invents conversation commands',()=>{
   const none={...selection,conversationId:null,card:{...selection.card,conversationId:null},conversations:{...selection.conversations,rows:[],total:0,from:0,to:0}};
-  const html=renderCustomerRecord(none,file,'en',now);
+  const html=record(none,file);
   expect(html).toContain('No conversations yet');expect(html).not.toContain('method="post"');expect(html).not.toContain('id="deletion"');
-  expect(renderCustomerRecord(selection,{...file,conversationId:'wrong'},'en',now)).not.toContain('/wrong/name');
  });
  it('keeps outreach absent when unavailable and offers native section selection',()=>{
   // The navigation block (2026-11-25): the area's sections are the shell's sidebar and chooser, drawn from one map.

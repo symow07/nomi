@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { customerArea } from './customers.js';
 import {
   type ContactsFlash, addContactFrom, archiveContactById, attestConsent,
-  loadContacts, reachOf, renderContacts, renderSuppressConfirm, renderWriteFirst, suppressIdentity,
+  loadContacts, reachOf, renderContacts, contactsShowOf, renderSuppressConfirm, renderWriteFirst, suppressIdentity,
 } from './contacts.js';
 import { writeFirst } from '../../outbound/writeFirst.js';
 import {
@@ -68,9 +68,9 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
       keyStatus(pd, bid.value),
     ]) : [new Map(), { kind: 'none' } as const];
     // Phase 9 (V1-544) — the search and the page, from the address.
-    const q = req.query as { q?: unknown; page?: unknown };
+    const q = req.query as { q?: unknown; page?: unknown; show?: unknown };
     return renderContacts({
-      ...view, companies,
+      ...view, companies, show: contactsShowOf(q.show),
       canLookUp: status.kind === 'stored' && status.readable && deps.prospectSourceFor !== undefined,
       query: typeof q.q === 'string' ? q.q : '', page: typeof q.page === 'string' && /^\d{1,4}$/.test(q.page) ? Number(q.page) : 1,
     }, locale, takeFlash(req, reply));

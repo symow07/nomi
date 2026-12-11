@@ -41,6 +41,7 @@ import { dayKey } from '../../core/owner/i18n/format.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, outreachShown, booksShown, exportSettingsShown, setupState } from './say.js';
 import { searchWorkspace, renderSearch, SEARCH_MAX } from './globalSearch.js';
+import { readAlertItems } from '../../db/alertItems.js';
 import { readAlertsNow, renderAlerts } from './alertsList.js';
 import {
   type WebDeps,
@@ -265,8 +266,9 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
   app.get('/app/alerts', authed('alerts', async (s, _req, locale, reply) => {
     reply.header('cache-control', 'private, no-store');
     const bid = parseBusinessId(s.businessId);
-    const now = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => readAlertsNow(tx)) : { replies: 0, window: 0, failed: 0 };
-    return { title: t(locale, 'deskAlerts.title'), bodyHtml: renderAlerts(locale, now, { settings: true }) };
+    const [now, items] = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => [await readAlertsNow(tx), await readAlertItems(tx, personOf(s).id)] as const)
+      : [{ replies: 0, window: 0, failed: 0 }, []] as const;
+    return { title: t(locale, 'deskAlerts.title'), bodyHtml: renderAlerts(locale, now, { settings: true, items, now: new Date() }) };
   }));
   app.get('/app/customers/orders', authed('customers', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
