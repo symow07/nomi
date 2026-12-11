@@ -305,6 +305,8 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
   @keyframes fc-fill { from { opacity:0; } to { opacity:1; } }
 }
 @media (max-width:900px) {
+  .owner-shell .content:has(.fc > .fc-head) > .area-nav .ac-page { display:none; }
+  .owner-shell .content:has(.fc > .fc-head) > .area-nav .ac-area { display:inline; }
   .owner-shell .fc .sp-head.fc-head { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-16); }
   .owner-shell .fc .sp-setup .today-next a.deeper { white-space:nowrap; }
   .fc .fc-headend, .fc .sp-setup .today-next { justify-content:flex-start; }
