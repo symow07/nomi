@@ -115,8 +115,11 @@ jobs:
       - run: npm ci
 
       # The browser tests (a page measured at 360/390 px) run in real Chromium; the runner fails any skipped test.
+      # A stale package index once failed this step ("Unable to locate package fonts-…", 2026-12-10): refresh it, and try twice.
       - name: Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
+        run: |
+          sudo apt-get update -q || true
+          npx playwright install --with-deps chromium || (sleep 20 && sudo apt-get update -q && npx playwright install --with-deps chromium)
 
       - name: Apply migrations
         run: node tools/migrate.mjs

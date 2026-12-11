@@ -296,7 +296,7 @@ d('the advisor\'s subjects · every customer a read names or quotes is one of it
           expect(new Set(sheet.subjects).size, `${at}: a subject twice`).toBe(sheet.subjects.length);
         }
       }
-    });
+    }, 30_000); // three languages, each a full advisor read: past the 5 s default on a busy CI runner
   }
 
   /**
