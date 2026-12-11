@@ -43,7 +43,7 @@ const status = (locale: Locale, s: InvoiceStatus) => `<span class="pill ${PILL[s
 export type BooksDocumentContext = {
   readonly issuer?: Pick<BusinessProfile, 'name' | 'postalAddress' | 'contactEmail' | 'contactPhone' | 'identifiers' | 'packIds'>;
   readonly returnHref?: string;
-  /** 0274 — when the business's logo last changed (its address carries it), or null: no logo, its name is set large. */
+  /** 0275 — when the business's logo last changed (its address carries it), or null: no logo, its name is set large. */
   readonly logo?: string | null;
   /** 0226 — sending the invoice to its customer: the switch, where it would go, and what went before. */
   readonly sending?: InvoiceSendingView;

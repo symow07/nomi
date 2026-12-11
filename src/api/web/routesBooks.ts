@@ -764,7 +764,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return flashTo(reply, '/app/settings/books/invoices-out', on === was.on ? 'booksSend.flash.settingsSaved' : on ? 'invoice.flash.switchedOn' : 'invoice.flash.switchedOff');
   });
   /**
-   * 0274 (the owner, 2026-12-11: "the customer should be able to upload their logo… so it can be printed on the
+   * 0275 (the owner, 2026-12-11: "the customer should be able to upload their logo… so it can be printed on the
    * invoice") — the business's logo: uploaded and removed by the owner on Settings › Books › Invoices; served, signed
    * in, to anyone who may see the books, for the invoice's page. One file, read whole; what it is comes from its bytes.
    */

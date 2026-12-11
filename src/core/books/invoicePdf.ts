@@ -66,12 +66,12 @@ export type InvoicePdfView = {
   readonly poNumber?: string | null;
   readonly terms?: string | null;
   readonly draft?: boolean;
-  /** 0274 — the business's logo, drawn at the head of the page; none: its name, set large. */
+  /** 0275 — the business's logo, drawn at the head of the page; none: its name, set large. */
   readonly logo?: PdfImage | null;
 };
 
 /**
- * 0274 — a picture as a PDF carries it: a JPEG as it is (DCTDecode), or 8-bit samples deflated (FlateDecode) with its
+ * 0275 — a picture as a PDF carries it: a JPEG as it is (DCTDecode), or 8-bit samples deflated (FlateDecode) with its
  * see-through parts as a second, grey image (the soft mask). Made from the uploaded file in src/net/pdfImage.ts.
  */
 export type PdfImage = {

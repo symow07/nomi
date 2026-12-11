@@ -4,7 +4,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { logoForPdf, logoType } from '../net/pdfImage.js';
 
 /**
- * 0274 — THE BUSINESS'S LOGO ON ITS INVOICES (the owner, 2026-12-11). One picture per workspace, kept beside the
+ * 0275 — THE BUSINESS'S LOGO ON ITS INVOICES (the owner, 2026-12-11). One picture per workspace, kept beside the
  * books' other settings. What it is comes from its own bytes; a file the invoice PDF cannot draw is refused here, so
  * the page and the PDF never show different things.
  */
