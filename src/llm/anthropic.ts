@@ -318,7 +318,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
   const basketSection = loadPrompt('response-basket.txt');
 
   return {
-    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage }) {
+    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, knowHow, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage }) {
       const context = {
         phase: state.phase,
         // B1 — whether this is the customer's first message: the only one that may say hello.
@@ -359,6 +359,8 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         ...(order ? { order } : {}),
         // B8 — several products priced as one order, only when there are.
         ...(basket ? { basket } : {}),
+        // Rule 159 — the vault's guidance for this moment, only when it has some: HOW to answer, never a fact.
+        ...(knowHow?.length ? { know_how: knowHow.map((k) => ({ moment: k.title, principle: k.principle, do: k.do, dont: k.dont })) } : {}),
       };
 
       const guard = violation === 'unkept_promise'

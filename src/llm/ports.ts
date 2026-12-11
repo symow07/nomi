@@ -97,6 +97,12 @@ export interface ReplyWriter {
      *  sources the identified product's knowledge numbers). */
     knowledge?: readonly KnowledgeSnippet[];
     /**
+     * Rule 159 (0274) — the vault's guidance for this moment of the sale (src/core/conversation/knowHowVault.ts): how a
+     * good seller handles it. HOW to answer, never a source of facts: the guards run on the reply as before. Absent
+     * when the vault has nothing for this message: the prompt is then today's, byte for byte.
+     */
+    knowHow?: readonly { readonly title: string; readonly principle: string; readonly do: readonly string[]; readonly dont: readonly string[] }[];
+    /**
      * VAR (0111) — the identified product's options (sizes, colours, shades…),
      * whole. No price or stock of their own. Absent when it has none.
      */

@@ -28,6 +28,7 @@ export const ANSWER_PATHS = [
   'taught_answer',  // the owner's own answer, word for word
   'stand_in',       // the writer failed the guards twice; a fixed sentence went out
   'banked',         // rule 153 — an answer kept from before, said again to the same question, with no writer
+  'know_how',       // rule 159 — every provider down: the vault's own words for a hello, a thank-you, a goodbye
   'model',          // the reply writer wrote it
 ] as const;
 export type AnswerPath = (typeof ANSWER_PATHS)[number];

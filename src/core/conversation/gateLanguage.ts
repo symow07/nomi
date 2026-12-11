@@ -202,3 +202,23 @@ export function gateLanguage(texts: readonly string[], analysed: string | null |
   }
   return UNDETERMINED;
 }
+
+/**
+ * Rule 159 (0274) — WITH NO MODEL TO READ IT, THE SMALL WORDS ALONE. When every provider is down there is no analysis
+ * to agree with the word list, and every Latin-script message from a customer whose language is not remembered read
+ * as `und`: nothing could be said to them. This names a language from the words alone, only when they leave no doubt:
+ * at least two of one language's small words, at least twice as many as any other language's, and no romanised marker.
+ * Read only when no analysis exists (src/pipeline/turn.ts); otherwise rule 65 is unchanged.
+ */
+export function wordsAloneLanguage(text: string): string | null {
+  const lower = (text ?? '').normalize('NFKC').toLowerCase();
+  const tokens = lower.match(/[\p{L}\d]+/gu) ?? [];
+  if (tokens.some((w) => ROMANISED_WORDS.has(w) || arabiziDigits(w))) return null;
+  const words = lower.match(/\p{L}+/gu) ?? [];
+  const counts = Object.entries(WORDS).map(([lang, list]) => [lang, words.filter((w) => list.has(w)).length] as const)
+    .sort((a, b) => b[1] - a[1]);
+  const [first, second] = counts;
+  if (!first || first[1] < 2) return null;
+  if (second && first[1] < 2 * second[1]) return null;
+  return first[0];
+}
