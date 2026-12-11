@@ -244,12 +244,71 @@ export type AppErrorAlertJob = {
   more: number;
 };
 
-export async function startBoss(connectionString: string): Promise<PgBoss> {
+/**
+ * THE SPLIT (2026-12-11) — which part of Nomi this process runs, from `NOMI_ROLE`:
+ *
+ *   · `all` (the default, and what one process has always been): the pages and every queue's worker;
+ *   · `web`: the pages only. It queues jobs and never takes one: no worker, no cron, no queue upkeep. Any number of
+ *     these can run side by side behind the platform's load balancer, because a page keeps nothing in the process
+ *     that the next request needs (sessions are signed cookies, state is in Postgres);
+ *   · `worker`: everything, as `all` does; the pages it serves are only for its health check. Run ONE alongside the
+ *     `web` processes, so a burst of customers' messages never slows a page and a burst of page loads never delays
+ *     a reply.
+ */
+export type ProcessRole = 'all' | 'web' | 'worker';
+export const PROCESS_ROLES: readonly ProcessRole[] = ['all', 'web', 'worker'];
+export function processRoleFrom(env: Readonly<Record<string, string | undefined>>): ProcessRole {
+  const v = (env['NOMI_ROLE'] ?? '').trim().toLowerCase();
+  if (v === '') return 'all';
+  if ((PROCESS_ROLES as readonly string[]).includes(v)) return v as ProcessRole;
+  throw new Error(`NOMI_ROLE: "${v}" is not one of ${PROCESS_ROLES.join(', ')}`);
+}
+/** Does this process take jobs off the queues (and keep them, and fire the cron)? */
+export const takesJobs = (role: ProcessRole): boolean => role !== 'web';
+
+/**
+ * QUIET QUEUES (2026-12-11) — each worker asks Postgres for a job every 2 s by default. ~90 workers (45 queues and
+ * their dead letters) did that around the clock: the largest share of all database work (pg_stat_statements,
+ * 2026-12-11). A queue fed only by its own timer (every minute at the most) loses nothing by asking every 30 s, so these
+ * do. Left at 2 s: every queue something sends to the moment it happens (a customer's message, a reply, an alert, a
+ * Stripe kick), and the timed queues that are also sent to by hand (faces, the comment sweep, sequences).
+ */
+export const QUIET_POLL_SECONDS = 30;
+export const QUIET_QUEUES: readonly string[] = ([
+  'adSpend', 'advisorExpiry', 'alertRetry', 'allowance', 'backups', 'booksPeriods', 'booksRead', 'booksStaleGrants',
+  'contactImportExpiry', 'deletionChase', 'deletions', 'deployWatch', 'deskAlerts', 'draftExpiry', 'erasureMail',
+  'errors', 'followUpDrafts', 'heartbeat', 'invoiceReminders', 'meanings', 'metaErrors', 'monthReports',
+  'morningSummary', 'practiceExpiry', 'provider', 'providerBalance', 'samePerson', 'signupDigest', 'signupExpiry',
+  'spendingProposals', 'spotChecks', 'teamGroupsSweep',
+] as const).map((k) => QUEUES[k]);
+/**
+ * A finished job is kept two days instead of pg-boss's seven: nothing reads one back but the next sweep, and the timed
+ * queues add a row every few minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default.
+ */
+export const FINISHED_KEPT = { deleteAfterSeconds: 2 * 24 * 3600 } as const;
+
+export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
   const boss = new PgBoss({
     connectionString,
     schema: 'pgboss',
     // migrations run as the app role's owner; pg-boss manages its own schema
+    // THE SPLIT — a web process sends jobs only: the cron and the queues' upkeep belong to the worker.
+    ...(takesJobs(role) ? {} : { supervise: false, schedule: false }),
   });
+  if (!takesJobs(role)) {
+    // Every `work` call across the app registers nothing here: the worker process takes those jobs.
+    (boss as { work: unknown }).work = async () => '';
+  } else {
+    // QUIET QUEUES — a timed queue is fetched every 30 s instead of every 2 s, unless its caller says otherwise.
+    const work = boss.work.bind(boss) as (...a: unknown[]) => Promise<string>;
+    (boss as { work: unknown }).work = (name: string, ...rest: unknown[]) => {
+      if (!QUIET_QUEUES.includes(name)) return work(name, ...rest);
+      const [first, ...more] = rest;
+      return typeof first === 'function'
+        ? work(name, { pollingIntervalSeconds: QUIET_POLL_SECONDS }, first, ...more)
+        : work(name, { pollingIntervalSeconds: QUIET_POLL_SECONDS, ...(first as object) }, ...more);
+    };
+  }
   // D2 — the error's kind, code and frames; a database error's `detail` holds the row.
   boss.on('error', (err: Error) => console.error('[pg-boss]', loggableLine(err)));
   await boss.start();
@@ -266,7 +325,13 @@ export async function startBoss(connectionString: string): Promise<PgBoss> {
       retryBackoff: true,
       retryDelay: 10,               // seconds, doubled per attempt
       deadLetter: `${name}.dead`,   // exhausted jobs land here and alert
+      ...FINISHED_KEPT,
     });
+  }
+  // A queue made by an older build keeps its old settings (createQueue changes nothing that exists), so the process
+  // that takes jobs brings each one up to date at every boot.
+  if (takesJobs(role)) {
+    for (const name of Object.values(QUEUES)) await boss.updateQueue(name, FINISHED_KEPT);
   }
   return boss;
 }
@@ -430,6 +495,19 @@ export type NotifyJob = {
 // is the unfairness this exists to end (the fairness test caught it). Apart,
 // each fetch sees the workspace already running and passes over it.
 export const INBOUND_WORK = { workers: 3, pollSeconds: 2, localGroupConcurrency: 1 } as const;
+/**
+ * THE RUSH (2026-12-11) — how many customers' turns one worker process runs at once: `INBOUND_WORKERS`; unset, the pool's
+ * size less two, between 3 and 8 (8 on the default pool of 10). At most 24. Each worker holds one turn (and one database connection while it writes), so this is the process's
+ * ceiling: with a model that takes ~3 s a turn, three workers answer about one customer a second. A busy installation
+ * raises it, or runs a second worker process; one workspace still has one turn at a time in each.
+ */
+export function inboundWorkers(env: Readonly<Record<string, string | undefined>> = process.env): number {
+  // Unset: as many as the pool leaves room for beside two connections for everything else, between 3 and 8.
+  const pool = Number((env['DATABASE_POOL_MAX'] ?? '').trim() || 10);
+  const fallback = Number.isInteger(pool) ? Math.max(INBOUND_WORK.workers, Math.min(8, pool - 2)) : INBOUND_WORK.workers;
+  const n = Number((env['INBOUND_WORKERS'] ?? '').trim() || fallback);
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, 24) : fallback;
+}
 export const inboundGroup = (businessId: string): { readonly id: string } => ({ id: businessId });
 
 /**

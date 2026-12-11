@@ -95,7 +95,9 @@ d('a row that needs the owner: bold until opened (requires DATABASE_URL)', () =>
   });
 
   it('a page that holds the row back (a turn at work) is still drawn, and marks nothing', async () => {
-    await tx(async (x) => {
+    // A turn at work: another session, on a connection of its own, holds the row while the page is drawn.
+    await db.transaction().execute(async (x) => {
+      await sql`select set_config('app.business_id', ${BIZ}, true)`.execute(x);
       await sql`select 1 from conversations where id = ${omar}::uuid for update`.execute(x);
       expect((await get(`/app/inbox/${omar}`)).statusCode).toBe(200);
     });

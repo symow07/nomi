@@ -128,6 +128,17 @@ function isTimeoutLike(e: Obj): boolean {
  * A thrown error, whatever threw it: the SDK's APIError (status, parsed body,
  * message), a connection error, or anything else.
  */
+/**
+ * WHAT THE PROVIDER SAID WHEN IT REFUSED OUR REQUEST (2026-12-11). The fallback answered every check with a bare
+ * HTTP 400 from 2026-10-27 on, and the log kept only "http_400": nobody could tell which field it refused. Its own
+ * words, cut, one line, for the operator's log only. A provider's error message names the field, never the key.
+ */
+export function providerSaid(e: unknown): string {
+  if (!isObj(e)) return '';
+  const { message, type } = wordsOf(e['error'], str(e['message']));
+  return providerWords([type, message].filter(Boolean).join(': '));
+}
+
 export function classifyProviderFailure(e: unknown): ProviderFailure {
   if (!isObj(e)) return { kind: 'other', status: null };
   const status = typeof e['status'] === 'number' ? e['status'] : null;

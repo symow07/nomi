@@ -26,6 +26,7 @@ import { scrubSecrets } from '../core/ops/appErrors.js';
 import { loggableMessage } from '../security/loggable.js';
 import { backupTimes, mailboxState, markAlertDelivered, noteUndelivered, openUndeliveredAlerts, undeliveredJob } from '../db/alarms.js';
 import { backupState } from '../core/ops/backups.js';
+import { numberFormat } from '../core/owner/intl.js';
 
 /**
  * The installation's own sender, as this module needs it — the shape of
@@ -404,19 +405,19 @@ export function renderOwnerAlert(
   }
   if (kind === 'provider_balance') {
     const b = detail.providerBalance ?? { provider: '—', step: 'floor', currency: '', total: 0, floor: null, daysLeft: null, available: true };
-    const n = (x: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
+    const n = (x: number) => numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x);
     const step = (['floor', 'days3', 'days1', 'unavailable'] as const).find((x) => x === b.step) ?? 'floor';
     const head = t(locale, `notify.provider_balance.${step}` as MessageKey, {
       provider: b.provider, balance: `${b.currency} ${n(b.total)}`,
       floor: b.floor !== null ? `${b.currency} ${n(b.floor)}` : '—',
-      days: b.daysLeft !== null ? new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { maximumFractionDigits: 1 }).format(b.daysLeft) : '—',
+      days: b.daysLeft !== null ? numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { maximumFractionDigits: 1 }).format(b.daysLeft) : '—',
     });
     return [head, t(locale, 'notify.provider_balance.how')].join('\n');
   }
   // KS5 — how much the installation used today, against what; the beta waits, the pilots run.
   if (kind === 'spend_breaker') {
     const s = detail.spend ?? { tokens: 0, calls: 0, maxTokens: 0, maxCalls: 0 };
-    const n = (x: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(x);
+    const n = (x: number) => numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(x);
     return t(locale, 'notify.spend_breaker', { tokens: n(s.tokens), calls: n(s.calls), maxTokens: n(s.maxTokens), maxCalls: n(s.maxCalls) });
   }
   // KS6 — the operator's decision on the first connection.
@@ -621,7 +622,9 @@ async function deliverCommentAlert(deps: NotifyDeps, bid: BusinessId, job: Notif
     if (!alert || alert.outcome === 'sent') return { outcome: 'skipped_quiet' as const };
     await sql`update ig_comment_alerts set claimed_at=now() where comment_id=${job.commentId}::uuid`.execute(tx);
     try {
-      const outcome=await deliverOperatorAlert(deps,bid,job);
+      // The reads and marks of the delivery ride on this transaction: a second one would take a second connection
+      // while this one holds the lock (the connection cliff, 2026-12-11).
+      const outcome=await deliverOperatorAlert({ ...deps, db: tx },bid,job);
       await sql`update ig_comment_alerts set finished_at=now(),outcome=${outcome} where comment_id=${job.commentId}::uuid`.execute(tx);
       return {outcome};
     } catch(error) {

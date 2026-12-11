@@ -1,5 +1,6 @@
 import { type Money, currencySymbol, signBeforeFigure } from '../types/money.js';
 import { formatDecimal } from '../types/decimal.js';
+import { dateFormat, numberFormat } from './intl.js';
 /**
  * M1 — Chinese business formatting. ￥, 万. Pure; clock and zone injected
  * (TZ, 2026-09-30: the workspace's own zone, never a constant).
@@ -11,7 +12,7 @@ export const formatRmb = (n: number): string =>
 
 /** Trade money, grouped normally. M43a — the symbol comes from the currency. */
 export const formatMoney = (m: Money): string =>
-  signBeforeFigure(currencySymbol(m.currency), formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
+  signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
 
 /**
  * Quantities the way a Yiwu owner says them: ≥10,000 in 万.
@@ -29,7 +30,7 @@ export function formatQtyZh(n: number): string {
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
 const partsIn = (d: Date, zone: string) => {
-  const p = new Intl.DateTimeFormat('zh-CN', {
+  const p = dateFormat('zh-CN', {
     timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short',
   }).formatToParts(d);
@@ -53,7 +54,7 @@ export function formatTimeZh(d: Date, zone: string): string {
 /** 昨晚23:40 / 今天09:15 — relative day words the way people actually talk. */
 export function formatWhenZh(d: Date, now: Date, zone: string): string {
   const day = (x: Date) =>
-    new Intl.DateTimeFormat('zh-CN', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric' }).format(x);
+    dateFormat('zh-CN', { timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric' }).format(x);
   const t = formatTimeZh(d, zone);
   if (day(d) === day(now)) return `今天${t}`;
   const yesterday = new Date(now.getTime() - 24 * 3600 * 1000);

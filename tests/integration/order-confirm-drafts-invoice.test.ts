@@ -174,8 +174,10 @@ d('Confirm the order: its invoice is drafted in Books (requires DATABASE_URL)', 
     expect(page.body).not.toContain(BUYER);
     // It is in the books now, so it no longer waits on "Orders into the books"; the first order, confirmed before, still does.
     const waiting = await ordersPage();
-    expect(waiting).not.toContain(got.order[0]!.reference);
-    expect(waiting).toContain((await after(0)).order[0]!.reference);
+    // As a number of its own: a short reference like 1002 also turns up inside an asset hash or an id on the page.
+    const alone = (ref: string) => new RegExp(`(?<![0-9a-f-])${ref}(?![0-9a-f-])`, 'i');   // a reference is digits
+    expect(waiting).not.toMatch(alone(got.order[0]!.reference));
+    expect(waiting).toMatch(alone((await after(0)).order[0]!.reference));
   });
 
   it('A SECOND TAP changes nothing: one order, one message, one draft', async () => {

@@ -1,3 +1,4 @@
+import { dateFormat } from './intl.js';
 /**
  * Jury fix S4 (2026-12-04) — working hours as a week, day by day. The hours are still ONE line of text
  * (`businesses.working_hours`, what the assistant reads), written in a fixed shape so the page can draw it back as
@@ -48,5 +49,5 @@ export function weekFromForm(b: Readonly<Record<string, string | undefined>>): {
 
 /** The day's name in the owner's language (2024-01-01 was a Monday); `short` for a row on a phone. */
 export const dayName = (locale: string, d: WeekDay, width: 'long' | 'short' = 'long'): string =>
-  new Intl.DateTimeFormat(locale === 'zh' ? 'zh-Hans' : locale, { weekday: width, timeZone: 'UTC' })
+  dateFormat(locale === 'zh' ? 'zh-Hans' : locale, { weekday: width, timeZone: 'UTC' })
     .format(new Date(Date.UTC(2024, 0, 1 + WEEK_DAYS.indexOf(d))));

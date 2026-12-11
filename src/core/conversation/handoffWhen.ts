@@ -3,6 +3,7 @@ import { WEEK_DAYS, type Week, type WeekDay } from '../owner/week.js';
 import { localMinutes } from './autonomy.js';
 import type { FixedLanguage } from './gateLanguage.js';
 import { HANDOFF_REPLIES } from './templates.js';
+import { dateFormat } from '../owner/intl.js';
 
 /**
  * B4 (jury fix, AGENT-19 and AGENT-M9) — NO DEAD ENDS: A CUSTOMER HANDED TO A PERSON IS TOLD ROUGHLY WHEN.
@@ -27,7 +28,7 @@ const minutesOf = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Numb
 /** The weekday and the calendar date (YYYY-MM-DD) in the zone, `days` after `now`. */
 function localDay(now: Date, zone: string, days: number): { readonly day: WeekDay; readonly date: string } {
   const at = new Date(now.getTime() + days * 86_400_000);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' })
+  const parts = dateFormat('en-GB', { timeZone: zone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(at);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
   const day = get('weekday').toLowerCase().slice(0, 3) as WeekDay;
@@ -73,7 +74,7 @@ const RELATIVE: Readonly<Record<FixedLanguage, { readonly today: string; readonl
 
 function dayWord(l: FixedLanguage, day: 'today' | 'tomorrow' | WeekDay): string {
   if (day === 'today' || day === 'tomorrow') return RELATIVE[l][day];
-  const name = new Intl.DateTimeFormat(BCP[l], { weekday: 'long', timeZone: 'UTC' })
+  const name = dateFormat(BCP[l], { weekday: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(2024, 0, 1 + WEEK_DAYS.indexOf(day))));
   // "el lunes", "يوم الاثنين": the language's own way of saying "on Monday".
   return l === 'es' ? `el ${name}` : l === 'ar' ? `يوم ${name}` : name;

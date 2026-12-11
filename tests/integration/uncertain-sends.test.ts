@@ -63,13 +63,16 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
     const { channelStore } = await import('../../src/db/channels.js');
     const { emailAdapter } = await import('../../src/channels/email/adapter.js');
     const b = await bid();
-    return tx((x) => driveConversationOutbound({
+    const { lockConversation } = await import('../../src/db/client.js');
+    // Under the conversation's lock, as the outbound worker drives (src/main.ts): the app's own worker may be
+    // driving the same row at this moment, since a queued job wakes it at once.
+    return tx(async (x) => { await lockConversation(x, conversationId); return driveConversationOutbound({
       store: channelStore(x, b),
       adapter: emailAdapter({ transport }),
       adapters: (k) => (k === 'email' ? emailAdapter({ transport }) : undefined),
       mailHeaders: () => ({ headers: { 'List-Unsubscribe': '<https://nomi.test/u?t=x>' }, tag: 'x', unsubscribeUrl: 'https://nomi.test/u?t=x' }),
       now: () => new Date(),
-    }, conversationId));
+    }, conversationId); });
   };
   const row = () => tx((x) => sql<{ id: string; status: string; sending_since: Date | null; cancel_reason: string | null }>`
     select id::text as id, status, sending_since, cancel_reason from outbound_messages
@@ -185,8 +188,9 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
     expect(flashOf(await post(`/app/outbound/${id}/send-again`))).toBe(t('en', 'unsure.flash.again'));
     expect((await row()).status).toBe('queued');
     await drive();
-    expect(transport.sent.length, 'her decision did not send it').toBe(before + 1);
-    expect((await row()).status).toBe('sent');
+    // This drive or the app's worker sends it, whichever has the lock first; the other finds it on its way.
+    await expect.poll(async () => (await row()).status, { timeout: 15_000 }).toBe('sent');
+    expect(transport.sent.length, 'her decision did not send it, or sent it twice').toBe(before + 1);
 
     // A second press — a double click, a colleague on another screen — is refused.
     expect(flashOf(await post(`/app/outbound/${id}/send-again`))).toBe(t('en', 'unsure.flash.gone'));

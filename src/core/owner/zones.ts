@@ -1,5 +1,6 @@
 import { canonicalCountry } from './business.js';
 import type { Locale } from './i18n/locale.js';
+import { dateFormat } from './intl.js';
 
 /**
  * TZ (the owner's decision, 2026-09-30) — ONE TIME ZONE PER WORKSPACE, chosen
@@ -285,7 +286,7 @@ export const onlyZoneOf = (country: string | null | undefined): string | null =>
 export function isZone(zone: string | null | undefined): zone is string {
   if (!zone || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(zone)) return false;
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    dateFormat('en-US', { timeZone: zone });
     return true;
   } catch {
     return false;
@@ -349,7 +350,7 @@ const nameOf = (locale: Locale, zone: string, style: 'longGeneric' | 'shortGener
   if (hit !== undefined) return hit;
   let name = '';
   try {
-    name = new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: zone, timeZoneName: style })
+    name = dateFormat(INTL_TAG[locale], { timeZone: zone, timeZoneName: style })
       .formatToParts(NAMED_AT).find((p) => p.type === 'timeZoneName')?.value ?? '';
   } catch { /* this build cannot name it */ }
   KEPT.set(key, name);
@@ -417,7 +418,7 @@ const offsetsOf = (zone: string): string => {
   if (hit !== undefined) return hit;
   let sig = zone;
   try {
-    const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' });
+    const f = dateFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' });
     sig = Array.from({ length: 24 }, (_, i) => f.formatToParts(new Date(Date.UTC(2026, Math.floor(i / 2), i % 2 ? 16 : 1, 12)))
       .find((p) => p.type === 'timeZoneName')?.value ?? '').join(',');
   } catch { /* unknown: its own choice */ }

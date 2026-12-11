@@ -1,6 +1,7 @@
 import type { Quote } from '../types/commerce.js';
 import { type Money, currencySymbol, signBeforeFigure, subMoney } from '../types/money.js';
 import { formatDecimal } from '../types/decimal.js';
+import { numberFormat } from '../owner/intl.js';
 
 /**
  * M6 — Wow #3: negotiation → formatted proforma invoice in one tap (开票).
@@ -75,7 +76,7 @@ export function renderInvoiceEn(inv: InvoiceData): string {
   // line reading "$" beside an amount that is not dollars is the exact defect
   // M43a exists to make impossible.
   // A1 — the decimal text goes to Intl as text, so it is formatted exactly (never through a float).
-  const money = (m: Money) => signBeforeFigure(currencySymbol(m.currency), formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
+  const money = (m: Money) => signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
   return [
     `PROFORMA INVOICE ${inv.piNumber}`,
     `Seller: ${inv.seller}`,

@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { zoneOf } from './zone.js';
+import { dateFormat } from '../core/owner/intl.js';
 
 /**
  * 0162 — each workspace numbers its own orders (the owner, 2026-10-15:
@@ -18,7 +19,7 @@ import { zoneOf } from './zone.js';
 /** The year an order is numbered in: the workspace's calendar, not the server's. */
 export function numberingYear(at: Date, zone: string): number {
   try {
-    return Number(new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric' }).format(at));
+    return Number(dateFormat('en-US', { timeZone: zone, year: 'numeric' }).format(at));
   } catch {
     return at.getUTCFullYear();
   }

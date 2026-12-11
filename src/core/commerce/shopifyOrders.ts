@@ -1,5 +1,6 @@
 import { extractNumerals } from '../safety/numerals.js';
 import { parseEmail } from '../types/ids.js';
+import { dateFormat } from '../owner/intl.js';
 
 /**
  * BLOCK 5.5 — SHOPIFY ORDERS IN THE CONVERSATION: the pure half. The requests are src/net/shopifyOrders.ts; the
@@ -124,7 +125,7 @@ function instant(v: unknown): Date | null {
 
 /** A day in the workspace's zone, `YYYY-MM-DD`. */
 export function dayIn(d: Date, zone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return dateFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 
 const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();

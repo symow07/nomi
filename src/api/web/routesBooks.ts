@@ -199,8 +199,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
    * A file that is not the workbook says so; a workbook with problems is shown with every one, by sheet, row and
    * column, and nothing is read in — the page answers 422 rather than moving on, because nothing changed.
    */
-  const bookCurrencyOf = async (bid: BusinessId): Promise<string> =>
-    withTenantTx(deps.db, bid, async (tx) => (await sql<{ c: string }>`select books_currency(${bid}::uuid) as c`.execute(tx)).rows[0]!.c);
+  // Inside an open transaction, pass it: its own would hold a second connection (the connection cliff, 2026-12-11).
+  const bookCurrencyOf = async (bid: BusinessId, open?: Tx): Promise<string> =>
+    withTenantTx(open ?? deps.db, bid, async (tx) => (await sql<{ c: string }>`select books_currency(${bid}::uuid) as c`.execute(tx)).rows[0]!.c);
   app.get('/app/books/workbook.xlsx', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -613,14 +614,14 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     app.get('/app/books/reports/'+kind,async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
       const pick=pickOf(req.query as Record<string,unknown>);
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid,tx)}));
       return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,`ownerReport.${kind}` as MessageKey),active:'settings',bodyHtml:renderOwnerReport(locale,got.report,pick,got.currency)}));
     });
     app.get('/app/books/reports/'+kind+'.xlsx',async(req,reply)=>{
       const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);
       if(!exportThrottle.allow(`export:${s.businessId}`,Date.now()))return flashTo(reply,'/app/books/reports','data.export.flash.tooMany');
       const pick=pickOf(req.query as Record<string,unknown>);
-      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid)}));
+      const got=await withTenantTx(deps.db,bid,async(tx)=>({report:await ownerReportOf(tx,bid,kind,pick),currency:await bookCurrencyOf(bid,tx)}));
       const sheet=ownerReportSheet(locale,got.report,got.currency);
       return reply.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition',`attachment; filename="${kind}-${pickName(pick)}-${booksToday()}.xlsx"`).header('cache-control','no-store').send(xlsxWrite([sheet]));
     });
