@@ -103,6 +103,10 @@ const order = async (n, cust, prod, price, status, daysAgo, ref) => one(
   [ref, BIZ, client(cust), conv(n), product(prod), price, status, String(daysAgo)]);
 const maya = await order(8, 8, 5, '110', 'shipped', 6, 'HS-1042');
 const sofia = await order(4, 4, 2, '84', 'confirmed', 0, 'HS-1047');
+// More orders this month, from the other channels the demo's customers wrote on (Today's "where sales came from").
+await order(9, 9, 2, '168', 'confirmed', 3, 'HS-1044');
+await order(11, 11, 3, '96', 'confirmed', 0, 'HS-1048');
+await order(5, 5, 4, '126', 'confirmed', 2, 'HS-1045');
 for (const [id, who, paidOn] of [[maya, 'Maya Rossi', dayOf(5)], [sofia, 'Sofia Martins', null]]) {
   const d = must(await tx((t) => ord.draftInvoiceFromOrder(t, BIZ, id, party[who], null, 'owner')), 'order invoice');
   const done = await tx((t) => inv.issueInvoice(t, BIZ, d.id, 'owner'));

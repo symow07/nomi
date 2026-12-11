@@ -11,6 +11,13 @@ const counted = (base: string, one: string, other: string, forms: Partial<Record
 });
 
 export const TODAY_FACE_EN = {
+  'face.sales.from': 'Where sales came from',
+  'face.sales.fromChart': 'Sales this month by channel',
+  'face.orders.chart': 'Orders this month, day by day',
+  'face.books.margin': 'Profit margin',
+  ...counted('face.chip.waiting', '{n} waiting for you', '{n} waiting for you'),
+  'face.chip.clear': 'Nobody waiting',
+  ...counted('face.chip.answered', '{name} answered {n} today', '{name} answered {n} today'),
   'face.sales.chart': 'Sales this month, day by day',
   'face.tabs': 'Your business at a glance',
   'face.tab.day': 'Today',
@@ -53,6 +60,13 @@ export const TODAY_FACE_EN = {
 type Keys = Record<keyof typeof TODAY_FACE_EN, string>;
 
 export const TODAY_FACE_ZH = {
+  'face.sales.from': '销售来源',
+  'face.sales.fromChart': '本月各渠道销售额',
+  'face.orders.chart': '本月每日订单',
+  'face.books.margin': '利润率',
+  ...counted('face.chip.waiting', '{n} 位在等你', '{n} 位在等你'),
+  'face.chip.clear': '没有人在等',
+  ...counted('face.chip.answered', '{name}今天回复了 {n} 个', '{name}今天回复了 {n} 个'),
   'face.sales.chart': '本月每日销售额',
   'face.tabs': '生意概览',
   'face.tab.day': '今天',
@@ -93,6 +107,13 @@ export const TODAY_FACE_ZH = {
 } as Keys;
 
 export const TODAY_FACE_AR = {
+  'face.sales.from': 'مصدر المبيعات',
+  'face.sales.fromChart': 'مبيعات هذا الشهر حسب القناة',
+  'face.orders.chart': 'طلبات هذا الشهر يومًا بيوم',
+  'face.books.margin': 'هامش الربح',
+  ...counted('face.chip.waiting', '{n} بانتظارك', '{n} بانتظارك'),
+  'face.chip.clear': 'لا أحد بالانتظار',
+  ...counted('face.chip.answered', 'ردّ {name} على {n} اليوم', 'ردّ {name} على {n} اليوم'),
   'face.sales.chart': 'مبيعات هذا الشهر، يومًا بيوم',
   'face.tabs': 'عملك في لمحة',
   'face.tab.day': 'اليوم',
@@ -133,6 +154,13 @@ export const TODAY_FACE_AR = {
 } as Keys;
 
 export const TODAY_FACE_ES = {
+  'face.sales.from': 'De dónde vienen las ventas',
+  'face.sales.fromChart': 'Ventas de este mes por canal',
+  'face.orders.chart': 'Pedidos de este mes, día a día',
+  'face.books.margin': 'Margen de beneficio',
+  ...counted('face.chip.waiting', '{n} te espera', '{n} te esperan'),
+  'face.chip.clear': 'Nadie espera',
+  ...counted('face.chip.answered', '{name} respondió {n} hoy', '{name} respondió {n} hoy'),
   'face.sales.chart': 'Ventas de este mes, día a día',
   'face.tabs': 'Tu negocio de un vistazo',
   'face.tab.day': 'Hoy',
@@ -173,6 +201,13 @@ export const TODAY_FACE_ES = {
 } as Keys;
 
 export const TODAY_FACE_FR = {
+  'face.sales.from': "D'où viennent les ventes",
+  'face.sales.fromChart': 'Ventes du mois par canal',
+  'face.orders.chart': 'Commandes du mois, jour par jour',
+  'face.books.margin': 'Marge bénéficiaire',
+  ...counted('face.chip.waiting', '{n} vous attend', '{n} vous attendent'),
+  'face.chip.clear': "Personne n'attend",
+  ...counted('face.chip.answered', "{name} a répondu à {n} aujourd'hui", "{name} a répondu à {n} aujourd'hui"),
   'face.sales.chart': 'Les ventes du mois, jour par jour',
   'face.tabs': "Votre activité en un coup d'œil",
   'face.tab.day': "Aujourd'hui",

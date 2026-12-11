@@ -35,6 +35,10 @@ export type SplitSales = {
   readonly daily?: readonly number[];
   /** Rule 166 — the three latest orders that stand this month, newest first. */
   readonly latest?: readonly { readonly conversationId: string | null; readonly name: string | null; readonly channel: string | null; readonly at: Date; readonly value: Money | null }[];
+  /** Rule 166 — orders that stand this month by the channel their conversation came in on, biggest first. */
+  readonly bySource?: readonly { readonly channel: string; readonly count: number; readonly value: Money | null }[];
+  /** Rule 166 — how many orders stand, day by day from the first of the month to today. */
+  readonly dailyCount?: readonly number[];
 };
 
 /** Midnight on the first of this month, in the workspace's zone. */
@@ -86,9 +90,26 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
      where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[]) and o.currency = b.currency
        and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
      group by 1`.execute(tx)).rows;
+  const counts = (await sql<{ d: number; n: number }>`
+    select extract(day from (coalesce(o.confirmed_at, o.created_at) at time zone ${zone}))::int as d, count(*)::int as n
+      from orders o
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     group by 1`.execute(tx)).rows;
+  const sources = (await sql<{ channel: string; n: number; v: string; other: number; currency: string }>`
+    select coalesce(c.channel, 'other') as channel, count(*)::int as n,
+           coalesce(sum(o.total_value_usd) filter (where o.currency = b.currency), 0)::text as v,
+           count(*) filter (where o.currency is distinct from b.currency)::int as other, b.currency
+      from orders o join businesses b on b.id = o.business_id left join conversations c on c.id = o.conversation_id
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     group by 1, b.currency order by coalesce(sum(o.total_value_usd) filter (where o.currency = b.currency), 0) desc, count(*) desc`.execute(tx)).rows
+    .map((x) => ({ channel: x.channel, count: x.n, value: x.n > x.other ? moneyFromRow(x.v, x.currency) : null }));
   const today = Number((await sql<{ d: number }>`select extract(day from (${now}::timestamptz at time zone ${zone}))::int as d`.execute(tx)).rows[0]?.d ?? 1);
   const days = new Array<number>(today).fill(0);
   for (const d of daily) if (d.d >= 1 && d.d <= today) days[d.d - 1] = Number(d.v);
+  const dayCounts = new Array<number>(today).fill(0);
+  for (const d of counts) if (d.d >= 1 && d.d <= today) dayCounts[d.d - 1] = d.n;
   const latest = (await sql<{ conversation_id: string | null; name: string | null; channel: string | null; at: Date; total: string; currency: string }>`
     select o.conversation_id::text as conversation_id, cl.display_name as name, c.channel, coalesce(o.confirmed_at, o.created_at) as at, o.total_value_usd::text as total, o.currency
       from orders o left join conversations c on c.id = o.conversation_id left join clients cl on cl.id = c.client_id
@@ -105,6 +126,8 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
     orderBefore: r.prev_n > 0 && Number(r.prev_v) > 0 ? moneyFromRow(r.prev_v, r.currency) : null,
     daily: days,
     latest,
+    bySource: sources,
+    dailyCount: dayCounts,
   };
 }
 

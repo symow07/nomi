@@ -65,7 +65,7 @@ export async function loadSplitData(db: Db, businessId: string, opts: { readonly
       books: opts.showBooks ? await loadSplitBooks(tx, businessId, dayKey(now, zone)) : null,
       samePerson: await openSuggestionCount(tx),
       day: await loadDayLine(tx, B, zone, now),
-      activity: await loadActivity(tx, B, now),
+      activity: await loadActivity(tx, B, now, 8),
     };
   });
 }
@@ -116,7 +116,7 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       <div class="sp-who-t">
         <a class="sp-name" href="${conversationUrl(d.conversationId)}"><bdi>${esc(name)}</bdi></a>
         ${deal || thumb ? `<p class="sp-deal">${thumbOf(thumb)}<span><bdi>${esc(deal)}</bdi></span></p>` : ''}
-        <p class="sp-from">${copilotMark(16, 'cm')} ${esc(t(locale, 'card.drafted', { name: assistantName(locale) }))}${channel ? ` · ${esc(t(locale, 'card.goes', { channel }))}` : ''}</p>
+        ${channel && d.channel ? `<p class="sp-from">${channelMark(d.channel)}<span>${esc(channel)}</span></p>` : ''}
       </div>
     </div>
     ${/* The cleanup (2026-11-26) - "Send them this reply?" over a Send button said it twice: it is the card's name, for a reader. */ ''}<h2 class="sp-q sr" id="sp-q">${esc(question)}</h2>
@@ -243,6 +243,57 @@ function moneyChart(daily: readonly number[], locale: Locale, label = t(locale, 
   </figure>`;
 }
 
+/**
+ * Rule 166 — where this month's sales came from, as a ring: one arc a channel, the biggest brightest, the share
+ * beside each. Only orders in the workspace's currency are drawn; none: nothing drawn.
+ */
+function sourceRing(src: SplitSales['bySource'], total: string, locale: Locale): string {
+  const items = (src ?? []).filter((x) => x.value && isPositive(x.value));
+  if (!items.length) return '';
+  const sum = items.reduce((a, x) => a + numeralOf(x.value!), 0);
+  let at = 0;
+  const gap = items.length > 1 ? 1.4 : 0;
+  const arcs = items.map((x, i) => {
+    const len = (numeralOf(x.value!) / sum) * 100;
+    const arc = `<circle class="fc-seg is-n${Math.min(i, 5)}" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${Math.max(len - gap, 0.5).toFixed(2)} ${(100 - Math.max(len - gap, 0.5)).toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len;
+    return arc;
+  }).join('');
+  const legend = items.map((x, i) => `<li class="fc-src is-n${Math.min(i, 5)}"><span class="fc-swatch" aria-hidden="true"></span>${channelMark(x.channel)}<span class="fc-srcn">${esc(channelName(locale, x.channel))}</span><span class="fc-srcv"><bdi>${esc(whole(show.money(locale, x.value!)))}</bdi></span><span class="fc-srcp">${esc(show.percent(locale, Math.round((numeralOf(x.value!) / sum) * 100)))}</span></li>`).join('');
+  const said = `${t(locale, 'face.sales.fromChart')}: ${items.map((x) => `${channelName(locale, x.channel)} ${whole(show.money(locale, x.value!))}`).join(', ')}`;
+  return `<div class="fc-ring">
+    <figure class="fc-donut" dir="ltr">
+      <svg class="fc-donut-art" viewBox="0 0 100 100" role="img" aria-label="${esc(said)}"><circle class="fc-track" cx="50" cy="50" r="40"/><g transform="rotate(-90 50 50)">${arcs}</g></svg>
+      <figcaption class="fc-donut-c"><bdi>${esc(total)}</bdi></figcaption>
+    </figure>
+    <div class="fc-srcs"><p class="fc-ml">${esc(t(locale, 'face.sales.from'))}</p><ul>${legend}</ul></div>
+  </div>`;
+}
+
+/** Rule 166 — orders day by day this month as columns, today's the brightest. No order: nothing drawn. */
+function orderBars(daily: readonly number[] | undefined, locale: Locale): string {
+  const days = daily ?? [];
+  const hi = Math.max(...days, 0);
+  if (hi <= 0) return '';
+  const total = days.reduce((a, v) => a + v, 0);
+  const bars = days.map((n, i) => `<li class="${[n > 0 ? 'is-on' : '', i === days.length - 1 ? 'is-today' : ''].filter(Boolean).join(' ')}"><span style="block-size:${n > 0 ? Math.max((n / hi) * 100, 8).toFixed(1) : '4'}%"></span></li>`).join('');
+  return `<figure class="fc-bars" dir="ltr" role="img" aria-label="${esc(`${t(locale, 'face.orders.chart')}: ${show.count(locale, total)}`)}"><ol>${bars}</ol></figure>`;
+}
+
+/** Rule 166 — the share of income kept as profit, as a half ring. No income, or a loss: nothing drawn. */
+function marginGauge(income: string, profit: string, locale: Locale): string {
+  const inn = Number(income), kept = Number(profit);
+  if (!(inn > 0) || !(kept > 0)) return '';
+  const pct = Math.min(Math.round((kept / inn) * 100), 100);
+  return `<figure class="fc-gauge" dir="ltr">
+    <svg class="fc-gauge-art" viewBox="0 0 120 66" role="img" aria-label="${esc(`${t(locale, 'face.books.margin')}: ${show.percent(locale, pct)}`)}">
+      <path class="fc-gtrack" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
+      <path class="fc-gval" d="M10 60 A50 50 0 0 1 110 60" pathLength="100" stroke-dasharray="${pct} 100"/>
+    </svg>
+    <figcaption><span class="fc-gn">${esc(show.percent(locale, pct))}</span><span class="fc-gl">${esc(t(locale, 'face.books.margin'))}</span></figcaption>
+  </figure>`;
+}
+
 function booksCard(b: SplitBooks, locale: Locale): string {
   const money = (amount: string): string => booksMoney(locale, amount, b.currency);
   const down = b.profit.startsWith('-');
@@ -274,7 +325,7 @@ function booksCard(b: SplitBooks, locale: Locale): string {
     : '';
   const fig = (label: string, amount: string, cls = ''): string =>
     `<div class="fc-bfig${cls}"><p class="fc-bl">${esc(label)}</p><p class="fc-bn"><bdi>${esc(money(amount))}</bdi></p></div>`;
-  const chart = unset ? '' : moneyChart(b.daily ?? [], locale);
+  const chart = unset ? '' : marginGauge(b.moneyIn, b.profit, locale) || moneyChart(b.daily ?? [], locale);
   const doors = [
     b.matched > 0 ? `<a class="sp-door" href="/app/books/bank">${signalMark('ok')}<span>${esc(tn(locale, 'split.matched', b.matched))}</span>${GO}</a>` : '',
     year ? `<a class="sp-door" href="/app/books/year-end">${solarSvg('ni', 'calendar', 22)}<span>${esc(year)}</span>${GO}</a>` : '',
@@ -409,7 +460,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}` });
 
   const share = s.asked > 0 ? Math.round((s.order.count / s.asked) * 100) : null;
-  const salesChart = moneyChart(s.daily ?? [], locale, t(locale, 'face.sales.chart'));
+  const salesChart = sourceRing(s.bySource, salesFigure, locale) || moneyChart(s.daily ?? [], locale, t(locale, 'face.sales.chart'));
   cards.push({ key: 'sales', tab: t(locale, 'face.tab.sales'), html: `
     <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'face.fig.sales'))}</h3>${cardDoor('/app/results#sales', t(locale, 'face.open.sales'))}</div>
     <div class="fc-split${salesChart ? '' : ' is-flat'}">
@@ -442,6 +493,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
       </div>
       ${latest ? `<ol class="fc-orders">${latest}</ol>` : ''}
     </div>
+    ${orderBars(s.dailyCount, locale)}
     <div class="fc-minis">
       ${mini(t(locale, 'face.orders.today'), show.count(locale, ordersToday))}
       ${mini(t(locale, 'face.orders.waiting'), show.count(locale, ordersWaiting))}
@@ -597,7 +649,12 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     <div class="sp-headt">
       <p class="fc-date">${solarSvg('ni', 'calendar-minimalistic', 18)}<span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
       <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${sendingMarkHere(locale)}${LIVE_SLOT}</div>
-      <p class="dy-lead"><span>${esc(said)}</span></p>
+      <ul class="fc-chips" aria-label="${esc(said)}">
+        ${today.needs.total > 0
+          ? `<li><a class="fc-chip is-waiting" href="#today-now"><span class="fc-pulse" aria-hidden="true"></span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</a></li>`
+          : `<li><span class="fc-chip is-clear">${signalMark('ok')}${esc(t(locale, 'face.chip.clear'))}</span></li>`}
+        ${answered > 0 ? `<li><span class="fc-chip is-nomi">${copilotMark(16, 'cm')}${esc(tn(locale, 'face.chip.answered', answered, { name }))}</span></li>` : ''}
+      </ul>
     </div>
     ${newMessage}
   </header>

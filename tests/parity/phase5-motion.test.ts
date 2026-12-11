@@ -166,7 +166,7 @@ const PAGES: Readonly<Record<string, string>> = {
     decision: null, books: null,
     activity: [{ kind: 'answered', conversationId: 'c-wait', at: NOW, name: 'Maya Rahman', channel: 'instagram', value: null }],
     sales: { kind: null, asked: 1, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 1, value: usd('34'), otherCurrency: 0 },
-      latest: [{ conversationId: 'c-wait', name: 'Maya Rahman', channel: 'instagram', at: NOW, value: usd('34') }] },
+      latest: [{ conversationId: 'c-wait', name: 'Maya Rahman', channel: 'instagram', at: NOW, value: usd('34') }], dailyCount: [0, 1, 0] },
     day: { hour: 12, today: Array.from({ length: 24 }, (_, h) => (h === 9 || h === 11 ? 2 : 0)), yesterday: Array.from({ length: 24 }, (_, h) => (h === 10 ? 3 : 0)),
       handed: Array.from({ length: 24 }, (_, h) => (h === 11 ? 1 : 0)), wrote: 5 },
   }, NOW))),
