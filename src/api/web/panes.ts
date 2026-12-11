@@ -11,7 +11,7 @@ import type { CalendarEntry } from '../../db/calendar.js';
 import type { CustomerPanel, PanelActivity } from '../../db/customerPanel.js';
 import type { Person } from '../../core/conversation/people.js';
 import * as show from './values.js';
-import { GO } from './icons.js';
+import { GO, icon } from './icons.js';
 import { agentMark } from './agentMark.js';
 import { renderConversationTools } from './copilotPanel.js';
 import { renderInboxViews, renderInboxRows, inboxReturnHref } from './splitInbox.js';
@@ -58,15 +58,23 @@ export function renderListPane(
   const here = pinCurrent
     ? `<section class="lp-current"><h3 class="lp-group">${esc(t(locale, 'pane.current'))}</h3>${renderInboxRows({ ...data, conversations: [current] }, locale, now, people, { selectedId: currentId })}</section>` : '';
   const empty = data.conversations.length ? '' : `<p class="muted lp-empty">${esc(data.query ? t(locale, 'buyers.search.none', { q: data.query }) : t(locale, data.filter === 'pending' ? 'buyers.empty.calm' : data.filter === 'mine' ? 'inbox.empty.mine' : data.filter === 'deletion' ? 'inbox.empty.deletion' : data.filter === 'blocked' ? 'refused.none' : 'inbox.empty.none'))}</p>`;
+  // The order, as one quiet mark: its title says the order in force, and it goes to the other one.
+  const lens = data.lens === 'value' ? 'value' : 'waiting';
+  const other = lens === 'value' ? 'waiting' : 'value';
+  const lensSwitch = `<a class="lp-order" href="${esc(buyersHref({ filter: data.filter, lens: other, q: data.query ?? '', label: data.label?.id, stage: data.stage }))}" title="${esc(t(locale, `buyers.lens.${lens}`))} → ${esc(t(locale, `buyers.lens.${other}`))}">${icon('sort', 'mi')}<span class="sr">${esc(t(locale, 'buyers.lens.label'))}: ${esc(t(locale, `buyers.lens.${other}`))}</span></a>`;
   const more = data.page?.next ? deeper(esc(buyersHref({ filter: data.filter, lens: data.lens, q: data.query ?? '', label: data.label?.id, stage: data.stage, after: data.page.next })), t(locale, 'buyers.page.next')) : '';
   return `<aside class="listpane il-compact-list" aria-label="${esc(t(locale, 'nav.inbox'))}">
+      ${/* The owner, 2026-12-11 ("ours … can be way better … theirs … is clean"): one line for the name and the search,
+          one for which customers and in what order. The search opens from its mark; it stays open while it holds words. */ ''}<div class="lp-top">
       <h2 class="lp-h"><a href="${esc(inboxReturnHref(data))}">${esc(t(locale, 'nav.inbox'))}</a></h2>
-      ${renderInboxViews(data, locale, { compact: true })}
+      <details class="lp-find"${data.query ? ' open' : ''}><summary class="lp-find-mark" title="${esc(t(locale, 'buyers.search.label'))}">${icon('search', 'mi')}<span class="sr">${esc(t(locale, 'buyers.search.label'))}</span></summary>
       <form class="search" method="get" action="/app/inbox" role="search">
         <input type="hidden" name="filter" value="all" />
         <span class="field-search"><input type="search" name="q" value="${esc(data.query ?? '')}" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" aria-label="${esc(t(locale, 'buyers.search.label'))}" /></span>
         <button class="btn find-quiet" type="submit">${esc(t(locale, 'verb.search'))}</button>
-      </form>
+      </form></details>
+      </div>
+      <div class="lp-bar">${renderInboxViews(data, locale, { compact: true })}${lensSwitch}</div>
       ${here}${empty}${renderInboxRows(shown, locale, now, people, { selectedId: data.conversations.find(isCurrent)?.conversationId ?? currentId })}${more}
     </aside>`;
 }
