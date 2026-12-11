@@ -213,7 +213,7 @@ export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoic
     : `<p class="inv-logo-none">${esc(t(locale, 'invoiceLook.logo.none'))}</p>`;
   const logoBlock = setSection({ id: 'logo', title: t(locale, 'invoiceLook.logo.title'), help: t(locale, 'invoiceLook.logo.why'), rows:
     `<div class="inv-logo">${picture}${mayChange ? `<div class="inv-logo-acts"><form method="post" action="/app/settings/books/invoices-out/logo" enctype="multipart/form-data" class="inv-logo-form">
-      <label class="inv-logo-pick"><span class="sr">${esc(t(locale, 'invoiceLook.logo.label'))}</span><input type="file" name="logo" accept="image/png,image/jpeg" required /></label>
+      <label class="inv-logo-pick"><span class="sr">${esc(t(locale, 'invoiceLook.logo.label'))}</span><input type="file" name="file" accept="image/png,image/jpeg" required /></label>
       <button class="btn" type="submit">${esc(t(locale, logo ? 'invoiceLook.logo.replace' : 'invoiceLook.logo.upload'))}</button></form>${logo ? rowAction({ action: '/app/settings/books/invoices-out/logo/remove',
       label: t(locale, 'invoiceLook.logo.remove'), danger: true, confirm: t(locale, 'invoiceLook.logo.remove') }) : ''}</div>` : ''}</div>` });
   if (!mayChange) return head + lines + logoBlock + `<p class="muted">${esc(t(locale, 'staff.ownerDecides'))}</p>`;

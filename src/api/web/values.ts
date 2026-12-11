@@ -252,6 +252,9 @@ export const until = (locale: Locale, d: Date, now: Date): string => isolate(loc
 /** "1 hour, 20 minutes". */
 export const timeLeft = (locale: Locale, ms: number): string => isolate(locale, f.formatTimeLeft(locale, ms));
 
+/** "22 hr", "40 min": the conversation head's short count. */
+export const timeLeftShort = (locale: Locale, ms: number): string => isolate(locale, f.formatTimeLeftShort(locale, ms));
+
 /** Phase 6 — a video's length, in seconds. */
 export const seconds = (locale: Locale, s: number): string => isolate(locale, f.formatSeconds(locale, s));
 

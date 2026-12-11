@@ -53,6 +53,8 @@ export const SOLAR_WANTED = [
   'magnifier', 'alt-arrow-down', 'widget-2',
   // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it
   'smile-circle', 'stop', 'trash-bin-minimalistic', 'stars-minimalistic',
+  // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies
+  'map-point', 'clock-circle',
 ];
 
 /**

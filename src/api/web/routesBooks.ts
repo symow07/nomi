@@ -776,7 +776,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     let bytes: Buffer | null = null;
     try {
       for await (const part of req.parts({ limits: { files: 1, parts: 2, fileSize: LOGO_MAX_BYTES + 1 } })) {
-        if (part.type === 'file') { const got = await part.toBuffer(); if (part.fieldname === 'logo') bytes = got; }
+        if (part.type === 'file') { const got = await part.toBuffer(); if (part.fieldname === 'file') bytes = got; }
       }
     } catch (err) {
       const code = (err as { code?: unknown } | null)?.code;
@@ -792,14 +792,16 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const back = '/app/settings/books/invoices-out#logo';
     if (!booksMay(personOf(s), 'post')) return flashTo(reply, back, 'invoice.flash.ownerOnly');
-    const gone = await withTenantTx(deps.db, bid, (tx) => removeInvoiceLogo(tx, bid));
-    return flashTo(reply, back, gone ? 'invoiceLook.logo.flash.removed' : 'invoiceLook.logo.flash.failed');
+    // Taking off a logo that is already off leaves the invoices as asked: said the same way.
+    await withTenantTx(deps.db, bid, (tx) => removeInvoiceLogo(tx, bid));
+    return flashTo(reply, back, 'invoiceLook.logo.flash.removed');
   });
   app.get('/app/books/logo', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const logo = await withTenantTx(deps.db, bid, (tx) => invoiceLogoOf(tx, bid));
-    if (!logo) return reply.callNotFound();
+    // No logo (or no longer one): the place where one is chosen. Only a page that has one draws its address.
+    if (!logo) return reply.redirect('/app/settings/books/invoices-out#logo');
     // The address carries when it changed (?v=…): a new logo is a new address, so this one may be kept a long time.
     return reply.type(logo.type).header('cache-control', 'private, max-age=31536000, immutable').header('x-content-type-options', 'nosniff').send(logo.bytes);
   });

@@ -189,6 +189,13 @@ export function formatTimeLeft(locale: Locale, ms: number): string {
   return new Intl.ListFormat(INTL_TAG[locale], { type: 'unit', style: locale === 'zh' ? 'narrow' : 'long' }).format(said);
 }
 
+/** The conversation's head (2026-12-11) — time left in its largest whole unit, short: "22 hr", "40 min"; "22小时". */
+export function formatTimeLeftShort(locale: Locale, ms: number): string {
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  const [n, u] = minutes >= 60 ? [Math.floor(minutes / 60), 'hour' as const] : [minutes, 'minute' as const];
+  return numberFormat(INTL_TAG[locale], { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
+}
+
 /** Phase 6 — a short length, in whole seconds, as the locale says it: "24 seconds", "24秒", "٢٤ ثانية". */
 export function formatSeconds(locale: Locale, s: number): string {
   return numberFormat(INTL_TAG[locale], { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.round(s));
