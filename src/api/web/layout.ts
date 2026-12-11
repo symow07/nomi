@@ -3573,7 +3573,7 @@ ${SPECULATION}</head>
        The owner, 2026-12-09 (rule 156): the Settings window has no "?" at all; Help is in the profile pop-up. */ ''}${input.bodyHtml.includes('data-help-here') || here === 'settings' ? '' : helpDoor(locale, input.path)}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
-</div>${toasts}<template id="note-x"><button type="button" class="note-x" title="${esc(t(locale, 'composer.notice.dismiss'))}" aria-label="${esc(t(locale, 'composer.notice.dismiss'))}"></button></template>${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
+</div>${toasts}<template id="note-x"><button type="button" class="note-x" data-note-x title="${esc(t(locale, 'composer.notice.dismiss'))}" aria-label="${esc(t(locale, 'composer.notice.dismiss'))}"></button></template>${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
 }
 
 

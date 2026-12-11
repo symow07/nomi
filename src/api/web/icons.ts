@@ -61,6 +61,8 @@ const ICON = {
   emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   // A door that opens another site, in a new tab.
   external: 'arrow-right-up',
+  // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies.
+  place: 'map-point', 'reply-window': 'clock-circle',
   // The calendar's kinds of date: a sample (the same gift as My business's samples), an order on its way, a
   // price, a reply owed, a follow-up, a closure (the same closed day as My business's), a conversation put
   // away, the owner's own date, a promise.

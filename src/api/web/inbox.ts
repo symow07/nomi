@@ -2596,19 +2596,42 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
   // name), not typed under the name here.
 
-  // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
+  /*
+   * The owner, 2026-12-11 ("it looks so outdated, and at the same time it just feels empty … not crowded, useful"): under
+   * the name, ONE row of small facts, each with its mark — where things stand (a dot in its colour), where the customer
+   * is, how long their channel still takes a reply, the language they write in. The channel's own mark sits on the
+   * face. What they bought and spent stays on their card (the owner, 2026-11-29), and so does their address (2026-11-30).
+   */
+  const ch = d.channel ?? c?.channel ?? null;
+  const chName = ch ? channelName(locale, ch) : '';
+  const chLogo = ch === 'whatsapp' || ch === 'instagram' || ch === 'messenger' || ch === 'telegram' || ch === 'tiktok'
+    ? brandSvg('cu-ch-i', ch, 14, `-cu-${ch}`) : ch === 'email' ? icon('email', 'cu-ch-i') : ch === 'web_chat' ? icon('ch-chat', 'cu-ch-i') : '';
+  const badge = c && chLogo ? `<span class="cu-ch" title="${esc(chName)}">${chLogo}<span class="sr">${esc(chName)}</span></span>` : '';
+  const place = countryName(locale, d.country ?? null);
+  const heardAt = c?.lastFromThemAt ?? [...d.messages].reverse().find((m) => m.direction === 'inbound')?.at ?? null;
+  const hours = ch ? CHANNEL_REGISTRY[ch as OutreachChannel]?.replyWindowHours ?? null : null;
+  const until = hours !== null && heardAt ? new Date(new Date(heardAt).getTime() + hours * 3_600_000) : null;
+  const left = until && until > now ? until.getTime() - now.getTime() : null;
+  const fact = (cls: string, mark: string, words: string, title = ''): string =>
+    `<span class="cu-fact ${cls}"${title ? ` title="${esc(title)}"` : ''}>${mark}<span>${words}</span></span>`;
+  const facts = [
+    place ? fact('cu-place', icon('place', 'mi'), `<bdi>${esc(place)}</bdi>`) : '',
+    until && left !== null ? fact(`cu-window${left <= CLOSING_SOON_MS ? ' soon' : ''}`, icon('reply-window', 'mi'),
+      esc(t(locale, 'catchup.window', { left: show.timeLeftShort(locale, left) })),
+      t(locale, 'card.window', { channel: chName, time: show.until(locale, until, now) })) : '',
+    writesIn ? `<span class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></span>` : '',
+  ].filter(Boolean).join('');
+  const stateHtml = pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : '';
+
+  // Beside the face: who, and under the name the row of facts. The tools stand at the row's end.
   return `<header class="catchup${c ? '' : ' bare'}">
       ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }),
-        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}
+        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}${badge}
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)}</a>`
-        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>${
-        /* The owner, 2026-11-30: under the name, the language they write in, where it is not the reader's own. It says what
-           is known (the analysis's own reading of their last message); nothing here is translated yet, so it does not say so. */ ''}${
-        writesIn ? `<p class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></p>` : ''}
-      ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
-          with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
-        pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
+        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
+      ${/* Where things stand, "with a different color" (the owner, 2026-11-30), first in the row of facts. */ ''}${stateHtml || facts
+        ? `<div class="cu-line" data-play="${esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
       ${whoLine}${sendingMarkHere(locale)}
     </header>`;
 }

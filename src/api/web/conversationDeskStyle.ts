@@ -336,6 +336,45 @@ ${WS} .rm-menu > .handback { display:flex; align-items:center; gap:var(--space-8
 ${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
 @media (min-width:721px) { ${WS} .conv-acts .card.takeover.owner > .replyform:not(:focus-within) { box-shadow:0 0 0 1px var(--color-border); } }
 
+/* 9 · The head, redrawn (the owner, 2026-12-11: "it looks so outdated, and at the same time it just feels empty … useful,
+   and looks good"). The face wears its channel's mark; under the name, ONE row of small facts, each with its own mark:
+   where things stand (a dot in its colour), where the customer is, how long their channel still takes a reply, the
+   language they write in. The tools stand at the row's end, Done in the ink. */
+${WS} .catchup > .face-link { align-self:center; }
+/* On the face's lower corner: centred with the 40 px face, then moved (not pushed) by half the face less half the mark. */
+${WS} .catchup > .cu-ch { grid-area:face; align-self:center; justify-self:end; position:relative; inset-block-start:15px; inset-inline-end:-4px; z-index:1; display:grid; place-items:center; box-sizing:border-box;
+  inline-size:18px; block-size:18px; border-radius:var(--radius-chip); background:var(--color-surface);
+  box-shadow:0 0 0 2px var(--color-surface); color:var(--color-ink-secondary); pointer-events:none; }
+${WS} .catchup > .cu-ch .cu-ch-i { display:block; inline-size:12px; block-size:12px; }
+${WS} .catchup:has(> .cu-ch) .ok-dot { inset-block-end:auto; inset-block-start:-1px; }
+${WS} .catchup > .cu-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:var(--space-4) var(--space-16); color:var(--color-ink-secondary); font-size:var(--font-size-caption); line-height:1.4; }
+${WS} .catchup > .cu-line > .cu-state { display:inline-flex; align-items:center; justify-content:flex-start; flex:0 1 auto; inline-size:auto; gap:var(--space-8); min-inline-size:0; margin:0; font-size:var(--font-size-caption); }
+${WS} .catchup > .cu-line > .cu-state::before { content:""; flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-control-line); }
+${WS} .catchup > .cu-line > .cu-state:has(> .pill)::before { display:none; }
+${WS} .catchup > .cu-line:is([data-play="quoted"]) > .cu-state::before { background:var(--color-quiet); }
+${WS} .catchup > .cu-line:is([data-play="ordered"], [data-play="talking"]) > .cu-state::before { background:var(--color-ink); }
+${WS} .catchup > .cu-line > .cu-state .cu-story { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-secondary); }
+${WS} .catchup > .cu-line > .cu-state .cu-story b { font-weight:600; color:var(--color-ink); }
+${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) { display:inline-flex; align-items:center; gap:var(--space-4); min-block-size:0; margin:0; padding:0; background:none;
+  color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:400; white-space:nowrap; }
+${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) .mi { flex:none; inline-size:14px; block-size:14px; color:var(--color-ink-secondary); }
+${WS} .catchup > .cu-line > .cu-fact.soon, ${WS} .catchup > .cu-line > .cu-fact.soon .mi { color:var(--color-ink); font-weight:600; }
+@media (min-width:721px) {
+  ${WS} .conv-top { align-items:center; }
+  ${WS} .conv-top > .catchup, ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face state assign"; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup.bare, ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "state assign"; }
+  ${WS} .conv-top > .catchup .face-l { inline-size:40px; block-size:40px; font-size:var(--font-size-base); font-weight:600; }
+  ${WS} .conv-top > .catchup > h1.who, ${WS} .conv-top > .catchup:not(:has(> .cu-lang)) > h1.who { grid-area:who; align-self:end; font-size:var(--font-size-title); font-weight:600; line-height:1.2; letter-spacing:-0.01em; }
+  ${WS} .conv-top > .catchup:not(:has(> .cu-line)) > h1.who { grid-row:1 / span 2; align-self:center; }
+  ${WS} .conv-top > .catchup > .cu-line, ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { grid-area:state; align-self:start; justify-self:stretch; margin:0; padding:0; }
+  ${WS} .conv-top > .catchup > .cu-line > .cu-state { white-space:nowrap; }
+}
+${WS} .conv-top .conv-setaside:not(.is-aside) { border-color:var(--color-ink); background:var(--color-ink); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done:hover { color:var(--color-surface); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { border-inline-start-color:var(--color-control-line); color:var(--color-surface); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary:hover, ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze[open] > summary { color:var(--color-surface); opacity:0.8; }
+${WS} .conv-top .conv-setaside:not(.is-aside):hover { box-shadow:var(--shadow-lift1); }
+
 @media (prefers-reduced-motion: no-preference) {
   /* Rule 155: the box arrives when a person has just taken the conversation (the page says so in a notice). */
   ${WS} .conv-acts[data-arrives] .card.takeover.owner { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
