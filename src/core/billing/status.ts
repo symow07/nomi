@@ -1,3 +1,4 @@
+import { numberFormat } from '../owner/intl.js';
 /**
  * BILL — where a workspace stands with its payment, in our words, decided
  * once. Pure.
@@ -35,7 +36,7 @@ export function trialEndFrom(firstConnectedAt: Date, trialDays: number | null, n
 
 /** The price as the page says it, in the plan's own currency. */
 export function priceText(locale: string, amountMinor: number, currency: string): string {
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { style: 'currency', currency: currency.toUpperCase() })
+  const digits = numberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  return numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { style: 'currency', currency: currency.toUpperCase() })
     .format(amountMinor / 10 ** digits);
 }

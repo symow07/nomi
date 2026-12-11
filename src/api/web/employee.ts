@@ -33,6 +33,7 @@ import { DEFAULT_FOLLOW_UP_RULE, type FollowUpRule, type FollowUpRuleError } fro
 import { pageHead, setSection, setNotice, saveForm, saveActs, rowAction } from './settingsPage.js';
 import { wordsHtml } from './layout.js';
 import * as show from './values.js';
+import { numberFormat } from '../../core/owner/intl.js';
 
 /**
  * M9.6 + ADR-0008 — Employee Profile. A VIEW over the existing trust data
@@ -366,7 +367,7 @@ const countRow = (value: number, label: string): string =>
  */
 function countLine(locale: Locale, base: string, n: number): string {
   const said = esc(tn(locale, base, n));
-  const figure = esc(new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n));
+  const figure = esc(numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n));
   const at = said.indexOf(figure);
   const html = at < 0 ? said : `${said.slice(0, at)}<b class="hnum">${esc(show.count(locale, n))}</b>${said.slice(at + figure.length)}`;
   return `<div class="hrow"><span class="hlabel">${html}</span></div>`;

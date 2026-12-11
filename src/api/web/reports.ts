@@ -11,6 +11,7 @@ import { flashBanner, type Flash } from './flash.js';
 import { lineChart, metric, metrics } from './patterns.js';
 import { channelName } from './inbox.js';
 import { sourceText } from './knowledge-insights.js';
+import { dateFormat, numberFormat } from '../../core/owner/intl.js';
 
 /**
  * Jury fixes K1–K4 (2026-12-07) — THE ONE REPORTS PAGE. One period at the top (Today, This week, This month, or an
@@ -43,7 +44,7 @@ export function duration(locale: Locale, seconds: number): string {
   if (seconds < 48 * 3600) return show.timeLeft(locale, seconds * 1000);
   const hours = Math.floor(seconds / 3600);
   const tag = locale === 'ar' ? 'ar-u-nu-latn' : locale;
-  const unit = (n: number, kind: 'day' | 'hour') => new Intl.NumberFormat(tag, { style: 'unit', unit: kind, unitDisplay: 'long' }).format(n);
+  const unit = (n: number, kind: 'day' | 'hour') => numberFormat(tag, { style: 'unit', unit: kind, unitDisplay: 'long' }).format(n);
   return show.isolate(locale, new Intl.ListFormat(tag, { type: 'unit', style: 'long' }).format([
     unit(Math.floor(hours / 24), 'day'), ...(hours % 24 ? [unit(hours % 24, 'hour')] : []),
   ]));
@@ -188,7 +189,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
   const timed = (x: Timed, base = 'reports.timed') => plural(locale, base, x.n, { time: time(x.medianSeconds) });
   const timedRows = (rows: readonly (Timed & { label: string })[], base?: string) => rows.length
     ? list(rows.map((x) => row(x.label, timed(x, base), null)).join('')) : para(say('reports.none'));
-  const hourLabel = (h: number) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+  const hourLabel = (h: number) => dateFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
     .format(new Date(Date.UTC(2026, 0, 1, h)));
   const hours = r.desk.byHour;
   const busiest = hours.reduce((best, x, h) => x.n > (hours[best]?.n ?? 0) ? h : best, 0);

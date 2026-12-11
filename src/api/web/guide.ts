@@ -9,6 +9,7 @@ import { GO_LIVE_HREF, type GoLiveStepKey } from '../../db/goLive.js';
 import { SETUP_MILESTONE_KEYS, type SetupMilestones, type SetupMilestoneKey } from '../../core/onboard/setupMinutes.js';
 import * as show from './values.js';
 import { shape } from './marks.js';
+import { numberFormat } from '../../core/owner/intl.js';
 
 /**
  * The shared setup facts in `db/setup.ts` determine every row's state and next
@@ -63,7 +64,7 @@ function setupElapsed(locale: Locale, milliseconds: number): string {
   const minutes = Math.max(0, Math.floor(milliseconds / 60_000));
   const hours = Math.floor(minutes / 60);
   const tag = INTL_TAG[locale];
-  const unit = (n: number, kind: 'minute' | 'hour' | 'day') => new Intl.NumberFormat(tag, {
+  const unit = (n: number, kind: 'minute' | 'hour' | 'day') => numberFormat(tag, {
     style: 'unit', unit: kind, unitDisplay: kind === 'day' ? 'long' : 'short',
   }).formatToParts(n).map(part => part.type === 'unit' && kind === 'hour' && locale === 'en' ? 'h' : part.value).join('');
   const parts = hours < 1 ? [unit(minutes, 'minute')] : hours < 48

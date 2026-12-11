@@ -1,4 +1,5 @@
 import type { TurnDecision } from './decide.js';
+import { dateFormat } from '../owner/intl.js';
 
 /**
  * Autonomy resolution: given what the engine decided, which CAPABILITY is
@@ -44,7 +45,7 @@ export function capabilityOf(d: TurnDecision, hasQuote: boolean): Capability {
 
 /** Local wall-clock minutes in an IANA timezone, no dependencies. */
 export function localMinutes(now: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const parts = dateFormat('en-GB', {
     timeZone, hour: '2-digit', minute: '2-digit', hour12: false,
   }).formatToParts(now);
   const h = Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24;

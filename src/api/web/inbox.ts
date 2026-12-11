@@ -1127,10 +1127,10 @@ export async function loadConversationDetail(
        order by created_at desc, id desc limit 1`.execute(tx)).rows[0];
 
     // M22 — what did not reach this buyer. Read through the shared loader, so
-    // the conversation, the inbox tab and Today can never disagree. Its own
-    // tenant transaction (it is a read model, not a fragment of this query).
-    const refusals = await loadRefusals(db, businessIdRaw, { conversationId });
-    const uncertainSends = await loadUncertainSends(db, businessIdRaw, { conversationId });
+    // the conversation, the inbox tab and Today can never disagree. Inside THIS
+    // transaction: its own would hold a second connection (the connection cliff).
+    const refusals = await loadRefusals(tx, businessIdRaw, { conversationId });
+    const uncertainSends = await loadUncertainSends(tx, businessIdRaw, { conversationId });
 
     // Takeover reason (M16.1): unresolved PROBLEM signals — stored data, no classifier.
     const signalRows = (await sql<{ kind: string; payload: Record<string, unknown> | null }>`

@@ -2,6 +2,7 @@ import { sql, type RawBuilder } from 'kysely';
 import { withTenantTx, type Db } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { noteSurveyAfterClose } from './surveyAsks.js';
+import { dateFormat } from '../core/owner/intl.js';
 
 /**
  * A CONVERSATION SET ASIDE (0245; the owner, 2026-12-01). "Snooze" keeps it out of the Inbox until a time; "Done"
@@ -22,7 +23,7 @@ export const snoozeForOf = (raw: unknown): SnoozeFor | null => (raw === 'hours' 
  */
 export function snoozeUntil(choice: SnoozeFor, now: Date, zone: string): Date {
   if (choice === 'hours') return new Date(now.getTime() + 3 * 3_600_000);
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmt = dateFormat('en-GB', { timeZone: zone, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const read = (at: Date): { minutes: number; weekday: number } => {
     const parts = fmt.formatToParts(at);
     const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';

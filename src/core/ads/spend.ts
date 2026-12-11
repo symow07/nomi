@@ -1,3 +1,4 @@
+import { dateFormat } from '../owner/intl.js';
 /**
  * 0238 — ad spend, the pure parts: Meta's amount as a decimal string, the usage headers, the placements' names
  * and a month's days. No I/O.
@@ -109,7 +110,7 @@ export function monthDays(month: string): { readonly first: string; readonly las
 
 /** Today's date in a zone, `YYYY-MM-DD`. */
 export const dayIn = (at: Date, zone: string): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+  dateFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 
 /** A date plus or minus whole days, `YYYY-MM-DD`. */
 export function addDays(day: string, n: number): string {

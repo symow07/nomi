@@ -31,6 +31,7 @@
  * Pure per ADR-0002.
  */
 import type { FixedLanguage } from '../conversation/gateLanguage.js';
+import { dateFormat } from '../owner/intl.js';
 
 /**
  * The states an order can be in.
@@ -137,7 +138,7 @@ const DATE_TAG: Readonly<Record<FixedLanguage, string>> = {
   en: 'en', zh: 'zh-Hans', ar: 'ar-u-nu-latn', es: 'es', fr: 'fr', pt: 'pt',
 };
 export function orderStatusDate(l: FixedLanguage, d: Date, zone: string): string {
-  return new Intl.DateTimeFormat(DATE_TAG[l], { timeZone: zone, month: 'short', day: 'numeric', weekday: 'short' }).format(d);
+  return dateFormat(DATE_TAG[l], { timeZone: zone, month: 'short', day: 'numeric', weekday: 'short' }).format(d);
 }
 
 /**

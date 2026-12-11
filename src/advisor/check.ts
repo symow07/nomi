@@ -1,4 +1,5 @@
 import type { Locale } from '../core/owner/i18n/locale.js';
+import { dateFormat } from '../core/owner/intl.js';
 
 /**
  * THE ADVISOR'S RULE 4 (docs/architecture/ADVISOR-GROUNDING.md): "Every answer is checked before it is shown. Any number,
@@ -78,7 +79,7 @@ const CURRENCIES = /\b(USD|CNY|RMB|AED|SAR|BRL|MXN|INR|IDR|EUR|GBP|JPY)\b|[$â‚¬Â
 const months = (locale: Locale): string[] => {
   const out: string[] = [];
   for (const style of ['long', 'short'] as const) {
-    const f = new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : locale, { month: style, timeZone: 'UTC' });
+    const f = dateFormat(locale === 'zh' ? 'zh-CN' : locale, { month: style, timeZone: 'UTC' });
     for (let m = 0; m < 12; m++) out.push(f.format(new Date(Date.UTC(2026, m, 15))).replace(/\.$/, ''));
   }
   return [...new Set(out.filter((m) => !/\d/.test(m) && m.length >= 3))];
