@@ -21,9 +21,25 @@ describe('S7 · Telegram in', () => {
       messageType: 'text', received: 'text', text: 'Do you make tote bags?', mediaId: null });
     expect(parseTelegramUpdate(BOT, update({ text: 'Do you make tote bags?' }, 102))[0]!.dedupKey).toBe(e!.dedupKey);
   });
-  it('a photo, a voice note, a file: named, never opened (its caption kept)', () => {
+  it('a file: named, never opened (its caption kept); a photo or a voice note with no file id Telegram would give: named too', () => {
+    expect(parseTelegramUpdate(BOT, update({ document: { file_id: 'BQACAgQAAxkBAAIBdoc', mime_type: 'application/pdf' }, caption: 'our order' }))[0])
+      .toMatchObject({ messageType: 'unsupported', received: 'document', text: 'our order', mediaId: null });
     expect(parseTelegramUpdate(BOT, update({ photo: [{ file_id: 'f' }], caption: 'this one' }))[0]).toMatchObject({ messageType: 'unsupported', received: 'photo', text: 'this one', mediaId: null });
     expect(parseTelegramUpdate(BOT, update({ voice: { file_id: 'v' } }))[0]).toMatchObject({ messageType: 'unsupported', received: 'voice' });
+  });
+  it('RULE 166 · a voice note, a sound file and a photo are read, by a handle for the file', () => {
+    expect(parseTelegramUpdate(BOT, update({ voice: { file_id: 'AwACAgQAAxkBAAIBvoice', mime_type: 'audio/ogg', duration: 3 } }))[0])
+      .toMatchObject({ messageType: 'audio', received: 'voice', mediaId: 'tg:AwACAgQAAxkBAAIBvoice', text: null });
+    expect(parseTelegramUpdate(BOT, update({ audio: { file_id: 'CQACAgQAAxkBAAIBsong', mime_type: 'audio/mpeg' } }))[0])
+      .toMatchObject({ messageType: 'audio', received: 'audio', mediaId: 'tg:CQACAgQAAxkBAAIBsong' });
+    expect(parseTelegramUpdate(BOT, update({ document: { file_id: 'BQACAgQAAxkBAAIBm4a', mime_type: 'audio/x-m4a' } }))[0])
+      .toMatchObject({ messageType: 'audio', received: 'audio', mediaId: 'tg:BQACAgQAAxkBAAIBm4a' });
+    // Telegram lists a photo's sizes smallest first: the largest is read, and its caption is the customer's words.
+    expect(parseTelegramUpdate(BOT, update({ caption: 'this one?', photo: [
+      { file_id: 'AgACAgQAAxkBAAIBsmall', file_size: 1200 }, { file_id: 'AgACAgQAAxkBAAIBlarge', file_size: 90_000 }, { file_id: 'AgACAgQAAxkBAAIBmid', file_size: 20_000 },
+    ] }))[0]).toMatchObject({ messageType: 'image', received: 'photo', mediaId: 'tg:AgACAgQAAxkBAAIBlarge', text: 'this one?' });
+    // A sticker is still a sticker.
+    expect(parseTelegramUpdate(BOT, update({ sticker: { file_id: 'CAACAgQAAxkBAAIBstick' } }))[0]).toMatchObject({ messageType: 'unsupported', received: 'sticker', mediaId: null });
   });
   it('not a buyer\'s message: a group, a channel, a bot, an edit, a button, nonsense', () => {
     for (const u of [

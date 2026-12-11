@@ -3,6 +3,7 @@ import { discloseFirst } from './disclose-first.js';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 import { FakeAnalyzer, FakeReplyWriter } from '../pipeline/fakes.js';
+import { readFileSync } from 'node:fs';
 
 /**
  * S7 (Phase 5, item 22) — TELEGRAM, ONE NOMI BOT FOR EVERY BUSINESS (the owner's choice, 2026-10-22), end to end in
@@ -37,6 +38,10 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
     intent: { primary: 'inquiry', productCandidate: null, quantityMentioned: null, nextLogicalQuestion: null, missingFields: [] },
     recommendedPhase: 'clarification',
   };
+  // Rule 166 — a real Ogg Opus voice note, as Telegram serves one: `application/octet-stream`, at the file address getFile gave.
+  const VOICE = readFileSync(new URL('../fixtures/media/voice.oga', import.meta.url));
+  const fileCalls: string[] = [];
+  const heard: { mediaType: string; bytes: number }[] = [];
   const replyWriter = new FakeReplyWriter();
   replyWriter.replies = ['Yes, we make tote bags — which size are you looking for?'];
 
@@ -100,6 +105,23 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
       adapter: sim.adapter, logger: false, models: { analyzer, replyWriter }, autonomyReleased: () => true,
       // as if the greeting's English reader had signed (production: none signed — silence, the known gap)
       greetingSigned: { en: (await import('../../src/core/conversation/greeting.js')).greetingText('en') },
+      media: {
+        transcriber: async (a) => {
+          heard.push({ mediaType: a.mediaType, bytes: Buffer.from(a.base64, 'base64').length });
+          return { ok: true, text: 'Do you have the canvas tote in black?', language: 'en' };
+        },
+        channel: (await import('../../src/channels/channelMedia.js')).channelMediaFetchers({
+          telegramToken: ENV.TELEGRAM_BOT_TOKEN,
+          fetchImpl: async (url) => {
+            fileCalls.push(url.replace(ENV.TELEGRAM_BOT_TOKEN, '<token>'));
+            const body = url.includes('/getFile?')
+              ? Buffer.from(JSON.stringify({ ok: true, result: { file_id: 'AwACAgQAAxkBAAIBvoice', file_size: VOICE.length, file_path: 'voice/file_7.oga' } }))
+              : VOICE;
+            const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer;
+            return { status: 200, headers: { get: (n: string) => (n === 'content-type' ? 'application/octet-stream' : null) }, arrayBuffer: async () => ab };
+          },
+        }),
+      },
       telegramFetch: async (url, init) => {
         const method = url.split('/').at(-1)!;
         sent.push({ method, body: JSON.parse(init.body) as Record<string, unknown> });
@@ -168,5 +190,38 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
     await new Promise((r) => setTimeout(r, 1500));
     expect(await said(B, 'are you there?')).toBe(0);
     expect(await q(B, (tx) => setTelegram(tx, B as never, true, 'owner'))).toBe(code.B);
+  });
+
+  it('RULE 166 · A VOICE NOTE on Telegram is fetched with the bot\'s token, heard, and answered like a typed message', async () => {
+    await post(C(321), `/start ${code.A}`);
+    await prod.app.inject({
+      method: 'POST', url: '/webhook/telegram',
+      headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': SECRET },
+      payload: JSON.stringify({ update_id: ++update, message: { message_id: ++msg, date: Math.floor(Date.now() / 1000),
+        chat: { id: C(321), type: 'private' }, from: { id: C(321), first_name: 'Amal' },
+        voice: { file_id: 'AwACAgQAAxkBAAIBvoice', file_unique_id: 'AgADvoice', duration: 1, mime_type: 'audio/ogg', file_size: VOICE.length } } }),
+    });
+    const row = await until(async () => q(A, (tx) => sql<{ input_type: string; text_content: string | null; media: string | null }>`
+      select m.input_type, m.text_content, m.provider_media_id as media from messages m join conversations c on c.id = m.conversation_id
+       join client_channels cc on cc.client_id = c.client_id and cc.channel = 'telegram'
+       where c.channel = 'telegram' and cc.channel_user_id = ${String(C(321))} and m.direction = 'inbound' and m.input_type like 'voice%'`
+      .execute(tx).then((r) => r.rows[0])), 'the voice note, heard');
+    expect(row.input_type).toBe('voice_transcribed');
+    expect(row.text_content).toBe('Do you have the canvas tote in black?');
+    expect(row.media).toBe('tg:AwACAgQAAxkBAAIBvoice');
+    // getFile, then the file itself, both with the token; the transcriber got the real bytes, typed from the bytes.
+    expect(fileCalls).toEqual([
+      'https://api.telegram.org/bot<token>/getFile?file_id=AwACAgQAAxkBAAIBvoice',
+      'https://api.telegram.org/file/bot<token>/voice/file_7.oga',
+    ]);
+    expect(heard).toEqual([{ mediaType: 'audio/ogg', bytes: VOICE.length }]);
+    const reply = await until(async () => sent.filter((s) => s.method === 'sendMessage' && s.body['chat_id'] === String(C(321)))
+      .find((s) => String(s.body['text']).includes('which size')), 'the answer to the voice note');
+    expect(String(reply.body['text'])).toContain('Yes, we make tote bags');
+    // Not handed over as "something that could not be opened".
+    const unreadable = await q(A, (tx) => sql<{ n: number }>`select count(*)::int as n from conversation_signals s
+      join conversations c on c.id = s.conversation_id join client_channels cc on cc.client_id = c.client_id and cc.channel = 'telegram'
+      where cc.channel_user_id = ${String(C(321))} and s.kind = 'media_unreadable'`.execute(tx).then((r) => r.rows[0]!.n));
+    expect(unreadable).toBe(0);
   });
 });

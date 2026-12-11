@@ -1,3 +1,5 @@
+import { transcribeKeyFrom } from '../media/transcribeKey.js';
+
 /**
  * WHO ACTUALLY TOUCHES A BUYER'S WORDS — one source of truth, for the pages
  * that have to say so out loud.
@@ -67,14 +69,16 @@ export function aiProcessor(baseURL: string | null): Processor {
 
 /**
  * The company that turns a voice message into text, when there is one: the
- * transcriber is built only when `TRANSCRIBE_API_KEY` is set (worker/mediaPorts.ts),
+ * transcriber is built only when `TRANSCRIBE_API_KEY` is set, or the replies are written by OpenAI's own API (worker/mediaPorts.ts),
  * and it calls OpenAI's own API unless `TRANSCRIBE_BASE_URL` points elsewhere
  * (llm/transcribe.ts). The same two variables decide it here, so the page names
  * the transcriber exactly when one runs, and nobody when none does.
  */
 export function transcriberProcessor(env: Readonly<Record<string, string | undefined>>): Processor | null {
-  if (!env['TRANSCRIBE_API_KEY']?.trim()) return null;
-  return aiProcessor(env['TRANSCRIBE_BASE_URL']?.trim() || 'https://api.openai.com/v1');
+  // Rule 166 — or the reply model's own OpenAI key, when it is OpenAI's API (core/media/transcribeKey.ts).
+  const key = transcribeKeyFrom(env);
+  if (!key) return null;
+  return aiProcessor(key.baseUrl || 'https://api.openai.com/v1');
 }
 
 /**

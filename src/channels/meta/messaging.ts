@@ -1,6 +1,7 @@
 import type { SendResult, OutboundDocument, OutboundAudio, OutboundMedia } from '../contract.js';
 import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 import type { ChannelEvent, InboundMessageEvent } from '../whatsapp/parse.js';
+import { metaCdnMediaId } from '../channelMedia.js';
 
 /**
  * Instagram and Messenger — one wire, two channels.
@@ -32,9 +33,11 @@ import type { ChannelEvent, InboundMessageEvent } from '../whatsapp/parse.js';
  *
  * ── WHAT A BUYER CAN SEND THAT WE CANNOT READ ─────────────────────────────
  *
- * A story reply, a shared post, a voice clip, a reaction. They arrive as
- * attachments with no text, and are reported as `received` so the pipeline
- * hands them to a person by name (G2c) instead of running a turn on nothing.
+ * A story reply, a shared post, a reaction. They arrive as attachments with no
+ * text, and are reported as `received` so the pipeline hands them to a person
+ * by name (G2c) instead of running a turn on nothing. A voice clip and a photo
+ * are read (rule 166): the attachment's own Meta address travels as the media
+ * handle (`mcdn:<url>`, `channelMedia.ts`).
  */
 
 export type MetaMessagingChannel = 'instagram' | 'messenger';
@@ -62,6 +65,7 @@ const at = (v: unknown): Date => {
  */
 function describe(message: J): {
   readonly received: string; readonly text: string | null; readonly ref: string | null; readonly postId: string | null;
+  readonly media?: { readonly type: 'audio' | 'image'; readonly mediaId: string };
 } {
   // CH7a — a reply to the shop's story carries the story's link; a shared
   // post, its own. Kept as the provider gave them, so the owner can open what
@@ -78,6 +82,15 @@ function describe(message: J): {
   const kind = str(first['type']);
   if (attachments.length > 0) {
     const payload = obj(first['payload']);
+    // Rule 166 — one voice clip or one photo is read; a sticker (Messenger's thumbs-up is an image with a sticker id)
+    // is a sticker, as WhatsApp's is (G2c: recorded, never answered). Several attachments, or an address that is not Meta's: named and handed over, as before.
+    const lower = (kind ?? '').toLowerCase();
+    const handle = attachments.length === 1 ? metaCdnMediaId(payload['url']) : null;
+    if (lower === 'audio' && handle) return { received: 'audio', text: null, ref: null, postId: null, media: { type: 'audio', mediaId: handle } };
+    if (lower === 'image' && handle && payload['sticker_id'] === undefined) {
+      return { received: 'image', text: null, ref: null, postId: null, media: { type: 'image', mediaId: handle } };
+    }
+    if (lower === 'image' && payload['sticker_id'] !== undefined) return { received: 'sticker', text: null, ref: null, postId: null };
     return {
       received: (kind ?? 'attachment').toLowerCase(), text: null, ref: str(payload['url']) ?? storyRef,
       postId: mediaIdOf(payload['ig_post_media_id']) ?? mediaIdOf(payload['reel_video_id']) ?? storyId,
@@ -129,7 +142,7 @@ export function parseMetaMessaging(channel: MetaMessagingChannel, payload: unkno
         continue;
       }
 
-      const { received, text, ref, postId } = describe(message);
+      const { received, text, ref, postId, media } = describe(message);
       const event: InboundMessageEvent = {
         kind: 'message',
         eventId: mid,
@@ -138,10 +151,10 @@ export function parseMetaMessaging(channel: MetaMessagingChannel, payload: unkno
         profileName: null,          // Meta sends none here; the profile API is a separate permission
         phoneNumberId: recipient,
         occurredAt: at(m['timestamp'] ?? entry['time']),
-        messageType: text !== null ? 'text' : 'unsupported',
+        messageType: text !== null ? 'text' : media?.type ?? 'unsupported',
         received,
         text,
-        mediaId: null,
+        mediaId: media?.mediaId ?? null,
         ...(ref ? { ref } : {}),
         ...(postId ? { postId } : {}),
         // 5.4 — which of our messages this answers, when Meta says: a private reply to a comment is matched by it.

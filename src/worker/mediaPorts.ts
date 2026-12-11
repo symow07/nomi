@@ -3,6 +3,8 @@ import {
   whatsappAudioFetcher, whatsappMediaFetcher, type AudioFetcher, type MediaFetcher,
 } from '../channels/whatsapp/media.js';
 import { metaAudioFetcher, metaMediaFetcher } from '../channels/whatsapp/meta.js';
+import { channelMediaFetchers, type ChannelMediaFetch } from '../channels/channelMedia.js';
+import { transcribeKeyFrom } from '../core/media/transcribeKey.js';
 
 /**
  * G2b — what the worker needs to HEAR a voice note and SEE a photo.
@@ -56,6 +58,12 @@ export type MediaPorts = {
    */
   readonly ownMedia?: OwnMediaReader | undefined;
   /**
+   * Rule 166 — Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried
+   * (`tg:…`, `mcdn:…`; `channels/channelMedia.ts`). Read before a business's own WhatsApp fetchers and the
+   * installation's, which know nothing of these handles.
+   */
+  readonly channel?: { readonly audio: AudioFetcher; readonly image: MediaFetcher } | undefined;
+  /**
    * 5.5 — the Shopify order lookup for one workspace's turns (src/pipeline/orderLookup.ts). It asks Shopify nothing
    * unless that workspace connected a store and switched answering on. Absent: no order is ever looked up.
    */
@@ -87,15 +95,27 @@ export type MediaSource = {
   readonly D360_API_KEY?: string | undefined;
   readonly TRANSCRIBE_API_KEY?: string | undefined;
   readonly TRANSCRIBE_BASE_URL?: string | undefined;
+  /** Rule 166 — the reply model's provider: its OpenAI key transcribes when no TRANSCRIBE_API_KEY is set. */
+  readonly LLM_BASE_URL?: string | undefined;
+  readonly LLM_API_KEY?: string | undefined;
+  /** Rule 166 — the installation's one Telegram bot, whose token fetches a customer's Telegram files. */
+  readonly TELEGRAM_BOT_TOKEN?: string | undefined;
+  /** Tests: the channels' file fetch. */
+  readonly channelFetch?: ChannelMediaFetch | undefined;
 };
 
 export function mediaPortsFor(src: MediaSource): MediaPorts {
-  const transcriber = src.TRANSCRIBE_API_KEY
-    ? whisperTranscriber({
-        apiKey: src.TRANSCRIBE_API_KEY,
-        ...(src.TRANSCRIBE_BASE_URL ? { baseUrl: src.TRANSCRIBE_BASE_URL } : {}),
-      })
+  const key = transcribeKeyFrom({
+    TRANSCRIBE_API_KEY: src.TRANSCRIBE_API_KEY, TRANSCRIBE_BASE_URL: src.TRANSCRIBE_BASE_URL,
+    LLM_BASE_URL: src.LLM_BASE_URL, LLM_API_KEY: src.LLM_API_KEY,
+  });
+  const transcriber = key
+    ? whisperTranscriber({ apiKey: key.apiKey, ...(key.baseUrl ? { baseUrl: key.baseUrl } : {}) })
     : undefined;
+  // Rule 166 — built whatever the WhatsApp provider: Instagram's and Messenger's files need no token, Telegram's the bot's.
+  const channel = channelMediaFetchers({
+    telegramToken: src.TELEGRAM_BOT_TOKEN, ...(src.channelFetch ? { fetchImpl: src.channelFetch } : {}),
+  });
 
   if (src.provider === 'meta' && src.META_WHATSAPP_ACCESS_TOKEN) {
     const meta = {
@@ -104,13 +124,13 @@ export function mediaPortsFor(src: MediaSource): MediaPorts {
       appSecret: src.META_APP_SECRET ?? '',
       graphVersion: src.META_GRAPH_API_VERSION,
     };
-    return { transcriber, audio: metaAudioFetcher(meta), image: metaMediaFetcher(meta) };
+    return { transcriber, channel, audio: metaAudioFetcher(meta), image: metaMediaFetcher(meta) };
   }
 
   if (src.provider === '360dialog' && src.D360_BASE_URL && src.D360_API_KEY) {
     const d360 = { baseUrl: src.D360_BASE_URL, apiKey: src.D360_API_KEY };
-    return { transcriber, audio: whatsappAudioFetcher(d360), image: whatsappMediaFetcher(d360) };
+    return { transcriber, channel, audio: whatsappAudioFetcher(d360), image: whatsappMediaFetcher(d360) };
   }
 
-  return { transcriber };
+  return { transcriber, channel };
 }
