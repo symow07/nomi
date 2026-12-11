@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ChannelAdapter, OutboundDocument, OutboundMedia, SendResult } from '../contract.js';
 import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 import type { ChannelEvent } from '../whatsapp/parse.js';
+import { telegramMediaId } from '../channelMedia.js';
 import { telegramGroupApi, type GroupApi } from '../../teamGroups/telegramApi.js';
 
 /**
@@ -13,8 +14,9 @@ import { telegramGroupApi, type GroupApi } from '../../teamGroups/telegramApi.js
  *     to the bot in a private chat is a buyer: a group, a channel, an edit or a button press is not a message here.
  *   · OUT: `sendMessage` to that chat. Telegram has no window and no price per message; a buyer who blocked the bot
  *     is refused for good (403), a flood limit is tried again (429).
- *   · A photo, a voice note, a file: named and handed to a person, never opened — reading Telegram's media needs its
- *     own download path, not built.
+ *   · A voice note or a sound file, and a photo: heard and seen as WhatsApp's are (rule 167): the update carries a
+ *     handle for the file (`tg:<file_id>`), read by `channelMedia.ts` with the bot's token. Any other file is named and
+ *     handed to a person, never opened.
  *
  * The bot's token is in the address Telegram is called at. It never appears in an error this returns or logs.
  */
@@ -42,6 +44,32 @@ function receivedOf(m: TgMessage): string {
   return 'other';
 }
 
+type TgFile = { readonly file_id?: unknown; readonly mime_type?: unknown; readonly file_size?: unknown };
+
+/**
+ * Rule 167 — what can be read, and the handle to read it by: a voice note, a sound file (sent as audio, or as a file
+ * whose type is a sound), and a photo (its largest size). Anything else: nothing to fetch.
+ */
+function readableOf(m: TgMessage): { readonly type: 'audio' | 'image'; readonly mediaId: string; readonly received: string } | null {
+  const voice = m.voice as TgFile | undefined, audio = m.audio as TgFile | undefined, doc = m.document as TgFile | undefined;
+  for (const [f, received] of [[voice, 'voice'], [audio, 'audio']] as const) {
+    const id = f ? telegramMediaId(f.file_id) : null;
+    if (id) return { type: 'audio', mediaId: id, received };
+  }
+  if (doc && typeof doc.mime_type === 'string' && doc.mime_type.toLowerCase().startsWith('audio/')) {
+    const id = telegramMediaId(doc.file_id);
+    if (id) return { type: 'audio', mediaId: id, received: 'audio' };
+  }
+  if (Array.isArray(m.photo) && m.photo.length > 0) {
+    // Telegram lists each size, smallest first; the largest is the one a person would look at.
+    const sizes = (m.photo as TgFile[]).filter((p) => p && typeof p === 'object');
+    const largest = sizes.reduce<TgFile | null>((a, p) => (!a || Number(p.file_size ?? 0) >= Number(a.file_size ?? 0) ? p : a), null);
+    const id = largest ? telegramMediaId(largest.file_id) : null;
+    if (id) return { type: 'image', mediaId: id, received: 'photo' };
+  }
+  return null;
+}
+
 /** One update → the canonical events (none, or one). Never throws. */
 export function parseTelegramUpdate(botId: string, payload: unknown): ChannelEvent[] {
   try {
@@ -49,7 +77,8 @@ export function parseTelegramUpdate(botId: string, payload: unknown): ChannelEve
     const m = u?.message;
     if (typeof u?.update_id !== 'number' || !m || m.chat?.type !== 'private' || typeof m.chat.id !== 'number' || typeof m.message_id !== 'number') return [];
     if (m.from && (m.from as { is_bot?: boolean }).is_bot === true) return [];
-    const received = receivedOf(m);
+    const readable = readableOf(m);
+    const received = readable?.received ?? receivedOf(m);
     const name = [m.from?.first_name, m.from?.last_name].filter((x): x is string => typeof x === 'string' && x.trim() !== '').join(' ').trim();
     return [{
       kind: 'message',
@@ -61,10 +90,10 @@ export function parseTelegramUpdate(botId: string, payload: unknown): ChannelEve
       profileName: name || (m.from?.username ? `@${m.from.username}` : null),
       phoneNumberId: botId,
       occurredAt: new Date((m.date ?? 0) * 1000),
-      messageType: received === 'text' ? 'text' : 'unsupported',
+      messageType: received === 'text' ? 'text' : readable?.type ?? 'unsupported',
       received,
       text: typeof m.text === 'string' ? m.text : typeof m.caption === 'string' ? m.caption : null,
-      mediaId: null,
+      mediaId: readable?.mediaId ?? null,
       language: typeof m.from?.language_code === 'string' ? m.from.language_code : null,
     }];
   } catch {

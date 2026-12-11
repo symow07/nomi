@@ -2822,7 +2822,7 @@ export function renderConversationDetail(
             name: assistantName(locale),
             what: t(locale, `received.${d.unreadable}` as MessageKey),
           }))}</div>
-          <div class="rf-y muted">${esc(t(locale, 'unreadable.why'))}</div>
+          <div class="rf-y muted">${esc(t(locale, d.unreadable === 'photo' || d.unreadable === 'voice' ? 'unreadable.why.channel' : 'unreadable.why', { name: assistantName(locale) }))}</div>
           <div class="rf-d">${esc(t(locale, 'unreadable.do'))}</div>
           ${d.unreadableCaption ? `<div class="rf-d muted" dir="auto">${esc(t(locale, 'unreadable.caption', { caption: d.unreadableCaption }))}</div>` : ''}
           ${d.unreadableRef ? deeper(esc(d.unreadableRef), t(locale, 'unreadable.open'), '', 'rel="noopener noreferrer" target="_blank"') : ''}

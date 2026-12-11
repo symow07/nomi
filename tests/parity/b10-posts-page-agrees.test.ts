@@ -32,15 +32,20 @@ describe('B10 · what arrives on Instagram, as the page and rule 78 say it', () 
     expect(one({ attachments: [{ type: 'share', payload: { url: 'https://x/p', ig_post_media_id: '42' } }] })).toMatchObject({ received: 'share', postId: '42' });
     expect(one({ reply_to: { story: { id: '77', url: 'https://x/s' } } })).toMatchObject({ received: 'story_reply', postId: '77' });
   });
-  it('a photo (a screenshot), a voice clip: not answered there, they reach the owner named', () => {
+  it('a photo (a screenshot), a voice clip off Meta\'s own hosts: not answered there, they reach the owner named', () => {
     expect(one({ attachments: [{ type: 'image', payload: { url: 'https://x/i.jpg' } }] })).toMatchObject({ type: 'unsupported', received: 'image', postId: null });
     expect(one({ attachments: [{ type: 'audio', payload: { url: 'https://x/a.mp4' } }] })).toMatchObject({ type: 'unsupported', received: 'audio' });
+  });
+  it('RULE 167 · one photo or one voice clip at Meta\'s own address is seen and heard there, as on WhatsApp', () => {
+    expect(one({ attachments: [{ type: 'image', payload: { url: 'https://scontent.xx.fbcdn.net/i.jpg' } }] })).toMatchObject({ type: 'image', received: 'image', postId: null });
+    expect(one({ attachments: [{ type: 'audio', payload: { url: 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1' } }] })).toMatchObject({ type: 'audio', received: 'audio' });
   });
   it('the page says exactly that, and rule 78 says the photo half too', () => {
     const en = messages.en['meta.rules.media'];
     expect(en).toContain('answers written messages');
     expect(en).toContain('whose caption names one of your products');
-    expect(en).toContain('A photo, a voice clip or any other post comes to you');
+    expect(en).toContain('answers written messages, photos and voice clips');
+    expect(en).toContain('Any other post comes to you');
     expect(en).not.toMatch(/a shared post or a mention in a story comes to you/i);
     const rules = readFileSync('docs/team/rules/assistant.md', 'utf8');
     const from = rules.indexOf('\n78. ');
@@ -48,5 +53,6 @@ describe('B10 · what arrives on Instagram, as the page and rule 78 say it', () 
     expect(from).toBeGreaterThan(-1);
     const r78 = rules.slice(from, from + 1 + next);
     expect(r78).toContain('A photo or a voice clip on Instagram or Messenger');
+    expect(r78).toContain('since rule 167');
   });
 });
