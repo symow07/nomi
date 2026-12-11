@@ -81,7 +81,7 @@ export const RECORD_CSS = `
   .rc-ic { inline-size:14px; block-size:14px; flex:none; }
   .rc-ev-b { min-inline-size:0; }
   .rc-ev-h { display:flex; align-items:center; gap:var(--space-8); margin:0; min-block-size:24px; font-size:var(--font-size-small); font-weight:600; }
-  .rc-ev-h > span:first-child { min-inline-size:0; }
+  .rc-ev-h > span:first-child { min-inline-size:0; overflow-wrap:anywhere; }
   .rc-ev-ch { display:inline-flex; }
   .rc-chm { inline-size:14px; block-size:14px; flex:none; }
   .rc-time { margin-inline-start:auto; font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink-secondary); white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -97,8 +97,16 @@ export const RECORD_CSS = `
     font-size:var(--font-size-small); font-weight:600; color:var(--color-ink); text-decoration:none; }
   .rc-whole { margin-block-start:var(--space-16); }
   .rc-privacy { border-block-start:1px solid var(--color-border); }
-  .rc-grid > .rc-side.ca-side { display:block; border:0; padding:0; }
-  .rc-side { position:sticky; inset-block-start:var(--space-16); }
+  .rc-told { padding-inline:0; }
+  .rc-told > .block { margin:0 0 var(--space-16); padding:0; border:0; background:none; box-shadow:none; }
+  .rc-told .cx { max-inline-size:none; }
+  .rc-told .rc-sec-h { margin-block-start:var(--space-16); }
+  .rc-facts { list-style:none; margin:0; padding:0; font-size:var(--font-size-small); }
+  .rc-facts > li { display:flex; justify-content:space-between; gap:var(--space-16); padding-block:var(--space-8); min-inline-size:0; overflow-wrap:anywhere; }
+  .rc-facts > li + li { border-block-start:1px solid var(--color-border); }
+  .rc-fact-r { flex:none; color:var(--color-ink-secondary); }
+  .rc-grid > .ca-side { display:block; border:0; padding:0; }
+  .rc-grid > .ca-side { position:sticky; inset-block-start:var(--space-16); }
   .rc-card { overflow:hidden; border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 1px var(--color-border), var(--shadow-lift1); }
   .rc-cover { block-size:88px; background:
       radial-gradient(120% 90% at 15% 110%, var(--color-rail-bottom) 0 40%, transparent 41%),
@@ -156,8 +164,9 @@ export const RECORD_CSS = `
     .rc-grid { display:flex; flex-direction:column; gap:var(--space-24); }
     .rc-main { display:contents; }
     .rc-head { order:0; }
-    .rc-side { position:static; order:1; min-inline-size:0; inline-size:100%; }
+    .rc-grid > .ca-side { position:static; order:1; min-inline-size:0; inline-size:100%; }
     .rc-story { order:2; }
+    .rc-told { order:2; }
     .rc-privacy { order:3; }
     .rc-h1 { font-size:var(--font-size-title); }
   }

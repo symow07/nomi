@@ -2,7 +2,8 @@ import * as show from './values.js';
 import { readFieldValues } from '../../db/customerFields.js';
 import { loadCustomerProfile } from '../../db/customerProfile.js';
 import { renderRecord } from './customerRecord.js';
-import { renderRecordPrivacy } from './conversations.js';
+import { renderRecordPrivacy, renderRecordFacts } from './conversations.js';
+import { loadCustomerPanel } from '../../db/customerPanel.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
 import { channelsFromForm } from './assistants.js';
@@ -852,6 +853,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       details: await readDetails(tx, bid.value, selection.card.clientId),
       own: await readFieldValues(tx, bid.value, selection.card.clientId),
       profile: await loadCustomerProfile(tx, bid.value, selection.card.clientId, selection.card.conversationId),
+      panel: selection.conversationId ? await loadCustomerPanel(tx, selection.conversationId) : null,
     })) : null;
     if (!read) return reply.callNotFound();
     const returnHref = query.from === undefined ? undefined : customerReturnHref(query.from);
@@ -861,7 +863,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
         selection, profile: read.profile, details: read.details, own: read.own, labels: labelled?.labels ?? [],
         labelsHtml: labelled ? labelsBlock(labelled, locale, null, { ...(openedFrom ? { opened: openedFrom } : {}),
           ...(selection.conversationId ? { conversation: selection.conversationId } : {}), ...(query.from !== undefined ? { from: query.from } : {}) }) : '',
-        personHtml, privacyHtml: file ? renderRecordPrivacy(file, locale, now, personOf(s), returnHref) : '',
+        personHtml, factsHtml: file ? renderRecordFacts(file, read.panel, locale, now) : '', privacyHtml: file ? renderRecordPrivacy(file, locale, now, personOf(s), returnHref) : '',
         mayEdit: mayDo(personOf(s), 'data_rights'), openedFrom, flash: takeFlash(req, reply),
         ...(returnHref ? { returnHref } : {}),
       }, locale, now), locale, 'all'),

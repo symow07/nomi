@@ -40,6 +40,8 @@ export type RecordView = {
   readonly labelsHtml: string;
   readonly personHtml: string;
   readonly privacyHtml: string;
+  /** What the open conversation came to, its prices and promises (renderRecordFacts). */
+  readonly factsHtml?: string;
   readonly mayEdit: boolean;
   readonly returnHref?: string;
   readonly openedFrom?: string | null;
@@ -170,7 +172,7 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
     there ? `<span>${icon('reply-window', 'rc-ic')}${esc(t(locale, 'rec.localTime', { time: there }))}</span>` : ''].filter(Boolean).join('');
   const chips = v.labels.length ? `<div class="rc-chips">${v.labels.slice(0, 3).map((l, i) =>
     `<a class="rc-chip${i === 0 ? ' is-first' : ''}" href="/app/customers?label=${encodeURIComponent(l.id)}">${esc(l.name)}</a>`).join('')}</div>` : '';
-  const side = `<aside class="rc-side ca-side" aria-label="${esc(t(locale, 'juryG.customer.about'))}"><div class="rc-card">
+  const side = `<aside class="ca-side" aria-label="${esc(t(locale, 'panel.label'))}"><div class="rc-card">
       <div class="rc-cover" aria-hidden="true"></div>
       <div class="rc-id">${face(me, 'xl', 'rc-face')}<h2 class="rc-name"><bdi>${esc(who)}</bdi></h2>
         ${p.since ? `<p class="rc-role">${esc(t(locale, 'rec.since', { date: monthYear(locale, p.since) }))}</p>` : ''}
@@ -190,6 +192,7 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
       <header class="rc-head"><div class="rc-head-t"><h1 class="rc-h1"><bdi>${esc(who)}</bdi></h1>${statusHtml}</div>${open}</header>
       <section class="rc-story" aria-labelledby="rc-story-h"><h2 id="rc-story-h" class="rc-h2">${esc(t(locale, 'rec.story'))}</h2>${story}
         ${main ? `<a class="rc-whole" href="${esc(conversationUrl(main))}#latest">${esc(t(locale, 'rec.whole'))}${GO}</a>` : ''}</section>
+      ${v.factsHtml ?? ''}
       ${v.privacyHtml}
     </div>${side}</div></div>`;
 }
