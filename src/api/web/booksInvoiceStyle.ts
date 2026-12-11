@@ -263,8 +263,8 @@ export const BOOKS_INVOICE_CSS = String.raw`
 .inv-logo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-16) var(--space-24);}
 .inv-logo-shot{display:block;max-width:100%;max-height:72px;width:auto;height:auto;object-fit:contain;padding:var(--space-12);border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);}
 .inv-logo-none{margin:0;padding:var(--space-16) var(--space-24);border:1px dashed var(--color-border);border-radius:var(--radius-card);color:var(--color-ink-secondary);font-size:var(--font-size-small);}
-.inv-logo-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12);}
-.inv-logo-form{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12);margin:0;}
+.inv-logo-acts{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-12);}
+.inv-logo-form{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-12);margin:0;}
 .inv-logo-acts form,.inv-logo-acts .btn{margin:0;}
 .inv-logo-pick input{max-width:100%;font-size:var(--font-size-small);}
 .inv-logo .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
