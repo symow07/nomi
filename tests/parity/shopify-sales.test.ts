@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  SALES_MAX_PAGES, SHOPIFY_SALES_QUERY, centsOf, readSalesPage, salesDays, salesSource, salesSpan,
+  READ_DAYS, SALES_MAX_PAGES, SHOPIFY_SALES_QUERY, centsOf, readSalesPage, salesDays, salesSource, salesSpan,
 } from '../../src/core/commerce/shopifySales.js';
 import { SHOPIFY_API_VERSION } from '../../src/core/onboard/shopifyGraphql.js';
 import { readShopifySales, waitBeforeNextPage } from '../../src/net/shopifySales.js';
@@ -60,7 +60,10 @@ describe('rule 166 · what is asked of the store', () => {
 
   it('a read covers this month and last, from the day before the first of last month', () => {
     expect(salesSpan('2026-12-11')).toEqual({ fromDay: '2026-11-01', search: 'created_at:>=2026-10-31' });
-    expect(salesSpan('2026-01-31')).toEqual({ fromDay: '2025-12-01', search: 'created_at:>=2025-11-30' });
+    // The 31st after a month of 31 days would reach back 61 days: read_orders shows only 60, so the read stops at
+    // READ_DAYS and the first days of last month keep what an earlier read stored.
+    expect(READ_DAYS).toBeLessThan(60);
+    expect(salesSpan('2026-01-31')).toEqual({ fromDay: '2025-12-04', search: 'created_at:>=2025-12-03' });
     expect(salesSpan('2026-03-01')).toEqual({ fromDay: '2026-02-01', search: 'created_at:>=2026-01-31' });
     expect(salesSpan('not a day')).toBeNull();
   });

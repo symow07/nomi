@@ -498,7 +498,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     ${monthDrawn && month ? columnChart({ values: month.thisMonth, ghosts: month.lastMonth, now: month.day - 1, slot: (d) => show.date(locale, new Date(now.getTime() - (month.day - 1 - d) * 86_400_000)), tickEvery: 7, label: `${t(locale, 'face.month.chart', { name })}. ${t(locale, 'face.span.month')}: ${show.count(locale, answeredMonth)}. ${t(locale, 'face.legend.last')}: ${show.count(locale, month.lastMonth.reduce((a, b) => a + b, 0))}.`, nowKey: t(locale, 'face.span.month'), thenKey: t(locale, 'face.legend.last'), locale }) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
     </div>` });
 
-  const share = s.asked > 0 ? Math.round((s.order.count / s.asked) * 100) : null;
+  const share = s.asked > 0 && s.buyers !== undefined ? Math.round((Math.min(s.buyers, s.asked) / s.asked) * 100) : null;
   const salesChart = sourceRing(sources, salesFigure, locale) || moneyChart(dailySales, locale, t(locale, 'face.sales.chart'));
   cards.push({ key: 'sales', tab: t(locale, 'face.tab.sales'), html: `
     <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'face.fig.sales'))}</h3>${cardDoor('/app/results#sales', t(locale, 'face.open.sales'))}</div>

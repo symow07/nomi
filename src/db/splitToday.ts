@@ -39,6 +39,8 @@ export type SplitSales = {
   readonly bySource?: readonly { readonly channel: string; readonly count: number; readonly value: Money | null }[];
   /** Rule 166 — how many orders stand, day by day from the first of the month to today. */
   readonly dailyCount?: readonly number[];
+  /** Rule 166 — the customers (not orders) with an order that stands this month: the share of those who asked. */
+  readonly buyers?: number;
   /**
    * Rule 166 (0276) — the connected Shopify store's own sales this month, in the workspace currency, as the 30-minute
    * read keeps them: in all, by place (`web`, `pos`, `draft`, `other`, biggest first), day by day, and the same days of
@@ -73,8 +75,11 @@ export async function loadStoreSales(tx: Tx, B: BusinessId, zone: string, now: D
     union all select 'place', source, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by source
     union all select 'day', extract(day from day)::int::text, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by day`.execute(tx)).rows;
   const places = rows.filter((r) => r.part === 'place');
-  if (!places.length) return undefined;
-  const currency = places[0]!.currency;
+  const before = rows.find((r) => r.part === 'before');
+  // Nothing sold this month but some the same days of last month: the store still counts, at nothing, so the
+  // comparison shows the fall instead of leaving the store out.
+  if (!places.length && !before) return undefined;
+  const currency = (places[0] ?? before)!.currency;
   const today = Number((await sql<{ d: number }>`select extract(day from (${now}::timestamptz at time zone ${zone}))::int as d`.execute(tx)).rows[0]?.d ?? 1);
   const daily = new Array<number>(today).fill(0);
   const dailyCount = new Array<number>(today).fill(0);
@@ -83,7 +88,6 @@ export async function loadStoreSales(tx: Tx, B: BusinessId, zone: string, now: D
     const m = moneyFromRow(r.total, currency);
     if (n >= 1 && n <= today) { daily[n - 1] = m ? numeralOf(m) : 0; dailyCount[n - 1] = r.orders; }
   }
-  const before = rows.find((r) => r.part === 'before');
   const positive = (m: Money | null): Money | null => (m && isPositive(m) ? m : null);
   const bySource = places.map((p) => ({ source: p.key, count: p.orders, value: positive(moneyFromRow(p.total, currency)) }))
     .sort((x, y) => (y.value ? numeralOf(y.value) : 0) - (x.value ? numeralOf(x.value) : 0) || y.count - x.count);
@@ -105,7 +109,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
   const start = monthStart(zone, now);
   const r = (await sql<{
     kind: string | null; currency: string; asked: number; price_n: number; price_v: string; price_other: number;
-    samples: number; samples_open: number; orders: number; order_v: string; order_other: number; prev_n: number; prev_v: string;
+    samples: number; samples_open: number; orders: number; order_v: string; order_other: number; prev_n: number; prev_v: string; buyers: number;
   }>`
     with b as (select kind, currency from businesses where id = ${B}::uuid),
     given as (
@@ -115,7 +119,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
        order by q.conversation_id, q.created_at desc
     ),
     standing as (
-      select o.total_value_usd as total, o.currency from orders o
+      select o.total_value_usd as total, o.currency, o.conversation_id from orders o
        where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
          and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
     ),
@@ -137,6 +141,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
       (select count(*)::int from standing) as orders,
       (select count(*) filter (where currency is distinct from b.currency)::int from standing) as order_other,
       (select coalesce(sum(total) filter (where currency = b.currency), 0)::text from standing) as order_v,
+      (select count(distinct c.client_id)::int from standing st join conversations c on c.id = st.conversation_id) as buyers,
       (select count(*)::int from before) as prev_n,
       (select coalesce(sum(total) filter (where currency = b.currency), 0)::text from before) as prev_v
     from b`.execute(tx)).rows[0];
@@ -177,6 +182,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
   return {
     kind: r.kind,
     asked: r.asked,
+    buyers: r.buyers,
     price: { count: r.price_n, value: r.price_n > r.price_other ? moneyFromRow(r.price_v, r.currency) : null, otherCurrency: r.price_other },
     sample: { count: r.samples, open: r.samples_open },
     order: { count: r.orders, value: r.orders > r.order_other ? moneyFromRow(r.order_v, r.currency) : null, otherCurrency: r.order_other },

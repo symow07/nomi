@@ -33,17 +33,23 @@ export const SHOPIFY_SALES_QUERY = `query NomiSales($q: String!, $after: String)
 
 /**
  * What one read covers, from today in the workspace's zone (`YYYY-MM-DD`): every day from the first of last month
- * (`fromDay`), so this month and the month it is compared with. Shopify reads a bare date in the shop's own zone, so
- * the search starts a day earlier and the days before `fromDay` are dropped.
+ * (`fromDay`), so this month and the month it is compared with, but never further back than `READ_DAYS`: Shopify's
+ * `read_orders` shows only the last 60 days, and a day it hides would be read as a day with no sales. A day older than
+ * that was read while it was still in reach and is kept as it was. Shopify reads a bare date in the shop's own zone,
+ * so the search starts a day earlier and the days before `fromDay` are dropped.
  */
+export const READ_DAYS = 58;
+
 export function salesSpan(today: string): { readonly fromDay: string; readonly search: string } | null {
-  const m = /^(\d{4})-(\d{2})-\d{2}$/.exec(today);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
   if (!m) return null;
   const y = Number(m[1]); const mo = Number(m[2]);
   const first = new Date(Date.UTC(mo === 1 ? y - 1 : y, mo === 1 ? 11 : mo - 2, 1));
-  const before = new Date(first.getTime() - 86_400_000);
+  const reach = new Date(Date.UTC(y, mo - 1, Number(m[3])) - READ_DAYS * 86_400_000);
+  const from = first.getTime() > reach.getTime() ? first : reach;
+  const before = new Date(from.getTime() - 86_400_000);
   const iso = (d: Date): string => d.toISOString().slice(0, 10);
-  return { fromDay: iso(first), search: `created_at:>=${iso(before)}` };
+  return { fromDay: iso(from), search: `created_at:>=${iso(before)}` };
 }
 
 /** Where an order was sold, from Shopify's `sourceName`. */

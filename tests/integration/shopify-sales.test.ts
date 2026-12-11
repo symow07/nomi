@@ -94,6 +94,16 @@ d('rule 166 · a store\'s own sales over Postgres (requires DATABASE_URL)', { ti
     expect(s?.dailyCount[10]).toBe(2);
   });
 
+  it('a month with no store sales yet still counts the store, at nothing, against the same days of last month', async () => {
+    const { loadStoreSales } = await import('../../src/db/splitToday.js');
+    const { parseBusinessId } = await import('../../src/core/types/ids.js');
+    const b = parseBusinessId(BIZ); if (!b.ok) throw new Error('fixture');
+    const s = await tx((x) => loadStoreSales(x, b.value, 'UTC', new Date('2027-01-11T12:00:00.000Z')));
+    expect(s?.count).toBe(0);
+    expect(s?.value).toBeNull();
+    expect(Number(s?.before?.amount)).toBe(850.5);
+  });
+
   it('an order gone since (cancelled) leaves its day at 0, never deleted', async () => {
     nodes = [node('2026-12-11T09:00:00Z', '64.00'), node('2026-12-06T15:00:00Z', '540.00', 'pos')];
     expect(await read()).toBe('ok');
