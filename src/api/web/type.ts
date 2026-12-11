@@ -167,3 +167,11 @@ export function fontAt(file: string): Buffer | null {
   }
   return bytes;
 }
+
+/**
+ * Today as Nomi's face (rule 166; the owner's mockups, 2026-12-11) — the display serif for Today's title, headings and
+ * big figures: the vendored variable Newsreader (set 'split'), Latin only, under the name "Face Serif". A character it
+ * does not draw falls to the app's sans, so Arabic and Chinese words stay in the sans.
+ */
+export const FACES_DISPLAY_CSS = FACES.filter((f) => f.set === 'split' && f.family.startsWith('Newsreader')).map((f) =>
+  `@font-face{font-family:"Face Serif";font-style:normal;font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`).join('\n');

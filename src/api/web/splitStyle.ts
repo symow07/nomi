@@ -593,27 +593,6 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .dy-facts { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-16); margin:var(--space-16) 0 0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .dy-facts bdi { color:var(--color-ink); font-weight:600; }
 .dy-still { margin:0; max-inline-size:52ch; font-size:var(--font-size-small); color:var(--color-ink-secondary); }
-.dy-chart { margin:0; min-inline-size:0; }
-.dy-chart svg { display:block; inline-size:100%; block-size:auto; overflow:visible; }
-.dy-base { stroke:var(--color-border); stroke-width:1; }
-.dy-then { fill:none; stroke:var(--color-ink-secondary); stroke-width:1.5; stroke-dasharray:3 5; stroke-linecap:round; opacity:0.6; }
-.dy-area { fill:var(--color-cue); fill-opacity:0.06; }
-.dy-now { fill:none; stroke:var(--color-cue); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; }
-.dy-ring { fill:var(--color-surface); stroke:var(--color-cue); stroke-width:1.75; }
-.dy-end { fill:var(--color-cue); stroke:var(--color-surface); stroke-width:2; }
-.dy-tick { font-size:var(--font-size-caption); fill:var(--color-ink-secondary); }
-.dy-legend { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-4) var(--space-16); margin-block-start:var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
-.dy-key { display:inline-flex; align-items:center; gap:var(--space-8); }
-.dy-key::before { content:""; inline-size:16px; block-size:0; border-block-start:2px solid var(--color-cue); }
-.dy-key.is-then::before { border-block-start:2px dotted var(--color-ink-secondary); }
-.dy-key.is-ring::before { inline-size:8px; block-size:8px; border:1.75px solid var(--color-cue); border-radius:var(--radius-chip); box-sizing:border-box; }
-@media (prefers-reduced-motion: no-preference) {
-  .dy-now { stroke-dasharray:1; stroke-dashoffset:1; animation:dy-draw var(--motion-max) var(--motion-ease) forwards; animation-delay:var(--motion-step); }
-  .dy-area, .dy-end, .dy-ring { opacity:0; animation:dy-in var(--motion-normal) var(--motion-ease) forwards; animation-delay:var(--motion-max); }
-  @keyframes dy-draw { to { stroke-dashoffset:0; } }
-  @keyframes dy-in { to { opacity:1; } }
-}
-
 .dy-grid { display:grid; grid-template-columns:minmax(0, 1.75fr) minmax(0, 1fr); gap:var(--space-32) var(--space-48); align-items:start; padding:var(--space-32) ${GUT} 0; }
 .dy-main, .dy-side { min-inline-size:0; }
 .dy-main > .tw-head { margin:0 0 var(--space-12); font-size:var(--font-size-title); font-weight:500; line-height:1.3; letter-spacing:0; }
@@ -699,7 +678,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
   .dy-date::after { content:none; }
   .dy-top { padding-inline:var(--space-12); }
   .dy-band { margin-inline:var(--space-12); padding:var(--space-16); }
-  .dy-facts, .dy-legend { display:none; }
+  .dy-facts { display:none; }
   .dy-grid { padding:var(--space-24) var(--space-16) 0; }
   .dy-main > .sp-decide { padding:var(--space-16); }
   .dy-row { grid-template-columns:16px minmax(0, 1fr) auto 14px; grid-template-areas:"ch name age go" "ch why why go"; gap:0 var(--space-12); }

@@ -75,6 +75,8 @@ export const QUEUES = {
   spendingProposals: 'books.spending_proposals',
   /** 0238 — once a day: each connected ad account's spend read from Meta (pipeline/adSpendRead.ts). Never posts. */
   adSpend: 'ads.spend_read',
+  /** Rule 166 (0276) — every 30 minutes: each connected Shopify store's sales by day and place (pipeline/shopifySalesRead.ts). Never writes to Shopify. */
+  shopifySales: 'shopify.sales_read',
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',
@@ -279,7 +281,7 @@ export const QUIET_QUEUES: readonly string[] = ([
   'contactImportExpiry', 'deletionChase', 'deletions', 'deployWatch', 'deskAlerts', 'draftExpiry', 'erasureMail',
   'errors', 'followUpDrafts', 'heartbeat', 'invoiceReminders', 'meanings', 'metaErrors', 'monthReports',
   'morningSummary', 'practiceExpiry', 'provider', 'providerBalance', 'samePerson', 'signupDigest', 'signupExpiry',
-  'spendingProposals', 'spotChecks', 'teamGroupsSweep',
+  'shopifySales', 'spendingProposals', 'spotChecks', 'teamGroupsSweep',
 ] as const).map((k) => QUEUES[k]);
 /**
  * A finished job is kept two days instead of pg-boss's seven: nothing reads one back but the next sweep, and the timed

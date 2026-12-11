@@ -423,6 +423,8 @@ export const RULES = Object.freeze({
   usage_calls: { do: 'unrelated' },
   // 0274 (rule 159) — how often each vault entry was used, per workspace: counts only, no customer.
   know_how_uses: { do: 'unrelated' },
+  // Rule 166 (0276): a store's sales by day and place; counts and totals only, no customer.
+  shopify_sales_days: { do: 'unrelated' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).

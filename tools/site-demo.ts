@@ -31,7 +31,7 @@ export const SITE_DEMO = {
 } as const;
 
 type Lang = 'en' | 'zh' | 'ar';
-type Channel = 'whatsapp' | 'instagram' | 'messenger' | 'email';
+type Channel = 'whatsapp' | 'instagram' | 'messenger' | 'email' | 'tiktok' | 'telegram' | 'web_chat';
 
 /** `two` — the price each when two are bought: the site's first screen offers the linen shirt at $63 for two ($126). */
 interface Product { n: number; sku: string; name: string; price: number; floor: number; two?: number; aliases: [string, Lang][] }
@@ -108,6 +108,21 @@ const CUSTOMERS: Customer[] = [
     messages: [
       { dir: 'inbound', text: 'Can you gift-wrap the silk scarf?', ago: 400 },
       { dir: 'outbound', text: 'We can. Gift wrap is free, and we can add a handwritten card.', ago: 398 },
+    ] },
+  { n: 11, name: 'Mia Becker', lang: 'en', country: 'DE', channel: 'tiktok', handle: 'tt-7000000111', product: 3, phase: 'confirmation',
+    messages: [
+      { dir: 'inbound', text: 'Saw the wrap dress in your video! Can I order one in size M?', ago: 95 },
+      { dir: 'outbound', text: 'Hi Mia! Yes, the wrap dress in M is $96. I’ve put your order in, and a payment link is on its way.', ago: 94 },
+    ] },
+  { n: 12, name: 'Lucas Moreau', lang: 'en', country: 'FR', channel: 'telegram', handle: '512000000112', product: 4, phase: 'qualification',
+    messages: [
+      { dir: 'inbound', text: 'Is the silk scarf pure silk?', ago: 150 },
+      { dir: 'outbound', text: 'It is: 100% mulberry silk, hand-rolled edges.', ago: 149 },
+    ] },
+  { n: 13, name: 'Aisha Bello', lang: 'en', country: 'GB', channel: 'web_chat', handle: 'web-000000113', product: 1, phase: 'warm_intake',
+    messages: [
+      { dir: 'inbound', text: 'Hi, how long does delivery to London take?', ago: 210 },
+      { dir: 'outbound', text: 'Hi Aisha, delivery to London takes two to three working days.', ago: 209 },
     ] },
 ];
 

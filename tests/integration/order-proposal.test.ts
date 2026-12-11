@@ -261,9 +261,9 @@ d('0080 · an order waits for the owner\'s tap (requires DATABASE_URL)', { timeo
     // you", in its order — the order first, named, a door to its conversation.
     // The warmth run (phase 2) — the band's first person, in the Inbox's order: a face, the name, the why, a door.
     // Rule 147 — each person waiting is one row: the channel, the name, why they wait; the whole row is the door.
-    const first = today.body.indexOf('<a class="dy-row"');
+    const first = today.body.indexOf('<a class="dy-row fc-row"');
     expect(first).toBeGreaterThan(-1);
-    expect(today.body.slice(first)).toMatch(new RegExp(`^<a class="dy-row" href="/app/inbox/${confirmConv}#latest">[\\s\\S]*?Order waiting`));
+    expect(today.body.slice(first)).toMatch(new RegExp(`^<a class="dy-row fc-row" href="/app/inbox/${confirmConv}#latest">[\\s\\S]*?Order waiting`));
     // Phase 8 of the warmth run — the order waiting is one of the customers the rail counts; a page
     // left open learns of it from the rail's question (the browser's own order notice is retired).
     const live = await get('/app/live/home?since=0.0.0.0.0.0');

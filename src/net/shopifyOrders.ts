@@ -92,7 +92,7 @@ export async function tokenFor(shop: string, credential: ShopifyCredential, tran
   return { ok: true, token, scopes };
 }
 
-const graphql = (shop: string, token: string, query: string, variables: Record<string, unknown>) => ({
+export const graphql = (shop: string, token: string, query: string, variables: Record<string, unknown>) => ({
   method: 'POST' as const,
   url: `${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
   headers: { 'content-type': 'application/json', accept: 'application/json', 'x-shopify-access-token': token },

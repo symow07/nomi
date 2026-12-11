@@ -181,8 +181,9 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     expect(html).toContain(`formaction="/app/inbox/${aisha}/takeover"`);
     expect(html).toContain(`action="/app/inbox/${aisha}/act"`);
     expect(html).toContain('class="reading"');
-    // the cleanup (2026-11-26): who drafted it, then the channel's name
-    expect(html).toContain(' drafted · Instagram</p>');
+    // rule 166 (the owner, 2026-12-11: "let's not mention Nomi drafted"): the channel alone, its logo and its name
+    expect(html).toContain('<span>Instagram</span></p>');
+    expect(html).not.toContain(' drafted · ');
   });
 
   it('says so where sending is not switched on: the notice stays on the page', async () => {
@@ -213,20 +214,23 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     expect(html).toContain('class="sp-over"');
   });
 
-  it('the day is one line: answered conversations counted up, and it never flips in Arabic', async () => {
+  // Rule 166, round 7 (the owner, 2026-12-11, on the day's line: "how do you think we can make this chart look better"):
+  // the day is drawn as columns, one an hour, today's in front of yesterday's ghosts, and still never flips in Arabic.
+  it('the day is columns: one an hour, today in front of yesterday, and it never flips in Arabic', async () => {
     const html = await today(cookie, app, 'ar');
     const band = html.split('<section class="dy-band')[1]?.split('</section>')[0] ?? '';
     expect(band).not.toBe('');
+    const pane = band.split('class="fc-pane is-day"')[1]?.split('class="fc-pane is-month"')[0] ?? '';
     // A day with a reply of the assistant's is drawn; one with none says so in a sentence. Either way, no flip.
-    if (band.includes('<figure class="dy-chart"')) {
-      expect(band).toContain('<figure class="dy-chart" dir="ltr">');
-      const xs = [...(/class="dy-now" d="([^"]+)"/.exec(band)?.[1] ?? '').matchAll(/(?:M|[\d.]+ [\d.]+ [\d.]+ [\d.]+ )([\d.]+) [\d.]+/g)].map((m) => Number(m[1]));
-      expect(xs.length).toBeGreaterThan(1);
-      for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeGreaterThan(xs[i - 1]!);
+    if (pane.includes('<figure class="fc-cols"')) {
+      expect(pane).toContain('<figure class="fc-cols" dir="ltr" role="img"');
+      const slots = pane.split('<ol')[1]!.split('</ol>')[0]!.match(/<li[\s>]/g) ?? [];
+      expect(slots).toHaveLength(24);
+      expect((pane.match(/class="[^"]*\bis-now\b/g) ?? []).length).toBe(1);
     } else {
-      expect(band).toContain('class="dy-still"');
+      expect(pane).toContain('class="dy-still"');
     }
-    expect(linkedCss(html)).not.toMatch(/dy-chart[^{}]*\{[^}]*(?:scaleX|transform)/);
+    expect(linkedCss(html)).not.toMatch(/fc-cols[^{}]*\{[^}]*scaleX/);
   });
 
   it('what left Today stays off it: no recent customers, no recent entries, no year trend', async () => {
@@ -234,11 +238,10 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     for (const gone of ['sp-entry', 'sp-trend', 'sp-tline', 'Recent customers', 'Recent entries']) expect(html, gone).not.toContain(gone);
   });
 
-  it('Copilot is asked from Today: the box and two starting questions post to the one Copilot', async () => {
+  it('Copilot is not on Today: it opens from its own button everywhere (rule 166, the owner, 2026-12-11)', async () => {
     const html = await today();
-    const block = html.split('class="dy-block dy-copilot"')[1] ?? '';
-    expect(block.match(/<form method="post" action="\/app\/advisor"/g)).toHaveLength(3);
-    expect(block).toContain('name="q"');
+    expect(html).not.toContain('dy-copilot');
+    expect(html).not.toContain('class="dy-ask"');
   });
 
   it('the number matched is the number the bank page offers', async () => {

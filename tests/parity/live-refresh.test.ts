@@ -167,7 +167,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // another form asks in Nomi's own dialog instead of the browser's box — 73,675 measured; 70,100 became 73,700, deliberately.
     // The owner (2026-12-11): a page's notice goes to the corner with an X, and a plain one leaves by itself — 75,284
     // measured; 73,700 became 75,300, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(75_300);
+    // Rule 166 (2026-12-11): Today's deck of cards, its tabs moving the cards and marking the one in view — 76,071
+    // measured; 75,300 became 76,100, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(76_100);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
