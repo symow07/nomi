@@ -302,9 +302,7 @@ async function setup() {
   await q(`update autonomy_policy set mode='auto', time_window=null
             where business_id=$1 and capability='quote'`, [BIZ]);
   // Since 0256 (#532) "where is my order?" is a kind of its own that waits for the owner until she lets it go alone.
-  // Scenario 10 proves the answer reaches him, so this rehearsal's owner has let it go, as she would on her kinds.
-  await q(`insert into autonomy_policy (business_id, capability, mode) values ($1, 'order_status', 'auto')
-           on conflict (business_id, capability) do update set mode = 'auto', time_window = null`, [BIZ]);
+  // Scenario 10 keeps that default: the answer is a draft first, and reaches him once she approves it.
 
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     await q(`insert into pilot_allowlist (business_id, phone, label, added_by)
@@ -673,7 +671,14 @@ const scenarios = [
       ok(said.body.includes(order.order_reference), `his order was not named: ${said.body}`);
       // The positioning rewrite: the state is "being prepared" (it said "in production").
       ok(/being prepared/i.test(said.body), `the state was not told to him: ${said.body}`);
-      return { conv, note: `${order.order_reference} · being prepared` };
+      // Her tap sends it: the answer reaches him, still naming his order.
+      const pending = await draftOf(fresh);
+      await approve(fresh, pending.id);
+      const out = await until(() => one(
+        `select body from outbound_messages where conversation_id=$1 order by created_at desc limit 1`, [fresh])
+        .then((r) => r ?? undefined), 'the approved answer');
+      ok(out.body.includes(order.order_reference), `the answer that went did not name his order: ${out.body}`);
+      return { conv: fresh, note: `${order.order_reference} · being prepared · sent on her tap` };
     },
   },
   {
