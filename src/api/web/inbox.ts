@@ -1685,15 +1685,16 @@ function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): s
   // The reader is never a row (w4-conversation-18): taking it yourself is its own button below.
   const isViewer = (p: Person): boolean => (viewer.id ? p.id === viewer.id : p.isOwner);
   const choices = (d.people ?? []).filter((p) => !(held && holds(p)) && !isViewer(p));
-  if (choices.length === 0) return `<span class="cu-assignee">${esc(label)}</span>`;
-  return `<div class="tk-pop cu-assign"><button type="button" class="cu-assignee" data-tk-open aria-expanded="false" aria-label="${esc(`${label} · ${t(locale, 'conv.assign.label')}`)}">${esc(label)}</button>
-      <div class="tk-panel" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.assign.label'))}">
-        <form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto">
-          <label class="muted" for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label>
+  // The owner, 2026-12-11: "for the assigning put it in details in the 3 dots": whose it is, and the hand-over, live in
+  // the head's More menu, under their own small heading, like the team's note.
+  const status = `<p class="cu-assignee">${esc(label)}</p>`;
+  if (choices.length === 0) return `<div class="conv-assign"><p class="conv-menu-h">${esc(t(locale, 'conv.assign.label'))}</p>${status}</div>`;
+  return `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto conv-assign">
+          <p class="conv-menu-h"><label for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label></p>${status}
           <select id="assign-to" name="personId" required>${choices.map((p) =>
             `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
           <button class="btn" type="submit">${esc(t(locale, 'conv.assign.button'))}</button>
-        </form></div></div>`;
+        </form>`;
 }
 
 /**
@@ -2573,8 +2574,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // The line is drawn empty and hidden with a team, so the page's twenty-second question can fill it (liveScript).
   const viewing = viewers.length > 0 || (d.people ?? []).length > 1
     ? `<p class="cu-viewing" role="status"${viewers.length > 0 ? '' : ' hidden'}><span class="ok-viewing" aria-hidden="true"></span><bdi>${viewers.length > 0 ? esc(t(locale, 'conv.viewing', { who: viewers.join(', ') })) : ''}</bdi></p>` : '';
-  const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
-  const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
+  const whoLine = viewing ? `<div class="cu-who">${viewing}</div>` : '';
 
   const speaker = (s: Speaker): string => s === 'buyer' ? `<bdi>${esc(who)}</bdi>`
     : s === 'person' ? esc(t(locale, 'conv.by.you')) : byAssistant(assistantName(locale));
@@ -2822,7 +2822,7 @@ export function renderConversationDetail(
             name: assistantName(locale),
             what: t(locale, `received.${d.unreadable}` as MessageKey),
           }))}</div>
-          <div class="rf-y muted">${esc(t(locale, 'unreadable.why'))}</div>
+          <div class="rf-y muted">${esc(t(locale, d.unreadable === 'photo' || d.unreadable === 'voice' ? 'unreadable.why.channel' : 'unreadable.why', { name: assistantName(locale) }))}</div>
           <div class="rf-d">${esc(t(locale, 'unreadable.do'))}</div>
           ${d.unreadableCaption ? `<div class="rf-d muted" dir="auto">${esc(t(locale, 'unreadable.caption', { caption: d.unreadableCaption }))}</div>` : ''}
           ${d.unreadableRef ? deeper(esc(d.unreadableRef), t(locale, 'unreadable.open'), '', 'rel="noopener noreferrer" target="_blank"') : ''}
@@ -3067,6 +3067,7 @@ export function renderConversationDetail(
   const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
   const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+    ${(d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : ''}
     ${setAsideForm}
     ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>

@@ -222,3 +222,23 @@ export function wordsAloneLanguage(text: string): string | null {
   if (second && first[1] < 2 * second[1]) return null;
   return first[0];
 }
+
+/**
+ * Rule 161 (2026-12-11) — A TAUGHT ANSWER IS SAID WORD FOR WORD ONLY IN ITS OWN LANGUAGE. The language a taught
+ * answer is written in, read from its script, else from its small words alone (`wordsAloneLanguage`): null when it
+ * cannot be told. The graded accuracy run (tools/check-accuracy.mjs) found an English shipping answer sent as it stood
+ * to customers writing French, Spanish, Arabic, Chinese and Portuguese; written by the writer from the same fact, the
+ * customer reads it in their own language.
+ */
+export function writtenLanguage(text: string): string | null {
+  const seen = languageEvidence(text, null);
+  if (seen !== null && seen !== UNDETERMINED) return seen;
+  return wordsAloneLanguage(text);
+}
+
+/** True unless both languages are known and differ (two-letter heads compared). Unknown on either side: as before. */
+export function sameLanguageOrUnknown(answer: string, customer: string): boolean {
+  const a = writtenLanguage(answer);
+  if (a === null || customer === UNDETERMINED || !customer) return true;
+  return a.slice(0, 2).toLowerCase() === customer.slice(0, 2).toLowerCase();
+}

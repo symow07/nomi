@@ -74,13 +74,12 @@ ${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--c
 @media (max-width:720px) { ${WS} .catchup > .cu-lang { grid-column:2; } }
 /* Jury fix C9 — whose it is (the name opens the hand-over) and who else has it open, at the head's end. */
 ${WS} .cu-who { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin:0; }
-${WS} .cu-assignee { display:inline-flex; align-items:center; min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border); border-radius:var(--radius-chip);
-  background:var(--color-surface); color:var(--color-ink); font:inherit; font-size:var(--font-size-caption); font-weight:500; white-space:nowrap; }
-${WS} button.cu-assignee { cursor:pointer; }
-${WS} button.cu-assignee::after { content:""; inline-size:6px; block-size:6px; margin-inline-start:var(--space-8); border-inline-end:1.5px solid currentColor; border-block-end:1.5px solid currentColor;
-  transform:translateY(-2px) rotate(45deg); }
-${WS} button.cu-assignee:hover { background:var(--color-sand); }
-${WS} .cu-assign .tk-panel .handto { display:grid; gap:var(--space-8); margin:0; }
+${WS} .conv-more-menu > .conv-assign { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:0 0 var(--space-8);
+  padding-block-end:var(--space-8); border-block-end:1px solid var(--color-border); }
+${WS} .conv-more-menu > .conv-assign > :is(.conv-menu-h, .cu-assignee, select) { align-self:stretch; }
+${WS} .conv-more-menu .cu-assignee { margin:0; padding:0 var(--space-12); font-size:var(--font-size-small); color:var(--color-ink); }
+${WS} .conv-more-menu > .conv-assign select { flex:none; inline-size:100%; block-size:44px; box-sizing:border-box; }
+${WS} .conv-more-menu > .conv-assign > .btn { align-self:stretch; }
 ${WS} .cu-viewing { display:inline-flex; align-items:center; gap:var(--space-4); margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
 ${WS} .cu-viewing[hidden] { display:none; }
 ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
@@ -130,7 +129,7 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top > .catchup > .cu-line { grid-area:state; justify-self:start; inline-size:auto; max-inline-size:100%; min-inline-size:0; margin:var(--space-4) 0 0; padding:0; text-align:start; }
   ${WS} .conv-top > .catchup .cu-state { justify-content:flex-start; flex-wrap:nowrap; margin:0; white-space:nowrap; }
   ${WS} .conv-top > .catchup > .cu-who { grid-area:assign; justify-content:end; margin:0; }
-  ${WS} .cu-assignee { min-block-size:44px; }
+  ${WS} .conv-assign :is(select, .btn) { min-block-size:44px; }
   /* The snooze menu hangs from the head's row, as wide as it, like More's: hung from the clock it was 36 px wide. */
   ${WS} .conv-top .conv-setaside, ${WS} .conv-top .conv-snooze { position:static; }
 }
@@ -215,7 +214,7 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
    typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
 .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
   line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }
-.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare)::placeholder { white-space:normal; }
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .owner-shell .cp-composer .btn.cp-send { inset-block-end:var(--space-4); inset-inline-end:var(--space-4); min-block-size:36px; }
 /* The pane's width is the pane's, never its widest word's. */
 .conversation-tools .copilot-panel { box-sizing:border-box; inline-size:100%; min-inline-size:0; margin-inline:0; }

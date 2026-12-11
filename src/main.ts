@@ -12,6 +12,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { startWorker } from './worker/main.js';
 import { mediaPortsFor, type MediaPorts, type PostCaptionReader, type OwnMediaReader } from './worker/mediaPorts.js';
+import { routeChannelMedia } from './channels/channelMedia.js';
 import { metaPostCaption } from './channels/meta/posts.js';
 import { buildIngressApp } from './api/ingress.js';
 import { registerWebApp } from './api/web/app.js';
@@ -663,7 +664,12 @@ export async function buildProduction(
       const transport = overrides?.shopifyTransport ?? shopifyTransport;
       return ({ db, businessId }) => shopifyOrderLookup({ db, businessId, credentialKey, transport, pacer });
     })(),
-    ...(overrides?.media ?? mediaPortsFor(cfg)),
+    ...(overrides?.media ?? mediaPortsFor({
+      ...cfg,
+      // Rule 167 — the reply model's OpenAI key transcribes when no key of its own is set; the bot fetches Telegram's files.
+      LLM_BASE_URL: process.env['LLM_BASE_URL'], LLM_API_KEY: process.env['LLM_API_KEY'],
+      TELEGRAM_BOT_TOKEN: process.env['TELEGRAM_BOT_TOKEN'],
+    })),
   };
   // REKEY — a rotation in progress: tokens sealed with the key this one
   // replaced are still opened (never sealed) until tools/rekey.mjs re-seals them.
@@ -1104,7 +1110,8 @@ export async function buildProduction(
       // Phase 5 — which hosts are the public site (nomidoes.com).
       siteHosts: parseSiteHosts(cfg.SITE_HOSTS),
       // G13 — the same fetcher the worker hears with, so she can play a note.
-      ...(mediaPorts.audio ? { audio: mediaPorts.audio } : {}),
+      // Rule 167 — and a Telegram, Instagram or Messenger note by its channel's handle.
+      ...(routeChannelMedia(mediaPorts.channel?.audio, mediaPorts.audio) ? { audio: routeChannelMedia(mediaPorts.channel?.audio, mediaPorts.audio)! } : {}),
       // CC-10 — a crashed page is written down, and the operator hears of it.
       reportError: errors.report,
       // G5b — the phone alerts' keys, for the page that turns them on and its test.
@@ -1175,7 +1182,9 @@ export async function buildProduction(
     // WA — and plays back a voice note with that number's own token.
     audioFor: async (businessIdRaw: string) => {
       const b = parseBusinessId(businessIdRaw);
-      return b.ok ? (await mediaPorts.ownMedia?.({ db, businessId: b.value }))?.audio : undefined;
+      const own = b.ok ? (await mediaPorts.ownMedia?.({ db, businessId: b.value }))?.audio : undefined;
+      // Rule 167 — a business's own WhatsApp fetcher knows nothing of a Telegram or Meta handle.
+      return own ? routeChannelMedia(mediaPorts.channel?.audio, own) : undefined;
     },
     // Her own mail server (SMTP), so the accounts page can say what actually sends.
     smtpFrom: smtpConfig?.from ?? null,
