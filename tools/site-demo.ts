@@ -25,7 +25,7 @@ const OWNER = id('f', 1);
 
 export const SITE_DEMO = {
   name: 'Halden Studio',
-  assistant: 'Lily',
+  assistant: 'Nomi',
   owner: 'Maren Halden',
   timezone: 'Europe/London',
 } as const;
