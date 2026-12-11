@@ -389,70 +389,32 @@ const running = (perHour: readonly number[], to: number): number[] => {
 };
 
 /**
- * The day as one line (rule 147): conversations the assistant answered, counted up through the day, today against
- * yesterday, with a ring at each hour in which one was handed to a person. Time runs left to right in every language:
- * a time chart never flips.
+ * Rule 166, round 7 (the owner, 2026-12-11: make the chart look better) — the day or the month as columns: one a slot
+ * (an hour, a day), what Nomi answered in it, the same slot before as a faint ghost behind, the slot now lit, the
+ * busiest one named. Left to right in every language; past "now" only the ghosts.
  */
-function dayChart(day: DayLine, locale: Locale): string {
-  const W = 1000, H = 132, L = 8, R = 8, T = 12, B = 24;
-  const now = running(day.today, day.hour), then = running(day.yesterday, 23);
-  const hi = Math.max(now[now.length - 1] ?? 0, then[23] ?? 0, 1);
-  const x = (h: number): number => L + ((h + 1) * (W - L - R)) / 24;
-  const y = (v: number): number => H - B - (v * (H - T - B)) / hi;
-  const line = (values: readonly number[]): string => curve([[L, y(0)], ...values.map((v, h): [number, number] => [x(h), y(v)])]);
-  const nowLine = line(now), thenLine = line(then);
-  const endX = x(day.hour), endY = y(now[now.length - 1] ?? 0);
-  const rings = day.handed.map((n, h) => (n > 0 && h <= day.hour
-    ? `<circle class="dy-ring" cx="${x(h).toFixed(1)}" cy="${y(now[h] ?? 0).toFixed(1)}" r="5"><title>${esc(`${show.hourOfDay(locale, h)} · ${t(locale, 'day.legend.handed')}: ${show.count(locale, n)}`)}</title></circle>` : '')).join('');
-  const ticks = [0, 6, 12, 18].map((h) =>
-    `<text class="dy-tick" x="${(L + (h * (W - L - R)) / 24).toFixed(1)}" y="${H - 6}">${esc(show.hourOfDay(locale, h))}</text>`).join('');
-  const label = `${t(locale, 'day.chart.label')}. ${t(locale, 'day.legend.today')}: ${show.count(locale, now[now.length - 1] ?? 0)}. ${t(locale, 'day.legend.yesterday')}: ${show.count(locale, then[23] ?? 0)}.`;
-  const anyHanded = day.handed.some((n, h) => n > 0 && h <= day.hour);
-  return `<figure class="dy-chart" dir="ltr">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
-      <line class="dy-base" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
-      <path class="dy-then" d="${thenLine}"/>
-      <path class="dy-area" d="${nowLine}L${endX.toFixed(1)} ${H - B}L${L} ${H - B}Z"/>
-      <path class="dy-now" d="${nowLine}" pathLength="1"/>
-      ${rings}
-      <circle class="dy-end" cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="4.5"/>
-      ${ticks}
-    </svg>
-    <figcaption class="dy-legend" dir="${show.rtl(locale) ? 'rtl' : 'ltr'}">
-      <span class="dy-key is-now">${esc(t(locale, 'day.legend.today'))}</span>
-      <span class="dy-key is-then">${esc(t(locale, 'day.legend.yesterday'))}</span>
-      ${anyHanded ? `<span class="dy-key is-ring">${esc(t(locale, 'day.legend.handed'))}</span>` : ''}
-    </figcaption>
-  </figure>`;
-}
-
-/** Rule 166, round 5 — the month's line: conversations answered, running, day by day; last month's dashed behind. */
-function monthChart(m: MonthLine, locale: Locale, name: string): string {
-  const W = 1000, H = 132, L = 8, R = 8, T = 12, B = 24;
-  const len = Math.max(m.lastMonth.length, m.day, 28);
-  const now = running(m.thisMonth, m.day - 1), then = running(m.lastMonth, m.lastMonth.length - 1);
-  const hi = Math.max(now[now.length - 1] ?? 0, then[then.length - 1] ?? 0, 1);
-  const x = (d: number): number => L + ((d + 1) * (W - L - R)) / len;
-  const y = (v: number): number => H - B - (v * (H - T - B)) / hi;
-  const line = (values: readonly number[]): string => curve([[L, y(0)], ...values.map((v, d): [number, number] => [x(d), y(v)])]);
-  const nowLine = line(now), thenLine = line(then);
-  const endX = x(m.day - 1), endY = y(now[now.length - 1] ?? 0);
-  const ticks = [1, 8, 15, 22].filter((d) => d <= len).map((d) =>
-    `<text class="dy-tick" x="${(L + ((d - 1) * (W - L - R)) / len).toFixed(1)}" y="${H - 6}">${esc(show.count(locale, d))}</text>`).join('');
-  const label = `${t(locale, 'face.month.chart', { name })}. ${t(locale, 'face.span.month')}: ${show.count(locale, now[now.length - 1] ?? 0)}. ${t(locale, 'face.legend.last')}: ${show.count(locale, then[then.length - 1] ?? 0)}.`;
-  return `<figure class="dy-chart" dir="ltr">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
-      <line class="dy-base" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
-      <path class="dy-then" d="${thenLine}"/>
-      <path class="dy-area" d="${nowLine}L${endX.toFixed(1)} ${H - B}L${L} ${H - B}Z"/>
-      <path class="dy-now" d="${nowLine}" pathLength="1"/>
-      <circle class="dy-end" cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="4.5"/>
-      ${ticks}
-    </svg>
-    <figcaption class="dy-legend" dir="${show.rtl(locale) ? 'rtl' : 'ltr'}">
-      <span class="dy-key is-now">${esc(t(locale, 'face.span.month'))}</span>
-      <span class="dy-key is-then">${esc(t(locale, 'face.legend.last'))}</span>
-    </figcaption>
+function columnChart(o: {
+  readonly values: readonly number[]; readonly ghosts: readonly number[]; readonly now: number;
+  readonly slot: (i: number) => string; readonly tickEvery: number; readonly label: string;
+  readonly nowKey: string; readonly thenKey: string; readonly locale: Locale;
+}): string {
+  const { values, ghosts, now, slot, tickEvery, locale } = o;
+  const len = Math.max(values.length, ghosts.length);
+  const hi = Math.max(1, ...values.slice(0, now + 1), ...ghosts);
+  let peak = -1;
+  for (let i = 0; i <= now && i < values.length; i++) if ((values[i] ?? 0) > 0 && (peak < 0 || (values[i] ?? 0) > (values[peak] ?? 0))) peak = i;
+  const pct = (n: number): string => `${Math.max(0, Math.min(100, (n / hi) * 100)).toFixed(1)}%`;
+  const cols = Array.from({ length: len }, (_, i) => {
+    const v = i <= now ? values[i] ?? 0 : 0;
+    const cls = [i === now ? 'is-now' : '', i === peak ? 'is-peak' : '', i > now ? 'is-later' : ''].filter(Boolean).join(' ');
+    const tip = i === peak ? `<span class="fc-peak">${esc(t(locale, 'face.chart.peak', { when: slot(i), n: show.count(locale, v) }))}</span>` : '';
+    return `<li${cls ? ` class="${cls}"` : ''}><span class="fc-ghost" style="block-size:${pct(ghosts[i] ?? 0)}"></span>${v > 0 ? `<span class="fc-col" style="block-size:${pct(v)}"></span>` : ''}${tip}</li>`;
+  }).join('');
+  const ticks = Array.from({ length: len }, (_, i) => `<span>${i % tickEvery === 0 ? esc(slot(i)) : ''}</span>`).join('');
+  return `<figure class="fc-cols" dir="ltr" role="img" aria-label="${esc(o.label)}">
+    <ol style="grid-template-columns:repeat(${len}, minmax(0, 1fr))">${cols}</ol>
+    <div class="fc-cticks" aria-hidden="true" style="grid-template-columns:repeat(${len}, minmax(0, 1fr))">${ticks}</div>
+    <figcaption class="fc-ckeys" aria-hidden="true"><span class="fc-ckey is-now">${esc(o.nowKey)}</span><span class="fc-ckey is-then">${esc(o.thenKey)}</span></figcaption>
   </figure>`;
 }
 
@@ -523,7 +485,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
       ${headline(solarSvg('ni', 'box', 22), show.count(locale, ordersToday), tn(locale, 'face.fig.orders', ordersToday))}
       ${headline(solarSvg('ni', 'banknote', 22), salesFigure, t(locale, 'face.fig.sales'), vsMonth, ' is-money')}
     </ul>
-    ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
+    ${drawn && day ? columnChart({ values: day.today, ghosts: day.yesterday, now: day.hour, slot: (h) => show.hourOfDay(locale, h), tickEvery: 3, label: `${t(locale, 'day.chart.label')}. ${t(locale, 'day.legend.today')}: ${show.count(locale, answered)}. ${t(locale, 'day.legend.yesterday')}: ${show.count(locale, day.yesterday.reduce((a, b) => a + b, 0))}.`, nowKey: t(locale, 'day.legend.today'), thenKey: t(locale, 'day.legend.yesterday'), locale }) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
     </div>
     <div class="fc-pane is-month">
     <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'face.month.cap', { name }))}</h3>${cardDoor('/app/results', t(locale, 'face.open.day'))}</div>
@@ -533,7 +495,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
       ${headline(solarSvg('ni', 'box', 22), show.count(locale, sold), tn(locale, 'face.fig.ordersMonth', sold))}
       ${headline(solarSvg('ni', 'banknote', 22), salesFigure, t(locale, 'face.fig.sales'), vsMonth, ' is-money')}
     </ul>
-    ${monthDrawn && month ? monthChart(month, locale, name) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
+    ${monthDrawn && month ? columnChart({ values: month.thisMonth, ghosts: month.lastMonth, now: month.day - 1, slot: (d) => show.date(locale, new Date(now.getTime() - (month.day - 1 - d) * 86_400_000)), tickEvery: 7, label: `${t(locale, 'face.month.chart', { name })}. ${t(locale, 'face.span.month')}: ${show.count(locale, answeredMonth)}. ${t(locale, 'face.legend.last')}: ${show.count(locale, month.lastMonth.reduce((a, b) => a + b, 0))}.`, nowKey: t(locale, 'face.span.month'), thenKey: t(locale, 'face.legend.last'), locale }) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
     </div>` });
 
   const share = s.asked > 0 ? Math.round((s.order.count / s.asked) * 100) : null;
