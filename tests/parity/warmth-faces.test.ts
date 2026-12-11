@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
 import { face, faceLink, initialOf, tintOf, cardHref, FACE_PX } from '../../src/api/web/faces.js';
-import { renderCustomerCard } from '../../src/api/web/customerCard.js';
 import { shell } from '../../src/api/web/layout.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
 import { metaProfilePhoto, photoType, type PhotoFetch, type MetaFetch } from '../../src/channels/meta/messaging.js';
@@ -9,10 +8,8 @@ import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
-import type { CustomerCard } from '../../src/db/customerCard.js';
 import { linkedCss } from './linked-css.js';
 import { icon } from '../../src/api/web/icons.js';
-import { moneyOf } from '../../src/core/types/money.js';
 
 /**
  * THE WARMTH RUN (2026-10-03) — customers' faces and the profile card.
@@ -154,41 +151,8 @@ describe('the photo, fetched in the background from the customer\'s channel', ()
 });
 
 describe('phase 3 · the profile card', () => {
-  const card = (over: Partial<CustomerCard> = {}): CustomerCard => ({
-    clientId: ID, name: 'Maya Rahman', photo: null, channels: ['instagram'], lastWrote: new Date('2026-10-02T10:00:00Z'),
-    bought: [{ name: 'Canvas tote', nameZh: '帆布袋', quantity: 200, unit: 'pcs' }], askedAbout: [],
-    value: { clientId: ID, spent: moneyOf('1840', 'USD'), orders: 4, lastOrderAt: new Date('2026-09-20T00:00:00Z'), regular: true, quietSince: null },
-    waiting: true, conversationId: 'c0de0000-0000-4000-8000-000000000001', ...over,
-  });
-  const NOW = new Date('2026-10-03T08:00:00Z');
 
-  it('in every language: the large face, the name, where and when, spent and orders, what they bought, the waiting flag, one action', () => {
-    for (const l of LOCALES) {
-      const html = renderCustomerCard(card(), l, NOW);
-      expect(html, l).toContain('data-card-body');
-      expect(html, l).toContain('<span class="face face-xl');
-      expect(html, l).toContain('<h1 class="pc-name" id="pc-name"><bdi>Maya Rahman</bdi></h1>');
-      expect(html, l).toContain(`<p class="pc-wait">${esc(t(l, 'inbox.filter.pending'))}</p>`);
-      expect(html, l).toContain(`<p class="pc-regular">${esc(t(l, 'pcard.regular'))}</p>`);
-      expect(html, l).toContain(esc(t(l, 'pcard.spent')));
-      expect(html, l).toContain(esc(t(l, 'pcard.orders')));
-      expect(html, l).toContain(esc(t(l, 'pcard.bought')));
-      // One door, drawn as the product draws a door (a link is never a button, buttons-and-doors.test.ts).
-      expect(html.match(/<a class="deeper pc-open"/g), l).toHaveLength(1);
-      expect(html, l).toContain('href="/app/inbox/c0de0000-0000-4000-8000-000000000001#latest"');
-    }
-  });
-
-  it('not waiting, not a regular: no flag, no mark; nothing bought: what they asked about; neither: says so', () => {
-    const quiet = renderCustomerCard(card({ waiting: false, value: { ...card().value, regular: false, spent: null, orders: 0 },
-      bought: [], askedAbout: [{ name: 'Apron', nameZh: null }] }), 'en', NOW);
-    expect(quiet).not.toContain('pc-wait');
-    expect(quiet).not.toContain('pc-regular');
-    expect(quiet).toContain(t('en', 'pcard.askedAbout'));
-    expect(quiet).toContain(t('en', 'pcard.nothingSpent'));
-    expect(renderCustomerCard(card({ bought: [], askedAbout: [] }), 'en', NOW)).toContain(t('en', 'pcard.nothingYet'));
-  });
-
+  // Rule 168 (2026-12-11): the old card left with the old record; the sheet's card is the preview (customer-preview.test.ts).
   it('every page carries the closed sheet it springs up in; it springs only for a reader who did not ask for less motion', () => {
     for (const l of LOCALES) {
       const html = shell({ title: 'T', active: 'home', locale: l, path: '/app', bodyHtml: '' });

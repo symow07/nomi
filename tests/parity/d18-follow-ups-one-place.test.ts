@@ -41,6 +41,7 @@ describe('D18 · follow-ups in one place', () => {
     expect(src('splitInbox.ts')).toMatch(/data\.filter === 'quiet' \? `<p class="si-found si-rule">/);
     expect(src('splitInbox.ts')).toContain("const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';");
     expect(src('employee.ts')).toContain('export const FOLLOW_UPS_PAGE = `${ASSISTANT_HOME}/follow-ups`;');
-    expect(src('contacts.ts')).toContain("deeper('/app/inbox?filter=quiet', t(locale, 'followUp.d18.seeQuiet'))");
+    // Rule 168 (2026-12-11): Follow-ups' strip of doors holds Gone quiet as one of its four.
+    expect(src('contacts.ts')).toContain("lane('/app/inbox?filter=quiet', t(locale, 'fu.quiet')");
   });
 });

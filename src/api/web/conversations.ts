@@ -578,6 +578,49 @@ function deletionSection(f: CustomerFile, locale: Locale, viewer: Viewer, now: D
 export const customerFileTitle = (locale: Locale, f: Pick<CustomerFile, 'buyer'>): string =>
   `${f.buyer ?? t(locale, 'common.buyer')} · ${t(locale, 'conv.file.title')}`;
 
+/** What this conversation came to: the products, the latest price worked out, the latest order (its reference opens it), corrections. */
+function contextRows(f: CustomerFile, locale: Locale, embedded: boolean): string {
+  const ctx = f.context, pcs = t(locale, 'product.unit.pcs');
+  return [
+    ctx.products.length ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.products'))}</div><div>${ctx.products.map((pr) =>
+      // CC-31 — her own article number only; one the import made up is not hers to read.
+      `<bdi>${esc(productName(locale, pr) ?? t(locale, 'conv.unnamed'))}</bdi>${ownSku(pr.sku) ? `<span class="muted"> · <bdi>${esc(ownSku(pr.sku)!)}</bdi></span>` : ''}`).join('<br>')}</div></div>` : '',
+    // Each figure isolated, so Arabic keeps quantity, price and total apart and in order.
+    ctx.latestQuote ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.quote'))}</div><div>${[
+      show.quantityOf(locale, ctx.latestQuote.qty, pcs),
+      perPiece(locale, ctx.latestQuote.unitPrice),
+      `${t(locale, 'product.detail.total')} ${show.money(locale, ctx.latestQuote.total)}`,
+    ].map((x) => `<bdi class="fig">${esc(x)}</bdi>`).join(' · ')}</div></div>` : '',
+    ctx.order ? `<div class="cx"><div class="cx-l">${esc(t(locale, embedded ? 'customers.latestCustomerOrder' : 'conv.ctx.order'))}</div><div>${
+      // G4 — the reference opens the order, so what she tells a buyer who asks
+      // after it is one tap away.
+      ctx.order.id ? `<a href="/app/orders/${encodeURIComponent(ctx.order.id)}">${esc(show.orderNumber(locale, ctx.order.reference))}</a>` : esc(show.orderNumber(locale, ctx.order.reference))
+    } · ${esc(orderStatusName(locale, ctx.order.status))}${ctx.order.total !== null ? ` · ${esc(show.money(locale, ctx.order.total))}` : ''}</div></div>` : '',
+    ctx.corrections.length ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.corrections'))}</div><div>${esc(formatList(locale, ctx.corrections.map((c) => capabilityName(locale, c))))}</div></div>` : '',
+  ].filter(Boolean).join('');
+}
+
+/**
+ * Rule 168 (2026-12-11) — what the record keeps of the conversation it is open on, unfolded: what it came to (products,
+ * latest price, latest order whole in its own row), then what the panel knew (customerFacts: asked about, prices worked
+ * out and told, promised, on record, on the calendar, who acted). Nothing when none of it exists.
+ */
+export function renderRecordFacts(f: CustomerFile, factsHtml: string, locale: Locale): string {
+  const rows = contextRows(f, locale, true);
+  if (!rows && !factsHtml) return '';
+  return `<section class="rc-sec rc-told" id="record-prices"><h2 class="rc-h2">${esc(t(locale, 'conv.ctx.title'))}</h2>${rows ? `<div class="block">${rows}</div>` : ''}${
+    factsHtml ? `<div class="ca-facts">${factsHtml}</div>` : ''}</section>`;
+}
+
+/**
+ * Rule 168 (2026-12-11) — the customer record keeps one fold of the conversation's file: contact and privacy (asked
+ * not to be written to, a copy of their data, deleting it). Rare acts, and the irreversible one, so folded; open when
+ * something there waits.
+ */
+export function renderRecordPrivacy(f: CustomerFile, locale: Locale, now: Date, viewer: Viewer = OWNER_VIEW, returnHref?: string): string {
+  return `<details class="record-section rc-privacy" id="record-privacy"${f.deletionAsk || f.deletion?.state === 'open' || f.optOut ? ' open' : ''}><summary>${esc(t(locale, 'record.privacy'))}</summary>${optOutSection(f, locale, viewer, returnHref)}${copySection(f, locale, viewer)}${deletionSection(f, locale, viewer, now)}</details>`;
+}
+
 export function renderCustomerFile(
   f: CustomerFile, locale: Locale, now: Date, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   opts: { readonly embedded?: boolean; readonly returnHref?: string; readonly needSaid?: boolean } = {},
@@ -616,24 +659,7 @@ export function renderCustomerFile(
         ${/* CC-25 — this is the recent part; every word, paged, is the conversation. */ ''}${deeper(conversationUrl(f.conversationId), t(locale, 'conv.tl.whole'))}`
       : `<div class="empty muted">${esc(t(locale, 'conv.tl.empty'))}</div>`}</div>`;
 
-  const ctx = f.context;
-  const ctxParts = [
-    ctx.products.length ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.products'))}</div><div>${ctx.products.map((pr) =>
-      // CC-31 — her own article number only; one the import made up is not hers to read.
-      `<bdi>${esc(productName(locale, pr) ?? t(locale, 'conv.unnamed'))}</bdi>${ownSku(pr.sku) ? `<span class="muted"> · <bdi>${esc(ownSku(pr.sku)!)}</bdi></span>` : ''}`).join('<br>')}</div></div>` : '',
-    // Each figure isolated, so Arabic keeps quantity, price and total apart and in order.
-    ctx.latestQuote ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.quote'))}</div><div>${[
-      show.quantityOf(locale, ctx.latestQuote.qty, pcs),
-      perPiece(locale, ctx.latestQuote.unitPrice),
-      `${t(locale, 'product.detail.total')} ${show.money(locale, ctx.latestQuote.total)}`,
-    ].map((x) => `<bdi class="fig">${esc(x)}</bdi>`).join(' · ')}</div></div>` : '',
-    ctx.order ? `<div class="cx"><div class="cx-l">${esc(t(locale, opts.embedded ? 'customers.latestCustomerOrder' : 'conv.ctx.order'))}</div><div>${
-      // G4 — the reference opens the order, so what she tells a buyer who asks
-      // after it is one tap away.
-      ctx.order.id ? `<a href="/app/orders/${encodeURIComponent(ctx.order.id)}">${esc(show.orderNumber(locale, ctx.order.reference))}</a>` : esc(show.orderNumber(locale, ctx.order.reference))
-    } · ${esc(orderStatusName(locale, ctx.order.status))}${ctx.order.total !== null ? ` · ${esc(show.money(locale, ctx.order.total))}` : ''}</div></div>` : '',
-    ctx.corrections.length ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.corrections'))}</div><div>${esc(formatList(locale, ctx.corrections.map((c) => capabilityName(locale, c))))}</div></div>` : '',
-  ].filter(Boolean).join('');
+  const ctxParts = contextRows(f, locale, Boolean(opts.embedded));
   const context = ctxParts ? `<div class="block">${opts.embedded ? '' : `<h2>${esc(t(locale, 'conv.ctx.title'))}</h2>`}${ctxParts}</div>` : '';
 
   // Decision 4 — it goes somewhere, so it is a door, not a button.

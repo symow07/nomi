@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { shell } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
-import { renderListPane, customerFacts, renderPanes } from '../../src/api/web/panes.js';
+import { renderListPane, renderPanes } from '../../src/api/web/panes.js';
 import type { InboxList, ConversationSummary } from '../../src/api/web/inbox.js';
-import type { CustomerPanel } from '../../src/db/customerPanel.js';
-import { moneyFromRow } from '../../src/core/types/money.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { linkedCss } from './linked-css.js';
 import { buttonsAndDoors } from './buttons-and-doors.js';
@@ -116,35 +114,6 @@ describe('the list pane', () => {
 });
 
 describe('what is on record about a customer', () => {
-  const usd = (n: string) => moneyFromRow(n, 'USD')!;
-  const panel: CustomerPanel = {
-    clientId: 'cl-1', name: 'Maya Rahman', country: 'GB', channel: 'whatsapp', address: '447700900123', language: 'en',
-    firstWrote: new Date('2026-09-02T10:00:00Z'), conversations: 2,
-    askedAbout: [{ name: 'Rose Face Serum', nameZh: null, count: 3, lastAt: NOW }],
-    prices: [{ unitPrice: usd('34.9'), name: 'Rose Face Serum', nameZh: null, at: new Date('2026-09-02T10:00:00Z'), conversationId: 'c-9', toldAt: null }],
-    samples: [{ askedAt: new Date('2026-09-12T10:00:00Z'), handledAt: new Date('2026-09-13T10:00:00Z') }],
-    promised: [{ said: 'I\'ll check the 100 ml and write by Friday.', dueOn: '2026-10-02', byAssistant: true, conversationId: 'c-1' }],
-    orders: [{ id: 'o-1', reference: 'W-1042', status: 'confirmed', at: new Date('2026-09-20T10:00:00Z') }],
-    activity: [
-      { kind: 'waiting', at: NOW },
-      { kind: 'alone', at: NOW },
-      { kind: 'draft_sent', at: new Date('2026-09-02T10:00:00Z') },
-      { kind: 'not_reached', by: 'assistant', at: new Date('2026-08-28T10:00:00Z') },
-    ],
-  };
-
-  it('a block with nothing in it is not drawn — no zero, no empty heading', () => {
-    const html = customerFacts({ ...panel, askedAbout: [], prices: [], samples: [], promised: [], orders: [], activity: [] }, [], 'en', NOW, 'c-1');
-    for (const h of ['Asked about', 'Prices worked out', 'Promised', 'On record', 'On the calendar', 'Activity']) expect(html).not.toContain(`<h3>${h}</h3>`);
-  });
-
-  it('phase 9 · a price row: the price and its product on one line, the time on the next, no stray separator (V1-226)', () => {
-    const html = customerFacts(panel, [], 'en', NOW, 'c-1');
-    const row = html.slice(html.indexOf('$34.90'), html.indexOf('</li>', html.indexOf('$34.90')));
-    expect(row).toMatch(/Rose Face Serum<\/bdi><br><span class="muted small">/);
-    expect(row).not.toMatch(/ · [^<]*\d{1,2}:\d{2}/);
-  });
-
   it('the panes: drawn always, laid out by width — below 1100 px the conversation stands alone', () => {
     const html = renderPanes('<aside class="listpane"></aside>', '<h1>x</h1>', '<aside class="panel"></aside>');
     expect(html.startsWith('<div class="panes"><aside class="listpane">')).toBe(true);

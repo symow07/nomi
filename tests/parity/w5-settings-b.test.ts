@@ -247,10 +247,11 @@ describe('w4-settings-b-outreach-15, -16, -18 · the fold apart from the search;
   it('"Never write to them again" is outlined like the row\'s other buttons, never ghost words', () => {
     for (const l of LOCALES) {
       const html = renderContacts(view([wrote]), l, null);
-      expect(html, l).toContain(`<button class="btn" type="submit">${esc(t(l, 'contacts.suppress.button'))}</button>`);
+      // Rule 168 (2026-12-11): a button in the row's "More" menu, beside the archive, never ghost words.
+      expect(html, l).toContain(`<button type="submit">${esc(t(l, 'contacts.suppress.button'))}</button>`);
       expect(html, l).not.toContain('btn ghost');
       // Audit batch 5 — folded under "More" on each row: it cannot be undone, and was the page's loudest thing.
-      const fold = html.slice(html.indexOf('<details class="ct-more">'));
+      const fold = html.slice(html.indexOf('<details class="ct-more fu-more">'));
       expect(fold.slice(0, fold.indexOf('</details>')), l).toContain(esc(t(l, 'contacts.suppress.button')));
     }
   });

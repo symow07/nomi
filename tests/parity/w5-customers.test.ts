@@ -10,8 +10,8 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { dayKey, dayStart } from '../../src/core/owner/i18n/format.js';
 import type { Tx } from '../../src/db/client.js';
-import { loadCustomerCard, type CustomerCard } from '../../src/db/customerCard.js';
-import { renderCustomerCard, cardOpenedFrom } from '../../src/api/web/customerCard.js';
+import { loadCustomerCard } from '../../src/db/customerCard.js';
+import { cardOpenedFrom } from '../../src/api/web/customerCard.js';
 import { readAttention, quietAfterPrice, type AttentionItem } from '../../src/db/inboxAttention.js';
 import { type InboxList, type ConversationSummary } from '../../src/api/web/inbox.js';
 import { renderCalendar, parseCalendarQuery } from '../../src/api/web/calendar.js';
@@ -89,25 +89,13 @@ describe('w4-customers-25 · w4-conversation-12 · the card: what they asked abo
     expect(convs.sql).toContain('c.assigned_to is not null and (c.assigned_to =');
   });
 
-  const card = (over: Partial<CustomerCard> = {}): CustomerCard => ({
-    clientId: C(3), name: 'Aisha Bello', photo: null, channels: ['whatsapp'], lastWrote: NOW, bought: [], askedAbout: [],
-    value: { clientId: C(3), spent: null, orders: 0, lastOrderAt: null, regular: false, quietSince: null },
-    waiting: true, conversationId: V(3), ...over,
-  });
 
+  // Rule 168: the card these held is the preview now (customer-preview.test.ts draws its flag and its door).
   it('the waiting flag is the strip\'s and the Inbox\'s word, in every language', () => {
-    for (const l of LOCALES) {
-      const html = renderCustomerCard(card(), l, NOW);
-      expect(html, l).toContain(`<p class="pc-wait">${shown(l, 'inbox.filter.pending')}</p>`);
-      expect(t(l, 'inbox.filter.pending'), l).toBe(t(l, 'buyers.group.needsYou'));
-    }
+    for (const l of LOCALES) expect(t(l, 'inbox.filter.pending'), l).toBe(t(l, 'buyers.group.needsYou'));
   });
 
   it('opened from the conversation its door leads to, it has no door; the page form leads back there', () => {
-    for (const l of LOCALES) {
-      expect(renderCustomerCard(card(), l, NOW, V(3)), l).not.toContain('pc-open');
-      expect(renderCustomerCard(card(), l, NOW, V(4)), l).toContain('<a class="deeper pc-open"');
-    }
     expect(cardOpenedFrom(`https://app.nomidoes.com/app/inbox/${V(3)}`, 'app.nomidoes.com')).toBe(V(3));
     expect(cardOpenedFrom(`https://app.nomidoes.com/app/inbox/${V(3)}?before=1_2`, 'app.nomidoes.com')).toBe(V(3));
     expect(cardOpenedFrom(`https://elsewhere.test/app/inbox/${V(3)}`, 'app.nomidoes.com')).toBeNull();
@@ -118,7 +106,8 @@ describe('w4-customers-25 · w4-conversation-12 · the card: what they asked abo
     const app = webAppSource();
     expect(app).toContain('readCustomerSelection(tx, {businessId:bid.value,clientId:id,viewerId:personOf(s).id');
     expect(app).toContain('cardOpenedFrom(req.headers.referer, req.headers.host)');
-    expect(read('src/api/web/customers.ts')).toContain("opts.openedFrom?conversationUrl(opts.openedFrom):'/app/customers'");
+    // Rule 168: the record is drawn by customerRecord.ts now; its way back is the same.
+    expect(read('src/api/web/customerRecord.ts')).toContain("v.openedFrom ? conversationUrl(v.openedFrom) : '/app/customers'");
   });
 
   it('w4-customers-26 · its one action is the primary one (the brand fill), its words inside their padding', () => {

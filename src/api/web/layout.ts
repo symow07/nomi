@@ -48,6 +48,7 @@ import { WIDTH_CSS } from './widthStyle.js';
 import { LIFT_CSS, DOOR_LIFT_CSS } from './liftStyle.js';
 import { TODAY_FACE_CSS } from './todayFaceStyle.js';
 import { PREVIEW_CSS } from './customerPreviewStyle.js';
+import { CUSTOMER_REDESIGN_CSS } from './customerRedesignStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
@@ -585,7 +586,8 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
   /* Undo, inside the notice that says what was done. */
   .flash.has-undo { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); flex-wrap:wrap; }
   .flash .undo { margin:0; }
-${PREVIEW_CSS}`;
+${PREVIEW_CSS}
+${CUSTOMER_REDESIGN_CSS}`;
 
 /**
  * The switcher's rules, defined once: the shell carries them, and so does a

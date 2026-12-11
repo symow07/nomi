@@ -1,4 +1,9 @@
 import * as show from './values.js';
+import { readFieldValues } from '../../db/customerFields.js';
+import { loadCustomerProfile } from '../../db/customerProfile.js';
+import { renderRecord } from './customerRecord.js';
+import { renderRecordPrivacy, renderRecordFacts } from './conversations.js';
+import { loadCustomerPanel } from '../../db/customerPanel.js';
 import { weekFromForm, weekText, dayName } from '../../core/owner/week.js';
 import { asciiDigits } from '../../core/safety/numerals.js';
 import { channelsFromForm } from './assistants.js';
@@ -16,9 +21,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Tx } from '../../db/client.js';
 import { readCustomerSelection } from '../../db/customers.js';
 import { readDetails } from '../../db/customerEdits.js';
-import { renderAbout } from './customerAdd.js';
-import { readFieldValues } from '../../db/customerFields.js';
-import { renderCustomerRecord, customerArea, customerReturnHref } from './customers.js';
+import { customerArea, customerReturnHref } from './customers.js';
 import { renderPersonSection, renderSamePersonPage, samePersonBack } from './samePerson.js';
 import { dismissPair, linkPersons, makeLinkCode, personView, setPersonMain, suggestedPairs, unlinkPerson } from '../../db/persons.js';
 import { cardOpenedFrom, renderCustomerPreview } from './customerCard.js';
@@ -64,9 +67,8 @@ import { booksMay, mayDo, validatePerson } from '../../core/conversation/people.
 import { NAME_HOME } from './employee.js';
 import { loadCustomerFile } from './conversations.js';
 import { labelsBlock, customerFacts } from './panes.js';
-import { loadCustomerPanel } from '../../db/customerPanel.js';
-import { recordSpendAlone } from '../../db/usage.js';
 import { loadCalendar } from '../../db/calendar.js';
+import { recordSpendAlone } from '../../db/usage.js';
 import {
   saveIdentifiers,
   loadBusinessProfile,
@@ -841,30 +843,36 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
       clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
       allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) })) : null;
-    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    // Rule 168 (2026-12-11) — the record redrawn: what happened, beside one profile column (customerRecord.ts).
     const now = new Date();
-    const panel = bid.ok && selection.conversationId && file ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, selection.conversationId!)) : null;
-    const today = dayKey(now, workspaceZone());
-    const factsHtml = panel && selection.conversationId ? customerFacts(panel, (await loadCalendar(deps.db, s.businessId, {
-      from: today, to: addDays(today, 15), category: null, buyer: panel.clientId, outreach: outreachShown(),
-    }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
     // Block P (0244) — the person this customer belongs to: their records, what may be them, the link code, the history.
     const linkQ = (req.query as Record<string, unknown>)['link'];
     const person = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => personView(tx, selection.card.clientId, typeof linkQ === 'string' ? linkQ : '')) : null;
     const personHtml = person ? renderPersonSection(person, selection.card.clientId, locale, now, `/app/customers/${selection.card.clientId}`) : '';
-    // Jury fix G4 — their own details beside the timeline; the owner changes them on a page of its own.
-    const about = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => {
-      const d = await readDetails(tx, bid.value, selection.card.clientId);
-      return d ? { d, own: await readFieldValues(tx, bid.value, selection.card.clientId) } : null;
-    }) : null;
-    const aboutHtml = about ? renderAbout(locale, selection.card.clientId, about.d, mayDo(personOf(s), 'data_rights'), about.own) : '';
+    // Jury fix G4 — their own details; the owner changes them on a page of its own.
+    const read = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
+      details: await readDetails(tx, bid.value, selection.card.clientId),
+      own: await readFieldValues(tx, bid.value, selection.card.clientId),
+      profile: await loadCustomerProfile(tx, bid.value, selection.card.clientId, selection.card.conversationId),
+      panel: selection.conversationId && file ? await loadCustomerPanel(tx, selection.conversationId) : null,
+    })) : null;
+    if (!read) return reply.callNotFound();
+    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    const today = dayKey(now, workspaceZone());
+    const factsHtml = read.panel && selection.conversationId ? customerFacts(read.panel, (await loadCalendar(deps.db, s.businessId, {
+      from: today, to: addDays(today, 15), category: null, buyer: read.panel.clientId, outreach: outreachShown(),
+    }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
+    const returnHref = query.from === undefined ? undefined : customerReturnHref(query.from);
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
-      bodyHtml: customerArea(renderCustomerRecord(selection,file,locale,now,personOf(s),
-        {openedFrom,...(query.from === undefined ? {} : {returnHref:customerReturnHref(query.from)}),flash:takeFlash(req,reply),
-          ...(labelled ? {labelsHtml:labelsBlock(labelled,locale,null,{...(openedFrom ? {opened:openedFrom} : {}),
-            ...(selection.conversationId ? {conversation:selection.conversationId} : {}),...(query.from !== undefined ? {from:query.from} : {})})} : {}),
-          ...(factsHtml ? {factsHtml} : {}),personHtml,aboutHtml}),locale,'all'),
+      bodyHtml: customerArea(renderRecord({
+        selection, profile: read.profile, details: read.details, own: read.own, labels: labelled?.labels ?? [],
+        labelsHtml: labelled ? labelsBlock(labelled, locale, null, { ...(openedFrom ? { opened: openedFrom } : {}),
+          ...(selection.conversationId ? { conversation: selection.conversationId } : {}), ...(query.from !== undefined ? { from: query.from } : {}) }) : '',
+        personHtml, factsHtml: file ? renderRecordFacts(file, factsHtml, locale) : '', privacyHtml: file ? renderRecordPrivacy(file, locale, now, personOf(s), returnHref) : '',
+        mayEdit: mayDo(personOf(s), 'data_rights'), openedFrom, flash: takeFlash(req, reply),
+        ...(returnHref ? { returnHref } : {}),
+      }, locale, now), locale, 'all'),
     }));
   });
 

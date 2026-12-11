@@ -37,12 +37,13 @@ describe('Block 3 F41 — compact outreach browsing and deliberate editing', () 
     expect(html).toContain('action="/app/sequences"');
     expect(html).toContain('1 e-mails');
   });
-  it('moves contact explanation after rows and keeps consent guidance at its decision', () => {
+  // Rule 168 (2026-12-11): the owner "didn't understand anything" on Follow-ups; the about fold left, each row says its own answer.
+  it('keeps no explanation fold around the rows and keeps consent guidance at its decision', () => {
     for (const locale of LOCALES) {
       const html = renderContacts({ contacts: [c], outreach: new Map([['email', true]]), satisfied: new Set(['verified_sending_domain']) }, locale, null);
       const row = html.slice(html.indexOf('<li class="ct '), html.indexOf('</li>', html.indexOf('<li class="ct ')));
       expect(row).toContain(esc(t(locale, 'contacts.attest.hint')));
-      expect(html.indexOf('class="contacts-about"')).toBeGreaterThan(html.indexOf('<li class="ct '));
+      expect(html).not.toContain('class="contacts-about"');
       expect(html).toContain('action="/app/contacts/consent"');
       expect(html).toContain('action="/app/customers/outreach/suppress"');
     }

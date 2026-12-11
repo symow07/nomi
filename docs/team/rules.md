@@ -191,6 +191,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **165** Products named each as a line of one order are priced together, not asked "which one?" · [`assistant`](rules/assistant.md)
 - **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 - **167** Voice messages and photos are heard and seen on Telegram, Instagram and Messenger too · [`channels`](rules/channels.md)
+- **168** The customer record tells what happened; Follow-ups answers one question per person; Alerts list each person waiting · [`pages`](rules/pages.md)
 
 ## Read next
 

@@ -75,8 +75,10 @@ d('Area 3 canonical Customers routes and legacy command boundaries', () => {
   it('record composes overview and selected history, keeps a card fragment and no-chat honesty',async()=>{
     const r=await get(`/app/customers/${customer}?conversation=${conversation}&from=${encodeURIComponent('/app/customers?q=Actual#customer-'+customer)}`);
     expect(r.statusCode).toBe(200);expect(r.body.match(/<h1\b/g)).toHaveLength(1);
-    expect(r.body).toContain('data-card-body');expect(r.body).toContain('Actual conversation words');
-    expect(r.body).toContain(`action="/app/conversations/${conversation}/name"`);
+    expect(r.body).toContain('Actual conversation words');
+    // Rule 168 (2026-12-11): the card fragment is the sheet's own page; the name is changed on the details page.
+    expect((await get(`/app/customers/${customer}/card`)).body).toContain('data-card-body');
+    expect(r.body).toContain(`href="/app/customers/${customer}/details"`);
     for(const anchor of ['copy','deletion','opt-out'])expect(r.body).toContain(`id="${anchor}"`);
     expect(r.body).toContain('/app/customers?q=Actual#customer-'+customer);
     const empty=await get('/app/customers/'+noChat);expect(empty.statusCode).toBe(200);expect(empty.body).toContain('No conversations yet');
@@ -140,7 +142,7 @@ d('Area 3 canonical Customers routes and legacy command boundaries', () => {
   it('rename and stop forms keep a filtered, paged list return through commands and the legacy GET alias',async()=>{
     const from=`/app/customers?q=Actual&label=${label}&after=page-cursor#customer-${customer}`;
     const record=await get(`/app/customers/${customer}?conversation=${conversation}&from=${encodeURIComponent(from)}`);
-    for(const action of ['name','opt-out/record']){
+    for(const action of ['opt-out/record']){
       const form=new RegExp(`<form[^>]+action="/app/conversations/${conversation}/${action}"[^>]*>([\\s\\S]*?)</form>`).exec(record.body);
       expect(form,action).not.toBeNull();expect(form![1]).toContain('name="from"');
     }

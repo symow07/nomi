@@ -226,9 +226,10 @@ describe('CC-13 · each language its own punctuation, and a figure spaced from i
     for (const l of ['en', 'ar'] as const) {
       const html = withoutIsolates(renderContacts(contacts([row]), l, null));
       expect(html, l).not.toMatch(/[：　]/);
-      expect(html, l).toContain(`${esc(t(l, 'contacts.channel.email'))} · ${esc(t(l, 'contacts.source.manual'))}`);
+      // Rule 168: the row's address and its facts, apart by " · " (the channel has a column of its own).
+      expect(html, l).toMatch(/<\/bdi> · <bdi>Buyer<\/bdi>/);
     }
-    expect(withoutIsolates(renderContacts(contacts([row]), 'zh', null))).toContain(`${t('zh', 'contacts.channel.email')} · ${t('zh', 'contacts.source.manual')}`);
+    expect(withoutIsolates(renderContacts(contacts([row]), 'zh', null))).toMatch(/<\/bdi> · <bdi>Buyer<\/bdi>/);
   });
 
   it('an order: the quantity in the page\'s own unit word, and the tracking line\'s colon', () => {

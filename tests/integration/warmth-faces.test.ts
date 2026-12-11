@@ -175,15 +175,16 @@ d('the warmth run · faces, value and the profile card (requires DATABASE_URL + 
   });
 
   it('the card\'s page: the photo, what was bought, spent and orders, the waiting flag by the Inbox\'s own rule, one door', async () => {
+    // Rule 168 (2026-12-11): the record is redrawn; the sheet a face opens is its own page (/card, rule 148).
     const maya = (await get(`/app/customers/${ids.maya}`)).body;
-    expect(maya).toContain('<h1 class="pc-name" id="pc-name"><bdi>Maya Rahman</bdi></h1>');
+    expect(maya).toContain('<h1 class="rc-h1"><bdi>Maya Rahman</bdi></h1>');
     expect(maya).toContain(`/app/faces/${ids.maya}?v=`);
     expect(maya).toContain('Canvas tote');
     expect(maya).toContain('Regular');
-    expect(maya).not.toContain('class="pc-wait"');
+    expect(maya).not.toContain('rc-status is-needs');
     expect(maya).toContain(`href="/app/inbox/${ids.mayaConv}#latest"`);
     const omar = (await get(`/app/customers/${ids.omar}`)).body;
-    expect(omar).toContain('class="pc-wait"');
+    expect(omar).toContain('rc-status is-needs');
     expect(omar).toContain('class="face-i">O</span>');
     expect(omar).not.toContain(`/app/faces/${ids.omar}`);
     expect((await get(`/app/customers/${ids.stranger}`)).statusCode).toBe(404);
