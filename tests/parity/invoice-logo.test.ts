@@ -8,7 +8,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { webAppSource } from '../web-app-source.js';
 
 /**
- * 0274 (the owner, 2026-12-11) — "the customer should be able to upload their logo… so it can be printed on the
+ * 0275 (the owner, 2026-12-11) — "the customer should be able to upload their logo… so it can be printed on the
  * invoice". What a logo is comes from its bytes, never from its name; the PDF draws it at the head; a file the PDF
  * cannot draw is refused, never half-drawn.
  */
@@ -36,7 +36,7 @@ const view: InvoicePdfView = {
   totals: { net: '10.00', tax: '0.00', total: '10.00', credited: '0.00', paid: '0.00', owed: '10.00' },
 };
 
-describe('0274 · the invoice logo', () => {
+describe('0275 · the invoice logo', () => {
   it('a PNG or a JPEG is known by its bytes; anything else is not a logo', () => {
     expect(logoType(png(2, 2, 255))).toBe('image/png');
     expect(logoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]))).toBe('image/jpeg');
@@ -66,7 +66,7 @@ describe('0274 · the invoice logo', () => {
     }
     const get = src.indexOf("app.get('/app/books/logo'"); expect(get).toBeGreaterThan(0);
     expect(src.slice(get, get + 300)).toContain('sessionOf(req)');
-    expect(readFileSync(new URL('../../migrations/0274_invoice_logo.sql', import.meta.url), 'utf8')).toContain('1048576');
+    expect(readFileSync(new URL('../../migrations/0275_invoice_logo.sql', import.meta.url), 'utf8')).toContain('1048576');
   });
   it('the logo words are in all five languages', () => {
     const keys = Object.keys(messages.en).filter((k) => k.startsWith('invoiceLook.')) as (keyof typeof messages.en)[];

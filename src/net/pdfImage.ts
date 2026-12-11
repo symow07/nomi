@@ -2,7 +2,7 @@ import { deflateSync, inflateSync } from 'node:zlib';
 import type { PdfImage } from '../core/books/invoicePdf.js';
 
 /**
- * THE BUSINESS'S LOGO, made ready for the invoice PDF (0274). A PDF carries a JPEG as it is (DCTDecode); a PNG is
+ * THE BUSINESS'S LOGO, made ready for the invoice PDF (0275). A PDF carries a JPEG as it is (DCTDecode); a PNG is
  * read here, its rows unfiltered, its colours and its transparency split into two images (the picture and its soft
  * mask), each deflated again. Only what a logo is commonly saved as is read: JPEG (grey or colour) and PNG that is
  * not interlaced. Anything else is `null`, and the upload is refused with a sentence asking for a standard PNG or JPEG,

@@ -207,7 +207,7 @@ export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoic
   const lines = setNotice({ text: t(locale, on ? 'invoice.settings.stateOn' : 'invoice.settings.stateOff'), id: 'invoices-state' })
     + setNotice({ text: t(locale, 'booksSend.settings.reminders') }) + setNotice({ text: t(locale, 'invoice.settings.promise') });
   const head = pageHead(t(locale, 'side.booksInvoices'), t(locale, 'setBooks.inv.lede'));
-  // 0274 (the owner, 2026-12-11) — the business's logo, printed at the head of every invoice and credit note. Its own
+  // 0275 (the owner, 2026-12-11) — the business's logo, printed at the head of every invoice and credit note. Its own
   // form, sent at once: a file is chosen, uploaded and shown here; Remove sits apart and asks first.
   const picture = logo ? `<img class="inv-logo-shot" src="/app/books/logo?v=${esc(logo)}" alt="${esc(t(locale, 'invoiceLook.logo.label'))}" />`
     : `<p class="inv-logo-none">${esc(t(locale, 'invoiceLook.logo.none'))}</p>`;

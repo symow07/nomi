@@ -175,7 +175,7 @@ export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId
     words: pdfWordsOf(invoiceLanguageOf(v.partyLanguage)),
     paper: paperOf(b.paper, b.country), paymentDetails: b.payment, poNumber: v.poNumber ?? null, terms: v.terms ?? null,
     draft: v.status === 'draft',
-    // 0274 — the business's logo at the head of the page, where it uploaded one.
+    // 0275 — the business's logo at the head of the page, where it uploaded one.
     logo: b.logo_type && b.logo_bytes ? logoForPdf(b.logo_type, new Uint8Array(b.logo_bytes)) : null,
     seller: { name: b.name, address: b.address, lines: sellerLines },
     billedTo: { name: bt.name, address: bt.address, lines: partyLines },

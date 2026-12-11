@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0274 — THE BUSINESS'S LOGO ON ITS INVOICES
+-- 0275 — THE BUSINESS'S LOGO ON ITS INVOICES
 --
 -- The owner, 2026-12-11: "the customer should be able to upload their logo or stuff like that, so it can be printed on
 -- the invoice. It should be a professional invoice, not just a generic text on a paper." The owner uploads one logo on
