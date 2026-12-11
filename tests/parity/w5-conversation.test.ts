@@ -190,8 +190,8 @@ describe('the take-over card (w4-conversation-03, -04)', () => {
       const drafted = page(detail({ status: 'awaiting', people: [OWNER, CHEN], pendingDraft: { draftId: 'd', capability: 'quote', draftText: 'Hello' } }), l);
       expect(drafted, l).not.toContain(esc(t(l, 'takeover.status.aiDraft')));
       expect(drafted, l).not.toContain('class="card takeover');
-      // Jury fix C9 (DESK-14) — the hand-over is the head's, once, whoever holds the conversation; never a card's.
-      const once = (html: string): void => { expect(html.split('/handto').length - 1, l).toBe(1); expect(html, l).toContain('class="tk-pop cu-assign"'); };
+      // Jury fix C9 (DESK-14) — the hand-over is the head's (in its More menu, the owner 2026-12-11), once, whoever holds the conversation; never a card's.
+      const once = (html: string): void => { expect(html.split('/handto').length - 1, l).toBe(1); expect(html, l).toContain('class="handto conv-assign"'); };
       once(drafted);
       const answered = page(detail({ people: [OWNER, CHEN] }), l);
       expect(answered, l).toContain('class="card takeover');
