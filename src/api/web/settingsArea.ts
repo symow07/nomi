@@ -61,6 +61,7 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/assistant/prices':{desc:d('settings.desc.prices')},
   '/app/assistant/knowledge/procedures':{desc:d('settings.desc.procedures')},
   '/app/assistant/knowledge/to-you':{desc:d('settings.desc.topics')},
+  '/app/assistant/knows':{desc:d('settings.desc.knows')},
   '/app/assistant/knowledge/checks':{desc:d('settings.desc.checks')},
   '/app/assistant/practice':{desc:d('settings.desc.practice')},
   '/app/assistant/knowledge#ask-q':{desc:d('settings.desc.ask')},

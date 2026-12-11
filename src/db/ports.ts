@@ -67,6 +67,8 @@ export interface Tenant {
    * Absent (fakes, tools that build a tenant by hand): nothing is looked up and nothing is kept.
    */
   readonly bank?: AnswerBankRepo;
+  /** Rule 159 (0274) — counts the vault's uses for this workspace. Absent in stores built before the vault. */
+  readonly knowHow?: KnowHowRepo;
   /** TZ — the workspace's own time zone; night-shift windows and "today" resolve in it. */
   zone(): Promise<string>;
   /** B4 (jury fix) — the owner's working hours as she saved them (`businesses.working_hours`, rule 117); null: none. */
@@ -86,6 +88,11 @@ export interface Tenant {
 export interface ProofRepo {
   /** Idempotent: one live token per quote. Null when the quote is not ours. */
   issue(quoteId: string): Promise<{ token: string } | null>;
+}
+
+/** Rule 159 (0274) — an entry of the vault guided the writer, or its own words were said with no model. */
+export interface KnowHowRepo {
+  used(ids: readonly string[], as: 'guided' | 'said'): Promise<void>;
 }
 
 /** Rule 153 (0272) — where a kept answer is found, and how everything is kept. */

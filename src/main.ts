@@ -142,6 +142,7 @@ import { requestLogger } from './api/requestLog.js';
 import { loggableLine, loggableMessage } from './security/loggable.js';
 import { mailUnmailedLedger } from './db/erasureMail.js';
 import { billingHeld, recordMetaOpen } from './db/billing.js';
+import { syncKnowHow } from './db/knowHow.js';
 import { claimMorningSummaries } from './db/morningSummary.js';
 import { claimDeskAlerts } from './db/deskAlerts.js';
 import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
@@ -699,6 +700,13 @@ export async function buildProduction(
   // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
   // app, which the database learns here from the operator's one variable.
   { const review = metaReviewFrom(process.env); await recordMetaOpen(db, review.state === 'approved' ? review.on : null); }
+
+  // Rule 159 (0274) — the vault of selling know-how in the database brought up to the code's reviewed copy. A failure is
+  // said and the app still serves: the turns read the vault from the code, so only the owner's page would be stale.
+  await syncKnowHow(db).then(
+    (n) => { if (n > 0) console.log(`know-how: ${n} vault rows brought up to date`); },
+    (e: unknown) => { console.error('know-how: the vault could not be brought up to date:', loggableMessage(e instanceof Error ? e.message : String(e))); },
+  );
 
   // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
   // owner surface reads, and it defaults to the DEMO id, which exists only in a
