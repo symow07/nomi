@@ -5,6 +5,7 @@
  *   node tools/rush.mjs --shops 100 --customers 1000 --minutes 10
  *   node tools/rush.mjs --shops 20 --customers 200 --minutes 2 --model-ms 1500
  *   node tools/rush.mjs --shops 20 --customers 300 --minutes 3 --outage 60-120     the model is down for a minute
+ *   node tools/rush.mjs --shops 20 --customers 3600 --minutes 120                  the long run: memory every 30 s
  *
  * WHAT IS REAL. `buildProduction`, the function the server's entry point calls: the signed webhook, the queue, the
  * worker, the turn, the guards, the send gate, the outbound queue, Postgres. WHAT IS NOT: WhatsApp (the simulator,
@@ -185,6 +186,11 @@ async function main() {
 
   step(`customers writing (${CUSTOMERS} messages over ${MINUTES} min)`);
   started.at = Date.now();
+  // The long run's question: does anything grow that should not? The process's memory, every 30 s.
+  const memory = [];
+  const sampleMemory = () => memory.push({ s: Math.round((Date.now() - started.at) / 1000), rssMb: Math.round(process.memoryUsage().rss / 1e6), heapMb: Math.round(process.memoryUsage().heapUsed / 1e6) });
+  sampleMemory();
+  const memTimer = setInterval(sampleMemory, 30_000);
   const sent = [];
   let refusedHooks = 0;
   await Promise.all(plan.map(async (p) => {
@@ -209,6 +215,8 @@ async function main() {
     await sleep(2000);
   }
   clearInterval(receipts);
+  clearInterval(memTimer);
+  sampleMemory();
 
   const byId = new Map(rows.map((r) => [r.external_id, r]));
   const out = sent.map((s) => {
@@ -226,6 +234,7 @@ async function main() {
     answered: times.length, unanswered: CUSTOMERS - times.length,
     replyMs: { p50: pct(times, 0.5), p95: pct(times, 0.95), p99: pct(times, 0.99), max: times.length ? Math.max(...times) : null },
     paths, modelCalls: calls, providerSends: sender.sentIds.length,
+    memory: { first: memory[0], peak: memory.reduce((a, m) => (m.rssMb > a.rssMb ? m : a), memory[0]), last: memory.at(-1), samples: memory },
     wallSeconds: Math.round((Date.now() - started.at) / 1000),
   };
   await mkdir(path.join(ROOT, 'rush'), { recursive: true });
@@ -239,6 +248,7 @@ async function main() {
   how          ${Object.entries(paths).map(([k, v]) => `${k} ${v}`).join(' · ')}
   model        ${calls.analyze} reads · ${calls.write} replies written · ${calls.refused} refused
   sent         ${sender.sentIds.length} messages reached the (simulated) provider
+  memory       ${summary.memory.first.rssMb} MB at the start · peak ${summary.memory.peak.rssMb} MB · ${summary.memory.last.rssMb} MB at the end (heap ${summary.memory.first.heapMb} → ${summary.memory.last.heapMb} MB)
   file         ${path.relative(ROOT, file)}
 `);
   await prod.close().catch(() => {});
