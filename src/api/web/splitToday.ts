@@ -346,8 +346,8 @@ export function assistantWorkBlock(w: NonNullable<SplitData['assistantWork']>, l
     ? `<a class="sp-door dy-quiet dy-checks" href="/app/assistant/review">${solarSvg('ni', 'check-circle', 22)}<span>${esc(t(locale, 'assistantArea.checks'))}</span><span class="sp-fig">${esc(show.count(locale, w.checks))}</span>${GO}</a>` : '';
   const qs = w.questions.slice(0, TODAY_QUESTIONS);
   const questions = qs.length ? `<section class="dy-block dy-teach" aria-labelledby="dy-teach">
-    <div class="sp-phead"><h2 id="dy-teach">${esc(t(locale, 'assistantArea.recentQuestions'))}</h2>${deeper('/app/assistant/knowledge?view=needs-answer', t(locale, 'split.viewAll'))}</div>
-    <ul class="dy-qs">${qs.map((q) => `<li><a class="dy-q" href="/app/assistant/knowledge?view=needs-answer&amp;teach=${esc(encodeURIComponent(q))}#teach"><bdi dir="auto" class="dy-qtext">${esc(q)}</bdi><span class="sr">${esc(t(locale, 'assistantArea.teach'))}</span>${GO}</a></li>`).join('')}</ul>
+    <div class="sp-phead"><h2 id="dy-teach">${esc(t(locale, 'assistantArea.recentQuestions'))}</h2>${deeper('/app/assistant/knowledge?view=needs-answer&amp;range=month', t(locale, 'split.viewAll'))}</div>
+    <ul class="dy-qs">${qs.map((q) => `<li><a class="dy-q" href="/app/assistant/knowledge?view=needs-answer&amp;range=month&amp;teach=${esc(encodeURIComponent(q))}#teach"><bdi dir="auto" class="dy-qtext">${esc(q)}</bdi><span class="sr">${esc(t(locale, 'assistantArea.teach'))}</span>${GO}</a></li>`).join('')}</ul>
   </section>` : '';
   return checks + questions;
 }

@@ -73,7 +73,7 @@ describe('rule 158 · Today holds the assistant\'s day-to-day work', () => {
   it('recent questions to teach: at most three, each opening Knowledge with the question ready to teach', () => {
     const html = assistantWorkBlock({ checks: 0, questions: ['Do you ship to Canada?', 'Is it vegan?', 'Black <tote>?', 'A fourth'] }, 'en');
     expect(html).toContain(esc(t('en', 'assistantArea.recentQuestions')));
-    expect(html).toContain('href="/app/assistant/knowledge?view=needs-answer&amp;teach=Do%20you%20ship%20to%20Canada%3F#teach"');
+    expect(html).toContain('href="/app/assistant/knowledge?view=needs-answer&amp;range=month&amp;teach=Do%20you%20ship%20to%20Canada%3F#teach"');
     expect(html).toContain('Black &lt;tote&gt;?');
     expect(html).not.toContain('A fourth');
   });
@@ -91,5 +91,14 @@ describe('rule 158 · no other sidebar shows an Assistant with the bubble', () =
     const item = AREAS.reports.flatMap((g) => g.items).find((i) => i.href === '/app/results#assistant');
     expect(item?.label).toBe('area1.results.assistant');
     expect(readFileSync('src/api/web/sections.ts', 'utf8')).toContain("'/app/results#assistant': 'check-circle'");
+  });
+});
+
+describe('rule 158 · Settings search finds every row of the assistant\'s groups', () => {
+  it('each row of Assistant, Teach and Try it is a search entry of its own', async () => {
+    const { SEARCH_ENTRIES } = await import('../../src/api/web/settingsSearch.js');
+    const hrefs = new Set(SEARCH_ENTRIES.map((e) => e.href));
+    for (const g of AREAS.settings.filter((x) => ['assistant', 'teach', 'try'].includes(x.id ?? '')))
+      for (const i of g.items) expect(hrefs.has(i.href) || hrefs.has('/app/assistant/permissions') && i.href.startsWith('/app/assistant/permissions'), i.href).toBe(true);
   });
 });
