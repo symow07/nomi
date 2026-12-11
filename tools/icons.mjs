@@ -56,7 +56,7 @@ export const SOLAR_WANTED = [
   // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies
   'map-point', 'clock-circle',
   // The list beside a conversation (the owner, 2026-12-11): the order it is in
-  'sort-vertical', 'phone-rounded',
+  'sort-vertical', 'phone-calling-rounded',
 ];
 
 /**
