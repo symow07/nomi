@@ -950,7 +950,7 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "inbox.tools.source": "فحص {value}",
   "inbox.tools.sources": "الحقائق والمصادر",
   "inbox.tools.stale": "تغيّرت هذه المحادثة أو سجلاتها. اطلب ردًا جديدًا قبل استخدامه.",
-  "inbox.tools.submit": "اسأل",
+  "inbox.tools.submit": "إرسال السؤال",
   "inbox.tools.suggestion": "رد مقترح",
   "inbox.tools.summary": "تلخيص هذه المحادثة",
   "inbox.tools.tryAsking": "جرّب أن تسأل",
