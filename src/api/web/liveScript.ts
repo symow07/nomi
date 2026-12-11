@@ -1314,6 +1314,34 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   faces();
   begin();
   startRail();
+  /* The owner, 2026-12-11: a page's notice goes to the toasts' corner with an X. A plain "done" leaves by itself after a
+     while (held while pointed at); one that warns, or carries a door or a button, stays until its X. */
+  function notices() {
+    var x = typeof doc.getElementById === 'function' ? doc.getElementById('note-x') : null;
+    if (!x || !x.content) return;
+    var spot = doc.querySelector('.toasts');
+    doc.querySelectorAll('main#main .flash').forEach(function (f) {
+      if (f.closest('[data-toast], dialog, form, template, .live, .pop-note') || f.matches('.live-line')) return;
+      if (!spot) { spot = doc.createElement('div'); spot.className = 'toasts'; doc.body.appendChild(spot); }
+      var n = doc.createElement('div');
+      n.className = 'toast note';
+      f.parentNode.removeChild(f);
+      n.appendChild(f);
+      n.appendChild(x.content.cloneNode(true));
+      spot.appendChild(n);
+      var timer = 0;
+      function leave() { clearTimeout(timer); n.className = 'toast note out'; setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, LEAVE); }
+      n.querySelector('.note-x').addEventListener('click', leave);
+      if (f.matches('.bad') || f.querySelector('a, form, button')) return;
+      function wait() { clearTimeout(timer); timer = setTimeout(leave, SHOWN); }
+      n.addEventListener('mouseenter', function () { clearTimeout(timer); });
+      n.addEventListener('focusin', function () { clearTimeout(timer); });
+      n.addEventListener('mouseleave', wait);
+      n.addEventListener('focusout', wait);
+      wait();
+    });
+  }
+  notices();
   /* Rule 156: Settings' close goes back to the page it opened over. */
   function ways() {
     var p = location.pathname, b = recall('nomi.back'), x;
