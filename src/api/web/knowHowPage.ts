@@ -52,7 +52,7 @@ function vault(locale: Locale, text: Text, entries: readonly VaultRow[], sources
   }).join('');
   const list = sources.map((s) => `<li id="src-${esc(s.id)}"><span class="kh-src">${s.url
     ? `<a href="${esc(s.url)}" rel="noopener noreferrer" target="_blank">${en(locale, esc(s.title))}</a>` : en(locale, `<cite>${esc(s.title)}</cite>`)}</span>
-    <span class="caption">${en(locale, esc(s.author))}, ${esc(String(s.year))} · ${text(`kh.kind.${s.kind}` as MessageKey)}</span></li>`).join('');
+    <span class="caption">${en(locale, esc(s.author))}, <bdi>${esc(String(s.year))}</bdi> · ${text(`kh.kind.${s.kind}` as MessageKey)}</span></li>`).join('');
   return `${head}${stages}<section class="kh-sources" aria-labelledby="kh-sources"><h2 id="kh-sources">${text('kh.sources.title')}</h2><p class="muted">${text('kh.sources.lede')}</p><ul class="kh-srclist">${list}</ul></section>`;
 }
 

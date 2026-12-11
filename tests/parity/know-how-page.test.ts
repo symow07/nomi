@@ -4,6 +4,7 @@ import { learnedFilter, type VaultRow, type LearnedRow } from '../../src/db/know
 import { KNOW_HOW_VAULT } from '../../src/core/conversation/knowHowVault.js';
 import { KNOW_HOW_SOURCES } from '../../src/core/conversation/knowHowSources.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
+import { unisolatedFigures } from './isolates.js';
 
 // Rule 160 — "What Nomi knows": the vault (rule 159) and the learned answers (rule 153), read only.
 const entries: VaultRow[] = KNOW_HOW_VAULT.map((e) => ({ id: e.id, topic: e.topic, stage: e.stage, title: e.title, principle: e.principle,
@@ -48,6 +49,12 @@ describe('rule 160 · What Nomi knows', () => {
     expect(kept).toContain('About one customer’s order');
     expect(kept).toContain('A safety check stopped it');
     expect(renderKnowsPage('en', { view: 'learned', filter: 'awaiting', rows: [], counts })).toContain('No draft is waiting.');
+  });
+
+  it('right to left: every figure on the Arabic page is isolated', () => {
+    const counts = { active: 1, awaiting: 0, kept: 1 };
+    expect(unisolatedFigures(renderKnowsPage('ar', { view: 'vault', entries, sources }))).toEqual([]);
+    expect(unisolatedFigures(renderKnowsPage('ar', { view: 'learned', filter: 'active', rows: [row({ language: 'ar', question: 'هل يصل خلال 3 أيام؟' })], counts }))).toEqual([]);
   });
 
   it('escapes what customers wrote', () => {
