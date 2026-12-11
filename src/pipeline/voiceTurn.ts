@@ -40,15 +40,19 @@ export async function hearVoiceNote(
   mediaId: string | null | undefined,
 ): Promise<HearingOutcome> {
   if (!deps.transcriber || !deps.audio) {
+    console.error(`[voice] not heard: ${deps.transcriber ? 'no media fetcher' : 'no transcriber configured'}`);
     return decideHearing({ transcriberConfigured: false, mediaId });
   }
   if (!mediaId) return decideHearing({ transcriberConfigured: true, mediaId });
 
   const fetched = await deps.audio(mediaId);
   if (!fetched.ok) {
+    console.error(`[voice] not fetched: ${fetched.error.replace(/bot\d+:[\w-]+/g, 'bot…').slice(0, 120)}`);
     return decideHearing({ transcriberConfigured: true, mediaId, fetch: fetched });
   }
   const transcript = await deps.transcriber({ base64: fetched.base64, mediaType: fetched.mediaType });
+  // Rule 167 — why a note was not heard, for the operator: a status and a code, never the audio or its words.
+  if (!transcript.ok) console.error(`[voice] not heard: ${transcript.error.slice(0, 120)} (${fetched.mediaType})`);
   return decideHearing({
     transcriberConfigured: true, mediaId,
     fetch: { ok: true, retryable: false, error: '' },
