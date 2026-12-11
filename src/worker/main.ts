@@ -23,6 +23,7 @@ import type { Analyzer, ReplyWriter, VisionDescriber } from '../llm/ports.js';
 import { computeTurn, commitTurn } from '../pipeline/turn.js';
 import { hearVoiceNote, recordVoiceMessage } from '../pipeline/voiceTurn.js';
 import { isPracticeMediaId, practiceMediaFetchers, practicePayerOf } from '../db/practiceMedia.js';
+import { isChannelMediaId } from '../channels/channelMedia.js';
 import { recordSpendAlone } from '../db/usage.js';
 import { noteCall } from '../llm/meter.js';
 import { seeImage, recordImageMessage, productionImageDeps } from '../pipeline/imageIntake.js';
@@ -735,7 +736,9 @@ export async function startWorker(
     // T7 — each transcription is a paid call: counted, whether it heard anything or not.
     let transcriptions = 0;
     // WA (0120) — a business with its own WhatsApp number: its media are fetched with its own token.
-    const own = media.ownMedia && (job.data.messageType === 'audio' || job.data.messageType === 'image')
+    // Rule 167 — a Telegram, Instagram or Messenger file is read by its channel's handle, never with a WhatsApp token.
+    const fromChannel = isChannelMediaId(job.data.mediaId) ? media.channel ?? null : null;
+    const own = !fromChannel && media.ownMedia && (job.data.messageType === 'audio' || job.data.messageType === 'image')
       ? await media.ownMedia({ db, businessId: businessId.value })
       : null;
     // 0224 (Block 1 #11) — a practice photo or voice note: its bytes are kept on the copy and read back here, where a
@@ -745,13 +748,13 @@ export async function startWorker(
     const heard = job.data.messageType === 'audio'
       ? await hearVoiceNote({
           transcriber: transcriber && ((a: Parameters<typeof transcriber>[0]) => { transcriptions++; return transcriber(a); }),
-          audio: practice?.audio ?? own?.audio ?? audio,
+          audio: practice?.audio ?? fromChannel?.audio ?? own?.audio ?? audio,
         }, job.data.mediaId)
       : null;
     if (transcriptions > 0) await recordSpendAlone(db, mediaPayer, { llmCalls: transcriptions, inputTokens: 0, outputTokens: 0 }, { turn: false });
 
     // M4.5 — the same treatment for a photo, and for the same reason.
-    const imageSource = practice?.image ?? own?.image ?? mediaFetcher;
+    const imageSource = practice?.image ?? fromChannel?.image ?? own?.image ?? mediaFetcher;
     const seen = job.data.messageType === 'image'
       ? await seeImage({
           image: imageSource
@@ -1019,6 +1022,9 @@ if (isMain) {
     D360_API_KEY: env['D360_API_KEY'],
     TRANSCRIBE_API_KEY: env['TRANSCRIBE_API_KEY'],
     TRANSCRIBE_BASE_URL: env['TRANSCRIBE_BASE_URL'],
+    LLM_BASE_URL: env['LLM_BASE_URL'],
+    LLM_API_KEY: env['LLM_API_KEY'],
+    TELEGRAM_BOT_TOKEN: env['TELEGRAM_BOT_TOKEN'],
   }));
   console.log('worker started');
 }
