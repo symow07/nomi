@@ -3538,8 +3538,9 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   // only where the page has none. Every Setup page was "Setup · …".
   // The home run — a greeting is a page's first words, not its name: Home's tab says "Home".
   // UI Block 9 — a state block's heading is `class="page state-h"`: it names the tab too (a missing record, a
-  // missing product, a mistyped address), as its plain `class="page"` heading did before.
-  const ownHeading = /<h1 class="page(?: [^"]*)?"(?![^>]*\bdata-greeting\b)[^>]*>([\s\S]*?)<\/h1>/.exec(input.bodyHtml)?.[1];
+  // missing product, a mistyped address), as its plain `class="page"` heading did before. A heading that is a switch
+  // (`data-switch`, Today's Today / Month, rule 166) names no tab: its words are choices, and the page's title stands.
+  const ownHeading = /<h1 class="page(?: [^"]*)?"(?![^>]*\bdata-(?:greeting|switch)\b)[^>]*>([\s\S]*?)<\/h1>/.exec(input.bodyHtml)?.[1];
   /**
    * THE WARMTH RUN (2026-10-03), phase 8 — every page in a workspace asks the
    * rail's question (`railAnswer`, live.ts) from the number it was drawn with,

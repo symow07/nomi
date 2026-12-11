@@ -702,7 +702,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
       <p class="fc-date"><span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
       <div class="fc-titlerow">
         <input class="sr" type="radio" name="fc-span" id="fc-span-d" checked><input class="sr" type="radio" name="fc-span" id="fc-span-m">
-        <h1 class="page fc-spanh" role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}"><label class="fc-sw is-d" for="fc-span-d">${esc(t(locale, 'split.title'))}</label><label class="fc-sw is-m" for="fc-span-m">${esc(t(locale, 'face.span.short'))}</label></h1>${LIVE_SLOT}</div>
+        <h1 class="page fc-spanh" data-switch role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}"><label class="fc-sw is-d" for="fc-span-d">${esc(t(locale, 'split.title'))}</label><label class="fc-sw is-m" for="fc-span-m">${esc(t(locale, 'face.span.short'))}</label></h1>${LIVE_SLOT}</div>
     </div>
     ${setup || newMessage ? `<div class="fc-headend">${setup}${newMessage}</div>` : ''}
   </header>
