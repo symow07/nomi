@@ -184,8 +184,8 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
       'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor',
       // Rule 121 — the redesign's French: Total, Date, Conversations, Note(s), Description, Catalogue, E-mail, Assistant.
       'ownerReport.total', 'ownerReport.col.date', 'customers.conversations', 'copilot.total', 'conv.note.kind',
-      'contactImport.columns.notes', 'waCatalog.description', 'side.catalogue', 'side.ch.email', 'nav.assistant',
-      'area1.results.assistant']),
+      // (Reports' "Assistant" section is "Nomi's replies" since rule 158, its own words in each language.)
+      'contactImport.columns.notes', 'waCatalog.description', 'side.catalogue', 'side.ch.email', 'nav.assistant']),
     // The advisor's history (2026-10-07) — and the Spanish one (§9.4 of docs/architecture/ADVISOR-MEMORY.md).
     es: new Set(['legal.privacy.cookies.title', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.entry.total', 'books.pack.col.base',
       'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor',

@@ -108,7 +108,8 @@ d('phase 6 · states (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
     expect(r.statusCode).toBe(400);
     expect(r.body).toContain('id="pf-err"');
     expect(r.body).toContain('value="not a shop"');
-    expect(r.body).toContain(`<h1 class="page">${t('en', 'nav.knowledge')}</h1>`);
+    // Rule 158: Knowledge is titled as its Settings row is named.
+    expect(r.body).toContain(`<h1 class="page">${t('en', 'assistantArea.knowledge')}</h1>`);
   });
 
   it('A PRODUCT, A CONVERSATION AND AN ORDER THAT ARE NOT THERE: a state with the reason and the way back', async () => {

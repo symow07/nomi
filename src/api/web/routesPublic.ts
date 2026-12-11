@@ -1,4 +1,4 @@
-import { ASSISTANT_OLD_PREFIXES, assistantMoved } from './settingsNavigation.js';
+import { ASSISTANT_OLD_PREFIXES, ASSISTANT_PAGE_NOW, assistantMoved } from './settingsNavigation.js';
 import { selfServeTrialDays, sitePricing } from '../../db/billing.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { withTenantTx } from '../../db/client.js';
@@ -63,7 +63,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     app.route({ method: ['GET', 'HEAD', 'POST'], url, handler: async (req, reply) => {
       // A stranger is sent to log in, as from every other address (M35): where a page went is not told to them.
       if (!sessionOf(req)) return reply.redirect('/login');
-      const to = assistantMoved(req.url) ?? '/app/assistant';
+      const to = assistantMoved(req.url) ?? ASSISTANT_PAGE_NOW;
       return reply.redirect(to, req.method === 'POST' ? 308 : 302);
     } });
   }

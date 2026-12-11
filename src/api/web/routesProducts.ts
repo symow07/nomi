@@ -1,3 +1,4 @@
+import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { registerCatalogueRoutes } from './waCatalogueRoutes.js';
 import { saveProductClaims } from './productClaims.js';
 import { workspaceCurrency } from '../../db/currency.js';
@@ -736,7 +737,7 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   const pricesPage = (req: FastifyRequest, locale: Locale, bodyHtml: string) =>
     page(req, { title: t(locale, 'prices.d13.title'), active: 'assistant', bodyHtml });
   app.get(PRICES_PATH, async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'price_rules', '/app/assistant');
+    const s = await ownerOnly(req, reply, 'price_rules', ASSISTANT_PAGE_NOW);
     if (!s) return reply;
     const locale = localeOf(req);
     const q = req.query as { product?: string };

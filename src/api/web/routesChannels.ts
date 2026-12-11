@@ -540,7 +540,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.post('/app/business/stop-assistant', async (req, reply) => {
     // Phase 9 (rule 13) — pressed on the assistant's own page, the notice lands there.
     const from=(req.body as {from?:unknown}|undefined)?.from;
-    const to = from === 'assistant' ? '/app/assistant' : from === 'employee' ? `${ASSISTANT_HOME}#stop` : READY;
+    const to = from === 'assistant' ? READY : from === 'employee' ? `${ASSISTANT_HOME}#stop` : READY;
     const s = await ownerOnly(req, reply, 'messaging_activation', to);
     if (!s) return reply;
     const bid = parseBusinessId(s.businessId);

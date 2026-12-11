@@ -23,26 +23,32 @@ const ALL_GOOD: SettingsMenuFacts = {
 describe('S1 · the Settings menu', () => {
   // Jury fix E8 adds Apps and connections; E12 merges the group of one (Team) into Your plan.
   // Jury fix I5 (rule 144): with Books off, the Books group holds its switch alone — twelve entries, the target.
-  it('twelve entries with Books off, seventeen with Books on (targets 12 and 17), in the jobs\' groups', () => {
+  // Rule 158 (the owner, 2026-12-10): the assistant's one row became its fourteen pages, in three groups of their own —
+  // twenty-five entries with Books off, thirty with Books on.
+  it('twenty-five entries with Books off, thirty with Books on, in the jobs\' groups', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect(entries(menu(false))).toHaveLength(12);
+    expect(entries(menu(false))).toHaveLength(25);
     expect(entries(menu(false))).toContain('/app/settings/books/switch');
     expect(entries(menu(true))).not.toContain('/app/settings/books/switch');
-    expect(entries(menu(true))).toHaveLength(17);
+    expect(entries(menu(true))).toHaveLength(30);
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
-      .toEqual(['Your business', 'Where customers reach you', 'Your plan', 'Books', 'You']);
+      .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'You']);
     expect(entries(menu(false))).toEqual([
-      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency', '/app/assistant',
+      '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/knowledge', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
+      '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
+      '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
       '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
       '/app/settings/books/switch', '/app/settings/personal/account', '/app/settings/personal/notifications',
     ]);
   });
 
-  it('the assistant is ONE row, a door into its own area (Q8), never "here" in Settings', () => {
+  it('the assistant\'s pages are Settings\' own rows (rule 158), none of them a shortcut', () => {
     const items = AREAS.settings.flatMap((g) => g.items);
-    const row = items.find((i) => i.href === '/app/assistant');
-    expect(row?.shortcut).toBe(true);
-    expect(items.some((i) => i.href.startsWith('/app/assistant/permissions'))).toBe(false);
+    expect(items.find((i) => i.href === '/app/assistant')).toBe(undefined);
+    expect(items.filter((i) => i.href.startsWith('/app/assistant/')).every((i) => !i.shortcut)).toBe(true);
+    expect(currentItem('settings', '/app/assistant/permissions')?.href).toBe('/app/assistant/permissions');
   });
 
   it('each place on the Channels board is a sub-page of Channels, not a menu entry', () => {
@@ -61,7 +67,7 @@ describe('S1 · the Settings menu', () => {
     for (const locale of LOCALES) {
       const html = as({ books: true }, () => settingsMenu(locale, settingsRowStates(locale, ALL_GOOD)));
       const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
-      expect(rows.length, locale).toBe(17);
+      expect(rows.length, locale).toBe(30);
       for (const r of rows) expect(r, locale).toMatch(/class="sa-menu-desc">[^<]{4,}</);
     }
   });
@@ -75,8 +81,8 @@ describe('S1 · the Settings menu', () => {
     // Drawn once: not again in its own group.
     expect(entries(html).filter((h) => h === '/app/settings/business/hours')).toHaveLength(1);
     expect(html.indexOf('id="needs-you"')).toBeLessThan(html.indexOf('id="business"'));
-    // The stopped assistant says Off; a settled row says Done.
-    expect(html).toMatch(/href="\/app\/assistant"[\s\S]*?<span class="sr-value sa-mark"><bdi>Off<\/bdi>/);
+    // The stopped assistant says Off, on Going live (rule 158); a settled row says Done.
+    expect(html).toMatch(/href="\/app\/assistant\/go-live"[\s\S]*?<span class="sr-value sa-mark"><bdi>Off<\/bdi>/);
     expect(html).toMatch(/href="\/app\/settings\/team"[\s\S]*?<span class="sr-value sa-mark ok"><bdi>Done<\/bdi>/);
     // Sign out is on Account only.
     expect(html).not.toContain('action="/logout"');

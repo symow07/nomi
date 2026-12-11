@@ -313,7 +313,8 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(page.body).toContain('Zhang Wei');
     expect(page.body).toContain('About this customer');
     expect(page.body).toContain('<a class="back" href="/app/customers">');
-    expect(page.body).toMatch(/href="\/app\/customers" class="navlink nav-desktop active" data-nav="customers" aria-current="page"/);
+    // Rule 158: Customers is one of the phone bar's entries now, so it has no desktop-only class.
+    expect(page.body).toMatch(/href="\/app\/customers" class="navlink active" data-nav="customers" aria-current="page"/);
     const conversation = await get(`/app/inbox/${zhang}`);
     // The owner, 2026-11-29: the customer's name is the door to them — their card, else this page.
     expect(conversation.body).toMatch(new RegExp(`<a class="who-door" href="(?:/app/customers/[0-9a-f-]+" data-card|/app/conversations/${zhang}")>`));

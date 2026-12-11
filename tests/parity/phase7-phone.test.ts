@@ -41,7 +41,8 @@ describe('phase 7 · the phone nav is one line', () => {
       const html = nav(page(l));
       expect(html.match(/nl-short">(?!\d)/g) ?? [], l).toEqual([]);
       expect(html.match(/nl-long">/g) ?? [], l).toEqual([]);
-      for (const id of ['inbox', 'assistant'] as const) {
+      // Rule 158: the Assistant entry is gone; Customers is the bar's other named entry.
+      for (const id of ['inbox', 'customers'] as const) {
         const key = `nav.${id}` as const;
         const label = t(l, key);
         const fallback = l !== 'en' && label === t('en', key);
@@ -59,7 +60,7 @@ describe('phase 7 · the phone nav is one line', () => {
     // Naming the assistant does not replace the navigation's catalogue label.
     const named = withAssistantName('Lily', () => nav(page('fr')));
     expect(named).not.toContain('<span class="nl-text">Lily</span>');
-    expect(named).toContain('>Assistant<');
+    expect(named).toContain('>Copilot<');
   });
 
   it('wide: the long label; phone: the short one, every entry on one line; the narrowest: no mark before the entries', () => {

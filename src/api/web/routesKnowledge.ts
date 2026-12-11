@@ -1,3 +1,4 @@
+import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { renderAskBox, renderTopicsPage, isTopic, TOPIC_STEP, ASK_PATH, TOPICS_PATH } from './askAsCustomer.js';
 import { askedQuestion, QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
 import type { FirstLookResult } from '../../pipeline/firstLook.js';
@@ -274,7 +275,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     const view=kept?'readings':prefill?'facts':knowledgeView(query.view);
     const q=typeof query.q==='string'?query.q.slice(0,200):'';
     const state=typeof query.state==='string'?query.state:view==='products'?'active':'all';
-    const bid=parseBusinessId(s.businessId);if(!bid.ok)return missingPage(locale,t(locale,'knowledge.empty'),{href:'/app/assistant',label:t(locale,'nav.assistant')});
+    const bid=parseBusinessId(s.businessId);if(!bid.ok)return missingPage(locale,t(locale,'knowledge.empty'),{href:ASSISTANT_PAGE_NOW,label:t(locale,'nav.assistant')});
     const [ops,pages,given]=await Promise.all([
       loadKnowledgeOps(deps.db,s.businessId,range),
       withTenantTx(deps.db,bid.value,async tx=>({
@@ -532,7 +533,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   };
   app.get(CHECKS, authed('knowledge', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
-    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
+    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });
     return renderChecksPage(locale, await withTenantTx(deps.db, bid.value, (tx) => listChecks(tx, bid.value)), takeFlash(req, reply));
   }));
   app.get(`${CHECKS}/:id`, authed('knowledge', async (s, req, locale, reply) => {
@@ -619,7 +620,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   // Jury fix D9 (AGENT-M8) — the topics that always come to the owner: one-step procedures whose step is the hand-off.
   app.get(TOPICS_PATH, authed('knowledge', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
-    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
+    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
     return { title: t(locale, 'd9.topics.title'), bodyHtml: renderTopicsPage(locale, await mayNow(s, 'teach_rules'), rows.filter(isTopic), takeFlash(req, reply)) };
   }));
@@ -646,7 +647,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   const PROCEDURES = '/app/assistant/knowledge/procedures';
   app.get(PROCEDURES, authed('knowledge', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
-    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: '/app/assistant', label: t(locale, 'nav.assistant') });
+    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
     // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
     // Jury fix B9 — "Start from an example" fills the form; nothing is saved until the owner saves it.

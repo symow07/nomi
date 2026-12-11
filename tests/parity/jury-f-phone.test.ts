@@ -29,7 +29,7 @@ describe('F2 · one phone header', () => {
     const fr = sectionChooser('fr', 'customers', '/app/customers', '<main><h1 class="page">Tous les clients</h1></main>');
     expect(fr).toContain('data-titled');
     // a heading that says more than the page's name keeps its place under the chooser
-    expect(sectionChooser('en', 'assistant', '/app/assistant', '<main><h1 class="page">Lily</h1></main>')).not.toContain('data-titled');
+    expect(sectionChooser('en', 'products', '/app/products', '<main><h1 class="page">Lily</h1></main>')).not.toContain('data-titled');
   });
   it('every chooser on a phone: the page\'s name at the title size, the area small over it, the arrow beside it', () => {
     const phone = SPLIT_CSS.slice(SPLIT_CSS.indexOf('Jury fix F2'));

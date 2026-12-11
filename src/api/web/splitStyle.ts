@@ -671,6 +671,13 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .dy-side .today-worth .row.has-face > .tw-face { grid-row:1 / 3; align-self:start; }
 .dy-side .today-worth .row.has-face > .deeper { grid-column:2; }
 .dy-quiet { padding-block:var(--space-12); border-block-start:1px solid var(--color-border); }
+.dy-checks > .sp-fig { margin-inline-start:auto; font-variant-numeric:tabular-nums; }
+.dy-checks > .sp-fig + .go { margin-inline-start:0; }
+.dy-qs { margin:0; padding:0; list-style:none; }
+.dy-q { display:grid; grid-template-columns:minmax(0, 1fr) 16px; align-items:center; gap:var(--space-12); min-block-size:44px; padding-block:var(--space-8); border-block-start:1px solid var(--color-border); color:var(--color-ink); text-decoration:none; }
+.dy-qs li:first-child .dy-q { border-block-start:0; }
+.dy-qtext { min-inline-size:0; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
+.dy-q > .go { color:var(--color-ink-secondary); }
 .dy-ask { display:flex; align-items:center; gap:var(--space-8); margin:0; padding-inline:var(--space-16) var(--space-4); min-block-size:48px; background:var(--color-surface);
   border:1px solid var(--color-control-line); border-radius:var(--radius-chip); }
 .dy-ask:focus-within { border-color:var(--color-ink); }

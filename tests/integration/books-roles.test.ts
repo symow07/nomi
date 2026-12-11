@@ -150,13 +150,15 @@ d('A5 · the books\' three roles, at every route (requires DATABASE_URL)', { tim
     expect(sales).not.toContain('data-nav="switch"');
     const books = (await get('/app/books', 'owner')).body;
     expect(books).toMatch(/href="\/app\/books" class="navlink nav-desktop active" data-nav="books" aria-current="page"/);
-    for (const id of ['home', 'inbox', 'customers', 'products', 'assistant', 'settings']) expect(books, id).toContain(`data-nav="${id}"`);
+    // Rule 158: the rail has no Assistant entry
+    for (const id of ['home', 'inbox', 'customers', 'products', 'settings']) expect(books, id).toContain(`data-nav="${id}"`);
+    expect(books).not.toContain('data-nav="assistant"');
     const staff = (await get('/app', 'staff')).body;
     expect(staff).not.toContain('data-nav="books"');
     expect(staff).not.toContain('data-nav="switch"');
     const theirs = (await get('/app/books', 'accountant')).body;
     expect(theirs).not.toContain('data-nav="switch"');
-    for (const id of ['home', 'inbox', 'customers', 'products', 'assistant']) expect(theirs, id).not.toContain(`data-nav="${id}"`);
+    for (const id of ['home', 'inbox', 'customers', 'products', 'assistant', 'ask']) expect(theirs, id).not.toContain(`data-nav="${id}"`);
     expect(theirs).toContain('data-nav="account"');
     expect(theirs).toContain('data-nav="logout"');
   });

@@ -64,7 +64,7 @@ export const REDESIGN_FR: Readonly<Record<string, string>> = {
   "area1.money.expenses": "Dépenses {money}",
   "area1.money.income": "Recettes {money}",
   "area1.money.title": "Recettes et dépenses de ce mois",
-  "area1.results.assistant": "Assistant",
+  "area1.results.assistant": "Réponses de Nomi",
   "area1.results.title": "Résultats des ventes",
   "area1.results.views": "Résultats à afficher",
   "area1.sales.ordersOther.one": "{n} commande dans une autre devise est comptée ci-dessus, mais exclue du montant.",
