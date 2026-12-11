@@ -107,7 +107,7 @@ d('the approval card (requires DATABASE_URL)', () => {
     // Phase 2 — who asked and when is the transcript's caption, just above; the card opens on who drafted it
     expect(html).not.toContain('<b><bdi>Maya Rahman</bdi></b> asked ·');
     // The conversation redrawn (the owner, 2026-11-29): a small blush dot, not the seal, beside who drafted it.
-    expect(html).toMatch(/<span class="as"><span class="as-dot" aria-hidden="true"><\/span> Your assistant drafted<\/span>/);
+    expect(html).toMatch(/<span class="as"><span class="cm cm-pic cm-16" data-mark="copilot" aria-hidden="true"><\/span> Your assistant drafted<\/span>/);
     expect(html).toMatch(/<span class="k">Understood as:<\/span> <span><bdi>a price question<\/bdi> · <bdi>50\u00a0ml<\/bdi> · <bdi>English<\/bdi><\/span>/);
     expect(html).toContain('checked twice');
     expect(html).toContain('a second, separate reading found the same');
