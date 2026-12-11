@@ -56,10 +56,13 @@ describe('one font order per language', () => {
     const css = cssVariables();
     const f = DESIGN_TOKENS.font;
     expect(css).toContain(`--font-family: ${f.family.en};`);
+    expect(css).toContain(`--font-display: ${f.display.en};`);
     expect(css).toContain(`--line-height-tight: ${f.lineHeightTight.en};`);
     expect(css).toContain(`--tracking-tight: ${f.trackingTight.en};`);
     for (const l of ['zh', 'ar'] as const) {
       expect(css).toContain(`html[lang="${l}"] { --line-height: ${f.lineHeight[l]}; --font-family: ${f.family[l]}; --font-voice: ${f.voice[l]}; `
+        // Rule 166: Today's face serif, its language's sans after it for any character it does not draw.
+        + `--font-display: ${f.display[l]}; `
         + `--line-height-tight: ${f.lineHeightTight[l]}; --tracking-tight: ${f.trackingTight[l]}; }`);
       // Chinese and Arabic take no tracking: it opens gaps in joined letters and between characters
       expect(f.trackingTight[l]).toBe('0');

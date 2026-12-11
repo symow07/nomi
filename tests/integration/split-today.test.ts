@@ -234,11 +234,10 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     for (const gone of ['sp-entry', 'sp-trend', 'sp-tline', 'Recent customers', 'Recent entries']) expect(html, gone).not.toContain(gone);
   });
 
-  it('Copilot is asked from Today: the box and two starting questions post to the one Copilot', async () => {
+  it('Copilot is not on Today: it opens from its own button everywhere (rule 166, the owner, 2026-12-11)', async () => {
     const html = await today();
-    const block = html.split('class="dy-block dy-copilot"')[1] ?? '';
-    expect(block.match(/<form method="post" action="\/app\/advisor"/g)).toHaveLength(3);
-    expect(block).toContain('name="q"');
+    expect(html).not.toContain('dy-copilot');
+    expect(html).not.toContain('class="dy-ask"');
   });
 
   it('the number matched is the number the bank page offers', async () => {

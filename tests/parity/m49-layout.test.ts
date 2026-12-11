@@ -311,6 +311,8 @@ describe('M49 · buttons and empty states', () => {
      */
     const CENTRED = new Map<string, string>([
       ['splitStyle.ts  .sp-stages li', 'stage labels sit under their dots'],
+      // Rule 166 — Today's pipeline: a stage's figure and word sit centred inside its bubble.
+      ['todayFaceStyle.ts  .fc-stages li', 'a pipeline stage centred inside its bubble'],
       ['layout.ts  nav.side :is(a,button).navlink', 'the phone tab bar: an icon over a word, in a cell (Log out, the accountant\'s button, is one)'],
       ['layout.ts  nav.side a.navlink.sub', 'the same tab bar: Inbox and Calendar are two of its five cells'],
       // Block 2 fix 1, defect 3: complete phone labels may wrap; each remains centred under its tab icon.

@@ -184,6 +184,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
 - **159** The vault: Nomi's own written know-how about selling and serving, used as guidance, and said alone when every model is down · [`assistant`](rules/assistant.md)
 - **160** What Nomi knows: one read-only page for the selling know-how and the learned answers · [`assistant`](rules/assistant.md)
+- **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 
 ## Read next
 
