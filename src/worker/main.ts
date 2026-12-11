@@ -40,7 +40,7 @@ import {
   handOverUnanswered, handToPerson, recordReceivedMessage, recordTypedMessage, unansweredIn,
 } from '../pipeline/received.js';
 import { parseBusinessId, parseConversationId } from '../core/types/ids.js';
-import { QUEUES, startBoss, INBOUND_WORK, inboundGroup, type InboundJob, type NotifyJob, type ProcessRole } from '../queue/boss.js';
+import { QUEUES, startBoss, INBOUND_WORK, inboundWorkers, inboundGroup, type InboundJob, type NotifyJob, type ProcessRole } from '../queue/boss.js';
 import { alertKindFor, interrupts, sendAlert } from '../pipeline/notify.js';
 import { loggableLine, loggableMessage } from '../security/loggable.js';
 import { rememberingOrderLookup, recordOrderSourced } from '../pipeline/orderSourced.js';
@@ -530,8 +530,9 @@ export async function startWorker(
     await alertHandoff(u.businessId, u.conversationId, effects);
     return true;
   }
-  for (let i = 0; i < INBOUND_WORK.workers; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, (INBOUND_WORK.pollSeconds * 1000) / INBOUND_WORK.workers));
+  const inboundCount = inboundWorkers();
+  for (let i = 0; i < inboundCount; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, (INBOUND_WORK.pollSeconds * 1000) / inboundCount));
     await boss.work<InboundJob>(QUEUES.inbound, {
       localGroupConcurrency: INBOUND_WORK.localGroupConcurrency, pollingIntervalSeconds: INBOUND_WORK.pollSeconds,
     }, onInboundJob);

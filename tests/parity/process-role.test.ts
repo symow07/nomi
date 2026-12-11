@@ -16,3 +16,15 @@ describe('the process role', () => {
     expect([takesJobs('all'), takesJobs('worker'), takesJobs('web')]).toEqual([true, true, false]);
   });
 });
+
+describe('THE RUSH · how many customers one worker process answers at once', () => {
+  it('follows the pool when unset, takes a setting, and never runs away', async () => {
+    const { inboundWorkers } = await import('../../src/queue/boss.js');
+    expect(inboundWorkers({})).toBe(8);                                        // default pool of 10, less two
+    expect(inboundWorkers({ DATABASE_POOL_MAX: '4' })).toBe(3);               // never below the old three
+    expect(inboundWorkers({ DATABASE_POOL_MAX: '40' })).toBe(8);
+    expect(inboundWorkers({ INBOUND_WORKERS: '12' })).toBe(12);
+    expect(inboundWorkers({ INBOUND_WORKERS: '500' })).toBe(24);
+    expect(inboundWorkers({ INBOUND_WORKERS: 'many' })).toBe(8);
+  });
+});

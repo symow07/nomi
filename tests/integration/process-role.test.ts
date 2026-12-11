@@ -37,33 +37,37 @@ d('web and worker processes (requires DATABASE_URL)', () => {
     expect(seenByWeb).toEqual([]);
   }, 40_000);
 
-  it('a job on a quiet queue wakes the worker at once (NOTIFY), though it polls only every 30 s', async () => {
-    const { startBoss, QUIET_QUEUE, QUEUES } = await import('../../src/queue/boss.js');
-    const QUEUE = `process-quiet-${randomUUID().slice(0, 8)}`;
+  it('a timed queue is fetched every 30 s, a sent-to queue every 2 s; finished jobs are kept two days', async () => {
+    const { startBoss, QUEUES, QUIET_QUEUES, QUIET_POLL_SECONDS, FINISHED_KEPT } = await import('../../src/queue/boss.js');
     const worker = await startBoss(DATABASE_URL!, 'worker');
     started.push(worker);
-    const web = await startBoss(DATABASE_URL!, 'web');
-    started.push(web);
     // The worker brought every real queue up to date at its boot.
-    const outbound = await worker.getQueue(QUEUES.outbound);
-    expect(outbound?.notify).toBe(true);
-    expect(outbound?.deleteAfterSeconds).toBe(QUIET_QUEUE.deleteAfterSeconds);
-    // …but the customers' messages keep their staggered polls (fairness between workspaces).
-    expect((await worker.getQueue(QUEUES.inbound))?.notify).toBe(false);
+    expect((await worker.getQueue(QUEUES.outbound))?.deleteAfterSeconds).toBe(FINISHED_KEPT.deleteAfterSeconds);
 
-    await worker.createQueue(QUEUE, QUIET_QUEUE);
+    // A job on each, sent after both workers' first fetch came back empty: the sent-to queue takes it within one 2 s
+    // interval; the timed one does not look again for 30 s.
+    const quiet = QUEUES.contactImportExpiry;
+    expect(QUIET_QUEUES).toContain(quiet);
+    expect(QUIET_POLL_SECONDS).toBe(30);
+    const loud = `process-loud-${randomUUID().slice(0, 8)}`;
+    await worker.createQueue(loud);
     const marker = randomUUID();
-    let sentAt = 0;
-    const taken = new Promise<number>((resolve) => {
-      // Polling alone would find it only after up to 25 s: under 5 s means the notice woke it.
-      void worker.work<{ marker?: string }>(QUEUE, { pollingIntervalSeconds: 25 }, async ([job]) => {
-        if (job?.data.marker === marker) resolve(Date.now() - sentAt);
-      });
-    });
-    await new Promise((r) => setTimeout(r, 3_000));   // the worker's first fetch has come back empty
-    sentAt = Date.now();
-    await web.send(QUEUE, { marker });
-    const waited = await Promise.race([taken, new Promise<number>((r) => setTimeout(() => r(99_999), 20_000))]);
-    expect(waited).toBeLessThan(5_000);
+    const seen: string[] = [];
+    const take = (where: string) => async (jobs: { data: { marker?: string } }[]) => {
+      for (const j of jobs) if (j.data?.marker === marker) seen.push(where);
+    };
+    const quietId = await worker.work(quiet, take('quiet'));
+    await worker.work(loud, take('loud'));
+    await new Promise((r) => setTimeout(r, 2_500));
+    await worker.send(quiet, { marker });
+    await worker.send(loud, { marker });
+    await new Promise((r) => setTimeout(r, 6_000));
+    expect(seen).toEqual(['loud']);
+    await worker.offWork(quiet, { id: quietId }).catch(() => {});
+    // Nothing a test or the app sends to by hand is quiet: those must be taken at once.
+    for (const sentTo of [QUEUES.inbound, QUEUES.outbound, QUEUES.notify, QUEUES.echo, QUEUES.faces, QUEUES.sequences,
+      QUEUES.igCommentSweep, QUEUES.stripePayments, QUEUES.caseChecks, QUEUES.teamGroups]) {
+      expect(QUIET_QUEUES).not.toContain(sentTo);
+    }
   }, 40_000);
 });

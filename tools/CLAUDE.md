@@ -8,7 +8,7 @@ or Python; nothing here is imported by `src/`.
   `check-agent-map.mjs` (the instruction files stay short, linked, and the rule index complete), `docs-index.mjs`
   (`docs/INDEX.md` lists every document; after adding or renaming one, run it with `--write`).
 - **Tests**: `run-integration-isolated.mjs` (its own Postgres), `run-integration.mjs`, `integration-shards.mjs`,
-  `pre-pilot.mjs`.
+  `pre-pilot.mjs`. **Load**: `load-test.mjs` (pages at once), `rush.mjs` (shops and customers, stand-in AI), `balancer.mjs`.
 - **Schema**: `migrate.mjs`, `migrate-mark.mjs`. **Merging**: `gated-merge.sh`.
 - **Backups**: `backup.sh`, `fetch-backup.sh`, `verify-restore.sh`.
 - **Operator**: `add-login.mjs`, `invitations.mjs`, `erase-buyer.mjs`, `erase-workspace.mjs`, `ops-flags.mjs`.
