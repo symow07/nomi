@@ -251,7 +251,7 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
       // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections); rule 158 added the assistant's
       // thirteen setup pages.
-      expect(routes).toHaveLength(29);
+      expect(routes).toHaveLength(30); // rule 160: and What Nomi knows
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
       // ...and nothing else, under the jobs' groups, but the place on Knowledge where the owner asks as a customer.
       expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant/knowledge#ask-q'].sort());
