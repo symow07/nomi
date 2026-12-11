@@ -59,7 +59,7 @@ ${WS} .cu-lang { display:inline-flex; align-items:center; gap:var(--space-4); in
   border-radius:var(--radius-chip); background:var(--color-rail-top); color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:500; line-height:1.3; white-space:nowrap; }
 ${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--color-cue); }
 @media (min-width:721px) {
-  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto auto minmax(0, 1fr); grid-template-areas:"face who state" "face lang state"; align-items:center; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto auto minmax(0, 1fr); grid-template-areas:"face who state" "face lang state"; align-items:center; column-gap:var(--space-12); row-gap:var(--space-4); }
   ${WS} .conv-top > .catchup.bare { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"who state" "lang state"; }
   ${WS} .conv-top > .catchup > .face-link { grid-area:face; }
   ${WS} .conv-top > .catchup .face-l { inline-size:36px; block-size:36px; }
@@ -122,7 +122,7 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top:has(.conv-setaside.is-aside) .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
   ${WS} .conv-top:has(.conv-setaside.is-aside) .conversation-actions > .conv-setaside { justify-self:start; max-inline-size:100%; }
   ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face lang assign" "face state assign";
-    align-items:center; column-gap:var(--space-12); row-gap:0; }
+    align-items:center; column-gap:var(--space-12); row-gap:var(--space-4); }
   ${WS} .conv-top > .catchup.bare { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state assign"; }
   ${WS} .conv-top > .catchup > .face-link { grid-area:face; align-self:center; }
   ${WS} .conv-top > .catchup > h1.who { grid-area:who; min-inline-size:0; line-height:1.3; }
@@ -347,7 +347,7 @@ ${WS} .catchup > .cu-ch { grid-area:face; align-self:center; justify-self:end; p
   box-shadow:0 0 0 2px var(--color-surface); color:var(--color-ink-secondary); pointer-events:none; }
 ${WS} .catchup > .cu-ch .cu-ch-i { display:block; inline-size:12px; block-size:12px; }
 ${WS} .catchup:has(> .cu-ch) .ok-dot { inset-block-end:auto; inset-block-start:-1px; }
-${WS} .catchup > .cu-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:var(--space-4) var(--space-16); color:var(--color-ink-secondary); font-size:var(--font-size-caption); line-height:1.4; }
+${WS} .catchup > .cu-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:var(--space-4) var(--space-8); color:var(--color-ink-secondary); font-size:var(--font-size-caption); line-height:1.4; }
 ${WS} .catchup > .cu-line > .cu-state { display:inline-flex; align-items:center; justify-content:flex-start; flex:0 1 auto; inline-size:auto; gap:var(--space-8); min-inline-size:0; margin:0; font-size:var(--font-size-caption); }
 ${WS} .catchup > .cu-line > .cu-state::before { content:""; flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-control-line); }
 ${WS} .catchup > .cu-line > .cu-state:has(> .pill)::before { display:none; }
@@ -355,13 +355,13 @@ ${WS} .catchup > .cu-line:is([data-play="quoted"]) > .cu-state::before { backgro
 ${WS} .catchup > .cu-line:is([data-play="ordered"], [data-play="talking"]) > .cu-state::before { background:var(--color-ink); }
 ${WS} .catchup > .cu-line > .cu-state .cu-story { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-secondary); }
 ${WS} .catchup > .cu-line > .cu-state .cu-story b { font-weight:600; color:var(--color-ink); }
-${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) { display:inline-flex; align-items:center; gap:var(--space-4); min-block-size:0; margin:0; padding:0; background:none;
+${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) { display:inline-flex; align-items:center; gap:var(--space-4); min-block-size:0; margin:0; padding:var(--space-4) var(--space-8); border-radius:var(--radius-chip); background:var(--color-sand); line-height:1.2;
   color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:400; white-space:nowrap; }
 ${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) .mi { flex:none; inline-size:14px; block-size:14px; color:var(--color-ink-secondary); }
 ${WS} .catchup > .cu-line > .cu-fact.soon, ${WS} .catchup > .cu-line > .cu-fact.soon .mi { color:var(--color-ink); font-weight:600; }
 @media (min-width:721px) {
   ${WS} .conv-top { align-items:center; }
-  ${WS} .conv-top > .catchup, ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face state assign"; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup, ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face state assign"; column-gap:var(--space-12); row-gap:var(--space-4); }
   ${WS} .conv-top > .catchup.bare, ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "state assign"; }
   ${WS} .conv-top > .catchup .face-l { inline-size:40px; block-size:40px; font-size:var(--font-size-base); font-weight:600; }
   ${WS} .conv-top > .catchup > h1.who, ${WS} .conv-top > .catchup:not(:has(> .cu-lang)) > h1.who { grid-area:who; align-self:end; font-size:var(--font-size-title); font-weight:600; line-height:1.2; letter-spacing:-0.01em; }
