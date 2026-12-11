@@ -23,7 +23,7 @@ import { closeCall, whichOne } from '../core/conversation/whichProduct.js';
 import { analyserWasAvoidable, type AnswerPath } from '../core/conversation/answerPath.js';
 import { agreesOnEverything, compareWithModel, understand, type Agreement, type OwnUnderstanding } from '../core/conversation/understand.js';
 import { detectInjection } from '../core/safety/injection.js';
-import { guardNumerals, extractNumerals, catalogueWords } from '../core/safety/numerals.js';
+import { guardNumerals, extractNumerals, catalogueWords, currencyBeside, asciiDigits } from '../core/safety/numerals.js';
 import { guardClaims } from '../core/safety/claims.js';
 import { guardForbidden } from '../core/safety/forbiddenWords.js';
 import { asksAboutBeingAi, guardIdentity, type IdentityViolation } from '../core/safety/identity.js';
@@ -943,10 +943,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // under 50 USD", "returns within 30 days". Each in the sense it has there: a money figure as money, any other
       // figure ("30 days", "3 to 5") only where the reply does not put it in a money position, so "30 days" never
       // becomes "$30". A seeded row licenses nothing, and product prices still come from the quote alone.
+      // Money is what the fact's own words make money: "$4.90", "4.90 USD" (a code beside it), "free over 50".
       const shopFacts = knowledge.filter((s) => s.productId === null && s.source !== 'system_seed')
-        .flatMap((s) => extractNumerals(`${s.label} ${s.content}`));
-      const shopFactMoney = shopFacts.filter((n) => n.commercial).map((n) => n.value);
-      const shopFactPlain = shopFacts.filter((n) => !n.commercial).map((n) => n.value);
+        .flatMap((s) => { const t = `${s.label} ${s.content}`;
+          return extractNumerals(t).map((n) => ({ value: n.value, money: n.commercial || (!!n.at && currencyBeside(asciiDigits(t), n.at) !== null) })); });
+      const shopFactMoney = shopFacts.filter((n) => n.money).map((n) => n.value);
+      const shopFactPlain = shopFacts.filter((n) => !n.money).map((n) => n.value);
       // VAR (0111) — the identified product's options, whole: "in M, in
       // black?" is answered from them, not from whatever text retrieval found.
       // Their figures (a size 42, a 250 ml) are hers, sourced like her facts.

@@ -85,12 +85,14 @@ function candidatesFor(shop, text) {
   // shipping or a greeting names none, and is answered as such (the first run returned every product, and the turn
   // rightly asked which one was meant).
   return shop.products
-    .map((p) => ({ p, hits: t.includes(p.name.toLowerCase()) ? 9 : p.words.filter((w) => t.includes(w.toLowerCase())).length }))
+    // Scored by how much of the message a product's words cover, so "t-shirt" fits the tee better than "shirt" fits
+    // the linen shirt (run 3 asked which of the two was meant).
+    .map((p) => ({ p, hits: t.includes(p.name.toLowerCase()) ? 40 : p.words.filter((w) => t.includes(w.toLowerCase())).reduce((n, w) => n + w.length, 0) }))
     .filter((x) => x.hits > 0)
     // More of a product's words said, the better it fits: "rouge à lèvres mat" says the lipstick's "rouge", "lèvres"
     // and "mat", the lip oil's "lèvres" only (run 2 asked which of the two was meant, at an equal 0.9).
     .map(({ p, hits }) => ({ productId: ids.get(p), sku: p.sku, name: p.name, category: null, moq: null,
-      relevance: Math.min(0.95, 0.3 + 0.2 * hits), matchedVia: 'trigram' }));
+      relevance: Math.min(0.95, 0.2 + 0.05 * hits), matchedVia: 'trigram' }));
 }
 
 function setupFor(shop) {
@@ -160,7 +162,7 @@ const STOPWORDS = {
   es: ['el', 'los', 'las', 'y', 'es', 'para', 'con', 'tu', 'nuestro', 'nuestros', 'puedes', 'sí', 'hola', 'su', 'qué',
     'cuál', 'hay', 'del', 'al', 'por', 'gracias', 'tenemos', 'hacemos', 'le', 'está', 'una', 'muy', 'usted', 'también'],
   pt: ['o', 'os', 'as', 'e', 'é', 'com', 'você', 'nosso', 'nossos', 'pra', 'não', 'olá', 'sim', 'um', 'uma', 'do',
-    'da', 'em', 'no', 'na', 'são', 'obrigado', 'obrigada', 'agradeço', 'seu', 'sua', 'também', 'tem', 'ao'],
+    'da', 'em', 'no', 'na', 'são', 'obrigado', 'obrigada', 'agradeço', 'oi', 'tudo', 'bem', 'agradecemos', 'seu', 'sua', 'também', 'tem', 'ao'],
 };
 function languageOf(s) {
   const letters = s.replace(/[\s\d\p{P}\p{S}]/gu, '');

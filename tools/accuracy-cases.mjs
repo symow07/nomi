@@ -23,11 +23,11 @@
 export const SHOPS = {
   beauty: {
     name: 'Velvet & Bloom', kind: 'brand', country: null, currency: 'USD',
-    claims: [['guarantee', 'refund'], ['guarantee', 'free_replacement'], ['product_attribute', 'vegan'], ['product_attribute', 'cruelty_free']],
+    claims: [['guarantee', 'refund'], ['guarantee', 'returns'], ['guarantee', 'free_replacement'], ['shipping_method', 'free_shipping'], ['product_attribute', 'vegan'], ['product_attribute', 'cruelty_free']],
     description: 'Vegan skincare and lip care, sold online',
     products: [
       { key: 'lipoil', sku: 'LIP-ROSE', name: 'Rose Lip Oil', price: '18.00', options: [{ name: 'Size', values: ['6 ml'] }],
-        words: ['lip oil', 'rose', 'huile', 'lèvres', 'aceite', 'labios', 'óleo', 'زيت', 'الشفاه', '唇油', '玫瑰'] },
+        words: ['lip oil', 'rose', 'huile', 'aceite', 'óleo', 'زيت', '唇油', '玫瑰'] },
       { key: 'serum', sku: 'SER-C30', name: 'Vitamin C Serum 30 ml', price: '32.00', options: [],
         words: ['serum', 'sérum', 'vitamin', 'vitamine', 'vitamina', 'سيروم', 'فيتامين', '精华', '维c', '维C'] },
       { key: 'moist', sku: 'MOI-HG50', name: 'Hydra Gel Moisturizer 50 ml', price: '26.00', options: [],
@@ -50,7 +50,7 @@ export const SHOPS = {
   },
   clothing: {
     name: 'Atelier Nord', kind: 'online_store', country: null, currency: 'EUR',
-    claims: [['guarantee', 'refund']],
+    claims: [['guarantee', 'refund'], ['guarantee', 'returns'], ['shipping_method', 'free_shipping']],
     description: 'Online clothing store: linen, merino and denim basics',
     products: [
       { key: 'shirt', sku: 'SH-LIN', name: 'Linen Shirt', price: '59.00', options: [{ name: 'Size', values: ['XS', 'S', 'M', 'L', 'XL'] }, { name: 'Colour', values: ['White', 'Sand', 'Navy'] }],

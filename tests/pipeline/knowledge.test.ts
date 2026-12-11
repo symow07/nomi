@@ -131,6 +131,16 @@ describe('M13 · knowledge answers, guarded', () => {
     expect(r.guardViolations).toBe(0);
   });
 
+  it('rule 164: a figure with its currency code beside it is money too ("5.95 EUR")', async () => {
+    const p = ports();
+    p.tenant.seed(CONVERSATION, emptyState());
+    p.tenant.knowledgeRows.push(krow({ productId: null, kind: 'usage', label: 'Shipping', content: 'EU shipping is 5.95 EUR, worldwide 14.95 EUR.' }));
+    p.analyzer.next = identify();
+    p.replyWriter.replies = ['EU shipping costs 5.95 EUR and worldwide shipping costs 14.95 EUR.'];
+    const r = await computeTurn(p, req('how much is shipping?'));
+    expect(r.guardViolations).toBe(0);
+  });
+
   it('FAQ path: a strong match ships the owner answer verbatim — no LLM call', async () => {
     const p = ports();
     p.tenant.seed(CONVERSATION, emptyState());
