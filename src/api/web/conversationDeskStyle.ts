@@ -423,7 +423,8 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
 .owner-shell .si-tags > .si-tag .mi { inline-size:14px; block-size:14px; margin:0; flex:none; color:currentColor; }
 .owner-shell .si-tags > .si-tag.is-nomi { color:var(--color-ink); background:color-mix(in srgb, var(--color-cue) 10%, var(--color-surface)); }
 .owner-shell .si-tags > .si-tag.is-nomi { padding-inline-start:var(--space-4); }
-.owner-shell .si-tags > .si-tag.is-call { color:var(--color-ink); background:var(--color-warn-wash); box-shadow:inset 0 0 0 1px var(--color-control-line); }
+.owner-shell .si-tags > .si-tag.is-call { color:var(--color-ink); background:color-mix(in srgb, var(--color-ok) 12%, var(--color-surface)); padding-inline-start:var(--space-4); }
+.owner-shell .si-tags > .si-tag.is-call .mi { inline-size:16px; block-size:16px; }
 .owner-shell .si-tags > .si-tag.is-open { color:var(--color-ink-secondary); background:transparent; box-shadow:inset 0 0 0 1px var(--color-border); }
 .owner-shell .si-tags > .si-tag.is-person { padding-inline-start:var(--space-4); }
 .owner-shell .si-tags > .si-tag.is-person > .face { inline-size:18px; block-size:18px; flex:none; font-size:calc(var(--font-size-caption) * 0.7); line-height:18px; }
