@@ -78,7 +78,7 @@ class StubReplyWriter implements ReplyWriter {
 }
 
 /** In-memory Tenant configured from a scenario. Reads are real; writes are no-ops. */
-class HarnessTenant implements Tenant {
+export class HarnessTenant implements Tenant {
   readonly businessId = TRUST_BUSINESS_ID;
   private state: ConversationState;
   readonly products = new Map<string, Product>();
@@ -113,7 +113,7 @@ class HarnessTenant implements Tenant {
     if (s.allowedClaims) this.allowedClaims = [...s.allowedClaims];
     if (s.grants) (this.grantRows as AutonomyGrant[]).push(...s.grants);
     if (s.priorQuotes) this.priorQuotes = s.priorQuotes.map((q) => ({ ...q, at: new Date(q.at) }));
-    if (s.knowledge) this.knowledgeRows = s.knowledge.map((k, i) => ({ id: `sk-${i}`, productId: k.productId ?? (TRUST_PRODUCT_ID as string), kind: k.kind, label: k.label, content: k.content, source: k.source ?? 'owner_confirmed', status: 'active' as const }));
+    if (s.knowledge) this.knowledgeRows = s.knowledge.map((k, i) => ({ id: `sk-${i}`, productId: k.productId === undefined ? (TRUST_PRODUCT_ID as string) : k.productId, kind: k.kind, label: k.label, content: k.content, source: k.source ?? 'owner_confirmed', status: 'active' as const }));
     this.state = emptyState(s.state);
   }
 
@@ -301,12 +301,18 @@ export type ScenarioOverride = {
   /** tools/check-arabic-address.mjs --through-the-turn: the real writer, in the real engine. */
   readonly replyWriter?: ReplyWriter;
   readonly candidates?: readonly RetrievedProduct[];
+  /**
+   * tools/check-accuracy.mjs — the shop around the turn: who speaks, how it sells, its options, its knowledge and its
+   * zone, set on the in-memory tenant before the turn runs. The golden run passes none.
+   */
+  readonly setup?: (tenant: HarnessTenant) => void;
 };
 
 function buildPorts(s: Scenario, over: ScenarioOverride = {}): {
   ports: TurnPorts; tenant: HarnessTenant; now: Date; writerSaw: StubReplyWriter['saw'] | undefined;
 } {
   const tenant = new HarnessTenant(s);
+  over.setup?.(tenant);
   const candidates = over.candidates
     ?? (s.candidates === 'none' ? [] : s.candidates ?? (s.catalog?.map(toCandidate) ?? []));
   const analyzer = over.analyzer ?? new StubAnalyzer(s.analysis ?? defaultAnalysis());
