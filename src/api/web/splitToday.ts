@@ -737,12 +737,10 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   return `<div class="sp td fc">
   <header class="sp-head fc-head">
     <div class="sp-headt">
-      <p class="fc-date">${solarSvg('ni', 'calendar-mark', 22)}<span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
-      <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>
-        <div class="fc-span" role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}">
-          <input class="sr" type="radio" name="fc-span" id="fc-span-d" checked><label for="fc-span-d">${esc(t(locale, 'face.span.day'))}</label>
-          <input class="sr" type="radio" name="fc-span" id="fc-span-m"><label for="fc-span-m">${esc(t(locale, 'face.span.month'))}</label>
-        </div>${LIVE_SLOT}</div>
+      <p class="fc-date"><span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
+      <div class="fc-titlerow">
+        <input class="sr" type="radio" name="fc-span" id="fc-span-d" checked><input class="sr" type="radio" name="fc-span" id="fc-span-m">
+        <h1 class="page fc-spanh" role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}"><label class="fc-sw is-d" for="fc-span-d">${esc(t(locale, 'split.title'))}</label><label class="fc-sw is-m" for="fc-span-m">${esc(t(locale, 'face.span.short'))}</label></h1>${LIVE_SLOT}</div>
     </div>
     ${setup || newMessage ? `<div class="fc-headend">${setup}${newMessage}</div>` : ''}
   </header>
