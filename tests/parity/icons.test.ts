@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { shell, NEEDS_DOT } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
 import { SOLAR, SOLAR_BOLD } from '../../src/api/web/solar.js';
+import * as sectionsCss from '../../src/api/web/sectionsStyle.js';
 import { icon, railIcon, GO, BACK, AWAY, type IconId } from '../../src/api/web/icons.js';
 import { agentMark } from '../../src/api/web/agentMark.js';
 import { cssVariables } from '../../src/core/owner/css.js';
@@ -84,9 +85,11 @@ const phoneBlock = (() => {
   return css.slice(from, css.indexOf('\n  }\n', at));
 })();
 /** A Solar icon as the product draws it: the place's class and `sl`, a 24-unit square, a line, the drawing. */
-/** A rail icon (the owner, 2026-12-11): Solar's Bold drawing, solid, as the package ships it. */
+/** A rail icon (the owner, 2026-12-11): one Solar icon twice, its Linear drawing for rest and its Bold drawing, solid,
+ *  for where you are, each as the package ships it. */
 const isSolarBold = (svg: string) => /^<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">/.test(svg)
-  && Object.values(SOLAR_BOLD).some((d) => svg === `${svg.slice(0, svg.indexOf('>') + 1)}${d}</svg>`);
+  && (Object.keys(SOLAR_BOLD) as (keyof typeof SOLAR_BOLD)[]).some((n) =>
+    svg === `${svg.slice(0, svg.indexOf('>') + 1)}<g class="ni-rest">${SOLAR[n as keyof typeof SOLAR]}</g><g class="ni-here">${SOLAR_BOLD[n]}</g></svg>`);
 const isSolar = (svg: string) => /^<svg class="[^"]*\bsl\b[^"]*"(?: data-mark="agent")? viewBox="0 0 24 24" width="\d+" height="\d+" fill="none" aria-hidden="true" focusable="false">/.test(svg)
   && Object.values(SOLAR).some((d) => svg.includes(d));
 
@@ -299,7 +302,7 @@ describe('the rail, in Solar\'s Linear set', () => {
 
   // The owner, 2026-12-11 (after Intercom's rail: "some highlighting in black, not everything should be see-through"):
   // the rail's icons are solid, in the ink and nothing else, and only the rail draws them; every other icon is a line.
-  it('solid in the rail: every rail icon is Solar\'s Bold drawing, one tone in the ink, never a second colour or a line', () => {
+  it('solid where you are: every rail icon carries Solar\'s Bold drawing, one tone in the ink, beside its line', () => {
     const icons = solarIcons();
     expect(Object.keys(SOLAR_BOLD).sort()).toEqual([...SOLAR_BOLD_WANTED].sort());
     for (const name of SOLAR_BOLD_WANTED as string[]) {
@@ -317,6 +320,11 @@ describe('the rail, in Solar\'s Linear set', () => {
     const users = sources(WEB_DIR).filter(({ src }) => /SOLAR_BOLD\[/.test(code(src))).map(({ f }) => f);
     expect(users).toEqual(['icons.ts']);
     expect(code(read('src/api/web/icons.ts')).match(/SOLAR_BOLD\[/g)).toHaveLength(1);
+    // One solid, the rest not (the owner, 2026-12-11): the line shows at rest, the solid drawing only where you are.
+    const { SECTIONS_CSS } = sectionsCss;
+    expect(SECTIONS_CSS).toContain('nav.side .ni-solid .ni-here { display:none; }');
+    expect(SECTIONS_CSS).toContain('nav.side .active .ni-solid .ni-rest, nav.side [aria-current="page"] .ni-solid .ni-rest { display:none; }');
+    expect(SECTIONS_CSS).toContain('nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .ni-here { display:inline; }');
     expect(navOf(page('settings', '/app/settings/people'))).toMatch(/class="navlink nav-desktop active" data-nav="settings"/);
   });
 

@@ -5,6 +5,11 @@
  * One "you are here" style for both layers: the rail's quiet sand tile and weight.
  */
 export const SECTIONS_CSS = String.raw`
+/* The rail's two drawings (the owner, 2026-12-11): the line at rest, the solid one where you are. */
+nav.side .ni-solid .ni-here { display:none; }
+nav.side .active .ni-solid .ni-rest, nav.side [aria-current="page"] .ni-solid .ni-rest { display:none; }
+nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .ni-here { display:inline; }
+
 @media (min-width:721px) {
   /* The rail after Intercom's (the owner, 2026-12-11: "our sidebar should be similar to this size … highlighting in
      black … the way they arranged their sidebar"): 56 px wide, a 36 px tile per entry, solid 20 px icons in the ink
