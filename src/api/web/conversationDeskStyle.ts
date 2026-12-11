@@ -410,6 +410,22 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
   border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); text-decoration:none; white-space:nowrap; }
 .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order:hover { background:var(--color-sand); }
 .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order .mi { inline-size:18px; block-size:18px; color:var(--color-ink-secondary); }
+/* Who has each conversation, as small tags under it (the owner, 2026-12-11): calm, one line, the face beside a name. */
+/* The row's grid has no place named for them: they start under the name and take a line of their own, short of the door. */
+.owner-shell .si-row > .si-who > .si-tags { grid-column:name-start / -2; }
+.owner-shell .il-compact-list .si-row > .si-who > .si-tags { grid-column:name-start / -1; }
+.owner-shell .si-tags { display:flex; flex-wrap:wrap; gap:var(--space-4); margin-block-start:var(--space-4); min-inline-size:0; }
+.owner-shell .si-tags > .si-tag { display:inline-flex; align-items:center; gap:var(--space-4); min-inline-size:0; max-inline-size:100%; box-sizing:border-box;
+  block-size:24px; padding-inline:var(--space-8); border-radius:var(--radius-chip); font-size:var(--font-size-caption); font-weight:500; line-height:1;
+  color:var(--color-ink); background:var(--color-sand); white-space:nowrap; }
+.owner-shell .si-tags > .si-tag > bdi { overflow:hidden; text-overflow:ellipsis; }
+.owner-shell .si-tags > .si-tag .mi { inline-size:14px; block-size:14px; margin:0; flex:none; color:currentColor; }
+.owner-shell .si-tags > .si-tag.is-nomi { color:var(--color-ink); background:color-mix(in srgb, var(--color-cue) 10%, var(--color-surface)); }
+.owner-shell .si-tags > .si-tag.is-nomi .mi { color:var(--color-cue); }
+.owner-shell .si-tags > .si-tag.is-call { color:var(--color-ink); background:var(--color-warn-wash); box-shadow:inset 0 0 0 1px var(--color-control-line); }
+.owner-shell .si-tags > .si-tag.is-open { color:var(--color-ink-secondary); background:transparent; box-shadow:inset 0 0 0 1px var(--color-border); }
+.owner-shell .si-tags > .si-tag.is-person { padding-inline-start:var(--space-4); }
+.owner-shell .si-tags > .si-tag.is-person > .face { inline-size:18px; block-size:18px; flex:none; font-size:calc(var(--font-size-caption) * 0.7); line-height:18px; }
 @media (max-width:720px) { .owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { inline-size:44px; block-size:44px; } .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order, .owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { min-block-size:44px; } }
 
 @media (prefers-reduced-motion: no-preference) {

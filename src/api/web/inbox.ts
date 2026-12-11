@@ -145,6 +145,8 @@ export type ConversationSummary = {
    * speak; this is only the label beside it.
    */
   readonly heldBy: string | null;
+  /** A call with this customer is on. Calls come with a later plan; until then nothing sets it and no row shows it. */
+  readonly onCall?: boolean;
   /** A5 — which assistant answers it. Set only when the business has more than one. */
   readonly answeredBy?: string | null;
   /** Phase D — her reply is written and waiting for you to review it. */

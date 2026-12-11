@@ -97,6 +97,31 @@ function lastSaid(locale: Locale, c: ConversationSummary): string {
   return `<span class="si-said">${speaker}<bdi class="si-last">${esc(preview(c.lastFrom === 'assistant' ? afterDisclosure(c.latestMessage) : c.latestMessage))}</bdi></span>`;
 }
 
+/**
+ * Who has the conversation, as small tags under the row (the owner, 2026-12-11, after a reference he liked: "shows which
+ * one of the team has answered or is responsible, whether Nomi is used, and whether there is a call"). Nomi when the
+ * assistant answers; a person, with their face, when one holds it; "Unassigned" when it waits for someone; a call only
+ * while one is on (calls come with a later plan, so nothing draws it yet).
+ */
+function rowTags(locale: Locale, c: ConversationSummary, people: readonly Person[]): string {
+  const tags: string[] = [];
+  if (c.onCall === true) tags.push(`<span class="si-tag is-call">${icon('call', 'mi')}${esc(t(locale, 'inbox.tag.call'))}</span>`);
+  const held = c.heldBy ?? null;
+  if (c.ownership === 'AI') {
+    tags.push(`<span class="si-tag is-nomi">${icon('ch-chat', 'mi')}<bdi>${esc(assistantName(locale))}</bdi></span>`);
+  } else if (c.ownership === 'WAITING_HUMAN') {
+    tags.push(`<span class="si-tag is-open">${esc(t(locale, 'inbox.view.unassigned'))}</span>`);
+  } else if (held !== null) {
+    const owner = people.find((p) => p.isOwner);
+    const name = held === 'owner'
+      ? (people.length > 1 && owner ? owner.name : t(locale, 'conv.by.you'))
+      : heldByName(held, people, { ai: assistantName(locale), waiting: t(locale, 'people.held.waiting'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone') });
+    const id = held === 'owner' ? (owner?.id ?? 'owner') : held;
+    tags.push(`<span class="si-tag is-person">${face({ clientId: id, name: held === 'owner' ? (owner?.name ?? name) : name }, 'xs')}<bdi>${esc(name)}</bdi></span>`);
+  }
+  return tags.length ? `<div class="si-tags">${tags.join('')}</div>` : '';
+}
+
 function row(locale: Locale, c: ConversationSummary, o: { readonly people: readonly Person[]; readonly attention: readonly AttentionItem[]; readonly now: Date; readonly q: string; readonly lens: BuyersLens; readonly zone: string; readonly returnHref: string; readonly selectedId?: string; readonly channels: boolean }): string {
   const who = c.buyer ?? t(locale, 'common.buyer');
   const needs = rowState(c) === 'needs';
@@ -127,7 +152,7 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
       o.channels && c.channel ? `${channelMark(c.channel)}<span class="sr">${esc(channelName(locale, c.channel))}</span>` : ''}<bdi class="sp-rname">${markHit(who, o.q)}</bdi></a>${
       needs ? `<span class="sr">${esc(t(locale, 'buyers.group.needsYou'))}</span>` : ''}${isNew(c) ? `<span class="sr">${esc(t(locale, 'buyers.row.unopened'))}</span>` : ''}${
       why || said ? `<div class="si-line">${
-        why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}</div>
+        why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}${rowTags(locale, c, o.people)}</div>
     ${thumb}
     <span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>
     <span class="sp-rval">${value ? esc(whole(show.money(locale, value))) : ''}</span>
