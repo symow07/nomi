@@ -27,7 +27,7 @@ describe('S7 · Telegram in', () => {
     expect(parseTelegramUpdate(BOT, update({ photo: [{ file_id: 'f' }], caption: 'this one' }))[0]).toMatchObject({ messageType: 'unsupported', received: 'photo', text: 'this one', mediaId: null });
     expect(parseTelegramUpdate(BOT, update({ voice: { file_id: 'v' } }))[0]).toMatchObject({ messageType: 'unsupported', received: 'voice' });
   });
-  it('RULE 166 · a voice note, a sound file and a photo are read, by a handle for the file', () => {
+  it('RULE 167 · a voice note, a sound file and a photo are read, by a handle for the file', () => {
     expect(parseTelegramUpdate(BOT, update({ voice: { file_id: 'AwACAgQAAxkBAAIBvoice', mime_type: 'audio/ogg', duration: 3 } }))[0])
       .toMatchObject({ messageType: 'audio', received: 'voice', mediaId: 'tg:AwACAgQAAxkBAAIBvoice', text: null });
     expect(parseTelegramUpdate(BOT, update({ audio: { file_id: 'CQACAgQAAxkBAAIBsong', mime_type: 'audio/mpeg' } }))[0])

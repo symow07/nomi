@@ -11,7 +11,7 @@ import {
 import { mediaPortsFor } from '../../src/worker/mediaPorts.js';
 
 /**
- * Rule 166 — a voice message or a photo on Telegram, Instagram or Messenger is fetched, typed from its own bytes and
+ * Rule 167 — a voice message or a photo on Telegram, Instagram or Messenger is fetched, typed from its own bytes and
  * read, as WhatsApp's always was (the owner's report, 2026-12-11: two Telegram voice notes shown as "A message" and
  * handed over). The samples are real files made with ffmpeg: an Ogg Opus voice note (Telegram's and WhatsApp's form),
  * an AAC clip in MP4 (Instagram's and Messenger's), an MP3 and a JPEG.
@@ -40,7 +40,7 @@ const tgRoutes = (fileId: string, path: string, body: Buffer) => ({
   [`https://api.telegram.org/file/bot${TOKEN}/${path}`]: { body, type: 'application/octet-stream' },
 });
 
-describe('Rule 166 · a file is typed from its own bytes', () => {
+describe('Rule 167 · a file is typed from its own bytes', () => {
   it('real samples: Ogg Opus, AAC in MP4, MP3, JPEG', () => {
     expect(sniffAudio(VOICE)).toBe('audio/ogg');
     expect(sniffAudio(CLIP)).toBe('audio/mp4');
@@ -58,7 +58,7 @@ describe('Rule 166 · a file is typed from its own bytes', () => {
   });
 });
 
-describe('Rule 166 · Instagram and Messenger carry the attachment\'s own Meta address', () => {
+describe('Rule 167 · Instagram and Messenger carry the attachment\'s own Meta address', () => {
   const url = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1789&signature=AbC';
   const hook = (object: string, attachments: unknown[]) => ({
     object, entry: [{ id: '1', time: 1, messaging: [{ sender: { id: 'u1' }, recipient: { id: 'acct' }, timestamp: 1, message: { mid: 'm1', attachments } }] }],
@@ -90,7 +90,7 @@ describe('Rule 166 · Instagram and Messenger carry the attachment\'s own Meta a
   });
 });
 
-describe('Rule 166 · the fetchers', () => {
+describe('Rule 167 · the fetchers', () => {
   it('TELEGRAM: getFile with the bot\'s token, then the file; typed from the bytes, not Telegram\'s octet-stream', async () => {
     const { calls, fetchImpl } = served(tgRoutes('AwACAgQAAxkBAAIBvoice', 'voice/file_7.oga', VOICE));
     const got = await channelMediaFetchers({ telegramToken: TOKEN, fetchImpl }).audio('tg:AwACAgQAAxkBAAIBvoice');
@@ -141,7 +141,7 @@ describe('Rule 166 · the fetchers', () => {
   });
 });
 
-describe('Rule 166 · who hears a voice message', () => {
+describe('Rule 167 · who hears a voice message', () => {
   const openai = { LLM_BASE_URL: 'https://api.openai.com/v1', LLM_API_KEY: 'sk-proj-not-a-real-key-0123456789' };
   it('its own key first; else the reply model\'s, only when that is OpenAI\'s own API; else nobody', () => {
     expect(transcribeKeyFrom({ TRANSCRIBE_API_KEY: 'own-transcribe-key-000000', ...openai })).toEqual({ apiKey: 'own-transcribe-key-000000', baseUrl: null });
@@ -159,7 +159,7 @@ describe('Rule 166 · who hears a voice message', () => {
   });
 });
 
-describe('Rule 166 · where a file still cannot be fetched (TikTok), it is named for what it is', () => {
+describe('Rule 167 · where a file still cannot be fetched (TikTok), it is named for what it is', () => {
   it('a voice note is "Voice message", a picture "Photo" — not "A message"', () => {
     expect(inboundDisposition('unsupported', 'voice')).toEqual({ kind: 'owner', received: 'voice' });
     expect(inboundDisposition('unsupported', 'audio')).toEqual({ kind: 'owner', received: 'voice' });

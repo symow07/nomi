@@ -1,5 +1,5 @@
 /**
- * Rule 166 — what a file IS, read from its first bytes.
+ * Rule 167 — what a file IS, read from its first bytes.
  *
  * Telegram serves every file as `application/octet-stream`, and Meta's CDN names an Instagram or Messenger voice clip
  * `video/mp4`, `audio/x-m4a` or nothing at all. The transcriber and the vision model each take a short list of types,

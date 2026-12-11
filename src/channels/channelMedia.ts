@@ -3,7 +3,7 @@ import { MAX_AUDIO_BYTES, MAX_MEDIA_BYTES } from './whatsapp/media.js';
 import { audioTypeOf, sniffAudio, sniffImage } from '../core/media/sniff.js';
 
 /**
- * Rule 166 — a voice message or a photo from Telegram, Instagram or Messenger is heard and seen, as WhatsApp's always
+ * Rule 167 — a voice message or a photo from Telegram, Instagram or Messenger is heard and seen, as WhatsApp's always
  * was.
  *
  * Until now only WhatsApp's media could be fetched: every other channel named a voice note "A message" and handed it

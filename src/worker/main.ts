@@ -736,7 +736,7 @@ export async function startWorker(
     // T7 — each transcription is a paid call: counted, whether it heard anything or not.
     let transcriptions = 0;
     // WA (0120) — a business with its own WhatsApp number: its media are fetched with its own token.
-    // Rule 166 — a Telegram, Instagram or Messenger file is read by its channel's handle, never with a WhatsApp token.
+    // Rule 167 — a Telegram, Instagram or Messenger file is read by its channel's handle, never with a WhatsApp token.
     const fromChannel = isChannelMediaId(job.data.mediaId) ? media.channel ?? null : null;
     const own = !fromChannel && media.ownMedia && (job.data.messageType === 'audio' || job.data.messageType === 'image')
       ? await media.ownMedia({ db, businessId: businessId.value })

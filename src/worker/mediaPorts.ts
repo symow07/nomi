@@ -58,7 +58,7 @@ export type MediaPorts = {
    */
   readonly ownMedia?: OwnMediaReader | undefined;
   /**
-   * Rule 166 — Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried
+   * Rule 167 — Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried
    * (`tg:…`, `mcdn:…`; `channels/channelMedia.ts`). Read before a business's own WhatsApp fetchers and the
    * installation's, which know nothing of these handles.
    */
@@ -95,10 +95,10 @@ export type MediaSource = {
   readonly D360_API_KEY?: string | undefined;
   readonly TRANSCRIBE_API_KEY?: string | undefined;
   readonly TRANSCRIBE_BASE_URL?: string | undefined;
-  /** Rule 166 — the reply model's provider: its OpenAI key transcribes when no TRANSCRIBE_API_KEY is set. */
+  /** Rule 167 — the reply model's provider: its OpenAI key transcribes when no TRANSCRIBE_API_KEY is set. */
   readonly LLM_BASE_URL?: string | undefined;
   readonly LLM_API_KEY?: string | undefined;
-  /** Rule 166 — the installation's one Telegram bot, whose token fetches a customer's Telegram files. */
+  /** Rule 167 — the installation's one Telegram bot, whose token fetches a customer's Telegram files. */
   readonly TELEGRAM_BOT_TOKEN?: string | undefined;
   /** Tests: the channels' file fetch. */
   readonly channelFetch?: ChannelMediaFetch | undefined;
@@ -112,7 +112,7 @@ export function mediaPortsFor(src: MediaSource): MediaPorts {
   const transcriber = key
     ? whisperTranscriber({ apiKey: key.apiKey, ...(key.baseUrl ? { baseUrl: key.baseUrl } : {}) })
     : undefined;
-  // Rule 166 — built whatever the WhatsApp provider: Instagram's and Messenger's files need no token, Telegram's the bot's.
+  // Rule 167 — built whatever the WhatsApp provider: Instagram's and Messenger's files need no token, Telegram's the bot's.
   const channel = channelMediaFetchers({
     telegramToken: src.TELEGRAM_BOT_TOKEN, ...(src.channelFetch ? { fetchImpl: src.channelFetch } : {}),
   });

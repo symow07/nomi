@@ -36,7 +36,7 @@ describe('B10 · what arrives on Instagram, as the page and rule 78 say it', () 
     expect(one({ attachments: [{ type: 'image', payload: { url: 'https://x/i.jpg' } }] })).toMatchObject({ type: 'unsupported', received: 'image', postId: null });
     expect(one({ attachments: [{ type: 'audio', payload: { url: 'https://x/a.mp4' } }] })).toMatchObject({ type: 'unsupported', received: 'audio' });
   });
-  it('RULE 166 · one photo or one voice clip at Meta\'s own address is seen and heard there, as on WhatsApp', () => {
+  it('RULE 167 · one photo or one voice clip at Meta\'s own address is seen and heard there, as on WhatsApp', () => {
     expect(one({ attachments: [{ type: 'image', payload: { url: 'https://scontent.xx.fbcdn.net/i.jpg' } }] })).toMatchObject({ type: 'image', received: 'image', postId: null });
     expect(one({ attachments: [{ type: 'audio', payload: { url: 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1' } }] })).toMatchObject({ type: 'audio', received: 'audio' });
   });
@@ -53,6 +53,6 @@ describe('B10 · what arrives on Instagram, as the page and rule 78 say it', () 
     expect(from).toBeGreaterThan(-1);
     const r78 = rules.slice(from, from + 1 + next);
     expect(r78).toContain('A photo or a voice clip on Instagram or Messenger');
-    expect(r78).toContain('since rule 166');
+    expect(r78).toContain('since rule 167');
   });
 });

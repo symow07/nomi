@@ -1,5 +1,5 @@
 /**
- * Rule 166 — which key turns voice messages into text, and at which address.
+ * Rule 167 — which key turns voice messages into text, and at which address.
  *
  * `TRANSCRIBE_API_KEY` (with `TRANSCRIBE_BASE_URL`, OpenAI's API when unset) when the operator set one. Otherwise,
  * when the model that writes the replies is OpenAI's own API (`LLM_BASE_URL` at api.openai.com, with `LLM_API_KEY`),

@@ -36,7 +36,7 @@ import { metaCdnMediaId } from '../channelMedia.js';
  * A story reply, a shared post, a reaction. They arrive as attachments with no
  * text, and are reported as `received` so the pipeline hands them to a person
  * by name (G2c) instead of running a turn on nothing. A voice clip and a photo
- * are read (rule 166): the attachment's own Meta address travels as the media
+ * are read (rule 167): the attachment's own Meta address travels as the media
  * handle (`mcdn:<url>`, `channelMedia.ts`).
  */
 
@@ -82,7 +82,7 @@ function describe(message: J): {
   const kind = str(first['type']);
   if (attachments.length > 0) {
     const payload = obj(first['payload']);
-    // Rule 166 — one voice clip or one photo is read; a sticker (Messenger's thumbs-up is an image with a sticker id)
+    // Rule 167 — one voice clip or one photo is read; a sticker (Messenger's thumbs-up is an image with a sticker id)
     // is a sticker, as WhatsApp's is (G2c: recorded, never answered). Several attachments, or an address that is not Meta's: named and handed over, as before.
     const lower = (kind ?? '').toLowerCase();
     const handle = attachments.length === 1 ? metaCdnMediaId(payload['url']) : null;

@@ -14,7 +14,7 @@ import { telegramGroupApi, type GroupApi } from '../../teamGroups/telegramApi.js
  *     to the bot in a private chat is a buyer: a group, a channel, an edit or a button press is not a message here.
  *   · OUT: `sendMessage` to that chat. Telegram has no window and no price per message; a buyer who blocked the bot
  *     is refused for good (403), a flood limit is tried again (429).
- *   · A voice note or a sound file, and a photo: heard and seen as WhatsApp's are (rule 166): the update carries a
+ *   · A voice note or a sound file, and a photo: heard and seen as WhatsApp's are (rule 167): the update carries a
  *     handle for the file (`tg:<file_id>`), read by `channelMedia.ts` with the bot's token. Any other file is named and
  *     handed to a person, never opened.
  *
@@ -47,7 +47,7 @@ function receivedOf(m: TgMessage): string {
 type TgFile = { readonly file_id?: unknown; readonly mime_type?: unknown; readonly file_size?: unknown };
 
 /**
- * Rule 166 — what can be read, and the handle to read it by: a voice note, a sound file (sent as audio, or as a file
+ * Rule 167 — what can be read, and the handle to read it by: a voice note, a sound file (sent as audio, or as a file
  * whose type is a sound), and a photo (its largest size). Anything else: nothing to fetch.
  */
 function readableOf(m: TgMessage): { readonly type: 'audio' | 'image'; readonly mediaId: string; readonly received: string } | null {

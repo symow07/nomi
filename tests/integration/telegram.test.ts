@@ -38,7 +38,7 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
     intent: { primary: 'inquiry', productCandidate: null, quantityMentioned: null, nextLogicalQuestion: null, missingFields: [] },
     recommendedPhase: 'clarification',
   };
-  // Rule 166 — a real Ogg Opus voice note, as Telegram serves one: `application/octet-stream`, at the file address getFile gave.
+  // Rule 167 — a real Ogg Opus voice note, as Telegram serves one: `application/octet-stream`, at the file address getFile gave.
   const VOICE = readFileSync(new URL('../fixtures/media/voice.oga', import.meta.url));
   const fileCalls: string[] = [];
   const heard: { mediaType: string; bytes: number }[] = [];
@@ -192,7 +192,7 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
     expect(await q(B, (tx) => setTelegram(tx, B as never, true, 'owner'))).toBe(code.B);
   });
 
-  it('RULE 166 · A VOICE NOTE on Telegram is fetched with the bot\'s token, heard, and answered like a typed message', async () => {
+  it('RULE 167 · A VOICE NOTE on Telegram is fetched with the bot\'s token, heard, and answered like a typed message', async () => {
     await post(C(321), `/start ${code.A}`);
     await prod.app.inject({
       method: 'POST', url: '/webhook/telegram',

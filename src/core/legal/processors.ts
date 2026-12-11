@@ -75,7 +75,7 @@ export function aiProcessor(baseURL: string | null): Processor {
  * the transcriber exactly when one runs, and nobody when none does.
  */
 export function transcriberProcessor(env: Readonly<Record<string, string | undefined>>): Processor | null {
-  // Rule 166 — or the reply model's own OpenAI key, when it is OpenAI's API (core/media/transcribeKey.ts).
+  // Rule 167 — or the reply model's own OpenAI key, when it is OpenAI's API (core/media/transcribeKey.ts).
   const key = transcribeKeyFrom(env);
   if (!key) return null;
   return aiProcessor(key.baseUrl || 'https://api.openai.com/v1');
