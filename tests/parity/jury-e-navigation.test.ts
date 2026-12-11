@@ -123,9 +123,12 @@ describe('E15 · one sending status', () => {
     expect(users.sort()).toEqual(['src/api/web/sendingStatus.ts', 'src/core/owner/i18n/juryNavigation.ts']);
   });
   // Rule 158: the Assistant overview, which also drew it, is gone; Reply permissions says it in words ("Right now").
-  it('shown on Today, the Inbox and a conversation', () => {
+  it('shown on the Inbox and a conversation, not on Today', () => {
     const src = (p: string) => readFileSync(p, 'utf8');
-    for (const p of ['src/api/web/splitToday.ts', 'src/api/web/splitInbox.ts', 'src/api/web/inbox.ts']) expect(src(p), p).toContain('sendingMarkHere(locale)');
+    for (const p of ['src/api/web/splitInbox.ts', 'src/api/web/inbox.ts']) expect(src(p), p).toContain('sendingMarkHere(locale)');
+    // Rule 166, round 5 (the owner, 2026-12-11: "remove that replies wait for you. Delete it from there"): not on Today;
+    // Today's amber notice says when nothing goes out.
+    expect(src('src/api/web/splitToday.ts')).not.toContain('sendingMarkHere(');
     for (const u of ['/app', '/app?x=1', '/app/inbox', '/app/inbox?filter=pending', '/app/inbox/0b6a2f1e-1111-4111-8111-111111111111',
       '/app/customers/0b6a2f1e-1111-4111-8111-111111111111?conversation=x']) expect(SENDING_PAGES.test(u), u).toBe(true);
     for (const u of ['/app/customers', '/app/settings', '/app/inboxes', '/app/customers/orders']) expect(SENDING_PAGES.test(u), u).toBe(false);

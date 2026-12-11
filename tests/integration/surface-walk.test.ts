@@ -621,10 +621,14 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
             continue;
           }
-          // Today's accessible data chart is a plot, not an icon. Its real values and time direction are
-          // checked in split-today.test.ts; every actual icon still belongs to the one family.
-          if (target === '/app' && /role="img"/.test(attrs) && /aria-label="[^"]+"/.test(attrs)
-              && /class="dy-now"/.test(body) && /<figure class="dy-chart" dir="ltr">\s*<svg/.test(res.body) && res.body.includes(whole)) continue;
+          // Rule 166 — Today's plots are plots, not icons: the sales ring and the margin gauge (each read out by its
+          // label) and the pipeline's wave (hidden, its figures in words beside it). Each is held to its own class and to
+          // shapes only (no Solar path passes as one); the day's columns are HTML, checked in split-today.test.ts.
+          if (target === '/app' && (
+            (/^ class="fc-(donut|gauge)-art" viewBox="[\d .-]+" role="img" aria-label="[^"]+"$/.test(attrs))
+            || (/^ class="fc-pipe-art" viewBox="[\d .-]+" preserveAspectRatio="none" aria-hidden="true" focusable="false"( data-flip)?$/.test(attrs)))
+            && !/<(?!\/?(circle|g|path|defs|linearGradient|radialGradient|stop|clipPath|ellipse|rect|filter|feDropShadow)\b)[a-zA-Z]/.test(body)
+            && ![...body.matchAll(/ d="([^"]+)"/g)].some((x) => solarDrawings.has(x[1]!))) continue;
           // The line chart (patterns.ts `lineChart`, jury fixes A2; Copilot's trend and the gallery draw it) is a plot,
           // not an icon: hidden from a screen reader beside a legend in words, left to right, and made only of its own
           // lines and the last point's dot. A page's report stretches it to the page (data-wide, 2026-12-09): its last

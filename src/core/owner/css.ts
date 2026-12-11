@@ -57,6 +57,7 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
     // the `lang` the shell writes on <html> — as the line-height is.
     decl('font-family', font.family.en),
     decl('font-voice', font.voice.en),
+    decl('font-display', font.display.en),
     ...Object.entries(font.sizePx).map(([k, v]) => decl(`font-size-${kebab(k)}`, `${v}px`)),
     // V1 — the Latin value in :root; Chinese and Arabic override it below,
     // keyed on the `lang` the shell writes on <html>.
@@ -89,7 +90,7 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
 
   const perScript = (['zh', 'ar'] as const)
     .map((lang) => `html[lang="${lang}"] { --line-height: ${font.lineHeight[lang]}; `
-      + `--font-family: ${font.family[lang]}; --font-voice: ${font.voice[lang]}; `
+      + `--font-family: ${font.family[lang]}; --font-voice: ${font.voice[lang]}; --font-display: ${font.display[lang]}; `
       + `--line-height-tight: ${font.lineHeightTight[lang]}; --tracking-tight: ${font.trackingTight[lang]}; }`)
     .join('\n');
   return `:root {

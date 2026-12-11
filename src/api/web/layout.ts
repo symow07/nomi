@@ -46,6 +46,7 @@ import { POLISH_CSS } from './polishStyle.js';
 import { ALIGN_CSS } from './alignStyle.js';
 import { WIDTH_CSS } from './widthStyle.js';
 import { LIFT_CSS, DOOR_LIFT_CSS } from './liftStyle.js';
+import { TODAY_FACE_CSS } from './todayFaceStyle.js';
 import { PREVIEW_CSS } from './customerPreviewStyle.js';
 import { CUSTOMER_REDESIGN_CSS } from './customerRedesignStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
@@ -3217,7 +3218,7 @@ export const PUB_SHEET_CSS = `
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,
@@ -3539,8 +3540,9 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   // only where the page has none. Every Setup page was "Setup · …".
   // The home run — a greeting is a page's first words, not its name: Home's tab says "Home".
   // UI Block 9 — a state block's heading is `class="page state-h"`: it names the tab too (a missing record, a
-  // missing product, a mistyped address), as its plain `class="page"` heading did before.
-  const ownHeading = /<h1 class="page(?: [^"]*)?"(?![^>]*\bdata-greeting\b)[^>]*>([\s\S]*?)<\/h1>/.exec(input.bodyHtml)?.[1];
+  // missing product, a mistyped address), as its plain `class="page"` heading did before. A heading that is a switch
+  // (`data-switch`, Today's Today / Month, rule 166) names no tab: its words are choices, and the page's title stands.
+  const ownHeading = /<h1 class="page(?: [^"]*)?"(?![^>]*\bdata-(?:greeting|switch)\b)[^>]*>([\s\S]*?)<\/h1>/.exec(input.bodyHtml)?.[1];
   /**
    * THE WARMTH RUN (2026-10-03), phase 8 — every page in a workspace asks the
    * rail's question (`railAnswer`, live.ts) from the number it was drawn with,

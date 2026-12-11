@@ -220,6 +220,13 @@ describe('rounded for warmth: one rule for corners (w4-whole-17; the warmth pass
     '.listpane .crows': 'a list flat in its pane, no card around it',
     '.listpane .irows': 'a list flat in its pane, no card around it',
     '.sbx-trust .verdict': 'a word, not a box',
+    // Rule 166 (the owner, 2026-12-11): Today's face is fancier and bubblier than a page's panel, so its deck and its
+    // open reply wear the one hero corner (radiusPx.hero), used nowhere else.
+    '.fc-stack::before': 'the deck: a card lying under the one in view',
+    '.fc-stack::after': 'the deck: the card under that',
+    '.fc-cards': 'the deck: the strip the cards slide in',
+    '.fc-card': 'the deck: one card of Today, Sales, Orders or Books',
+    '.fc .dy-main > .sp-decide': 'Today\'s open reply, the first thing to do, on the same corner as the deck',
   };
 
   // Area 2 uses flat list and conversation sections: these exact selectors may be square, not arbitrary radii.

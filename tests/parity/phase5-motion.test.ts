@@ -161,9 +161,12 @@ const notice = flashBanner(readFlash(SECRET, mintFlash(SECRET, [{ key: 'forbidde
 
 const PAGES: Readonly<Record<string, string>> = {
   /* Today's band (rule 147): the day's line draws itself in, then its fill, its end point and its rings appear. */
-  day: inShell('/app', withWorkspace(scope(), () => renderSplitToday(live, 'en', today, '', {
+  /* Rule 166: a waiting row, the activity line and the latest orders card, which press and nudge under a hand. */
+  day: inShell('/app', withWorkspace(scope(), () => renderSplitToday(live, 'en', { ...today, needs: { total: 1, rows: [row('c-wait', { ownership: 'WAITING_HUMAN', heldBy: 'unclaimed', lastFrom: 'buyer', unanswered: true })] } }, '', {
     decision: null, books: null,
-    sales: { kind: null, asked: 0, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 } },
+    activity: [{ kind: 'answered', conversationId: 'c-wait', at: NOW, name: 'Maya Rahman', channel: 'instagram', value: null }],
+    sales: { kind: null, asked: 1, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 1, value: usd('34'), otherCurrency: 0 },
+      latest: [{ conversationId: 'c-wait', name: 'Maya Rahman', channel: 'instagram', at: NOW, value: usd('34') }], dailyCount: [0, 1, 0] },
     day: { hour: 12, today: Array.from({ length: 24 }, (_, h) => (h === 9 || h === 11 ? 2 : 0)), yesterday: Array.from({ length: 24 }, (_, h) => (h === 10 ? 3 : 0)),
       handed: Array.from({ length: 24 }, (_, h) => (h === 11 ? 1 : 0)), wrote: 5 },
   }, NOW))),

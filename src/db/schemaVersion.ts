@@ -559,7 +559,9 @@ import type { Db } from './client.js';
 // 273 = the assistant is Nomi (0273; rule 154).
 // 274 = the vault of selling know-how: `know_how`, its sources, `know_how_sync`, per-workspace `know_how_uses`, answer path 'know_how' (0274; rule 159).
 // 275 = the business's logo on its invoices: books_settings.logo_type, logo_bytes, logo_at (0275; the owner, 2026-12-11).
-export const REQUIRED_SCHEMA_VERSION = 275;
+// 276 = a connected Shopify store's own sales by day and place for Today: shopify_sales_days, shopify_connections
+//       sales_read_at / sales_read_outcome, shopify_sales_workspaces() (0276; rule 166, the owner, 2026-12-11).
+export const REQUIRED_SCHEMA_VERSION = 276;
 
 export type SchemaState = {
   readonly required: number;
