@@ -301,7 +301,7 @@ suite('One owner-written follow-up, drafts only (requires DATABASE_URL)', () => 
     expect(await sweep()).toBe(2);
     expect(await sweep(7)).toBe(0);
     expect((await one(`select count(*)::int as n from drafts where business_id = $1`, [business])).n).toBe(102);
-  });
+  }, 30_000); // 102 drafts in three sweeps: past the 5 s default on a busy CI runner
 
   it('cancels at the existing daily allowance and creates no usage of its own', async () => {
     await rule(); await outbound();

@@ -12,6 +12,7 @@ import { disclosesFirst } from '../db/opsFlags.js';
 import { channelSendPlan } from '../core/channel/window.js';
 import { CHANNEL_REGISTRY, type ChannelCapability } from '../core/channel/registry.js';
 import { invoiceLanguageOf, invoiceReminderSubject, invoiceReminderText, REMINDER_AFTER_DUE } from '../core/books/invoiceWords.js';
+import { dateFormat } from '../core/owner/intl.js';
 
 /**
  * 0226 — REMINDERS AT +3 AND +10 DAYS for an invoice that went from Nomi and is still open, by the channel it went on.
@@ -64,7 +65,7 @@ type Due = {
 
 const hourIn = (now: Date, zone: string): number => {
   try {
-    return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: zone }).format(now)) % 24;
+    return Number(dateFormat('en-US', { hour: 'numeric', hour12: false, timeZone: zone }).format(now)) % 24;
   } catch {
     return now.getUTCHours();
   }

@@ -441,11 +441,12 @@ d('5.5 · Shopify orders over Postgres (requires DATABASE_URL + MIGRATE_DATABASE
     const { withTenantTx, lockConversation } = await import('../../src/db/client.js');
     const { parseBusinessId } = await import('../../src/core/types/ids.js');
     const bid = parseBusinessId(A); if (!bid.ok) throw new Error('fixture');
-    const look = await lookupFor(A, { db: lowDb });
+    // As the worker builds it (2026-12-11): the lookup rides on the turn's own transaction, so it never asks the pool
+    // for a second connection while the first holds the lock.
     const aTurn = () => withTenantTx(db, bid.value, async (tx) => {
       await lockConversation(tx, C.pair.conv);
       await sql`select 1 from conversations where id = ${C.pair.conv}::uuid for update`.execute(tx);
-      return look.look({ conversationId: C.pair.conv, orderName: ORDER, email: ORDER_EMAIL });
+      return (await lookupFor(A, { db: tx })).look({ conversationId: C.pair.conv, orderName: ORDER, email: ORDER_EMAIL });
     });
     const both = await Promise.race([
       Promise.all([aTurn(), aTurn()]),

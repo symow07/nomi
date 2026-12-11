@@ -33,6 +33,7 @@ import { REDESIGN_ZH } from './redesignZh.js';
 import { REDESIGN_AR } from './redesignAr.js';
 import { REDESIGN_ES } from './redesignEs.js';
 import { REDESIGN_FR } from './redesignFr.js';
+import { numberFormat } from '../intl.js';
 
 /**
  * ADR-0008 — The owner-surface message catalog. English is the SOURCE OF TRUTH:
@@ -30256,7 +30257,7 @@ export function tn(locale: Locale, base: string, n: number, params?: Record<stri
   // (Arabic's few, French's many) with its `other`, never with the raw key.
   const own = `${base}.${form}`;
   const key = (Object.hasOwn(messages[locale], own) ? own : `${base}.other`) as MessageKey;
-  return t(locale, key, { ...params, n: new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n) });
+  return t(locale, key, { ...params, n: numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n) });
 }
 
 /** Owner-facing name for a country code, localized; the raw code if unknown. */

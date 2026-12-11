@@ -24,7 +24,9 @@ describe('R1 · counted right', () => {
   it('6 · every evidence query names the business, and the watermark is the system\'s demotion only', () => {
     const cap = src('src/pipeline/capability.ts');
     const body = cap.slice(cap.indexOf('export async function demotedSince'), cap.indexOf('/** confirm_order is permanently'));
-    expect(body.match(/business_id = current_business_id\(\)/g)).toHaveLength(5);
+    // demotedSince, and the evidence's one query (2026-12-11: five round trips made one): its watermark and four counts.
+    expect(body.match(/business_id = current_business_id\(\)/g)).toHaveLength(6);
+    expect(body.match(/from (capability_events|drafts|spot_checks|conversation_events)\b/g)).toHaveLength(6);
     expect(body).toContain("and actor = 'system_self_demoted'");
   });
 });

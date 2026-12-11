@@ -15,6 +15,7 @@ import { workspaceCountry } from './zone.js';
 import { wordsHtml } from './layout.js';
 import { HELP_MAIL_FIELDS, helpNoticeKey } from '../../core/owner/helpMail.js';
 import { searchHelp } from './globalSearch.js';
+import { dateFormat } from '../../core/owner/intl.js';
 
 /**
  * Block 6.1 — HELP THAT ANSWERS. The "?" on every owner page (the shell's `helpDoor`, layout.ts) is a door to
@@ -197,7 +198,7 @@ export function renderHelpHome(locale: Locale, o: { readonly q: string; readonly
     ? `<section aria-labelledby="hh-list"><h2 id="hh-list">${esc(q ? t(locale, 'helpHome.found', { q }) : t(locale, 'helpHome.all'))}</h2><ol class="help-guides">${found.map((id) => guideHtml(locale, id, q !== '')).join('')}</ol></section>`
     : `<p class="muted" role="status">${esc(t(locale, 'helpHome.none', { q }))}</p>${ask}`;
   const news = q ? '' : `<section class="help-new" aria-labelledby="hh-new"><h2 id="hh-new">${esc(t(locale, 'helpHome.new'))}</h2><ul class="help-lines">${
-    WHATS_NEW.map(([day, key]) => `<li dir="auto"><time datetime="${day}">${esc(new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)))}</time> · ${esc(t(locale, key))}</li>`).join('')}</ul></section>`;
+    WHATS_NEW.map(([day, key]) => `<li dir="auto"><time datetime="${day}">${esc(dateFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)))}</time> · ${esc(t(locale, key))}</li>`).join('')}</ul></section>`;
   return `<article class="help help-home"><header class="help-head"><h1 class="page" dir="auto">${esc(t(locale, 'helpHome.title'))}</h1></header>
     ${form}${guides}${news}${found.length && o.asks ? `<p class="help-ask-copilot">${ask}</p>` : ''}</article>`;
 }

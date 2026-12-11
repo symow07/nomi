@@ -255,7 +255,11 @@ d('Area 3 customer reads: actual customers, authorised selection, recorded order
       async transformResult(args) {
         if (args.queryId === headQuery && !moved) {
           moved = true;
-          await tx((t) => sql`update conversations set client_id = ${closed}::uuid where id = ${realChat}::uuid`.execute(t));
+          // Another session moves the conversation between the reads, on a connection of its own.
+          await db.transaction().execute(async (t) => {
+            await sql`select set_config('app.business_id', ${B}, true)`.execute(t);
+            await sql`update conversations set client_id = ${closed}::uuid where id = ${realChat}::uuid`.execute(t);
+          });
         }
         return args.result;
       },

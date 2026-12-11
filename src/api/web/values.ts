@@ -5,6 +5,7 @@ import { currencySymbol, signBeforeFigure } from '../../core/types/money.js';
 import { formatDecimal, formatDecimalToParts, roundDecimal, type Decimal } from '../../core/types/decimal.js';
 import { workspaceZone, workspaceCountry, countryUnknown } from './zone.js';
 import { RFC4180, type CsvDialect } from '../../core/owner/csv.js';
+import { numberFormat } from '../../core/owner/intl.js';
 
 /**
  * RIGHT TO LEFT, BY DESIGN (the design pass §9, 2026-09-30).
@@ -97,7 +98,7 @@ const AR = 'ar-u-nu-latn';
  */
 const arabicMoney = (m: Money, fraction: number): string =>
   formatDecimalToParts(
-    new Intl.NumberFormat(AR, { style: 'currency', currency: m.currency, minimumFractionDigits: fraction, maximumFractionDigits: fraction }),
+    numberFormat(AR, { style: 'currency', currency: m.currency, minimumFractionDigits: fraction, maximumFractionDigits: fraction }),
     roundDecimal(m.amount, fraction))
     .map((p) => (p.type === 'currency' ? `\u2066${p.value}${PDI}` : p.value)).join('');
 
@@ -131,7 +132,7 @@ const localMoney = (locale: Exclude<Locale, 'ar'>, m: Money, fraction: number): 
   if (!region) return null;
   let parts: Intl.NumberFormatPart[];
   try {
-    parts = formatDecimalToParts(new Intl.NumberFormat(region, {
+    parts = formatDecimalToParts(numberFormat(region, {
       style: 'currency', currency: m.currency, minimumFractionDigits: fraction, maximumFractionDigits: fraction,
     }), roundDecimal(m.amount, fraction));
   } catch { return null; }
@@ -157,7 +158,7 @@ export const exactMoney = (locale: Locale, m: Money, most = 4): string => {
   const stored = placesOf(m.amount);
   const places = stored < 2 ? 2 : stored > most ? most : stored;
   if (locale === 'ar') return isolate(locale, arabicMoney(m, places));
-  return isolate(locale, localMoney(locale, m, places) ?? signBeforeFigure(currencySymbol(m.currency), formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }), m.amount)));
+  return isolate(locale, localMoney(locale, m, places) ?? signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }), m.amount)));
 };
 
 /** F19 — an invoice line's quantity exactly as stored, grouped ("1,500", "1.2345"): never 万-shortened or rounded. */
@@ -165,8 +166,8 @@ export const exactQuantity = (locale: Locale, d: Decimal): string => {
   const places = Math.min(4, placesOf(d));
   const region = locale === 'es' || locale === 'fr' ? regionOf(locale) : null;
   let nf: Intl.NumberFormat;
-  try { nf = new Intl.NumberFormat(region ?? 'en-US', { minimumFractionDigits: places, maximumFractionDigits: places }); }
-  catch { nf = new Intl.NumberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }); }
+  try { nf = numberFormat(region ?? 'en-US', { minimumFractionDigits: places, maximumFractionDigits: places }); }
+  catch { nf = numberFormat('en-US', { minimumFractionDigits: places, maximumFractionDigits: places }); }
   return isolate(locale, formatDecimal(nf, d));
 };
 
@@ -184,7 +185,7 @@ const localQty = (locale: Locale, n: number): string | null => {
   if (locale !== 'es' && locale !== 'fr') return null;
   const region = regionOf(locale);
   if (!region) return null;
-  try { return new Intl.NumberFormat(region).format(n); } catch { return null; }
+  try { return numberFormat(region).format(n); } catch { return null; }
 };
 
 /**
@@ -198,7 +199,7 @@ export const csvDialectFor = (locale: Locale): CsvDialect => {
   const region = regionOf(locale);
   if (!region) return RFC4180;
   let decimal: string | undefined;
-  try { decimal = new Intl.NumberFormat(region).formatToParts(1.5).find((p) => p.type === 'decimal')?.value; } catch { return RFC4180; }
+  try { decimal = numberFormat(region).formatToParts(1.5).find((p) => p.type === 'decimal')?.value; } catch { return RFC4180; }
   return decimal === ',' ? { sep: ';', decimal: ',' } : RFC4180;
 };
 
@@ -216,11 +217,11 @@ export const figureOf = (locale: Locale, figure: string, unit: string): string =
 
 /** K2 — a percentage: "10%", "12.5%" — the same figure in every locale, isolated. */
 export const percent = (locale: Locale, n: number): string =>
-  isolate(locale, `${new Intl.NumberFormat(rtl(locale) ? AR : locale, { maximumFractionDigits: 2 }).format(n)}%`);
+  isolate(locale, `${numberFormat(rtl(locale) ? AR : locale, { maximumFractionDigits: 2 }).format(n)}%`);
 
 /** A count on its own: "12". */
 export const count = (locale: Locale, n: number): string =>
-  isolate(locale, new Intl.NumberFormat(rtl(locale) ? AR : locale).format(n));
+  isolate(locale, numberFormat(rtl(locale) ? AR : locale).format(n));
 
 /** A date: "Tue, Sep 29", "9月29日周二", "الثلاثاء، 29 سبتمبر". */
 export const date = (locale: Locale, d: Date): string => isolate(locale, f.formatDate(locale, d, workspaceZone()));
@@ -282,5 +283,5 @@ export const railFigure = (locale: Locale, n: number): string => isolate(locale,
 export const waited = (locale: Locale, since: Date, now: Date): string => {
   const minutes = Math.max(1, Math.floor((now.getTime() - since.getTime()) / 60_000));
   const [n, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 48 * 60 ? [Math.floor(minutes / 60), 'hour'] : [Math.floor(minutes / 1440), 'day'];
-  return isolate(locale, new Intl.NumberFormat(rtl(locale) ? AR : locale, { style: 'unit', unit, unitDisplay: rtl(locale) ? 'long' : 'short' }).format(n));
+  return isolate(locale, numberFormat(rtl(locale) ? AR : locale, { style: 'unit', unit, unitDisplay: rtl(locale) ? 'long' : 'short' }).format(n));
 };

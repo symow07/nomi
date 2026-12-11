@@ -19,3 +19,4 @@ dist/
 # tools/record-guide.mjs — the raw recordings before they are trimmed.
 /.guide-recording/
 /.hook-frames/
+/rush/

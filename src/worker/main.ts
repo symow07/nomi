@@ -40,7 +40,7 @@ import {
   handOverUnanswered, handToPerson, recordReceivedMessage, recordTypedMessage, unansweredIn,
 } from '../pipeline/received.js';
 import { parseBusinessId, parseConversationId } from '../core/types/ids.js';
-import { QUEUES, startBoss, INBOUND_WORK, inboundGroup, type InboundJob, type NotifyJob } from '../queue/boss.js';
+import { QUEUES, startBoss, INBOUND_WORK, inboundWorkers, inboundGroup, type InboundJob, type NotifyJob, type ProcessRole } from '../queue/boss.js';
 import { alertKindFor, interrupts, sendAlert } from '../pipeline/notify.js';
 import { loggableLine, loggableMessage } from '../security/loggable.js';
 import { rememberingOrderLookup, recordOrderSourced } from '../pipeline/orderSourced.js';
@@ -71,6 +71,8 @@ export async function startWorker(
      * its sign-in address. Absent: errors are recorded, and nobody is told.
      */
     PILOT_BUSINESS_ID?: string;
+    /** THE SPLIT (2026-12-11) — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
+    ROLE?: ProcessRole;
   },
   /**
    * G2b — the ports themselves, built by the entrypoint from the provider
@@ -120,7 +122,7 @@ export async function startWorker(
   } = {},
 ) {
   const db = createDb(env.DATABASE_URL);
-  const boss = await startBoss(env.DATABASE_URL);
+  const boss = await startBoss(env.DATABASE_URL, env.ROLE ?? 'all');
   /**
    * CC-10 — errors are written down (`app_errors`) and the operator is told.
    * Built here, beside the pool and the queue it writes through, and handed
@@ -278,7 +280,9 @@ export async function startWorker(
         ? { ...base, autonomy: { ...base.autonomy, released: rehearsal.autonomyReleased } }
         : base;
       const retriever = hybridRetriever(tx, businessId.value);
-      orderSeen.current = media.orderLookups ? rememberingOrderLookup(media.orderLookups({ db, businessId: businessId.value })) : null;
+      // The lookup's reads and writes ride on the turn's transaction: its own would take a second connection while this
+      // one holds the conversation's lock (the connection cliff, 2026-12-11).
+      orderSeen.current = media.orderLookups ? rememberingOrderLookup(media.orderLookups({ db: tx, businessId: businessId.value })) : null;
       const ports = {
         tenant, retriever, analyzer, replyWriter, now: () => new Date(),
         publicBaseUrl: env.PUBLIC_BASE_URL ?? null,
@@ -526,8 +530,9 @@ export async function startWorker(
     await alertHandoff(u.businessId, u.conversationId, effects);
     return true;
   }
-  for (let i = 0; i < INBOUND_WORK.workers; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, (INBOUND_WORK.pollSeconds * 1000) / INBOUND_WORK.workers));
+  const inboundCount = inboundWorkers();
+  for (let i = 0; i < inboundCount; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, (INBOUND_WORK.pollSeconds * 1000) / inboundCount));
     await boss.work<InboundJob>(QUEUES.inbound, {
       localGroupConcurrency: INBOUND_WORK.localGroupConcurrency, pollingIntervalSeconds: INBOUND_WORK.pollSeconds,
     }, onInboundJob);

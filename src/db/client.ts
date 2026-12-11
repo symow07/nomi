@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import type { Database } from './schema.js';
 import type { BusinessId } from '../core/types/ids.js';
@@ -99,10 +100,39 @@ export async function withTenantTx<T>(
   businessId: BusinessId,
   fn: (tx: Tx) => Promise<T>,
 ): Promise<T> {
-  return db.transaction().execute(async (tx) => {
+  // Handed the transaction it is already inside (a reader called from within another's tenant work): the same
+  // connection, already bound to this workspace. A second transaction there would take a second connection.
+  if (db.isTransaction) {
+    if (OPEN_TX.getStore() !== businessId) throw new Error('withTenantTx: handed a transaction bound to another workspace');
+    return fn(db as Tx);
+  }
+  // THE CONNECTION CLIFF (2026-12-11) — a request that holds one pooled connection and asks the pool for a second
+  // waits for a free one. With every connection held by such a request, they all wait on each other until the
+  // connect timeout: 11 page loads at once on a pool of 10 gave 10-second waits and error 500s. So tenant work never
+  // opens a transaction while one is open in the same call chain: pass the open `tx` instead (the branch above).
+  if (OPEN_TX.getStore() !== undefined) nestedTenantTx();
+  return db.transaction().execute(async (tx) => OPEN_TX.run(businessId, async () => {
     await sql`select set_config('app.business_id', ${businessId}, true), set_config('app.viewer_id', ${viewerId()}, true)`.execute(tx);
     return fn(tx);
-  });
+  }));
+}
+
+/** The workspace whose tenant transaction is open in this call chain, if any. */
+const OPEN_TX = new AsyncLocalStorage<BusinessId>();
+
+/**
+ * A tenant transaction opened inside another: refused outside production, so a test finds it; in production it is
+ * reported once per place and allowed, since refusing would turn a slow page into a broken one.
+ */
+const NESTED_SEEN = new Set<string>();
+function nestedTenantTx(): void {
+  const where = (new Error().stack ?? '').split('\n').slice(3, 5).map((l) => l.trim()).join(' < ');
+  if (process.env['NODE_ENV'] !== 'production') {
+    throw new Error(`withTenantTx opened inside another tenant transaction (pass the open tx instead): ${where}`);
+  }
+  if (NESTED_SEEN.has(where)) return;
+  NESTED_SEEN.add(where);
+  console.error(`[db] nested tenant transaction (a second pooled connection): ${where}`);
 }
 
 /**

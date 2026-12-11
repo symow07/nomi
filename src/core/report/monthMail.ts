@@ -2,6 +2,7 @@ import { messages, t } from '../owner/i18n/messages.js';
 import { formatMoney, formatMonth } from '../owner/i18n/format.js';
 import type { Money } from '../types/money.js';
 import type { MonthReport } from './month.js';
+import { numberFormat } from '../owner/intl.js';
 
 /**
  * Block 4.3 — THE MONTHLY E-MAIL, built from the same MonthReport the page draws (the design spec §3.2). Pure: the
@@ -30,7 +31,7 @@ export function isEmptyMonth(r: MonthReport): boolean {
     && r.invoicesPaid.count === 0;
 }
 
-const count = (n: number) => new Intl.NumberFormat('en-US').format(n);
+const count = (n: number) => numberFormat('en-US').format(n);
 const totalsOf = (ms: readonly Money[]) => ms.map(formatMoney).join(' · ');
 
 /**
@@ -39,7 +40,7 @@ const totalsOf = (ms: readonly Money[]) => ms.map(formatMoney).join(' · ');
  */
 export function shortDuration(seconds: number): string {
   const unit = (n: number, u: 'second' | 'minute' | 'hour' | 'day') =>
-    new Intl.NumberFormat('en-US', { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
+    numberFormat('en-US', { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
   const join = (parts: readonly string[]) => new Intl.ListFormat('en-US', { type: 'unit', style: 'long' }).format(parts);
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return unit(s, 'second');
@@ -60,7 +61,7 @@ export function reasonLabel(reason: string): string {
 }
 
 /** The estimate's hours: N × M ÷ 60, to one decimal place ("1.5", "12", "0"). */
-const hoursOf = (minutes: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(Math.round(minutes / 6) / 10);
+const hoursOf = (minutes: number) => numberFormat('en-US', { maximumFractionDigits: 1 }).format(Math.round(minutes / 6) / 10);
 
 const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

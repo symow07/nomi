@@ -1,6 +1,7 @@
 import type { Locale } from './locale.js';
 import { type Money, currencySymbol, signBeforeFigure } from '../../types/money.js';
 import { formatDecimal } from '../../types/decimal.js';
+import { dateFormat, numberFormat } from '../intl.js';
 
 /**
  * ADR-0008 — Locale-aware formatting. Pure (Intl only; clock/date injected).
@@ -37,11 +38,11 @@ export function formatQty(locale: Locale, n: number): string {
  * been correct in its own terms.
  */
 export const formatMoney = (m: Money): string =>
-  signBeforeFigure(currencySymbol(m.currency), formatDecimal(new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
+  signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
 
 /** A localized calendar date in the workspace's zone. */
 export function formatDate(locale: Locale, d: Date, zone: string): string {
-  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+  return dateFormat(INTL_TAG[locale], {
     timeZone: zone, month: 'short', day: 'numeric', weekday: 'short',
   }).format(d);
 }
@@ -53,32 +54,32 @@ export function formatDate(locale: Locale, d: Date, zone: string): string {
  * twelve months by name ("1月"… in Chinese, as its dates are written).
  */
 export function datePartOrder(locale: Locale): readonly ('day' | 'month' | 'year')[] {
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  return dateFormat(INTL_TAG[locale], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
     .formatToParts(new Date(Date.UTC(2026, 1, 5)))
     .map((p) => p.type).filter((x): x is 'day' | 'month' | 'year' => x === 'day' || x === 'month' || x === 'year');
 }
 export function monthNames(locale: Locale): readonly string[] {
-  const f = new Intl.DateTimeFormat(INTL_TAG[locale], { month: 'long', timeZone: 'UTC' });
+  const f = dateFormat(INTL_TAG[locale], { month: 'long', timeZone: 'UTC' });
   return Array.from({ length: 12 }, (_, i) => (locale === 'zh' ? `${i + 1}月` : f.format(new Date(Date.UTC(2026, i, 1)))));
 }
 
 /** Phase 9 (V1-193) — the same, with its year: "Wed, Sep 30, 2026", for a date a record keeps past the year. */
 export function formatDateYear(locale: Locale, d: Date, zone: string): string {
-  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+  return dateFormat(INTL_TAG[locale], {
     timeZone: zone, year: 'numeric', month: 'short', day: 'numeric', weekday: 'short',
   }).format(d);
 }
 
 /** "Tuesday, September 29" / "9月29日星期二" / "الثلاثاء، 29 سبتمبر" — Today's own date, in the business timezone. */
 export function formatDayLong(locale: Locale, d: Date, zone: string): string {
-  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+  return dateFormat(INTL_TAG[locale], {
     timeZone: zone, weekday: 'long', month: 'long', day: 'numeric',
   }).format(d);
 }
 
 /** HH:MM in the workspace's zone (24h). */
 export function formatTime(locale: Locale, d: Date, zone: string): string {
-  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+  return dateFormat(INTL_TAG[locale], {
     timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false,
   }).format(d);
 }
@@ -88,7 +89,7 @@ const YESTERDAY: Record<Locale, string> = { en: 'Yesterday', zh: '昨天', ar: '
 const TOMORROW: Record<Locale, string> = { en: 'Tomorrow', zh: '明天', ar: 'غدًا', es: 'Mañana', fr: 'Demain' };
 /** The calendar day an instant falls on in the workspace's zone, as 'YYYY-MM-DD'. */
 export const dayKey = (d: Date, zone: string): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  dateFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 const ymdParts = (ymd: string): [number, number, number] => {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -104,7 +105,7 @@ export function addDays(ymd: string, n: number): string {
 /** How far the zone is ahead of UTC at an instant, in ms. */
 function zoneOffsetMs(at: Date, zone: string): number {
   const p: Record<string, number> = {};
-  for (const part of new Intl.DateTimeFormat('en-US', {
+  for (const part of dateFormat('en-US', {
     timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
   }).formatToParts(at)) p[part.type] = Number(part.value);
@@ -183,14 +184,14 @@ export function formatTimeLeft(locale: Locale, ms: number): string {
   // Each unit said by the locale, then joined as the locale joins units.
   // Not Intl.DurationFormat: Node 22 (production, CI) does not have it.
   const unit = (n: number, u: 'hour' | 'minute') =>
-    new Intl.NumberFormat(INTL_TAG[locale], { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
+    numberFormat(INTL_TAG[locale], { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
   const said = [...(parts.hours ? [unit(parts.hours, 'hour')] : []), ...(parts.minutes ? [unit(parts.minutes, 'minute')] : [])];
   return new Intl.ListFormat(INTL_TAG[locale], { type: 'unit', style: locale === 'zh' ? 'narrow' : 'long' }).format(said);
 }
 
 /** Phase 6 — a short length, in whole seconds, as the locale says it: "24 seconds", "24秒", "٢٤ ثانية". */
 export function formatSeconds(locale: Locale, s: number): string {
-  return new Intl.NumberFormat(INTL_TAG[locale], { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.round(s));
+  return numberFormat(INTL_TAG[locale], { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.round(s));
 }
 
 /**
@@ -204,31 +205,31 @@ export function formatLifetime(locale: Locale, seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const units = [['year', 365 * 86_400], ['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]] as const;
   const [unit, size] = units.find(([, n]) => s >= n && s % n === 0) ?? units[units.length - 1]!;
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : INTL_TAG[locale], { style: 'unit', unit, unitDisplay: 'long' }).format(s / size);
+  return numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : INTL_TAG[locale], { style: 'unit', unit, unitDisplay: 'long' }).format(s / size);
 }
 
 /** "September 2026", "2026年9月", "سبتمبر ٢٠٢٦" — the month a calendar page shows. */
 export function formatMonth(locale: Locale, ymd: string): string {
   const first = `${ymd.slice(0, 7)}-01T00:00:00Z`;
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(first));
+  return dateFormat(INTL_TAG[locale], { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(first));
 }
 
 /** "Oct 2", "10月2日", "2 أكتوبر" — a day of the year without its weekday, for a day 'YYYY-MM-DD' (the calendar's list of what is owed). */
 export function formatDayMonth(locale: Locale, ymd: string): string {
   const midnight = `${ymd}T00:00:00Z`;
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(midnight));
+  return dateFormat(INTL_TAG[locale], { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(midnight));
 }
 
 /** "Nov 19, 2026", "2026年11月19日", "19 نوفمبر 2026" — a day with its year and no weekday, for a day 'YYYY-MM-DD' (a figure's period). */
 export function formatDayMonthYear(locale: Locale, ymd: string): string {
   const midnight = `${ymd}T00:00:00Z`;
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(midnight));
+  return dateFormat(INTL_TAG[locale], { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(midnight));
 }
 
 /** "Mon", "周一", "الاثنين" — a weekday's short name, for a day 'YYYY-MM-DD'. */
 export function formatWeekday(locale: Locale, ymd: string): string {
   const midnight = `${ymd}T00:00:00Z`;
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: 'UTC', weekday: 'short' }).format(new Date(midnight));
+  return dateFormat(INTL_TAG[locale], { timeZone: 'UTC', weekday: 'short' }).format(new Date(midnight));
 }
 
 /**
@@ -238,7 +239,7 @@ export function formatWeekday(locale: Locale, ymd: string): string {
 export function formatShortWhen(locale: Locale, d: Date, now: Date, zone: string): string {
   if (dayKey(d, zone) === dayKey(now, zone)) return formatTime(locale, d, zone);
   if (dayKey(d, zone) === dayKey(new Date(now.getTime() - 86_400_000), zone)) return YESTERDAY[locale];
-  return new Intl.DateTimeFormat(INTL_TAG[locale], { timeZone: zone, month: 'short', day: 'numeric' }).format(d);
+  return dateFormat(INTL_TAG[locale], { timeZone: zone, month: 'short', day: 'numeric' }).format(d);
 }
 
 /**

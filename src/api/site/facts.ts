@@ -1,5 +1,6 @@
 import { DISCLOSURE_LOCALES, DISCLOSURE_NATIVE_REVIEW } from '../../core/conversation/disclosure.js';
 import type { SitePricing } from '../../db/billing.js';
+import { numberFormat } from '../../core/owner/intl.js';
 
 /**
  * The site's facts, shared by every page (Home in `site.ts`, the others in `pages.ts`): the example sale, the price as
@@ -12,9 +13,9 @@ export const SITE_SALE = { asked: 50, lowest: 56, offered: 63, list: 70, qty: 2,
 /** A whole price without its cents ("$49"), a price with cents as it is ("$49.50"). */
 export function sitePrice(amountMinor: number, currency: string): string {
   const cur = currency.toUpperCase();
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits ?? 2;
+  const digits = numberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits ?? 2;
   const value = amountMinor / 10 ** digits;
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(value) ? 0 : digits })
+  return numberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(value) ? 0 : digits })
     .format(value);
 }
 

@@ -46,44 +46,52 @@ export async function demotedSince(tx: Tx, capability: string): Promise<Date | n
 }
 
 export async function loadCapabilityEvidence(tx: Tx, capability: string): Promise<CapabilityEvidence> {
-  const since = await demotedSince(tx, capability);
-  // `since ?? '-infinity'` keeps one query shape: an undemoted capability counts
-  // everything, a demoted one counts only what came after.
-  const from = since ?? new Date(0);
-
-  const d = (await sql<{ handled: number; approved: number; edited: number; recent: number }>`
-    select count(*) filter (where status in ('approved','edited'))::int as handled,
-           count(*) filter (where status = 'approved')::int as approved,
-           count(*) filter (where status = 'edited')::int as edited,
-           count(*) filter (where status = 'edited' and decided_at >= now() - interval '7 days')::int as recent
-      from drafts where business_id = current_business_id() and capability = ${capability} and decided_at >= ${from}`.execute(tx)).rows[0]!;
-  const s = (await sql<{ passed: number; failed: number; serious: number }>`
-    select count(*) filter (where verdict = 'correct')::int as passed,
-           count(*) filter (where verdict = 'needs_improvement')::int as failed,
-           count(*) filter (where verdict = 'serious')::int as serious
-      from spot_checks where business_id = current_business_id() and capability = ${capability} and answered_at >= ${from}`.execute(tx)).rows[0]!;
-  const days = (await sql<{ d: number }>`
-    select coalesce(floor(extract(epoch from now() - min(created_at)) / 86400), 0)::int as d
-      from drafts where business_id = current_business_id() and capability = ${capability} and created_at >= ${from}`.execute(tx)).rows[0]!.d;
-
-  // Guard violations recorded since the same watermark. Was hardcoded 0, which
-  // meant demotionDecision could never see the one thing it treats as fatal.
-  // R1 (fix 3) — only a trip on the FINAL reply: a reply caught and rewritten
-  // clean was the guard working, not evidence against her. An event from
-  // before R1 carries no `final` and is counted, as it always was.
-  const v = (await sql<{ n: number }>`
-    select count(*)::int as n from conversation_events
-     where business_id = current_business_id()
-       and type = 'guard_violation' and payload->>'capability' = ${capability}
-       and coalesce(payload->>'final', 'true') = 'true'
-       and created_at >= ${from}`.execute(tx)).rows[0]!;
+  // THE RUSH (2026-12-11) — one round trip instead of five: Today asks this once per capability, and the five
+  // separate queries were 30 of the page's ~240. The same counts, each from the same watermark: the last time the
+  // capability demoted itself (`demotedSince`), or the beginning of time when it never did.
+  //
+  // Guard violations: was hardcoded 0, which meant demotionDecision could never see the one thing it treats as fatal.
+  // R1 (fix 3) — only a trip on the FINAL reply: a reply caught and rewritten clean was the guard working, not
+  // evidence against her. An event from before R1 carries no `final` and is counted, as it always was.
+  const r = (await sql<{
+    handled: number; approved: number; edited: number; recent: number;
+    passed: number; failed: number; serious: number; days: number; violations: number;
+  }>`
+    with w as (
+      select coalesce((select max(at) from capability_events
+                        where business_id = current_business_id() and capability = ${capability}
+                          and action in ('pause', 'return_to_learning', 'withdraw')
+                          and actor = 'system_self_demoted'), 'epoch'::timestamptz) as since
+    )
+    select d.handled, d.approved, d.edited, d.recent, s.passed, s.failed, s.serious, a.days, v.violations
+      from w
+      cross join lateral (
+        select count(*) filter (where status in ('approved','edited'))::int as handled,
+               count(*) filter (where status = 'approved')::int as approved,
+               count(*) filter (where status = 'edited')::int as edited,
+               count(*) filter (where status = 'edited' and decided_at >= now() - interval '7 days')::int as recent
+          from drafts where business_id = current_business_id() and capability = ${capability} and decided_at >= w.since) d
+      cross join lateral (
+        select count(*) filter (where verdict = 'correct')::int as passed,
+               count(*) filter (where verdict = 'needs_improvement')::int as failed,
+               count(*) filter (where verdict = 'serious')::int as serious
+          from spot_checks where business_id = current_business_id() and capability = ${capability} and answered_at >= w.since) s
+      cross join lateral (
+        select coalesce(floor(extract(epoch from now() - min(created_at)) / 86400), 0)::int as days
+          from drafts where business_id = current_business_id() and capability = ${capability} and created_at >= w.since) a
+      cross join lateral (
+        select count(*)::int as violations from conversation_events
+         where business_id = current_business_id()
+           and type = 'guard_violation' and payload->>'capability' = ${capability}
+           and coalesce(payload->>'final', 'true') = 'true'
+           and created_at >= w.since) v`.execute(tx)).rows[0]!;
 
   return {
     capability: capability as Capability,
-    handled: d.handled, approvedNoEdit: d.approved, edited: d.edited,
-    spotChecksPassed: s.passed, spotChecksFailed: s.failed, spotChecksSerious: s.serious,
-    policyViolations: v.n, hallucinationAttempts: 0,
-    daysSupervised: days, recentCorrections: d.recent, trainingExamples: d.edited,
+    handled: r.handled, approvedNoEdit: r.approved, edited: r.edited,
+    spotChecksPassed: r.passed, spotChecksFailed: r.failed, spotChecksSerious: r.serious,
+    policyViolations: r.violations, hallucinationAttempts: 0,
+    daysSupervised: r.days, recentCorrections: r.recent, trainingExamples: r.edited,
   };
 }
 

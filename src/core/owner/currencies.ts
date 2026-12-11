@@ -1,6 +1,7 @@
 import { canonicalCountry } from './business.js';
 import type { Locale } from './i18n/locale.js';
 import { type Currency, CURRENCIES, parseCurrency } from '../types/money.js';
+import { numberFormat } from './intl.js';
 
 /**
  * CUR (the owner's decision, 2026-09-30) — ONE CURRENCY PER WORKSPACE, chosen
@@ -70,7 +71,7 @@ export function currencyInLine(locale: Locale, c: Currency): string {
   if (locale === 'zh' || locale === 'ar') return currencyLabel(locale, c);
   let name = '';
   try {
-    name = new Intl.NumberFormat(INTL_TAG[locale], { style: 'currency', currency: c, currencyDisplay: 'name' })
+    name = numberFormat(INTL_TAG[locale], { style: 'currency', currency: c, currencyDisplay: 'name' })
       .formatToParts(2).filter((p) => p.type === 'currency').map((p) => p.value).join('').trim();
   } catch {
     name = '';

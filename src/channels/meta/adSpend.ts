@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { exchangeMetaCode, type ConnectFailure } from './connect.js';
 import { isMetaAmount, readUsage, type Usage } from '../../core/ads/spend.js';
+import { dateFormat } from '../../core/owner/intl.js';
 
 /**
  * 0238 — AD SPEND, read from Meta's Marketing API. Nothing here is the Page connect.
@@ -88,7 +89,7 @@ const getJson = async (fetchImpl: AdsFetch, url: string): Promise<Got | null> =>
 /** A zone the runtime knows, or nothing: a month cannot be drawn in a zone nobody can read. */
 export const knownZone = (z: string): boolean => {
   if (!z || z.length > 64) return false;
-  try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; }
+  try { dateFormat('en', { timeZone: z }); return true; } catch { return false; }
 };
 
 export type AdAccount = { readonly accountId: string; readonly name: string; readonly currency: string; readonly timezone: string };

@@ -86,9 +86,11 @@ d('R1 · the evidence, counted right (requires DATABASE_URL)', () => {
       on conflict (business_id, capability) do update set mode = 'auto'`.execute(tx));
     const ask = () => withBiz(async (tx) => (await sql<{ id: string }>`insert into spot_checks (business_id, conversation_id, capability, work_ref)
       values (${BIZ}, ${CONV}, 'quote', ${randomUUID()}) returning id::text as id`.execute(tx)).rows[0]!.id);
-    const first = await withBiz(async (tx) => answerSpotCheck(tx, BIZ, await ask(), 'The price should be 12 a piece'));
+    const firstCheck = await ask();
+    const first = await withBiz(async (tx) => answerSpotCheck(tx, BIZ, firstCheck, 'The price should be 12 a piece'));
     expect(first).toMatchObject({ verdict: 'needs_improvement', demoted: false });
-    const second = await withBiz(async (tx) => answerSpotCheck(tx, BIZ, await ask(), 'Wrong size chart again'));
+    const secondCheck = await ask();
+    const second = await withBiz(async (tx) => answerSpotCheck(tx, BIZ, secondCheck, 'Wrong size chart again'));
     expect(second).toMatchObject({ verdict: 'needs_improvement', demoted: true });
   });
 });
