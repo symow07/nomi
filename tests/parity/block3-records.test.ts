@@ -19,13 +19,20 @@ const order:OrderView={orderId:'order-1',reference:'ORDER-2026-1',conversationId
 describe('Block 3 F15 — compact records retain their scoped work',()=>{
  // Rule 168 (2026-12-11) — the record redrawn (customerRecord.ts): the same facts and the same privacy acts.
  const profile:CustomerProfile={since:now,email:null,phone:null,handles:[],holder:{assignedTo:null,snoozed:false,done:false,active:true},people:[],
-  rate:{asked:2,answered:1},conversations:[{id:conversationId,channel:'email',done:false,at:now,said:'Hello'}],story:[]};
+  rate:{asked:2,answered:1},conversations:[{id:conversationId,channel:'email',done:false,at:now,said:'Hello'}],story:[],involved:{nomi:true,people:[{name:'Sara Lee',isOwner:false,gone:false,at:now},{name:'Omar',isOwner:false,gone:true,at:now}]}};
  const record=(sel:CustomerSelection,f:CustomerFile,locale:'en'|'ar'|'zh'|'es'|'fr'='en',viewer?:Viewer)=>renderRecord({selection:sel,profile,details:null,labels:[],labelsHtml:'',personHtml:'',
   privacyHtml:renderRecordPrivacy(f,locale,now,viewer),mayEdit:true},locale,now);
  it('shows the newest conversation\'s stage as its own fact, never guessed from an order',()=>{
   const html=record({...selection,stage:{stage:'price',value:null,product:null,thumb:null}},file);
   expect(html).toContain('Stage');expect(html).toContain('Price given');
   expect(record(selection,file)).not.toContain('>Stage<');
+ });
+ // The owner, 2026-12-11: everyone who ever acted in their conversations, not the assignee alone.
+ it('names everyone who took part: Nomi, then each person, a former one too',()=>{
+  const html=record(selection,file);
+  expect(html).toContain('In the conversation');
+  expect(html).toContain('<bdi>Sara Lee</bdi>');
+  expect(html).toMatch(/<span class="rc-who is-gone">[^]*?<bdi>Omar<\/bdi>/);
  });
  it('counts orders, opens the list only for several, and qualifies the money spent',()=>{
   for(const locale of ['en','ar','zh','es','fr'] as const)for(const count of [0,1,2]){

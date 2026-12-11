@@ -128,6 +128,10 @@ export const RECORD_CSS = `
   .rc-row .ca-value-note { margin:var(--space-4) 0 0; font-size:var(--font-size-caption); font-weight:400; color:var(--color-ink-secondary); }
   .rc-notes { margin:var(--space-8) 0 0; font-size:var(--font-size-small); color:var(--color-ink-secondary); overflow-wrap:anywhere; }
   .rc-who, .rc-stage { display:inline-flex; align-items:center; gap:var(--space-8); min-inline-size:0; }
+  .rc-team { display:flex; flex-direction:column; gap:var(--space-8); }
+  .rc-init { display:inline-grid; place-items:center; inline-size:18px; block-size:18px; flex:none; border-radius:var(--radius-chip);
+    background:var(--color-sand); color:var(--color-ink); font-size:var(--font-size-caption); font-weight:700; line-height:1; }
+  .rc-who.is-gone { color:var(--color-ink-secondary); }
   .rc-chs { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-12); }
   .rc-am-s { inline-size:16px; block-size:16px; }
   .rc-pct { font-size:var(--font-size-small); font-weight:700; color:var(--color-ink); font-variant-numeric:tabular-nums; }

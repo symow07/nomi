@@ -39,7 +39,7 @@ describe('jury fix G4 — customers', () => {
     const selection: CustomerSelection = { card: { clientId: 'c1', name: 'Amara', photo: null, channels: [], lastWrote: null, bought: [], askedAbout: [],
       value: { clientId: 'c1', spent: null, orders: 0, lastOrderAt: null, regular: false, quietSince: null, omittedCurrencyOrders: 0, unknownAmountOrders: 0 },
       waiting: false, conversationId: null }, conversationId: null, conversations: { rows: [], total: 0, from: 0, to: 0, next: null, prev: null } };
-    const profile: CustomerProfile = { since: now, email: null, phone: null, handles: [], holder: null, people: [], rate: { asked: 0, answered: 0 }, conversations: [], story: [] };
+    const profile: CustomerProfile = { since: now, email: null, phone: null, handles: [], holder: null, people: [], rate: { asked: 0, answered: 0 }, conversations: [], story: [], involved: { nomi: false, people: [] } };
     const draw = (locale: 'en' | 'ar', mayEdit: boolean) => renderRecord({ selection, profile, details: d, own: [{ fieldId: 'f', name: 'Size', value: 'M' }],
       labels: [], labelsHtml: '', personHtml: '', privacyHtml: '', mayEdit }, locale, now);
     expect(draw('en', true)).toContain('href="/app/customers/c1/details"');

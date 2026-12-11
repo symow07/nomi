@@ -41,6 +41,8 @@ export type CustomerProfile = {
   readonly rate: { readonly asked: number; readonly answered: number };
   readonly conversations: readonly ProfileConversation[];
   readonly story: readonly StoryEvent[];
+  /** Everyone who ever acted in their conversations: Nomi if it wrote, then each person (a reply, a decision, a note, holding it), latest first. */
+  readonly involved: { readonly nomi: boolean; readonly people: readonly { readonly name: string | null; readonly isOwner: boolean; readonly gone: boolean; readonly at: Date }[] };
 };
 
 export const STORY_SHOWN = 40;
@@ -99,8 +101,30 @@ export async function loadCustomerProfile(tx: Tx, businessId: BusinessId, client
        from drafts d join conversations c on c.id = d.conversation_id
       where c.client_id in ${rows} and not c.owner_testing and d.status = 'pending' order by d.created_at desc limit 1)
     order by at desc limit ${STORY_SHOWN}`.execute(tx)).rows;
+  // The owner, 2026-12-11: "anybody that ever interacted with the conversation", not the assignee alone.
+  const actors = (await sql<{ name: string | null; is_owner: boolean; gone: boolean; at: Date }>`
+    with acts as (
+      select e.payload->>'actor' as actor, e.created_at as at from conversation_events e join conversations c on c.id = e.conversation_id
+       where c.client_id in ${rows} and not c.owner_testing and e.payload ? 'actor'
+      union all
+      select n.written_by, n.created_at from conversation_notes n join conversations c on c.id = n.conversation_id
+       where c.client_id in ${rows} and not c.owner_testing and n.written_by is not null
+      union all
+      select c.assigned_to, coalesce(c.assigned_at, c.updated_at) from conversations c
+       where c.client_id in ${rows} and not c.owner_testing and c.assigned_to is not null)
+    select p.name, p.is_owner, p.archived_at is not null as gone, max(a.at) as at
+      from acts a join people p on p.business_id = ${businessId}::uuid
+       and (p.id::text = a.actor or (a.actor = 'owner' and p.is_owner))
+     group by p.id, p.name, p.is_owner, p.archived_at order by max(a.at) desc limit 12`.execute(tx)).rows;
+  const nomi = (await sql<{ wrote: boolean }>`
+    select exists (select 1 from outbound_messages o join conversations c on c.id = o.conversation_id
+      where c.client_id in ${rows} and not c.owner_testing and o.origin is distinct from 'owner')
+        or exists (select 1 from drafts d join conversations c on c.id = d.conversation_id
+      where c.client_id in ${rows} and not c.owner_testing) as wrote`.execute(tx)).rows[0]?.wrote ?? false;
+  const emailHandle = handles.find((h) => h.channel === 'email')?.handle ?? null;
   return {
-    since: who?.since ?? null, email: who?.email ?? null, phone: who?.phone ?? null, handles,
+    involved: { nomi, people: actors.map((a) => ({ name: a.name, isOwner: a.is_owner, gone: a.gone, at: a.at })) },
+    since: who?.since ?? null, email: who?.email ?? emailHandle, phone: who?.phone ?? null, handles,
     holder: holder ? { assignedTo: holder.assigned_to, snoozed: holder.snoozed, done: holder.done, active: holder.active } : null,
     people: (await teamPeople(tx, businessId)).map((p) => ({ id: p.id, name: p.name, isOwner: p.isOwner })),
     rate: { asked: rate?.asked ?? 0, answered: rate?.answered ?? 0 },

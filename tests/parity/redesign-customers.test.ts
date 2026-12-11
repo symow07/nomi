@@ -48,7 +48,7 @@ describe('Customers area presents the stored records without changing commands',
   expect(customerReturnHref('/app/customers/orders?state=shipped&x=bad#order-00000000-0000-0000-0000-000000000001')).toBe('/app/customers/orders?state=shipped#order-00000000-0000-0000-0000-000000000001');
  });
  // Rule 168 (2026-12-11) — the record redrawn (customerRecord.ts).
- const profile:CustomerProfile={since:now,email:null,phone:null,handles:[],holder:null,people:[],rate:{asked:0,answered:0},conversations:[],story:[]};
+ const profile:CustomerProfile={since:now,email:null,phone:null,handles:[],holder:null,people:[],rate:{asked:0,answered:0},conversations:[],story:[],involved:{nomi:false,people:[]}};
  const record=(sel:CustomerSelection,f:CustomerFile|null,viewer?:Viewer,returnHref?:string)=>renderRecord({selection:sel,profile,details:null,labels:[],labelsHtml:'',personHtml:'',
   privacyHtml:f&&f.conversationId===sel.conversationId?renderRecordPrivacy(f,'en',now,viewer,returnHref):'',mayEdit:viewer?.isOwner!==false,...(returnHref?{returnHref}:{})},'en',now);
  it('one heading, what happened, the profile column and the privacy acts',()=>{

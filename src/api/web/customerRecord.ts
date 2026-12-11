@@ -129,6 +129,10 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   const info = [
     row(t(locale, 'rec.status'), statusHtml),
     row(t(locale, 'rec.assignee'), assignee),
+    p.involved.nomi || p.involved.people.length ? row(t(locale, 'rec.involved'), `<span class="rc-team">${[
+      ...(p.involved.nomi ? [`<span class="rc-who">${agentMark(16, 'rc-am-s')}<bdi>${esc(name)}</bdi></span>`] : []),
+      ...p.involved.people.map((x) => `<span class="rc-who${x.gone ? ' is-gone' : ''}"><span class="rc-init" aria-hidden="true">${esc((x.name ?? '?').trim().charAt(0).toUpperCase())}</span><bdi>${esc(x.name ?? t(locale, 'people.held.gone'))}</bdi></span>`),
+    ].join('')}</span>`) : '',
     v.selection.stage ? row(t(locale, 'rec.stage'), `<span class="rc-stage">${icon('next', 'rc-ic')}${esc(t(locale, `split.stage.${v.selection.stage.stage}` as MessageKey))}</span>`) : '',
   ].join('');
   const email = v.details?.email || p.email, phone = v.details?.phone || p.phone;
