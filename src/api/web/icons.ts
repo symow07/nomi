@@ -88,8 +88,9 @@ export function icon(id: IconId, className = 'ni'): string {
 /**
  * THE RAIL'S ICONS (the Solar nav, PR 228). One drawing per entry, the same at rest and where you are, in the
  * ink; the entry you are on is the white tile. Since 2026-12-11 (the owner, after Intercom's rail: "some
- * highlighting in black, not everything should be see-through") they are Solar's Bold drawings, solid, so the
- * rail reads at a glance; every other icon in the product stays a line. Copilot's entry is its character.
+ * highlighting in black, not everything should be see-through", then: one solid, the others not) each entry
+ * carries two drawings of the same Solar icon: the Linear one at rest, the Bold one, solid, where you are. CSS
+ * (sectionsStyle) shows one of the two; every other icon in the product stays a line. Copilot's is its character.
  */
 export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-group-rounded' | 'chat-round'
   // A6 — the books' mode: its entry, the switch between the two, and the accountant's way out.
@@ -101,7 +102,7 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
   // Jury fixes E1, E4–E7: the rail's three utilities, and the phone's own entry under More (Copilot is its character, navGlyph).
   | 'magnifier' | 'bell' | 'question-circle' | 'user';
 export const railIcon = (name: RailIcon): string =>
-  `<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">${SOLAR_BOLD[name]}</svg>`;
+  `<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"><g class="ni-rest">${SOLAR[name]}</g><g class="ni-here">${SOLAR_BOLD[name]}</g></svg>`;
 
 /*
  * THE ADVISOR'S MARK — Solar's round bubble, empty (`chat-round`, unchanged): a plain rail icon like every other
