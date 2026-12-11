@@ -215,7 +215,7 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
    typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
 .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
   line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }
-.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare)::placeholder { white-space:normal; }
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare)::placeholder { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .owner-shell .cp-composer .btn.cp-send { inset-block-end:var(--space-4); inset-inline-end:var(--space-4); min-block-size:36px; }
 /* The pane's width is the pane's, never its widest word's. */
 .conversation-tools .copilot-panel { box-sizing:border-box; inline-size:100%; min-inline-size:0; margin-inline:0; }
