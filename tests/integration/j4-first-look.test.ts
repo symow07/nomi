@@ -47,6 +47,12 @@ d('J4 · the free first look (requires DATABASE_URL)', { timeout: 120_000 }, () 
   let owner = '';
   const analyzer = new FakeAnalyzer();
   const writer = new Writer();
+  // 2026-12-11 — how many analyses are in flight at once: the look answers its messages together, not in a row.
+  let inFlight = 0; let peak = 0;
+  const slowAnalyzer = { analyze: async (input: Parameters<FakeAnalyzer['analyze']>[0]) => {
+    inFlight++; peak = Math.max(peak, inFlight);
+    try { await new Promise((r) => setTimeout(r, 150)); return await analyzer.analyze(input); } finally { inFlight--; }
+  } };
   const login = async (code: string) => {
     const res = await app.inject({ method: 'POST', url: '/login', payload: `code=${encodeURIComponent(code)}`, headers: FORM });
     return String(res.headers['set-cookie']).split(';')[0]!;
@@ -82,7 +88,7 @@ d('J4 · the free first look (requires DATABASE_URL)', { timeout: 120_000 }, () 
       db, businessId: BIZ, accessCode: `look-${RUN}`, sessionSecret: SECRET, factsTtlMs: 0,
       employeeName: 'Lily', avatar: '👩‍💼', provider: 'disabled', secureCookie: false, messagingEnabled: false,
       kickOutbound: async () => {}, kickDrive: async () => {},
-      firstLook: (b: string, input: { messages: string; products: string }) => firstLook({ db, businessId: b as never, models: { analyzer, replyWriter: writer }, publicBaseUrl: null }, input),
+      firstLook: (b: string, input: { messages: string; products: string }) => firstLook({ db, businessId: b as never, models: { analyzer: slowAnalyzer, replyWriter: writer }, publicBaseUrl: null }, input),
     } as unknown as Parameters<typeof registerWebApp>[1]);
     await app.ready();
     owner = await login(`look-${RUN}`);
@@ -114,6 +120,18 @@ d('J4 · the free first look (requires DATABASE_URL)', { timeout: 120_000 }, () 
     const after = await kept();
     expect({ ...after, calls: 0 }, 'no conversation, turn, draft, product or price rule kept').toEqual({ ...before, calls: 0 });
     expect(after.calls).toBeGreaterThan(before.calls);
+  });
+
+  it('five messages are answered at once, and still nothing is kept but the ledger', async () => {
+    analyzer.next = reads();
+    peak = 0;
+    const before = await kept();
+    const res = await look({ messages: ['Hi there', 'Do you ship to Spain?', 'Is it vegan?', 'How much is it?', 'Thanks!'].join('\n\n'), products: '' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.split(esc(t('en', 'j4.wrote'))).length - 1, 'one draft a message').toBe(5);
+    expect(peak, 'the analyses overlapped').toBeGreaterThan(1);
+    const after = await kept();
+    expect({ ...after, calls: 0 }).toEqual({ ...before, calls: 0 });
   });
 
   it('refusals: none pasted, or more than five', async () => {

@@ -82,3 +82,23 @@ describe('the 85% line, through a whole turn', () => {
     expect(r.quote).toBeNull();
   });
 });
+
+describe('rule 165 · several products the customer named each, as one order', () => {
+  it('both close products heard as separate lines: no "which one?", the basket is priced', async () => {
+    const p = ports([hit(PRODUCT, SHOPPING, 0.4), hit(TOTE, 'Non-woven tote bag', 0.38)]);
+    p.analyzer.next = { ...p.analyzer.next!, orderLines: [{ productId: PRODUCT, quantity: 2 }, { productId: TOTE, quantity: 1 }] };
+    p.replyWriter.replies = ['Two shopping bags and one tote bag come to a total for the three.'];
+    const req = { conversationId: CONVERSATION, messageId: 'm-basket', text: 'two shopping bags and one tote bag, how much?' };
+    const r = await computeTurn(p, req);
+    expect(r.reply ?? '').not.toMatch(/Which one/);
+    expect(p.replyWriter.calls).toBeGreaterThan(0);
+  });
+
+  it('only one of the close products heard as a line: still asked which', async () => {
+    const p = ports([hit(PRODUCT, SHOPPING, 0.4), hit(TOTE, 'Non-woven tote bag', 0.38), hit(VEST, 'Non-woven vest bag', 0.37)]);
+    p.analyzer.next = { ...p.analyzer.next!, orderLines: [{ productId: PRODUCT, quantity: 2 }, { productId: TOTE, quantity: 1 }] };
+    const req = { conversationId: CONVERSATION, messageId: 'm-basket-3', text: 'two non-woven bags and one tote, how much?' };
+    const r = await computeTurn(p, req);
+    expect(r.reply ?? '').toMatch(/Which one/);
+  });
+});

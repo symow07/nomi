@@ -113,10 +113,19 @@ export async function firstLook(d: FirstLookDeps, input: { readonly messages: un
       const usage: Usage = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
       const ports = { tenant: tenantRepos(tx, d.businessId), retriever: hybridRetriever(tx, d.businessId), analyzer: d.models.analyzer,
         replyWriter: d.models.replyWriter, now: () => new Date(), publicBaseUrl: d.publicBaseUrl };
-      for (let i = 0; i < messages.length; i++) {
+      // 2026-12-11 — the messages are answered AT ONCE, not one after another: five turns of two model calls each took
+      // about 13 s in a row (production logs), and the model calls are what takes the time. The turns share the one
+      // transaction, whose queries the driver runs one at a time, so only the waits on the model overlap. Every turn
+      // is let finish before the transaction ends, so none is cut off mid-query by the roll-back.
+      const settled = await Promise.allSettled(messages.map(async (text, i) => {
         // Each message is its own customer, who does not exist: rolled back with everything else.
         const conv = await ensureConversation(tx, d.businessId, `first-look:${Date.now()}:${i}`, 'First look', 'web_chat');
-        const r = await computeTurn(ports, { conversationId: conv.conversationId as ConversationId, messageId: `look:${conv.conversationId}`, text: messages[i]! });
+        return computeTurn(ports, { conversationId: conv.conversationId as ConversationId, messageId: `look:${conv.conversationId}`, text });
+      }));
+      const failed = settled.find((x): x is PromiseRejectedResult => x.status === 'rejected');
+      if (failed) throw failed.reason;
+      for (let i = 0; i < settled.length; i++) {
+        const r = (settled[i] as PromiseFulfilledResult<Awaited<ReturnType<typeof computeTurn>>>).value;
         usage.llmCalls += r.usage.llmCalls; usage.inputTokens += r.usage.inputTokens;
         usage.outputTokens += r.usage.outputTokens; usage.cachedInputTokens += r.usage.cachedInputTokens;
         const handed = r.decision.action.kind === 'handoff' || r.answerPath === 'handoff' || r.answerPath === 'silent' || r.reply === null;

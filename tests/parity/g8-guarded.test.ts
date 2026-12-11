@@ -34,7 +34,7 @@ describe('G8 · the one fixed sentence needs no guard', () => {
   it('the stand-in is chosen from the analyser’s question only — the refusal note stays with the writer', async () => {
     const turn = await src('src/pipeline/turn.ts');
     // LG — in the customer's language where Nomi writes it.
-    expect(turn).toContain('guardFallbackReply(quote, analysis?.intent.nextLogicalQuestion ?? null, sayIn)');
+    expect(turn).toContain('guardFallbackReply(standInQuote, analysis?.intent.nextLogicalQuestion ?? null, sayIn)');
     expect(turn).not.toContain('guardFallbackReply(quote, nextQuestion');
     expect(turn).toContain('reply = passes ? standIn : SAFE_REPLIES[sayIn];');
   });

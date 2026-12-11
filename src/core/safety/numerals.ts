@@ -421,8 +421,13 @@ export function guardNumerals(input: {
    * figures are never sourced values.
    */
   catalogue?: readonly string[];
+  /**
+   * Rule 164 — values sourced only where the reply does NOT put them in a money position: a shop-wide fact's
+   * "30 days" may be said as days, never as "$30".
+   */
+  allowPlain?: readonly number[];
 }): Result<string, NumeralViolation> {
-  const { reply, quote, state, clientText, allow = [], catalogue = [] } = input;
+  const { reply, quote, state, clientText, allow = [], catalogue = [], allowPlain = [] } = input;
 
   const sourced: number[] = [
     ...allow,
@@ -458,11 +463,14 @@ export function guardNumerals(input: {
   // counts for what it says there ("Rp 150.000" is 150000). A1 — in euros and
   // dirhams a comma-decimal figure counts too, but only one that reads one way
   // ("0,45 €", "1.250,00 DH"): a bare "1.250" is never credited as 1250.
-  const dotted = currency !== null && (DOT_THOUSANDS.has(currency) || COMMA_DECIMAL.has(currency));
-  const covered = dotted
-    ? dotFigures(text).filter((d) => (DOT_THOUSANDS.has(currency!) || d.oneWay) && sourced.some((s) => near(s, d.value))
-      && !foreign({ value: d.value, commercial: true, at: d.at }))
-    : [];
+  // Rule 162 (2026-12-11): a figure that reads ONE way counts in any money, or with no quote at all: "5,95 €" in
+  // a French reply, "32,00 $" to a French customer of a dollar shop. The graded accuracy run (tools/check-accuracy.mjs)
+  // found the writer's French, Spanish and Portuguese figures refused twice and the turn answered with a stand-in,
+  // although each was the owner's own. Only a figure that reads one way, and only the value already sourced: a bare
+  // "1.250" is still never credited, and nothing new becomes sayable.
+  const dotThousands = currency !== null && DOT_THOUSANDS.has(currency);
+  const covered = dotFigures(text).filter((d) => (dotThousands || d.oneWay) && sourced.some((s) => near(s, d.value))
+    && !foreign({ value: d.value, commercial: true, at: d.at }));
   const inCovered = (n: ExtractedNumeral): boolean =>
     !!n.at && covered.some((d) => n.at![0] >= d.at[0] && n.at![1] <= d.at[1]);
   // PC — a figure that is part of her own product's name or code.
@@ -475,6 +483,7 @@ export function guardNumerals(input: {
       if (ownWords(n)) return false;
       // Commercial position ("12%", "$7", "5% off"): the small-integer
       // allowlist does NOT apply. Every such figure must be sourced.
+      if (!n.commercial && !(n.at && currencyBeside(text, n.at) !== null) && allowPlain.some((s) => near(s, n.value))) return false;
       return !isSafeSmall(n) && !sourced.some((s) => near(s, n.value));
     })
     .map((n) => n.value);
