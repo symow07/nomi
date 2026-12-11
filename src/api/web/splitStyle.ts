@@ -446,7 +446,7 @@ html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabula
 .calendar-page .dl-row > .cal-rm { grid-column:2; justify-self:start; }
 .calendar-page .dl-go:has(> .cal-rm) { flex-wrap:wrap; }
 .calendar-page .dl-go > .cal-rm { flex-basis:100%; }
-.sp-from .mark { vertical-align:middle; margin-inline-end:var(--space-4); }
+.sp-from .cm-pic { vertical-align:middle; margin-inline-end:var(--space-4); }
 .sp-acts-more { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-16); margin-block-start:var(--space-12); }
 @media (min-width:1200px) {
   .calendar-page .cal-context { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }

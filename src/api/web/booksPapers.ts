@@ -2,7 +2,7 @@ import {booksDay} from './booksOverview.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { OverviewPage, OverviewPaper, PaperWorkState } from '../../db/booksOverview.js';
 import type { EntryView } from '../../db/booksEntries.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 import { compareDecimal } from '../../core/types/decimal.js';
 import { renderNewEntry, type EntryChoices } from './booksEntries.js';
 import { customShown } from './booksFields.js';
@@ -117,7 +117,7 @@ const alerts = (problems: readonly string[]) => problems.map(p=>`<p class="perr"
 
 function readingFacts(locale: Locale, r: ReadingRow): string {
   const read = r.reading;
-  return `<p class="bs-attribution">${markSmall(16,null)}<span>${esc(t(locale,'books.papers.readBy'))} · ${esc(t(locale,'booksSpending.readAt',{date:show.dateYear(locale,new Date(r.readAt))}))}</span></p>${r.outcome !== 'read' || !read
+  return `<p class="bs-attribution">${copilotMark(16, 'cm')}<span>${esc(t(locale,'books.papers.readBy'))} · ${esc(t(locale,'booksSpending.readAt',{date:show.dateYear(locale,new Date(r.readAt))}))}</span></p>${r.outcome !== 'read' || !read
     ? `<p role="alert">${esc(t(locale,r.outcome === 'cut_off' ? 'books.papers.cutOff' : 'books.papers.unreadable'))}</p>`
     : `<dl class="bs-facts"><div><dt>${esc(t(locale,'books.papers.supplier'))}</dt><dd>${read.supplierName ? `<bdi>${esc(read.supplierName)}</bdi>` : esc(t(locale,'receipt.notFound'))}${read.supplierTaxId ? `<br><bdi>${esc(read.supplierTaxId)}</bdi>` : ''}</dd></div><div><dt>${esc(t(locale,'books.entry.document'))}</dt><dd>${read.number ? `<bdi>${esc(read.number)}</bdi>` : esc(t(locale,'receipt.notFound'))}</dd></div><div><dt>${esc(t(locale,'books.entry.date'))}</dt><dd>${read.date ? `<bdi>${esc(day(locale,read.date))}</bdi>` : esc(t(locale,'receipt.notFound'))}</dd></div><div><dt>${esc(t(locale,'books.entry.total'))}</dt><dd>${read.total !== null ? `<bdi>${money(locale,read.total,read.currency)}</bdi>` : esc(t(locale,'receipt.notFound'))}</dd></div></dl>
       <ol class="bs-read-lines">${read.lines.map(l=>`<li><bdi>${esc(l.label)}</bdi><dl class="bs-facts"><div><dt>${esc(t(locale,'books.invoice.net'))}</dt><dd>${money(locale,l.net,read.currency)}</dd></div><div><dt>${esc(t(locale,'booksSpending.taxAmount'))}</dt><dd><bdi>${money(locale,l.tax,read.currency)}</bdi> · <bdi>${esc(l.taxRate)}%</bdi></dd></div></dl></li>`).join('')}</ol>`}

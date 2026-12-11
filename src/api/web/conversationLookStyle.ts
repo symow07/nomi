@@ -58,10 +58,14 @@ ${WS} .catchup .cu-line { color:var(--color-ink-secondary); font-size:var(--font
 /* Copilot's character (the owner, 2026-12-10: his own picture, in a thin round circle): in the rail, beside its name in each head, on Today's ask box and on the card's door. The ring is the ink of the icons beside it. */
 .cm-pic { display:inline-block; flex:none; vertical-align:middle; box-sizing:border-box; border-radius:var(--radius-chip);
   border:1px solid var(--color-ink); background:var(--color-surface) url(data:image/webp;base64,${COPILOT_PICTURE_WEBP}) center / cover no-repeat; }
+.cm-pic.cm-14 { inline-size:14px; block-size:14px; }
+.cm-pic.cm-16 { inline-size:16px; block-size:16px; }
+.cm-pic.cm-18 { inline-size:18px; block-size:18px; }
 .cm-pic.cm-20 { inline-size:20px; block-size:20px; }
 .cm-pic.cm-22 { inline-size:22px; block-size:22px; }
 .cm-pic.cm-24 { inline-size:24px; block-size:24px; }
 .cm-pic.cm-28 { inline-size:28px; block-size:28px; }
+.cm-pic.cm-32 { inline-size:32px; block-size:32px; }
 .owner-shell nav.side .navlink .ni.cm-pic { inline-size:24px; block-size:24px; margin:calc((20px - 24px) / 2); }
 .cp-orb.is-small::after { inset:2px 4px auto auto; inline-size:3px; block-size:3px; }
 

@@ -33,7 +33,7 @@ import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark,
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
 import { brandSvg } from './brandLogos.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 import { IS_SNOOZED, IS_DONE, NOTE_MAX, type StaffNote } from '../../db/conversationShelf.js';
 import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
@@ -1853,7 +1853,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
       // The owner, 2026-12-11 ("the dot is a bit vibe coded … calm and fancy"): Nomi's own seal in a blush disc, which
       // breathes, in place of the green dot; the words over what happened last; "Hand to me" a quiet button at the end.
-      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${markSmall(18, null)}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
+      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -2187,7 +2187,7 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
   // The owner, 2026-11-29 ("just the logo everywhere"): the assistant's name says who drafted it; the seal is not repeated here.
-  const top = `<div class="top"><span class="as"><span class="as-dot" aria-hidden="true"></span> ${
+  const top = `<div class="top"><span class="as">${copilotMark(16, 'cm')} ${
     esc(t(locale, 'card.drafted', { name }))}</span>${channel ? `<span class="k">${esc(t(locale, 'card.goes', { channel }))}</span>` : ''}</div>`;
 
   return `<section class="card draft" id="approve" aria-labelledby="approve-h">
@@ -2734,7 +2734,7 @@ export function renderConversationDetail(
         : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
     }
     return s === 'assistant'
-      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${copilotMark(24, 'cm')}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
       : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
   };
   // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.

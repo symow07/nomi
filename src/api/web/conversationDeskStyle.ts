@@ -159,7 +159,7 @@ ${WS} .msg-face.is-me .face { background:var(--color-ink); color:var(--color-sur
 ${WS} .msg-face .fi { inline-size:14px; block-size:14px; }
 /* The owner, 2026-12-01: beside what Nomi sent stands Nomi's own seal, whole and square, on no ground: "just the
    square seal next to it". */
-${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > svg { display:block; inline-size:24px; block-size:24px; }
+${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > .cm-pic { display:block; inline-size:24px; block-size:24px; }
 ${WS} .msg-face .ok-dot { inline-size:8px; block-size:8px; }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .bubble { padding-block-end:calc(var(--space-4) + 22px); }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; inset-block-start:calc(-1 * var(--space-8)); margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:16px; line-height:16px; white-space:nowrap; pointer-events:none; text-align:end; }
@@ -340,9 +340,10 @@ ${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; 
    and looks good"). The face wears its channel's mark; under the name, ONE row of small facts, each with its own mark:
    where things stand (a dot in its colour), where the customer is, how long their channel still takes a reply, the
    language they write in. The tools stand at the row's end, Done in the ink. */
-${WS} .catchup > .face-link { align-self:center; }
-/* On the face's lower corner: centred with the 40 px face, then moved (not pushed) by half the face less half the mark. */
-${WS} .catchup > .cu-ch { grid-area:face; align-self:center; justify-self:end; position:relative; inset-block-start:15px; inset-inline-end:-4px; z-index:1; display:grid; place-items:center; box-sizing:border-box;
+${WS} .catchup > .face-link { align-self:start; }
+/* On the face's lower corner (the owner, 2026-12-11: icons "breaking"): the face stands at the top of its two rows, so the mark
+   does too, moved (not pushed) down by the face less the mark, plus a little over its edge. */
+${WS} .catchup > .cu-ch { grid-area:face; align-self:start; justify-self:end; position:relative; inset-block-start:26px; inset-inline-end:-4px; z-index:1; display:grid; place-items:center; box-sizing:border-box;
   inline-size:18px; block-size:18px; border-radius:var(--radius-chip); background:var(--color-surface);
   box-shadow:0 0 0 2px var(--color-surface); color:var(--color-ink-secondary); pointer-events:none; }
 ${WS} .catchup > .cu-ch .cu-ch-i { display:block; inline-size:12px; block-size:12px; }
@@ -421,7 +422,7 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
 .owner-shell .si-tags > .si-tag > bdi { overflow:hidden; text-overflow:ellipsis; }
 .owner-shell .si-tags > .si-tag .mi { inline-size:14px; block-size:14px; margin:0; flex:none; color:currentColor; }
 .owner-shell .si-tags > .si-tag.is-nomi { color:var(--color-ink); background:color-mix(in srgb, var(--color-cue) 10%, var(--color-surface)); }
-.owner-shell .si-tags > .si-tag.is-nomi .mi { color:var(--color-cue); }
+.owner-shell .si-tags > .si-tag.is-nomi { padding-inline-start:var(--space-4); }
 .owner-shell .si-tags > .si-tag.is-call { color:var(--color-ink); background:var(--color-warn-wash); box-shadow:inset 0 0 0 1px var(--color-control-line); }
 .owner-shell .si-tags > .si-tag.is-open { color:var(--color-ink-secondary); background:transparent; box-shadow:inset 0 0 0 1px var(--color-border); }
 .owner-shell .si-tags > .si-tag.is-person { padding-inline-start:var(--space-4); }

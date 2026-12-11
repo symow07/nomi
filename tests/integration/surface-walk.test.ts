@@ -546,8 +546,13 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
    * Phosphor's until the owner chose their Solar drawings, 2026-10-05, are Solar's now: no other family.)
    */
   it('the icons run · every page in en, ar and zh: no star, no emoji, no glyph as an icon; every drawing Solar\'s', async () => {
-    const { SOLAR } = await import('../../src/api/web/solar.js');
+    const { SOLAR, SOLAR_BOLD } = await import('../../src/api/web/solar.js');
     const solarDrawings = new Set<string>(Object.values(SOLAR));
+    // A rail icon (icons.ts `railIcon`, the owner, 2026-12-11) holds one icon twice: Solar's Linear drawing at rest and
+    // Solar's Bold drawing of the SAME icon where you are. Nothing else passes as one: both halves, of one name, unchanged.
+    const solidDrawings = new Set<string>(Object.keys(SOLAR_BOLD).filter((n) => n in SOLAR)
+      .map((n) => `<g class="ni-rest">${(SOLAR as Record<string, string>)[n]}</g><g class="ni-here">${(SOLAR_BOLD as Record<string, string>)[n]}</g>`));
+    const isSolid = (attrs: string, body: string) => /^ class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"$/.test(attrs) && solidDrawings.has(body);
     const { BRAND_LOGO } = await import('../../src/api/web/brandLogos.js');
     const logoDrawings = new Set<string>(Object.values(BRAND_LOGO));
     const ORNAMENT = /[✦✧✨★☆⭐]|\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{FE0F}/u;
@@ -588,7 +593,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         for (const m of nav.matchAll(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)) {
           if (/class="mark"/.test(m[1]!)) continue;                     // the brand's mark (brand.ts), drawn on its own grid
           navIcons++;
-          if (!/viewBox="0 0 24 24"/.test(m[1]!) || !/ fill="none"/.test(m[1]!) || !solarDrawings.has(m[2]!)) {
+          if (!isSolid(m[1]!, m[2]!) && (!/viewBox="0 0 24 24"/.test(m[1]!) || !/ fill="none"/.test(m[1]!) || !solarDrawings.has(m[2]!))) {
             problems.push(`${at}: a nav icon that is not Solar's Linear drawing: ${m[0].slice(0, 80)}`);
           }
           if (/data-mark="agent"/.test(m[1]!) && m[2] !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot in the nav drawn by something else`);
@@ -626,7 +631,7 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           if ((target === '/site' || target.startsWith('/site/')) && (/^ class="defs" width="0" height="0" aria-hidden="true" focusable="false"$/.test(attrs)
             || (/^ viewBox="0 0 100 \d+" preserveAspectRatio="none" focusable="false"$/.test(attrs) && /^(<path( pathLength="1")? d="[^"]+"\/>)+$/.test(body)))) continue;
           const solar = /\bsl\b/.test(/class="([^"]*)"/.exec(attrs)?.[1] ?? '') && /viewBox="0 0 24 24"/.test(attrs) && / fill="none"/.test(attrs) && solarDrawings.has(body);
-          if (!solar) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
+          if (!solar && !isSolid(attrs, body)) problems.push(`${at}: a drawing that is not Solar's: ${whole.slice(0, 80)}`);
           if (/data-mark="agent"/.test(attrs) && body !== SOLAR['user-circle']) problems.push(`${at}: the agent's slot drawn by something else`);
         }
       }
