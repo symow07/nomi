@@ -1,0 +1,71 @@
+name: Long run
+
+# The long run (2026-12-11): 20 shops, a steady stream of customers for 100 minutes, through the real app with the
+# stand-in AI and the WhatsApp simulator (tools/rush.mjs). Its question is whether anything grows or slows over time:
+# reply times per 10-minute slice and the process's memory every 30 s. A cloud session's machine is reclaimed when its
+# turn ends (the first try stopped at minute 40), so it runs here, where a job may last six hours. It is never part of
+# a pull request's checks: start it by hand, or put the label long-run on a pull request. Nothing leaves the runner and
+# nothing is paid; the result is the job's summary and the rush/ folder, kept as an artifact for 30 days.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes: { description: 'Minutes of arrivals', default: '100' }
+      customers: { description: 'Customers in all', default: '3000' }
+      shops: { description: 'Shops', default: '20' }
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: long-run-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  long-run:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'long-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nomi
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      MIGRATE_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/nomi
+      DATABASE_URL: postgresql://nomi_app:nomi_app@127.0.0.1:5432/nomi
+      MINUTES: ${{ github.event.inputs.minutes || '100' }}
+      CUSTOMERS: ${{ github.event.inputs.customers || '3000' }}
+      SHOPS: ${{ github.event.inputs.shops || '20' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node tools/migrate.mjs
+      - run: psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role nomi_app login password 'nomi_app';"
+      - run: npm run seed:demo
+      - name: The long run
+        run: node tools/rush.mjs --no-build --shops "$SHOPS" --customers "$CUSTOMERS" --minutes "$MINUTES" | tee rush-output.txt
+      - name: Summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 rush-output.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-run
+          path: |
+            rush/
+            rush-output.txt
+          retention-days: 30
