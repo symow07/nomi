@@ -47,7 +47,7 @@ const SOLAR_OF: Readonly<Record<string, keyof typeof SOLAR>> = {
   go: 'alt-arrow-right', back: 'alt-arrow-left', close: 'close', external: 'arrow-right-up',
   // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies.
   place: 'map-point', 'reply-window': 'clock-circle',
-  sort: 'sort-vertical', 'date-sample': 'gift',
+  sort: 'sort-vertical', call: 'phone-rounded', 'date-sample': 'gift',
   'date-price': 'tag', 'date-reply': 'reply', 'date-followup': 'restart', 'date-closed': 'archive', 'date-own': 'pin',
   'date-promise': 'quote',
   kinds: 'list', sell: 'hand-money', language: 'global', prices: 'banknote', closures: 'calendar-mark',
