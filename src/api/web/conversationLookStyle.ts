@@ -104,22 +104,27 @@ ${WS} .conv-acts > .card.refused, ${WS} .conv-acts > .card.takeover:not(.dock) {
 ${WS} .conv-acts > .card.refused .stateline { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-small); }
 ${WS} .conv-acts > .card.refused .rf { display:grid; gap:var(--space-4); margin-block-start:var(--space-4); padding-inline-start:var(--space-16); font-size:var(--font-size-caption); line-height:1.45; }
 ${WS} .conv-acts > .card.refused .rf > * { margin:0; }
-${WS} .conv-acts > .card.takeover.dock { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:var(--space-4) var(--space-12); padding:var(--space-4) var(--space-4) var(--space-4) var(--space-16);
-  border:0; border-radius:var(--radius-chip); background:var(--color-surface); box-shadow:${LIFT}; }
-${WS} .dock .dock-state { display:inline-flex; align-items:center; gap:var(--space-8); margin:0; }
-${WS} .dock .dock-state .pill { padding:0; background:none; color:var(--color-ink); font-size:var(--font-size-small); font-weight:600; }
-${WS} .dock .lastact { flex:1 1 12rem; min-inline-size:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--font-size-caption); }
-${WS} .dock > form { margin:0; margin-inline-start:auto; }
-${WS} .dock > form .btn { min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
+/* The owner, 2026-12-11 ("calm and fancy"): one soft bar. Nomi's seal in a blush disc, the words over the last action,
+   and "Hand to me" a quiet outlined button that fills with ink under the pointer. */
+${WS} .conv-acts > .card.takeover.dock { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:var(--space-12); padding:var(--space-8) var(--space-8) var(--space-8) var(--space-8);
+  border:0; border-radius:var(--radius-chip); background:linear-gradient(180deg, var(--color-surface), var(--color-rail-top)); box-shadow:0 0 0 1px var(--color-rail-bottom), 0 10px 28px -18px var(--color-rail-shadow); }
+${WS} .dock .dock-seal { position:relative; flex:none; display:grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); background:var(--color-voice-assistant); }
+${WS} .dock .dock-seal > svg { display:block; inline-size:18px; block-size:18px; }
+${WS} .dock .dock-seal::after { content:""; position:absolute; inset:0; border-radius:var(--radius-chip); box-shadow:0 0 0 0 var(--color-rail-bottom); opacity:0; }
+${WS} .dock .dock-words { flex:1 1 auto; min-inline-size:0; display:grid; gap:0; }
+${WS} .dock .dock-state { margin:0; line-height:1.25; }
+${WS} .dock .dock-state .pill { margin:0; padding:0; background:none; color:var(--color-ink); font-size:var(--font-size-small); font-weight:500; letter-spacing:-0.005em; }
+${WS} .dock .lastact { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--font-size-caption); line-height:1.3; color:var(--color-ink-secondary); }
+${WS} .dock > form { margin:0; margin-inline-start:auto; flex:none; }
+${WS} .dock > form .btn { min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); font-weight:500; }
+.owner-shell ${WS} .dock > form .btn:not(:disabled):not(.is-disabled):hover { background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); }
 /* An ink button stays ink under the pointer (the shell's hover is sand, which left white words on it); a blush ring says it. */
-.owner-shell ${WS} .dock > form .btn:not(:disabled):not(.is-disabled):hover, .owner-shell .cp-composer .btn.cp-send:not(:disabled):not(.is-disabled):hover {
+.owner-shell .cp-composer .btn.cp-send:not(:disabled):not(.is-disabled):hover {
   background:var(--color-ink); color:var(--color-surface); border-color:var(--color-ink); box-shadow:0 0 0 3px var(--color-rail-bottom); }
 .as-dot { display:inline-block; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-voice-assistant); box-shadow:inset 0 0 0 2px var(--color-rail-bottom); }
-.dock-live { position:relative; display:inline-block; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
-.dock-live::after { content:""; position:absolute; inset:0; border-radius:var(--radius-chip); background:var(--color-ok); opacity:0; }
 @media (max-width:720px) {
-  ${WS} .conv-acts > .card.takeover.dock { flex-wrap:nowrap; gap:var(--space-8); padding:var(--space-4) var(--space-4) var(--space-4) var(--space-12); }
-  ${WS} .dock .dock-state { min-inline-size:0; }
+  ${WS} .conv-acts > .card.takeover.dock { gap:var(--space-8); padding:var(--space-4); }
+  ${WS} .dock .dock-seal { inline-size:32px; block-size:32px; }
   ${WS} .dock .dock-state .pill { font-size:var(--font-size-caption); }
   ${WS} .dock .lastact { display:none; }
   ${WS} .dock > form .btn { padding-inline:var(--space-12); white-space:nowrap; }
@@ -204,7 +209,8 @@ ${WS} > .conversation-tools > [data-tool-content], ${WS} [data-copilot-slot] { d
   .cp-open, .copilot-panel .cp-prompts .btn.cp-prompt { transition:background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease); }
   .cp-open:hover, .copilot-panel .cp-prompts .btn.cp-prompt:hover { transform:translateY(calc(-1 * var(--travel-nudge))); }
   .cp-open:hover .cp-orb { animation:cp-orb-glint var(--motion-max) var(--motion-ease); }
-  .dock-live::after { animation:dock-ping calc(var(--motion-max) * 8) var(--motion-ease) infinite; }
+  .dock-seal::after { animation:dock-breathe calc(var(--motion-max) * 14) var(--motion-ease) infinite; }
+  .dock > form .btn { transition:background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease); }
   .cp-waiting i { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
   .cp-waiting i + i { animation-delay:var(--motion-fast); }
   .cp-waiting i + i + i { animation-delay:var(--motion-normal); }
@@ -214,7 +220,7 @@ ${WS} > .conversation-tools > [data-tool-content], ${WS} [data-copilot-slot] { d
   .card.takeover.dock { transition:box-shadow var(--motion-fast) var(--motion-ease); }
   .cp-question::before { animation:cp-glow calc(var(--motion-max) * 16) var(--motion-ease) infinite alternate; }
 }
-@keyframes dock-ping { 0% { opacity:0.45; transform:scale(1); } 70%, 100% { opacity:0; transform:scale(2.6); } }
+@keyframes dock-breathe { 0% { opacity:0; box-shadow:0 0 0 0 var(--color-rail-bottom); } 30% { opacity:1; } 70%, 100% { opacity:0; box-shadow:0 0 0 7px var(--color-rail-bottom); } }
 @keyframes cp-glow { from { opacity:0.7; } to { opacity:1; } }
 @keyframes cp-orb-glint { 50% { transform:scale(1.12) rotate(12deg); } }
 `;
