@@ -125,6 +125,25 @@ grant update (guided, said, last_used_at) on know_how_uses to nomi_app;
 comment on table know_how_uses is
   '0274 (rule 159): per workspace, how often each vault entry guided a written reply and how often its words were said with no model. Counts only.';
 
+-- ── Erasure: rename and wrap, as 0262 does ────────────────────────────────────────────────────────────────────────
+-- know_how_uses counts a workspace's uses of the vault by entry: no customer is named in it, like usage_calls.
+do $$
+begin
+  if to_regprocedure('customer_erasure_contract_before_0274()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0274;
+  end if;
+end $$;
+
+create function customer_erasure_contract()
+returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
+language sql immutable set search_path = public as $$
+  select * from customer_erasure_contract_before_0274()
+  union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text
+    from unnest(array['know_how_uses']) t
+$$;
+revoke all on function customer_erasure_contract() from public;
+revoke all on function customer_erasure_contract_before_0274() from public;
+
 -- A reply said from the vault is a turn's answer path of its own.
 alter table turns drop constraint if exists turns_answer_path_check;
 alter table turns add constraint turns_answer_path_check
