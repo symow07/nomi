@@ -288,11 +288,13 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
       : face({ clientId: `${c.channel}:${c.identity}`, name: who }, 'm', 'ct-face');
     // The answer: Yes with its evidence, No with its reason, or stopped since a date.
     // The answer's reason: stopped since a date; else what is on file (evidence, or that nothing is), then what holds them back.
+    // Where they came from when nothing is on file ("Found in a search"), then that nothing is.
     const onFile = decision.ok ? t(locale, `contacts.evidence.${decision.value.evidence}` as MessageKey)
-      : decision.error.kind === 'suppressed' ? '' : t(locale, 'contacts.consent.none');
+      : decision.error.kind === 'suppressed' ? ''
+      : [t(locale, `contacts.source.${c.source}` as MessageKey), t(locale, 'contacts.consent.none')].join(' · ');
     const reason = stopped ? (!decision.ok && decision.error.kind === 'suppressed'
         ? `${t(locale, `contacts.reason.${decision.error.reason}` as MessageKey)} · ${t(locale, 'contacts.suppressed.since', { date: show.date(locale, decision.error.at) })}` : '')
-      : g === 'reply_only' ? t(locale, 'fu.why.reply_only')
+      : g === 'reply_only' ? [decision.ok ? onFile : '', t(locale, 'fu.why.reply_only')].filter(Boolean).join(' · ')
       : g === 'can' || g === 'no_consent' ? onFile
       : [onFile, t(locale, `fu.why.${g}` as MessageKey)].filter(Boolean).join(' · ');
     const answer = `<span class="fu-ans ${g === 'can' ? 'is-yes' : stopped ? 'is-stop' : g === 'no_consent' ? 'is-ask' : 'is-no'}">${g === 'can' ? signalMark('ok') : stopped ? signalMark('failed') : todoMark()}<b>${
@@ -356,14 +358,17 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
       submit: t(locale, 'verb.search'), clear: q ? { href: '/app/customers/outreach', label: t(locale, 'buyers.search.clear') } : null });
   const head = `<div class="fu-thead" aria-hidden="true"><span>${esc(t(locale, 'fu.col.person'))}</span><span>${esc(t(locale, 'fu.col.channel'))}</span><span>${
     esc(t(locale, 'fu.col.first', { name }))}</span><span></span></div>`;
+  // What holds a whole channel back (not switched on, cannot write first, today's limit) is said once, above the rows.
+  const held = (['outreach_not_enabled', 'channel_cannot_initiate', 'outreach_ceiling'] as const).filter((g) => all.some((x) => x.g === g));
+  const notes = held.map((g) => `<p class="muted fu-note">${esc(t(locale, `contacts.why.${g}` as MessageKey))}</p>`).join('');
   const list = v.contacts.length === 0
     ? `<div class="empty">${esc(t(locale, 'contacts.empty'))}</div>`
     : found.length === 0
       ? `<div class="empty" role="status">${esc(q ? t(locale, 'buyers.search.none', { q }) : t(locale, 'fu.none'))}</div>`
-      : `<div class="fu-table">${head}<ul class="cts fu-rows">${shownNow.map((x) => row(x.c, x.g)).join('')}</ul></div>${pager}`;
+      : `${notes}<div class="fu-table">${head}<ul class="cts fu-rows">${shownNow.map((x) => row(x.c, x.g)).join('')}</ul></div>${pager}`;
 
   // Phase 9 (V1-544) — adding someone opens above the list, not 71 rows down.
-  const add = `<details class="act-fold fu-add" id="add"><summary class="btn send">${esc(t(locale, 'contacts.add.title'))}</summary>
+  const add = `<details class="act-fold fu-add" id="add"><summary class="btn">${esc(t(locale, 'contacts.add.title'))}</summary>
       <form method="post" action="/app/contacts" class="sform">
         ${rowsCard(null, [
           fieldRow({ label: t(locale, 'contacts.add.channel'), forId: 'ct-channel',

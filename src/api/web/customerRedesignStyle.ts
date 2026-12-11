@@ -105,6 +105,7 @@ export const RECORD_CSS = `
   .rc-facts > li { display:flex; justify-content:space-between; gap:var(--space-16); padding-block:var(--space-8); min-inline-size:0; overflow-wrap:anywhere; }
   .rc-facts > li + li { border-block-start:1px solid var(--color-border); }
   .rc-fact-r { flex:none; color:var(--color-ink-secondary); }
+  .rc-regular { margin-inline-start:var(--space-8); font-size:var(--font-size-caption); font-weight:600; color:var(--color-ink-secondary); }
   .rc-grid > .ca-side { display:block; border:0; padding:0; }
   .rc-grid > .ca-side { position:sticky; inset-block-start:var(--space-16); }
   .rc-card { overflow:hidden; border-radius:var(--radius-panel); background:var(--color-surface); box-shadow:0 0 0 1px var(--color-border), var(--shadow-lift1); }

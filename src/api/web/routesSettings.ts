@@ -66,7 +66,8 @@ import { randomBytes } from 'node:crypto';
 import { booksMay, mayDo, validatePerson } from '../../core/conversation/people.js';
 import { NAME_HOME } from './employee.js';
 import { loadCustomerFile } from './conversations.js';
-import { labelsBlock } from './panes.js';
+import { labelsBlock, customerFacts } from './panes.js';
+import { loadCalendar } from '../../db/calendar.js';
 import { recordSpendAlone } from '../../db/usage.js';
 import {
   saveIdentifiers,
@@ -126,7 +127,7 @@ import { groupsView, teamPeople, makeCode, setGroup, matchMember, setTrusted, un
 import { labelsOf, listLabels } from '../../db/labels.js';
 import { readTypedAmount } from '../../core/commerce/amount.js';
 import { isBooksCountry } from '../../core/books/countryPacks.js';
-import { addDays, dayStart } from '../../core/owner/i18n/format.js';
+import { dayKey, addDays, dayStart } from '../../core/owner/i18n/format.js';
 import { livenessKey } from './liveness.js';
 import {
   lookupLogin,
@@ -139,7 +140,7 @@ import { normalizeEmail, isEmailShape } from '../../core/owner/signup.js';
 import { parseCookies, type OwnerSession } from './session.js';
 import { type Locale, SERVED_LANGUAGES } from '../../core/owner/i18n/locale.js';
 import { type MessageKey, t as mailT } from '../../core/owner/i18n/messages.js';
-import { t, booksShown, businessName } from './say.js';
+import { t, outreachShown, booksShown, businessName } from './say.js';
 import { saveMorningSetting } from '../../db/morningSummary.js';
 import { parseQuietHours } from '../../core/owner/morningSummary.js';
 import {
@@ -853,9 +854,14 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       details: await readDetails(tx, bid.value, selection.card.clientId),
       own: await readFieldValues(tx, bid.value, selection.card.clientId),
       profile: await loadCustomerProfile(tx, bid.value, selection.card.clientId, selection.card.conversationId),
-      panel: selection.conversationId ? await loadCustomerPanel(tx, selection.conversationId) : null,
+      panel: selection.conversationId && file ? await loadCustomerPanel(tx, selection.conversationId) : null,
     })) : null;
     if (!read) return reply.callNotFound();
+    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    const today = dayKey(now, workspaceZone());
+    const factsHtml = read.panel && selection.conversationId ? customerFacts(read.panel, (await loadCalendar(deps.db, s.businessId, {
+      from: today, to: addDays(today, 15), category: null, buyer: read.panel.clientId, outreach: outreachShown(),
+    }, now)).entries.filter((e) => e.at >= now || e.allDay).slice(0, 4), locale, now, selection.conversationId) : '';
     const returnHref = query.from === undefined ? undefined : customerReturnHref(query.from);
     return reply.type('text/html; charset=utf-8').header('cache-control', 'private, no-store').send(page(req, {
       title: selection.card.name ?? t(locale, 'common.buyer'), active: 'customers',
@@ -863,7 +869,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
         selection, profile: read.profile, details: read.details, own: read.own, labels: labelled?.labels ?? [],
         labelsHtml: labelled ? labelsBlock(labelled, locale, null, { ...(openedFrom ? { opened: openedFrom } : {}),
           ...(selection.conversationId ? { conversation: selection.conversationId } : {}), ...(query.from !== undefined ? { from: query.from } : {}) }) : '',
-        personHtml, factsHtml: file ? renderRecordFacts(file, read.panel, locale, now) : '', privacyHtml: file ? renderRecordPrivacy(file, locale, now, personOf(s), returnHref) : '',
+        personHtml, factsHtml: file ? renderRecordFacts(file, factsHtml, locale) : '', privacyHtml: file ? renderRecordPrivacy(file, locale, now, personOf(s), returnHref) : '',
         mayEdit: mayDo(personOf(s), 'data_rights'), openedFrom, flash: takeFlash(req, reply),
         ...(returnHref ? { returnHref } : {}),
       }, locale, now), locale, 'all'),

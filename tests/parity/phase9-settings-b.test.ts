@@ -545,7 +545,8 @@ describe('V1-543, V1-545, V1-555 · the heading promises nothing the rows deny; 
   it('WhatsApp people: each row says once that it waits for them, and no head says it again', () => {
     for (const l of LOCALES) {
       const html = renderContacts(cview(seventyOne), l, null);
-      expect(html.split(`<span>${esc(t(l, 'fu.why.reply_only'))}</span>`).length - 1, l).toBe(CONTACTS_PAGE);
+      // What is on file comes first in the same line ("They wrote to you first · …").
+      expect(html.split(`${esc(t(l, 'fu.why.reply_only'))}</span>`).length - 1, l).toBe(CONTACTS_PAGE);
       expect(html, l).not.toContain(esc(t(l, 'contacts.why.reply_only')));
       expect(html, l).not.toContain(esc(t(l, 'refused.why.channel_cannot_initiate')));
       expect(html, l).not.toContain('class="pill ok"');

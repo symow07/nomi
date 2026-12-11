@@ -7,7 +7,7 @@ import type { FieldValue } from '../../db/customerFields.js';
 import { customerValueNote } from './customerCard.js';
 import { withCallingCode } from '../../core/channel/callingCodes.js';
 import { heldByName } from '../../core/conversation/people.js';
-import { esc, back, conversationUrl, signalMark, todoMark } from './layout.js';
+import { esc, back, deeper, conversationUrl, signalMark, todoMark } from './layout.js';
 import { customerReturnHref } from './customerNavigation.js';
 import { face } from './faces.js';
 import { agentMark } from './agentMark.js';
@@ -111,7 +111,7 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   }
   const story = days.length
     ? `<ol class="rc-days">${days.map((d) => `<li class="rc-day"><h3 class="rc-day-h">${esc(d.head)}</h3><ol class="rc-evs">${d.events.map(event).join('')}</ol></li>`).join('')}</ol>`
-    : `<p class="muted">${esc(t(locale, 'rec.story.none'))}</p>`;
+    : `<p class="muted">${esc(t(locale, p.conversations.length ? 'rec.story.none' : 'customers.noConversations'))}</p>`;
 
   // ── The profile column ──
   const status = !p.holder ? { key: 'rec.status.none', tone: 'is-none' }
@@ -142,16 +142,19 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   // The channels they write on, by their marks (an Instagram or Messenger id is a number nobody reads: not drawn).
   const channels = card.channels.length ? `<span class="rc-chs">${[...new Set(card.channels)].map((c) =>
     `<span class="rc-who">${channelMark(c, 'rc-chm')}${esc(channelName(locale, c))}</span>`).join('')}</span>` : '';
+  const bought = [...new Set(card.bought.map((b) => b.name ?? b.nameZh).filter((x): x is string => !!x))];
   const asked = card.askedAbout.map((a) => a.name ?? a.nameZh).filter((x): x is string => !!x);
   const data = [
     email ? row(t(locale, 'rec.email'), `<bdi dir="ltr">${esc(email)}</bdi>`) : '',
     phone ? row(t(locale, 'rec.phone'), `<bdi dir="ltr">${esc(/^\+?\d+$/.test(phone) ? withCallingCode(phone.replace(/^\+/, '')) : phone)}</bdi>`) : '',
     channels ? row(t(locale, 'rec.channels'), channels) : '',
     lang ? row(t(locale, 'rec.language'), esc(lang)) : '',
-    row(t(locale, 'rec.orders'), card.value.orders > 1
+    p.since ? row(t(locale, 'conv.file.firstContact'), esc(show.date(locale, p.since))) : '',
+    row(t(locale, 'rec.orders'), (card.value.orders > 1
       ? `<a href="/app/customers/orders?client=${encodeURIComponent(card.clientId)}">${esc(show.count(locale, card.value.orders))}</a>`
-      : esc(show.count(locale, card.value.orders))),
+      : esc(show.count(locale, card.value.orders))) + (card.value.regular ? ` <span class="rc-regular">${esc(t(locale, 'pcard.regular'))}</span>` : '')),
     card.value.spent ? row(t(locale, 'rec.spent'), `<bdi>${esc(show.money(locale, card.value.spent))}</bdi>${customerValueNote(card.value, locale)}`) : '',
+    bought.length ? row(t(locale, 'pcard.bought'), bought.slice(0, 3).map((a) => `<bdi>${esc(a)}</bdi>`).join(', ')) : '',
     asked.length ? row(t(locale, 'rec.asked'), asked.slice(0, 3).map((a) => `<bdi>${esc(a)}</bdi>`).join(', ')) : '',
     ...(v.own ?? []).map((f) => `<div class="rc-row"><dt><bdi>${esc(f.name)}</bdi></dt><dd><bdi>${esc(f.value)}</bdi></dd></div>`),
   ].join('');
@@ -190,8 +193,8 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
     ${flashBanner(v.flash ?? null)}
     <div class="rc-grid"><div class="rc-main">
       <header class="rc-head"><div class="rc-head-t"><h1 class="rc-h1"><bdi>${esc(who)}</bdi></h1>${statusHtml}</div>${open}</header>
-      <section class="rc-story" aria-labelledby="rc-story-h"><h2 id="rc-story-h" class="rc-h2">${esc(t(locale, 'rec.story'))}</h2>${story}
-        ${main ? `<a class="rc-whole" href="${esc(conversationUrl(main))}#latest">${esc(t(locale, 'rec.whole'))}${GO}</a>` : ''}</section>
+      <section class="rc-story" aria-labelledby="rc-story-h"><h2 id="rc-story-h" class="rc-h2">${esc(t(locale, 'conv.tl.title'))}</h2>${story}
+        ${main ? `<p class="rc-whole">${deeper(conversationUrl(main), t(locale, 'conv.tl.whole'))}</p>` : ''}</section>
       ${v.factsHtml ?? ''}
       ${v.privacyHtml}
     </div>${side}</div></div>`;

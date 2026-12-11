@@ -51,9 +51,9 @@ describe('Customers area presents the stored records without changing commands',
  const profile:CustomerProfile={since:now,email:null,phone:null,handles:[],holder:null,people:[],rate:{asked:0,answered:0},conversations:[],story:[],involved:{nomi:false,people:[]}};
  const record=(sel:CustomerSelection,f:CustomerFile|null,viewer?:Viewer,returnHref?:string)=>renderRecord({selection:sel,profile,details:null,labels:[],labelsHtml:'',personHtml:'',
   privacyHtml:f&&f.conversationId===sel.conversationId?renderRecordPrivacy(f,'en',now,viewer,returnHref):'',mayEdit:viewer?.isOwner!==false,...(returnHref?{returnHref}:{})},'en',now);
- it('one heading, what happened, the profile column and the privacy acts',()=>{
+ it('one heading, the history, the profile column and the privacy acts',()=>{
   const html=record(selection,file);
-  expect(html.match(/<h1\b/g)).toHaveLength(1);expect(html).toContain('What happened');expect(html).toContain('Information');
+  expect(html.match(/<h1\b/g)).toHaveLength(1);expect(html).toContain('History');expect(html).toContain('Information');
   expect(html).toContain('id="copy"');expect(html).toContain('id="deletion"');expect(html).toContain(`href="/app/inbox/${cid}#latest"`);
  });
  it('carries only explicit safe list return context through the stop-contact form and the way back',()=>{
@@ -72,7 +72,7 @@ describe('Customers area presents the stored records without changing commands',
  it('never invents conversation commands',()=>{
   const none={...selection,conversationId:null,card:{...selection.card,conversationId:null},conversations:{...selection.conversations,rows:[],total:0,from:0,to:0}};
   const html=record(none,file);
-  expect(html).toContain('Nothing yet.');expect(html).not.toContain('method="post"');expect(html).not.toContain('id="deletion"');
+  expect(html).toContain('No conversations yet');expect(html).not.toContain('method="post"');expect(html).not.toContain('id="deletion"');
  });
  it('keeps outreach absent when unavailable and offers native section selection',()=>{
   // The navigation block (2026-11-25): the area's sections are the shell's sidebar and chooser, drawn from one map.

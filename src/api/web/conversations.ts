@@ -8,9 +8,6 @@ import { orderStatusName, capabilityName, type MessageKey } from '../../core/own
 import { t, assistantName } from './say.js';
 import { formatList } from '../../core/owner/i18n/format.js';
 import { buyerWho, channelName, productName, perPiece } from './inbox.js';
-import { workspaceZone } from './zone.js';
-import { dayStart } from '../../core/owner/i18n/format.js';
-import type { CustomerPanel } from '../../db/customerPanel.js';
 import { esc, deeper, back, conversationUrl, signalMark, type Signal } from './layout.js';
 import { shape } from './marks.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -605,22 +602,14 @@ function contextRows(f: CustomerFile, locale: Locale, embedded: boolean): string
 
 /**
  * Rule 168 (2026-12-11) — what the record keeps of the conversation it is open on, unfolded: what it came to (products,
- * latest price, latest order whole in its own row), every price worked out (one that reached them says when it did), and
- * what was promised them and not yet kept. Nothing when none of it exists.
+ * latest price, latest order whole in its own row), then what the panel knew (customerFacts: asked about, prices worked
+ * out and told, promised, on record, on the calendar, who acted). Nothing when none of it exists.
  */
-export function renderRecordFacts(f: CustomerFile, panel: Pick<CustomerPanel, 'prices' | 'promised'> | null, locale: Locale, now: Date): string {
+export function renderRecordFacts(f: CustomerFile, factsHtml: string, locale: Locale): string {
   const rows = contextRows(f, locale, true);
-  const li = (left: string, right: string) => `<li><span>${left}</span><span class="rc-fact-r">${right}</span></li>`;
-  const prices = (panel?.prices ?? []).map((q) => li(
-    `<bdi>${esc(show.money(locale, q.unitPrice))}</bdi>${productName(locale, q) ? ` · <bdi>${esc(productName(locale, q)!)}</bdi>` : ''}`,
-    esc(q.toldAt ? t(locale, 'panel.toldOn', { when: show.shortWhen(locale, q.toldAt, now) }) : show.shortWhen(locale, q.at, now))));
-  const promised = (panel?.promised ?? []).map((x) => li(`<bdi dir="auto">${esc(t(locale, 'calendar.line.promise', { said: x.said }))}</bdi>`,
-    esc(show.date(locale, dayStart(x.dueOn, workspaceZone())))));
-  const list = (key: MessageKey, items: readonly string[]) => items.length
-    ? `<h3 class="rc-sec-h">${esc(t(locale, key))}</h3><ul class="rc-facts">${items.join('')}</ul>` : '';
-  if (!rows && !prices.length && !promised.length) return '';
+  if (!rows && !factsHtml) return '';
   return `<section class="rc-sec rc-told" id="record-prices"><h2 class="rc-h2">${esc(t(locale, 'conv.ctx.title'))}</h2>${rows ? `<div class="block">${rows}</div>` : ''}${
-    list('panel.prices', prices)}${list('panel.promised', promised)}</section>`;
+    factsHtml ? `<div class="ca-facts">${factsHtml}</div>` : ''}</section>`;
 }
 
 /**
