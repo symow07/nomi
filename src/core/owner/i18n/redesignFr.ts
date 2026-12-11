@@ -941,7 +941,7 @@ export const REDESIGN_FR: Readonly<Record<string, string>> = {
   "inbox.tools.noComposer": "Ouvrez d’abord une zone de réponse ou utilisez Me le passer dans la conversation.",
   "inbox.tools.noHistory": "Ces questions ne sont pas enregistrées dans votre historique personnel.",
   "inbox.tools.open": "Ouvrir Copilot",
-  "inbox.tools.placeholder": "Demandez sur ce client, vos produits ou ce que vous avez appris",
+  "inbox.tools.placeholder": "Une question sur ce client",
   "inbox.tools.question": "Une question sur ce client",
   "inbox.tools.recordedQuantity": "Cette quantité figure sur la conversation ou l’offre de prix. Son message d’origine n’est pas dans cette fenêtre.",
   "inbox.tools.savedDiscount": "Règle de remise enregistrée avec cette offre de prix : {value}%.",
