@@ -13,6 +13,7 @@ import { SETTINGS_ASSISTANT_EN, SETTINGS_ASSISTANT_ZH, SETTINGS_ASSISTANT_AR, SE
 import { SETTINGS_BOOKS_EN, SETTINGS_BOOKS_ZH, SETTINGS_BOOKS_AR, SETTINGS_BOOKS_ES, SETTINGS_BOOKS_FR } from './settingsBooks.js';
 import { BOOKS_JURY_EN, BOOKS_JURY_ZH, BOOKS_JURY_AR, BOOKS_JURY_ES, BOOKS_JURY_FR } from './booksJury.js';
 import { BOOKS_JURY2_EN, BOOKS_JURY2_ZH, BOOKS_JURY2_AR, BOOKS_JURY2_ES, BOOKS_JURY2_FR } from './booksJury2.js';
+import { INVOICE_LOOK_EN, INVOICE_LOOK_ZH, INVOICE_LOOK_AR, INVOICE_LOOK_ES, INVOICE_LOOK_FR } from './invoiceLook.js';
 import { TODAY_DAY_EN, TODAY_DAY_ZH, TODAY_DAY_AR, TODAY_DAY_ES, TODAY_DAY_FR } from './todayDay.js';
 import { CUSTOMER_PREVIEW_EN, CUSTOMER_PREVIEW_ZH, CUSTOMER_PREVIEW_AR, CUSTOMER_PREVIEW_ES, CUSTOMER_PREVIEW_FR } from './customerPreview.js';
 import { BOOKS_JURY3_EN, BOOKS_JURY3_ZH, BOOKS_JURY3_AR, BOOKS_JURY3_ES, BOOKS_JURY3_FR } from './booksJury3.js';
@@ -57,6 +58,7 @@ const EN = {
   ...SETTINGS_BOOKS_EN,
   ...BOOKS_JURY_EN,
   ...BOOKS_JURY2_EN,
+  ...INVOICE_LOOK_EN,
   ...BOOKS_JURY3_EN,
   ...TODAY_DAY_EN,
   ...CUSTOMER_PREVIEW_EN,
@@ -3191,6 +3193,7 @@ const EN = {
   'conv.channel.tiktok': "TikTok",
   // D4 — a message the OWNER typed is hers, not her employee's.
   'conv.by.you': 'You',
+  'inbox.tag.call': 'Call',
   'conv.working': '{name} is writing a reply',
   // THE WARMTH RUN, phase 5 — the catch-up strip at the head of a conversation: who, where, what they bought, where things stand.
   'catchup.card': 'Open {who}’s card',
@@ -3202,6 +3205,7 @@ const EN = {
   'catchup.regular': 'Regular',
   'catchup.state.ordered': 'Order confirmed',
   'catchup.state.quoted': 'Waiting on their answer to a quote',
+  'catchup.window': '{left} left to reply',
   'catchup.state.quiet': 'Gone quiet',
   'catchup.state.quietSince': 'nothing since {date}',
   'catchup.state.talking': 'Talking now',
@@ -6086,6 +6090,7 @@ const ZH: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ZH,
   ...BOOKS_JURY_ZH,
   ...BOOKS_JURY2_ZH,
+  ...INVOICE_LOOK_ZH,
   ...BOOKS_JURY3_ZH,
   ...TODAY_DAY_ZH,
   ...CUSTOMER_PREVIEW_ZH,
@@ -9298,6 +9303,7 @@ const ZH: Record<MessageKey, string> = {
   'conv.channel.telegram': 'Telegram',
   'conv.channel.tiktok': "TikTok",
   'conv.by.you': '你',
+  'inbox.tag.call': '通话',
   'conv.working': '{name}正在写回复',
   'catchup.card': '打开{who}的客户卡片',
   'catchup.bought': '买过：{items}',
@@ -9308,6 +9314,7 @@ const ZH: Record<MessageKey, string> = {
   'catchup.regular': '老客户',
   'catchup.state.ordered': '订单已确认',
   'catchup.state.quoted': '报价已发出，等对方回复',
+  'catchup.window': '还可回复 {left}',
   'catchup.state.quiet': '对方没再联系',
   'catchup.state.quietSince': '{date} 之后没有消息',
   'catchup.state.talking': '正在聊',
@@ -12142,6 +12149,7 @@ const AR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_AR,
   ...BOOKS_JURY_AR,
   ...BOOKS_JURY2_AR,
+  ...INVOICE_LOOK_AR,
   ...BOOKS_JURY3_AR,
   ...TODAY_DAY_AR,
   ...CUSTOMER_PREVIEW_AR,
@@ -15352,6 +15360,7 @@ const AR: Record<MessageKey, string> = {
   'conv.channel.telegram': 'تيليغرام',
   'conv.channel.tiktok': "تيك توك",
   'conv.by.you': 'أنت',
+  'inbox.tag.call': 'مكالمة',
   'conv.working': 'جارٍ إعداد ردّ من {name}',
   'catchup.card': 'فتح بطاقة {who}',
   'catchup.bought': 'المشتريات: {items}',
@@ -15362,6 +15371,7 @@ const AR: Record<MessageKey, string> = {
   'catchup.regular': 'طلبات متكرّرة',
   'catchup.state.ordered': 'تم تأكيد الطلب',
   'catchup.state.quoted': 'بانتظار الرد على عرض السعر',
+  'catchup.window': 'يتبقى {left} للرد',
   'catchup.state.quiet': 'انقطع التواصل',
   'catchup.state.quietSince': 'لا رسائل منذ {date}',
   'catchup.state.talking': 'المحادثة جارية الآن',
@@ -18200,6 +18210,7 @@ const ES: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_ES,
   ...BOOKS_JURY_ES,
   ...BOOKS_JURY2_ES,
+  ...INVOICE_LOOK_ES,
   ...BOOKS_JURY3_ES,
   ...TODAY_DAY_ES,
   ...CUSTOMER_PREVIEW_ES,
@@ -21395,6 +21406,7 @@ const ES: Record<MessageKey, string> = {
   'conv.channel.telegram': 'Telegram',
   'conv.channel.tiktok': "TikTok",
   'conv.by.you': 'Tú',
+  'inbox.tag.call': 'Llamada',
   'conv.working': '{name} está escribiendo una respuesta',
   'catchup.card': 'Abrir la ficha de {who}',
   'catchup.bought': 'Compró {items}',
@@ -21405,6 +21417,7 @@ const ES: Record<MessageKey, string> = {
   'catchup.regular': 'Habitual',
   'catchup.state.ordered': 'Pedido confirmado',
   'catchup.state.quoted': 'Esperando su respuesta a un presupuesto',
+  'catchup.window': 'Quedan {left} para responder',
   'catchup.state.quiet': 'Sin noticias',
   'catchup.state.quietSince': 'nada desde {date}',
   'catchup.state.talking': 'Conversando ahora',
@@ -24198,6 +24211,7 @@ const FR: Record<MessageKey, string> = {
   ...SETTINGS_BOOKS_FR,
   ...BOOKS_JURY_FR,
   ...BOOKS_JURY2_FR,
+  ...INVOICE_LOOK_FR,
   ...BOOKS_JURY3_FR,
   ...TODAY_DAY_FR,
   ...CUSTOMER_PREVIEW_FR,
@@ -27394,6 +27408,7 @@ const FR: Record<MessageKey, string> = {
   'conv.channel.telegram': 'Telegram',
   'conv.channel.tiktok': "TikTok",
   'conv.by.you': 'Vous',
+  'inbox.tag.call': 'Appel',
   'conv.working': '{name} rédige une réponse',
   'catchup.card': 'Ouvrir la fiche de {who}',
   'catchup.bought': 'A acheté {items}',
@@ -27404,6 +27419,7 @@ const FR: Record<MessageKey, string> = {
   'catchup.regular': 'Fidèle',
   'catchup.state.ordered': 'Commande confirmée',
   'catchup.state.quoted': 'Devis envoyé, réponse attendue',
+  'catchup.window': 'Encore {left} pour répondre',
   'catchup.state.quiet': 'Plus de nouvelles',
   'catchup.state.quietSince': 'rien depuis {date}',
   'catchup.state.talking': 'Conversation en cours',

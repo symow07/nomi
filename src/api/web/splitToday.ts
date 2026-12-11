@@ -113,7 +113,7 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       <div class="sp-who-t">
         <a class="sp-name" href="${conversationUrl(d.conversationId)}"><bdi>${esc(name)}</bdi></a>
         ${deal || thumb ? `<p class="sp-deal">${thumbOf(thumb)}<span><bdi>${esc(deal)}</bdi></span></p>` : ''}
-        <p class="sp-from">${markSmall(16, null)} ${esc(t(locale, 'card.drafted', { name: assistantName(locale) }))}${channel ? ` · ${esc(t(locale, 'card.goes', { channel }))}` : ''}</p>
+        <p class="sp-from">${copilotMark(16, 'cm')} ${esc(t(locale, 'card.drafted', { name: assistantName(locale) }))}${channel ? ` · ${esc(t(locale, 'card.goes', { channel }))}` : ''}</p>
       </div>
     </div>
     ${/* The cleanup (2026-11-26) - "Send them this reply?" over a Send button said it twice: it is the card's name, for a reader. */ ''}<h2 class="sp-q sr" id="sp-q">${esc(question)}</h2>

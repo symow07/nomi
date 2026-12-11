@@ -5,6 +5,7 @@ import { invoiceKey, loadInvoice, owedOn } from './booksInvoices.js';
 import { addDecimal, type Decimal } from '../core/types/decimal.js';
 import type { InvoicePdfView } from '../core/books/invoicePdf.js';
 import { invoiceLanguageOf, pdfWordsOf } from '../core/books/invoiceWords.js';
+import { logoForPdf } from '../net/pdfImage.js';
 
 /** Jury fix I3 (BOOKS-M17) — the paper an invoice is drawn on: the owner's choice, else Letter in the United States, A4 elsewhere. */
 export const paperOf = (chosen: string | null, country: string | null): 'a4' | 'letter' =>
@@ -147,9 +148,10 @@ export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId
   // A draft is drawn only for the owner's own look (I4's preview), marked as a draft; it is never sent.
   if ((v.key === null || v.status === 'draft') && !o.draft) return null;
   const b = (await sql<{ name: string; address: string | null; ice: string | null; tax_id: string | null; rc: string | null; court: string | null;
-    vat_number: string | null; company_number: string | null; ein: string | null; country: string | null; paper: string | null; payment: string | null }>`
+    vat_number: string | null; company_number: string | null; ein: string | null; country: string | null; paper: string | null; payment: string | null;
+    logo_type: string | null; logo_bytes: Buffer | null }>`
     select b.name, b.postal_address as address, b.legal_ice as ice, b.legal_if as tax_id, b.legal_rc as rc, b.legal_rc_court as court, b.vat_number, b.company_number, b.ein,
-           b.country, bs.paper_size as paper, bs.payment_details as payment
+           b.country, bs.paper_size as paper, bs.payment_details as payment, bs.logo_type, bs.logo_bytes
       from businesses b left join books_settings bs on bs.business_id = b.id where b.id = ${businessId}::uuid`.execute(tx)).rows[0];
   if (!b) return null;
   const sellerLines = [
@@ -173,6 +175,8 @@ export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId
     words: pdfWordsOf(invoiceLanguageOf(v.partyLanguage)),
     paper: paperOf(b.paper, b.country), paymentDetails: b.payment, poNumber: v.poNumber ?? null, terms: v.terms ?? null,
     draft: v.status === 'draft',
+    // 0275 — the business's logo at the head of the page, where it uploaded one.
+    logo: b.logo_type && b.logo_bytes ? logoForPdf(b.logo_type, new Uint8Array(b.logo_bytes)) : null,
     seller: { name: b.name, address: b.address, lines: sellerLines },
     billedTo: { name: bt.name, address: bt.address, lines: partyLines },
     issueDate: v.issueDate, dueDate: v.dueDate, currency: v.currency, label: v.label,

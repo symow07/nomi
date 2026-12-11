@@ -1227,7 +1227,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     const readsFile = (r: { method: string; source: string }) => r.method !== 'GET' && /req\.(file|parts)\(|isMultipart\(/.test(r.source);
     let fileN = 0;
     const fileFor = (r: { url: string; source: string }) => {
-      const image = /photo|image|media|paper/i.test(r.url + r.source.slice(0, 400));
+      const image = /photo|image|media|paper|logo/i.test(r.url + r.source.slice(0, 400));
       const field = /\/photo$/.test(r.url) ? 'photo' : ['photo', 'media', 'file'].find((f) => r.source.includes(`'${f}'`)) ?? 'file';
       // Each image its own bytes (a store that keeps one copy of a paper refuses the same bytes twice).
       fileN++;

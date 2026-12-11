@@ -143,6 +143,8 @@ export function inkWashDataUri(): string {
  * the shoulders. The stylesheet paints it (`.cm-pic`, from `copilotPicture.ts`) inside a thin ring in the ink of the
  * icons beside it, so the picture is sent once with the sheet. `size` is one of the sizes the sheet draws.
  */
-export type CopilotSize = 20 | 22 | 24 | 28;
+// The owner, 2026-12-11: "the icon on nomi should be the character that we created, not just a generic one".
+// So the same picture is Nomi wherever it acts: its messages, its drafts, its tag on a row, its line on a page.
+export type CopilotSize = 14 | 16 | 18 | 20 | 22 | 24 | 28 | 32;
 export const copilotMark = (size: CopilotSize = 24, className = 'cm'): string =>
   `<span class="${className} cm-pic cm-${size}" data-mark="copilot" aria-hidden="true"></span>`;

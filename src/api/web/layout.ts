@@ -1786,6 +1786,20 @@ const STYLE_PAGES = `
     padding:var(--space-12) var(--space-16); border-radius:var(--radius-card); background:var(--color-surface);
     color:var(--color-ink); box-shadow:var(--shadow-lift2); font-size:var(--font-size-small); text-decoration:none;
     overflow-wrap:anywhere; }
+  /* The owner, 2026-12-11 ("a way to just click and remove them … they bumped into each other"): a page's notice leaves
+     the page's flow for the corner the toasts use, so it never sits under the "?" or pushes the page; its X takes it away. */
+  .toasts { gap:var(--space-8); }
+  .toast.note { position:relative; display:block; margin:0; padding:0; }
+  .toast.note > .flash { margin:0; padding-block:var(--space-12); padding-inline:var(--space-16) var(--space-48);
+    background:none; box-shadow:none; }
+  .toast.note:has(> .flash.bad) { background:var(--color-warn-wash); box-shadow:0 0 0 1px var(--color-warn-line), var(--shadow-lift2); }
+  .note-x { position:absolute; inset-block-start:var(--space-8); inset-inline-end:var(--space-8); display:grid; place-items:center;
+    inline-size:28px; block-size:28px; padding:0; border:0; border-radius:var(--radius-chip); background:none; color:var(--color-ink-secondary);
+    cursor:pointer; }
+  .note-x:hover { background:var(--color-sand); color:var(--color-ink); }
+  .note-x::before, .note-x::after { content:""; position:absolute; inline-size:12px; block-size:1.5px; border-radius:var(--radius-chip);
+    background:currentColor; transform:rotate(45deg); }
+  .note-x::after { transform:rotate(-45deg); }
   @media (max-width: 720px) {
     nav.side a.navlink[data-fresh]::after { inset-block-start:var(--space-4); inset-inline-start:calc(50% - 18px); }
     .toasts { inset-inline:var(--space-16); inset-block-end:var(--space-16); inline-size:auto; align-items:stretch; }
@@ -3560,7 +3574,7 @@ ${SPECULATION}</head>
        The owner, 2026-12-09 (rule 156): the Settings window has no "?" at all; Help is in the profile pop-up. */ ''}${input.bodyHtml.includes('data-help-here') || here === 'settings' ? '' : helpDoor(locale, input.path)}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
-</div>${toasts}${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
+</div>${toasts}<template id="note-x"><button type="button" class="note-x" data-note-x title="${esc(t(locale, 'composer.notice.dismiss'))}" aria-label="${esc(t(locale, 'composer.notice.dismiss'))}"></button></template>${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
 }
 
 

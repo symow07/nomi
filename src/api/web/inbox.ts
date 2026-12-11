@@ -33,7 +33,7 @@ import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark,
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
 import { brandSvg } from './brandLogos.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 import { IS_SNOOZED, IS_DONE, NOTE_MAX, type StaffNote } from '../../db/conversationShelf.js';
 import { copilotOrb } from './copilotPanel.js';
 import { icon, GO } from './icons.js';
@@ -145,6 +145,8 @@ export type ConversationSummary = {
    * speak; this is only the label beside it.
    */
   readonly heldBy: string | null;
+  /** A call with this customer is on. Calls come with a later plan; until then nothing sets it and no row shows it. */
+  readonly onCall?: boolean;
   /** A5 — which assistant answers it. Set only when the business has more than one. */
   readonly answeredBy?: string | null;
   /** Phase D — her reply is written and waiting for you to review it. */
@@ -1683,15 +1685,16 @@ function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): s
   // The reader is never a row (w4-conversation-18): taking it yourself is its own button below.
   const isViewer = (p: Person): boolean => (viewer.id ? p.id === viewer.id : p.isOwner);
   const choices = (d.people ?? []).filter((p) => !(held && holds(p)) && !isViewer(p));
-  if (choices.length === 0) return `<span class="cu-assignee">${esc(label)}</span>`;
-  return `<div class="tk-pop cu-assign"><button type="button" class="cu-assignee" data-tk-open aria-expanded="false" aria-label="${esc(`${label} · ${t(locale, 'conv.assign.label')}`)}">${esc(label)}</button>
-      <div class="tk-panel" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.assign.label'))}">
-        <form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto">
-          <label class="muted" for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label>
+  // The owner, 2026-12-11: "for the assigning put it in details in the 3 dots": whose it is, and the hand-over, live in
+  // the head's More menu, under their own small heading, like the team's note.
+  const status = `<p class="cu-assignee">${esc(label)}</p>`;
+  if (choices.length === 0) return `<div class="conv-assign"><p class="conv-menu-h">${esc(t(locale, 'conv.assign.label'))}</p>${status}</div>`;
+  return `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/handto" class="handto conv-assign">
+          <p class="conv-menu-h"><label for="assign-to">${esc(t(locale, 'conv.assign.label'))}</label></p>${status}
           <select id="assign-to" name="personId" required>${choices.map((p) =>
             `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
           <button class="btn" type="submit">${esc(t(locale, 'conv.assign.button'))}</button>
-        </form></div></div>`;
+        </form>`;
 }
 
 /**
@@ -1849,7 +1852,9 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
       // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
-      return `<div class="card takeover dock"><p class="dock-state"><span class="dock-live" aria-hidden="true"></span><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}${takeBtn}</div>`;
+      // The owner, 2026-12-11 ("the dot is a bit vibe coded … calm and fancy"): Nomi's own seal in a blush disc, which
+      // breathes, in place of the green dot; the words over what happened last; "Hand to me" a quiet button at the end.
+      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -2183,7 +2188,7 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
   // Who drafted it, and where Send sends it. Who asked and when is the
   // transcript's caption directly above the card; it is not said twice.
   // The owner, 2026-11-29 ("just the logo everywhere"): the assistant's name says who drafted it; the seal is not repeated here.
-  const top = `<div class="top"><span class="as"><span class="as-dot" aria-hidden="true"></span> ${
+  const top = `<div class="top"><span class="as">${copilotMark(16, 'cm')} ${
     esc(t(locale, 'card.drafted', { name }))}</span>${channel ? `<span class="k">${esc(t(locale, 'card.goes', { channel }))}</span>` : ''}</div>`;
 
   return `<section class="card draft" id="approve" aria-labelledby="approve-h">
@@ -2569,8 +2574,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // The line is drawn empty and hidden with a team, so the page's twenty-second question can fill it (liveScript).
   const viewing = viewers.length > 0 || (d.people ?? []).length > 1
     ? `<p class="cu-viewing" role="status"${viewers.length > 0 ? '' : ' hidden'}><span class="ok-viewing" aria-hidden="true"></span><bdi>${viewers.length > 0 ? esc(t(locale, 'conv.viewing', { who: viewers.join(', ') })) : ''}</bdi></p>` : '';
-  const assignee = (d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : '';
-  const whoLine = assignee || viewing ? `<div class="cu-who">${assignee}${viewing}</div>` : '';
+  const whoLine = viewing ? `<div class="cu-who">${viewing}</div>` : '';
 
   const speaker = (s: Speaker): string => s === 'buyer' ? `<bdi>${esc(who)}</bdi>`
     : s === 'person' ? esc(t(locale, 'conv.by.you')) : byAssistant(assistantName(locale));
@@ -2594,19 +2598,42 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
   // name), not typed under the name here.
 
-  // Beside the face: who and where. Under both, the width of the column: what they bought, and where things stand.
+  /*
+   * The owner, 2026-12-11 ("it looks so outdated, and at the same time it just feels empty … not crowded, useful"): under
+   * the name, ONE row of small facts, each with its mark — where things stand (a dot in its colour), where the customer
+   * is, how long their channel still takes a reply, the language they write in. The channel's own mark sits on the
+   * face. What they bought and spent stays on their card (the owner, 2026-11-29), and so does their address (2026-11-30).
+   */
+  const ch = d.channel ?? c?.channel ?? null;
+  const chName = ch ? channelName(locale, ch) : '';
+  const chLogo = ch === 'whatsapp' || ch === 'instagram' || ch === 'messenger' || ch === 'telegram' || ch === 'tiktok'
+    ? brandSvg('cu-ch-i', ch, 14, `-cu-${ch}`) : ch === 'email' ? icon('email', 'cu-ch-i') : ch === 'web_chat' ? icon('ch-chat', 'cu-ch-i') : '';
+  const badge = c && chLogo ? `<span class="cu-ch" title="${esc(chName)}">${chLogo}<span class="sr">${esc(chName)}</span></span>` : '';
+  const place = countryName(locale, d.country ?? null);
+  const heardAt = c?.lastFromThemAt ?? [...d.messages].reverse().find((m) => m.direction === 'inbound')?.at ?? null;
+  const hours = ch ? CHANNEL_REGISTRY[ch as OutreachChannel]?.replyWindowHours ?? null : null;
+  const until = hours !== null && heardAt ? new Date(new Date(heardAt).getTime() + hours * 3_600_000) : null;
+  const left = until && until > now ? until.getTime() - now.getTime() : null;
+  const fact = (cls: string, mark: string, words: string, title = ''): string =>
+    `<span class="cu-fact ${cls}"${title ? ` title="${esc(title)}"` : ''}>${mark}<span>${words}</span></span>`;
+  const facts = [
+    place ? fact('cu-place', icon('place', 'mi'), `<bdi>${esc(place)}</bdi>`) : '',
+    until && left !== null ? fact(`cu-window${left <= CLOSING_SOON_MS ? ' soon' : ''}`, icon('reply-window', 'mi'),
+      esc(t(locale, 'catchup.window', { left: show.timeLeftShort(locale, left) })),
+      t(locale, 'card.window', { channel: chName, time: show.until(locale, until, now) })) : '',
+    writesIn ? `<span class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></span>` : '',
+  ].filter(Boolean).join('');
+  const stateHtml = pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : '';
+
+  // Beside the face: who, and under the name the row of facts. The tools stand at the row's end.
   return `<header class="catchup${c ? '' : ' bare'}">
       ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }),
-        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}
+        ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}${badge}
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)}</a>`
-        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>${
-        /* The owner, 2026-11-30: under the name, the language they write in, where it is not the reader's own. It says what
-           is known (the analysis's own reading of their last message); nothing here is translated yet, so it does not say so. */ ''}${
-        writesIn ? `<p class="cu-lang">${icon('language', 'mi')}<span>${esc(t(locale, 'conv.writesIn', { language: languageName(locale, writesIn) }))}</span></p>` : ''}
-      ${/* Where things stand, in the middle of the head (the owner, 2026-11-30: "the gone quiet should be placed in the middle
-          with a different color and email shouldn't be placed there"): the channel is on their card, not here. */ ''}${pill || story ? `<div class="cu-line">${
-        pill || story ? `<p class="cu-state">${pill}${story ? `<span class="cu-story">${story}</span>` : ''}</p>` : ''}</div>` : ''}
+        : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
+      ${/* Where things stand, "with a different color" (the owner, 2026-11-30), first in the row of facts. */ ''}${stateHtml || facts
+        ? `<div class="cu-line" data-play="${esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
       ${whoLine}${sendingMarkHere(locale)}
     </header>`;
 }
@@ -2707,7 +2734,7 @@ export function renderConversationDetail(
         : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
     }
     return s === 'assistant'
-      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${markSmall(24, null)}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${copilotMark(24, 'cm')}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
       : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
   };
   // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.
@@ -3028,15 +3055,19 @@ export function renderConversationDetail(
     : d.setAside
     ? `<form class="conv-setaside is-aside" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/reopen"><span class="conv-aside">${d.setAside.kind === 'snoozed'
         ? esc(t(locale, 'conv.shelf.snoozedUntil', { when: show.shortWhen(locale, d.setAside.until, now) })) : esc(t(locale, 'conv.shelf.isDone'))}</span><button class="btn conv-done" type="submit">${esc(t(locale, 'conv.shelf.back'))}</button></form>`
-    : `<div class="conv-setaside"><form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${esc(t(locale, 'conv.shelf.done'))}</button></form>
-        <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}"><span class="conv-clock" aria-hidden="true"></span><span class="sr">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
+    // The owner, 2026-12-11 (a reference: "Snooze" and "Close" side by side): Snooze, a soft button with its word, then
+    // Done, the one dark button. Snooze first, so the eye ends on the act that finishes.
+    : `<div class="conv-setaside">
+        <details class="conv-snooze"><summary title="${esc(t(locale, 'conv.shelf.snooze'))}">${icon('reply-window', 'mi')}<span class="conv-snooze-w">${esc(t(locale, 'conv.shelf.snooze'))}</span></summary>
         <form class="conv-more-menu" method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/snooze"><p class="conv-menu-h">${esc(t(locale, 'conv.shelf.snooze'))}</p>${(['hours', 'tomorrow', 'week'] as const).map((k) =>
-          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details></div>`;
+          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale, `conv.shelf.${k}`))}</button>`).join('')}</form></details>
+        <form method="post" action="/app/inbox/${encodeURIComponent(d.conversationId)}/done"><button class="btn conv-done" type="submit" title="${esc(t(locale, 'conv.shelf.doneHint'))}">${icon('check', 'mi')}${esc(t(locale, 'conv.shelf.done'))}</button></form></div>`;
   // Jury fix C7 (DESK-32) — spam, block, not a customer: anyone who works the Inbox, asked first (the row leaves the
   // Inbox, drafts stop, and it never counts toward the plan; "Not customers" holds them, with the way back).
   const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
   const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+    ${(d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : ''}
     ${setAsideForm}
     ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>

@@ -33,7 +33,7 @@ import { catalogueForTx, importFlash, writeImportRows, unitLabel, unitFor, unitC
 import { currencySymbol } from '../../core/types/money.js';
 import * as show from './values.js';
 import { GO } from './icons.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 
 /**
  * K1 — THE IMPORT REVIEW (the onboarding plan, Stage 2; 0094).
@@ -598,7 +598,7 @@ function rowHtml(locale: Locale, m: ReviewModel, r: ImportRow, errors: readonly 
     ? `<label class="pcheck imp-tick"><input type="checkbox" name="tick:${esc(r.key)}"${r.ticked ? ' checked' : ''} /> ${esc(t(locale, 'import.row.checked'))}</label>` : '';
   return `
     <div class="imp-row${need ? ' need' : ''}${r.removed ? ' out' : ''}${r.confidence && m.imp.kind !== 'photo' ? ' is-read' : ''}" id="row-${esc(r.key)}">
-      ${r.confidence && m.imp.kind !== 'photo' ? `<p class="import-reading">${markSmall(16, null)}${esc(t(locale, 'productImport.reading'))}</p>` : ''}
+      ${r.confidence && m.imp.kind !== 'photo' ? `<p class="import-reading">${copilotMark(16, 'cm')}${esc(t(locale, 'productImport.reading'))}</p>` : ''}
       ${/* F27 (Block 4) — the line as written stands first, beside what was read from it and the way to correct it. */ ''}${asking ? '' : `<p class="rev-src imp-src muted">${then(locale, esc(t(locale, 'product.review.fromLine')), `<bdi>${esc(r.line)}</bdi>`)}</p>`}
       <div class="imp-read">
       <div class="imp-h">
@@ -661,7 +661,7 @@ export function renderImportReview(
   const changes = m.diff.changed.map((c) => {
     const key = keyOfLine(c.line);
     const r = rowsByKey.get(key)!;
-    const reading = r.confidence && imp.kind !== 'photo' ? `<span class="import-reading">${markSmall(16, null)}${esc(t(locale, 'productImport.reading'))}</span>` : '';
+    const reading = r.confidence && imp.kind !== 'photo' ? `<span class="import-reading">${copilotMark(16, 'cm')}${esc(t(locale, 'productImport.reading'))}</span>` : '';
     const moves = [
       c.price ? t(locale, 'product.review.change.price', { from: money(c.price.from), to: money(c.price.to) }) : null,
       c.moq ? t(locale, 'product.review.change.moq', {
@@ -731,7 +731,7 @@ export function renderImportReview(
     </div>
     <div class="imp${photos ? ' with-photos' : ''}">
       <form class="imp-rows${imp.kind === 'photo' ? ' is-read' : ''}" id="import-review" method="post" action="${base(imp.id)}/save">
-        ${imp.kind === 'photo' ? `<p class="import-reading">${markSmall(16, null)}${esc(t(locale, 'productImport.reading'))}</p>` : ''}
+        ${imp.kind === 'photo' ? `<p class="import-reading">${copilotMark(16, 'cm')}${esc(t(locale, 'productImport.reading'))}</p>` : ''}
         <input type="hidden" name="rows" value="${esc(drawn.join(','))}" />
         <input type="hidden" name="ticks" value="${esc(ticks.join(','))}" />
         <input type="hidden" name="applies" value="${esc(m.diff.changed.map((c) => keyOfLine(c.line)).join(','))}" />

@@ -118,11 +118,14 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // The alignment audit (M1, M2) to 69,500: the desk's help beside the page, an opened reply fold in view.
   // Rule 156 to 70,100: Settings' close goes back where it opened, and a page prepared long ago is read again.
   // Rule 157 to 73,700: only a real change asks before leaving, and in Nomi's own dialog.
-  it('the comment above the 73,700 ceiling names 73,700 and what it measured', () => {
+  // The owner (2026-12-11) to 75,300: a page's notice goes to the corner with an X.
+  it('the comment above the 75,300 ceiling names 75,300 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(73_700)');
+    const at = test.indexOf('toBeLessThan(75_300)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('75,300');
+    expect(comment).toContain('75,284');
     expect(comment).toContain('73,700');
     expect(comment).toContain('73,675');
     expect(comment).toContain('70,100');
