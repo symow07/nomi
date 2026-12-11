@@ -24,5 +24,5 @@ alter table books_settings drop constraint if exists books_settings_logo_whole;
 alter table books_settings add constraint books_settings_logo_whole
   check ((logo_type is null) = (logo_bytes is null) and (logo_bytes is null) = (logo_at is null));
 
-insert into _migrations (version, name) values (274, 'invoice_logo')
+insert into _migrations (version, name) values (275, 'invoice_logo')
   on conflict (version) do nothing;
