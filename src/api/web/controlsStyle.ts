@@ -210,6 +210,9 @@ ${AT} .find-quiet.find-quiet { min-block-size:0; min-inline-size:0; }
   .owner-shell :is(form.sp-form, .conv-acts form.approve) { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
   .owner-shell :is(form.sp-form, .conv-acts form.approve) > :not(.sp-acts, .acts, .sp-acts-more, input[type=hidden], label.sr) { flex:1 1 100%; }
   ${AT} :is(form.sp-form, .conv-acts form.approve) > textarea { box-sizing:border-box; inline-size:100%; margin:0 0 var(--space-4); }
+  /* The owner, 2026-12-11: "text being cut … it should always fit". In the draft's column a box with a basis of 100 %
+     was cut to its first line; it takes the height of its words instead, up to its own ceiling, then scrolls. */
+  .owner-shell .conv-acts form.approve > textarea:not(.sp-acts, .acts) { flex:0 0 auto; }
   .owner-shell :is(form.sp-form > .sp-acts, .conv-acts form.approve > .acts) { display:flex; flex-wrap:wrap; gap:var(--space-8); margin:0; margin-inline-start:auto; order:2; }
   .owner-shell :is(form.sp-form > .sp-acts, .conv-acts form.approve > .acts) > :is(.send, .sp-send) { order:2; }
   .owner-shell form.sp-form > .sp-acts-more { display:contents; }

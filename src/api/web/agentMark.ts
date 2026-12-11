@@ -1,4 +1,4 @@
-import { solarSvg } from './icons.js';
+import { copilotMark } from '../../core/owner/brand.js';
 
 /**
  * THE ASSISTANT'S MARK — ONE SLOT (the icons run, 2026-10-04).
@@ -32,6 +32,13 @@ import { solarSvg } from './icons.js';
  * line, at every size and never filled (the nav's state is the stylesheet's colour, as on every entry).
  * Its line follows the size it is drawn at, as every icon's does (icons.ts). Still this function, still a
  * fixed `size` box: a character that replaces the drawing drops in here.
+ *
+ * THE CHARACTER (the owner, 2026-12-11: "the icon on nomi should be the character that we created, not just a generic
+ * one"): the slot now holds Nomi's own picture (brand.ts `copilotMark`), the same one as in the rail. Still this
+ * function, still a fixed `size` box.
  */
-export const agentMark = (size: number, className = 'ni'): string =>
-  solarSvg(className, 'user-circle', size).replace(' viewBox=', ' data-mark="agent" viewBox=');
+const SIZES = [14, 16, 18, 20, 22, 24, 28, 32] as const;
+export const agentMark = (size: number, className = 'ni'): string => {
+  const near = SIZES.reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a));
+  return copilotMark(near, className).replace(' data-mark="copilot"', ' data-mark="agent"');
+};

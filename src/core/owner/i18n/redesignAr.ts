@@ -941,7 +941,7 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "inbox.tools.noComposer": "افتح مربع رد أو استخدم «التحويل إليّ» في المحادثة أولًا.",
   "inbox.tools.noHistory": "لا تُحفظ هذه الأسئلة في سجلك الشخصي.",
   "inbox.tools.open": "فتح Copilot",
-  "inbox.tools.placeholder": "سؤال عن هذا العميل أو المنتجات أو ما عُلِّم",
+  "inbox.tools.placeholder": "اسأل عن هذا العميل",
   "inbox.tools.question": "اسأل عن هذا العميل",
   "inbox.tools.recordedQuantity": "هذه الكمية مسجلة على المحادثة أو على السعر المسجّل. رسالتها الأصلية ليست ضمن هذه النافذة.",
   "inbox.tools.savedDiscount": "قاعدة الخصم المحفوظة مع هذا السعر: {value}%.",

@@ -59,7 +59,7 @@ ${WS} .cu-lang { display:inline-flex; align-items:center; gap:var(--space-4); in
   border-radius:var(--radius-chip); background:var(--color-rail-top); color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:500; line-height:1.3; white-space:nowrap; }
 ${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--color-cue); }
 @media (min-width:721px) {
-  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto auto minmax(0, 1fr); grid-template-areas:"face who state" "face lang state"; align-items:center; column-gap:var(--space-12); row-gap:0; }
+  ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto auto minmax(0, 1fr); grid-template-areas:"face who state" "face lang state"; align-items:center; column-gap:var(--space-12); row-gap:var(--space-4); }
   ${WS} .conv-top > .catchup.bare { grid-template-columns:auto minmax(0, 1fr); grid-template-areas:"who state" "lang state"; }
   ${WS} .conv-top > .catchup > .face-link { grid-area:face; }
   ${WS} .conv-top > .catchup .face-l { inline-size:36px; block-size:36px; }
@@ -74,13 +74,12 @@ ${WS} .cu-lang .mi { flex:none; inline-size:12px; block-size:12px; color:var(--c
 @media (max-width:720px) { ${WS} .catchup > .cu-lang { grid-column:2; } }
 /* Jury fix C9 — whose it is (the name opens the hand-over) and who else has it open, at the head's end. */
 ${WS} .cu-who { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin:0; }
-${WS} .cu-assignee { display:inline-flex; align-items:center; min-block-size:36px; padding:0 var(--space-12); border:1px solid var(--color-border); border-radius:var(--radius-chip);
-  background:var(--color-surface); color:var(--color-ink); font:inherit; font-size:var(--font-size-caption); font-weight:500; white-space:nowrap; }
-${WS} button.cu-assignee { cursor:pointer; }
-${WS} button.cu-assignee::after { content:""; inline-size:6px; block-size:6px; margin-inline-start:var(--space-8); border-inline-end:1.5px solid currentColor; border-block-end:1.5px solid currentColor;
-  transform:translateY(-2px) rotate(45deg); }
-${WS} button.cu-assignee:hover { background:var(--color-sand); }
-${WS} .cu-assign .tk-panel .handto { display:grid; gap:var(--space-8); margin:0; }
+${WS} .conv-more-menu > .conv-assign { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-8); margin:0 0 var(--space-8);
+  padding-block-end:var(--space-8); border-block-end:1px solid var(--color-border); }
+${WS} .conv-more-menu > .conv-assign > :is(.conv-menu-h, .cu-assignee, select) { align-self:stretch; }
+${WS} .conv-more-menu .cu-assignee { margin:0; padding:0 var(--space-12); font-size:var(--font-size-small); color:var(--color-ink); }
+${WS} .conv-more-menu > .conv-assign select { flex:none; inline-size:100%; block-size:44px; box-sizing:border-box; }
+${WS} .conv-more-menu > .conv-assign > .btn { align-self:stretch; }
 ${WS} .cu-viewing { display:inline-flex; align-items:center; gap:var(--space-4); margin:0; color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
 ${WS} .cu-viewing[hidden] { display:none; }
 ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-ok); }
@@ -122,7 +121,7 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top:has(.conv-setaside.is-aside) .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
   ${WS} .conv-top:has(.conv-setaside.is-aside) .conversation-actions > .conv-setaside { justify-self:start; max-inline-size:100%; }
   ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face lang assign" "face state assign";
-    align-items:center; column-gap:var(--space-12); row-gap:0; }
+    align-items:center; column-gap:var(--space-12); row-gap:var(--space-4); }
   ${WS} .conv-top > .catchup.bare { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "lang assign" "state assign"; }
   ${WS} .conv-top > .catchup > .face-link { grid-area:face; align-self:center; }
   ${WS} .conv-top > .catchup > h1.who { grid-area:who; min-inline-size:0; line-height:1.3; }
@@ -130,7 +129,7 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top > .catchup > .cu-line { grid-area:state; justify-self:start; inline-size:auto; max-inline-size:100%; min-inline-size:0; margin:var(--space-4) 0 0; padding:0; text-align:start; }
   ${WS} .conv-top > .catchup .cu-state { justify-content:flex-start; flex-wrap:nowrap; margin:0; white-space:nowrap; }
   ${WS} .conv-top > .catchup > .cu-who { grid-area:assign; justify-content:end; margin:0; }
-  ${WS} .cu-assignee { min-block-size:44px; }
+  ${WS} .conv-assign :is(select, .btn) { min-block-size:44px; }
   /* The snooze menu hangs from the head's row, as wide as it, like More's: hung from the clock it was 36 px wide. */
   ${WS} .conv-top .conv-setaside, ${WS} .conv-top .conv-snooze { position:static; }
 }
@@ -159,7 +158,7 @@ ${WS} .msg-face.is-me .face { background:var(--color-ink); color:var(--color-sur
 ${WS} .msg-face .fi { inline-size:14px; block-size:14px; }
 /* The owner, 2026-12-01: beside what Nomi sent stands Nomi's own seal, whole and square, on no ground: "just the
    square seal next to it". */
-${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > svg { display:block; inline-size:24px; block-size:24px; }
+${WS} .msg-face.is-as .msg-seal, ${WS} .msg-face.is-as .msg-seal > .cm-pic { display:block; inline-size:24px; block-size:24px; }
 ${WS} .msg-face .ok-dot { inline-size:8px; block-size:8px; }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .bubble { padding-block-end:calc(var(--space-4) + 22px); }
 ${WS} .msg:not(.mid):not(:has(> .note)) > .ts { position:relative; inset-block-start:calc(-1 * var(--space-8)); margin-block-start:calc(-1 * var(--space-24)); padding-inline:var(--space-12); block-size:16px; line-height:16px; white-space:nowrap; pointer-events:none; text-align:end; }
@@ -335,6 +334,100 @@ ${WS} .replyform:has(> .reply-resume) > .reply-to { grid-row:1; align-self:cente
 ${WS} .rm-menu > .handback { display:flex; align-items:center; gap:var(--space-8); min-block-size:var(--control-touch); margin:0; color:var(--color-ink-secondary); }
 ${WS} .rm-menu > .handback input { inline-size:18px; block-size:18px; margin:0; accent-color:var(--color-accent); }
 @media (min-width:721px) { ${WS} .conv-acts .card.takeover.owner > .replyform:not(:focus-within) { box-shadow:0 0 0 1px var(--color-border); } }
+
+/* 9 · The head, redrawn (the owner, 2026-12-11: "it looks so outdated, and at the same time it just feels empty … useful,
+   and looks good"). The face wears its channel's mark; under the name, ONE row of small facts, each with its own mark:
+   where things stand (a dot in its colour), where the customer is, how long their channel still takes a reply, the
+   language they write in. The tools stand at the row's end, Done in the ink. */
+${WS} .catchup > .face-link { align-self:start; }
+/* On the face's lower corner (the owner, 2026-12-11: icons "breaking"): the face stands at the top of its two rows, so the mark
+   does too, moved (not pushed) down by the face less the mark, plus a little over its edge. */
+${WS} .catchup > .cu-ch { grid-area:face; align-self:start; justify-self:end; position:relative; inset-block-start:26px; inset-inline-end:-4px; z-index:1; display:grid; place-items:center; box-sizing:border-box;
+  inline-size:18px; block-size:18px; border-radius:var(--radius-chip); background:var(--color-surface);
+  box-shadow:0 0 0 2px var(--color-surface); color:var(--color-ink-secondary); pointer-events:none; }
+${WS} .catchup > .cu-ch .cu-ch-i { display:block; inline-size:12px; block-size:12px; }
+${WS} .catchup:has(> .cu-ch) .ok-dot { inset-block-end:auto; inset-block-start:-1px; }
+${WS} .catchup > .cu-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:var(--space-4) var(--space-8); color:var(--color-ink-secondary); font-size:var(--font-size-caption); line-height:1.4; }
+${WS} .catchup > .cu-line > .cu-state { display:inline-flex; align-items:center; justify-content:flex-start; flex:0 1 auto; inline-size:auto; gap:var(--space-8); min-inline-size:0; margin:0; font-size:var(--font-size-caption); }
+${WS} .catchup > .cu-line > .cu-state::before { content:""; flex:none; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-control-line); }
+${WS} .catchup > .cu-line > .cu-state:has(> .pill)::before { display:none; }
+${WS} .catchup > .cu-line:is([data-play="quoted"]) > .cu-state::before { background:var(--color-quiet); }
+${WS} .catchup > .cu-line:is([data-play="ordered"], [data-play="talking"]) > .cu-state::before { background:var(--color-ink); }
+${WS} .catchup > .cu-line > .cu-state .cu-story { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-secondary); }
+${WS} .catchup > .cu-line > .cu-state .cu-story b { font-weight:600; color:var(--color-ink); }
+${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) { display:inline-flex; align-items:center; gap:var(--space-4); min-block-size:0; margin:0; padding:var(--space-4) var(--space-8); border-radius:var(--radius-chip); background:var(--color-sand); line-height:1.2;
+  color:var(--color-ink-secondary); font-size:var(--font-size-caption); font-weight:400; white-space:nowrap; }
+${WS} .catchup > .cu-line > :is(.cu-fact, .cu-lang) .mi { flex:none; inline-size:14px; block-size:14px; color:var(--color-ink-secondary); }
+${WS} .catchup > .cu-line > .cu-fact.soon, ${WS} .catchup > .cu-line > .cu-fact.soon .mi { color:var(--color-ink); font-weight:600; }
+@media (min-width:721px) {
+  ${WS} .conv-top { align-items:center; }
+  ${WS} .conv-top > .catchup, ${WS} .conv-top > .catchup:has(> .cu-who) { grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face state assign"; column-gap:var(--space-12); row-gap:var(--space-4); }
+  ${WS} .conv-top > .catchup.bare, ${WS} .conv-top > .catchup.bare:has(> .cu-who) { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who assign" "state assign"; }
+  ${WS} .conv-top > .catchup .face-l { inline-size:40px; block-size:40px; font-size:var(--font-size-base); font-weight:600; }
+  ${WS} .conv-top > .catchup > h1.who, ${WS} .conv-top > .catchup:not(:has(> .cu-lang)) > h1.who { grid-area:who; align-self:end; font-size:var(--font-size-title); font-weight:600; line-height:1.2; letter-spacing:-0.01em; }
+  ${WS} .conv-top > .catchup:not(:has(> .cu-line)) > h1.who { grid-row:1 / span 2; align-self:center; }
+  ${WS} .conv-top > .catchup > .cu-line, ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { grid-area:state; align-self:start; justify-self:stretch; margin:0; padding:0; }
+  ${WS} .conv-top > .catchup > .cu-line > .cu-state { white-space:nowrap; }
+}
+/* The owner's second reference (2026-12-11): Snooze, a soft sand button with its word; Done, the one dark button;
+   More, a soft square. Two buttons, not one split pill. */
+${WS} .conv-top .conv-setaside:not(.is-aside) { gap:var(--space-8); border:0; background:transparent; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze { block-size:36px; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { inline-size:auto; block-size:36px; gap:var(--space-4); padding-inline:var(--space-12) var(--space-16); border:0; border-radius:var(--radius-chip);
+  background:var(--color-sand); color:var(--color-ink); font-size:var(--font-size-small); font-weight:600; white-space:nowrap; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary:hover, ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze[open] > summary { background:var(--color-control-line); color:var(--color-ink); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary .mi, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done .mi { inline-size:18px; block-size:18px; margin:0; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done .mi { color:var(--color-surface); stroke:currentColor; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done { display:inline-flex; align-items:center; gap:var(--space-4); block-size:36px; padding-inline:var(--space-12) var(--space-16); border-radius:var(--radius-chip);
+  background:var(--color-ink); color:var(--color-surface); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done:hover { background:var(--color-ink); color:var(--color-surface); box-shadow:var(--shadow-lift1); }
+${WS} .conv-top .conv-more > summary { border:0; border-radius:var(--radius-chip); background:var(--color-sand); }
+${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > summary { background:var(--color-control-line); }
+@media (max-width:720px) { ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { inline-size:44px; block-size:44px; padding:0; }
+  ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze-w { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done { block-size:44px; } }
+
+/* 10 · The top of the list beside a conversation (the owner, 2026-12-11: "it can be way better … clean"). One line: the
+   Inbox's name, and the search behind its mark. Under it, one line: which customers (a pill), and in what order. */
+.owner-shell .listpane.il-compact-list > .lp-top { display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--space-8); margin:0 var(--space-12) var(--space-4); }
+.owner-shell .listpane.il-compact-list > .lp-top > .lp-h { flex:1 1 auto; min-block-size:40px; margin:0; font-size:var(--font-size-title); font-weight:600; letter-spacing:-0.01em; }
+.owner-shell .listpane.il-compact-list > .lp-top > .lp-h a { color:var(--color-ink); text-decoration:none; }
+.owner-shell .listpane.il-compact-list .lp-find { display:contents; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { list-style:none; display:grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); cursor:pointer; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::-webkit-details-marker { display:none; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::before, .owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::after { content:none; display:none; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { min-block-size:0; padding:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { field-sizing:content; min-inline-size:0; max-inline-size:100%; padding-inline:var(--space-12) var(--space-32); }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark:hover, .owner-shell .listpane.il-compact-list .lp-find[open] > .lp-find-mark { background:var(--color-sand); color:var(--color-ink); }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark .mi { inline-size:20px; block-size:20px; }
+.owner-shell .listpane.il-compact-list .lp-find > .search { flex:1 1 100%; margin:var(--space-4) 0 var(--space-8); }
+.owner-shell .listpane.il-compact-list > .lp-bar { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8); margin:0 var(--space-12) var(--space-8); }
+.owner-shell .listpane.il-compact-list > .lp-bar > .il-views { flex:0 1 auto; min-inline-size:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form { margin:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { inline-size:auto; max-inline-size:100%; min-block-size:36px; padding-block:0; border:1px solid var(--color-border); border-radius:var(--radius-chip);
+  background-color:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); font-weight:600; }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order { display:inline-grid; flex:none; place-items:center; inline-size:36px; min-block-size:36px; padding:0; border:1px solid var(--color-border);
+  border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); text-decoration:none; white-space:nowrap; }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order:hover { background:var(--color-sand); }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order .mi { inline-size:18px; block-size:18px; color:var(--color-ink-secondary); }
+/* Who has each conversation, as small tags under it (the owner, 2026-12-11): calm, one line, the face beside a name. */
+/* The row's grid has no place named for them: they start under the name and take a line of their own, short of the door. */
+.owner-shell .si-row > .si-who > .si-tags { grid-column:name-start / -2; }
+.owner-shell .il-compact-list .si-row > .si-who > .si-tags { grid-column:name-start / -1; }
+.owner-shell .si-tags { display:flex; flex-wrap:wrap; gap:var(--space-4); margin-block-start:var(--space-4); min-inline-size:0; }
+.owner-shell .si-tags > .si-tag { display:inline-flex; align-items:center; gap:var(--space-4); min-inline-size:0; max-inline-size:100%; box-sizing:border-box;
+  block-size:24px; padding-inline:var(--space-8); border-radius:var(--radius-chip); font-size:var(--font-size-caption); font-weight:500; line-height:1;
+  color:var(--color-ink); background:var(--color-sand); white-space:nowrap; }
+.owner-shell .si-tags > .si-tag > bdi { overflow:hidden; text-overflow:ellipsis; }
+.owner-shell .si-tags > .si-tag .mi { inline-size:14px; block-size:14px; margin:0; flex:none; color:currentColor; }
+.owner-shell .si-tags > .si-tag.is-nomi { color:var(--color-ink); background:color-mix(in srgb, var(--color-cue) 10%, var(--color-surface)); }
+.owner-shell .si-tags > .si-tag.is-nomi { padding-inline-start:var(--space-4); }
+.owner-shell .si-tags > .si-tag.is-call { color:var(--color-ink); background:color-mix(in srgb, var(--color-ok) 12%, var(--color-surface)); padding-inline-start:var(--space-4); }
+.owner-shell .si-tags > .si-tag.is-call .mi { inline-size:16px; block-size:16px; }
+.owner-shell .si-tags > .si-tag.is-open { color:var(--color-ink-secondary); background:transparent; box-shadow:inset 0 0 0 1px var(--color-border); }
+.owner-shell .si-tags > .si-tag.is-person { padding-inline-start:var(--space-4); }
+.owner-shell .si-tags > .si-tag.is-person > .face { inline-size:18px; block-size:18px; flex:none; font-size:calc(var(--font-size-caption) * 0.7); line-height:18px; }
+@media (max-width:720px) { .owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { inline-size:44px; block-size:44px; } .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order, .owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { min-block-size:44px; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Rule 155: the box arrives when a person has just taken the conversation (the page says so in a notice). */

@@ -941,7 +941,7 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "inbox.tools.noComposer": "请先在对话中打开回复框，或使用「交给我」。",
   "inbox.tools.noHistory": "这些问题不会保存到你的个人记录里。",
   "inbox.tools.open": "打开 Copilot",
-  "inbox.tools.placeholder": "问这位客户、你的产品或你教过的内容",
+  "inbox.tools.placeholder": "问问这位客户",
   "inbox.tools.question": "问问这位客户的情况",
   "inbox.tools.recordedQuantity": "这个数量记录在对话或价格记录上。原始消息不在这个范围内。",
   "inbox.tools.savedDiscount": "随这个价格保存的折扣规则：{value}%。",

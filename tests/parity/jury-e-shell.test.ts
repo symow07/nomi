@@ -36,7 +36,10 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
     // The owner, 2026-12-08: no words under the rail's icons, the 2 Dec size (72 px rail, 48 px tiles).
     expect(SECTIONS_CSS).toMatch(/\.nl-text \{[^}]*visibility:hidden/);
     expect(SECTIONS_CSS).toMatch(/navlink:is\(:hover, :focus-visible\) \.nl-text/);
-    expect(SECTIONS_CSS).toContain('.owner-shell .layout { grid-template-columns:72px minmax(0, 1fr); }');
+    // The rail after Intercom's (the owner, 2026-12-11): 56 px wide, a 36 px tile, a 20 px solid icon.
+    expect(SECTIONS_CSS).toContain('.owner-shell .layout { grid-template-columns:56px minmax(0, 1fr); }');
+    expect(SECTIONS_CSS).toMatch(/nav\.side :is\(a,button\)\.navlink \{[^}]*inline-size:36px;\s*min-block-size:36px;/);
+    expect(SECTIONS_CSS).toContain('.owner-shell nav.side .ni { inline-size:20px; block-size:20px; margin:0; color:var(--color-ink); }');
     expect(SECTIONS_CSS).not.toContain('84px');
   });
   it('Copilot and the assistant cannot be confused: two different drawings', () => {

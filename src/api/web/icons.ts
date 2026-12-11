@@ -1,4 +1,4 @@
-import { SOLAR } from './solar.js';
+import { SOLAR, SOLAR_BOLD } from './solar.js';
 
 /**
  * THE ICONS — ONE FAMILY, SOLAR'S LINEAR SET (the Solar run, 2026-10-05). The owner: "Move EVERY
@@ -61,6 +61,11 @@ const ICON = {
   emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   // A door that opens another site, in a new tab.
   external: 'arrow-right-up',
+  // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies.
+  place: 'map-point', 'reply-window': 'clock-circle',
+  // The list beside a conversation (the owner, 2026-12-11): the order it is in.
+  sort: 'sort-vertical',
+  call: 'phone-calling-rounded',
   // The calendar's kinds of date: a sample (the same gift as My business's samples), an order on its way, a
   // price, a reply owed, a follow-up, a closure (the same closed day as My business's), a conversation put
   // away, the owner's own date, a promise.
@@ -86,10 +91,11 @@ export function icon(id: IconId, className = 'ni'): string {
 }
 
 /**
- * THE RAIL'S ICONS (the Solar nav, PR 228). One drawing per entry, the same at rest and where you are: the
- * stylesheet draws it in ink, and in the deep magenta on the entry you are on (with the white pill and the
- * word in weight). Nothing in the rail is filled. The assistant's entry is not here: that slot is
- * `agentMark`. Drawn at 28 px, the nav's 1.75 px line.
+ * THE RAIL'S ICONS (the Solar nav, PR 228). One drawing per entry, the same at rest and where you are, in the
+ * ink; the entry you are on is the white tile. Since 2026-12-11 (the owner, after Intercom's rail: "some
+ * highlighting in black, not everything should be see-through", then: one solid, the others not) each entry
+ * carries two drawings of the same Solar icon: the Linear one at rest, the Bold one, solid, where you are. CSS
+ * (sectionsStyle) shows one of the two; every other icon in the product stays a line. Copilot's is its character.
  */
 export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-group-rounded' | 'chat-round'
   // A6 — the books' mode: its entry, the switch between the two, and the accountant's way out.
@@ -100,7 +106,8 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
   | 'chart-2' | 'chat-round-dots' | 'chat-square-line'
   // Jury fixes E1, E4–E7: the rail's three utilities, and the phone's own entry under More (Copilot is its character, navGlyph).
   | 'magnifier' | 'bell' | 'question-circle' | 'user';
-export const railIcon = (name: RailIcon): string => solarSvg('ni', name, 28);
+export const railIcon = (name: RailIcon): string =>
+  `<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"><g class="ni-rest">${SOLAR[name]}</g><g class="ni-here">${SOLAR_BOLD[name]}</g></svg>`;
 
 /*
  * THE ADVISOR'S MARK — Solar's round bubble, empty (`chat-round`, unchanged): a plain rail icon like every other

@@ -202,12 +202,21 @@ export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<Clos
  * promises no invoice; that line is on the page, beside the switch. How an invoice goes and when it is reminded are one
  * line each; their long form is in the page's help (`help.g.booksInvoices`).
  */
-export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoiceSending.js').InvoiceSettings, mayChange: boolean, problem?: string): string {
+export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoiceSending.js').InvoiceSettings, mayChange: boolean, problem?: string, logo: string | null = null): string {
   const on = v.on;
   const lines = setNotice({ text: t(locale, on ? 'invoice.settings.stateOn' : 'invoice.settings.stateOff'), id: 'invoices-state' })
     + setNotice({ text: t(locale, 'booksSend.settings.reminders') }) + setNotice({ text: t(locale, 'invoice.settings.promise') });
   const head = pageHead(t(locale, 'side.booksInvoices'), t(locale, 'setBooks.inv.lede'));
-  if (!mayChange) return head + lines + `<p class="muted">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
+  // 0275 (the owner, 2026-12-11) — the business's logo, printed at the head of every invoice and credit note. Its own
+  // form, sent at once: a file is chosen, uploaded and shown here; Remove sits apart and asks first.
+  const picture = logo ? `<img class="inv-logo-shot" src="/app/books/logo?v=${esc(logo)}" alt="${esc(t(locale, 'invoiceLook.logo.label'))}" />`
+    : `<p class="inv-logo-none">${esc(t(locale, 'invoiceLook.logo.none'))}</p>`;
+  const logoBlock = setSection({ id: 'logo', title: t(locale, 'invoiceLook.logo.title'), help: t(locale, 'invoiceLook.logo.why'), rows:
+    `<div class="inv-logo">${picture}${mayChange ? `<div class="inv-logo-acts"><form method="post" action="/app/settings/books/invoices-out/logo" enctype="multipart/form-data" class="inv-logo-form">
+      <label class="inv-logo-pick"><span class="sr">${esc(t(locale, 'invoiceLook.logo.label'))}</span><input type="file" name="file" accept="image/png,image/jpeg" required /></label>
+      <button class="btn" type="submit">${esc(t(locale, logo ? 'invoiceLook.logo.replace' : 'invoiceLook.logo.upload'))}</button></form>${logo ? rowAction({ action: '/app/settings/books/invoices-out/logo/remove',
+      label: t(locale, 'invoiceLook.logo.remove'), danger: true, confirm: t(locale, 'invoiceLook.logo.remove') }) : ''}</div>` : ''}</div>` });
+  if (!mayChange) return head + lines + logoBlock + `<p class="muted">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
   const paperDefault = t(locale, v.country === 'US' ? 'booksSend.settings.paperDefaultLetter' : 'booksSend.settings.paperDefaultA4');
   // Jury fixes I2–I3 (rule 142): the terms that set every new invoice's due date, the owner's own payment details on
   // every invoice and its e-mail, the paper, and who a confirmed order's invoice is drafted for.
@@ -222,7 +231,7 @@ export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoic
       control: `<select id="inv-order-to" name="orderTo"><option value="customer"${v.orderTo === 'customer' ? ' selected' : ''}>${esc(t(locale, 'booksSend.settings.orderToCustomer'))}</option><option value="stand_in"${v.orderTo === 'stand_in' ? ' selected' : ''}>${esc(t(locale, 'booksSend.settings.orderToStandIn'))}</option></select>` }),
   ] });
   // The state and what a reminder does stand above the form, so every field stays within a phone screen of its Save.
-  return head + lines + saveForm('/app/settings/books/invoices-out', terms + setSection({ id: 'invoices-out', title: t(locale, 'invoice.settings.title'), rows: [
+  return head + lines + logoBlock + saveForm('/app/settings/books/invoices-out', terms + setSection({ id: 'invoices-out', title: t(locale, 'invoice.settings.title'), rows: [
     setRow(locale, { label: t(locale, 'booksSend.settings.switch'), forId: 'inv-on', desc: t(locale, 'booksSend.settings.switchWhy'),
       control: `<label class="chkbox"><input id="inv-on" type="checkbox" name="on" value="1"${on ? ' checked' : ''} /> <span>${esc(t(locale, 'followUp.on'))}</span></label>` }),
   ] }) + saveActs(locale));

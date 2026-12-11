@@ -53,6 +53,21 @@ export const SOLAR_WANTED = [
   'magnifier', 'alt-arrow-down', 'widget-2',
   // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it
   'smile-circle', 'stop', 'trash-bin-minimalistic', 'stars-minimalistic',
+  // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies
+  'map-point', 'clock-circle',
+  // The list beside a conversation (the owner, 2026-12-11): the order it is in
+  'sort-vertical', 'phone-calling-rounded',
+];
+
+/**
+ * The rail's drawings in Solar's Bold set (the owner, 2026-12-11, after Intercom's rail: "some highlighting in black,
+ * not everything should be see-through"): the same shapes as their Linear twins, solid, in the ink. Only the rail
+ * draws them; every other icon stays a line.
+ */
+export const SOLAR_BOLD_WANTED = [
+  'home-2', 'inbox', 'calendar', 'settings', 'users-group-rounded', 'chat-round', 'notebook-minimalistic',
+  'transfer-horizontal', 'logout', 'key', 'box', 'list', 'chart-2', 'chat-round-dots', 'chat-square-line',
+  'magnifier', 'bell', 'question-circle', 'user',
 ];
 
 
@@ -84,6 +99,18 @@ export function solarDrawingOf(icons, name) {
   }
   return icon.body;
 }
+/** The Bold set's shape: solid, in the text's colour, with no line and no second tone. */
+export const isBoldShape = (body) => /fill="currentColor"/.test(body) && !/stroke|opacity/.test(body)
+  && !/fill="(?!currentColor")[^"]*"/.test(body);
+
+/** One Bold drawing as the package ships it, or a refusal naming it. */
+export function solarBoldDrawingOf(icons, name) {
+  const icon = icons.icons[`${name}-bold`];
+  if (!icon) throw new Error(`solar ${name}-bold: not in the package`);
+  if ((icon.width ?? icons.width) !== 24 || (icon.height ?? icons.height) !== 24) throw new Error(`solar ${name}-bold: not on the 24 grid`);
+  if (!isBoldShape(icon.body) || icon.body.includes("'")) throw new Error(`solar ${name}-bold: not one solid tone; this tool copies, it does not redraw`);
+  return icon.body;
+}
 export const solarIcons = () => JSON.parse(readFileSync(join(SOLAR_PKG, 'icons.json'), 'utf8'));
 export const solarMeta = () => ({
   ...JSON.parse(readFileSync(join(SOLAR_PKG, 'info.json'), 'utf8')),
@@ -101,6 +128,8 @@ Nomi draws its icons (src/api/web/solar.ts) from Solar's Linear set, copied from
 @iconify-json/solar ${version} (https://icon-sets.iconify.design/solar/), whose metadata names the author and
 this licence: ${SOLAR_WANTED.map((n) => `${n}-linear`).join(', ')}.
 
+The rail draws these from Solar's Bold set, the same way: ${SOLAR_BOLD_WANTED.map((n) => `${n}-bold`).join(', ')}.
+
 Changes: none to the drawings. Each is copied as the package ships it; the app's stylesheet sets its size,
 its colour, and the width its line is drawn at on screen (the nav's 1.75 px on the larger icons, a little
 less on smaller ones, so every icon reads at the same weight).
@@ -112,22 +141,29 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`@iconify-json/solar: licence ${solar.license?.spdx} by ${solar.author?.name}, not CC-BY-4.0 by 480 Design`); process.exit(1);
   }
   if (new Set(SOLAR_WANTED).size !== SOLAR_WANTED.length) { console.error('SOLAR_WANTED names a drawing twice'); process.exit(1); }
+  if (new Set(SOLAR_BOLD_WANTED).size !== SOLAR_BOLD_WANTED.length) { console.error('SOLAR_BOLD_WANTED names a drawing twice'); process.exit(1); }
   const solarIconsJson = solarIcons();
   const solarLines = SOLAR_WANTED.map((n) => `  '${n}': '${solarDrawingOf(solarIconsJson, n)}',`);
+  const boldLines = SOLAR_BOLD_WANTED.map((n) => `  '${n}': '${solarBoldDrawingOf(solarIconsJson, n)}',`);
   writeFileSync(join(ROOT, 'src', 'api', 'web', 'solar.ts'), `/**
  * WRITTEN BY tools/icons.mjs from @iconify-json/solar ${solar.version}: Solar by 480 Design, under
  * CC BY 4.0 (${SOLAR_LICENCE_URL}). The attribution is NOTICE and
  * assets/icons/SOLAR-LICENSE.txt. Do not edit by hand: add the icon to the tool's list and run it again.
  *
  * The product's icons: each one's Linear drawing as the package ships it — one group or one path on a
- * 24-unit square, a round line, in the colour of the words around it. Never a filled drawing.
+ * 24-unit square, a round line, in the colour of the words around it.
  */
 export const SOLAR = {
 ${solarLines.join('\n')}
+} as const;
+
+/** The rail's icons: each one's Bold drawing as the package ships it, solid, in the colour of its place. Only the rail draws them. */
+export const SOLAR_BOLD = {
+${boldLines.join('\n')}
 } as const;
 `);
   mkdirSync(join(ROOT, 'assets', 'icons'), { recursive: true });
   writeFileSync(join(ROOT, 'assets', 'icons', 'SOLAR-LICENSE.txt'), solarAttribution(solar.version));
 
-  console.log(`${SOLAR_WANTED.length} Linear drawings from @iconify-json/solar ${solar.version} (CC BY 4.0, 480 Design)`);
+  console.log(`${SOLAR_BOLD_WANTED.length} Bold and ${SOLAR_WANTED.length} Linear drawings from @iconify-json/solar ${solar.version} (CC BY 4.0, 480 Design)`);
 }
