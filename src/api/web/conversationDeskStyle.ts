@@ -369,11 +369,23 @@ ${WS} .catchup > .cu-line > .cu-fact.soon, ${WS} .catchup > .cu-line > .cu-fact.
   ${WS} .conv-top > .catchup > .cu-line, ${WS} .conv-top > .catchup:has(> .cu-who) > .cu-line { grid-area:state; align-self:start; justify-self:stretch; margin:0; padding:0; }
   ${WS} .conv-top > .catchup > .cu-line > .cu-state { white-space:nowrap; }
 }
-${WS} .conv-top .conv-setaside:not(.is-aside) { border-color:var(--color-ink); background:var(--color-ink); }
-${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done:hover { color:var(--color-surface); }
-${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { border-inline-start-color:var(--color-control-line); color:var(--color-surface); }
-${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary:hover, ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze[open] > summary { color:var(--color-surface); opacity:0.8; }
-${WS} .conv-top .conv-setaside:not(.is-aside):hover { box-shadow:var(--shadow-lift1); }
+/* The owner's second reference (2026-12-11): Snooze, a soft sand button with its word; Done, the one dark button;
+   More, a soft square. Two buttons, not one split pill. */
+${WS} .conv-top .conv-setaside:not(.is-aside) { gap:var(--space-8); border:0; background:transparent; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze { block-size:36px; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { inline-size:auto; block-size:36px; gap:var(--space-4); padding-inline:var(--space-12) var(--space-16); border:0; border-radius:var(--radius-chip);
+  background:var(--color-sand); color:var(--color-ink); font-size:var(--font-size-small); font-weight:600; white-space:nowrap; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary:hover, ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze[open] > summary { background:var(--color-control-line); color:var(--color-ink); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary .mi, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done .mi { inline-size:18px; block-size:18px; margin:0; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done .mi { color:var(--color-surface); stroke:currentColor; }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done { display:inline-flex; align-items:center; gap:var(--space-4); block-size:36px; padding-inline:var(--space-12) var(--space-16); border-radius:var(--radius-chip);
+  background:var(--color-ink); color:var(--color-surface); }
+${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done:hover { background:var(--color-ink); color:var(--color-surface); box-shadow:var(--shadow-lift1); }
+${WS} .conv-top .conv-more > summary { border:0; border-radius:var(--radius-chip); background:var(--color-sand); }
+${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > summary { background:var(--color-control-line); }
+@media (max-width:720px) { ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { inline-size:44px; block-size:44px; padding:0; }
+  ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze-w { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze, ${WS} .conv-top .conv-setaside:not(.is-aside) .btn.conv-done { block-size:44px; } }
 
 /* 10 · The top of the list beside a conversation (the owner, 2026-12-11: "it can be way better … clean"). One line: the
    Inbox's name, and the search behind its mark. Under it, one line: which customers (a pill), and in what order. */
