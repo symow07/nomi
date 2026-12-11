@@ -375,6 +375,31 @@ ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary { border-in
 ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze > summary:hover, ${WS} .conv-top .conv-setaside:not(.is-aside) .conv-snooze[open] > summary { color:var(--color-surface); opacity:0.8; }
 ${WS} .conv-top .conv-setaside:not(.is-aside):hover { box-shadow:var(--shadow-lift1); }
 
+/* 10 · The top of the list beside a conversation (the owner, 2026-12-11: "it can be way better … clean"). One line: the
+   Inbox's name, and the search behind its mark. Under it, one line: which customers (a pill), and in what order. */
+.owner-shell .listpane.il-compact-list > .lp-top { display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--space-8); margin:0 var(--space-12) var(--space-4); }
+.owner-shell .listpane.il-compact-list > .lp-top > .lp-h { flex:1 1 auto; min-block-size:40px; margin:0; font-size:var(--font-size-title); font-weight:600; letter-spacing:-0.01em; }
+.owner-shell .listpane.il-compact-list > .lp-top > .lp-h a { color:var(--color-ink); text-decoration:none; }
+.owner-shell .listpane.il-compact-list .lp-find { display:contents; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { list-style:none; display:grid; place-items:center; inline-size:36px; block-size:36px; border-radius:var(--radius-chip); color:var(--color-ink-secondary); cursor:pointer; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::-webkit-details-marker { display:none; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::before, .owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark::after { content:none; display:none; }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { min-block-size:0; padding:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { field-sizing:content; min-inline-size:0; max-inline-size:100%; padding-inline:var(--space-12) var(--space-32); }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark:hover, .owner-shell .listpane.il-compact-list .lp-find[open] > .lp-find-mark { background:var(--color-sand); color:var(--color-ink); }
+.owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark .mi { inline-size:20px; block-size:20px; }
+.owner-shell .listpane.il-compact-list .lp-find > .search { flex:1 1 100%; margin:var(--space-4) 0 var(--space-8); }
+.owner-shell .listpane.il-compact-list > .lp-bar { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8); margin:0 var(--space-12) var(--space-8); }
+.owner-shell .listpane.il-compact-list > .lp-bar > .il-views { flex:0 1 auto; min-inline-size:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form { margin:0; }
+.owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { inline-size:auto; max-inline-size:100%; min-block-size:36px; padding-block:0; border:1px solid var(--color-border); border-radius:var(--radius-chip);
+  background-color:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); font-weight:600; }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order { display:inline-grid; flex:none; place-items:center; inline-size:36px; min-block-size:36px; padding:0; border:1px solid var(--color-border);
+  border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); text-decoration:none; white-space:nowrap; }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order:hover { background:var(--color-sand); }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order .mi { inline-size:18px; block-size:18px; color:var(--color-ink-secondary); }
+@media (max-width:720px) { .owner-shell .listpane.il-compact-list .lp-find > .lp-find-mark { inline-size:44px; block-size:44px; } .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order, .owner-shell .listpane.il-compact-list > .lp-bar .il-view-form select { min-block-size:44px; } }
+
 @media (prefers-reduced-motion: no-preference) {
   /* Rule 155: the box arrives when a person has just taken the conversation (the page says so in a notice). */
   ${WS} .conv-acts[data-arrives] .card.takeover.owner { animation:nomi-rise var(--motion-normal) var(--motion-ease) both; }
