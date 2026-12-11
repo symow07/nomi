@@ -42,6 +42,11 @@ export type SplitData = {
   readonly booksOffer?: boolean;
   /** Rule 147 — the day, hour by hour. Absent: not read (the band says the figure alone). */
   readonly day?: DayLine;
+  /**
+   * Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
+   * replies it asks a person to check, and the recent questions it could not answer. Absent: not read.
+   */
+  readonly assistantWork?: { readonly checks: number; readonly questions: readonly string[] };
 };
 
 export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean }[] }, now: Date): Promise<SplitData> {
@@ -330,6 +335,23 @@ function copilotBlock(locale: Locale): string {
   </section>`;
 }
 
+/**
+ * Rule 158 — what the assistant asks of the owner, on Today now that it has no page of its own: the sent replies to
+ * check (a door to them, with how many) and up to three recent questions it could not answer, each opening Knowledge
+ * with the question ready to teach. Nothing waiting draws nothing.
+ */
+const TODAY_QUESTIONS = 3;
+export function assistantWorkBlock(w: NonNullable<SplitData['assistantWork']>, locale: Locale): string {
+  const checks = w.checks > 0
+    ? `<a class="sp-door dy-quiet dy-checks" href="/app/assistant/review">${solarSvg('ni', 'check-circle', 22)}<span>${esc(t(locale, 'assistantArea.checks'))}</span><span class="sp-fig">${esc(show.count(locale, w.checks))}</span>${GO}</a>` : '';
+  const qs = w.questions.slice(0, TODAY_QUESTIONS);
+  const questions = qs.length ? `<section class="dy-block dy-teach" aria-labelledby="dy-teach">
+    <div class="sp-phead"><h2 id="dy-teach">${esc(t(locale, 'assistantArea.recentQuestions'))}</h2>${deeper('/app/assistant/knowledge?view=needs-answer&amp;range=month', t(locale, 'split.viewAll'))}</div>
+    <ul class="dy-qs">${qs.map((q) => `<li><a class="dy-q" href="/app/assistant/knowledge?view=needs-answer&amp;range=month&amp;teach=${esc(encodeURIComponent(q))}#teach"><bdi dir="auto" class="dy-qtext">${esc(q)}</bdi><span class="sr">${esc(t(locale, 'assistantArea.teach'))}</span>${GO}</a></li>`).join('')}</ul>
+  </section>` : '';
+  return checks + questions;
+}
+
 // ── Who waits ────────────────────────────────────────────────────────────────
 
 /**
@@ -407,6 +429,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     <div class="dy-side">
       ${salesBlock(data.sales, ordersWaiting, locale)}
       ${data.books ? booksBlock(data.books, locale) : ''}
+      ${data.assistantWork ? assistantWorkBlock(data.assistantWork, locale) : ''}
       ${data.samePerson ? `<a class="sp-door dy-quiet" href="/app/customers/same-person">${solarSvg('ni', 'user-id', 22)}<span>${esc(tn(locale, 'samePerson.today', data.samePerson))}</span>${GO}</a>` : ''}
       ${data.booksOffer ? `<a class="sp-door dy-quiet" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : ''}
       ${lead ? `<div class="dy-block today-worth">${lead}</div>` : ''}

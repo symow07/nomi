@@ -64,7 +64,7 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "area1.money.expenses": "支出 {money}",
   "area1.money.income": "收入 {money}",
   "area1.money.title": "本月收入和支出",
-  "area1.results.assistant": "助手",
+  "area1.results.assistant": "Nomi 的回复",
   "area1.results.title": "销售成果",
   "area1.results.views": "要显示的成果",
   "area1.sales.ordersOther.one": "{n} 个其他币种的订单已计入上面的数量，但没有算进金额。",

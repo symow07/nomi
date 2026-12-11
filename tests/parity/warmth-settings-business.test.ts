@@ -191,7 +191,7 @@ describe('phase 7 · every screen a level down starts with its way back', () => 
         menuPage(renderCurrency({ current: null, previous: [], pair: { from: 'USD', to: 'CNY' }, currency: 'USD' }, null, l, null), 'settingsArea.currency');
         // Price limits now belong to Products; the wrapper preserves a first-child back link.
         const limits = renderPriceRules(SET_UP.prices, l);
-        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/assistant">/);
+        expect(limits).toMatch(/^<section class="product-limits"><a class="back" href="\/app\/settings#assistant">/);
         expect(limits.match(/<h1 /g)).toHaveLength(1);
         // Rule 104 — Channels is a page of the Settings menu, in the one template: its title first (the menu is the
         // way back), one heading. The language is a section of You › Account, not a screen of its own.
@@ -230,9 +230,8 @@ describe('phase 7 · two doors, one data', () => {
     // Product records have their own area; every setting is in Settings, the assistant's too (the settings overhaul,
     // 2026-11-27, rule 104); Going live, a checklist, stays in the assistant's area.
     for (const path of [BUSINESS_FACTS_PATH, BUSINESS_PRODUCTS_PATH, '/app/products/abc', ...Object.values(BUSINESS_SCREEN_PATH)])
-      // The jury fixes (Q8): the assistant's own settings, How you sell and Go live are in its area.
-      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products'
-        : path.startsWith('/app/assistant') ? 'assistant' : 'settings');
+      // Rule 158 (2026-12-10): there is no Assistant area; the assistant's settings, How you sell and Go live are Settings'.
+      expect(hubFor(path, 'none'), path).toBe(path.startsWith('/app/products') ? 'products' : 'settings');
     expect(Object.values(BUSINESS_SCREEN_PATH)).toContain('/app/assistant/go-live');
   });
 });
@@ -250,12 +249,13 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   for (const [hub, html] of Object.entries(drawn)) {
     it(`${hub} links to every route the map names under it`, () => {
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
-      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections) and the door to the assistant's area.
-      expect(routes).toHaveLength(16);
+      // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections); rule 158 added the assistant's
+      // thirteen setup pages.
+      expect(routes).toHaveLength(29);
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
-      // ...and nothing else, under the jobs' groups (the assistant's door has no heading of its own).
-      expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant'].sort());
-      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'reach', 'plan', 'books', 'you']);
+      // ...and nothing else, under the jobs' groups, but the place on Knowledge where the owner asks as a customer.
+      expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant/knowledge#ask-q'].sort());
+      expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'assistant', 'teach', 'try', 'reach', 'plan', 'books', 'you']);
       // Sign out is on Account only.
       expect(html).not.toContain('action="/logout"');
     });
@@ -266,7 +266,7 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     const team = menuHrefs(menu({ viewerRole: 'team' }));
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(team, h).not.toContain(h);
     expect(team.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
-    expect(team).toContain('/app/assistant');
+    expect(team).toContain('/app/assistant/go-live');
     // Jury fix I5 (rule 144): with Books off, only its switch — and only for the owner
     expect(menuHrefs(menu({ books: false })).filter((h) => h.startsWith('/app/settings/books'))).toEqual(['/app/settings/books/switch']);
     expect(menuHrefs(menu({ books: false, viewerRole: 'team' })).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);

@@ -66,8 +66,8 @@ const LOCALES = ['en', 'zh', 'ar', 'es', 'fr'] as const;
 // THE ADVISOR RUN (2026-10-06) — the assistant's slot left the rail for Settings' first row; the advisor holds it,
 // drawn in Solar's round chat bubble (the owner's choice); since 2026-10-09 the bubble without its dots; since
 // 2026-10-11 unlit, a plain rail icon like every other.
-const ENTRIES = [['home', '/app'], ['inbox', '/app/inbox'], ['customers', '/app/customers'], ['products', '/app/products'], ['assistant', '/app/assistant'], ['settings', '/app/settings']] as const;
-const RAIL_ICON = { home: 'home-2', inbox: 'inbox', customers: 'users-group-rounded', products: 'box', assistant: 'chat-round', settings: 'settings' } as const;
+const ENTRIES = [['home', '/app'], ['inbox', '/app/inbox'], ['customers', '/app/customers'], ['products', '/app/products'], ['settings', '/app/settings']] as const;
+const RAIL_ICON = { home: 'home-2', inbox: 'inbox', customers: 'users-group-rounded', products: 'box', settings: 'settings' } as const;
 /** What the rail draws for each entry: Solar's drawing. */
 const railMarkOf = (id: string) => railIcon(RAIL_ICON[id as keyof typeof RAIL_ICON]);
 const navOf = (html: string) => html.slice(html.indexOf('<nav class="side">'), html.indexOf('</nav>'));
@@ -303,13 +303,14 @@ describe('the rail, in Solar\'s Linear set', () => {
     expect(navOf(page('settings', '/app/settings/people'))).toMatch(/class="navlink nav-desktop active" data-nav="settings"/);
   });
 
-  it('the advisor\'s mark (the owner, 2026-10-11): Solar\'s empty bubble, plain like every other entry — no light behind it, in every language, at rest and where you are', () => {
+  // Rule 158 (the owner, 2026-12-10): the assistant's bubble (Solar's empty chat-round since 2026-10-11) left the rail
+  // with the Assistant entry; nothing in the rail is lit.
+  it('the assistant\'s bubble is gone from the rail, and no light is behind any entry, in every language', () => {
     expect(SOLAR['chat-round']).not.toMatch(/H8\.009|H12M|H16"/);                                   // no dots in it
     for (const l of LOCALES) {
       for (const [here, path] of ENTRIES) {
         const nav = navOf(page(here, path, l));
-        const advisor = /<a [^>]*data-nav="assistant"[^>]*>([\s\S]*?)<\/a>/.exec(nav)?.[1] ?? '';
-        expect(advisor.startsWith(railIcon('chat-round')), `${l} ${here}`).toBe(true);   // the icon itself, first, unwrapped
+        expect(nav, `${l} ${here}`).not.toContain('data-nav="assistant"');
         expect(nav, `${l} ${here}`).not.toContain('ni-lit');
       }
     }

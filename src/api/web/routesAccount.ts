@@ -4,6 +4,8 @@ import { sql } from 'kysely';
 import { withTenantTx } from '../../db/client.js';
 import { loadOperationsSnapshot } from './operations.js';
 import { loadSplitData, renderSplitToday } from './splitToday.js';
+import { loadKnowledgeOps } from './knowledge-insights.js';
+import { loadPendingSpotChecks } from '../../pipeline/spotChecks.js';
 import { loadInsights, renderInsights } from './insights.js';
 import {
   unsubscribeMetaPage,
@@ -38,7 +40,7 @@ import { hashPassword, verifyPassword, PASSWORD_MIN, PASSWORD_MAX } from '../../
 import { localPath, SESSION_TTL_MS, type OwnerSession } from './session.js';
 import { type Locale, parseLocale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, booksShown } from './say.js';
+import { t, booksShown, viewerRole } from './say.js';
 import {
   ledgerIds,
   type WebDeps,
@@ -376,7 +378,12 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
       const person = personOf(s);
       const now = new Date();
       const loaded = await loadSplitData(deps.db, s.businessId, { showBooks: booksShown() && booksMay(person, 'see'), needs: today.needs.review ? [today.needs.review, ...today.needs.rows] : today.needs.rows }, now);
-      const data = { ...loaded, booksOffer: !booksShown() && person.isOwner };
+      // Rule 158 — the assistant's day-to-day work is Today's now: the sent replies to check and the questions to teach.
+      const assistantWork = viewerRole() === 'accountant' || !bid.ok ? undefined : await Promise.all([
+        withTenantTx(deps.db, bid.value, (tx) => loadPendingSpotChecks(tx, bid.value)),
+        loadKnowledgeOps(deps.db, s.businessId, 'month'),
+      ]).then(([checks, ops]) => ({ checks: checks.length, questions: ops.gaps.map((g) => g.question) })).catch(() => undefined);
+      const data = { ...loaded, booksOffer: !booksShown() && person.isOwner, ...(assistantWork ? { assistantWork } : {}) };
       return {
         title: t(locale, 'split.title'), wide: true,
         split: splitRail(person, locale),

@@ -29,7 +29,7 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
   it('every entry carries its word, in every language, for a screen reader and the hover label; the rail shows icons only', () => {
     for (const l of LOCALES) {
       const r = rail(page('/app', {}, l));
-      for (const id of ['home', 'inbox', 'customers', 'assistant', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']) {
+      for (const id of ['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']) {
         expect(r, `${l} ${id}`).toMatch(new RegExp(`data-nav="${id}"[^>]*>[\\s\\S]*?<span class="nl-text">[^<]+</span>`));
       }
     }
@@ -55,12 +55,14 @@ describe('E1 · the rail names its entries (icons only again, the owner 2026-12-
 });
 
 describe('E4 · the phone bar (Q2)', () => {
-  it('Today, Inbox, Assistant and Products stay in the bar; the rest is under More, which ends with You', () => {
+  // Rule 158 (2026-12-10): the Assistant entry is gone; Customers takes its place in the bar.
+  it('Today, Inbox, Customers and Products stay in the bar; the rest is under More, which ends with You', () => {
     const html = page('/app');
     const inBar = [...rail(html).matchAll(/<a href="([^"]+)" class="navlink(?: active)?"/g)].map((m) => m[1]);
-    expect(inBar).toEqual(['/app', '/app/inbox', '/app/assistant', '/app/products']);
+    expect(inBar).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products']);
     const m = more(html);
-    for (const href of ['/app/customers', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']) expect(m, href).toContain(`href="${href}"`);
+    expect(m).not.toContain('href="/app/customers"');
+    for (const href of ['/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']) expect(m, href).toContain(`href="${href}"`);
     expect(m.trim().endsWith('</a></div>')).toBe(true);
     const last = m.slice(m.lastIndexOf('<a '));
     expect(last).toContain('href="/app/settings/personal/account" class="nav-you"');

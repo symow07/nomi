@@ -74,7 +74,9 @@ suite('Today navigation migration (requires DATABASE_URL)', () => {
   });
 
   it('gives every new primary destination a real authenticated page', async () => {
-    for (const [url, title] of [['/app/customers', 'Customers'], ['/app/assistant', 'Assistant']]) {
+    // Rule 158: the Assistant is no destination of its own; its address leads to Settings.
+    expect((await app.inject({ url: '/app/assistant', headers: { cookie } })).headers.location).toBe('/app/settings#assistant');
+    for (const [url, title] of [['/app/customers', 'Customers']]) {
       const page = await app.inject({ url: url!, headers: { cookie } });
       expect(page.statusCode).toBe(200);
       expect(page.body).toContain(title);

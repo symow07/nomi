@@ -137,9 +137,8 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect((await get('/app/business/selling/hours')).headers['location']).toBe('/app/settings/business/hours');
     expect((await get('/app/business/selling/words')).headers['location']).toBe('/app/assistant/promises#words');
     expect((await get('/app/business/selling/certifications')).headers['location']).toBe('/app/assistant/promises#certs');
-    // Jury fix S1 (rule 111): How you sell is the assistant's, reached from the Assistant area's Settings group;
-    // the Settings menu has one "Your assistant" row that opens that area.
-    expect((await get('/app/settings/business')).body).toContain('href="/app/assistant"');
+    // Rule 158: How you sell is a row of the Settings menu's Teach group.
+    expect((await get('/app/settings/business')).body).toContain('href="/app/assistant/selling"');
     expect((await get('/app/assistant/selling')).body).toContain('href="/app/assistant/selling"');
   });
 
@@ -255,10 +254,10 @@ d('HS · How you sell, end to end (requires DATABASE_URL)', () => {
     expect(how.body).not.toMatch(/\d+ of \d+ answered/);   // D1, D8 (jury fixes): no count
     expect(how.body).toContain('href="/app/assistant/selling"');
     const menu = await get('/app/settings/business');
-    expect(menu.body).toContain('href="/app/assistant"');
-    // The Settings menu (jury fix S1, rule 111) opens the assistant's area, where How you sell is listed.
+    expect(menu.body).toContain('href="/app/assistant/selling"');
+    // The Settings menu lists How you sell itself (rule 158).
     const index = (await get('/app/settings')).body;
-    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/assistant"');
+    expect(index.slice(index.indexOf('<main'), index.indexOf('</main>'))).toContain('href="/app/assistant/selling"');
   });
 
   it('Jury fix D16 · Promises and words answers returns and delivery in one form, with one Save', async () => {

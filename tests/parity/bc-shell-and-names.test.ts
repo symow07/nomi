@@ -54,8 +54,9 @@ describe('B · every page knows which hub it belongs to', () => {
     // unless the map sends them elsewhere (terms, samples… → My business).
     expect(hubFor('/app/settings/data', 'nonsense')).toBe('settings');
     // The warmth run: My business is a row of Settings, so what sits under it lights Settings.
-    // The jury fixes (Q8): the payment terms are a part of How you sell, one of the assistant's settings.
-    expect(hubFor('/app/settings/terms', 'nonsense')).toBe('assistant');
+    // The jury fixes (Q8): the payment terms are a part of How you sell, one of the assistant's settings — which are
+    // the Settings window's again since rule 158.
+    expect(hubFor('/app/settings/terms', 'nonsense')).toBe('settings');
     expect(hubFor('/app/products/abc-123', 'nonsense')).toBe('products');
     expect(hubFor('/app/sequences/abc-123', 'nonsense')).toBe('customers');
     expect(hubFor('/app/inbox/abc-123', 'nonsense')).toBe('inbox');
@@ -63,7 +64,7 @@ describe('B · every page knows which hub it belongs to', () => {
 
   it('longest match wins — /app is a prefix of everything', () => {
     // A plain startsWith would light Today on every page in the product.
-    expect(hubFor('/app/knowledge', 'nonsense')).toBe('assistant');   // D — what it knows sits under the assistant, a row of Settings since the advisor run
+    expect(hubFor('/app/knowledge', 'nonsense')).toBe('settings');   // D — what it knows sits under the assistant, in Settings since rule 158
     // The navigation block (2026-11-25): Reports is its own area, and the older address of its first page lights it.
     expect(hubFor('/app/analytics', 'nonsense')).toBe('reports');
   });
@@ -84,9 +85,9 @@ describe('B · every page knows which hub it belongs to', () => {
     // …and it is on Setup, the entry Your data sits under (D).
     const setup = NAV.find((n) => n.href === '/app/settings')!;
     expect(html).toMatch(new RegExp(`href="${setup.href}"[^>]*aria-current="page"`));
-    // a page that MOVED lights its new entry: the payment terms are How you sell's, in the Assistant area (Q8)
+    // a page that MOVED lights its new entry: the payment terms are How you sell's, in Settings (rule 158)
     const terms = page('/app/settings/terms');
-    expect(terms).toMatch(/data-nav="assistant" aria-current="page"/);
+    expect(terms).toMatch(/data-nav="settings" aria-current="page"/);
   });
 });
 
@@ -96,9 +97,9 @@ describe('the advisor run · the rail\'s slot is the advisor\'s; the assistant i
   for (const several of [false, true]) {
     it(`${several ? 'several assistants' : 'one assistant'}: the rail names the advisor, never the assistant`, () => {
       const html = withAssistantName('Sara', () => page('/app'), several);
-      expect(rail(html).match(/class="navlink/g)).toHaveLength(11); // the navigation block: Reports and Ask Nomi joined the rail; jury fixes E5–E7: Search, Alerts, Help
-      expect(rail(html)).toContain('href="/app/assistant"');
-      expect(rail(html)).toContain(`<span class="nl-text">${plainT('en', 'nav.assistant')}</span>`);
+      expect(rail(html).match(/class="navlink/g)).toHaveLength(10); // the navigation block: Reports and Ask Nomi joined the rail; jury fixes E5–E7: Search, Alerts, Help; rule 158: no Assistant
+      expect(rail(html)).not.toContain('href="/app/assistant"');
+      expect(rail(html)).not.toContain(`<span class="nl-text">${plainT('en', 'nav.assistant')}</span>`);
       expect(rail(html)).not.toContain('Sara');
       expect(rail(html)).not.toContain('data-mark="agent"');
       expect(rail(html)).not.toContain('/app/employee');

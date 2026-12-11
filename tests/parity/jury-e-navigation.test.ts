@@ -41,8 +41,9 @@ describe('E2 / E12 · the assistant\'s pages under /app/assistant', () => {
     expect(assistantMoved('/app/settings/' + 'business/selling')).toBe('/app/assistant/selling');
     expect(assistantMoved('/app/settings/business/hours')).toBeNull();
   });
-  it('the Assistant sidebar lists only its own addresses, besides the one shortcut to Reports', () => {
-    for (const g of AREAS.assistant) for (const i of g.items) if (!i.shortcut) expect(i.href, i.href).toMatch(/^\/app\/assistant(?:[/#?]|$)/);
+  // Rule 158: the assistant's pages are Settings' rows now, every one still under /app/assistant.
+  it('the assistant\'s groups in Settings list only its own addresses', () => {
+    for (const g of AREAS.settings.filter((x) => ['assistant', 'teach', 'try'].includes(x.id ?? ''))) for (const i of g.items) expect(i.href, i.href).toMatch(/^\/app\/assistant(?:[/#?]|$)/);
   });
 });
 
@@ -76,11 +77,11 @@ describe('E13 · near-empty pages fold into their parent', () => {
   it('Labels, Possible same person, sample requests and the reply checks are not sidebar entries; their pages light the parent', () => {
     expect(hrefs('customers')).not.toEqual(expect.arrayContaining(['/app/customers/labels']));
     for (const h of ['/app/customers/labels', '/app/customers/same-person', '/app/customers/samples']) expect(hrefs('customers')).not.toContain(h);
-    expect(hrefs('assistant')).not.toContain('/app/assistant/review');
+    // Rule 158: the assistant has no area; the reply checks are counted on Today and are no Inbox or Settings entry.
+    for (const area of ['home', 'inbox', 'settings'] as const) expect(hrefs(area)).not.toContain('/app/assistant/review');
     const also = (area: keyof typeof AREAS, href: string) => AREAS[area].flatMap((g) => g.items).find((i) => i.href === href)?.also ?? [];
     expect(also('customers', '/app/customers')).toEqual(expect.arrayContaining(['/app/customers/labels', '/app/customers/same-person']));
     expect(also('customers', '/app/customers/orders')).toContain('/app/customers/samples');
-    expect(also('assistant', '/app/assistant')).toContain('/app/assistant/review');
   });
   it('a door is drawn with its count when its page holds something; an empty one only when it is where to start', () => {
     const html = asOwner({}, () => foldDoors('en', [
@@ -121,10 +122,10 @@ describe('E15 · one sending status', () => {
     const users = SRC.filter(({ s }) => /['`]sending\.(?:alone|waits|stopped|label|\$\{)/.test(s)).map(({ p }) => p.replace(/\\/g, '/'));
     expect(users.sort()).toEqual(['src/api/web/sendingStatus.ts', 'src/core/owner/i18n/juryNavigation.ts']);
   });
-  it('shown on Today, the Inbox, a conversation and the Assistant overview', () => {
+  // Rule 158: the Assistant overview, which also drew it, is gone; Reply permissions says it in words ("Right now").
+  it('shown on Today, the Inbox and a conversation', () => {
     const src = (p: string) => readFileSync(p, 'utf8');
     for (const p of ['src/api/web/splitToday.ts', 'src/api/web/splitInbox.ts', 'src/api/web/inbox.ts']) expect(src(p), p).toContain('sendingMarkHere(locale)');
-    expect(src('src/api/web/assistantOverview.ts')).toContain('sendingMark(sending,locale)');
     for (const u of ['/app', '/app?x=1', '/app/inbox', '/app/inbox?filter=pending', '/app/inbox/0b6a2f1e-1111-4111-8111-111111111111',
       '/app/customers/0b6a2f1e-1111-4111-8111-111111111111?conversation=x']) expect(SENDING_PAGES.test(u), u).toBe(true);
     for (const u of ['/app/customers', '/app/settings', '/app/inboxes', '/app/customers/orders']) expect(SENDING_PAGES.test(u), u).toBe(false);

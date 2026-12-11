@@ -23,7 +23,8 @@ describe('Products area presentation',()=>{
   const path='/app/products/add';
   const html=sectionSidebar('en','products',path)+sectionChooser('en','products',path,'<h1>Products</h1>');
   expect(html).not.toContain('href="/app/assistant/prices"');
-  expect(sectionSidebar('en','assistant','/app/assistant/prices')).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
+  // Rule 158: and Settings' since then.
+  expect(sectionSidebar('en','settings','/app/assistant/prices')).toMatch(/href="\/app\/assistant\/prices" aria-current="page"/);
   for (const href of ['/app/products/add','/app/settings/business/shopify']) expect(html).toContain(`href="${href}"`);
   // Jury fix E11: payment links are listed only once they run live; then Products keeps a door to them (E8).
   expect(html).not.toContain('href="/app/payments/stripe"');

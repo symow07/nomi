@@ -1911,7 +1911,8 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       for (const page of ['/app/settings/profile', '/app/products', '/app/business/promises']) expect(res.body, page).toContain(`href="${page}"`);
       const sources = res.body.slice(res.body.indexOf('<details id="sources"'),res.body.indexOf('</details>',res.body.indexOf('<details id="sources"')));
       expect(sources).not.toContain('<form');
-      expect(res.body).toContain('data-nav="assistant" aria-current="page"');
+      // Rule 158: Knowledge is a page of the Settings window.
+      expect(res.body).toContain('data-nav="settings" aria-current="page"');
     });
 
     it('SECURITY: unauthenticated /app/assistant/permissions redirects', async () => {
