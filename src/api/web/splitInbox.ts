@@ -1,3 +1,4 @@
+import { copilotMark } from '../../core/owner/brand.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { heldByName, type Person } from '../../core/conversation/people.js';
@@ -108,7 +109,7 @@ function rowTags(locale: Locale, c: ConversationSummary, people: readonly Person
   if (c.onCall === true) tags.push(`<span class="si-tag is-call">${icon('call', 'mi')}${esc(t(locale, 'inbox.tag.call'))}</span>`);
   const held = c.heldBy ?? null;
   if (c.ownership === 'AI') {
-    tags.push(`<span class="si-tag is-nomi">${icon('ch-chat', 'mi')}<bdi>${esc(assistantName(locale))}</bdi></span>`);
+    tags.push(`<span class="si-tag is-nomi">${copilotMark(16, 'cm')}<bdi>${esc(assistantName(locale))}</bdi></span>`);
   } else if (c.ownership === 'WAITING_HUMAN') {
     tags.push(`<span class="si-tag is-open">${esc(t(locale, 'inbox.view.unassigned'))}</span>`);
   } else if (held !== null) {

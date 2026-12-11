@@ -1,6 +1,6 @@
 import { CAPABILITIES } from '../../core/conversation/autonomy.js';
 import { settingsHref } from './settingsNavigation.js';
-import { markSmall } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 import { dailyAssistantScreen } from './assistantArea.js';
 import { rampState, type RampState } from '../../db/ramp.js';
 import { loadReadiness } from '../../db/readiness.js';
@@ -874,7 +874,7 @@ export function renderEmployeeScreen(
                 <div class="muted sclabel">${esc(t(locale, 'spotcheck.buyerSaid'))}</div>
                 <div class="scsaid"><bdi>${esc(s.buyerMessage||t(locale,'assistantArea.questionMissing'))}</bdi></div>
                 <div class="muted sclabel">${esc(t(locale, s.wasAuto ? 'spotcheck.sentAlone' : 'spotcheck.sheReplied', { name }))}</div>
-                <div dir="auto" class="proposed">${markSmall(16,null)}<p>${esc(s.reply)}</p></div>
+                <div dir="auto" class="proposed">${copilotMark(16, 'cm')}<p>${esc(s.reply)}</p></div>
                 <form method="post" action="${act}" class="acts">
                   <button class="btn send" name="answer" value="好">${esc(t(locale, 'spotcheck.ok'))}</button>
                   <button class="btn danger" name="answer" value="有问题">${esc(t(locale, 'spotcheck.problem'))}</button>
