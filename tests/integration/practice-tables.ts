@@ -87,7 +87,7 @@ export const PRACTICE_SKIP = [
   // 0215 — her own TikTok account and its grant: a person's, never practised.
   'tiktok_accounts',
   // 0237 — her own Shopify store, its credential, and the lookups of real customers' orders: Practice never asks Shopify.
-  'shopify_connections', 'shopify_order_lookups',
+  'shopify_connections', 'shopify_order_lookups', 'shopify_sales_days',
   // 0244 — which of the workspace's customers are one person: real customers' links, never practised.
   'person_events', 'person_suggestions', 'person_link_codes',
   // 0238 — her own ad account, its grant and Meta's spend: never practised (a copy is refused one).

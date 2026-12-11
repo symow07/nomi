@@ -107,6 +107,15 @@ const sofia = await order(4, 4, 2, '84', 'confirmed', 0, 'HS-1047');
 await order(9, 9, 2, '168', 'confirmed', 3, 'HS-1044');
 await order(11, 11, 3, '96', 'confirmed', 0, 'HS-1048');
 await order(5, 5, 4, '126', 'confirmed', 2, 'HS-1045');
+// The shop's own Shopify store (rule 166, 0276): what the 30-minute read keeps, by day and place, this month and last.
+// Only how many and how much; no customer. Steady online orders, a market stall on Saturdays, a few made by hand.
+for (let back = 0; back <= 45; back++) {
+  const d = new Date(today.getTime() - back * 86_400_000);
+  const web = 2 + ((back * 7) % 4);
+  await q(`insert into shopify_sales_days (business_id, day, source, currency, orders, total) values ($1, $2, 'web', 'USD', $3, $4)`, [BIZ, iso(d), web, String(web * 64 + ((back * 13) % 40))]);
+  if (d.getUTCDay() === 6) await q(`insert into shopify_sales_days (business_id, day, source, currency, orders, total) values ($1, $2, 'pos', 'USD', $3, $4)`, [BIZ, iso(d), 9, String(540 + ((back * 11) % 90))]);
+  if (back % 9 === 4) await q(`insert into shopify_sales_days (business_id, day, source, currency, orders, total) values ($1, $2, 'draft', 'USD', 1, '210')`, [BIZ, iso(d)]);
+}
 for (const [id, who, paidOn] of [[maya, 'Maya Rossi', dayOf(5)], [sofia, 'Sofia Martins', null]]) {
   const d = must(await tx((t) => ord.draftInvoiceFromOrder(t, BIZ, id, party[who], null, 'owner')), 'order invoice');
   const done = await tx((t) => inv.issueInvoice(t, BIZ, d.id, 'owner'));

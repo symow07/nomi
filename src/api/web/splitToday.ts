@@ -1,6 +1,6 @@
 import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId } from '../../core/types/ids.js';
-import { moneyFromRow, moneyOf, numeralOf, isPositive, type Money } from '../../core/types/money.js';
+import { addMoney, moneyFromRow, moneyOf, numeralOf, isPositive, type Money } from '../../core/types/money.js';
 import { divDecimal, fromInteger } from '../../core/types/decimal.js';
 import { dayKey } from '../../core/owner/i18n/format.js';
 import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
@@ -14,11 +14,11 @@ import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
+import { brandSvg } from './brandLogos.js';
 import { approvalChecks, channelName, loadConversationDetail, needsWhy, replyRows, rowState, productName, type ConversationDetail, type ConversationSummary } from './inbox.js';
 import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, shortName, type TodayData } from './today.js';
 import * as show from './values.js';
-import { sendingMarkHere } from './sendingStatus.js';
 
 /**
  * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
@@ -243,13 +243,31 @@ function moneyChart(daily: readonly number[], locale: Locale, label = t(locale, 
   </figure>`;
 }
 
+/** Rule 166 (0276) — a place sales came from: a conversation's channel, or a part of the connected store (`shopify_*`). */
+const STORE_PLACES = {
+  shopify_web: 'face.src.shopify_web', shopify_pos: 'face.src.shopify_pos',
+  shopify_draft: 'face.src.shopify_draft', shopify_other: 'face.src.shopify_other',
+} as const;
+const sourceMark = (ch: string): string => (ch in STORE_PLACES ? brandSvg('si-ch', 'shopify', 16, `-${ch}`) : ch === 'more' ? solarSvg('si-ch', 'widget-2', 16) : channelMark(ch));
+const sourceName = (locale: Locale, ch: string): string => ch === 'more' ? t(locale, 'face.src.more') :
+  (ch in STORE_PLACES ? t(locale, STORE_PLACES[ch as keyof typeof STORE_PLACES]) : channelName(locale, ch));
+
+/** Two sums of money in one currency, either missing; a different currency keeps the first. */
+const plus = (a: Money | null | undefined, b: Money | null | undefined): Money | null =>
+  (a && b ? (a.currency === b.currency ? addMoney(a, b) : a) : a ?? b ?? null);
+
 /**
  * Rule 166 — where this month's sales came from, as a ring: one arc a channel, the biggest brightest, the share
  * beside each. Only orders in the workspace's currency are drawn; none: nothing drawn.
  */
 function sourceRing(src: SplitSales['bySource'], total: string, locale: Locale): string {
-  const items = (src ?? []).filter((x) => x.value && isPositive(x.value));
-  if (!items.length) return '';
+  const all = (src ?? []).filter((x) => x.value && isPositive(x.value));
+  if (!all.length) return '';
+  // Six places at most: past five, the rest are one "other" row, so the list never outgrows the ring.
+  const rest = all.length > 6 ? all.slice(5) : [];
+  const items = rest.length
+    ? [...all.slice(0, 5), { channel: 'more', count: rest.reduce((a, x) => a + x.count, 0), value: rest.reduce<Money | null>((a, x) => plus(a, x.value), null) }]
+    : all;
   const sum = items.reduce((a, x) => a + numeralOf(x.value!), 0);
   let at = 0;
   const gap = items.length > 1 ? 1.4 : 0;
@@ -259,8 +277,8 @@ function sourceRing(src: SplitSales['bySource'], total: string, locale: Locale):
     at += len;
     return arc;
   }).join('');
-  const legend = items.map((x, i) => `<li class="fc-src is-n${Math.min(i, 5)}"><span class="fc-swatch" aria-hidden="true"></span>${channelMark(x.channel)}<span class="fc-srcn">${esc(channelName(locale, x.channel))}</span><span class="fc-srcv"><bdi>${esc(whole(show.money(locale, x.value!)))}</bdi></span><span class="fc-srcp">${esc(show.percent(locale, Math.round((numeralOf(x.value!) / sum) * 100)))}</span></li>`).join('');
-  const said = `${t(locale, 'face.sales.fromChart')}: ${items.map((x) => `${channelName(locale, x.channel)} ${whole(show.money(locale, x.value!))}`).join(', ')}`;
+  const legend = items.map((x, i) => `<li class="fc-src is-n${Math.min(i, 5)}"><span class="fc-swatch" aria-hidden="true"></span>${sourceMark(x.channel)}<span class="fc-srcn">${esc(sourceName(locale, x.channel))}</span><span class="fc-srcv"><bdi>${esc(whole(show.money(locale, x.value!)))}</bdi></span><span class="fc-srcp">${esc(show.percent(locale, Math.round((numeralOf(x.value!) / sum) * 100)))}</span></li>`).join('');
+  const said = `${t(locale, 'face.sales.fromChart')}: ${items.map((x) => `${sourceName(locale, x.channel)} ${whole(show.money(locale, x.value!))}`).join(', ')}`;
   return `<div class="fc-ring">
     <figure class="fc-donut" dir="ltr">
       <svg class="fc-donut-art" viewBox="0 0 100 100" role="img" aria-label="${esc(said)}"><circle class="fc-track" cx="50" cy="50" r="40"/><g transform="rotate(-90 50 50)">${arcs}</g></svg>
@@ -426,7 +444,7 @@ const mini = (label: string, figure: string): string =>
  * black cards, one an area — the day, sales, orders, books — each a summary of this month with a door to its page.
  * Tabs and a swipe move through them; without the page's script the tabs are links to each card.
  */
-function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaiting: number, now: Date): string {
+function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaiting: number, now: Date, notes = ''): string {
   const day = data.day;
   const name = assistantName(locale);
   const answered = day ? day.today.reduce((a, b) => a + b, 0) : today.winsScope === undefined || today.winsScope === 'today' ? today.handled?.total ?? 0 : 0;
@@ -439,13 +457,19 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
   const ordersToday = tally?.orders ?? 0;
   const wrote = day?.wrote ?? 0;
   const s = data.sales;
-  const sales = s.order.value;
-  const was = s.orderBefore ?? null;
+  // Rule 166 (0276) — sales are the conversations' orders and the connected store's own, in the workspace currency.
+  const store = s.store;
+  const sales = plus(s.order.value, store?.value);
+  const was = plus(s.orderBefore, store?.before);
+  const sold = s.order.count + (store?.count ?? 0);
+  const sources = [...(s.bySource ?? []), ...(store?.bySource ?? []).map((x) => ({ channel: `shopify_${x.source}`, count: x.count, value: x.value }))]
+    .sort((a, b) => (b.value ? numeralOf(b.value) : 0) - (a.value ? numeralOf(a.value) : 0) || b.count - a.count);
+  const dailySales = (s.daily ?? []).map((v, i) => v + (store?.daily[i] ?? 0));
   const change = sales && was && was.currency === sales.currency && isPositive(was)
     ? Math.round(((numeralOf(sales) - numeralOf(was)) / numeralOf(was)) * 100) : null;
   const vsMonth = change === null || change === 0 ? ''
     : chip(change > 0, show.percent(locale, Math.abs(change)), t(locale, change > 0 ? 'face.delta.up' : 'face.delta.down', { n: show.percent(locale, Math.abs(change)) }));
-  const salesFigure = sales ? whole(show.money(locale, sales)) : show.count(locale, s.order.count);
+  const salesFigure = sales ? whole(show.money(locale, sales)) : show.count(locale, sold);
   const money = (m: Money | null): string => (m ? whole(show.money(locale, m)) : '—');
 
   const cards: { readonly key: string; readonly tab: string; readonly html: string }[] = [];
@@ -460,7 +484,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}` });
 
   const share = s.asked > 0 ? Math.round((s.order.count / s.asked) * 100) : null;
-  const salesChart = sourceRing(s.bySource, salesFigure, locale) || moneyChart(s.daily ?? [], locale, t(locale, 'face.sales.chart'));
+  const salesChart = sourceRing(sources, salesFigure, locale) || moneyChart(dailySales, locale, t(locale, 'face.sales.chart'));
   cards.push({ key: 'sales', tab: t(locale, 'face.tab.sales'), html: `
     <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'face.fig.sales'))}</h3>${cardDoor('/app/results#sales', t(locale, 'face.open.sales'))}</div>
     <div class="fc-split${salesChart ? '' : ' is-flat'}">
@@ -474,10 +498,12 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
       ${mini(t(locale, 'split.stage.asked'), show.count(locale, s.asked))}
       ${mini(t(locale, 'split.stage.price'), s.price.value ? `${show.count(locale, s.price.count)} · ${money(s.price.value)}` : show.count(locale, s.price.count))}
       ${mini(t(locale, 'face.tab.orders'), show.count(locale, s.order.count))}
+      ${store ? mini(t(locale, 'face.sales.store'), store.value ? `${show.count(locale, store.count)} · ${money(store.value)}` : show.count(locale, store.count)) : ''}
     </div>` });
 
-  const average = sales && s.order.count > s.order.otherCurrency && s.order.count > 0
-    ? moneyOf(divDecimal(sales.amount, fromInteger(s.order.count - s.order.otherCurrency), 2), sales.currency) : null;
+  const chats = s.order.value;
+  const average = chats && s.order.count > s.order.otherCurrency && s.order.count > 0
+    ? moneyOf(divDecimal(chats.amount, fromInteger(s.order.count - s.order.otherCurrency), 2), chats.currency) : null;
   const latest = (s.latest ?? []).map((o) => `<li><a class="fc-orow" href="${o.conversationId ? conversationUrl(o.conversationId) : '/app/customers/orders'}">
       <span class="fc-och">${o.channel ? channelMark(o.channel) : solarSvg('ni', 'box', 16)}</span>
       <bdi class="fc-on">${esc(o.name ?? t(locale, 'common.buyer'))}</bdi>
@@ -489,7 +515,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     <div class="fc-split${latest ? '' : ' is-flat'}">
       <div>
         <p class="fc-big"><bdi>${esc(show.count(locale, s.order.count))}</bdi></p>
-        <p class="fc-csub">${esc(tn(locale, 'face.orders.month', s.order.count))}${sales ? ` · ${esc(money(sales))}` : ''}</p>
+        <p class="fc-csub">${esc(tn(locale, 'face.orders.month', s.order.count))}${chats ? ` · ${esc(money(chats))}` : ''}</p>
       </div>
       ${latest ? `<ol class="fc-orders">${latest}</ol>` : ''}
     </div>
@@ -506,7 +532,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     `<a class="fc-tab" href="#fc-c-${c.key}" role="tab" id="fc-t-${c.key}" aria-controls="fc-c-${c.key}" aria-selected="${i === 0}" data-deck-tab="${i}">${esc(c.tab)}</a>`).join('');
   return `<section class="dy-band fc-band${drawn ? '' : ' is-still'}" aria-labelledby="dy-day" data-deck>
     <h2 class="sr" id="dy-day">${esc(t(locale, 'day.cap', { name }))}</h2>
-    <div class="fc-tabs" role="tablist" aria-label="${esc(t(locale, 'face.tabs'))}">${tabs}</div>
+    <div class="fc-tabrow"><div class="fc-tabs" role="tablist" aria-label="${esc(t(locale, 'face.tabs'))}">${tabs}</div>${notes}</div>
     <div class="fc-stack">
       <div class="fc-cards" data-deck-cards>
         ${cards.map((c) => `<article class="fc-card fc-c-${c.key}${c.key === 'books' ? ' sp-books' : ''}" id="fc-c-${c.key}" role="tabpanel" aria-labelledby="fc-t-${c.key}">${c.html}</article>`).join('')}
@@ -641,6 +667,17 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     today.needs.total > 0 ? tn(locale, 'day.lead.waiting', today.needs.total) : t(locale, 'day.lead.clear'),
     answered > 0 ? tn(locale, 'day.lead.answered', answered, { name }) : '',
   ].filter(Boolean).join(' ');
+  // Rule 166, round 5 (the owner, 2026-12-11) — who waits and what Nomi answered sit beside the deck's tabs as two
+  // small notes: the faces of the first three who wait, then Nomi's mark with today's count.
+  const firstFaces = [...(data.decision ? [data.decision.detail.conversationId] : []), ...others.map((c) => c.conversationId)].slice(0, 3)
+    .map((id) => { const c = today.needs.rows.find((r) => r.conversationId === id); const f = today.needs.faces?.[id];
+      return f ? face(f, 's') : face({ clientId: id, name: c?.buyer ?? null }, 's'); }).join('');
+  const notes = `<ul class="fc-notes" aria-label="${esc(said)}">
+    ${today.needs.total > 0
+      ? `<li><a class="fc-note is-waiting" href="#today-now"><span class="fc-faces" aria-hidden="true">${firstFaces}</span><span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</span>${GO}</a></li>`
+      : `<li><span class="fc-note is-clear">${signalMark('ok')}<span>${esc(t(locale, 'face.chip.clear'))}</span></span></li>`}
+    ${answered > 0 ? `<li><span class="fc-note is-nomi">${copilotMark(18, 'cm')}<span>${esc(tn(locale, 'face.chip.answered', answered, { name }))}</span></span></li>` : ''}
+  </ul>`;
   const waiting = new Set([...today.needs.rows.map((r) => r.conversationId), ...(decidedId ? [decidedId] : [])]);
   // Rule 166 — Books is a card of the band; the owner without Books gets the door that turns it on.
   const books = data.booksOffer && !data.books ? `<a class="sp-door dy-quiet fc-booksoff" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : '';
@@ -648,19 +685,12 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   <header class="sp-head fc-head">
     <div class="sp-headt">
       <p class="fc-date">${solarSvg('ni', 'calendar-minimalistic', 18)}<span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
-      <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${sendingMarkHere(locale)}${LIVE_SLOT}</div>
-      <ul class="fc-chips" aria-label="${esc(said)}">
-        ${today.needs.total > 0
-          ? `<li><a class="fc-chip is-waiting" href="#today-now"><span class="fc-pulse" aria-hidden="true"></span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</a></li>`
-          : `<li><span class="fc-chip is-clear">${signalMark('ok')}${esc(t(locale, 'face.chip.clear'))}</span></li>`}
-        ${answered > 0 ? `<li><span class="fc-chip is-nomi">${copilotMark(16, 'cm')}${esc(tn(locale, 'face.chip.answered', answered, { name }))}</span></li>` : ''}
-      </ul>
+      <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${LIVE_SLOT}</div>
     </div>
-    ${newMessage}
+    ${setup || newMessage ? `<div class="fc-headend">${setup}${newMessage}</div>` : ''}
   </header>
-  ${setup}
   <div class="dy-top">${notices}${homeScreenCard(locale)}</div>
-  ${dayBand(today, data, locale, ordersWaiting, now)}
+  ${dayBand(today, data, locale, ordersWaiting, now, notes)}
   <div class="dy-grid">
     <section class="dy-main"${needsHead ? ' aria-labelledby="today-now"' : ''}>
       ${needsHead}

@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
-import { moneyFromRow, type Money } from '../core/types/money.js';
+import { addMoney, isPositive, moneyFromRow, numeralOf, type Money } from '../core/types/money.js';
 import { SPEND_STATUSES } from './customerValue.js';
 import { PRICE_GIVEN } from './quotesGiven.js';
 import { dayStart, notOwnerTesting } from './handled.js';
@@ -39,7 +39,63 @@ export type SplitSales = {
   readonly bySource?: readonly { readonly channel: string; readonly count: number; readonly value: Money | null }[];
   /** Rule 166 — how many orders stand, day by day from the first of the month to today. */
   readonly dailyCount?: readonly number[];
+  /**
+   * Rule 166 (0276) — the connected Shopify store's own sales this month, in the workspace currency, as the 30-minute
+   * read keeps them: in all, by place (`web`, `pos`, `draft`, `other`, biggest first), day by day, and the same days of
+   * last month. Absent: no store's sales are kept.
+   */
+  readonly store?: StoreSales;
 };
+
+export type StoreSales = {
+  readonly count: number;
+  readonly value: Money | null;
+  readonly before: Money | null;
+  readonly bySource: readonly { readonly source: string; readonly count: number; readonly value: Money | null }[];
+  readonly daily: readonly number[];
+  readonly dailyCount: readonly number[];
+};
+
+/** Rule 166 (0276) — the store's own sales this month (and the same days of last month), from `shopify_sales_days`. */
+export async function loadStoreSales(tx: Tx, B: BusinessId, zone: string, now: Date): Promise<StoreSales | undefined> {
+  // Summed in the database, in the workspace currency only: money never passes through a JavaScript number.
+  const rows = (await sql<{ part: string; key: string; orders: number; total: string; currency: string }>`
+    with m as (select date_trunc('month', (${now}::timestamptz at time zone ${zone}))::date as first,
+                      (${now}::timestamptz at time zone ${zone})::date as today),
+    d as (
+      select d.day, d.source, d.orders, d.total, b.currency, d.day >= m.first as now_month
+        from shopify_sales_days d join businesses b on b.id = d.business_id, m
+       where d.business_id = ${B}::uuid and d.currency = b.currency and d.orders > 0
+         and ((d.day >= m.first and d.day <= m.today)
+           or (d.day >= (m.first - interval '1 month')::date and d.day <= (m.first - interval '1 month')::date + (m.today - m.first)))
+    )
+    select 'before' as part, '' as key, sum(orders)::int as orders, sum(total)::text as total, min(currency) as currency from d where not now_month having count(*) > 0
+    union all select 'place', source, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by source
+    union all select 'day', extract(day from day)::int::text, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by day`.execute(tx)).rows;
+  const places = rows.filter((r) => r.part === 'place');
+  if (!places.length) return undefined;
+  const currency = places[0]!.currency;
+  const today = Number((await sql<{ d: number }>`select extract(day from (${now}::timestamptz at time zone ${zone}))::int as d`.execute(tx)).rows[0]?.d ?? 1);
+  const daily = new Array<number>(today).fill(0);
+  const dailyCount = new Array<number>(today).fill(0);
+  for (const r of rows.filter((x) => x.part === 'day')) {
+    const n = Number(r.key);
+    const m = moneyFromRow(r.total, currency);
+    if (n >= 1 && n <= today) { daily[n - 1] = m ? numeralOf(m) : 0; dailyCount[n - 1] = r.orders; }
+  }
+  const before = rows.find((r) => r.part === 'before');
+  const positive = (m: Money | null): Money | null => (m && isPositive(m) ? m : null);
+  const bySource = places.map((p) => ({ source: p.key, count: p.orders, value: positive(moneyFromRow(p.total, currency)) }))
+    .sort((x, y) => (y.value ? numeralOf(y.value) : 0) - (x.value ? numeralOf(x.value) : 0) || y.count - x.count);
+  const total = bySource.reduce<Money | null>((a, p) => (p.value ? (a ? addMoney(a, p.value) : p.value) : a), null);
+  return {
+    count: bySource.reduce((a, p) => a + p.count, 0),
+    value: positive(total),
+    before: before ? positive(moneyFromRow(before.total, currency)) : null,
+    bySource,
+    daily, dailyCount,
+  };
+}
 
 /** Midnight on the first of this month, in the workspace's zone. */
 const monthStart = (zone: string, now: Date) =>
@@ -116,6 +172,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
      where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
        and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
      order by at desc limit 3`.execute(tx)).rows.map((o) => ({ conversationId: o.conversation_id, name: o.name, channel: o.channel, at: new Date(o.at), value: moneyFromRow(o.total, o.currency) }));
+  const store = await loadStoreSales(tx, B, zone, now);
   if (!r) return { kind: null, asked: 0, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 } };
   return {
     kind: r.kind,
@@ -128,6 +185,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
     latest,
     bySource: sources,
     dailyCount: dayCounts,
+    ...(store ? { store } : {}),
   };
 }
 

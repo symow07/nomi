@@ -44,6 +44,7 @@ import { botCheckConfigFrom, botCheckFrom, SIGNUP_GUARD, type BotCheck, type Sig
 import { stripeConfigFrom, stripeClient, type StripeClient } from './billing/stripe.js';
 import { subscribeSweep, extraCustomersSweep, billingAlerts } from './pipeline/billing.js';
 import { readAllAdSpend } from './pipeline/adSpendRead.js';
+import { readAllShopifySales } from './pipeline/shopifySalesRead.js';
 import { claimMailSend, mailCapsFrom } from './db/mailCaps.js';
 import { latestBackupRun } from './db/backups.js';
 import { readModelView, type ConfiguredModels, type ModelHealthView } from './db/modelChecks.js';
@@ -1448,6 +1449,15 @@ export async function buildProduction(
         const b = parseBusinessId(raw); return b.ok ? b.value : null;
       });
       if (Object.keys(tally).length > 0) console.log(`[ads] spend read: ${JSON.stringify(tally)}`);
+    });
+    // Rule 166 (0276) — every 30 minutes, each connected Shopify store's own sales since the first of last month, by
+    // day and place (online store, point of sale, draft, other), for Today. How many and how much only.
+    await boss.schedule(QUEUES.shopifySales, '*/30 * * * *', {});
+    await boss.work(QUEUES.shopifySales, async () => {
+      const tally = await readAllShopifySales({ db, transport: overrides?.shopifyTransport ?? shopifyTransport, credentialKey }, (raw) => {
+        const b = parseBusinessId(raw); return b.ok ? b.value : null;
+      });
+      if (Object.keys(tally).some((k) => k !== 'ok')) console.log(`[shopify] sales read: ${JSON.stringify(tally)}`);
     });
     await boss.schedule(QUEUES.spendingProposals, '35 5 * * *', {});
     await boss.work(QUEUES.spendingProposals, async () => {
