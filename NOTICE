@@ -9,8 +9,8 @@ Solar by 480 Design
 Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
   https://creativecommons.org/licenses/by/4.0/
 Source: the npm package @iconify-json/solar 1.2.13 (https://icon-sets.iconify.design/solar/)
-Used: every icon the product draws, from the Linear set, in src/api/web/solar.ts, written by
-  tools/icons.mjs. The drawings are listed by name in assets/icons/SOLAR-LICENSE.txt.
+Used: every icon the product draws, from the Linear set (the rail's from the Bold set), in
+  src/api/web/solar.ts, written by tools/icons.mjs. The drawings are listed by name in assets/icons/SOLAR-LICENSE.txt.
 Changes: none to the drawings. Each is copied as the package ships it; the app's stylesheet sets its
   size, its colour and the width its line is drawn at on screen.
 Attribution file: assets/icons/SOLAR-LICENSE.txt
