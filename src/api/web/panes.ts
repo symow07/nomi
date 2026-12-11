@@ -1,18 +1,10 @@
-import { workspaceZone } from './zone.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
-import { orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { dayStart } from '../../core/owner/i18n/format.js';
-import { t, assistantName, tn } from './say.js';
-import { esc, deeper, conversationUrl, signalMark } from './layout.js';
-import { shape } from './marks.js';
-import { buyersHref, productName, type InboxList, type ConversationSummary, type ConversationDetail } from './inbox.js';
-import { line as calendarLine } from './calendar.js';
-import type { CalendarEntry } from '../../db/calendar.js';
-import type { CustomerPanel, PanelActivity } from '../../db/customerPanel.js';
+import { t } from './say.js';
+import { esc, deeper } from './layout.js';
+import { buyersHref, type InboxList, type ConversationSummary, type ConversationDetail } from './inbox.js';
+import type { CustomerPanel } from '../../db/customerPanel.js';
 import type { Person } from '../../core/conversation/people.js';
-import * as show from './values.js';
-import { GO, icon } from './icons.js';
-import { agentMark } from './agentMark.js';
+import { icon } from './icons.js';
 import { renderConversationTools } from './copilotPanel.js';
 import { renderInboxViews, renderInboxRows, inboxReturnHref } from './splitInbox.js';
 
@@ -95,62 +87,6 @@ export function paneRowOf(d: ConversationDetail): ConversationSummary {
     unanswered: last?.direction === 'inbound',
     ...(last ? { lastFrom: last.direction === 'inbound' ? 'buyer' as const : last.by === 'owner' ? 'person' as const : 'assistant' as const } : {}),
   };
-}
-
-const MARK: Record<PanelActivity['kind'], 'as' | 'you' | 'none'> = {
-  alone: 'as', not_reached: 'as', draft_sent: 'you', edit_sent: 'you', owner: 'you', waiting: 'none',
-};
-
-/**
- * What the panel knew beyond who they are: asked about, prices worked out (and told), promised, on record, on the
- * calendar, what happened. The owner, 2026-11-29: there is no panel beside a conversation now, so the customer's own page
- * draws these, for the conversation it was opened on.
- */
-export function customerFacts(
-  p: CustomerPanel, calendar: readonly CalendarEntry[], locale: Locale, now: Date, conversationId: string,
-): string {
-  const name = assistantName(locale);
-  const block = (title: MessageKey, rows: readonly string[]) => rows.length === 0 ? ''
-    : `<section class="pn-block"><h3>${esc(t(locale, title))}</h3><ul class="pn-rows">${rows.join('')}</ul></section>`;
-  const li = (left: string, right = '') => `<li><span>${left}</span>${right ? `<span class="pn-r">${right}</span>` : ''}</li>`;
-
-  const asked = p.askedAbout.map((a) => li(`<bdi>${esc(productName(locale, a) ?? '')}</bdi>`,
-    esc(`${tn(locale, 'panel.times', a.count)} · ${show.shortWhen(locale, a.lastAt, now)}`)));
-  // Phase 9 (V1-234, V1-266) — a door to another conversation only: the one open
-  // beside the panel is the page already on the screen.
-  const elsewhere = (id: string): boolean => id !== conversationId;
-  const prices = p.prices.map((q) => li(
-    // Phase 9 (V1-226) — the price and what it is for on one line, when on the next:
-    // run together, a narrow panel broke "LED String Lights 10m · 17:20" at random.
-    // 0224 — a figure that reached the customer says so, with when it did; one only worked out keeps its time.
-    `<bdi>${esc(show.money(locale, q.unitPrice))}</bdi>${productName(locale, q) ? ` · <bdi>${esc(productName(locale, q)!)}</bdi>` : ''}<br><span class="muted small">${
-      q.toldAt ? esc(t(locale, 'panel.toldOn', { when: show.shortWhen(locale, q.toldAt, now) })) : esc(show.shortWhen(locale, q.at, now))}</span>`,
-    // conversation-missed-05 — a door like every other, its chevron set off from its words.
-    elsewhere(q.conversationId) ? `<a class="pn-door" href="${conversationUrl(q.conversationId)}">${esc(t(locale, 'panel.priceDoor'))}${GO}</a>` : ''));
-  const record = [
-    ...p.samples.map((s) => li(`${esc(t(locale, 'panel.sample'))} · ${esc(t(locale, 'panel.sampleAsked', { date: show.date(locale, s.askedAt) }))}${
-      s.handledAt ? ` · ${esc(t(locale, 'panel.sampleHandled', { date: show.date(locale, s.handledAt) }))}` : ''}`)),
-    ...p.orders.map((o) => li(`<bdi>${esc(t(locale, 'panel.order', { reference: o.reference }))}</bdi> · ${esc(orderStatusName(locale, o.status))}`,
-      `<a href="/app/orders/${encodeURIComponent(o.id)}">${GO}<span class="sr">${esc(t(locale, 'panel.order', { reference: o.reference }))}</span></a>`)),
-  ];
-  const promises = p.promised.map((x) => li(
-    `${x.byAssistant ? `${agentMark(16, 'am as')} ` : ''}<bdi dir="auto">${esc(t(locale, 'calendar.line.promise', { said: x.said }))}</bdi>`,
-    `${esc(show.date(locale, dayStart(x.dueOn, workspaceZone())))}${elsewhere(x.conversationId) ? ` <a class="pn-door" href="${conversationUrl(x.conversationId)}">${GO}<span class="sr">${esc(t(locale, 'panel.priceDoor'))}</span></a>` : ''}`));
-  const dated = calendar.map((e) => li(`${esc(show.date(locale, e.at))} · ${esc(calendarLine(locale, e))}`,
-    e.conversationId && elsewhere(e.conversationId) ? `<a class="pn-door" href="${conversationUrl(e.conversationId)}">${GO}<span class="sr">${esc(calendarLine(locale, e))}</span></a>` : ''));
-  // The cleanup (2026-11-26) — "Needs you · now" is the draft's own line under the thread; the activity lists what happened.
-  const act = p.activity.filter((a) => a.kind !== 'waiting').map((a) => {
-    const mark = MARK[a.kind];
-    const glyph = mark === 'as' ? agentMark(16, 'am as')
-      : mark === 'you' ? shape('you', 'pn-you') : signalMark('waiting');
-    const said = a.kind === 'not_reached'
-      ? `${esc(t(locale, a.by === 'person' ? 'panel.act.not_reached.person' : 'panel.act.not_reached.assistant', { name }))} ${signalMark('failed')}`
-      : esc(t(locale, `panel.act.${a.kind}` as MessageKey, { name }));
-    return li(`${glyph} ${said}`, esc(show.shortWhen(locale, a.at, now)));
-  });
-
-  return [block('panel.askedAbout', asked), block('panel.prices', prices), block('panel.promised', promises),
-    block('panel.onRecord', record), block('panel.onCalendar', dated), block('panel.activity', act)].join('');
 }
 
 /**

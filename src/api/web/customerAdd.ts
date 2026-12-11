@@ -1,7 +1,7 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { CustomerDetails, DetailsError } from '../../db/customerEdits.js';
-import type { CustomerField, FieldValue } from '../../db/customerFields.js';
+import type { CustomerField } from '../../db/customerFields.js';
 import { icon } from './icons.js';
 import { esc, back } from './layout.js';
 import { t } from './say.js';
@@ -80,23 +80,6 @@ export function renderCustomerDetails(locale: Locale, clientId: string, d: Custo
     <h1 class="page">${esc(t(locale, 'juryG.customer.details'))}</h1>
     <form method="post" action="${esc(record)}/details" class="pform ca-form">${fields(locale, d, e)}${ownHtml}
       <button class="btn send" type="submit">${esc(t(locale, 'juryG.customer.details.save'))}</button></form></section>`;
-}
-
-/**
- * Jury fix G4 — "About them" beside the record's timeline: the person's own details, and for the owner the door to
- * change them. A detail they do not have is left out, not drawn as a dash.
- */
-export function renderAbout(locale: Locale, clientId: string, d: CustomerDetails, owner: boolean, own: readonly FieldValue[] = []): string {
-  const INTL_TAG = INTL[locale];
-  const region = d.country ? new Intl.DisplayNames([INTL_TAG], { type: 'region', fallback: 'code' }).of(d.country) ?? d.country : '';
-  const tongue = d.language ? new Intl.DisplayNames([INTL_TAG], { type: 'language', fallback: 'code' }).of(d.language) ?? d.language : '';
-  const row = (key: string, value: string, ltr = false) => value
-    ? `<div><dt>${esc(t(locale, `juryG.customer.${key}` as MessageKey))}</dt><dd>${ltr ? `<bdi dir="ltr">${esc(value)}</bdi>` : esc(value)}</dd></div>` : '';
-  const rows = [row('about.phone', d.phone, true), row('email', d.email, true), row('about.country', region), row('about.language', tongue),
-    ...own.map((v) => `<div><dt><bdi>${esc(v.name)}</bdi></dt><dd><bdi>${esc(v.value)}</bdi></dd></div>`)].join('');
-  return `<section class="ca-about" id="about" aria-labelledby="ca-about-h"><h2 id="ca-about-h">${esc(t(locale, 'juryG.customer.about'))}</h2>
-    ${rows ? `<dl class="ca-about-rows">${rows}</dl>` : ''}${d.notes ? `<p class="ca-note"><span class="muted">${esc(t(locale, 'juryG.customer.about.notes'))}</span> ${esc(d.notes)}</p>` : ''}
-    ${owner ? `<a class="deeper" href="/app/customers/${esc(encodeURIComponent(clientId))}/details">${esc(t(locale, 'juryG.customer.edit'))}</a>` : ''}</section>`;
 }
 
 /** Jury fix G4 part 2 (0261) — the business's own fields: named here, each taken off with a question first. */

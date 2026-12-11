@@ -530,22 +530,25 @@ const cview = (contacts: readonly ContactRow[], over: Partial<ContactsView> = {}
 const rowsOf = (html: string) => html.split('<li class="ct ').length - 1;
 
 describe('V1-543, V1-545, V1-555 · the heading promises nothing the rows deny; each reason is said once', () => {
+  // Rule 168 (2026-12-11): the count up front is the strip of doors — ready to write, and who writes first.
   it('the page is "Follow-ups", and says up front how many can be written to first', () => {
     for (const l of LOCALES) {
       const html = renderContacts(cview(seventyOne), l, null);
       expect(html, l).toContain(`<h1 class="page">${esc(t(l, 'customers.followups'))}</h1>`);
-      expect(html, l).toContain(esc(t(l, 'contacts.summary', { can: show.count(l, 0), total: show.count(l, 71) })));
+      const lane = (k: 'fu.can' | 'fu.wait') => html.slice(html.indexOf(esc(t(l, k))), html.indexOf('</a>', html.indexOf(esc(t(l, k)))));
+      expect(lane('fu.can'), l).toContain(`<span class="fu-lane-n">${show.count(l, 0)}</span>`);
+      expect(lane('fu.wait'), l).toContain(`<span class="fu-lane-n">${show.count(l, 71)}</span>`);
     }
     expect(t('en', 'customers.followups')).toBe('Follow-ups');
   });
-  it('WhatsApp people sit under one head that says, once, that a first message goes by e-mail only', () => {
+  // Rule 168 (2026-12-11): there are no group heads now; each row answers "Can Nomi write first?" once, in its own words.
+  it('WhatsApp people: each row says once that it waits for them, and no head says it again', () => {
     for (const l of LOCALES) {
       const html = renderContacts(cview(seventyOne), l, null);
-      expect(html.split(esc(t(l, 'contacts.why.reply_only'))).length - 1, l).toBe(1);
+      expect(html.split(`<span>${esc(t(l, 'fu.why.reply_only'))}</span>`).length - 1, l).toBe(CONTACTS_PAGE);
+      expect(html, l).not.toContain(esc(t(l, 'contacts.why.reply_only')));
       expect(html, l).not.toContain(esc(t(l, 'refused.why.channel_cannot_initiate')));
       expect(html, l).not.toContain('class="pill ok"');
-      // how they came is said once on each row
-      expect(html.split(esc(t(l, 'contacts.evidence.inbound_message'))).length - 1, l).toBe(CONTACTS_PAGE);
     }
   });
 });
@@ -575,7 +578,8 @@ describe('V1-546 · never writing to someone again is a button, not a door', () 
   it('a button that opens the question; no "›" door to it', () => {
     const html = renderContacts(cview([wa(1)]), 'en', null);
     // The warmth run (w4-settings-b-outreach-16) — outlined like the row's other acts, never ghost words.
-    expect(html).toContain(`<button class="btn" type="submit">${esc(t('en', 'contacts.suppress.button'))}</button>`);
+    // Rule 168: it sits in the row's "More" menu, a button there like the archive beside it.
+    expect(html).toContain(`<button type="submit">${esc(t('en', 'contacts.suppress.button'))}</button>`);
     expect(html).not.toMatch(/class="deeper" href="\/app\/contacts\/suppress/);
   });
 });

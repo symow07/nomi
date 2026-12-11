@@ -326,6 +326,8 @@ describe('M49 · buttons and empty states', () => {
       ['layout.ts  .verdict', 'the rehearsal verdict — a result banner, not an empty state'],
       // The warmth run, phase 3.
       ['layout.ts  .pc-top', 'the profile card\'s head: the large face and the name under it — a portrait, centred'],
+      // Rule 168 (2026-12-11) — the customer record's profile column, after the owner's reference: the face over the cover, the name under it.
+      ['customerRedesignStyle.ts  .rc-id', 'the record\'s portrait: the large face on the cover band and the name under it, centred like the profile card'],
       // The advisor's redesign (2026-10-08) — the empty page: the greeting under the centred orb.
       ['layout.ts  .adv-hello', 'the advisor at rest: "Hello, {name}" under the orb, both centred in the lit field'],
       // The warmth run (phase 2) — Today's face row: each tile is a face over its one word.

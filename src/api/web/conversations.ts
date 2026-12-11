@@ -578,6 +578,15 @@ function deletionSection(f: CustomerFile, locale: Locale, viewer: Viewer, now: D
 export const customerFileTitle = (locale: Locale, f: Pick<CustomerFile, 'buyer'>): string =>
   `${f.buyer ?? t(locale, 'common.buyer')} · ${t(locale, 'conv.file.title')}`;
 
+/**
+ * Rule 168 (2026-12-11) — the customer record keeps one fold of the conversation's file: contact and privacy (asked
+ * not to be written to, a copy of their data, deleting it). Rare acts, and the irreversible one, so folded; open when
+ * something there waits.
+ */
+export function renderRecordPrivacy(f: CustomerFile, locale: Locale, now: Date, viewer: Viewer = OWNER_VIEW, returnHref?: string): string {
+  return `<details class="record-section rc-privacy" id="record-privacy"${f.deletionAsk || f.deletion?.state === 'open' || f.optOut ? ' open' : ''}><summary>${esc(t(locale, 'record.privacy'))}</summary>${optOutSection(f, locale, viewer, returnHref)}${copySection(f, locale, viewer)}${deletionSection(f, locale, viewer, now)}</details>`;
+}
+
 export function renderCustomerFile(
   f: CustomerFile, locale: Locale, now: Date, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   opts: { readonly embedded?: boolean; readonly returnHref?: string; readonly needSaid?: boolean } = {},

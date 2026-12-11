@@ -1,8 +1,10 @@
 // Jury fix G4 — the customer list's filters read only closed values; the file never hands a spreadsheet a formula.
 import { describe, expect, it } from 'vitest';
-import { customerFilters, NO_FILTERS } from '../../src/db/customers.js';
+import { customerFilters, NO_FILTERS, type CustomerSelection } from '../../src/db/customers.js';
+import type { CustomerProfile } from '../../src/db/customerProfile.js';
 import { csvCell, readCustomerDetails } from '../../src/db/customerEdits.js';
-import { renderCustomerAdd, renderAbout, renderCustomerFields } from '../../src/api/web/customerAdd.js';
+import { renderRecord } from '../../src/api/web/customerRecord.js';
+import { renderCustomerAdd, renderCustomerFields } from '../../src/api/web/customerAdd.js';
 import { segmentQuery } from '../../src/db/customerFields.js';
 import { guessColumns, readContactMapping, readContacts, readCountry, readInstagram, readLabels } from '../../src/core/onboard/contactImport.js';
 
@@ -31,12 +33,20 @@ describe('jury fix G4 — customers', () => {
     expect(html).toMatch(/name="email"[^>]*value="nope"[^]*?role="alert"/);
     expect(html).toContain('<option value="NG" selected>');
   });
-  it('"About them" leaves out what is not known, and only the owner is offered the edit', () => {
+  it('the record\'s customer data leaves out what is not known, and only the owner is offered the edit', () => {
     const d = { name: 'Amara', phone: '+2348012345678', email: '', country: 'NG', language: 'en', notes: '' };
-    expect(renderAbout('en', 'c1', d, true)).toContain('href="/app/customers/c1/details"');
-    expect(renderAbout('en', 'c1', d, false)).not.toContain('/details');
-    expect(renderAbout('en', 'c1', d, true)).not.toContain('E-mail');
-    expect(renderAbout('ar', 'c1', d, true)).toContain('dir="ltr"');
+    const now = new Date('2026-12-11T10:00:00Z');
+    const selection: CustomerSelection = { card: { clientId: 'c1', name: 'Amara', photo: null, channels: [], lastWrote: null, bought: [], askedAbout: [],
+      value: { clientId: 'c1', spent: null, orders: 0, lastOrderAt: null, regular: false, quietSince: null, omittedCurrencyOrders: 0, unknownAmountOrders: 0 },
+      waiting: false, conversationId: null }, conversationId: null, conversations: { rows: [], total: 0, from: 0, to: 0, next: null, prev: null } };
+    const profile: CustomerProfile = { since: now, email: null, phone: null, handles: [], holder: null, people: [], rate: { asked: 0, answered: 0 }, conversations: [], story: [] };
+    const draw = (locale: 'en' | 'ar', mayEdit: boolean) => renderRecord({ selection, profile, details: d, own: [{ fieldId: 'f', name: 'Size', value: 'M' }],
+      labels: [], labelsHtml: '', personHtml: '', privacyHtml: '', mayEdit }, locale, now);
+    expect(draw('en', true)).toContain('href="/app/customers/c1/details"');
+    expect(draw('en', false)).not.toContain('/details');
+    expect(draw('en', true)).not.toContain('E-mail');
+    expect(draw('en', true)).toContain('Size');
+    expect(draw('ar', true)).toContain('dir="ltr"');
   });
 
   it('a saved list keeps only the list\'s own keys, never a cursor', () => {
