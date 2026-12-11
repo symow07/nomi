@@ -6,17 +6,25 @@
  */
 export const SECTIONS_CSS = String.raw`
 @media (min-width:721px) {
-  .owner-shell .layout { grid-template-columns:72px minmax(0, 1fr); }
-  .owner-shell nav.side { inline-size:72px; padding:var(--space-16) var(--space-12); overflow:visible; z-index:3; }
+  /* The rail after Intercom's (the owner, 2026-12-11: "our sidebar should be similar to this size … highlighting in
+     black … the way they arranged their sidebar"): 56 px wide, a 36 px tile per entry, solid 20 px icons in the ink
+     (icons.ts railIcon), the white tile for where you are. Every way in sits in one column under the mark — the areas,
+     a short rule, then Search, Alerts and Copilot — and only the face waits at the foot. */
+  .owner-shell .layout { grid-template-columns:56px minmax(0, 1fr); }
+  .owner-shell nav.side { inline-size:56px; padding:var(--space-12) var(--space-8); overflow:visible; z-index:3; }
   .owner-shell nav.side .brand { padding-block-end:var(--space-24); }
   .owner-shell nav.side .brand { justify-content:center; padding:0 0 var(--space-16); }
   .owner-shell nav.side .brand .brandname { display:none; }
   /* The rail is icons only again (the owner, 2026-12-08: no words under the icons, the size of 2 Dec); each one's word
      is still its name to a screen reader, and shows beside the icon on hover or focus. Search, Alerts, Help and Copilot stay. */
   .owner-shell nav.side .navgroup, .owner-shell nav.side .navfoot { display:flex; flex-direction:column; gap:var(--space-4); }
-  .owner-shell .layout > nav.side :is(a,button).navlink { position:relative; display:flex; align-items:center; justify-content:center; inline-size:48px;
-    min-block-size:48px; margin-inline:auto; margin-block-end:0; padding:0; gap:0; border-radius:var(--radius-control); }
-  .owner-shell nav.side .ni { inline-size:24px; block-size:24px; margin:0; }
+  .owner-shell nav.side .navgroup::after { content:""; display:block; inline-size:20px; block-size:1px; margin:var(--space-8) auto var(--space-4); background:var(--color-ink); opacity:0.12; }
+  .owner-shell nav.side .navfoot { flex:1 1 auto; margin-block-start:0; padding-block-start:0; }
+  .owner-shell nav.side .navfoot .sp-me { margin-block-start:auto; }
+  .owner-shell .layout > nav.side :is(a,button).navlink { position:relative; display:flex; align-items:center; justify-content:center; inline-size:36px;
+    min-block-size:36px; margin-inline:auto; margin-block-end:0; padding:0; gap:0; border-radius:var(--radius-control); color:var(--color-ink); }
+  .owner-shell nav.side .ni { inline-size:20px; block-size:20px; margin:0; color:var(--color-ink); }
+  .owner-shell nav.side .ni.cm { inline-size:22px; block-size:22px; }
   .owner-shell nav.side .nl-body { display:contents; }
   /* A little bubbly (the owner, 2026-11-26): the rail on a soft magenta gradient, round tiles, the one you are on
      lifted in white. */
@@ -35,7 +43,7 @@ export const SECTIONS_CSS = String.raw`
     box-shadow:none; }
   /* The window keeps its round corners and its inset at the top and the bottom of the SCREEN while a long page scrolls
      under them: two fixed strips of the frame's own ground, cut to the window's corner. Nothing in them takes a click. */
-  .owner-shell .layout::before, .owner-shell .layout::after { content:""; position:fixed; z-index:4; inset-inline:72px var(--space-8); block-size:24px; pointer-events:none;
+  .owner-shell .layout::before, .owner-shell .layout::after { content:""; position:fixed; z-index:4; inset-inline:56px var(--space-8); block-size:24px; pointer-events:none;
     background:linear-gradient(to bottom, var(--color-rail-top), var(--color-rail-bottom)) fixed; }
   .owner-shell .layout::before { inset-block-start:0;
     -webkit-mask:radial-gradient(circle at 16px 16px, transparent 15.25px, black 16.25px) left bottom / 16px 16px no-repeat,
@@ -53,9 +61,9 @@ export const SECTIONS_CSS = String.raw`
       linear-gradient(black, black) 0 16px / 16px 8px repeat-x; }
   /* Alone (no sidebar beside it, or a tablet's width), the page is the whole window: its first corners round too. */
   .owner-shell .layout:not(:has(> .sect)) > .content { border-start-start-radius:var(--radius-panel); border-end-start-radius:var(--radius-panel); }
-  .owner-shell .layout > nav.side :is(a,button).navlink { border-radius:var(--radius-panel); }
+  .owner-shell .layout > nav.side :is(a,button).navlink { border-radius:var(--radius-control); }
   .owner-shell .layout > nav.side .navlink:hover { background:var(--color-surface); }
-  .owner-shell .layout > nav.side a.navlink.active { background:var(--color-surface); box-shadow:0 2px 8px var(--color-rail-shadow); }
+  .owner-shell .layout > nav.side a.navlink.active { background:var(--color-surface); box-shadow:0 0 0 1px var(--color-border), 0 2px 6px var(--color-rail-shadow); }
   .owner-shell nav.side .nl-text { position:absolute; inset-inline-start:calc(100% + var(--space-8)); inset-block-start:50%; z-index:20; translate:0 -50%;
     padding:var(--space-4) var(--space-8); border-radius:var(--radius-chip); background:var(--color-ink); color:var(--color-surface);
     font-size:var(--font-size-caption); font-weight:500; line-height:1.3; white-space:nowrap; letter-spacing:0; pointer-events:none;
@@ -63,7 +71,7 @@ export const SECTIONS_CSS = String.raw`
     opacity:0; visibility:hidden; }
   .owner-shell nav.side :is(a,button).navlink:is(:hover, :focus-visible) .nl-text { opacity:1; visibility:visible; }
   /* The count sits just past the icon's corner, clear of the drawing (alignment pass, 2026-12-08). */
-  .owner-shell nav.side .navcount { position:absolute; inset-block-start:var(--space-4); inset-inline-start:calc(50% + 12px); inset-inline-end:auto; margin:0; padding:0; line-height:1; }
+  .owner-shell nav.side .navcount { position:absolute; inset-block-start:var(--space-4); inset-inline-start:calc(50% + 8px); inset-inline-end:auto; margin:0; padding:0; line-height:1; }
   .owner-shell nav.side .sp-me { justify-content:center; }
   .owner-shell nav.side .sp-me > span:not(.face) { display:none; }
   .owner-shell .content > .area-nav { display:none; }
@@ -88,7 +96,7 @@ export const SECTIONS_CSS = String.raw`
 /* Today's head when it is one column: the "?" sits at the column's end, so its button keeps clear of it. */
 .owner-shell .content:has(.sp > .sp-panels.is-one) .sp-head > .sp-new { margin-inline-end:calc(44px + var(--space-8)); }
 @media (min-width:961px) {
-  .owner-shell .layout:has(> .sect) { grid-template-columns:72px 264px minmax(0, 1fr); }
+  .owner-shell .layout:has(> .sect) { grid-template-columns:56px 264px minmax(0, 1fr); }
   /* The window's outer edge is its shadow alone (the owner, 2026-11-28: a hairline that stopped where the page scrolled away read as a white line). */
   /* With a sidebar, the window is the two of them: the sidebar its first part, the page the rest, one edge round both. */
   .owner-shell .layout > .sect { inset-block-start:var(--space-8); margin-block:var(--space-8); block-size:calc(100vh - var(--space-16));

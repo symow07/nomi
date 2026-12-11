@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { shell, NEEDS_DOT } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
-import { SOLAR } from '../../src/api/web/solar.js';
+import { SOLAR, SOLAR_BOLD } from '../../src/api/web/solar.js';
 import { icon, railIcon, GO, BACK, AWAY, type IconId } from '../../src/api/web/icons.js';
 import { agentMark } from '../../src/api/web/agentMark.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
 // @ts-expect-error — the icon tool, plain JS on purpose (tools/ is not type-checked).
-import { SOLAR_WANTED, isLinearShape, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
+import { SOLAR_WANTED, SOLAR_BOLD_WANTED, isLinearShape, solarDrawingOf, solarIcons, solarMeta, solarAttribution, SOLAR_LICENCE_URL } from '../../tools/icons.mjs';
 import { linkedCss } from './linked-css.js';
 
 /**
@@ -84,6 +84,9 @@ const phoneBlock = (() => {
   return css.slice(from, css.indexOf('\n  }\n', at));
 })();
 /** A Solar icon as the product draws it: the place's class and `sl`, a 24-unit square, a line, the drawing. */
+/** A rail icon (the owner, 2026-12-11): Solar's Bold drawing, solid, as the package ships it. */
+const isSolarBold = (svg: string) => /^<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false">/.test(svg)
+  && Object.values(SOLAR_BOLD).some((d) => svg === `${svg.slice(0, svg.indexOf('>') + 1)}${d}</svg>`);
 const isSolar = (svg: string) => /^<svg class="[^"]*\bsl\b[^"]*"(?: data-mark="agent")? viewBox="0 0 24 24" width="\d+" height="\d+" fill="none" aria-hidden="true" focusable="false">/.test(svg)
   && Object.values(SOLAR).some((d) => svg.includes(d));
 
@@ -157,6 +160,7 @@ describe('Solar, the one family: copied as the package ships it, credited as CC 
     const file = read('assets/icons/SOLAR-LICENSE.txt');
     expect(file).toBe(solarAttribution(pinned));
     for (const name of SOLAR_WANTED as string[]) expect(file, name).toContain(`${name}-linear`);
+    for (const name of SOLAR_BOLD_WANTED as string[]) expect(file, name).toContain(`${name}-bold`);
     for (const doc of [file, read('NOTICE')]) {
       expect(doc).toContain('Solar by 480 Design');
       expect(doc).toContain(SOLAR_LICENCE_URL);
@@ -286,20 +290,33 @@ describe('the rail, in Solar\'s Linear set', () => {
           const svgs = a.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
           expect(svgs, `${l} ${here}: ${id}`).toHaveLength(1);
           expect(svgs[0], `${l} ${here}: ${id}`).toBe(railMarkOf(id));
-          expect(isSolar(svgs[0]!), `${l} ${here}: ${id}`).toBe(true);
-          expect(svgs[0]).toMatch(/ width="28" height="28" fill="none"/);
+          expect(isSolarBold(svgs[0]!), `${l} ${here}: ${id}`).toBe(true);
+          expect(svgs[0]).toMatch(/ width="20" height="20" fill="none"/);
         }
       }
     }
   });
 
-  it('never a filled icon: nothing in the rail is filled but with "none"', () => {
+  // The owner, 2026-12-11 (after Intercom's rail: "some highlighting in black, not everything should be see-through"):
+  // the rail's icons are solid, in the ink and nothing else, and only the rail draws them; every other icon is a line.
+  it('solid in the rail: every rail icon is Solar\'s Bold drawing, one tone in the ink, never a second colour or a line', () => {
+    const icons = solarIcons();
+    expect(Object.keys(SOLAR_BOLD).sort()).toEqual([...SOLAR_BOLD_WANTED].sort());
+    for (const name of SOLAR_BOLD_WANTED as string[]) {
+      const d = SOLAR_BOLD[name as keyof typeof SOLAR_BOLD];
+      expect(d, name).toBe(icons.icons[`${name}-bold`].body);
+      expect(d.match(/fill="(?!currentColor")[^"]*"/g), name).toBeNull();
+      expect(d, name).not.toMatch(/stroke|opacity/);
+    }
     for (const [here, path] of ENTRIES) {
       const nav = navOf(page(here, path));
       const icons = (nav.match(/<svg class="ni[\s\S]*?<\/svg>/g) ?? []).join('');
       expect(icons).not.toContain('viewBox="0 0 256 256"');
-      expect(icons.match(/fill="(?!none")[^"]*"/g), here).toBeNull();
+      expect(icons.match(/fill="(?!none"|currentColor")[^"]*"/g), here).toBeNull();
     }
+    const users = sources(WEB_DIR).filter(({ src }) => /SOLAR_BOLD\[/.test(code(src))).map(({ f }) => f);
+    expect(users).toEqual(['icons.ts']);
+    expect(code(read('src/api/web/icons.ts')).match(/SOLAR_BOLD\[/g)).toHaveLength(1);
     expect(navOf(page('settings', '/app/settings/people'))).toMatch(/class="navlink nav-desktop active" data-nav="settings"/);
   });
 
@@ -469,7 +486,7 @@ describe('one family on every screen: Solar, no emoji', () => {
       const html = page('advisor', '/app/advisor', l);
       const svgs = (html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/g) ?? []).filter((s) => !/class="mark/.test(s));
       expect(svgs.length, l).toBeGreaterThan(5);
-      for (const s of svgs) expect(isSolar(s), `${l}: ${s.slice(0, 80)}`).toBe(true);
+      for (const s of svgs) expect(isSolar(s) || isSolarBold(s), `${l}: ${s.slice(0, 80)}`).toBe(true);
     }
   });
 
