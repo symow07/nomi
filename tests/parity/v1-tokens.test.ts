@@ -32,7 +32,10 @@ describe('V1 · type — decision 1', () => {
     // 44 / 36 / 40 (a display serif that competed with the work) to 26 / 24 / 32.
     // THE CONTROLS PASS (the owner's "start" on the Intercom comparison, 2026-11-25) set the workspace scale; the owner then chose a 15 px
     // body (Intercom's size, 2026-11-25, design-system.test.ts), 14 px lists and labels, a 20 px section and a 24 px page title.
-    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 14, 15, 16, 20, 22, 24, 24, 28, 28]);
+    // RULE 166 (the owner, 2026-12-11, on two mockups of Today with a serif display): Today alone, as the product's face,
+    // gets a 44 px serif title, 40 px figures and 26 px section heads (faceTitle, faceFigure, faceHead); every other page
+    // keeps the scale above.
+    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 14, 15, 16, 20, 22, 24, 24, 26, 28, 28, 40, 44]);
     expect(DESIGN_TOKENS.font.sizePx.base).toBe(15);
   });
 

@@ -189,6 +189,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **163** The price stands in only for a price · [`assistant`](rules/assistant.md)
 - **164** A shop-wide fact found for the message licenses its own figures, money as money (a symbol, a code or a money word beside it), days as days · [`assistant`](rules/assistant.md)
 - **165** Products named each as a line of one order are priced together, not asked "which one?" · [`assistant`](rules/assistant.md)
+- **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 - **167** Voice messages and photos are heard and seen on Telegram, Instagram and Messenger too · [`channels`](rules/channels.md)
 
 ## Read next

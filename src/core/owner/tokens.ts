@@ -90,6 +90,15 @@ export const DESIGN_TOKENS = {
       ar: `"Noto Naskh Arabic", "Noto Serif", "Noto Serif SC", serif`,
     },
     /**
+     * Rule 166 (the owner's mockups, 2026-12-11) — Today's display serif: its title, headings and big figures, never
+     * a sentence. Newsreader draws Latin and figures only; a Chinese or Arabic word falls to the sans after it.
+     */
+    display: {
+      en: `"Face Serif", "Noto Sans", "Noto Sans SC", "Noto Sans Arabic", Georgia, serif`,
+      zh: `"Face Serif", "Noto Sans SC", "Noto Sans", "Noto Sans Arabic", serif`,
+      ar: `"Face Serif", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", serif`,
+    },
+    /**
      * THE TYPE PASS (2026-10-04) — the six sizes stay; what changed is which
      * role wears which, so the hierarchy reads at a glance (it was flat: the
      * page title 20 px, 1.18× the body, and Today's 26 px heading above it):
@@ -108,7 +117,7 @@ export const DESIGN_TOKENS = {
     // 2026-11-25, to match Intercom; it replaces the earlier 16 px floor), a field's own words stay 16 px under a finger
     // (below 16 a phone's browser zooms the page on a field — controlsStyle.ts), 14 px lists and labels, a
     // 24 px page title over a 20 px section. 17 px read as a document, not a place to work: a screen held half the rows Intercom's does.
-    sizePx: { caption: 13, small: 14, base: 15, field: 16, title: 20, display: 24, hero: 28, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28 },
+    sizePx: { caption: 13, small: 14, base: 15, field: 16, title: 20, display: 24, hero: 28, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28, faceHead: 26, faceFigure: 40, faceTitle: 44 },
     /**
      * Set from `html[lang]`; the shell writes the locale there on every page.
      * The type pass opened Latin up from 1.5 to 1.6 — the measure many of the
@@ -278,7 +287,7 @@ export const DESIGN_TOKENS = {
    * and a band above a list shares the list's.
    */
   // THE UI CORRECTION (2026-11-13, audit F05): fewer, tighter corners. A control 8, a card 12, a panel 16.
-  radiusPx: { control: 8, card: 12, panel: 16, chip: 999 },
+  radiusPx: { control: 8, card: 12, panel: 16, hero: 24, chip: 999 },
   /**
    * THE WARMTH RUN — customers' faces. A customer the channel gives no photo
    * of (e-mail, WhatsApp) is a coloured initial: one of these eight, chosen by
@@ -402,7 +411,7 @@ export const PUBLIC_TOKENS = {
   ...DESIGN_TOKENS,
   // The public pages keep their reading scale and draw no workspace control: the controls pass (2026-11-25) is the workspace's.
   controlPx: undefined,
-  font: { ...DESIGN_TOKENS.font, sizePx: { caption: 13, small: 15, base: 17, title: 20, display: 26, hero: 34, overviewTitle: 44, overviewPhone: 36, overviewMoney: 40 }, lineHeight: { en: 1.6, zh: 1.7, ar: 1.75, es: 1.6, fr: 1.6 } },
+  font: { ...DESIGN_TOKENS.font, sizePx: { caption: 13, small: 15, base: 17, title: 20, display: 26, hero: 34, overviewTitle: 44, overviewPhone: 36, overviewMoney: 40, faceHead: 26, faceFigure: 40, faceTitle: 44 }, lineHeight: { en: 1.6, zh: 1.7, ar: 1.75, es: 1.6, fr: 1.6 } },
   color: {
     ok: '#3F6B5C',
     brand: '#9A0F5E',
@@ -429,7 +438,7 @@ export const PUBLIC_TOKENS = {
     coinGround: '#F5F1EA',
   },
   colorRole: { navActive: 'needs', accent: 'needs' },
-  radiusPx: { control: 12, card: 16, panel: 20, chip: 999 },
+  radiusPx: { control: 12, card: 16, panel: 20, hero: 24, chip: 999 },
 } as const;
 
 /*

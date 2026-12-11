@@ -494,6 +494,16 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (railer) railer.shown();
   });
 
+  /* Rule 166: Today's deck of cards; a tab brings its card to the front, a swipe moves the tabs with it. */
+  function faceDeck() {
+    var d = doc.querySelector('[data-deck]'), t = 0;
+    if (!d) return;
+    var s = d.querySelector('[data-deck-cards]'), tabs = d.querySelectorAll('[data-deck-tab]');
+    function mark(i) { for (var j = 0; j < tabs.length; j++) tabs[j].setAttribute('aria-selected', j == i); }
+    tabs.forEach(function (a, i) { a.onclick = function (e) { e.preventDefault(); s.scrollTo({ left: s.children[i].offsetLeft - s.children[0].offsetLeft }); mark(i); }; });
+    s.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { mark(Math.round(Math.abs(s.scrollLeft) / s.clientWidth)); }, 80); }, { passive: true });
+  }
+
   /* C8: the iPhone's home-screen step, until "Not now". */
   function homeScreen() {
     var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
@@ -1299,6 +1309,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   keepWords();
   phone();
   homeScreen();
+  faceDeck();
   asking();
   sending();
   totals();

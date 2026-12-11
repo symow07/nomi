@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
-import { moneyFromRow, type Money } from '../core/types/money.js';
+import { addMoney, isPositive, moneyFromRow, numeralOf, type Money } from '../core/types/money.js';
 import { SPEND_STATUSES } from './customerValue.js';
 import { PRICE_GIVEN } from './quotesGiven.js';
 import { dayStart, notOwnerTesting } from './handled.js';
@@ -26,7 +26,80 @@ export type SplitSales = {
   readonly price: { readonly count: number; readonly value: Money | null; readonly otherCurrency: number };
   readonly sample: { readonly count: number; readonly open: number };
   readonly order: { readonly count: number; readonly value: Money | null; readonly otherCurrency: number };
+  /**
+   * Rule 166 — orders that stand from the first of last month to the same moment of last month, in the workspace
+   * currency: what this month's figure is compared with. Null when last month had none to compare.
+   */
+  readonly orderBefore?: Money | null;
+  /** Rule 166 — orders that stand, day by day from the first of the month to today, in the workspace currency. */
+  readonly daily?: readonly number[];
+  /** Rule 166 — the three latest orders that stand this month, newest first. */
+  readonly latest?: readonly { readonly conversationId: string | null; readonly name: string | null; readonly channel: string | null; readonly at: Date; readonly value: Money | null }[];
+  /** Rule 166 — orders that stand this month by the channel their conversation came in on, biggest first. */
+  readonly bySource?: readonly { readonly channel: string; readonly count: number; readonly value: Money | null }[];
+  /** Rule 166 — how many orders stand, day by day from the first of the month to today. */
+  readonly dailyCount?: readonly number[];
+  /** Rule 166 — the customers (not orders) with an order that stands this month: the share of those who asked. */
+  readonly buyers?: number;
+  /**
+   * Rule 166 (0276) — the connected Shopify store's own sales this month, in the workspace currency, as the 30-minute
+   * read keeps them: in all, by place (`web`, `pos`, `draft`, `other`, biggest first), day by day, and the same days of
+   * last month. Absent: no store's sales are kept.
+   */
+  readonly store?: StoreSales;
 };
+
+export type StoreSales = {
+  readonly count: number;
+  readonly value: Money | null;
+  readonly before: Money | null;
+  readonly bySource: readonly { readonly source: string; readonly count: number; readonly value: Money | null }[];
+  readonly daily: readonly number[];
+  readonly dailyCount: readonly number[];
+};
+
+/** Rule 166 (0276) — the store's own sales this month (and the same days of last month), from `shopify_sales_days`. */
+export async function loadStoreSales(tx: Tx, B: BusinessId, zone: string, now: Date): Promise<StoreSales | undefined> {
+  // Summed in the database, in the workspace currency only: money never passes through a JavaScript number.
+  const rows = (await sql<{ part: string; key: string; orders: number; total: string; currency: string }>`
+    with m as (select date_trunc('month', (${now}::timestamptz at time zone ${zone}))::date as first,
+                      (${now}::timestamptz at time zone ${zone})::date as today),
+    d as (
+      select d.day, d.source, d.orders, d.total, b.currency, d.day >= m.first as now_month
+        from shopify_sales_days d join businesses b on b.id = d.business_id, m
+       where d.business_id = ${B}::uuid and d.currency = b.currency and d.orders > 0
+         and ((d.day >= m.first and d.day <= m.today)
+           or (d.day >= (m.first - interval '1 month')::date and d.day <= (m.first - interval '1 month')::date + (m.today - m.first)))
+    )
+    select 'before' as part, '' as key, sum(orders)::int as orders, sum(total)::text as total, min(currency) as currency from d where not now_month having count(*) > 0
+    union all select 'place', source, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by source
+    union all select 'day', extract(day from day)::int::text, sum(orders)::int, sum(total)::text, min(currency) from d where now_month group by day`.execute(tx)).rows;
+  const places = rows.filter((r) => r.part === 'place');
+  const before = rows.find((r) => r.part === 'before');
+  // Nothing sold this month but some the same days of last month: the store still counts, at nothing, so the
+  // comparison shows the fall instead of leaving the store out.
+  if (!places.length && !before) return undefined;
+  const currency = (places[0] ?? before)!.currency;
+  const today = Number((await sql<{ d: number }>`select extract(day from (${now}::timestamptz at time zone ${zone}))::int as d`.execute(tx)).rows[0]?.d ?? 1);
+  const daily = new Array<number>(today).fill(0);
+  const dailyCount = new Array<number>(today).fill(0);
+  for (const r of rows.filter((x) => x.part === 'day')) {
+    const n = Number(r.key);
+    const m = moneyFromRow(r.total, currency);
+    if (n >= 1 && n <= today) { daily[n - 1] = m ? numeralOf(m) : 0; dailyCount[n - 1] = r.orders; }
+  }
+  const positive = (m: Money | null): Money | null => (m && isPositive(m) ? m : null);
+  const bySource = places.map((p) => ({ source: p.key, count: p.orders, value: positive(moneyFromRow(p.total, currency)) }))
+    .sort((x, y) => (y.value ? numeralOf(y.value) : 0) - (x.value ? numeralOf(x.value) : 0) || y.count - x.count);
+  const total = bySource.reduce<Money | null>((a, p) => (p.value ? (a ? addMoney(a, p.value) : p.value) : a), null);
+  return {
+    count: bySource.reduce((a, p) => a + p.count, 0),
+    value: positive(total),
+    before: before ? positive(moneyFromRow(before.total, currency)) : null,
+    bySource,
+    daily, dailyCount,
+  };
+}
 
 /** Midnight on the first of this month, in the workspace's zone. */
 const monthStart = (zone: string, now: Date) =>
@@ -36,7 +109,7 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
   const start = monthStart(zone, now);
   const r = (await sql<{
     kind: string | null; currency: string; asked: number; price_n: number; price_v: string; price_other: number;
-    samples: number; samples_open: number; orders: number; order_v: string; order_other: number;
+    samples: number; samples_open: number; orders: number; order_v: string; order_other: number; prev_n: number; prev_v: string; buyers: number;
   }>`
     with b as (select kind, currency from businesses where id = ${B}::uuid),
     given as (
@@ -46,9 +119,16 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
        order by q.conversation_id, q.created_at desc
     ),
     standing as (
-      select o.total_value_usd as total, o.currency from orders o
+      select o.total_value_usd as total, o.currency, o.conversation_id from orders o
        where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
          and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+    ),
+    before as (
+      select o.total_value_usd as total, o.currency from orders o
+       where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+         and coalesce(o.confirmed_at, o.created_at) >= ${start} - interval '1 month'
+         and coalesce(o.confirmed_at, o.created_at) < (${start} - interval '1 month') + (${now}::timestamptz - ${start})
+         and ${notOwnerTesting('o.conversation_id')}
     )
     select b.kind, b.currency,
       (select count(distinct c.client_id)::int from messages m join conversations c on c.id = m.conversation_id
@@ -60,15 +140,58 @@ export async function loadSplitSales(tx: Tx, B: BusinessId, zone: string, now: D
       (select count(*)::int from sample_requests s where s.business_id = ${B}::uuid and s.requested_at >= ${start} and s.handled_at is null and ${notOwnerTesting('s.conversation_id')}) as samples_open,
       (select count(*)::int from standing) as orders,
       (select count(*) filter (where currency is distinct from b.currency)::int from standing) as order_other,
-      (select coalesce(sum(total) filter (where currency = b.currency), 0)::text from standing) as order_v
+      (select coalesce(sum(total) filter (where currency = b.currency), 0)::text from standing) as order_v,
+      (select count(distinct c.client_id)::int from standing st join conversations c on c.id = st.conversation_id) as buyers,
+      (select count(*)::int from before) as prev_n,
+      (select coalesce(sum(total) filter (where currency = b.currency), 0)::text from before) as prev_v
     from b`.execute(tx)).rows[0];
+  const daily = (await sql<{ d: number; v: string }>`
+    select extract(day from (coalesce(o.confirmed_at, o.created_at) at time zone ${zone}))::int as d, sum(o.total_value_usd)::text as v
+      from orders o join businesses b on b.id = o.business_id
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[]) and o.currency = b.currency
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     group by 1`.execute(tx)).rows;
+  const counts = (await sql<{ d: number; n: number }>`
+    select extract(day from (coalesce(o.confirmed_at, o.created_at) at time zone ${zone}))::int as d, count(*)::int as n
+      from orders o
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     group by 1`.execute(tx)).rows;
+  const sources = (await sql<{ channel: string; n: number; v: string; other: number; currency: string }>`
+    select coalesce(c.channel, 'other') as channel, count(*)::int as n,
+           coalesce(sum(o.total_value_usd) filter (where o.currency = b.currency), 0)::text as v,
+           count(*) filter (where o.currency is distinct from b.currency)::int as other, b.currency
+      from orders o join businesses b on b.id = o.business_id left join conversations c on c.id = o.conversation_id
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     group by 1, b.currency order by coalesce(sum(o.total_value_usd) filter (where o.currency = b.currency), 0) desc, count(*) desc`.execute(tx)).rows
+    .map((x) => ({ channel: x.channel, count: x.n, value: x.n > x.other ? moneyFromRow(x.v, x.currency) : null }));
+  const today = Number((await sql<{ d: number }>`select extract(day from (${now}::timestamptz at time zone ${zone}))::int as d`.execute(tx)).rows[0]?.d ?? 1);
+  const days = new Array<number>(today).fill(0);
+  for (const d of daily) if (d.d >= 1 && d.d <= today) days[d.d - 1] = Number(d.v);
+  const dayCounts = new Array<number>(today).fill(0);
+  for (const d of counts) if (d.d >= 1 && d.d <= today) dayCounts[d.d - 1] = d.n;
+  const latest = (await sql<{ conversation_id: string | null; name: string | null; channel: string | null; at: Date; total: string; currency: string }>`
+    select o.conversation_id::text as conversation_id, cl.display_name as name, c.channel, coalesce(o.confirmed_at, o.created_at) as at, o.total_value_usd::text as total, o.currency
+      from orders o left join conversations c on c.id = o.conversation_id left join clients cl on cl.id = c.client_id
+     where o.business_id = ${B}::uuid and o.status = any(${[...SPEND_STATUSES]}::text[])
+       and coalesce(o.confirmed_at, o.created_at) >= ${start} and ${notOwnerTesting('o.conversation_id')}
+     order by at desc limit 3`.execute(tx)).rows.map((o) => ({ conversationId: o.conversation_id, name: o.name, channel: o.channel, at: new Date(o.at), value: moneyFromRow(o.total, o.currency) }));
+  const store = await loadStoreSales(tx, B, zone, now);
   if (!r) return { kind: null, asked: 0, price: { count: 0, value: null, otherCurrency: 0 }, sample: { count: 0, open: 0 }, order: { count: 0, value: null, otherCurrency: 0 } };
   return {
     kind: r.kind,
     asked: r.asked,
+    buyers: r.buyers,
     price: { count: r.price_n, value: r.price_n > r.price_other ? moneyFromRow(r.price_v, r.currency) : null, otherCurrency: r.price_other },
     sample: { count: r.samples, open: r.samples_open },
     order: { count: r.orders, value: r.orders > r.order_other ? moneyFromRow(r.order_v, r.currency) : null, otherCurrency: r.order_other },
+    orderBefore: r.prev_n > 0 && Number(r.prev_v) > 0 ? moneyFromRow(r.prev_v, r.currency) : null,
+    daily: days,
+    latest,
+    bySource: sources,
+    dailyCount: dayCounts,
+    ...(store ? { store } : {}),
   };
 }
 
@@ -112,6 +235,8 @@ export type SplitBooks = {
   /** Bank lines not yet matched for which the rule found a posted payment: what the bank page offers to approve. */
   readonly matched: number;
   readonly year: { readonly startsOn: string; readonly endsOn: string; readonly state: 'open' | 'closed' } | null;
+  /** Rule 166 — money in, day by day from the first of the month to today (one figure a day, in the books' currency). */
+  readonly daily?: readonly number[];
 };
 
 export async function loadSplitBooks(tx: Tx, businessId: string, today: string): Promise<SplitBooks> {
@@ -127,6 +252,13 @@ export async function loadSplitBooks(tx: Tx, businessId: string, today: string):
          join journals j on j.id = e.journal_id join accounts a on a.id = l.account_id
         where l.business_id = ${businessId}::uuid and ${counted} and a.kind = 'expense' and e.entry_date between ${firstOfMonth}::date and ${today}::date), 0)::text as money_out`
     .execute(tx)).rows[0]!;
+  const daily = (await sql<{ d: number; v: string }>`
+    select extract(day from e.entry_date)::int as d, sum(l.book_credit - l.book_debit)::text as v
+      from journal_lines l join journal_entries e on e.id = l.entry_id join journals j on j.id = e.journal_id join accounts a on a.id = l.account_id
+     where l.business_id = ${businessId}::uuid and ${counted} and a.kind = 'income' and e.entry_date between ${firstOfMonth}::date and ${today}::date
+     group by 1`.execute(tx)).rows;
+  const days = new Array<number>(Number(today.slice(8, 10))).fill(0);
+  for (const r of daily) if (r.d >= 1 && r.d <= days.length) days[r.d - 1] = Number(r.v);
   const profit = (await sql<{ p: string }>`select (${m.money_in}::numeric - ${m.money_out}::numeric)::text as p`.execute(tx)).rows[0]!.p;
 
   const owedRows = sql`
@@ -171,6 +303,7 @@ export async function loadSplitBooks(tx: Tx, businessId: string, today: string):
     },
     matched,
     year: y ? { startsOn: y.starts_on, endsOn: y.ends_on, state: y.state } : null,
+    daily: days,
   };
 }
 
@@ -219,4 +352,96 @@ export async function loadDayLine(tx: Tx, B: BusinessId, zone: string, now: Date
   for (const r of rows) { if (r.day === 0) today[r.h] = r.n; else if (r.day === 1) yesterday[r.h] = r.n; }
   for (const r of handedRows) handed[r.h] = r.n;
   return { hour, today, yesterday, handed, wrote };
+}
+
+/** Rule 166, round 5 — the month, day by day: conversations first answered each day, this month and last. */
+export type MonthLine = {
+  /** Today's day of the month, 1 to 31. */
+  readonly day: number;
+  /** Per day of this month, from the 1st to today. */
+  readonly thisMonth: readonly number[];
+  /** Per day of last month, its whole length. */
+  readonly lastMonth: readonly number[];
+};
+
+export async function loadMonthLine(tx: Tx, B: BusinessId, zone: string, now: Date): Promise<MonthLine> {
+  const m = (await sql<{ first: Date; day: number; last_len: number }>`
+    select (date_trunc('month', ${now}::timestamptz at time zone ${zone}) - interval '1 month') at time zone ${zone} as first,
+           extract(day from ${now}::timestamptz at time zone ${zone})::int as day,
+           extract(day from date_trunc('month', ${now}::timestamptz at time zone ${zone}) - interval '1 day')::int as last_len`.execute(tx)).rows[0]!;
+  const rows = (await sql<{ ago: number; d: number; n: number }>`
+    with firsts as (
+      select o.conversation_id, (date_trunc('day', o.sent_at at time zone ${zone}))::date as d
+        from outbound_messages o
+       where o.business_id = ${B} and o.origin = 'employee' and o.status in ('sent', 'delivered', 'read')
+         and o.sent_at >= ${m.first} and ${notOwnerTesting('o.conversation_id')}
+       group by 1, 2
+    )
+    select ((date_trunc('month', ${now}::timestamptz at time zone ${zone}))::date > f.d)::int as ago,
+           extract(day from f.d)::int as d, count(*)::int as n
+      from firsts f group by 1, 2`.execute(tx)).rows;
+  const thisMonth = new Array<number>(m.day).fill(0), lastMonth = new Array<number>(m.last_len).fill(0);
+  for (const r of rows) {
+    if (r.ago === 0 && r.d <= m.day) thisMonth[r.d - 1] = r.n;
+    else if (r.ago === 1 && r.d <= m.last_len) lastMonth[r.d - 1] = r.n;
+  }
+  return { day: m.day, thisMonth, lastMonth };
+}
+
+// ── What happened lately ─────────────────────────────────────────────────────
+
+/** Rule 166 — one line of the activity on Today: the latest thing that happened in one conversation. */
+export type ActivityItem = {
+  readonly kind: 'order' | 'price' | 'handed' | 'answered' | 'new';
+  readonly conversationId: string;
+  readonly at: Date;
+  readonly name: string | null;
+  readonly channel: string | null;
+  /** The order's or the price's total, in the currency it was given in. */
+  readonly value: Money | null;
+};
+
+/**
+ * Rule 166 — WHAT HAPPENED LATELY. The latest event of each conversation in the last seven days, newest first: an order
+ * that stands, a price given, a hand-over to a person, a reply of the assistant's that went out, a customer writing for
+ * the first time. Each by the definition the other pages read (`SPEND_STATUSES`, `PRICE_GIVEN`, "handled"); the
+ * owner's own test conversations are left out. One line a conversation, so one busy customer does not fill the list.
+ */
+export async function loadActivity(tx: Tx, B: BusinessId, now: Date, limit = 6): Promise<readonly ActivityItem[]> {
+  const since = new Date(now.getTime() - 7 * 86_400_000);
+  const rows = (await sql<{ kind: ActivityItem['kind']; conversation_id: string; at: Date; name: string | null; channel: string | null; total: string | null; currency: string | null }>`
+    with ev as (
+      select 'order' as kind, o.conversation_id, coalesce(o.confirmed_at, o.created_at) as at, o.total_value_usd::text as total, o.currency, 5 as rank
+        from orders o where o.business_id = ${B} and o.status = any(${[...SPEND_STATUSES]}::text[])
+         and coalesce(o.confirmed_at, o.created_at) >= ${since} and o.conversation_id is not null
+      union all
+      select 'price', q.conversation_id, q.created_at, q.total_usd::text, q.currency, 4
+        from quotes q where q.business_id = ${B} and q.created_at >= ${since} and ${PRICE_GIVEN}
+      union all
+      select 'handed', e.conversation_id, e.created_at, null, null, 3
+        from conversation_events e join conversations c on c.id = e.conversation_id
+       where c.business_id = ${B} and e.type = 'handoff' and e.created_at >= ${since}
+      union all
+      select 'answered', o.conversation_id, max(o.sent_at), null, null, 2
+        from outbound_messages o where o.business_id = ${B} and o.origin = 'employee' and o.status in ('sent', 'delivered', 'read') and o.sent_at >= ${since}
+       group by o.conversation_id
+      union all
+      select 'new', c.id, min(m.sent_at), null, null, 1
+        from messages m join conversations c on c.id = m.conversation_id
+       where c.business_id = ${B} and m.direction = 'inbound'
+       group by c.id having min(m.sent_at) >= ${since}
+    ),
+    latest as (
+      select distinct on (ev.conversation_id) ev.* from ev
+       where ${notOwnerTesting('ev.conversation_id')}
+       order by ev.conversation_id, ev.at desc, ev.rank desc
+    )
+    select l.kind, l.conversation_id::text as conversation_id, l.at, cl.display_name as name, c.channel, l.total, l.currency
+      from latest l join conversations c on c.id = l.conversation_id left join clients cl on cl.id = c.client_id
+     where l.at <= ${now}
+     order by l.at desc limit ${limit}`.execute(tx)).rows;
+  return rows.map((r) => ({
+    kind: r.kind, conversationId: r.conversation_id, at: new Date(r.at), name: r.name, channel: r.channel,
+    value: r.total !== null && r.currency ? moneyFromRow(r.total, r.currency) : null,
+  }));
 }
