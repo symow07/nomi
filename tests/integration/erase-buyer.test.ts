@@ -162,6 +162,8 @@ const GLOBAL = new Set(['_migrations', 'backup_runs', 'backup_failures', 'signup
   'model_checks',
   // 0166 — every five-minute model check, kept a month: the installation's, no business's.
   'model_check_log',
+  // 0274 (rule 159) — the vault of selling know-how and the works it cites: the installation's reference text, no customer's words.
+  'know_how', 'know_how_sources',
   // 0167 — production behind main: commits only, the installation's, no business's.
   'deploy_lag',
   // Phase 5 (0171) — chart templates, shared by every workspace and written by migrations; (0172) the years each

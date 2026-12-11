@@ -1,5 +1,7 @@
 import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { renderAskBox, renderTopicsPage, isTopic, TOPIC_STEP, ASK_PATH, TOPICS_PATH } from './askAsCustomer.js';
+import { renderKnowsPage, knowsView, KNOWS_PATH } from './knowHowPage.js';
+import { readVault, readLearned, learnedFilter } from '../../db/knowHow.js';
 import { askedQuestion, QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
 import type { FirstLookResult } from '../../pipeline/firstLook.js';
 import { renderFirstLook, LOOK_PATH, LOOK_VERDICT_PATH, VERDICTS, type Verdict } from './firstLook.js';
@@ -618,6 +620,20 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   });
 
   // Jury fix D9 (AGENT-M8) — the topics that always come to the owner: one-step procedures whose step is the hand-off.
+  // Rule 160 — what the assistant knows: the selling know-how (rule 159) and the answers it learned (rule 153). Read only.
+  app.get(KNOWS_PATH, authed('knowledge', async (s, req, locale) => {
+    const bid = parseBusinessId(s.businessId);
+    if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });
+    const q = req.query as { view?: unknown; show?: unknown };
+    const view = knowsView(q.view);
+    const bodyHtml = view === 'vault'
+      ? renderKnowsPage(locale, { view, ...await withTenantTx(deps.db, bid.value, (tx) => readVault(tx)) })
+      : await (async () => {
+        const filter = learnedFilter(q.show);
+        return renderKnowsPage(locale, { view, filter, ...await withTenantTx(deps.db, bid.value, (tx) => readLearned(tx, filter)) });
+      })();
+    return { title: t(locale, 'kh.title'), bodyHtml };
+  }));
   app.get(TOPICS_PATH, authed('knowledge', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });

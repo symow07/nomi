@@ -152,6 +152,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
     '/app/assistant/go-live', ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/activity', '/app/assistant/knowledge',
     '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
     '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice',
+    '/app/assistant/knows',
   ] },
   // The jury fixes (S4): Team's invite form and its table of roles, and Business profile's two parts, are sub-pages.
   { hub: '/app/settings/team', routes: ['/app/settings/team/invite', '/app/settings/team/roles'] },

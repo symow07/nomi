@@ -556,7 +556,8 @@ import type { Db } from './client.js';
 // 270 = the meanings by text-embedding-3-large at 1024, one key (meaning_key()), the floor passed by the code (0270; B2's live check). 0269 is Books'.
 // 271 = the assistant says what it is when asked; the opening sentence is the operator's `disclose_first` flag (0271; rule 149).
 // 272 = the answer bank: replies kept with their question and said again, also with every provider down (0272; rule 153).
-export const REQUIRED_SCHEMA_VERSION = 273;
+// 274 = the vault of selling know-how: `know_how`, its sources, `know_how_sync`, per-workspace `know_how_uses`, answer path 'know_how' (0274; rule 159).
+export const REQUIRED_SCHEMA_VERSION = 274;
 
 export type SchemaState = {
   readonly required: number;
