@@ -8,7 +8,7 @@ export const INBOX_CONVERSATION_EN = {
   'inbox.tools.failed': 'This could not be opened. Try again, or open the full page.',
   'inbox.tools.busy': 'Working on your question…',
   'inbox.tools.question': 'Ask about this customer',
-  'inbox.tools.placeholder': "Ask about this customer, your products or what you have taught",
+  'inbox.tools.placeholder': "Ask about this customer",
   'inbox.tools.context': 'Using the current conversation with {customer}.',
   'inbox.tools.intro': 'Read what is on record, catch up on this chat, or prepare a reply. Nothing is sent from here.',
   'inbox.tools.lastOrder': 'Last order',
