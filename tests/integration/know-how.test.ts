@@ -97,6 +97,36 @@ d('rule 159 · the vault (requires DATABASE_URL)', () => {
     expect(await usesOf(BIZ)).toHaveLength(2);
   });
 
+  // Rule 160 — what the owner's page reads: the vault in order with this workspace's counts, and its own learned answers.
+  it('the page reads the vault with its own counts, and its own learned answers by filter', async () => {
+    const { syncKnowHow, readVault, readLearned } = await import('../../src/db/knowHow.js');
+    const { KNOW_HOW_VAULT } = await import('../../src/core/conversation/knowHowVault.js');
+    await syncKnowHow(db);
+    const v = await tx(BIZ, (t) => readVault(t));
+    expect(v.entries.map((e) => e.id)).toEqual(KNOW_HOW_VAULT.map((e) => e.id));
+    expect(v.entries.find((e) => e.id === 'thanks')).toMatchObject({ guided: 1, said: 1 });
+    expect((await tx(OTHER, (t) => readVault(t))).entries.find((e) => e.id === 'thanks')).toMatchObject({ guided: 0, said: 0 });
+    expect(v.sources.length).toBeGreaterThan(0);
+    const conv = await tx(BIZ, async (t) => {
+      const client = (await sql<{ id: string }>`insert into clients (business_id, phone, display_name)
+        values (${BIZ}, ${`+3364${RUN}`}, 'Page Test') returning id::text as id`.execute(t)).rows[0]!.id;
+      return (await sql<{ id: string }>`insert into conversations (business_id, client_id, channel, phase)
+        values (${BIZ}, ${client}::uuid, 'whatsapp', 'clarification') returning id::text as id`.execute(t)).rows[0]!.id;
+    });
+    const keep = (n: string, status: string, reusable: boolean, why: string[]) => tx(BIZ, (t) => sql`
+      insert into answer_bank (business_id, conversation_id, turn_message_id, question, question_key, language, phase, answer, source, status, reusable, why_not)
+      values (${BIZ}, ${conv}::uuid, ${`kh-${RUN}-${n}`}, ${`Question ${n}?`}, ${`question ${n}`}, 'en', 'clarification', ${`Answer ${n}.`},
+              'sent_alone', ${status}, ${reusable}, ${why}::text[])`.execute(t));
+    await keep('a', 'active', true, []);
+    await keep('b', 'awaiting', true, []);
+    await keep('c', 'active', false, ['order']);
+    const active = await tx(BIZ, (t) => readLearned(t, 'active'));
+    expect(active.counts).toEqual({ active: 1, awaiting: 1, kept: 1 });
+    expect(active.rows.map((r) => r.answer)).toEqual(['Answer a.']);
+    expect((await tx(BIZ, (t) => readLearned(t, 'kept'))).rows.map((r) => r.whyNot)).toEqual([['order']]);
+    expect((await tx(OTHER, (t) => readLearned(t, 'active'))).counts).toEqual({ active: 0, awaiting: 0, kept: 0 });
+  });
+
   const roles = APP_URL && ADMIN_URL ? it : it.skip;
   roles('the app\'s role reads the vault and cannot write it, nor delete a use', async () => {
     const app = new pg.Client({ connectionString: APP_URL }); await app.connect();
