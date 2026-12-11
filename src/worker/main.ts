@@ -40,7 +40,7 @@ import {
   handOverUnanswered, handToPerson, recordReceivedMessage, recordTypedMessage, unansweredIn,
 } from '../pipeline/received.js';
 import { parseBusinessId, parseConversationId } from '../core/types/ids.js';
-import { QUEUES, startBoss, INBOUND_WORK, inboundGroup, type InboundJob, type NotifyJob } from '../queue/boss.js';
+import { QUEUES, startBoss, INBOUND_WORK, inboundGroup, type InboundJob, type NotifyJob, type ProcessRole } from '../queue/boss.js';
 import { alertKindFor, interrupts, sendAlert } from '../pipeline/notify.js';
 import { loggableLine, loggableMessage } from '../security/loggable.js';
 import { rememberingOrderLookup, recordOrderSourced } from '../pipeline/orderSourced.js';
@@ -71,6 +71,8 @@ export async function startWorker(
      * its sign-in address. Absent: errors are recorded, and nobody is told.
      */
     PILOT_BUSINESS_ID?: string;
+    /** THE SPLIT (2026-12-11) — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
+    ROLE?: ProcessRole;
   },
   /**
    * G2b — the ports themselves, built by the entrypoint from the provider
@@ -120,7 +122,7 @@ export async function startWorker(
   } = {},
 ) {
   const db = createDb(env.DATABASE_URL);
-  const boss = await startBoss(env.DATABASE_URL);
+  const boss = await startBoss(env.DATABASE_URL, env.ROLE ?? 'all');
   /**
    * CC-10 — errors are written down (`app_errors`) and the operator is told.
    * Built here, beside the pool and the queue it writes through, and handed

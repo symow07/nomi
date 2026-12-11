@@ -98,7 +98,7 @@ import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
 import { askAsCustomer } from './pipeline/askAsCustomer.js';
 import { firstLook } from './pipeline/firstLook.js';
-import { QUEUES, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
+import { QUEUES, processRoleFrom, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
 import { handleEcho, ECHO_SETTLE_SECONDS } from './pipeline/echo.js';
@@ -333,6 +333,8 @@ export function validateEnv(env: Record<string, string | undefined>, recipients:
     if (v.includes('CHANGE_ME')) problems.push(`${name}: placeholder`);
     else if (!shape(v)) problems.push(`${name}: invalid shape`);
   }
+  // THE SPLIT (2026-12-11) — a misspelt role would otherwise start a process that quietly takes no jobs, or all of them.
+  try { processRoleFrom(env); } catch (e) { problems.push((e as Error).message); }
   if (problems.length) return { ok: false, problems };
 
   const pick = (name: string): { [k: string]: string } | Record<string, never> =>
@@ -673,6 +675,8 @@ export async function buildProduction(
     ...(cfg.PUBLIC_BASE_URL ? { PUBLIC_BASE_URL: cfg.PUBLIC_BASE_URL } : {}),
     // CC-10 — whoever runs this installation hears of its errors.
     PILOT_BUSINESS_ID: process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID,
+    // THE SPLIT (2026-12-11) — pages only, jobs only, or both (src/queue/boss.ts).
+    ROLE: processRoleFrom(process.env),
   }, mediaPorts, overrides?.models ?? {},
     {
       ...(overrides?.autonomyReleased ? { autonomyReleased: overrides.autonomyReleased } : {}),
@@ -2479,6 +2483,10 @@ if (isMain) {
     log: (line, err) => console.error(line, loggableLine(err)),
   });
   await prod.app.listen({ port: v.cfg.PORT, host: '0.0.0.0' });
+  { const role = processRoleFrom(process.env);
+    console.log(role === 'web' ? 'Process role: web — serves pages and queues jobs; a worker process takes them (NOMI_ROLE).'
+      : role === 'worker' ? 'Process role: worker — takes every queue\'s jobs and runs the cron; its pages are for the health check (NOMI_ROLE).'
+      : 'Process role: all — pages and jobs in this one process (NOMI_ROLE unset).'); }
   // CC-10 — the dead-man's switch: only now that /health can answer on loopback.
   await startHeartbeat(prod.boss, { url: v.cfg.HEALTH_PING_URL ?? null, port: v.cfg.PORT, db: prod.db, model: prod.primaryModel, alarms: prod.alarms });
   if (prod.ownerAccessCodeGenerated) {

@@ -244,12 +244,40 @@ export type AppErrorAlertJob = {
   more: number;
 };
 
-export async function startBoss(connectionString: string): Promise<PgBoss> {
+/**
+ * THE SPLIT (2026-12-11) — which part of Nomi this process runs, from `NOMI_ROLE`:
+ *
+ *   · `all` (the default, and what one process has always been): the pages and every queue's worker;
+ *   · `web`: the pages only. It queues jobs and never takes one: no worker, no cron, no queue upkeep. Any number of
+ *     these can run side by side behind the platform's load balancer, because a page keeps nothing in the process
+ *     that the next request needs (sessions are signed cookies, state is in Postgres);
+ *   · `worker`: everything, as `all` does; the pages it serves are only for its health check. Run ONE alongside the
+ *     `web` processes, so a burst of customers' messages never slows a page and a burst of page loads never delays
+ *     a reply.
+ */
+export type ProcessRole = 'all' | 'web' | 'worker';
+export const PROCESS_ROLES: readonly ProcessRole[] = ['all', 'web', 'worker'];
+export function processRoleFrom(env: Readonly<Record<string, string | undefined>>): ProcessRole {
+  const v = (env['NOMI_ROLE'] ?? '').trim().toLowerCase();
+  if (v === '') return 'all';
+  if ((PROCESS_ROLES as readonly string[]).includes(v)) return v as ProcessRole;
+  throw new Error(`NOMI_ROLE: "${v}" is not one of ${PROCESS_ROLES.join(', ')}`);
+}
+/** Does this process take jobs off the queues (and keep them, and fire the cron)? */
+export const takesJobs = (role: ProcessRole): boolean => role !== 'web';
+
+export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
   const boss = new PgBoss({
     connectionString,
     schema: 'pgboss',
     // migrations run as the app role's owner; pg-boss manages its own schema
+    // THE SPLIT — a web process sends jobs only: the cron and the queues' upkeep belong to the worker.
+    ...(takesJobs(role) ? {} : { supervise: false, schedule: false }),
   });
+  if (!takesJobs(role)) {
+    // Every `work` call across the app registers nothing here: the worker process takes those jobs.
+    (boss as { work: unknown }).work = async () => '';
+  }
   // D2 — the error's kind, code and frames; a database error's `detail` holds the row.
   boss.on('error', (err: Error) => console.error('[pg-boss]', loggableLine(err)));
   await boss.start();
