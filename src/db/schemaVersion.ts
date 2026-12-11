@@ -557,8 +557,9 @@ import type { Db } from './client.js';
 // 271 = the assistant says what it is when asked; the opening sentence is the operator's `disclose_first` flag (0271; rule 149).
 // 272 = the answer bank: replies kept with their question and said again, also with every provider down (0272; rule 153).
 // 273 = the assistant is Nomi (0273; rule 154).
-// 274 = the business's logo on its invoices: books_settings.logo_type, logo_bytes, logo_at (0274; the owner, 2026-12-11).
-export const REQUIRED_SCHEMA_VERSION = 274;
+// 274 = the vault of selling know-how: `know_how`, its sources, `know_how_sync`, per-workspace `know_how_uses`, answer path 'know_how' (0274; rule 159).
+// 275 = the business's logo on its invoices: books_settings.logo_type, logo_bytes, logo_at (0275; the owner, 2026-12-11).
+export const REQUIRED_SCHEMA_VERSION = 275;
 
 export type SchemaState = {
   readonly required: number;

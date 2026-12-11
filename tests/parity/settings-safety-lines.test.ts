@@ -142,11 +142,11 @@ describe('the harness draws every page of the Settings menu', () => {
   });
 
   // Jury fixes E8 (Apps and connections) and E12 (Team merged into Your plan).
-  it('the menu is grouped by the seller\'s jobs (jury fixes, S1): ten pages of its own, the assistant\'s thirteen (rule 158), six of Books', () => {
+  it('the menu is grouped by the seller\'s jobs (jury fixes, S1): ten pages of its own, the assistant\'s fourteen (rules 158, 160), six of Books', () => {
     const own = SETTINGS_MENU_PAGES.filter((p) => !['books', 'books-off', 'books-accountant', 'assistant', 'teach', 'try'].includes(p.group));
     expect(own).toHaveLength(10);
     // Rule 158: the assistant's setup, in three groups (Ask it as a customer, a place on Knowledge, is not counted)
-    expect(SETTINGS_MENU_PAGES.filter((p) => ['assistant', 'teach', 'try'].includes(p.group))).toHaveLength(13);
+    expect(SETTINGS_MENU_PAGES.filter((p) => ['assistant', 'teach', 'try'].includes(p.group))).toHaveLength(14);
     // Jury fix I5 (rule 144): with Books off, its group holds one page — the switch
     expect(SETTINGS_MENU_PAGES.filter((p) => p.group === 'books-off')).toHaveLength(1);
     // Jury fix I11 (rule 144): four of Books for the owner, two behind "For your accountant"

@@ -32,6 +32,7 @@ import { carriesOurJson } from '../core/safety/rawOutput.js';
 import { addressPolitely } from '../core/safety/politeChinese.js';
 import { addressesInGender } from '../core/safety/address.js';
 import { askedTheSame, BANK_MEANING_MIN, BANK_WORDS_MIN, questionKey } from '../core/conversation/answerBank.js';
+import { knowHowFor, knowHowSay, offlineLanguage } from '../core/conversation/knowHow.js';
 import { promisesWhatNothingKeeps } from '../core/safety/unkeptPromise.js';
 import { disclosureFor, withDisclosure, withDisclosureFirst, disclosureStanding } from '../core/conversation/disclosure.js';
 import { onlySignedSentences, strictSetFor, type StrictSigned } from '../core/conversation/strict.js';
@@ -333,6 +334,11 @@ export type TurnResult = {
     readonly refused: readonly { readonly text: string; readonly why: string }[];
     readonly used: string | null;
   };
+  /**
+   * Rule 159 (0274) — the vault: the entries given to the writer as guidance (`guided`), and the entry whose own words
+   * answered with every provider down (`said`). commitTurn counts them. Absent when the vault had nothing to give.
+   */
+  knowHow?: { readonly guided: readonly string[]; readonly said: string | null };
 };
 
 /** Rule 153 — how a turn's question is filed in the answer bank. */
@@ -424,6 +430,9 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   const bankRefused: { text: string; why: string }[] = [];
   let bankWritten: string | null = null;
   let bankUsed: string | null = null;
+  /** Rule 159 — the vault entries that guided the writer, and the one whose words answered with no model. */
+  let knowHowGuided: readonly string[] = [];
+  let knowHowSaid: string | null = null;
 
   // 0229 — the owner's live procedures, read once: the analyser is given their titles, the writer one step.
   const procedures = gated ? [] : await tenant.catalog.procedures();
@@ -517,7 +526,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   // The fixed sentences below are said in it where it is one of the three they
   // are written in.
   const pattern = analysis ? null : (personRequestLanguage(req.text) ?? stockQuestionLanguage(req.text) ?? optOutLanguage(req.text));
-  const analysedLanguage = analysis?.language.detected ?? (pattern ? null : state.preferredLanguage);
+  /*
+   * Rule 159 — with no analysis because every provider is down, a customer whose language is not remembered is read
+   * by the words alone when they leave no doubt (`offlineLanguage`); otherwise nothing changes (rule 65).
+   */
+  const analysedLanguage = analysis?.language.detected ?? (pattern ? null : (state.preferredLanguage
+    ?? (offline !== null ? offlineLanguage(req.text) : null)));
   const gateLang = languageEvidence(req.text, analysedLanguage, pattern) ?? gateLanguage(
     (await history()).filter((m) => m.direction === 'inbound').map((m) => m.text).reverse().slice(0, 3), analysedLanguage);
   const sayIn = fixedLanguage(gateLang);
@@ -1142,7 +1156,27 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           bankUsed = kept.id;
         }
       }
+      /*
+       * Rule 159 (0274) — EVERY PROVIDER DOWN, AND A MESSAGE THAT IS NOTHING BUT A MOMENT NEEDING NO FACT ("hi",
+       * "thanks!", "are you there?", "I'll think about it"): the vault's own words for it, in the customer's language,
+       * through the same guards as a kept answer. Anything else still throws, and the queue's retries and hand-over run.
+       */
+      if (reply === null && offline && gateLang !== UNDETERMINED && orderCtx === null && basket === null && quoteRefusal === null
+          && !(procedureNow && procedureNow.step.kind === 'do') && !asksAboutBeingAi(req.text)) {
+        const v = knowHowSay(req.text, gateLang);
+        const clean = v === null ? null : guardForbidden({ reply: v.text, ownerTerms: forbiddenTerms });
+        if (v && clean?.ok && addressesInGender(clean.value) === null && promisesWhatNothingKeeps(clean.value) === null
+            && guardIdentity({ reply: clean.value, buyerText: req.text }).ok) {
+          reply = clean.value;
+          replyDeterministic = true;
+          answerPath = 'know_how';
+          knowHowSaid = v.entry.id;
+        }
+      }
       if (reply === null && offline) throw offline.error;
+      // Rule 159 — the vault's guidance for the writer: how a good seller handles this moment, never a fact.
+      const guidance = reply === null ? knowHowFor(req.text, gateLang) : [];
+      knowHowGuided = guidance.map((e) => e.id);
 
       const tw = Date.now();
       // B1 — read once (shared with the analyser's read); only when the writer is about to be asked.
@@ -1174,6 +1208,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           // B1 (jury fix) — the writer reads the conversation the analyser read, and knows whether to say hello.
           recentMessages: earlierSaid,
           firstMessage: earlierSaid.length === 0,
+          // Rule 159 — absent when the vault has nothing for this message: the prompt is then today's, byte for byte.
+          ...(guidance.length ? { knowHow: guidance.map((e) => ({ title: e.title, principle: e.principle, do: e.do, dont: e.dont })) } : {}),
         });
         usage.llmCalls++;
         usage.inputTokens += w.usage.inputTokens;
@@ -1538,6 +1574,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         ? [{ text: bankWritten, why: `replaced_${answerPath}` }] : [])],
       used: answerPath === 'banked' && reply !== null ? bankUsed : null,
     },
+    ...(knowHowSaid !== null || (answerPath === 'model' && knowHowGuided.length > 0)
+      ? { knowHow: { guided: answerPath === 'model' ? knowHowGuided : [], said: answerPath === 'know_how' ? knowHowSaid : null } } : {}),
   };
 }
 
@@ -1956,6 +1994,10 @@ export async function commitTurn(
 
     // Rule 153 — a kept answer said again is counted, whether it went alone or waits as a draft.
     if (r.bank?.used && tenant.bank && mode !== 'silent') await tenant.bank.used(r.bank.used);
+    if (r.knowHow && tenant.knowHow && mode !== 'silent') {
+      if (r.knowHow.guided.length) await tenant.knowHow.used(r.knowHow.guided, 'guided');
+      if (r.knowHow.said !== null) await tenant.knowHow.used([r.knowHow.said], 'said');
+    }
 
     const recordDisclosure = async (why: 'first_auto_send' | 'identity_question') => {
       // In this turn's transaction, like the draft beside it. The send is

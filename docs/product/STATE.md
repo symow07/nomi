@@ -22,7 +22,7 @@ past one screen per section; a dated account belongs in `docs/history/`.
 
 | | |
 |---|---|
-| Schema | 273 (`REQUIRED_SCHEMA_VERSION`; next migration 0274) |
+| Schema | 275 (`REQUIRED_SCHEMA_VERSION`; next migration 0276) |
 | Product rules | 156 in force, numbered to 155 ([`docs/team/rules.md`](../team/rules.md)) |
 | Tests | about 10,600 unit, 53 safety scenarios, about 2,900 integration (CI, six shards) |
 | Production | `app.nomidoes.com` on Railway; `main` deploys on merge |

@@ -71,7 +71,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     expect(hrefs(groups())).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
       '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
-      '/app/assistant/knowledge', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
+      '/app/assistant/knowledge', '/app/assistant/knows', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
       '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
       '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
@@ -81,7 +81,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     ]);
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
     expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity',
-      'Knowledge', 'Try it on your own messages', 'How you sell', 'Promises and words', 'Prices', 'Procedures', 'Topics that come to you',
+      'Knowledge', 'What Lily knows', 'Try it on your own messages', 'How you sell', 'Promises and words', 'Prices', 'Procedures', 'Topics that come to you',
       'Did my change break anything?', 'Practice', 'Ask it as a customer', 'Channels', 'Apps and connections', 'Team', 'Plan and billing',
       'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications']);
     // What merged into another page is not an item, and its address lights the page that took it in.

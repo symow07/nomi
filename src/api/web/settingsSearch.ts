@@ -69,6 +69,7 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'firstlook', row: '/app/assistant/first-look', href: '/app/assistant/first-look', label: 'j4.title', page: 'settings.row.assistant' },
   { id: 'prices', row: '/app/assistant/prices', href: '/app/assistant/prices', label: 'prices.d13.title', page: 'settings.row.assistant' },
   { id: 'procedures', row: '/app/assistant/knowledge/procedures', href: '/app/assistant/knowledge/procedures', label: 'procedures.title', page: 'settings.row.assistant' },
+  { id: 'knows', row: '/app/assistant/knows', href: '/app/assistant/knows', label: 'kh.title', page: 'settings.row.assistant' },
   { id: 'topics', row: '/app/assistant/knowledge/to-you', href: '/app/assistant/knowledge/to-you', label: 'd9.topics.title', page: 'settings.row.assistant' },
   { id: 'checks', row: '/app/assistant/knowledge/checks', href: '/app/assistant/knowledge/checks', label: 'cases.title', page: 'settings.row.assistant' },
   { id: 'practice', row: '/app/assistant/practice', href: '/app/assistant/practice', label: 'sandbox.title', page: 'settings.row.assistant' },
