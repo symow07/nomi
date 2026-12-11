@@ -7,7 +7,7 @@ import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { zoneOf } from '../../db/zone.js';
 import { openSuggestionCount } from '../../db/persons.js';
-import { decisionExtras, loadActivity, loadDayLine, loadSplitBooks, loadSplitSales, type ActivityItem, type DayLine, type DecisionExtras, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
+import { decisionExtras, loadActivity, loadDayLine, loadMonthLine, loadSplitBooks, loadSplitSales, type ActivityItem, type DayLine, type DecisionExtras, type MonthLine, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
 import { markSmall, copilotMark } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
 import { t, tn, assistantName, outreachShown } from './say.js';
@@ -42,6 +42,8 @@ export type SplitData = {
   readonly booksOffer?: boolean;
   /** Rule 147 — the day, hour by hour. Absent: not read (the band says the figure alone). */
   readonly day?: DayLine;
+  /** Rule 166, round 5 — the month, day by day, for the band's "This month" side. Absent: not read. */
+  readonly month?: MonthLine;
   /**
    * Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
    * replies it asks a person to check, and the recent questions it could not answer. Absent: not read.
@@ -65,6 +67,7 @@ export async function loadSplitData(db: Db, businessId: string, opts: { readonly
       books: opts.showBooks ? await loadSplitBooks(tx, businessId, dayKey(now, zone)) : null,
       samePerson: await openSuggestionCount(tx),
       day: await loadDayLine(tx, B, zone, now),
+      month: await loadMonthLine(tx, B, zone, now),
       activity: await loadActivity(tx, B, now, 8),
     };
   });
@@ -423,6 +426,36 @@ function dayChart(day: DayLine, locale: Locale): string {
   </figure>`;
 }
 
+/** Rule 166, round 5 — the month's line: conversations answered, running, day by day; last month's dashed behind. */
+function monthChart(m: MonthLine, locale: Locale, name: string): string {
+  const W = 1000, H = 132, L = 8, R = 8, T = 12, B = 24;
+  const len = Math.max(m.lastMonth.length, m.day, 28);
+  const now = running(m.thisMonth, m.day - 1), then = running(m.lastMonth, m.lastMonth.length - 1);
+  const hi = Math.max(now[now.length - 1] ?? 0, then[then.length - 1] ?? 0, 1);
+  const x = (d: number): number => L + ((d + 1) * (W - L - R)) / len;
+  const y = (v: number): number => H - B - (v * (H - T - B)) / hi;
+  const line = (values: readonly number[]): string => curve([[L, y(0)], ...values.map((v, d): [number, number] => [x(d), y(v)])]);
+  const nowLine = line(now), thenLine = line(then);
+  const endX = x(m.day - 1), endY = y(now[now.length - 1] ?? 0);
+  const ticks = [1, 8, 15, 22].filter((d) => d <= len).map((d) =>
+    `<text class="dy-tick" x="${(L + ((d - 1) * (W - L - R)) / len).toFixed(1)}" y="${H - 6}">${esc(show.count(locale, d))}</text>`).join('');
+  const label = `${t(locale, 'face.month.chart', { name })}. ${t(locale, 'face.span.month')}: ${show.count(locale, now[now.length - 1] ?? 0)}. ${t(locale, 'face.legend.last')}: ${show.count(locale, then[then.length - 1] ?? 0)}.`;
+  return `<figure class="dy-chart" dir="ltr">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+      <line class="dy-base" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
+      <path class="dy-then" d="${thenLine}"/>
+      <path class="dy-area" d="${nowLine}L${endX.toFixed(1)} ${H - B}L${L} ${H - B}Z"/>
+      <path class="dy-now" d="${nowLine}" pathLength="1"/>
+      <circle class="dy-end" cx="${endX.toFixed(1)}" cy="${endY.toFixed(1)}" r="4.5"/>
+      ${ticks}
+    </svg>
+    <figcaption class="dy-legend" dir="${show.rtl(locale) ? 'rtl' : 'ltr'}">
+      <span class="dy-key is-now">${esc(t(locale, 'face.span.month'))}</span>
+      <span class="dy-key is-then">${esc(t(locale, 'face.legend.last'))}</span>
+    </figcaption>
+  </figure>`;
+}
+
 /** One headline figure: its mark, the figure, what it counts, and how it compares where there is something to compare. */
 const headline = (mark: string, figure: string, label: string, delta = '', cls = ''): string =>
   `<li class="fc-fig${cls}"><span class="fc-mark">${mark}</span><span class="fc-ft"><span class="fc-n"><bdi>${esc(figure)}</bdi>${delta}</span><span class="fc-l">${esc(label)}</span></span></li>`;
@@ -473,7 +506,16 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
   const money = (m: Money | null): string => (m ? whole(show.money(locale, m)) : '—');
 
   const cards: { readonly key: string; readonly tab: string; readonly html: string }[] = [];
-  cards.push({ key: 'day', tab: t(locale, 'face.tab.day'), html: `
+  // Rule 166, round 5 (the owner, 2026-12-11: "a switch between today and the whole month") — the first card has two
+  // sides, today's and this month's; the head's switch shows one (CSS, no script: `.fc:has(#fc-span-m:checked)`).
+  const month = data.month;
+  const answeredMonth = month ? month.thisMonth.reduce((a, b) => a + b, 0) : 0;
+  const answeredBefore = month ? month.lastMonth.slice(0, month.day).reduce((a, b) => a + b, 0) : 0;
+  const vsLastMonth = !month || answeredMonth === answeredBefore ? ''
+    : chip(answeredMonth > answeredBefore, show.count(locale, Math.abs(answeredMonth - answeredBefore)), t(locale, answeredMonth > answeredBefore ? 'face.delta.more' : 'face.delta.fewer', { n: show.count(locale, Math.abs(answeredMonth - answeredBefore)) }));
+  const monthDrawn = Boolean(month && (answeredMonth > 0 || month.lastMonth.some((n) => n > 0)));
+  cards.push({ key: 'day', tab: `<span class="fc-sd">${esc(t(locale, 'face.tab.day'))}</span><span class="fc-sm">${esc(t(locale, 'face.span.month'))}</span>`, html: `
+    <div class="fc-pane is-day">
     <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'day.cap', { name }))}</h3>${cardDoor('/app/inbox', t(locale, 'face.open.day'))}</div>
     <ul class="fc-figs">
       ${headline(solarSvg('ni', 'chat-round-line', 22), show.count(locale, wrote), tn(locale, 'face.fig.wrote', wrote))}
@@ -481,7 +523,18 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
       ${headline(solarSvg('ni', 'box', 22), show.count(locale, ordersToday), tn(locale, 'face.fig.orders', ordersToday))}
       ${headline(solarSvg('ni', 'banknote', 22), salesFigure, t(locale, 'face.fig.sales'), vsMonth, ' is-money')}
     </ul>
-    ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}` });
+    ${drawn && day ? dayChart(day, locale) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
+    </div>
+    <div class="fc-pane is-month">
+    <div class="fc-ctop"><h3 class="fc-ct">${esc(t(locale, 'face.month.cap', { name }))}</h3>${cardDoor('/app/results', t(locale, 'face.open.day'))}</div>
+    <ul class="fc-figs">
+      ${headline(solarSvg('ni', 'chat-round-line', 22), show.count(locale, s.asked), tn(locale, 'face.fig.wroteMonth', s.asked))}
+      ${headline(copilotMark(24, 'cm'), show.count(locale, answeredMonth), t(locale, 'face.fig.answered', { name }), vsLastMonth, ' is-nomi')}
+      ${headline(solarSvg('ni', 'box', 22), show.count(locale, sold), tn(locale, 'face.fig.ordersMonth', sold))}
+      ${headline(solarSvg('ni', 'banknote', 22), salesFigure, t(locale, 'face.fig.sales'), vsMonth, ' is-money')}
+    </ul>
+    ${monthDrawn && month ? monthChart(month, locale, name) : `<p class="dy-still">${esc(t(locale, 'day.still', { name }))}</p>`}
+    </div>` });
 
   const share = s.asked > 0 ? Math.round((s.order.count / s.asked) * 100) : null;
   const salesChart = sourceRing(sources, salesFigure, locale) || moneyChart(dailySales, locale, t(locale, 'face.sales.chart'));
@@ -529,7 +582,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
   if (data.books) cards.push({ key: 'books', tab: t(locale, 'nav.books'), html: booksCard(data.books, locale) });
 
   const tabs = cards.map((c, i) =>
-    `<a class="fc-tab" href="#fc-c-${c.key}" role="tab" id="fc-t-${c.key}" aria-controls="fc-c-${c.key}" aria-selected="${i === 0}" data-deck-tab="${i}">${esc(c.tab)}</a>`).join('');
+    `<a class="fc-tab" href="#fc-c-${c.key}" role="tab" id="fc-t-${c.key}" aria-controls="fc-c-${c.key}" aria-selected="${i === 0}" data-deck-tab="${i}">${c.key === 'day' ? c.tab : esc(c.tab)}</a>`).join('');
   return `<section class="dy-band fc-band${drawn ? '' : ' is-still'}" aria-labelledby="dy-day" data-deck>
     <h2 class="sr" id="dy-day">${esc(t(locale, 'day.cap', { name }))}</h2>
     <div class="fc-tabrow"><div class="fc-tabs" role="tablist" aria-label="${esc(t(locale, 'face.tabs'))}">${tabs}</div>${notes}</div>
@@ -684,8 +737,12 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   return `<div class="sp td fc">
   <header class="sp-head fc-head">
     <div class="sp-headt">
-      <p class="fc-date">${solarSvg('ni', 'calendar-minimalistic', 18)}<span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
-      <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>${LIVE_SLOT}</div>
+      <p class="fc-date">${solarSvg('ni', 'calendar-mark', 22)}<span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
+      <div class="fc-titlerow"><h1 class="page">${esc(t(locale, 'split.title'))}</h1>
+        <div class="fc-span" role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}">
+          <input class="sr" type="radio" name="fc-span" id="fc-span-d" checked><label for="fc-span-d">${esc(t(locale, 'face.span.day'))}</label>
+          <input class="sr" type="radio" name="fc-span" id="fc-span-m"><label for="fc-span-m">${esc(t(locale, 'face.span.month'))}</label>
+        </div>${LIVE_SLOT}</div>
     </div>
     ${setup || newMessage ? `<div class="fc-headend">${setup}${newMessage}</div>` : ''}
   </header>

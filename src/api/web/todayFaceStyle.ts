@@ -25,8 +25,21 @@ const PINK = 'color-mix(in srgb, var(--color-cue) 55%, var(--color-surface))';
 export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc .fc-head { align-items:flex-start; }
 .fc .fc-head .sp-headt { display:flex; flex-direction:column; align-items:flex-start; gap:0; }
-.fc .fc-date { display:flex; align-items:center; gap:var(--space-8); margin:0 0 var(--space-8); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
-.fc .fc-date .ni { inline-size:18px; block-size:18px; color:var(--color-cue); }
+.fc .fc-date { display:flex; align-items:center; gap:var(--space-8); margin:0 0 var(--space-12); font-size:var(--font-size-title); font-weight:500; color:var(--color-ink); }
+.fc .fc-date .ni { inline-size:22px; block-size:22px; color:var(--color-ink); }
+.fc .fc-span { display:inline-flex; align-items:center; gap:var(--space-4); margin-inline-start:var(--space-8); padding:var(--space-4); border-radius:var(--radius-chip); background:var(--color-sand); }
+.fc .fc-span label { padding:var(--space-8) var(--space-16); border-radius:var(--radius-chip); font-size:var(--font-size-small); font-weight:500; color:var(--color-ink-secondary); cursor:pointer; }
+.fc .fc-span input:checked + label { background:var(--color-surface); color:var(--color-ink); box-shadow:var(--shadow-lift1); }
+.fc .fc-span input:focus-visible + label { box-shadow:0 0 12px 1px var(--color-focus-edge); }
+.fc .fc-pane { display:flex; flex-direction:column; flex:1 1 auto; min-inline-size:0; }
+.fc .fc-band .fc-card .fc-pane > :last-child { margin-block-start:auto; }
+.fc .fc-pane.is-month, .fc .fc-tab .fc-sm { display:none; }
+.fc:has(#fc-span-m:checked) .fc-pane.is-month { display:flex; }
+.fc:has(#fc-span-m:checked) .fc-pane.is-day, .fc:has(#fc-span-m:checked) .fc-tab .fc-sd { display:none; }
+.fc:has(#fc-span-m:checked) .fc-tab .fc-sm { display:inline; }
+.owner-shell .content:has(.fc) > .help-door { display:none; }
+@media (min-width:901px) { .owner-shell .content:has(.fc > .fc-head) .sp-head.fc-head { padding-inline-end:${GUT}; align-items:flex-end; } }
+.fc .fc-date .dy-date { color:var(--color-ink); }
 .fc .fc-date .dy-date::after { content:none; }
 .fc .fc-titlerow { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-12); }
 .fc .fc-head h1.page { font-family:var(--font-display); font-size:var(--font-size-face-title); font-weight:500; line-height:1.05; letter-spacing:-0.015em; }
@@ -122,7 +135,7 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 
 .fc .dy-grid { grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr); gap:var(--space-32) var(--space-48); padding-block-start:var(--space-48); }
 .fc .dy-main > .tw-head { margin:0 0 var(--space-16); line-height:1.25; }
-.fc .dy-main > .tw-head .tw-need { display:inline-flex; align-items:center; gap:var(--space-8); }
+.owner-shell .fc .dy-main > .tw-head .tw-need .dot { display:none; }
 .fc .dy-main > .sp-decide { padding:var(--space-24); border-radius:var(--radius-hero); border:1px solid var(--color-border); background:var(--color-surface); box-shadow:var(--shadow-lift1); }
 .fc .dy-main > .sp-decide::before { content:none; }
 .fc .dy-main > .sp-decide .sp-name { font-family:var(--font-display); font-size:var(--font-size-display); font-weight:500; }
@@ -219,19 +232,14 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc .sp-setup .today-foot { margin:0; padding:0; border:0; background:none; }
 .fc .sp-setup .today-next { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-8); counter-reset:fc-step; }
 .owner-shell .fc .sp-setup .today-next a.deeper { counter-increment:fc-step; display:inline-flex; align-items:center; gap:var(--space-12); margin:0; padding:var(--space-8) var(--space-8) var(--space-8) var(--space-8); border-radius:var(--radius-chip); background:var(--color-ink); box-shadow:var(--shadow-lift1); font-size:var(--font-size-small); font-weight:600; color:var(--color-surface); }
-.owner-shell .fc .sp-setup .today-next a.deeper::before { content:counter(fc-step); display:grid; place-items:center; inline-size:28px; block-size:28px; border-radius:var(--radius-chip); background:linear-gradient(125deg, var(--color-cue), ${LIFT}); color:var(--color-surface); font-size:var(--font-size-caption); font-weight:700; }
+.owner-shell .fc .sp-setup .today-next a.deeper::before { content:counter(fc-step); display:grid; place-items:center; inline-size:28px; block-size:28px; border-radius:var(--radius-chip); background:${ON_INK(16)}; color:var(--color-surface); font-size:var(--font-size-caption); font-weight:700; }
 .owner-shell .fc .sp-setup .today-next a.deeper .go { display:grid; place-items:center; inline-size:28px; block-size:28px; border-radius:var(--radius-chip); background:${ON_INK(14)}; color:var(--color-surface); }
 .owner-shell .fc .sp-setup .today-next a.deeper .go .gi { inline-size:16px; block-size:16px; }
 .owner-shell .fc .sp-setup .today-next a.deeper:hover { box-shadow:0 10px 22px -12px var(--color-ink); }
 .owner-shell .fc .sp-setup .today-next a.deeper:hover .go { background:var(--color-cue); color:var(--color-surface); }
 
-.fc .dy-main > .sp-decide { border:1px solid transparent; background:linear-gradient(var(--color-surface), var(--color-surface)) padding-box, linear-gradient(135deg, ${PINK}, var(--color-border) 45%, var(--color-border) 70%, ${BLUSH2}) border-box; }
-.fc .dy-main > .sp-decide::after { content:""; position:absolute; inset-block-start:-120px; inset-inline-end:-80px; inline-size:320px; block-size:240px; border-radius:var(--radius-chip); background:radial-gradient(closest-side, ${BLUSH2}, transparent); pointer-events:none; }
-.fc .dy-main > .sp-decide > :not(.sr) { position:relative; z-index:1; }
-.fc .dy-main > .sp-decide .sp-who .face { box-shadow:0 0 0 3px var(--color-surface), 0 0 0 5px ${PINK}; }
 .fc .sp-decide .sp-from { display:inline-flex; align-items:center; gap:var(--space-8); margin-block-start:var(--space-8); padding:var(--space-4) var(--space-12) var(--space-4) var(--space-8); border-radius:var(--radius-chip); background:var(--color-sand); font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink); }
 .fc .sp-decide .sp-from .si-ch { inline-size:16px; block-size:16px; }
-.owner-shell .fc .dy-main > .sp-decide .sp-reply { background:linear-gradient(160deg, ${BLUSH2}, ${BLUSH} 70%); }
 .owner-shell .fc .dy-main > .sp-decide .sp-btn { border:0; background:var(--color-sand); color:var(--color-ink); font-weight:500; }
 .owner-shell .fc .dy-main > .sp-decide .sp-btn:hover { background:${BLUSH2}; }
 .owner-shell .fc .dy-main > .sp-decide .sp-send { background:linear-gradient(125deg, ${MID}, var(--color-cue)); color:var(--color-surface); box-shadow:0 10px 22px -12px var(--color-cue); }

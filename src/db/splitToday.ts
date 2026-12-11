@@ -348,6 +348,40 @@ export async function loadDayLine(tx: Tx, B: BusinessId, zone: string, now: Date
   return { hour, today, yesterday, handed, wrote };
 }
 
+/** Rule 166, round 5 — the month, day by day: conversations first answered each day, this month and last. */
+export type MonthLine = {
+  /** Today's day of the month, 1 to 31. */
+  readonly day: number;
+  /** Per day of this month, from the 1st to today. */
+  readonly thisMonth: readonly number[];
+  /** Per day of last month, its whole length. */
+  readonly lastMonth: readonly number[];
+};
+
+export async function loadMonthLine(tx: Tx, B: BusinessId, zone: string, now: Date): Promise<MonthLine> {
+  const m = (await sql<{ first: Date; day: number; last_len: number }>`
+    select (date_trunc('month', ${now}::timestamptz at time zone ${zone}) - interval '1 month') at time zone ${zone} as first,
+           extract(day from ${now}::timestamptz at time zone ${zone})::int as day,
+           extract(day from date_trunc('month', ${now}::timestamptz at time zone ${zone}) - interval '1 day')::int as last_len`.execute(tx)).rows[0]!;
+  const rows = (await sql<{ ago: number; d: number; n: number }>`
+    with firsts as (
+      select o.conversation_id, (date_trunc('day', o.sent_at at time zone ${zone}))::date as d
+        from outbound_messages o
+       where o.business_id = ${B} and o.origin = 'employee' and o.status in ('sent', 'delivered', 'read')
+         and o.sent_at >= ${m.first} and ${notOwnerTesting('o.conversation_id')}
+       group by 1, 2
+    )
+    select ((date_trunc('month', ${now}::timestamptz at time zone ${zone}))::date > f.d)::int as ago,
+           extract(day from f.d)::int as d, count(*)::int as n
+      from firsts f group by 1, 2`.execute(tx)).rows;
+  const thisMonth = new Array<number>(m.day).fill(0), lastMonth = new Array<number>(m.last_len).fill(0);
+  for (const r of rows) {
+    if (r.ago === 0 && r.d <= m.day) thisMonth[r.d - 1] = r.n;
+    else if (r.ago === 1 && r.d <= m.last_len) lastMonth[r.d - 1] = r.n;
+  }
+  return { day: m.day, thisMonth, lastMonth };
+}
+
 // ── What happened lately ─────────────────────────────────────────────────────
 
 /** Rule 166 — one line of the activity on Today: the latest thing that happened in one conversation. */
