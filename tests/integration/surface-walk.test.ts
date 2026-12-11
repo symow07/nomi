@@ -609,6 +609,12 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           // The switchboard's lines (rule 110): one drawing of paths, each a line to the seal, never an icon.
           if (/class="sb-lines"/.test(attrs) && /^(<path class="sb-line is-(on|attention|off|none)" d="[^"]+"\/>)+$/.test(body)) continue;
           // Rule 147: Today's waiting rows carry the channel's own logo (`channelMark`), held to the same drawings.
+          // The conversation's head (the owner, 2026-12-11): the customer's face wears its channel's own logo, held to the
+          // logos' drawings; e-mail and web chat wear a Solar drawing instead, which the family check below holds.
+          if (/class="cu-ch-i"/.test(attrs)) {
+            const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
+            if (drawn.length && drawn.every((d) => logoDrawings.has(d))) continue;
+          }
           if (/class="(sect-ic sect-logo|sb-logo|si-ch)"/.test(attrs)) {
             const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
