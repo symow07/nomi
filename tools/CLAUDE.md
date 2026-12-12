@@ -7,6 +7,7 @@ or Python; nothing here is imported by `src/`.
   the unused-export ceiling in `symbol-baseline.json`), `check-doc-links.mjs` (no dead document link),
   `check-agent-map.mjs` (the instruction files stay short, linked, and the rule index complete), `docs-index.mjs`
   (`docs/INDEX.md` lists every document; after adding or renaming one, run it with `--write`).
+- **Looking**: `screenshots.mjs` (every page as pictures), `clip-scan.mjs` (every cut word, rule 170).
 - **Tests**: `run-integration-isolated.mjs` (its own Postgres), `run-integration.mjs`, `integration-shards.mjs`,
   `pre-pilot.mjs`. **Load**: `load-test.mjs` (pages at once), `rush.mjs` (shops and customers, stand-in AI), `balancer.mjs`.
 - **Schema**: `migrate.mjs`, `migrate-mark.mjs`. **Merging**: `gated-merge.sh`.

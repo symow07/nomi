@@ -141,7 +141,7 @@ done
 curl -sS -c "$J" -o /dev/null -X POST "$BASEURL/login" -H "$FORM" -d "code=$CODE" || fail "login POST"
 
 #  the owner surfaces (the pages as they are since the settings overhaul, rule 104: ONE Settings area)
-get /app                 "$SK/app-home.html"     'class="sp-head"'                      "Home did not render"
+get /app                 "$SK/app-home.html"     'class="page fc-spanh"'                "Home did not render"
 #  Going live: the one readiness list, Start and Stop (jury fix D3: Getting started was merged into it)
 get /app/assistant/go-live "$SK/app-onboard.html" '<h1 class="page">Going live'        "Going live did not render"
 [ "$(curl -sS -b "$J" -o /dev/null -w '%{redirect_url}' "$BASEURL/app/get-started")" = "$BASEURL/app/assistant/go-live" ] \
