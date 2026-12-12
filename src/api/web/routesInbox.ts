@@ -395,7 +395,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       if (step === 'snooze') {
         const choice = snoozeForOf(body.for);
         if (choice) await snoozeConversation(deps.db, bid.value, cid, snoozeUntil(choice, new Date(), workspaceZone()));
-      } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid);
+      } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid, new Date(), personOf(s).id);
       else if (step === 'reopen') await bringConversationBack(deps.db, bid.value, cid);
       else await addStaffNote(deps.db, bid.value, cid, String(body.note ?? ''), personOf(s));
       return reply.redirect(conversationUrl(cid));

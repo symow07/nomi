@@ -288,6 +288,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   '/app/books/fec/:file': { file: 'fy+.txt' }, '/app/settings/data/:file': { file: '=customers.csv' },
   '/app/advisor/c/:id': { id: 'advisorThread' }, '/app/advisor/c/:id/delete': { id: 'advisorThread' },
   '/app/settings/advisor-history/team/:id/delete': { id: 'person' },
+  // Rule 172 — a seat and its photo are a person's own.
+  '/app/team/:id': { id: 'person' }, '/app/team/:id/photo': { id: 'person' },
 };
 
 /** Every name ending in `Id` / `_id` that src/api spells as a string: a form or query field it may read. */
@@ -818,6 +820,8 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
     await one('run', `insert into follow_up_runs (business_id, client_id, conversation_id, source_quote_id, source_outbound_id, episode_key, channel, quoted_at, due_at, delay_days, wording) values ($W, $client, $conv, $quote, $outbound, gen_random_uuid(), 'whatsapp', now(), now() + interval '2 days', 2, 'Follow ' || $MARK) returning id::text as id`);
     await one('volume', `insert into negotiation_rules (business_id, priority, condition, action, is_active) values ($W, 100, '{"qtyGte": 50}', '{"kind": "discount_pct", "value": 5}', true) returning id::text as id`);
     await one('face', `insert into client_faces (client_id, business_id, state, bytes, content_type, version, kept_at) values ($client, $W, 'kept', decode('${png}', 'hex'), 'image/png', '0123456789ab', now()) returning client_id::text as id`);
+    // Rule 172 — the staff person's seat photo, so GET /app/team/:id/photo has one of its own to serve.
+    await one('personPhoto', `update people set photo_type = 'image/png', photo_bytes = decode('${png}', 'hex'), photo_at = now() where id = $person returning id::text as id`);
     // Two finished checks: keep decides one, revert the other (each is decided once).
     for (const k of ['caseCheck', 'caseCheck2']) {
       await one(k, `insert into case_checks (business_id, kind, change, summary, created_by, status) values ($W, 'knowledge', '{"kind":"knowledge","productId":null,"knowledgeKind":"faq","label":"Authz check","content":"Authz answer"}', 'Check ' || $MARK, 'owner', 'done') returning id::text as id`);

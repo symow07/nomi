@@ -22,7 +22,7 @@ import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
+import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole, teamSize } from './say.js';
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
 import { railFigure } from './values.js';
@@ -50,6 +50,7 @@ import { TODAY_FACE_CSS } from './todayFaceStyle.js';
 import { FIT_CSS } from './fitStyle.js';
 import { PREVIEW_CSS } from './customerPreviewStyle.js';
 import { CUSTOMER_REDESIGN_CSS } from './customerRedesignStyle.js';
+import { TEAM_SEATS_CSS } from './teamSeatsStyle.js';
 import { PATTERNS_CSS } from './patternsStyle.js';
 import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
@@ -80,6 +81,8 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app/books', id: 'books' },
   // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
+  // Rule 172 (the owner, 2026-12-12): the team, each person's seat. Drawn only at two people or more (`teamSize`).
+  { href: '/app/team', id: 'team' },
   // Jury fix E5–E7: the rail's foot holds Search, Alerts and Help, then Copilot and Settings.
   { href: '/app/search', id: 'search' },
   { href: '/app/alerts', id: 'alerts' },
@@ -114,7 +117,7 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   // 2026-10-11 unlit, a plain rail icon like the others.
   advisor: 'chat-round', assistant: 'chat-round', customers: 'users-group-rounded', products: 'box', books: 'notebook-minimalistic',
   // Copilot ('ask') is not here: since 2026-12-09 it is its own character (`navGlyph`), never the assistant's bubble.
-  reports: 'chart-2', search: 'magnifier', alerts: 'bell', help: 'question-circle',
+  reports: 'chart-2', team: 'users-group-two-rounded', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
 
 /**
@@ -588,7 +591,8 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
   .flash.has-undo { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); flex-wrap:wrap; }
   .flash .undo { margin:0; }
 ${PREVIEW_CSS}
-${CUSTOMER_REDESIGN_CSS}`;
+${CUSTOMER_REDESIGN_CSS}
+${TEAM_SEATS_CSS}`;
 
 /**
  * The switcher's rules, defined once: the shell carries them, and so does a
@@ -3308,6 +3312,7 @@ export function hubFor(path: string, active: string): string {
     ['home', ['/app/calendar', '/app/assistant/review']],
     // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
     ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
+    ['team', ['/app/team']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
     ['customers', ['/app/customers', '/app/conversations', '/app/orders', '/app/contacts', '/app/prospects', '/app/sequences', '/app/labels', '/app/surveys']],
     ['products', ['/app/products', '/app/business/prices']],
@@ -3476,12 +3481,12 @@ export function shell(input: {
     const me = input.me ?? input.split?.me ?? '';
     return shellWith(input, `<div class="navgroup">${books}${account}</div><div class="navfoot${me ? ' has-me' : ''}">${me}${logout}</div>`);
   }
-  const visible = NAV.filter((n) => n.id !== 'books' || (role === 'owner' && booksShown()));
+  const visible = NAV.filter((n) => (n.id !== 'books' || (role === 'owner' && booksShown())) && (n.id !== 'team' || teamSize() >= 2));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;
   // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Customers and Products (rule 158: Customers took the
   // Assistant's place); the rest is under More, which ends with the person's own entry (their account), since the face
   // at the rail's foot is not drawn on a phone.
-  const behindMore = ['books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings'];
+  const behindMore = ['books', 'reports', 'team', 'search', 'alerts', 'help', 'ask', 'settings'];
   const foot = ['search', 'alerts', 'help', 'ask', 'settings'];
   // H5 (jury fix, approved pattern) — away from its own page, Copilot's character opens it as a side panel over the page
   // (the shell's sheet, as Help's "?" does), knowing the page it was opened from; without the script, the panel is a page.
