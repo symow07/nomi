@@ -52,7 +52,7 @@ export async function seatPeople(tx: Tx, B: BusinessId): Promise<readonly SeatPe
      order by is_owner desc, created_at, id`.execute(tx)).rows;
 }
 
-/** Rule 172 — how many people work the sales side now: the rail draws Team at two or more. */
+/** Rule 172 — how many people work the sales side now (everyone but an accountant). */
 export async function salesTeamSize(tx: Tx, B: BusinessId): Promise<number> {
   return (await sql<{ n: number }>`select count(*)::int as n from people
      where business_id = ${B}::uuid and archived_at is null and kind <> 'accountant'`.execute(tx)).rows[0]?.n ?? 1;
