@@ -49,6 +49,13 @@ import { codeMatches, parseCookies, SESSION_TTL_MS, type OwnerSession } from './
 import { type Locale, parseLocale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey, t as mailT } from '../../core/owner/i18n/messages.js';
 import { t } from './say.js';
+import { codeLetterBlocks, codeLetterTitle, type LetterBlock } from '../../core/owner/mailLetter.js';
+
+/** Rule 169 — the sign-in code's mail: its words as before, and its letter with the code drawn large. */
+function otpMail(locale: Locale, code: string): { subject: string; text: string; heading: string; letter: readonly LetterBlock[] } {
+  const text = t(locale, 'otp.mail.body', { code });
+  return { subject: t(locale, 'otp.mail.subject', { code }), text, heading: codeLetterTitle(locale), letter: codeLetterBlocks(code, text) };
+}
 import {
   type WebDeps,
   type WebKit,
@@ -481,7 +488,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       // address alone isolated, each address of ours bare on its own line.
       const contact = deps.legalContact ? mailT(locale, 'setpw.changed.mail.contact', { contact: show.isolate(locale, deps.legalContact) }) : '';
       void codeMail!.send({
-        to: email, subject: mailT(locale, 'setpw.changed.mail.subject'),
+        to: email, locale, subject: mailT(locale, 'setpw.changed.mail.subject'),
         text: `${mailT(locale, 'setpw.changed.mail.body', { email: show.isolate(locale, email), forgot: `${base}/login/forgot` })}${contact}`,
       }).then((m) => { if (!m.ok && !refusedByCap(m)) reportDoorMail('password_changed', m.error); })
         .catch(() => reportDoorMail('password_changed', 'unreachable'));
@@ -525,7 +532,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       // PWR2 — `l`: the page opens in the language this mail is written in.
       const link = `${(deps.publicBaseUrl ?? '').replace(/\/+$/, '')}/login/set-password?t=${token}&l=${locale}`;
       const mailed = await codeMail!.send({
-        to, subject: mailT(locale, 'forgot.mail.subject'),
+        to, locale, subject: mailT(locale, 'forgot.mail.subject'),
         // PWR2 — a mail is not a page: the catalogue's plain sentence (`mailT`).
         // The address alone is isolated inside an Arabic sentence; the link
         // stays bare on its own line — a mark around it would be taken into
@@ -599,8 +606,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       email, purpose, codeHash: otpHash(deps.sessionSecret, email, purpose, code), payload, loginId, ttlSeconds: OTP_TTL_SECONDS,
     }).catch(() => null);
     if (!id) return 'slow';
-    const message = instead ?? { subject: t(locale, 'otp.mail.subject', { code }), text: t(locale, 'otp.mail.body', { code }) };
-    const mailed = await codeMail!.send({ to: email, ...message }).catch(() => ({ ok: false as const, error: 'unreachable' }));
+    const message = instead ?? otpMail(locale, code);
+    const mailed = await codeMail!.send({ to: email, locale, ...message }).catch(() => ({ ok: false as const, error: 'unreachable' }));
     // MAIL — today's caps hold: the page says to slow down, as for too many codes in an hour.
     if (refusedByCap(mailed)) return 'slow';
     if (!mailed.ok) {
@@ -696,9 +703,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     const next = await reissueOtp(deps.db, pending.id, otpHash(deps.sessionSecret, pending.email, pending.purpose, code), OTP_TTL_SECONDS)
       .catch(() => null);
     if (!next) return fail(429, 'verify.error.slow');
-    const mailed = await codeMail!.send({
-      to: next.email, subject: t(locale, 'otp.mail.subject', { code }), text: t(locale, 'otp.mail.body', { code }),
-    }).catch(() => ({ ok: false as const, error: 'unreachable' }));
+    const mailed = await codeMail!.send({ to: next.email, locale, ...otpMail(locale, code) }).catch(() => ({ ok: false as const, error: 'unreachable' }));
     if (refusedByCap(mailed)) return fail(429, 'verify.error.slow');
     if (!mailed.ok) return fail(502, 'verify.error.mail');
     writeCookie(reply, OTP_COOKIE, mintPendingOtp(deps.sessionSecret, { id: next.id, email: next.email, purpose: next.purpose }, Date.now()),

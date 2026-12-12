@@ -22,6 +22,7 @@ import { alertChannelFor, ownerWhatsAppReachable, type AlertChannel } from '../c
 import { interruptionPeople, ownerAlertFacts, type InterruptionPerson } from '../db/alertChannel.js';
 import { morningFacts, morningSummaryDone } from '../db/morningSummary.js';
 import { morningLines } from '../core/owner/morningSummary.js';
+import { morningLetterBlocks, type LetterBlock } from '../core/owner/mailLetter.js';
 import { scrubSecrets } from '../core/ops/appErrors.js';
 import { loggableMessage } from '../security/loggable.js';
 import { backupTimes, mailboxState, markAlertDelivered, noteUndelivered, openUndeliveredAlerts, undeliveredJob } from '../db/alarms.js';
@@ -35,7 +36,11 @@ import { numberFormat } from '../core/owner/intl.js';
  * modules even by a type (tests/parity/c5-prospects.test.ts walks imports).
  */
 export type OwnerMailer = {
-  send(message: { readonly to: string; readonly subject: string; readonly text: string }): Promise<{ ok: true } | { ok: false; error: string }>;
+  send(message: {
+    readonly to: string; readonly subject: string; readonly text: string;
+    /** Rule 169 — the reader's language and, for a letter with a shape of its own, its blocks (`SystemMessage`). */
+    readonly locale?: Locale; readonly letter?: readonly LetterBlock[];
+  }): Promise<{ ok: true } | { ok: false; error: string }>;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -911,7 +916,7 @@ export async function deliverOwnerInterruption(deps: NotifyDeps, bid: BusinessId
     pushOn: push !== null,
     // Rule 18 — a deletion request reaches the owner's sign-in address by e-mail always; D4 — and so does each reminder.
     mailOwnerAlways: job.kind === 'deletion_requested' || job.kind === 'deletion_reminder',
-  }, ownerWays(deps, bid, job.kind, { subject, words, text, link }, ownerPhone));
+  }, ownerWays(deps, bid, job.kind, { subject, words, text, link, locale }, ownerPhone));
   if (r.later) throw new Error(`owner alert not delivered yet (retryable): ${job.kind}`);
   if (r.outcome === 'skipped_no_destination') console.warn(`[notify] ${job.kind} alert has nowhere to go: no sign-in e-mail or sender, no phone, no open WhatsApp path`);
   return r.outcome;
@@ -923,13 +928,17 @@ export async function deliverOwnerInterruption(deps: NotifyDeps, bid: BusinessId
  * the same way and fall back the same way (`reachPeople`).
  */
 function ownerWays(deps: NotifyDeps, bid: BusinessId, kind: AlertKind,
-  msg: { readonly subject: string; readonly words: string; readonly text: string; readonly link: string | null },
+  msg: {
+    readonly subject: string; readonly words: string; readonly text: string; readonly link: string | null;
+    readonly locale?: Locale; readonly letter?: readonly LetterBlock[];
+  },
   ownerPhone: string | null): InterruptionWays {
   const { subject, words, text, link } = msg;
+  const letter = { ...(msg.locale ? { locale: msg.locale } : {}), ...(msg.letter ? { letter: msg.letter } : {}) };
   const push = deps.push ?? null;
   return {
     email: deps.mail ? async (to) => {
-      const m = await deps.mail!.send({ to, subject, text });
+      const m = await deps.mail!.send({ to, subject, text, ...letter });
       if (!m.ok) console.warn(`[notify] ${kind} alert e-mail failed: ${m.error}`);
       return m.ok ? 'sent' : 'failed';
     } : null,
@@ -981,12 +990,15 @@ export async function deliverMorningSummary(deps: NotifyDeps, bid: BusinessId, j
   const subject = t(locale, 'notify.morning_summary.subject');
   const words = [t(locale, 'notify.morning_summary'), ...lines].join('\n');
   // Every summary says how to stop it, where it can say where.
-  const text = base ? `${words}\n\n${t(locale, 'summary.open', { url: `${base}/app` })}\n${t(locale, 'summary.off', { url: `${base}/app/settings/alerts#morning` })}` : words;
+  const links = base ? `${t(locale, 'summary.open', { url: `${base}/app` })}\n${t(locale, 'summary.off', { url: `${base}/app/settings/alerts#morning` })}` : '';
+  const text = links ? `${words}\n\n${links}` : words;
+  // Rule 169 — the letter: the greeting, the counts as tiles, the two links as a button and a word. Counts, never names.
+  const letter = morningLetterBlocks(locale, { greeting: t(locale, 'notify.morning_summary'), ...found.summary, links });
   const r = await reachPeople([found.owner], {
     whatsappReachable: ownerWhatsAppReachable({ ownerPhone: found.ownerPhone, channelLive: found.channelLive }),
     approved: deps.whatsappApproved === true,
     pushOn: (deps.push ?? null) !== null,
-  }, ownerWays(deps, bid, job.kind, { subject, words, text, link: base ? `${base}/app` : null }, found.ownerPhone));
+  }, ownerWays(deps, bid, job.kind, { subject, words, text, link: base ? `${base}/app` : null, locale, letter }, found.ownerPhone));
   if (r.later) throw new Error('morning summary not delivered yet (retryable)');
   await morningSummaryDone(deps.db, personId, day, r.outcome === 'sent' ? 'sent' : 'failed', r.went[0] ?? null);
   return r.outcome;

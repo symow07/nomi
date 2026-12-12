@@ -38,7 +38,7 @@ const CREDENTIAL_KEY = 'c'.repeat(64);
 type Call = { url: string; body: string; headers: Record<string, string> };
 
 /** The raw message Gmail was handed: its headers, and its text decoded. */
-function readRaw(raw: string): { headers: Record<string, string>; text: string } {
+function readRaw(raw: string): { headers: Record<string, string>; text: string; html: string | null } {
   const mime = Buffer.from(raw, 'base64url').toString('utf8');
   const at = mime.indexOf('\r\n\r\n');
   const headers: Record<string, string> = {};
@@ -47,7 +47,19 @@ function readRaw(raw: string): { headers: Record<string, string>; text: string }
     headers[line.slice(0, i).toLowerCase()] = line.slice(i + 2)
       .replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b: string) => Buffer.from(b, 'base64').toString('utf8'));
   }
-  return { headers, text: Buffer.from(mime.slice(at + 4).replace(/\r\n/g, ''), 'base64').toString('utf8') };
+  const body = mime.slice(at + 4);
+  // Rule 169 — Nomi's own mail is multipart/alternative: the text part first, then the letter.
+  const boundary = /boundary="([^"]+)"/.exec(headers['content-type'] ?? '')?.[1];
+  if (!boundary) return { headers, text: Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString('utf8'), html: null };
+  const parts = body.split(`--${boundary}`).slice(1, -1).map((p) => {
+    const cut = p.indexOf('\r\n\r\n');
+    return { head: p.slice(0, cut), data: Buffer.from(p.slice(cut + 4).replace(/\r\n/g, ''), 'base64').toString('utf8') };
+  });
+  return {
+    headers,
+    text: parts.find((p) => p.head.includes('text/plain'))?.data ?? '',
+    html: parts.find((p) => p.head.includes('text/html'))?.data ?? null,
+  };
 }
 
 d('PWR2 · the reset mail leaves over HTTPS (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 180_000 }, () => {
@@ -155,6 +167,8 @@ d('PWR2 · the reset mail leaves over HTTPS (requires DATABASE_URL + MIGRATE_DAT
       expect(mail.headers['auto-submitted']).toBe('auto-generated');
       const link = /^https:\/\/nomi\.test\/login\/set-password\?t=([A-Za-z0-9_-]{43})&l=en$/m.exec(mail.text);
       expect(link, mail.text).not.toBeNull();
+      // Rule 169 — the same mail as a letter: the link is its button, never a raw address on the page.
+      expect(mail.html).toContain(`href="https://nomi.test/login/set-password?t=${link![1]}&amp;l=en"`);
       // the link it carries is the one stored (as its digest), and it opens the page
       const digest = createHash('sha256').update(link![1]!, 'utf8').digest('hex');
       expect((await admin.query('select count(*)::int as n from login_setups where token_hash = $1', [digest])).rows[0].n).toBe(1);

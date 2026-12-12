@@ -39,7 +39,7 @@ import { dayKey } from './core/owner/i18n/format.js';
 import { SANDBOX_BUSINESS_ID } from './demo/sandbox.js';
 import { signupModeFrom, signupCapFrom } from './core/owner/signup.js';
 import { euUkSignupOpenFrom } from './core/legal/transfer.js';
-import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, operatorAlertMail, type SystemMail } from './channels/email/systemMail.js'
+import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, operatorAlertMail, asLetters, type SystemMail } from './channels/email/systemMail.js'
 import { httpsMailConfigFrom, httpsSystemMailer, cappedMail, MAIL_PROVIDER_NAMES } from './channels/email/httpsMail.js';
 import { botCheckConfigFrom, botCheckFrom, SIGNUP_GUARD, type BotCheck, type SignupGuard } from './api/web/botCheck.js';
 import { stripeConfigFrom, stripeClient, type StripeClient } from './billing/stripe.js';
@@ -817,10 +817,13 @@ export async function buildProduction(
   // The operator's connected mailbox first (HTTPS — works where the host blocks
   // SMTP, as Railway's Hobby plan does), then SMTP. Only the mailbox the
   // operator NAMED as SYSTEM_SMTP_USER, and only in the operator's own workspace.
-  const systemMail: SystemMail | null = overrides?.systemMail ?? (systemSmtp ? firstThatSends([
+  // Rule 169 — Nomi's own mail leaves as a letter beside its text; the seal is the PNG the app serves.
+  const letterHome = cfg.PUBLIC_BASE_URL ? cfg.PUBLIC_BASE_URL.replace(/\/$/, '') : null;
+  const lettered = (m: SystemMail): SystemMail => asLetters(m, { sealUrl: letterHome ? `${letterHome}/assets/mail-seal.png` : null, home: letterHome ? `${letterHome}/app` : null });
+  const systemMail: SystemMail | null = overrides?.systemMail ?? (systemSmtp ? lettered(firstThatSends([
     { name: 'mailbox', mailer: mailboxSystemMailer(systemSmtp.from, () => systemMailboxTransport()) },
     { name: 'smtp', mailer: systemMailer(systemSmtp) },
-  ]) : null);
+  ])) : null);
   /**
    * MAIL (decision 36) — the mail strangers cause (sign-in codes, reset links,
    * owner alerts) leaves through a dedicated HTTPS sender when the operator set
@@ -830,7 +833,7 @@ export async function buildProduction(
    * (`overrides.systemMail`) is used as given.
    */
   const dedicatedConfig = httpsMailConfigFrom(process.env);
-  const dedicatedMail = dedicatedConfig ? httpsSystemMailer(dedicatedConfig) : null;
+  const dedicatedMail = dedicatedConfig ? lettered(httpsSystemMailer(dedicatedConfig)) : null;
   const mailCaps = mailCapsFrom(process.env);
   const strangerMail = overrides?.systemMail ? null : (dedicatedMail ?? systemMail);
   const codeMail: SystemMail | null = overrides?.systemMail

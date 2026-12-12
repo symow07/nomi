@@ -1197,7 +1197,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     let mailedTo: string | null = null;
     if (codeMail) {
       const sent = await codeMail.send({
-        to: email, subject: mailT(locale, 'invite.mail.subject', { business: businessName() ?? 'Nomi' }),
+        to: email, locale, subject: mailT(locale, 'invite.mail.subject', { business: businessName() ?? 'Nomi' }),
         // As the reset mail: the address isolated, the link bare on its own line.
         text: mailT(locale, 'invite.mail.body', { name: person.name, business: businessName() ?? 'Nomi', link, days: INVITE_DAYS }),
       }).catch(() => ({ ok: false as const, error: 'unreachable' }));
