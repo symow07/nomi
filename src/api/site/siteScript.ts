@@ -5,8 +5,8 @@
  * What it does, and nothing else:
  *  1. Marks the page `js`, so the parts that settle in as they are scrolled to start lowered (`.rv`) and the
  *     switchboard's wires start undrawn. Each gets `seen` once on the screen.
- *  2. Plays each screen of Nomi (`screens.ts`), and anything else marked `data-loop`, as a loop from the marks on its
- *     parts, and pauses it off the screen.
+ *  2. Plays anything marked `data-loop` (Home's sale steps) as a loop from the marks on its parts, and pauses it off
+ *     the screen.
  *  3. Moves a tab set marked `data-auto` on to its next tab every few seconds, until the reader picks one.
  *  4. Opens the Product menu on hover where there is a mouse, and closes it on Escape or a click elsewhere.
  * Under reduced motion it shows everything as it stands and plays nothing.

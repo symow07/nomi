@@ -551,6 +551,7 @@ export const PUBLIC_ROUTES: readonly {
   { method: 'GET', url: '/assets/apple-touch-icon.png', why: 'The seal (2026-10-31) — the icon an iPhone puts on its home screen, at its own 180; names no tenant' },
   { method: 'GET', url: '/assets/mail-seal.png', why: 'Rule 169 (2026-12-12) — the seal at the head of Nomi\'s own mail, which is read signed out; names no tenant' },
   { method: 'GET', url: '/favicon.ico', why: 'The seal (2026-10-31) — the coin a browser asks for by name when a page names none it can draw; names no tenant' },
+  { method: 'GET', url: '/assets/site/:file', why: 'Rule 171 — the public site\'s pictures of the app, taken from the local demo shop: the same files for everyone, read from the build, never from the database; names no tenant. Only names of the folder\'s one shape are served' },
   { method: 'GET', url: '/assets/guide/:file', why: 'The guided path — the setup videos and their captions, recorded from the demo workspace: the same files for everyone, read from the build, never from the database; names no tenant. Only names of the folder\'s one shape are served' },
   { method: 'GET', url: '/assets/:file', why: 'V1 close-out — the stylesheets, and (CC-26) the one script, addressed by their content. The door and the public pages are drawn before anyone signs in; the same text for everyone, read from the build, never from the database; names no tenant' },
 ];
