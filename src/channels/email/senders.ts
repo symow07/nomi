@@ -59,6 +59,8 @@ export function mimeMessage(
   const attachments = m.attachments ?? [];
   // 0226 — with a file to carry the mail is multipart/mixed: the text first, then each file, base64 like the text.
   const boundary = attachments.length ? `=_nomi_${randomUUID().replace(/-/g, '')}` : null;
+  // Rule 169 — a letter beside the text: multipart/alternative, the text first (the part a client falls back to).
+  const alt = m.html ? `=_nomi_alt_${randomUUID().replace(/-/g, '')}` : null;
   const headers: [string, string][] = [
     ['From', oneLine(m.from)],
     ['To', oneLine(m.to)],
@@ -68,7 +70,9 @@ export function mimeMessage(
     ['MIME-Version', '1.0'],
     ...(boundary
       ? [['Content-Type', `multipart/mixed; boundary="${boundary}"`] as [string, string]]
-      : [['Content-Type', 'text/plain; charset=UTF-8'] as [string, string], ['Content-Transfer-Encoding', 'base64'] as [string, string]]),
+      : alt
+        ? [['Content-Type', `multipart/alternative; boundary="${alt}"`] as [string, string]]
+        : [['Content-Type', 'text/plain; charset=UTF-8'] as [string, string], ['Content-Transfer-Encoding', 'base64'] as [string, string]]),
   ];
   const reserved = new Set(headers.map(([k]) => k.toLowerCase()));
   for (const [k, v] of Object.entries(m.headers)) {
@@ -77,9 +81,16 @@ export function mimeMessage(
     headers.push([k, oneLine(v)]);
   }
   const text = b64Lines(Buffer.from(m.text, 'utf8'));
-  if (!boundary) return `${headers.map(([k, v]) => `${k}: ${v}`).join(CRLF)}${CRLF}${CRLF}${text}${CRLF}`;
+  const textPart = `Content-Type: text/plain; charset=UTF-8${CRLF}Content-Transfer-Encoding: base64${CRLF}${CRLF}${text}${CRLF}`;
+  const alternative = alt
+    ? `--${alt}${CRLF}${textPart}--${alt}${CRLF}Content-Type: text/html; charset=UTF-8${CRLF}Content-Transfer-Encoding: base64${CRLF}${CRLF}`
+      + `${b64Lines(Buffer.from(m.html!, 'utf8'))}${CRLF}--${alt}--${CRLF}`
+    : null;
+  if (!boundary) return `${headers.map(([k, v]) => `${k}: ${v}`).join(CRLF)}${CRLF}${CRLF}${alternative ?? `${text}${CRLF}`}`;
   const parts = [
-    `--${boundary}${CRLF}Content-Type: text/plain; charset=UTF-8${CRLF}Content-Transfer-Encoding: base64${CRLF}${CRLF}${text}${CRLF}`,
+    alternative
+      ? `--${boundary}${CRLF}Content-Type: multipart/alternative; boundary="${alt}"${CRLF}${CRLF}${alternative}`
+      : `--${boundary}${CRLF}${textPart}`,
     ...attachments.map((a) => {
       const name = safeFilename(a.filename);
       const type = /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(a.contentType) ? a.contentType : 'application/octet-stream';

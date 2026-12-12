@@ -16,7 +16,7 @@ import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues,
 import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { notifyOperatorOfSiteRequest } from '../../pipeline/notify.js';
 import { SERVICE_WORKER, appManifest } from './phone.js';
-import { APP_ICONS, FAVICON_ICO } from './appIcons.js';
+import { APP_ICONS, FAVICON_ICO, MAIL_SEAL_PNG } from './appIcons.js';
 import { applyUnsubscribe, claimFrom, renderUnsubscribe, renderUnsubscribed } from './unsubscribe.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { suppressionFor } from '../../core/outreach/events.js';
@@ -363,6 +363,9 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     app.get(`/assets/${file}.png`, async (_req, reply) => reply
       .header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff').type('image/png').send(APP_ICONS[key]));
   }
+  // Rule 169 — the seal at the head of Nomi's own mail (mail programs show no SVG). Public: a mail is read signed out.
+  app.get('/assets/mail-seal.png', async (_req, reply) => reply
+    .header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff').type('image/png').send(MAIL_SEAL_PNG));
   app.get('/favicon.ico', async (_req, reply) => reply
     .header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff').type('image/x-icon').send(FAVICON_ICO));
   /**
