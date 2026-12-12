@@ -196,5 +196,32 @@ export const SETTINGS_AREA_CSS=`
 .set-addfold{margin-block:var(--space-12);}.set-addfold>summary{display:inline-flex;list-style:none;}.set-addfold>summary::-webkit-details-marker{display:none;}.set-addfold[open]>summary{margin-block-end:var(--space-8);}
 /* Jury fix D (S5 phone check) — How you sell's two "not stated yet" panels sit tight, so every field stays within a phone screen of the one Save. */
 #selling-form .empty.notset{padding-block:var(--space-8);margin-bottom:var(--space-8);}
+/* Rule 173 — Your website: the look's fields beside a drawn preview of the window and its button. */
+.ws-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-24);align-items:start;}
+@media (max-width:900px){.ws-grid{grid-template-columns:minmax(0,1fr);}}
+.ws-opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16);}
+.ws-opt{display:inline-flex;align-items:center;gap:var(--space-8);min-height:44px;}
+.ws-color{inline-size:44px;block-size:36px;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-chip);background:var(--color-surface);}
+.ws-qs{display:grid;gap:var(--space-8);}
+.ws-prev{position:relative;margin:0;padding:var(--space-16) var(--space-16) 84px;border-radius:var(--radius-panel);background:var(--color-paper);border:1px solid var(--color-border);}
+.ws-win{display:flex;flex-direction:column;border-radius:var(--radius-card);background:var(--color-surface);box-shadow:var(--shadow-lift2);overflow:hidden;}
+.ws-head{display:flex;align-items:center;gap:var(--space-12);padding:var(--space-12) var(--space-16);background:var(--color-ink);color:var(--color-surface);font-weight:600;}
+.ws-head.ink-dark{color:var(--color-ink);}
+.ws-head.ink-light{color:var(--color-surface);}
+.ws-logo{display:inline-grid;place-items:center;inline-size:32px;block-size:32px;flex:none;border-radius:var(--radius-chip);background:var(--color-surface);color:var(--color-ink);object-fit:cover;font-size:var(--font-size-small);}
+.ws-body{padding:var(--space-16);min-block-size:120px;}
+.ws-hi{margin:0;padding:var(--space-8) var(--space-12);border-radius:var(--radius-card);background:var(--color-paper);max-inline-size:85%;}
+.ws-asks{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-12);}
+.ws-ask{padding:var(--space-4) var(--space-12);border:1px solid var(--color-ink);border-radius:var(--radius-chip);font-size:var(--font-size-small);}
+.ws-box{margin:0 var(--space-12) var(--space-12);padding:var(--space-8) var(--space-12);border:1px solid var(--color-border);border-radius:var(--radius-chip);color:var(--color-ink-secondary);font-size:var(--font-size-small);}
+.ws-btn{position:absolute;inset-block-end:var(--space-16);inset-inline-end:var(--space-16);display:grid;place-items:center;inline-size:52px;block-size:52px;border-radius:var(--radius-panel);background:var(--color-surface);color:var(--color-ink);box-shadow:var(--shadow-lift2);}
+.ws-prev.left .ws-btn{inset-inline-end:auto;inset-inline-start:var(--space-16);}
+.ws-prev figcaption{position:absolute;inset-block-end:var(--space-24);inset-inline:var(--space-16) 84px;}
+.ws-prev.left figcaption{inset-inline:84px var(--space-16);}
+.ws-steps{margin-block:var(--space-16);}
+.ws-check{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12);margin-top:var(--space-16);}
+.ws-check .btn{display:inline-flex;align-items:center;gap:var(--space-8);}
+.ws-check svg{inline-size:18px;block-size:18px;}
+.ws-said{margin:0;}
 `;
 

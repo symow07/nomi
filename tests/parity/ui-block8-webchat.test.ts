@@ -28,7 +28,7 @@ describe('Block 8 · F43: the chat page', () => {
       expect(html, l).toMatch(/<div class="chat-thread" id="chat-thread" data-mark="42"><ol class="chat-lines">[\s\S]*?<\/ol><\/div>/);
       expect(html, l).toMatch(/<p class="chat-status" id="chat-status" role="status" aria-live="polite"><\/p>/);
       // the empty thread is the same container
-      expect(page(l, { lines: [] }), l).toMatch(/<div class="chat-thread" id="chat-thread" data-mark="42"><p class="chat-empty">/);
+      expect(page(l, { lines: [] }), l).toMatch(/<div class="chat-thread" id="chat-thread" data-mark="42"><p class="chat-empty" dir="auto">/);
       // the form is outside the thread: swapping the thread never touches a draft
       const thread = html.slice(html.indexOf('id="chat-thread"'), html.indexOf('</div>', html.indexOf('id="chat-thread"')));
       expect(thread, l).not.toContain('<textarea');
@@ -81,7 +81,8 @@ describe('Block 8 · F43: the chat page', () => {
       expect(form).toContain('method="post" action="/chat/k_abcdefghijklmnop"');
       expect(form).toMatch(/<input type="hidden" name="n" value="[^"]+" \/>/);
       expect(form.includes('<input type="hidden" name="v" value="vis_0123456789abcdef" />')).toBe(embed !== null);
-      expect(form).toContain('<textarea id="chat-text" name="text" required maxlength="2000" dir="auto"></textarea>');
+      // Rule 173 — one line tall to start, with a placeholder in the customer's language.
+      expect(form).toMatch(/<textarea id="chat-text" name="text" required maxlength="2000" dir="auto" rows="1" placeholder="[^"]+"><\/textarea>/);
       expect(form.match(/<button/g)?.length).toBe(1);
       expect(form).toContain('<button type="submit">');
       expect(form.match(/name="/g)?.length).toBe(embed ? 3 : 2);

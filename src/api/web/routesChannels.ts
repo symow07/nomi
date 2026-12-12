@@ -67,7 +67,11 @@ import {
   ASSISTANT_HOME,
 } from './layout.js';
 import { liveRegion, type Flash } from './flash.js';
-import { chatPageKey, setChatPage } from '../../db/webChat.js';
+import { businessName, chatPageKey, setChatPage } from '../../db/webChat.js';
+import { chatLogo, loadLook, saveCheck, saveLook } from '../../db/webChatLook.js';
+import { readLookForm, readSitePage } from '../../core/channel/webChatLook.js';
+import { WEBSITE_CHECK, WEBSITE_SAVE, type WebsiteKept } from './websiteChat.js';
+import { publicFetcher } from '../../net/publicFetch.js';
 import { setTelegram, telegramCode } from '../../db/telegram.js';
 import { GREETING_LOCALES, greetingText, type GreetingLocale } from '../../core/conversation/greeting.js';
 import { type OwnerSession } from './session.js';
@@ -270,6 +274,35 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     facts.evict(s.businessId);
     return flashTo(reply, channelScreenHref('chat'), on ? 'channels.chat.flash.on' : 'channels.chat.flash.off');
   });
+  // Rule 173 — the chat's look on the business's own site and the site's address: the page's ONE Save (rule 104). A
+  // refusal sends the page back with what was typed and the reason under its field; nothing is saved.
+  app.post(WEBSITE_SAVE, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const read = readLookForm(body);
+    if (!read.ok) {
+      const values = Object.fromEntries(['toneChoice', 'tone', 'greeting', 'q0', 'q1', 'q2', 'corner', 'hello', 'site']
+        .map((k) => [k, typeof body[k] === 'string' ? body[k] as string : '']));
+      return channelScreenPage(req, reply, s, 'chat', undefined, { values, why: read.why });
+    }
+    await withTenantTx(deps.db, bid.value, (tx) => saveLook(tx, bid.value, read.look));
+    return flashTo(reply, `${channelScreenHref('chat')}#look`, 'ws.flash.saved');
+  });
+  // Rule 173 — "Check my site": the site's home page read once (the public fetcher: no private address, no redirect
+  // to one), for what it is built with and whether the chat's line is on it. Nothing on the site is run.
+  app.post(WEBSITE_CHECK, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
+    const { key, look } = await withTenantTx(deps.db, bid.value, async (tx) => ({ key: await chatPageKey(tx, bid.value), look: await loadLook(tx, bid.value) }));
+    const back = `${channelScreenHref('chat')}#install`;
+    if (!key || !look.siteUrl) return reply.redirect(back);
+    const page = await (deps.storeFetcher ?? publicFetcher).get(`${look.siteUrl}/`).catch(() => null);
+    if (!page || page.status >= 400) return flashTo(reply, back, 'ws.flash.unreachable');
+    const seen = readSitePage(page.body, key);
+    await withTenantTx(deps.db, bid.value, (tx) => saveCheck(tx, bid.value, seen.platform, seen.found));
+    return flashTo(reply, back, seen.found ? 'ws.flash.found' : 'ws.flash.missing');
+  });
   // S7 — Telegram on or off for this business: the owner's, the same way.
   app.post('/app/channels/telegram', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('telegram')); if (!s) return reply;
@@ -283,7 +316,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, channelScreenHref('telegram'), on ? 'channels.telegram.flash.on' : 'channels.telegram.flash.off');
   });
   /** One channel's page (rule 104: the same page a refused Save is sent back as, with what was typed kept). */
-  const channelScreenPage = async (req: FastifyRequest, reply: FastifyReply, s: OwnerSession, screen: ChannelScreen, emailKept?: EmailKept) => {
+  const channelScreenPage = async (req: FastifyRequest, reply: FastifyReply, s: OwnerSession, screen: ChannelScreen, emailKept?: EmailKept, websiteKept?: WebsiteKept) => {
       const locale = localeOf(req);
       const flash = takeFlash(req, reply);
       const bid = parseBusinessId(s.businessId);
@@ -307,6 +340,10 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       const yours = screen === 'meta' ? await yourAccountsFor(s.businessId) : null;
       // S7 — the chat page's address while it is on.
       const chatKey = screen === 'chat' && bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => chatPageKey(tx, bid.value)) : null;
+      // Rule 173 — how the chat looks on the business's own site, with the shop's name and logo for the preview.
+      const site = screen === 'chat' && bid.ok && chatKey ? await withTenantTx(deps.db, bid.value, async (tx) => ({
+        look: await loadLook(tx, bid.value), logo: await chatLogo(tx, bid.value), business: await businessName(tx, bid.value),
+      })) : null;
       const tgCode = screen === 'telegram' && bid.ok && deps.telegramBot ? await withTenantTx(deps.db, bid.value, (tx) => telegramCode(tx, bid.value)) : null;
       // the greeting a /start gets, word for word, for whoever signs it (greeting.ts)
       const tgName = screen === 'telegram' && bid.ok ? (await withTenantTx(deps.db, bid.value, (tx) => sql<{ name: string }>`select name from businesses where id = ${bid.value}::uuid`.execute(tx))).rows[0]?.name ?? '' : '';
@@ -314,7 +351,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       const liveMark = bid.ok ? await channelsMark(deps.db, bid.value) : null;
       // 0215 — TikTok: the account she connected, read for its screen.
       const tt = screen === 'tiktok' && bid.ok && tiktokReady() ? await withTenantTx(deps.db, bid.value, (tx) => liveTikTokAccount(tx, bid.value)) : null;
-      return reply.code(emailKept ? 422 : 200).type('text/html; charset=utf-8').send(page(req, {
+      return reply.code(emailKept || websiteKept ? 422 : 200).type('text/html; charset=utf-8').send(page(req, {
         title: channelScreenTitle(locale, screen), active: 'channels',
         bodyHtml: renderChannelScreen(screen, data, locale, flash, personOf(s), {
           ...(accounts ? { accountsHtml: renderAccounts(accounts, locale, personOf(s), inbound, 'mail') } : {}),
@@ -322,6 +359,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
           ...(emailKept ? { emailKept } : {}),
           inbound, ...(yours ? { yourAccountsHtml: renderYourAccounts(yours, locale) } : {}), metaReview: deps.metaReview ?? null,
           chatPage: { served: deps.chatIngest !== undefined, url: chatKey ? `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/chat/${chatKey}` : null },
+          ...(site && chatKey ? { website: { look: site.look, business: site.business,
+            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept } } : {}),
           telegram: { served: deps.telegramBot !== undefined, url: tgCode && deps.telegramBot ? `https://t.me/${deps.telegramBot.username}?start=${tgCode}` : null, greeting: tgGreeting },
           tiktok: { served: tiktokReady() !== null, account: tt ? { username: tt.username, needsAttention: tt.needsAttention !== null, euMessages: tt.euMessages, euLastAt: tt.euLastAt } : null },
         }),
