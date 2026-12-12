@@ -86,6 +86,11 @@ export type RequestScope = {
    * listed where the Inbox's own tab is: when someone holds one. Read with the rail's count.
    */
   readonly teamHolds?: number;
+  /**
+   * Rule 172 — how many people work the sales side (everyone but an accountant, no one archived). The rail's Team entry
+   * is drawn only at two or more: a shop of one never sees it. Read with the rail's count.
+   */
+  readonly teamSize?: number;
 };
 /** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
 export type SendingState = 'alone' | 'waits' | 'stopped';
@@ -158,6 +163,8 @@ export const businessName = (): string | null => {
 };
 
 /** How many customers need the owner now, for the rail; null outside a workspace or when it could not be read. */
+/** Rule 172 — the sales side's head count; outside a scope (a fragment in a test), one. */
+export const teamSize = (): number => scope.getStore()?.teamSize ?? 1;
 export const needsYouCount = (): number | null => scope.getStore()?.needsYou ?? null;
 /** Jury fix IA-M7 — the section sidebar's counts for this request (`RequestScope.sideCounts`). */
 export const sideCounts = (): Readonly<Record<string, number>> => scope.getStore()?.sideCounts ?? {};

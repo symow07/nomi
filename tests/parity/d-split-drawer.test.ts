@@ -40,8 +40,8 @@ describe('D · five entries', () => {
   it('Home, Inbox, Calendar, the advisor, Settings — in that order, and no conditional sixth', () => {
     // The navigation block (2026-11-25, the owner's decision): Reports is its own area and Ask Nomi has its own slot.
     // Rule 158 (2026-12-10): no Assistant entry; its setup is in Settings and Copilot is the rail's one AI entry.
-    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
-    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
+    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/books', '/app/results', '/app/team', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
+    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'team', 'search', 'alerts', 'help', 'ask', 'settings']);
   });
 
   it('Settings and Setup are named in every language, in owner words', () => {

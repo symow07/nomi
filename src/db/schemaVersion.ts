@@ -561,7 +561,8 @@ import type { Db } from './client.js';
 // 275 = the business's logo on its invoices: books_settings.logo_type, logo_bytes, logo_at (0275; the owner, 2026-12-11).
 // 276 = a connected Shopify store's own sales by day and place for Today: shopify_sales_days, shopify_connections
 //       sales_read_at / sales_read_outcome, shopify_sales_workspaces() (0276; rule 166, the owner, 2026-12-11).
-export const REQUIRED_SCHEMA_VERSION = 276;
+// 277 = team seats: people.title, languages and a photo (photo_type, photo_bytes, photo_at), forgotten on archive (0277; rule 172).
+export const REQUIRED_SCHEMA_VERSION = 277;
 
 export type SchemaState = {
   readonly required: number;

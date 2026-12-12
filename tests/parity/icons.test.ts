@@ -425,7 +425,8 @@ describe('the assistant\'s slot: no sparkle, a neutral placeholder, one function
     expect(byAssistant('Lily')).toBe('<span class="as">Lily</span>');
     const callers = sources(WEB_DIR).filter(({ src }) => /agentMark\(/.test(code(src))).map(({ f }) => f).sort();
     // Rule 168: the customer record's story marks what Nomi sent; its facts (panes.ts) mark who acted.
-    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'customerRecord.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts']);
+    // Rule 172: Team's Nomi row, and a seat's acts on Nomi's drafts.
+    expect(callers).toEqual(['calendar.ts', 'conversations.ts', 'customerRecord.ts', 'layout.ts', 'operations.ts', 'panes.ts', 'settings.ts', 'teamSeats.ts']);
   });
 });
 

@@ -42,11 +42,16 @@ const own = (bid: BusinessId, id: string): RawBuilder<boolean> => sql<boolean>`i
 export const snoozeConversation = (db: Db, bid: BusinessId, id: string, until: Date): Promise<unknown> =>
   withTenantTx(db, bid, (tx) => sql`update conversations set snoozed_at = now(), snoozed_until = ${until}, done_at = null where ${own(bid, id)}`.execute(tx));
 
-export const markConversationDone = (db: Db, bid: BusinessId, id: string, now: Date = new Date()): Promise<unknown> =>
+export const markConversationDone = (db: Db, bid: BusinessId, id: string, now: Date = new Date(), actor: string | null = null): Promise<unknown> =>
   withTenantTx(db, bid, async (tx) => {
     const r = await sql`update conversations set done_at = now(), snoozed_at = null, snoozed_until = null where ${own(bid, id)}`.execute(tx);
     // Jury fix K4 — closed: "how did we do?" is due, where the owner switched it on (0260).
     if ((r.numAffectedRows ?? 0n) > 0n) await noteSurveyAfterClose(tx, bid, id, now);
+    // Rule 172 (team seats) — who closed it, for their seat: the one act that named nobody before.
+    if ((r.numAffectedRows ?? 0n) > 0n && actor) {
+      await sql`insert into conversation_events (business_id, conversation_id, type, payload)
+        values (${bid}::uuid, ${id}::uuid, 'marked_done', ${JSON.stringify({ actor })}::jsonb)`.execute(tx);
+    }
     return r;
   });
 
