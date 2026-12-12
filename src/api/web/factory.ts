@@ -861,26 +861,19 @@ export function renderBusinessScreen(
 function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null, metaReview: MetaReview | null): string {
   const name = assistantName(locale);
   const s = standing(f);
-  // M20.3.1 — one lifecycle, four honest states; and connected by the one
-  // definition while this installation carries no WhatsApp message (wired).
-  const wired = s.waWired && s.lc !== 'active' && s.lc !== 'ready';
   // The switchboard (the owner, 2026-12-01) — each place a customer writes is its own mark on the board, with where
   // its connection stands in one or two words; the steps and the rest are on the page the mark opens. All read from
   // what is on record here: a place this installation does not offer is "not set up here yet", never a failure.
-  const said = (k: MessageKey): string => t(locale, k, { name, page: t(locale, 'business.row.live') });
-  const heldNow = s.r.opsSilenced ? said('business.live.paused') : said('business.live.stopped');
   const pilotOn = f.readiness.pilotMode ?? true;
   // Jury fix S4 (SELLER-18, DESIGN-38) — one status word per place ("Connected", "Not connected", "Waiting for
-  // Meta"), and the reason in words under it where the word alone does not say what to do. A place this
-  // installation cannot connect is not drawn: it is named once under the board, "Coming soon".
+  // Meta"). Rule 170 (the owner, 2026-12-12): the board only shows which places are connected; no reason line under
+  // the word (each place's own page says what to do). A place this installation cannot connect is not drawn: it is
+  // named once under the board, "Coming soon".
   const connectedWord = t(locale, 'connect.state.connected'), notWord = t(locale, 'connect.state.notConnected');
   const waAgain = !s.waWired && s.lc === 'paused';
   const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
     state: s.waWired ? (s.held ? 'attention' : 'on') : waAgain ? 'attention' : 'off',
-    stateText: s.waWired ? connectedWord : notWord,
-    ...(waAgain ? { note: t(locale, 'channel.state.paused.hint') } : s.waWired && s.held ? { note: heldNow }
-      // The one fact a calm WhatsApp must still say: while the list holds, only the listed numbers get a reply.
-      : s.r.live && !wired && pilotOn ? { note: said('ch.replies.listed') } : {}) };
+    stateText: s.waWired ? connectedWord : notWord };
   // Instagram and Messenger: where Nomi stands with Meta decides who can write to a connected Page (STRAT-5).
   const review = metaReview;
   const soon: string[] = [];
@@ -890,11 +883,11 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     if (!o && !connectable) { soon.push(label); return null; }
     if (!o) return { id, label, ...mark, href: channelScreenHref(screen), state: 'off', stateText: notWord };
     const base = { id, label, ...mark, href: channelScreenHref(screen) };
-    if (o.state === 'attention') return { ...base, state: 'attention', stateText: notWord, note: t(locale, 'chs.why.again') };
+    if (o.state === 'attention') return { ...base, state: 'attention', stateText: notWord };
     if (o.state !== 'connected') return { ...base, state: 'off', stateText: notWord };
-    if (s.held) return { ...base, state: 'attention', stateText: connectedWord, note: heldNow };
-    if (meta && review?.state === 'reviewing') return { ...base, state: 'attention', stateText: t(locale, 'chs.waitingMeta'), note: t(locale, 'chs.why.testers') };
-    if (meta && review?.state === 'not_submitted') return { ...base, state: 'attention', stateText: connectedWord, note: t(locale, 'chs.why.notAsked') };
+    if (s.held) return { ...base, state: 'attention', stateText: connectedWord };
+    if (meta && review?.state === 'reviewing') return { ...base, state: 'attention', stateText: t(locale, 'chs.waitingMeta') };
+    if (meta && review?.state === 'not_submitted') return { ...base, state: 'attention', stateText: connectedWord };
     return { ...base, state: 'on', stateText: connectedWord };
   };
   const other = (ch: ReachChannel['channel']): ReachChannel | undefined => s.others.find((o) => o.channel === ch);

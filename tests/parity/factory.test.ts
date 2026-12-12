@@ -318,8 +318,9 @@ describe('Phase E · language (all locales, RTL-safe)', () => {
     // connected waits on nothing, so it carries no state colour.
     const wa = (lc: FactoryView['readiness']['lifecycle'], l: Locale = 'ar') => screen('channels', { ...complete, readiness: { ...complete.readiness, lifecycle: lc } } as FactoryView, l)
       .match(new RegExp(`<a class="sb-link" href="/app/settings/channels/whatsapp">[^]*?<span class="sb-name">${shown(l, 'reach.channel.whatsapp')}</span>[^]*?</a>`))![0];
-    // Jury fix S4 — one word per state, and the reason under it: a paused number is "Not connected", connect it again.
-    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'connect.state.notConnected')}</bdi></span></span><span class="sb-why"><bdi>${shown('ar', 'channel.state.paused.hint')}</bdi></span>`);
+    // Jury fix S4 — one word per state; rule 170 — nothing under it on the board (its page says connect it again).
+    expect(wa('paused')).toContain(`<span class="sb-st warn"><bdi>${shown('ar', 'connect.state.notConnected')}</bdi></span></span></span>`);
+    expect(wa('paused')).not.toContain('sb-why');
     expect(wa('not_connected')).toContain(`<span class="sb-st"><bdi>${shown('ar', 'connect.state.notConnected')}</bdi></span>`);
     expect(wa('not_connected')).not.toContain('sb-why');
     for (const lc of ['ready', 'active'] as const) expect(wa(lc, 'en'), lc).toContain('<span class="sb-st ok">');
@@ -686,20 +687,23 @@ describe('M20.3.1 · activation truth, localized', () => {
     // Jury fix S4 — the board says the connection in one word ("Connected"); whether the assistant is answering is
     // said by the one sending status, not by a second word here.
     for (const lc of ['ready', 'active'] as const) expect(at(lc, 'en'), lc).toContain(`<span class="sb-st ok"><bdi>${shown('en', 'connect.state.connected')}</bdi></span>`);
-    expect(at('paused', 'en')).toContain(shown('en', 'channel.state.paused.hint'));
+    // Rule 170 (the owner, 2026-12-12) — a paused number is "Not connected" on the board, with nothing under it; its
+    // own page offers Reconnect.
+    expect(at('paused', 'en')).toContain(`<span class="sb-st warn"><bdi>${shown('en', 'connect.state.notConnected')}</bdi></span>`);
+    expect(at('paused', 'en')).not.toContain(shown('en', 'channel.state.paused.hint'));
   });
 
   it('THE BUG: a paused channel never offers to start, and never claims to be ready', () => {
     const html = at('paused', 'en');
-    expect(html).toContain(shown('en', 'channel.state.paused.hint'));
+    expect(html).toContain(`<span class="sb-st warn"><bdi>${shown('en', 'connect.state.notConnected')}</bdi></span>`);
     expect(html).not.toContain('whenever you say so');
     expect(html).not.toContain('action="/app/business/activate"');
     expect(html).toContain('Connect WhatsApp.');            // the blocker, stated
   });
 
-  it('a paused channel says how to come back; a never-connected one does not', () => {
-    expect(at('paused', 'en')).toContain(shown('en', 'channel.state.paused.hint'));
-    expect(at('not_connected', 'en')).not.toContain(shown('en', 'channel.state.paused.hint'));
+  it('a paused channel waits for the owner (amber); a never-connected one waits on nothing (no colour)', () => {
+    expect(at('paused', 'en')).toContain('<span class="sb-st warn">');
+    expect(at('not_connected', 'en')).not.toContain('<span class="sb-st warn">');
   });
 
   it('only READY offers the decision — the other three do not', () => {
@@ -717,8 +721,8 @@ describe('M20.3.1 · activation truth, localized', () => {
           expect(html.includes(en), `${l}/${lc} leaked "${en}"`).toBe(false);
       }
     }
-    expect(at('paused', 'zh')).toContain(shown('zh', 'channel.state.paused.hint'));
-    expect(at('paused', 'ar')).toContain(shown('ar', 'channel.state.paused.hint'));
+    expect(at('paused', 'zh')).toContain(shown('zh', 'connect.state.notConnected'));
+    expect(at('paused', 'ar')).toContain(shown('ar', 'connect.state.notConnected'));
     expect(at('ready', 'zh')).toContain('准备好了');
     expect(at('active', 'ar')).toContain(shown('ar', 'connect.state.connected'));
   });
