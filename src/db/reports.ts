@@ -145,7 +145,7 @@ async function daysOf(tx: Tx, zone: string, from: Date, to: Date): Promise<{ fro
            to_char(((${to}::timestamptz at time zone ${zone}) - interval '1 microsecond')::date + 1, 'YYYY-MM-DD') as "toDay"`.execute(tx)).rows[0]!;
 }
 
-const median = (xs: readonly number[]): number | null => {
+export const median = (xs: readonly number[]): number | null => {
   if (xs.length === 0) return null;
   const s = [...xs].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
@@ -229,7 +229,7 @@ async function seriesOf(tx: Tx, B: BusinessId, steps: readonly Date[], end: Date
 }
 
 /** Each customer who wrote in the span: their first message, the first reply after it, and who wrote that reply. */
-async function firstReplies(tx: Tx, B: BusinessId, zone: string, from: Date, to: Date) {
+export async function firstReplies(tx: Tx, B: BusinessId, zone: string, from: Date, to: Date) {
   return (await sql<{ channel: string; hour: number; secs: number | null; who: string | null }>`
     with wrote as (
       select c.client_id, min(m.sent_at) as first_at, (array_agg(c.channel order by m.sent_at))[1] as channel

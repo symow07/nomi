@@ -73,6 +73,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **What each role can do** is the Roles table on Team, with a column for the lead drawn from `OWNER_ONLY` and `LEAD_MAY`.
    - Tests: `tests/integration/assistants.test.ts` (J7 · a team lead may hand a buyer…, J7 · the database…), `tests/parity/reports-page.test.ts` (J7).
 
+172. **Team and each person's seat (the owner, 2026-12-12; migration 0277 `team_seats`; `src/db/teamSeats.ts`, `src/api/web/teamSeats.ts`, `routesTeam.ts`).**
+   - **Team** (`/app/team`) lists everyone on the sales side, the owner first, with Nomi as a row of its own (what it sent on its own) and an accountant under "Also on the team". The rail draws it only at two people or more (`teamSize`), so a shop of one never meets it; on a phone it is under More. An accountant is kept to the books (`ACCOUNTANT_ALSO` does not list it).
+   - **Who sees whose figures (owner's pick).** The owner and a team lead (`seesTeamNow`) see every person's figures over Today, This week or This month: customers, replies sent, Nomi's drafts changed, median first reply, marked done, and what each holds now (open, waiting). Anyone else sees their own figures and the others' profiles only; a teammate's figures are not drawn for them at all.
+   - **Nothing new is recorded but Done's actor.** Every figure is read from what the product already writes with its person (`owner_reply`, `draft_resolved`, `takeover`, `handed_to`, `resume_ai`, `invoice_sent`, notes); closing a conversation now writes `marked_done` with its actor. The owner's older `'owner'` word counts as the owner. Owner test conversations never count.
+   - **A seat** (`/app/team/:id`) is the profile card (photo or initial, what they do, role, languages, since when, here or last seen), and for the person themselves, the owner and a lead: their figures, what they hold now, and their Activity (replies to one customer on one day told once; a changed draft shows what Nomi wrote beside what was sent).
+   - **The profile is the person's own** (`/app/team/profile`): what they do (≤60), the languages they answer in (≤120), a JPEG or PNG photo ≤1 MB judged by its bytes, served signed-in with its version in the address. Archiving a person forgets all three (`people_archived_forget`, re-made).
+   - Tests: `tests/parity/team-seats.test.ts`, `tests/integration/team-seats.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)

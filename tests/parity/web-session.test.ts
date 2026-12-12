@@ -213,7 +213,8 @@ describe('M9 + ADR-0008 · command-center shell', () => {
       shell({ title: 'x', active: 'inbox', locale: 'en', path: '/app/inbox', avatar: '👩‍💼', bodyHtml: '' }));
     expect(named).toContain("Lily's workspace");
     // (Ask Nomi's rail word is its area's own name, the navigation block, 2026-11-25)
-    for (const n of NAV.filter((n) => n.id !== 'books')) expect(html).toContain(t('en', n.id === 'home' ? 'split.title' : n.id === 'ask' ? 'assistantArea.ask' : `nav.${n.id}` as MessageKey));
+    // Rule 172: Team is drawn only at two people or more (tests/parity/team-seats.test.ts).
+    for (const n of NAV.filter((n) => n.id !== 'books' && n.id !== 'team')) expect(html).toContain(t('en', n.id === 'home' ? 'split.title' : n.id === 'ask' ? 'assistantArea.ask' : `nav.${n.id}` as MessageKey));
     expect(html).toContain('href="/app/inbox" class="navlink active"');   // inbox highlighted
     expect(html).toContain('<p>hi</p>');
     // V1 · option A (2026-09-24): the shell has no header band. The switcher

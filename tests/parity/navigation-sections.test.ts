@@ -28,9 +28,10 @@ const page = (path: string, facts: Partial<RequestScope> = {}, body = '<h1 class
 describe('the map: every area of the rail has its sidebar, and each feature one home', () => {
   it('the rail is the areas, Reports and Ask Nomi included, in the approved order', () => {
     // Rule 158 (2026-12-10): no Assistant entry and no Assistant area.
-    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'search', 'alerts', 'help', 'ask', 'settings']);
+    expect(NAV.map((n) => n.id)).toEqual(['home', 'inbox', 'customers', 'products', 'books', 'reports', 'team', 'search', 'alerts', 'help', 'ask', 'settings']);
     // Jury fixes E5–E7: Search, Alerts and Help are pages of their own, with no sidebar.
-    for (const n of NAV.filter((x) => !['search', 'alerts', 'help'].includes(x.id))) expect(Object.keys(AREAS), n.id).toContain(n.id);
+    // Rule 172: Team is one page with no sidebar, like Search, Alerts and Help.
+    for (const n of NAV.filter((x) => !['search', 'alerts', 'help', 'team'].includes(x.id))) expect(Object.keys(AREAS), n.id).toContain(n.id);
     // Ask Nomi is one page: nothing to list beside it.
     expect(AREAS.ask).toEqual([]);
     for (const id of Object.keys(AREAS) as AreaId[]) if (id !== 'ask') expect(AREAS[id].length, id).toBeGreaterThan(0);
