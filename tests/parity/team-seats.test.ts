@@ -3,6 +3,7 @@ import { shell } from '../../src/api/web/layout.js';
 import { withWorkspace } from '../../src/api/web/say.js';
 import { renderTeamPage, renderSeatPage, renderSeatProfile } from '../../src/api/web/teamSeats.js';
 import type { SeatPerson, SeatFigures } from '../../src/db/teamSeats.js';
+import { unisolatedFigures } from './isolates.js';
 
 /** Rule 172 — Team and each person's seat (docs/team/rules/workspaces.md). */
 const at = new Date('2026-12-12T10:00:00Z');
@@ -103,5 +104,14 @@ describe('rule 172 · who sees whose figures', () => {
         acts: [{ kind: 'note', at, conv: 'c1', customer: 'Dana', text: 'x' }] }, l, at);
       expect(seat).not.toMatch(/seat\.[a-z]/);
     }
+  });
+  it('isolates every figure in Arabic, on the Team page and on a seat', () => {
+    const html = renderTeamPage({ ...base, people: [OWNER, AMINA, BOOKS], me: OWNER.id, seesAll: true,
+      figures: team([[OWNER.id, figs(11)], [AMINA.id, figs(0)]], { before: [[AMINA.id, figs(9)]] }),
+      holdings: new Map([[OWNER.id, { holding: 3, waiting: 2 }], [AMINA.id, { holding: 0, waiting: 0 }]]), waitingForAnyone: 4 }, 'ar', at);
+    expect(unisolatedFigures(html)).toEqual([]);
+    const seat = renderSeatPage({ ...seatBase, person: AMINA, me: OWNER.id, full: true, figures: figs(0), before: figs(5),
+      holding: { holding: 2, waiting: 0 }, customers: [], acts: [{ kind: 'note', at, conv: 'c1', customer: 'Dana', text: 'x' }] }, 'ar', at);
+    expect(unisolatedFigures(seat)).toEqual([]);
   });
 });

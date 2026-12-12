@@ -75,6 +75,10 @@ const STAFF_JOB = new Set([
   'POST /app/settings/personal/account',
   // Jury fix H4 (rule 131) — the reply box's own tools keep the box's words (the unsent reply), as typing does: the sales job.
   'POST /app/conversations/:conversationId/copilot/rewrite',
+  // Rule 172 (0277) — everyone's own seat: a person writes their own profile and photo (their own `people` row), and
+  // takes the oldest customer waiting for anyone, as Take over does from the conversation. Moving others' customers
+  // (POST /app/team/move) stays the owner's and the leads'.
+  'POST /app/team/profile', 'POST /app/team/profile/photo', 'POST /app/team/take',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
