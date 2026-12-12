@@ -1,6 +1,8 @@
 import { smtpDeliver, type SmtpConfig, type SmtpDeps } from './smtp.js';
 import { mimeMessage, mintMessageId } from './senders.js';
 import type { MailTransport } from './transport.js';
+import type { Locale } from '../../core/owner/i18n/locale.js';
+import { letterFromText, renderLetter, type LetterBlock } from '../../core/owner/mailLetter.js';
 
 /**
  * A3 — mail from the INSTALLATION, not from a business.
@@ -15,10 +17,53 @@ import type { MailTransport } from './transport.js';
  *
  * Unset, there is no system mail, and everything that would need it stays off.
  */
+export type SystemMessage = {
+  readonly to: string;
+  readonly subject: string;
+  readonly text: string;
+  /** Rule 169 — the letter, drawn (`asLetters` fills it in from the text when a caller gives none). */
+  readonly html?: string;
+  /** Rule 169 — the reader's language, for the letter's direction and its few words. Absent: told from the text. */
+  readonly locale?: Locale;
+  /** Rule 169 — a letter with a shape of its own (the code, the morning tiles); absent: read from the text. */
+  readonly letter?: readonly LetterBlock[];
+  /** Rule 169 — the letter's heading when it is not the subject. */
+  readonly heading?: string;
+  /** Rule 169 — a short word opposite the seal (a business's name). */
+  readonly kicker?: string;
+};
 export type SystemMail = {
   readonly from: string;
-  send(message: { readonly to: string; readonly subject: string; readonly text: string }): Promise<{ ok: true } | { ok: false; error: string }>;
+  send(message: SystemMessage): Promise<{ ok: true } | { ok: false; error: string }>;
 };
+
+/** Arabic or Chinese text says its own language; anything else is read as English for the letter's few words. */
+function localeOfText(text: string): Locale {
+  if (/[\u0600-\u06FF]/.test(text)) return 'ar';
+  if (/[\u4E00-\u9FFF]/.test(text)) return 'zh';
+  return 'en';
+}
+
+/**
+ * Rule 169 — every mail Nomi sends in its own name leaves as a letter AND its text. A message that brings its own
+ * `html` keeps it; any other is drawn from its words (`letterFromText`) or its own blocks. Business mail never passes
+ * here: this wraps `SystemMail` only.
+ */
+export function asLetters(mail: SystemMail, where: { readonly sealUrl: string | null; readonly home: string | null }): SystemMail {
+  return {
+    from: mail.from,
+    async send(message) {
+      if (message.html) return mail.send(message);
+      const locale = message.locale ?? localeOfText(`${message.subject}\n${message.text}`);
+      const html = renderLetter({
+        locale, title: message.heading ?? message.subject,
+        blocks: message.letter ?? letterFromText(locale, message.text),
+        sealUrl: where.sealUrl, home: where.home, kicker: message.kicker ?? null,
+      });
+      return mail.send({ ...message, html });
+    },
+  };
+}
 
 /** All five, or none. A half-set sender is no sender, and says which part is missing. */
 export function systemSmtpConfigFrom(env: Record<string, string | undefined>): SmtpConfig | null {
@@ -46,7 +91,9 @@ export function systemMailer(config: SmtpConfig, deps: { readonly smtp?: SmtpDep
     from: config.from,
     async send(message) {
       // No tag: that is a business's bounce-tracking token, and this is not a business's mail.
-      const data = mimeMessage({ ...message, from: config.from, tag: null, headers: { 'Auto-Submitted': 'auto-generated' } },
+      const data = mimeMessage({
+        to: message.to, subject: message.subject, text: message.text, ...(message.html ? { html: message.html } : {}),
+        from: config.from, tag: null, headers: { 'Auto-Submitted': 'auto-generated' } },
         mintMessageId(config.from), (deps.now ?? (() => new Date()))());
       const sent = await smtpDeliver(config, { to: message.to, data }, deps.smtp);
       return sent.ok ? { ok: true } : { ok: false, error: sent.error };
@@ -70,7 +117,7 @@ export function mailboxSystemMailer(from: string, transport: () => MailTransport
     from,
     async send(message) {
       const sent = await transport().send({
-        to: message.to, subject: message.subject, text: message.text,
+        to: message.to, subject: message.subject, text: message.text, ...(message.html ? { html: message.html } : {}),
         headers: { 'Auto-Submitted': 'auto-generated' }, tag: null,
       });
       return sent.ok ? { ok: true } : { ok: false, error: sent.error };
