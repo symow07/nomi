@@ -50,8 +50,8 @@ d('rule 172 · team seats (requires DATABASE_URL)', () => {
   afterAll(async () => { await db?.destroy(); });
 
   it('the sales side is counted without the accountant', async () => {
-    const { salesTeamSize } = await import('../../src/db/teamSeats.js');
-    expect(await tx((x) => salesTeamSize(x, BIZ as never))).toBe(2);
+    const { seatPeople } = await import('../../src/db/teamSeats.js');
+    expect((await tx((x) => seatPeople(x, BIZ as never))).filter((p) => p.kind !== 'accountant')).toHaveLength(2);
   });
 
   it('figures come from what each person did; the owner word is the owner; test conversations never count', async () => {

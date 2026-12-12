@@ -97,7 +97,7 @@ describe('the advisor run · the rail\'s slot is the advisor\'s; the assistant i
   for (const several of [false, true]) {
     it(`${several ? 'several assistants' : 'one assistant'}: the rail names the advisor, never the assistant`, () => {
       const html = withAssistantName('Sara', () => page('/app'), several);
-      expect(rail(html).match(/class="navlink/g)).toHaveLength(10); // the navigation block: Reports and Ask Nomi joined the rail; jury fixes E5–E7: Search, Alerts, Help; rule 158: no Assistant
+      expect(rail(html).match(/class="navlink/g)).toHaveLength(11); // rule 172: Team, always; the navigation block: Reports and Ask Nomi joined the rail; jury fixes E5–E7: Search, Alerts, Help; rule 158: no Assistant
       expect(rail(html)).not.toContain('href="/app/assistant"');
       expect(rail(html)).not.toContain(`<span class="nl-text">${plainT('en', 'nav.assistant')}</span>`);
       expect(rail(html)).not.toContain('Sara');

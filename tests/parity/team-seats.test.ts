@@ -17,14 +17,13 @@ const BOOKS = person('00000000-0000-4000-8000-000000000003', 'Lee', { kind: 'acc
 const figs = (replies: number): SeatFigures => ({ customers: 1, replies, changed: 2, firstReplySeconds: 300, closed: 1 });
 
 describe('rule 172 · Team on the rail', () => {
-  const rail = (teamSize: number) => withWorkspace({ name: null, several: false, outreach: false, setup: null, teamSize }, () =>
+  const rail = () => withWorkspace({ name: null, several: false, outreach: false, setup: null }, () =>
     shell({ title: 'x', active: 'inbox', locale: 'en', path: '/app/inbox', bodyHtml: '' }));
-  it('a shop of one never meets it; two people or more do', () => {
-    expect(rail(1)).not.toContain('href="/app/team"');
-    expect(rail(2)).toContain('href="/app/team"');
+  it('is always on the rail, a shop of one included (the owner, 2026-12-12)', () => {
+    expect(rail()).toContain('href="/app/team"');
   });
   it('lights on a seat', () => {
-    const html = withWorkspace({ name: null, several: false, outreach: false, setup: null, teamSize: 2 }, () => shell({ title: 'x', active: 'team', locale: 'en', path: '/app/team/abc', bodyHtml: '' }));
+    const html = withWorkspace({ name: null, several: false, outreach: false, setup: null }, () => shell({ title: 'x', active: 'team', locale: 'en', path: '/app/team/abc', bodyHtml: '' }));
     expect(html).toMatch(/href="\/app\/team" class="navlink[^"]* active"/);
   });
 });
@@ -113,5 +112,12 @@ describe('rule 172 · who sees whose figures', () => {
     const seat = renderSeatPage({ ...seatBase, person: AMINA, me: OWNER.id, full: true, figures: figs(0), before: figs(5),
       holding: { holding: 2, waiting: 0 }, customers: [], acts: [{ kind: 'note', at, conv: 'c1', customer: 'Dana', text: 'x' }] }, 'ar', at);
     expect(unisolatedFigures(seat)).toEqual([]);
+  });
+  it('alone, the page still opens with the owner and Nomi, and a way to add someone', () => {
+    const html = renderTeamPage({ ...base, people: [OWNER], me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(2)]]) }, 'en', at);
+    expect(html).toContain('class="ts-alone"');
+    expect(html).toContain('href="/app/settings/team"');
+    const two = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(2)]]) }, 'en', at);
+    expect(two).not.toContain('class="ts-alone"');
   });
 });

@@ -138,7 +138,6 @@ import { tradesForExport } from '../../core/owner/sellingStyle.js';
 import { keepsMoroccanBooks } from '../../core/books/identifiers.js';
 import { makeThrottle, callerKey } from './throttle.js';
 import { ACCOUNTANT_ALSO, booksRouteOf } from './books.js';
-import { salesTeamSize } from '../../db/teamSeats.js';
 import { type QboClient } from '../../books/connectors/quickbooks.js';
 import { type XeroClient } from '../../books/connectors/xero.js';
 import { type PublicPost } from '../../net/publicFetch.js';
@@ -923,10 +922,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         // Jury fix IA-M7 — Books' section sidebar counts what waits on its pages, read only on Books' own pages.
         f.books && /^\/app\/books(?:[/?]|$)/.test(req.url)
           ? withTenantTx(deps.db, bid.value, (tx) => readBooksWaiting(tx, bid.value, dayKey(new Date(), f.zone ?? 'UTC'))).catch(() => undefined) : undefined,
-        // Rule 172 — the sales side's head count, for the rail's Team entry (drawn at two or more).
-        withTenantTx(deps.db, bid.value, (tx) => salesTeamSize(tx, bid.value)).catch(() => 1),
       ]).then(
-        ([c, newest, frozenWhy, sending, books, teamSize]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, teamSize, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+        ([c, newest, frozenWhy, sending, books]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
           ...(sending ? { sending } : {}),
           ...(books ? { sideCounts: { '/app/books/invoices': books.overdue, '/app/books/bank': books.unmatched, '/app/books/spending': books.papers } } : {}) }, done),
         () => withWorkspace(f, done),

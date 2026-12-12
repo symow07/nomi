@@ -22,7 +22,7 @@ import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole, teamSize } from './say.js';
+import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
 import { railFigure } from './values.js';
@@ -81,7 +81,7 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app/books', id: 'books' },
   // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
-  // Rule 172 (the owner, 2026-12-12): the team, each person's seat. Drawn only at two people or more (`teamSize`).
+  // Rule 172 (the owner, 2026-12-12): the team, each person's seat. Always drawn, a shop of one included (owner, 2026-12-12 16:46 UTC).
   { href: '/app/team', id: 'team' },
   // Jury fix E5–E7: the rail's foot holds Search, Alerts and Help, then Copilot and Settings.
   { href: '/app/search', id: 'search' },
@@ -3481,7 +3481,7 @@ export function shell(input: {
     const me = input.me ?? input.split?.me ?? '';
     return shellWith(input, `<div class="navgroup">${books}${account}</div><div class="navfoot${me ? ' has-me' : ''}">${me}${logout}</div>`);
   }
-  const visible = NAV.filter((n) => (n.id !== 'books' || (role === 'owner' && booksShown())) && (n.id !== 'team' || teamSize() >= 2));
+  const visible = NAV.filter((n) => (n.id !== 'books' || (role === 'owner' && booksShown())));
   const labelFor = (id: string): MessageKey => id === 'home' ? 'split.title' : id === 'ask' ? 'assistantArea.ask' : `nav.${id}` as MessageKey;
   // Jury fix E4 (Q2): on a phone the bar is Today, Inbox, Customers and Products (rule 158: Customers took the
   // Assistant's place); the rest is under More, which ends with the person's own entry (their account), since the face

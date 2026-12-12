@@ -67,6 +67,9 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
 
   /* At a glance */
   .ts-glance { display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:var(--space-12); }
+  .ts-alone { display:flex; align-items:center; justify-content:space-between; gap:var(--space-16); flex-wrap:wrap; padding:var(--space-20); border:1px dashed var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); }
+  .ts-alone h2 { margin:0 0 var(--space-4); }
+  .ts-alone p { margin:0; }
   .ts-in { position:relative; overflow:hidden; background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-panel); padding:var(--space-20); }
   .ts-in::before { content:""; position:absolute; inset:0 0 auto; block-size:4px; background:var(--color-border); }
   .ts-in-learn { background:linear-gradient(180deg, var(--color-surface), var(--color-voice-assistant) 260%); }
