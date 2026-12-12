@@ -1230,8 +1230,6 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
       if (!s) return reply.redirect('/login');
       const locale = localeOf(req);
       const drawn = await render(s, req, locale, reply);
-      // A render that answered itself (a redirect, e.g. a seat that is not there) has nothing more to send.
-      if (reply.sent) return reply;
       return reply.type('text/html; charset=utf-8').send(
         page(req, { title: t(locale, `nav.${active}` as MessageKey), active, ...(typeof drawn === 'string' ? { bodyHtml: drawn } : drawn) }),
       );

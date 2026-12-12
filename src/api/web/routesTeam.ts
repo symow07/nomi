@@ -90,13 +90,21 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return flashTo(reply, TEAM_PAGE, 'seat.move.flash.done');
   });
 
-  app.get(TEAM_PROFILE_PAGE, authed('team', async (s, req, locale, reply) => {
+  // A page answers by its wrapper (`authed`), which sends what the render hands back: a redirect is decided first,
+  // outside it, or the wrapper would send a second answer after it.
+  const profilePage = authed('team', async (s, req, locale, reply) => {
     const bid = bidOf(s); if (!bid) return '';
     const who = personOf(s);
-    const me = meIn(await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid)), who.id, who.isOwner);
-    if (!me) { void reply.redirect(TEAM_PAGE); return ''; }
+    const me = meIn(await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid)), who.id, who.isOwner)!;
     return { title: t(locale, 'seat.profile.title'), bodyHtml: renderSeatProfile(me, locale, takeFlash(req, reply)) };
-  }));
+  });
+  app.get(TEAM_PROFILE_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const who = personOf(s);
+    const me = meIn(await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid)), who.id, who.isOwner);
+    return me ? profilePage(req, reply) : reply.redirect(TEAM_PAGE);
+  });
 
   app.post(TEAM_PROFILE_PAGE, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -156,15 +164,18 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return reply.type(photo.type).header('cache-control', 'private, max-age=31536000, immutable').header('x-content-type-options', 'nosniff').send(photo.bytes);
   });
 
-  app.get('/app/team/:id', authed('team', async (s, req, locale, reply) => {
+  const seatOf = async (bid: NonNullable<ReturnType<typeof bidOf>>, id: string) => {
+    const people = UUID_RE.test(id) ? await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid)) : [];
+    return { people, person: people.find((p) => p.id === id && p.kind !== 'accountant') };
+  };
+  const seatPage = authed('team', async (s, req, locale, reply) => {
     const bid = bidOf(s); if (!bid) return '';
     const id = (req.params as { id: string }).id;
     const who = personOf(s);
     const period = teamPeriodOf((req.query as { period?: unknown } | undefined)?.period);
     const seesAll = await seesTeamNow(s);
-    const people = UUID_RE.test(id) ? await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid)) : [];
-    const person = people.find((p) => p.id === id && p.kind !== 'accountant');
-    if (!person) { void reply.redirect(TEAM_PAGE); return ''; }
+    const { people, person: found } = await seatOf(bid, id);
+    const person = found!;
     const me = meIn(people, who.id, who.isOwner)?.id ?? who.id;
     const full = seesAll || person.id === me;
     const got = full ? await withTenantTx(deps.db, bid, async (tx) => {
@@ -182,5 +193,11 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
       title: person.name,
       bodyHtml: renderSeatPage({ person, me, full, period, ...got, show: showing, flash: takeFlash(req, reply) }, locale, new Date()),
     };
-  }));
+  });
+  app.get('/app/team/:id', async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const { person } = await seatOf(bid, (req.params as { id: string }).id);
+    return person ? seatPage(req, reply) : reply.redirect(TEAM_PAGE);
+  });
 }
