@@ -6,7 +6,7 @@ import { pageBody, pageContent } from './pages.js';
 import { PAGES_CSS } from './pagesStyle.js';
 import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
 export { SITE_SALE, sitePrice, languagesAlone, listed, startOf };
-import { SITE_FACES_CSS } from '../web/type.js';
+import { SITE_FACES_CSS, SITE_APP_FACE_CSS } from '../web/type.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { SitePricing } from '../../db/billing.js';
 
@@ -141,6 +141,7 @@ ${d.noindex ? '<meta name="robots" content="noindex, nofollow">\n' : ''}<title>$
 ${d.description ? `<meta name="description" content="${esc(d.description)}">\n` : ''}<meta name="theme-color" content="#9A0F5E">
 <link rel="icon" href="${faviconDataUri()}">
 <style>${SITE_FACES_CSS}
+${SITE_APP_FACE_CSS}
 ${d.css}</style>
 ${d.script === false ? '' : `<script src="${SITE_JS}" defer></script>\n`}</head><body data-surface="site">${d.body}</body></html>`;
 }

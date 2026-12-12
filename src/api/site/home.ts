@@ -2,7 +2,7 @@ import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, type Chrome, type SitePageSlug } from './shell.js';
 import { screenSale, screenBooks } from './screens.js';
 import { SITE_SALE, languagesAlone, listed, startOf } from './facts.js';
-import { faqSection, switchboard, dialBox, TODAY_PAPER, priceSheet } from './pages.js';
+import { faqSection, switchboard, dialBox, TODAY_SCREEN, priceSheet } from './pages.js';
 import type { SiteInput } from './site.js';
 
 /**
@@ -56,7 +56,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
 </div></section>`;
 
   const film = `<section class="film" id="sale" aria-labelledby="sale-h"><div class="wrap">
-<div class="top"><div><p class="tag">Inside Nomi</p><h2 class="h2" id="sale-h">The rest of that sale.</h2></div><p class="lead">A demo shop, Halden Studio, in the app’s own words. Your assistant takes the name you give it.</p></div>
+<div class="top"><div><p class="tag">Inside Nomi</p><h2 class="h2" id="sale-h">The rest of that sale.</h2></div><p class="lead">A demo shop, Halden Studio, in the app’s own words.</p></div>
 <div class="fl2 rv" data-loop="16"><div class="fbox">${screenSale(true)}</div>
 <ol class="fsteps">${STEPS.map(([name, on, text], i) => `<li><span class="fb"><i${i === STEPS.length - 1 ? ' class="z"' : ''} data-on="${on}"></i></span><small>${i + 1}</small><b>${esc(name)}</b><p>${esc(text)}</p></li>`).join('')}</ol></div>
 <div class="acts">${btn()}<a class="lnk" href="${to('orders')}">Orders and payments</a><a class="lnk" href="${to('replies')}">How replies are written</a></div>
@@ -89,7 +89,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
 <h3 class="sub6">Your customers say</h3>
 <ul class="g6 rv">${say.map(([ctx, q, title, text, lang]) => `<li><small>${esc(ctx)}</small><q${lang ? ` lang="${lang}"` : ''}>${esc(q)}</q><b>${esc(title)}</b><p>${text}</p></li>`).join('')}</ul>
 <div class="ys"><div class="ysl"><h3 class="sub6">On your side</h3><ul class="g3">${side.map(([ctx, q, title, text]) => `<li><small>${esc(ctx)}</small><q>${esc(q)}</q><b>${esc(title)}</b><p>${esc(text)}</p></li>`).join('')}</ul></div>
-<div class="ysr">${TODAY_PAPER}<p class="cap2">Today, at eight in the morning: what waits for you, in one list.</p></div></div>
+<div class="ysr">${TODAY_SCREEN}<p class="cap2">Today, at eight in the morning: what waits for you, in one list.</p></div></div>
 <div class="acts"><a class="lnk" href="${to('inbox')}">The Inbox</a><a class="lnk" href="${to('copilot')}">Copilot</a></div>
 </div></section>`;
 
@@ -98,7 +98,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
   const SIX: readonly (readonly [string, string])[] = [
     ['Nothing goes out until you allow it.', 'Every reply waits for your Send until you choose otherwise. Sending alone opens only after enough replies went out exactly as written.'],
     ['The price never goes below your lowest.', 'Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.'],
-    ['An order always waits for you.', 'No setting lets your assistant confirm an order. The first price of each product waits for you too.'],
+    ['An order always waits for you.', 'No setting lets Nomi confirm an order. The first price of each product waits for you too.'],
     ['Only the promises you made.', 'A refund, a warranty or a delivery term you did not record is kept out of the reply.'],
     ['Asked, your customers are told.', 'It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.'],
     ['When it cannot answer, it hands over.', 'Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.'],
@@ -114,8 +114,8 @@ ${dialBox(' v')}</div>
 
   const faqs: readonly Faq[] = [
     ['Does it send anything without me?', 'Not until you choose to let it. You start with every reply waiting for your Send. Later you can let it answer alone, then also handle prices inside your limits. Orders always wait for you.'],
-    ['Which languages does it answer in?', `Your assistant writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.`],
-    ['Can I see it answer my own customers first?', 'Yes. Paste up to five messages your customers sent you, and read the replies your assistant would write, before you connect a channel. Nothing is kept or sent.'],
+    ['Which languages does it answer in?', `Nomi writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.`],
+    ['Can I see it answer my own customers first?', 'Yes. Paste up to five messages your customers sent you, and read the replies Nomi would write, before you connect a channel. Nothing is kept or sent.'],
     ['Where do my customers’ messages go?', 'They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.'],
     ['Which countries are the books for?', 'The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.'],
     ['Can I try it where nobody is reached?', 'Yes. Practice is a copy of your workspace that can send to no one. Try anything there first.'],

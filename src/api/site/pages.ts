@@ -1,6 +1,6 @@
 import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, pageOf, type Chrome, type SitePageSlug, PRODUCT_PAGES } from './shell.js';
-import { screenInbox, screenReply, screenControl, screenOrder, screenCopilot, screenBooks } from './screens.js';
+import { screenInbox, screenReply, screenControl, screenOrder, screenCopilot, screenBooks, screenToday } from './screens.js';
 import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
 import type { SiteInput } from './site.js';
 
@@ -94,7 +94,7 @@ function salePapers(): string {
 
 /** V9's setting, the control the reader can try: now on You decide. */
 export const dialBox = (cls = ''): string => `<div class="dial${cls} rv">
-<fieldset><legend>How much your assistant does alone</legend><div class="ch"><label><input type="radio" name="lv" value="1" checked><span><b>Everything waits for me</b></span></label><label><input type="radio" name="lv" value="2"><span><b>Your assistant talks without me; prices wait for me</b></span></label><label><input type="radio" name="lv" value="3"><span><b>Your assistant also handles prices without me</b><i>The first price for each product still waits for you.</i></span></label></div></fieldset>
+<fieldset><legend>How much Nomi does alone</legend><div class="ch"><label><input type="radio" name="lv" value="1" checked><span><b>Everything waits for me</b></span></label><label><input type="radio" name="lv" value="2"><span><b>Nomi talks without me; prices wait for me</b></span></label><label><input type="radio" name="lv" value="3"><span><b>Nomi also handles prices without me</b><i>The first price for each product still waits for you.</i></span></label></div></fieldset>
 <div class="out"><h3>Then, when a customer writes</h3><ul>
 <li class="k1"><q>Is the linen shirt in sand?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone</b></span></li>
 <li class="k2"><q>How much for two?</q><span class="st"><b class="w">Waits for your Send</b><b class="g">Goes out alone, after that product’s first price</b></span></li>
@@ -105,21 +105,16 @@ const DIAL = `<section class="rules" id="alone" aria-labelledby="alone-h"><div c
 <div class="rh"><div><p class="tag">The setting</p><h2 class="h2" id="alone-h">Try the setting.</h2></div><p class="lead">You choose, and you can change it at any time.</p></div>
 ${dialBox()}
 <h3 class="r4">Four things no setting changes</h3>
-<ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Asked, your customers are told.</h4><p>It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.</p></li><li><h4>What your assistant cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
+<ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Asked, your customers are told.</h4><p>It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.</p></li><li><h4>What Nomi cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
 </div></section>`;
 
-/** Today at eight, as one sheet: Home draws it beside "On your side". */
-export const TODAY_PAPER = `<div class="paper today rv" role="img" aria-label="Today at 8:00: four waiting for you, the longest for nine hours. Send Daniel the price. Send Priya this reply. Noor asked for a person. Sofia’s order of wide-leg trousers waits for your tap.">
-<div class="th"><b>Today</b><span>8:00</span></div>
-<p class="tw"><b>4 waiting for you</b><span>longest 9 h</span></p>
-<p class="tc"><span>Instagram 1</span><span>WhatsApp 1</span><span>E‑mail 2</span></p>
-<ul class="tl"><li><span class="q">Send Daniel the price?</span><span class="m">written 23:12</span></li><li><span class="q">Send Priya this reply?</span><span class="m">written 01:40</span></li><li><span class="q">Noor asked for a person</span><span class="m x">needs you</span></li><li><span class="q">Sofia: wide-leg trousers</span><span class="m o">order to confirm</span></li></ul>
-</div>`;
+/** Today at eight, as the app opens it (rule 171): Home draws it beside "On your side", and Inbox under "The next morning". */
+export const TODAY_SCREEN = `<div class="tscr rv">${screenToday()}</div>`;
 
 /** V9's morning, drawn as one slip: now on Inbox. */
 const MORNING = `<section class="morning" aria-labelledby="morning-h"><div class="wrap mg">
 <div class="mt"><p class="tag">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
-${TODAY_PAPER}</div></section>`;
+${TODAY_SCREEN}</div></section>`;
 
 
 
@@ -154,12 +149,12 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
   const plan = v.pricing?.plans[0] ?? null;
   const days = v.pricing?.trialDays ?? null;
   const start = startOf(v);
-  const langFaq: Faq = ['Which languages does it answer in?', `Your assistant writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.`];
+  const langFaq: Faq = ['Which languages does it answer in?', `Nomi writes replies in ${esc(alone)}, in the customer’s own language. A message in any other language comes to you with nothing written or sent, and you answer it yourself.`];
   const practiceFaq: Faq = ['Can I try it where nobody is reached?', 'Yes. Practice is a copy of your workspace that can send to no one. Try anything there first.'];
   const dataFaq: Faq = ['Can I get my data out?', 'Yes. Download everything as spreadsheets at any time, delete any one customer’s data, or close the workspace.'];
   const whereFaq: Faq = ['Where do my customers’ messages go?', 'They stay in your Nomi workspace. To write a reply, the text goes to the service that writes it. The privacy page names every company involved, with its country.'];
   const startFaq: Faq = ['How do I start?', `${start.steps.map(esc).join(' ')} ${esc(start.line)}${days && v.pricing?.cardFirst ? ' A sign-up our checks cannot confirm starts without the free days, and is told so before the card is saved.' : ''}`];
-  const firstLookFaq: Faq = ['Can I see it answer my own customers first?', 'Yes. Paste up to five messages your customers sent you, and read the replies your assistant would write, before you connect a channel. Nothing is kept or sent.'];
+  const firstLookFaq: Faq = ['Can I see it answer my own customers first?', 'Yes. Paste up to five messages your customers sent you, and read the replies Nomi would write, before you connect a channel. Nothing is kept or sent.'];
   const booksFaq: Faq = ['Which countries are the books for?', 'The books come with accounts and tax codes for Morocco, the United Kingdom and the United States. Nomi does not file anything with a tax authority.'];
 
   switch (slug) {
@@ -178,13 +173,13 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       ],
       more: MORNING,
       how: [['Connect a channel', 'In Settings, one channel at a time, each with its own sign-in.'], ['Messages arrive', 'Each customer’s messages land in their conversation, and a reply is written for them.'], ['You see what needs you', 'In the Inbox and on Today, and by e‑mail when something waits.']],
-      never: ['A conversation you take stays yours.', 'Once a conversation is handed to you, or you take it, your assistant stops answering in it until you hand it back.'],
+      never: ['A conversation you take stays yours.', 'Once a conversation is handed to you, or you take it, Nomi stops answering in it until you hand it back.'],
       faqs: [['Can my team use the Inbox?', 'Yes. Each person has their own sign-in, and notes show who wrote them.'], ['Do customers see my notes?', 'No. Notes stay inside Nomi.'], ['Can I keep using Instagram’s own app?', 'Yes. A reply you type there is kept in the conversation too.'], whereFaq],
       next: 'replies',
     };
     case 'replies': return {
       kicker: 'Replies', title: 'Replies written from what you sell.',
-      lead: 'Your assistant answers from your own products, prices and notes, in the customer’s own language, and says only what you have recorded.',
+      lead: 'Nomi answers from your own products, prices and notes, in the customer’s own language, and says only what you have recorded.',
       description: 'Replies written from your own products, prices and rules, in the customer’s own language.',
       screen: screenReply(),
       tabs: [
@@ -192,13 +187,13 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
           visual: paper('prod', '<p class="pt">Linen shirt</p><p class="row"><span>Also called</span><span>linen top, 亚麻衬衫</span></p><p class="row"><span>Sizes</span><span>S, M, L, XL</span></p><p class="row"><span>Colours</span><span>sand, ink</span></p><p class="row"><span>Price</span><span>$70</span></p>', 'A product: Linen shirt, also called linen top and 亚麻衬衫, sizes S to XL, colours sand and ink, price $70.') },
         { name: 'Prices that hold', title: 'Your prices, never below your lowest.', text: `Discounts come only from your own rules. Emma asked for ${$(S.asked)}; your price for two is ${$(S.offered)}, above your lowest, ${$(S.lowest)}. A reply whose number does not match your figures is stopped.`,
           visual: paper('scl', SCALE, 'The price checked against your figures.') },
-        { name: 'Taught your way', title: 'Steps for the situations you know.', text: 'Write a short procedure for a situation, such as a gift order, and your assistant follows its steps. Once you have approved replies, a change you teach is checked against them before it goes live.',
+        { name: 'Taught your way', title: 'Steps for the situations you know.', text: 'Write a short procedure for a situation, such as a gift order, and Nomi follows its steps. Once you have approved replies, a change you teach is checked against them before it goes live.',
           visual: paper('proc', '<p class="pt">A gift order</p><ol class="pr"><li>Ask for the delivery address.</li><li>Offer gift wrapping.</li><li>Hand to me to confirm.</li></ol>', 'A procedure for a gift order: ask for the delivery address, offer gift wrapping, hand to the owner to confirm.') },
       ],
       more: `<section class="rest" aria-labelledby="rest-h"><div class="wrap">
 <p class="tag">Your customers say</p><h2 class="h2" id="rest-h">What else customers write.</h2>
 <ul class="say rv">
-<li><q lang="zh">这件有大码吗？</q><p><b>In Chinese.</b> Your assistant replies in Chinese. A message in a language it does not yet write in comes to you, with nothing sent.</p></li>
+<li><q lang="zh">这件有大码吗？</q><p><b>In Chinese.</b> Nomi replies in Chinese. A message in a language it does not yet write in comes to you, with nothing sent.</p></li>
 <li>${ask('Price?')}<p><b>Under your post.</b> A comment asking the price comes to you with its post and product. You send the reply.</p></li>
 <li>${ask('Where is my order #1042?')}<p><b>After the sale.</b> With your Shopify store connected, it is answered from the order itself, once the customer’s e‑mail matches it.</p></li>
 <li>${ask('Is it still in stock?')}<p><b>On the shelf.</b> A question about stock comes to you. Only you know what is on the shelf.</p></li>
@@ -211,7 +206,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
     case 'control': return {
       kicker: 'You decide', title: 'You decide what goes alone.',
       lead: 'Every new workspace starts with every reply waiting for your Send. You open more when you are ready, and some things always come to you.',
-      description: 'Choose what your assistant sends alone. Orders, hand-offs and the first price of each product always wait for you.',
+      description: 'Choose what Nomi sends alone. Orders, hand-offs and the first price of each product always wait for you.',
       screen: screenControl(),
       after: DIAL,
       tabs: [
@@ -219,8 +214,8 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
           visual: paper('ramp', '<ul class="rp"><li class="dn"><b>Everything waits for me</b><span>Where every workspace starts</span></li><li class="dn"><b>Talks without me</b><span>Open: your replies went out as written</span></li><li><b>Also handles prices</b><span>Opens after more of them</span></li></ul>', 'The three choices: everything waits, talks without me (open), also handles prices (opens later).') },
         { name: 'The first price waits', title: 'Each product’s first price is yours.', text: 'Even when prices may go out alone, the first price of each product waits for your word. Change the price, and it waits again.',
           visual: paper('fp', `<p class="nh"><b>Linen shirt</b> · first price</p><p class="nt">…for two I can do ${$(S.offered)} each.</p><p class="chip2">Waits for your Send</p>`, `The first price of the linen shirt, ${$(S.offered)} for two, waits for the owner's Send.`) },
-        { name: 'Stop, everywhere', title: 'One Stop, on every channel.', text: 'One Stop holds your assistant on every channel at once. Nothing more goes out without you until you start it again.',
-          visual: paper('stop', '<p class="sb"><span class="dot"></span><b>Your assistant is stopped</b></p><p class="nt">On WhatsApp, Instagram, Messenger, TikTok, Telegram, e‑mail and your site’s chat.</p><p class="chip">Start again</p>', 'Your assistant is stopped on every channel, with a button to start again.') },
+        { name: 'Stop, everywhere', title: 'One Stop, on every channel.', text: 'One Stop holds Nomi on every channel at once. Nothing more goes out without you until you start it again.',
+          visual: paper('stop', '<p class="sb"><span class="dot"></span><b>Nomi is stopped</b></p><p class="nt">On WhatsApp, Instagram, Messenger, TikTok, Telegram, e‑mail and your site’s chat.</p><p class="chip">Start again</p>', 'Nomi is stopped on every channel, with a button to start again.') },
       ],
       how: [['Start with everything waiting', 'Each reply is written for you to Send, Edit or hand back to yourself.'], ['Approve as you go', 'Replies that go out as written count toward the next choice.'], ['Open more when you are ready', 'Products first, then prices. Orders and hand-offs stay yours.']],
       never: ['No setting confirms an order.', 'An order always waits for your tap, and a customer who asks for a person always comes to you.'],
@@ -242,13 +237,13 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
           visual: paper('fu', '<p class="nh"><b>Follow-up</b> · after 3 days</p><p class="nt">Hi Layla, just checking whether the cardigan is still of interest.</p>', 'A follow-up after three days, in the owner’s own words.') },
       ],
       how: [['A yes', 'The customer agrees in the chat.'], ['Your tap', 'The order waits for you to confirm it, on every setting.'], ['In the books', 'The invoice is drafted for you to check and issue, and turns to Paid when the money is recorded.']],
-      never: ['It never moves money.', 'Your assistant never charges, refunds or transfers anything. A payment goes to your own account, and anything owed back is shown to you.'],
+      never: ['It never moves money.', 'Nomi never charges, refunds or transfers anything. A payment goes to your own account, and anything owed back is shown to you.'],
       faqs: [['Do I need Stripe?', 'No. You can record a payment yourself, and the invoice turns to Paid.'], ['Which countries can use payment links?', 'Those Stripe serves. Nomi offers payment links only where they can be used.'], ['Who is the invoice made out to?', 'To the customer who ordered, as a customer in your books. You can choose one stand-in customer for every order instead, and you can change a draft before you issue it.'], booksFaq],
       next: 'copilot',
     };
     case 'copilot': return {
       kicker: 'Copilot', title: 'Ask about your business.',
-      lead: 'Copilot answers your questions about your customers, your sales, your calendar and your assistant’s work. Every figure comes from your own records, and anything not recorded is said plainly.',
+      lead: 'Copilot answers your questions about your customers, your sales, your calendar and Nomi’s work. Every figure comes from your own records, and anything not recorded is said plainly.',
       description: 'Copilot answers questions about your customers and your sales from your own records.',
       screen: screenCopilot(),
       tabs: [
@@ -259,8 +254,8 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
         { name: 'Your history', title: 'Kept only if you want it.', text: 'Keep your Copilot conversations to look back on, or not. No one can read another person’s, and you can delete yours at any time.',
           visual: paper('cq', '<p class="nh"><b>Copilot history</b></p><p class="nt">Keep your Copilot conversations? You can turn it off and delete them at any time.</p>', 'Copilot history: kept only if you allow it.') },
       ],
-      how: [['Open Copilot', 'From the rail, or beside a conversation.'], ['Ask in your own words', 'About customers, sales, the calendar or your assistant’s work.'], ['Read the answer', 'Every figure comes from your records.']],
-      never: ['Copilot never writes to your customers.', 'Copilot answers you. Your assistant is the one that answers customers.'],
+      how: [['Open Copilot', 'From the rail, or beside a conversation.'], ['Ask in your own words', 'About customers, sales, the calendar or Nomi’s work.'], ['Read the answer', 'Every figure comes from your records.']],
+      never: ['Copilot never writes to your customers.', 'Copilot answers you. Nomi is the one that answers customers.'],
       faqs: [['What can I ask?', 'Who is waiting for you, how much you sold this month, who has gone quiet, how fast you reply, and what is on your calendar.'], ['Is what I ask kept?', 'Only if you allow it, and you can delete it at any time.'], whereFaq],
       next: 'books',
     };
@@ -315,8 +310,8 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
         description: 'One plan with everything in it.',
         after: priceBlock,
         faqs: [
-          ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer who is sent a reply in a month counts once, however many messages they send, whether your assistant sent it alone or you approved it. A draft you throw away never counts. Months are counted in UTC.`] as Faq] : []),
-          ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, your assistant keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
+          ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer who is sent a reply in a month counts once, however many messages they send, whether Nomi sent it alone or you approved it. A draft you throw away never counts. Months are counted in UTC.`] as Faq] : []),
+          ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, Nomi keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
           startFaq, ['Can I stop?', 'Yes. The data page in Settings downloads everything and closes the workspace.'], dataFaq,
         ],
         next: 'trust',
@@ -324,7 +319,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
     }
     case 'trust': return {
       kicker: 'What stays yours', title: 'The rules that never move.',
-      lead: 'These hold on every setting. They are why it is safe to let your assistant answer.',
+      lead: 'These hold on every setting. They are why it is safe to let Nomi answer.',
       description: 'The rules no setting changes: your word before anything leaves, an assistant that says it is one when asked, and your data yours.',
       after: `<section class="rules6"><div class="wrap"><ol class="six rv">
 <li><h2>Nothing leaves without your word, until you allow it.</h2><p>Every new workspace starts with every reply waiting for your Send. Orders always wait for your tap.</p></li>
@@ -368,7 +363,7 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
   const extra = plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
   const per = plan.period === 'year' ? 'a year' : 'a month';
   const rows: (readonly [string, string])[] = [
-    ['Your assistant, on every channel you connect', 'Included'],
+    ['Nomi, on every channel you connect', 'Included'],
     ['Inbox, Today, Customers and Products', 'Included'],
     ['Copilot', 'Included'],
     ['Books: invoices, spending, bank matching, reports', 'Included'],

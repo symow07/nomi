@@ -107,7 +107,9 @@ describe('The site · every page', () => {
 
   it('Home is V6\'s page (the owner, 2026-12-08): its sections in V6\'s order, each with a door to its page', () => {
     const html = site();
-    expect(html.match(/<figure class="app/g)?.length).toBe(2);
+    // The film, the books screen and the Today screen (rule 171: Today is drawn in the app's own look now).
+    expect(html.match(/<figure class="app/g)?.length).toBe(3);
+    expect(html.match(/<figure class="app[^"]*a-tdy/g)?.length).toBe(1);
     for (const p of PRODUCT_PAGES) expect(html, p.slug).toContain(`href="/${p.slug}"`);
     const w = text(html);
     const order = ['Every message answered.', 'The rest of that sale.', 'The other half: your books.', 'And everything one sale could not show.',
@@ -123,7 +125,9 @@ describe('The site · every page', () => {
   it('each feature page: an opening with its screen, then its parts, its questions and the page after it', () => {
     for (const s of PRODUCT_PAGES.map((p) => p.slug).concat(['books'])) {
       const html = page(s);
-      expect(html.match(/<figure class="app/g)?.length, s).toBe(1);
+      // One opening screen; the Inbox page also shows the Today screen in its morning part (rule 171).
+      expect(html.match(/<figure class="app(?![^"]*a-tdy)/g)?.length, s).toBe(1);
+      expect(html.match(/<figure class="app[^"]*a-tdy/g)?.length ?? 0, s).toBe(s === 'inbox' ? 1 : 0);
       expect(html, s).toContain('class="tabs');
       expect(html, s).toContain('Questions');
       expect(html, s).toContain('class="nx"');
@@ -192,7 +196,7 @@ describe('The site · true sentences', () => {
 
   it('"at once" is said of hand-offs and of Stop only', () => {
     const uses = [...every.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0].trim());
-    for (const u of uses) expect(u).toMatch(/Either way you are told at once|One Stop holds your assistant on every channel at once|Every channel goes quiet at once/);
+    for (const u of uses) expect(u).toMatch(/Either way you are told at once|One Stop holds Nomi on every channel at once|Every channel goes quiet at once/);
   });
 
   it('the opening says V6\'s sentence: from your own products and prices, nothing you have not allowed, the books for every sale', () => {

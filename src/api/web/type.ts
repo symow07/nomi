@@ -82,6 +82,10 @@ export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 's
 export const SITE_FACES_CSS = FACES.filter((f) => f.set === 'site').map((f) =>
   `@font-face{font-family:${f.family.startsWith('Hanken') ? 'HK' : 'NR'};font-style:${f.family.endsWith('Italic') ? 'italic' : 'normal'};`
   + `font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`).join('\n');
+/** Rule 171: the site's screens of Nomi are set in the app's own Sans (`NS`), its Latin file alone, fetched only where a
+ * screen is on the page. */
+export const SITE_APP_FACE_CSS = FACES.filter((f) => f.set === 'base' && f.family === 'Noto Sans' && f.file.startsWith('noto-sans-latin-wght')).map((f) =>
+  `@font-face{font-family:NS;font-style:normal;font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`).join('\n');
 /* The UI correction (2026-11-13): the Split sheet's two serif faces (`tools/fonts-split.mjs`, set 'split') are served to no page
    any more — the working app is one sans. Their files stay vendored and listed; no sheet declares them. */
 

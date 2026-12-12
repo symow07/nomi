@@ -98,6 +98,13 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **Only where nothing else fits, an ellipsis.** A choice written as a whole sentence (reply length, tone, the kind of business) or a country with a very long name can be longer than a phone; there, and in a field's hint, the end shows "…" instead of a letter cut in half.
    - Check: `node tools/clip-scan.mjs` signs in to a running local app, opens every page it can reach in five languages at both widths, opens every fold, and lists each cut word. Tests: `tests/parity/rule-170-no-cut-words.test.ts`.
 
+171. **The site shows today's app (the owner, 2026-12-12: "use this version of UI for the public website, and be done with the public website"; no migration; `src/api/site/screens.ts`, `pagesStyle.ts`).** The site's app screens are drawn in HTML in the app's own look, not recorded: the rail with the app's own icons, the Nomi mark and character, the brand logos, the app's colours and its sans face (Noto Sans, latin set, as `NS`). Seven screens play (sale, Inbox, a reply, Reply permissions in the Settings window, an order and its invoice, Copilot, Books), and the Today screen replaces the drawn Today sheet on Home and on the Inbox page. The site's own type and paper stay V6's (rule 146).
+   - **The assistant is "Nomi" on the site**, as in the app; "With your assistant" stays only where it is the app's own word.
+   - **Nothing jumps while a screen plays:** what arrives later grows in its own room (`data-grow`), and each screen keeps one height through its loop, at 1440 and 390.
+   - **No cursor, no tap marks, no device, no enlarged app picture, no invented figure:** the figures are the demo shop's (Halden Studio), as in rule 146.
+   - On a phone the bar shows the name and Request access; Log in is in the menu.
+   - Tests: `tests/parity/site.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
