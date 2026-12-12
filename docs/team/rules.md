@@ -192,6 +192,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 - **167** Voice messages and photos are heard and seen on Telegram, Instagram and Messenger too · [`channels`](rules/channels.md)
 - **168** The customer record tells what happened; Follow-ups answers one question per person; Alerts list each person waiting · [`pages`](rules/pages.md)
+- **169** Nomi's own mail leaves as a designed letter beside its unchanged text · [`channels`](rules/channels.md)
 
 ## Read next
 

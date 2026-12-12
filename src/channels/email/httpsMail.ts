@@ -43,7 +43,7 @@ export type MailFetch = (url: string, init: { method: string; headers: Record<st
   Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 /** The provider's request for one message: its address, its headers, its body. Pure. */
-export function providerRequest(config: HttpsMailConfig, message: { readonly to: string; readonly subject: string; readonly text: string }):
+export function providerRequest(config: HttpsMailConfig, message: { readonly to: string; readonly subject: string; readonly text: string; readonly html?: string }):
   { readonly url: string; readonly headers: Record<string, string>; readonly body: string } {
   if (config.provider === 'postmark') {
     return {
@@ -51,6 +51,7 @@ export function providerRequest(config: HttpsMailConfig, message: { readonly to:
       headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Postmark-Server-Token': config.apiKey },
       body: JSON.stringify({
         From: config.from, To: message.to, Subject: message.subject, TextBody: message.text,
+        ...(message.html ? { HtmlBody: message.html } : {}),
         MessageStream: 'outbound', Headers: [{ Name: 'Auto-Submitted', Value: 'auto-generated' }],
       }),
     };
@@ -60,6 +61,7 @@ export function providerRequest(config: HttpsMailConfig, message: { readonly to:
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${config.apiKey}` },
     body: JSON.stringify({
       from: config.from, to: [message.to], subject: message.subject, text: message.text,
+      ...(message.html ? { html: message.html } : {}),
       headers: { 'Auto-Submitted': 'auto-generated' },
     }),
   };

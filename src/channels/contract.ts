@@ -110,6 +110,11 @@ export type MailMessage = {
   readonly tag: string | null;
   /** 0226 — files attached to the mail (an invoice as a PDF). Absent or empty: a plain-text mail, as every mail was. */
   readonly attachments?: readonly MailAttachment[];
+  /**
+   * Rule 169 — the same mail drawn as a letter (Nomi's own mail only: `SystemMail`). Absent: text alone, as every
+   * business's mail stays. Present: the mail carries both, the text first, so a client that shows no HTML loses nothing.
+   */
+  readonly html?: string;
 };
 
 export interface ChannelAdapter {

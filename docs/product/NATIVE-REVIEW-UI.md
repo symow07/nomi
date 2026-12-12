@@ -17578,3 +17578,5 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
 
 
 - Rule 148 (2026-12-09) — the customer preview's new words, `src/core/owner/i18n/customerPreview.ts` (`preview.*`): zh 待收 / 完整档案, ar «المستحق» / «السجل كاملًا» / «الفواتير: {n}» (a label, no verb, no gender), es «Pendiente» / «Ficha completa», fr « Dû » / « Fiche complète ».
+
+- Rule 169 (2026-12-12) — the mail letter's few words, `src/core/owner/i18n/mailLetter.ts` (`mail.*`): the button's fallback label, the sign-in code's heading and the morning tiles (zh 等你处理 / 不再回复 / 昨天的订单; ar «بانتظار ردّك» / «توقّفوا عن الرد» / «طلبات الأمس»; es «Esperan tu respuesta» / «Dejaron de responder»; fr « Attendent votre réponse » / « Ne répondent plus »). A reader should confirm the tiles read as counts of customers.

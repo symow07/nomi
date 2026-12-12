@@ -18,6 +18,9 @@
  *                             both rims, its 32 grid), 48 (the 32 grid drawn
  *                             larger) — PNG entries, transparent outside the
  *                             cream disc behind the coin
+ *   mail-seal (96)            the detail cut, edge to edge on nothing, drawn at
+ *                             32 in Nomi's own mail (rule 169): mail programs
+ *                             show no SVG
  *
  * Colours come from the tokens (`--color-brand`, `--color-coin`, the paper),
  * so a palette change is one run of this away. The browser is Playwright's
@@ -54,6 +57,7 @@ const favicon = [
   [32, await render(read('favicon-32.svg'), 32, { ground: null })],
   [48, await render(read('favicon-32.svg'), 48, { ground: null })],
 ];
+const mailSeal = await render(detail, 96, { ground: null });
 await browser.close();
 
 /** An ICO of PNG entries: a 6-byte header, a 16-byte entry each, then the PNGs. */
@@ -85,6 +89,9 @@ ${Object.entries(icons).map(([k, v]) => `  '${k}': Buffer.from('${b64(v)}', 'bas
 };
 
 export const FAVICON_ICO: Buffer = Buffer.from('${b64(ico(favicon))}', 'base64');
+
+/** Rule 169 — the seal at the head of Nomi's own mail, served at /assets/mail-seal.png. */
+export const MAIL_SEAL_PNG: Buffer = Buffer.from('${b64(mailSeal)}', 'base64');
 `;
 writeFileSync(new URL('../src/api/web/appIcons.ts', import.meta.url), out);
 console.log(`appIcons.ts: ${Object.entries(icons).map(([k, v]) => `${k} ${v.length} B`).join(', ')}, favicon.ico ${ico(favicon).length} B`);
