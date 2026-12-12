@@ -105,7 +105,9 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
   // The navigation block — Reports and Copilot, each its own area on the rail.
   | 'chart-2' | 'chat-round-dots' | 'chat-square-line'
   // Jury fixes E1, E4–E7: the rail's three utilities, and the phone's own entry under More (Copilot is its character, navGlyph).
-  | 'magnifier' | 'bell' | 'question-circle' | 'user';
+  | 'magnifier' | 'bell' | 'question-circle' | 'user'
+  // Rule 172 — the Team page.
+  | 'users-group-two-rounded';
 export const railIcon = (name: RailIcon): string =>
   `<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"><g class="ni-rest">${SOLAR[name]}</g><g class="ni-here">${SOLAR_BOLD[name]}</g></svg>`;
 

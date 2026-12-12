@@ -68,6 +68,8 @@ export const SOLAR_BOLD_WANTED = [
   'home-2', 'inbox', 'calendar', 'settings', 'users-group-rounded', 'chat-round', 'notebook-minimalistic',
   'transfer-horizontal', 'logout', 'key', 'box', 'list', 'chart-2', 'chat-round-dots', 'chat-square-line',
   'magnifier', 'bell', 'question-circle', 'user',
+  // Rule 172 — the Team page.
+  'users-group-two-rounded',
 ];
 
 

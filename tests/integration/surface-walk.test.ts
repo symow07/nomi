@@ -636,6 +636,10 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
           if (/^ class="ap-chart" viewBox="0 0 \d+ \d+"( data-wide preserveAspectRatio="none")? aria-hidden="true" focusable="false"$/.test(attrs)
               && /^(\s*<(path class="ap-(then-line|area|now-line)"( pathLength="1")? d="[^"]+"|circle class="ap-(pulse|dot)" cx="[\d.]+" cy="[\d.]+" r="\d+"|path class="ap-end" d="M[\d.]+,[\d.]+h0")\/>)+\s*$/.test(body)
               && res.body.includes(`<div class="ap-plot" dir="ltr">${whole}`)) continue;
+          // Rule 172 — a person's card on Team draws their week as a sparkline: a plot, not an icon, hidden from a screen
+          // reader beside the figure in words, made only of its own filled area and line.
+          if (target === '/app/team' && /^ class="ts-spark" viewBox="0 0 \d+ \d+" preserveAspectRatio="none" aria-hidden="true" focusable="false"$/.test(attrs)
+              && /^<path class="ts-spark-a" d="[^"]+"\/><polyline class="ts-spark-l" points="[\d., ]+"\/>$/.test(body)) continue;
           // The public site (rule 115) draws its own paper, not icons: its ink filters (an empty drawing of definitions)
           // and the switchboard's wires (paths only, stretched to their box). Its mark passes above, as everywhere. Since
           // 2026-12-04 the site is pages (`/site/inbox` …), drawn the same way.

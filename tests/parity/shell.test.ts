@@ -23,7 +23,8 @@ describe('Phase F · five destinations, and nothing else competing', () => {
   it('the nav is exactly Home, Inbox, Calendar, the advisor, Settings', () => {
     // The navigation block (2026-11-25, the owner's decision): Reports is its own area; Ask Nomi has its own slot.
     // Jury fixes E4 (the assistant before Products, Q2) and E5–E7 (Search, Alerts and Help at the rail's foot).
-    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
+    // Rule 172 (2026-12-12): Team after Reports, drawn only at two people or more.
+    expect(NAV.map((n) => n.href)).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products', '/app/books', '/app/results', '/app/team', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']);
   });
 
   it('names them in the owner’s language, in every locale', () => {
@@ -53,7 +54,7 @@ describe('Phase F · five destinations, and nothing else competing', () => {
     // and the destinations are still named, in every locale
     for (const l of LOCALES) {
       expect(navOf(l).match(/\p{Extended_Pictographic}/gu) ?? [], l).toEqual([]);
-      for (const n of NAV.filter((n) => n.id !== 'books')) expect(navOf(l), `${l}/${n.id}`).toContain(n.href);
+      for (const n of NAV.filter((n) => n.id !== 'books' && n.id !== 'team')) expect(navOf(l), `${l}/${n.id}`).toContain(n.href);
     }
   });
 

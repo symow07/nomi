@@ -195,6 +195,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **169** Nomi's own mail leaves as a designed letter beside its unchanged text · [`channels`](rules/channels.md)
 - **170** No word is cut: a list's chosen value, a field's hint, a label and a switch's word show whole · [`pages`](rules/pages.md)
 - **171** The site shows today's app as it is: pictures of the running demo shop at their own size, never larger · [`pages`](rules/pages.md)
+- **172** Team: every person's seat and what they did; figures for the owner and leads, each person their own · [`workspaces`](rules/workspaces.md)
 
 ## Read next
 

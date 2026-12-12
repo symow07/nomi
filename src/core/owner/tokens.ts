@@ -311,6 +311,14 @@ export const DESIGN_TOKENS = {
     { bg: '#0F7085', fg: '#FFFFFF' },
     { bg: '#8A5A3C', fg: '#FFFFFF' },
   ],
+  /**
+   * Rule 172 (2026-12-12) — a person's own colour on Team and on their seat. The owner: "I like the multiple color
+   * things … make them better": eight brighter hues than the faces' (indigo, teal, green, orange-red, violet, ocean,
+   * amber, rose), each still ≥ 4.5:1 under a white letter. The page mixes each with white for its light shades.
+   */
+  teamTint: ['#4150D8', '#0B7A72', '#3F7A1E', '#C2410C', '#7444D6', '#0A6EA6', '#9C5F00', '#BE123C'],
+  /** Nomi's own colour among the team's: the brand's magenta, which the owner shell otherwise keeps for its few accents. */
+  teamAssistant: '#9A0F5E',
   /** Flat surfaces use a thin border; the approved theme has no card shadows. */
   shadow: {
     lift1: 'none',
