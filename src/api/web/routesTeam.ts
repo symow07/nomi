@@ -76,7 +76,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     let bytes: Buffer | null = null;
     try {
       for await (const part of req.parts({ limits: { files: 1, parts: 2, fileSize: PHOTO_MAX_BYTES + 1 } })) {
-        if (part.type === 'file') { const got = await part.toBuffer(); if (part.fieldname === 'file') bytes = got; }
+        if (part.type === 'file') { const got = await part.toBuffer(); if (part.fieldname === 'photo') bytes = got; }
       }
     } catch (err) {
       const code = (err as { code?: unknown } | null)?.code;

@@ -219,7 +219,7 @@ export function renderSeatProfile(p: SeatPerson, locale: Locale, flash: Flash | 
   const photo = `<div class="ts-photo">${seatFace(p, 'l')}<div class="ts-photo-acts">
       <form method="post" action="${TEAM_PROFILE_PAGE}/photo" enctype="multipart/form-data" class="ts-upload">
         <label class="sa-vh" for="ts-photo-file">${esc(t(locale, 'seat.profile.photo'))}</label>
-        <input id="ts-photo-file" name="file" type="file" accept="image/jpeg,image/png" aria-describedby="ts-photo-hint">
+        <input id="ts-photo-file" name="photo" type="file" accept="image/jpeg,image/png" aria-describedby="ts-photo-hint">
         <span id="ts-photo-hint" class="fr-desc">${esc(t(locale, 'seat.profile.photoHint'))}</span>
         <button class="btn" type="submit">${esc(t(locale, 'seat.profile.upload'))}</button></form>
       ${p.photoAt ? `<form method="post" action="${TEAM_PROFILE_PAGE}/photo/remove"><button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'seat.profile.removeAsk'))}">${esc(t(locale, 'seat.profile.removePhoto'))}</button></form>` : ''}
