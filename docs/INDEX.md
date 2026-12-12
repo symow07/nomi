@@ -32,7 +32,7 @@ In force. The index, then one file per area.
 - [`docs/team/rules/inbox.md`](../docs/team/rules/inbox.md): Rules: Inbox, conversations and customers.
 - [`docs/team/rules/money.md`](../docs/team/rules/money.md): Rules: Money, billing, the site and legal.
 - [`docs/team/rules/operations.md`](../docs/team/rules/operations.md): Rules: Running it.
-- [`docs/team/rules/pages.md`](../docs/team/rules/pages.md): Rules: Pages and design.
+- [`docs/team/rules/pages.md`](../docs/team/rules/pages.md): Rules: Pages and design. **Long** (61 KB).
 - [`docs/team/rules/products.md`](../docs/team/rules/products.md): Rules: Products, orders and selling.
 - [`docs/team/rules/sending.md`](../docs/team/rules/sending.md): Rules: Sending.
 - [`docs/team/rules/settings.md`](../docs/team/rules/settings.md): Rules: Settings.

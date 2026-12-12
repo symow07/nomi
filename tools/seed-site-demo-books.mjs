@@ -122,6 +122,25 @@ for (const [id, who, paidOn] of [[maya, 'Maya Rossi', dayOf(5)], [sofia, 'Sofia 
   if (done.kind === 'refused' || done.kind === 'not_found') throw new Error(`issue: ${JSON.stringify(done)}`);
   if (paidOn) await pay(d.id, paidOn, who === 'Maya Rossi' ? '110' : '84');
 }
+// The busy shop's own orders this month (rule 171), each an invoice to the customer who ordered; the paid ones paid.
+const mine = (await q(`select o.id::text as id, o.status, o.payment_status, o.total_value_usd::text as total, o.created_at, cl.display_name as name
+                         from orders o join clients cl on cl.id = o.client_id
+                        where o.business_id = $1 and o.order_reference >= 'HS-1050' and o.created_at >= date_trunc('month', now())
+                        order by o.created_at`, [BIZ])).rows;
+await q('begin');
+await q(`select set_config('app.business_id', $1, true)`, [BIZ]);
+for (const o of mine) {
+  if (!party[o.name]) party[o.name] = await one(`insert into parties (business_id, code, name, kind) values (current_business_id(), $1, $2, 'customer') returning id::text as id`,
+    [`C${String(Object.keys(party).length + 1).padStart(3, '0')}`, o.name]);
+}
+await q('commit');
+for (const o of mine) {
+  const d = must(await tx((t) => ord.draftInvoiceFromOrder(t, BIZ, o.id, party[o.name], null, 'owner')), 'order invoice');
+  const done = await tx((t) => inv.issueInvoice(t, BIZ, d.id, 'owner'));
+  if (done.kind === 'refused' || done.kind === 'not_found') throw new Error(`issue: ${JSON.stringify(done)}`);
+  if (o.payment_status === 'paid') await pay(d.id, iso(new Date(o.created_at)), o.total);
+}
+await q(`update orders set payment_status = 'paid', payment_status_at = confirmed_at where business_id = $1 and order_reference = 'HS-1042'`, [BIZ]);
 await db.destroy();
 await a.end();
 console.log('site demo books seeded (restart the server: workspace facts are cached for a minute)');
