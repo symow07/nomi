@@ -1,12 +1,12 @@
 import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, pageOf, type Chrome, type SitePageSlug, PRODUCT_PAGES } from './shell.js';
-import { screenInbox, screenReply, screenControl, screenOrder, screenCopilot, screenBooks, screenToday } from './screens.js';
+import { shot } from './pictures.js';
 import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
 import type { SiteInput } from './site.js';
 
 /**
  * THE PAGES (the owner, 2026-12-04: "like intercom they have different pages that it explains each feature"). Every
- * product page has the same six parts: the opening with its screen of Nomi, three tabs under one frame, how it works,
+ * product page has the same six parts: the opening with its picture of Nomi (rule 171: the app itself, under the opening), three tabs under one frame, how it works,
  * what it never does, its own questions, and the next page. Every sentence is true of a brand-new workspace on day one
  * (rule 12 as V9 amended it): each was read against the app, and the ones that hold only with a condition say it.
  */
@@ -19,7 +19,8 @@ export type PageContent = {
   readonly kicker: string;
   readonly title: string;
   readonly lead: string;
-  readonly screen?: string;
+  /** The app as it is (`pictures.ts`), at its own size, in a band under the opening. */
+  readonly shot?: string;
   /** Drawn right after the opening (the setting, the sale as paper, the switchboard, the price). */
   readonly after?: string;
   readonly tabs?: readonly Tab[];
@@ -58,9 +59,9 @@ export const faqSection = (faqs: readonly Faq[], more = ''): string =>
 
 /** A page from its parts. */
 export function pageBody(c: Chrome, slug: SitePageSlug, p: PageContent): string {
-  const open = `<section class="ph field" aria-labelledby="ph-h"><div class="wrap pg${p.screen ? '' : ' solo'}">
+  const open = `<section class="ph field" aria-labelledby="ph-h"><div class="wrap pg solo">
 <div class="pw"><p class="for">${esc(p.kicker)}</p><h1 id="ph-h">${esc(p.title)}</h1><p class="lead">${p.lead}</p><div class="acts"><a class="btn w" href="${esc(c.go.href)}">${esc(c.go.label)}</a></div></div>
-${p.screen ? `<div class="ps">${p.screen}</div>` : ''}</div></section>`;
+</div></section>${p.shot ? `\n<section class="shotband" aria-label="${esc(p.kicker)}, in the app">${p.shot}</section>` : ''}`;
   return `${siteBar(c)}
 <main id="content" tabindex="-1">${open}
 ${p.after ?? ''}${p.tabs ? tabs(slug, p.tabs) : ''}${p.how ? how(p.how) : ''}${p.never ? never(p.never) : ''}${p.more ?? ''}${p.faqs.length ? faqSection(p.faqs) : ''}
@@ -108,13 +109,13 @@ ${dialBox()}
 <ol class="rv"><li><h4>The price never goes below your lowest price.</h4><p>Prices and totals are worked out from your own figures. A reply whose number does not match is stopped.</p></li><li><h4>Only the promises you made.</h4><p>A refund, a warranty or a delivery term you did not record is kept out of the reply.</p></li><li><h4>Asked, your customers are told.</h4><p>It writes as your business. A customer who asks what they are talking to is told it is an assistant and can ask for a person. No reply claims to be a person.</p></li><li><h4>What Nomi cannot answer comes to you.</h4><p>Someone asking for a person is told a person will reply. A message that could not be read, or a request to delete their data, gets no reply at all. Either way you are told at once.</p></li></ol>
 </div></section>`;
 
-/** Today at eight, as the app opens it (rule 171): Home draws it beside "On your side", and Inbox under "The next morning". */
-export const TODAY_SCREEN = `<div class="tscr rv">${screenToday()}</div>`;
+/** Today, as the app opens it (rule 171): Home shows it under "On your side", and Inbox under "Every day". */
+export const TODAY_SHOT = shot('today', 'Today in Nomi: 22 conversations, 18 answered by Nomi, 6 orders, sales this month, and the day’s messages hour by hour.');
 
-/** V9's morning, drawn as one slip: now on Inbox. */
+/** V9's morning, now the app's own Today: on Inbox. */
 const MORNING = `<section class="morning" aria-labelledby="morning-h"><div class="wrap mg">
-<div class="mt"><p class="tag">The next morning</p><h2 class="h2" id="morning-h">At 8 a.m., after a night of messages.</h2><p class="lead">Replies were written as the messages came in. Today shows what waits for you, in one list.</p></div>
-${TODAY_SCREEN}</div></section>`;
+<div class="mt"><p class="tag">Every day</p><h2 class="h2" id="morning-h">The day so far, on one page.</h2><p class="lead">Replies are written as the messages come in. Today shows what Nomi answered, the orders that came in, and who waits for you.</p></div></div>
+${TODAY_SHOT}</section>`;
 
 
 
@@ -162,10 +163,10 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'Inbox', title: 'Every customer, in one list.',
       lead: 'WhatsApp, Instagram, Messenger, TikTok, Telegram, e‑mail and the chat on your site arrive in one Inbox. What needs you comes first.',
       description: 'Every customer and every channel in one Inbox, with what needs you first.',
-      screen: screenInbox(),
+      shot: shot('inbox', 'The Inbox of a clothing shop: Needs you first, with customers on WhatsApp and Instagram, each reply waiting for review.', true),
       tabs: [
         { name: 'Who needs you first', title: 'Needs you, at the top.', text: 'The Inbox opens on what waits for you: a reply for your Send, someone who asked for a person, an order for your tap. Gone quiet shows the customers who stopped writing back.',
-          visual: paper('views', '<ul class="vw"><li class="on"><span>Needs you</span><b>3</b></li><li><span>Gone quiet</span><b>1</b></li><li><span>With your assistant</span><b>5</b></li><li><span>With your team</span><b>0</b></li><li><span>Everyone</span><b>9</b></li></ul>', 'The Inbox views: Needs you 3, Gone quiet 1, With your assistant 5, With your team 0, Everyone 9.') },
+          visual: paper('views', '<ul class="vw"><li class="on"><span>Needs you</span><b>8</b></li><li><span>Gone quiet</span><b>1</b></li><li><span>With your assistant</span><b>43</b></li><li><span>With your team</span><b>3</b></li><li><span>Everyone</span><b>61</b></li></ul>', 'The Inbox views: Needs you 8, Gone quiet 1, With your assistant 43, With your team 3, Everyone 61.') },
         { name: 'Notes and snooze', title: 'Notes for your team. Snooze for later.', text: 'Leave a note on a conversation for the people you work with; customers never see it. Snooze a conversation until the day you pick, or mark it done.',
           visual: paper('note', '<p class="nh"><b>Note</b> · Sam, 10:42</p><p class="nt">Layla prefers WhatsApp, not calls.</p><p class="sn">Snoozed until Monday</p>', 'A team note: Layla prefers WhatsApp, not calls. The conversation is snoozed until Monday.') },
         { name: 'One person, every channel', title: 'The same customer, linked.', text: 'When one customer writes from more than one channel, Nomi links them where the WhatsApp number matches, and suggests a link where an e‑mail does. Each channel keeps its own thread.',
@@ -181,7 +182,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'Replies', title: 'Replies written from what you sell.',
       lead: 'Nomi answers from your own products, prices and notes, in the customer’s own language, and says only what you have recorded.',
       description: 'Replies written from your own products, prices and rules, in the customer’s own language.',
-      screen: screenReply(),
+      shot: shot('reply', 'A conversation on WhatsApp: the customer asks for the wrap dress in black, and Nomi’s drafted reply waits above Send, with how Nomi read the message.', true),
       tabs: [
         { name: 'From your products', title: 'Your products, found by their names.', text: 'Add products one by one, paste a list, or read them in from Shopify. A product is found by every name your customers use for it, and its sizes and colours are answered from it.',
           visual: paper('prod', '<p class="pt">Linen shirt</p><p class="row"><span>Also called</span><span>linen top, 亚麻衬衫</span></p><p class="row"><span>Sizes</span><span>S, M, L, XL</span></p><p class="row"><span>Colours</span><span>sand, ink</span></p><p class="row"><span>Price</span><span>$70</span></p>', 'A product: Linen shirt, also called linen top and 亚麻衬衫, sizes S to XL, colours sand and ink, price $70.') },
@@ -207,7 +208,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'You decide', title: 'You decide what goes alone.',
       lead: 'Every new workspace starts with every reply waiting for your Send. You open more when you are ready, and some things always come to you.',
       description: 'Choose what Nomi sends alone. Orders, hand-offs and the first price of each product always wait for you.',
-      screen: screenControl(),
+      shot: shot('control', 'Settings, Reply permissions: everything waits for me, Nomi talks without me while prices wait for me, or Nomi also handles prices.', true),
       after: DIAL,
       tabs: [
         { name: 'Earned, step by step', title: 'Sending alone is earned.', text: 'The other two choices open once enough of your replies have gone out exactly as you approved them. You can always step back down.',
@@ -226,8 +227,10 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'Orders and payments', title: 'From a yes to money in.',
       lead: 'A customer’s yes becomes an order for your tap. Confirming it drafts the invoice in Books, and the payment closes it.',
       description: 'A customer’s yes becomes an order for your tap, its invoice is drafted in Books, and the payment closes it.',
-      screen: screenOrder(),
+      shot: shot('orders', 'The Orders list: each order with its customer, product, amount and time, confirmed, paid or waiting for payment.', true),
       after: salePapers(),
+      more: `<section class="prods" aria-labelledby="prods-h"><div class="wrap"><p class="tag">Products</p><h2 class="h2" id="prods-h">What you sell, with its photos.</h2><p class="lead">Each product with its photo, code and price. Orders, replies and invoices are made from these.</p></div>
+${shot('products', 'The Products list of a clothing shop: canvas tote, denim jacket, leather belt, linen shirt and more, each with its photo, code and price.')}</section>`,
       tabs: [
         { name: 'Payment links', title: 'A link to pay, in the chat.', text: 'From an issued invoice, send a payment link into the conversation. It is paid into your own Stripe account, where Stripe serves your country, and the payment is recorded on that invoice.',
           visual: paper('pl', `<p class="nh"><b>Payment link</b> · Stripe</p><p class="row"><span>Order, linen shirt ×2</span><span>${$(S.total, true)}</span></p><p class="chip">Paid</p>`, `A payment link for ${$(S.total)}, paid.`) },
@@ -245,7 +248,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'Copilot', title: 'Ask about your business.',
       lead: 'Copilot answers your questions about your customers, your sales, your calendar and Nomi’s work. Every figure comes from your own records, and anything not recorded is said plainly.',
       description: 'Copilot answers questions about your customers and your sales from your own records.',
-      screen: screenCopilot(),
+      shot: shot('copilot', 'Copilot answering “Who is waiting for me?” from the shop’s records: eight customers, each with what they wait for.', true),
       tabs: [
         { name: 'Who is waiting', title: 'Who is waiting for you?', text: 'Ask who needs you, and Copilot lists them from your Inbox, with what each one waits for.',
           visual: paper('cq', '<p class="you">Who is waiting for me?</p><p class="nt">Three people: one asked for a person, one price waits for your Send, one order waits for your tap.</p>', 'Who is waiting for me? Three people.') },
@@ -263,7 +266,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       kicker: 'Books', title: 'Every sale in the books.',
       lead: 'Invoices, payments, the bank and reports, kept from the same records as your conversations.',
       description: 'Invoices, payments, bank matching and reports in plain words, kept from the same records as your sales.',
-      screen: screenBooks(),
+      shot: shot('books', 'Books, Get paid: the invoices list, each with its customer, dates, total, what is still owed, and Open or Paid.', true),
       tabs: [
         { name: 'Invoices and payments', title: 'Invoices that close themselves.', text: 'Numbered invoices and credit notes, payments and receipts. A confirmed order drafts its invoice to the customer who ordered. Issued, it goes to them by e‑mail as a PDF, with your payment terms, and recording the money marks it paid.',
           visual: paper('inv paid', `<p class="pt">Invoice <span>${inv4}</span></p><p class="row"><span>Linen shirt ×2</span><b>${$(S.total, true)}</b></p><p class="sum"><span>Due</span><b>$0.00</b></p><span class="stamp" aria-label="Paid">Paid</span>`, `An invoice for ${$(S.total)}, paid.`) },

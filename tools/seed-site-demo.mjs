@@ -28,9 +28,12 @@ if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
 }
 
 const rendered = JSON.parse(execFileSync('npx', ['-y', 'tsx', '-e', `
-  import { siteDemoSql, SITE_DEMO_BUSINESS_ID } from '${root}/tools/site-demo.ts';
-  console.log(JSON.stringify({ sql: siteDemoSql(), business: SITE_DEMO_BUSINESS_ID }));
-`], { encoding: 'utf8', cwd: root }));
+  import { readdirSync, readFileSync } from 'node:fs';
+  import { siteDemoSql, siteDemoPhotoSql, SITE_DEMO_BUSINESS_ID } from '${root}/tools/site-demo.ts';
+  const dir = '${root}/tools/site-demo-photos';
+  const files = new Map(readdirSync(dir).filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync(dir + '/' + f)]));
+  console.log(JSON.stringify({ sql: siteDemoSql() + '\\n' + siteDemoPhotoSql(files), business: SITE_DEMO_BUSINESS_ID }));
+`], { encoding: 'utf8', cwd: root, maxBuffer: 64 * 1024 * 1024 }));
 
 const client = toolClient(url, { replyTimeoutMs: 60_000 });
 await client.connect();

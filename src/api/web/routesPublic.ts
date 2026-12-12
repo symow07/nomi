@@ -12,6 +12,7 @@ import { invoicePdf, invoicePdfFilename } from '../../core/books/invoicePdf.js';
 import { renderPrivacy, renderDataDeletion, renderLegalTerms, renderCookies, renderRefunds } from './legal.js';
 import { renderSite, renderSitePage, appAddress, type SiteInput } from '../site/site.js';
 import { SITE_SLUGS } from '../site/shell.js';
+import { sitePictureAt } from '../site/pictures.js';
 import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
 import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { notifyOperatorOfSiteRequest } from '../../pipeline/notify.js';
@@ -386,6 +387,15 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     return reply.header('cache-control', asked === kept.version ? 'private, max-age=31536000, immutable' : 'private, no-cache')
       .header('x-content-type-options', 'nosniff').header('content-disposition', 'inline')
       .type(kept.type).send(kept.bytes);
+  });
+  // Rule 171 — the site's pictures of the app: only names the folder holds, of the one shape; kept a year when the
+  // address carries the file's content.
+  app.get('/assets/site/:file', async (req, reply) => {
+    const found = sitePictureAt((req.params as { file: string }).file);
+    if (!found) return reply.callNotFound();
+    const asked = String((req.query as { v?: string } | undefined)?.v ?? '');
+    return reply.header('cache-control', asked === found.version ? 'public, max-age=31536000, immutable' : 'public, max-age=3600')
+      .header('x-content-type-options', 'nosniff').type('image/webp').send(found.body);
   });
   app.get('/assets/:file', async (req, reply) => {
     const found = assetAt((req.params as { file: string }).file);
