@@ -5,6 +5,8 @@ import {
 } from '../../src/api/site/site.js';
 import { SITE_SLUGS, PRODUCT_PAGES, type SitePageSlug } from '../../src/api/site/shell.js';
 import { SITE_SCRIPT } from '../../src/api/site/siteScript.js';
+import { sitePictureAt, SHOT_NAMES } from '../../src/api/site/pictures.js';
+import { PAGES_CSS } from '../../src/api/site/pagesStyle.js';
 import { SITE_JS } from '../../src/api/web/layout.js';
 import { renderRequestPage, renderRequestSent, checkRequest } from '../../src/api/site/request.js';
 import { validateEnv } from '../../src/main.js';
@@ -32,6 +34,8 @@ const input = (o: Over = {}) => ({
 const site = (o: Over = {}) => renderSite(input(o));
 const page = (slug: SitePageSlug, o: Over = {}) => renderSitePage(slug, input(o));
 /** Home and every page, for one set of settings. */
+/** The pictures of the app on a page, by name, in order (rule 171). */
+const shots = (html: string): string[] => [...html.matchAll(/<figure class="shot"><picture>[\s\S]*?\/assets\/site\/([a-z]+)\.phone/g)].map((m) => m[1]!);
 const all = (o: Over = {}): [string, string][] => [['home', site(o)], ...SITE_SLUGS.map((s): [string, string] => [s, page(s, o)])];
 const OPEN = { signUp: 'https://app.example.test/signup' };
 const body = (html: string) => html.includes('<body') ? html.slice(html.indexOf('<body')) : html;
@@ -107,7 +111,8 @@ describe('The site · every page', () => {
 
   it('Home is V6\'s page (the owner, 2026-12-08): its sections in V6\'s order, each with a door to its page', () => {
     const html = site();
-    expect(html.match(/<figure class="app/g)?.length).toBe(2);
+    // Rule 171: the app as it is, three pictures in V6's order: Emma's record, the books, Today.
+    expect(shots(html)).toEqual(['sale', 'books', 'today']);
     for (const p of PRODUCT_PAGES) expect(html, p.slug).toContain(`href="/${p.slug}"`);
     const w = text(html);
     const order = ['Every message answered.', 'The rest of that sale.', 'The other half: your books.', 'And everything one sale could not show.',
@@ -120,10 +125,13 @@ describe('The site · every page', () => {
     for (const gone of ['site-reel', 'site-draft', 'site-go', '<video']) expect(html, gone).not.toContain(gone);
   });
 
-  it('each feature page: an opening with its screen, then its parts, its questions and the page after it', () => {
+  it('each feature page: an opening, its picture of the app under it, then its parts, its questions and the page after it', () => {
+    const want: Record<string, string[]> = { inbox: ['inbox', 'today'], replies: ['reply'], control: ['control'], orders: ['orders', 'products'], copilot: ['copilot'], books: ['books'] };
     for (const s of PRODUCT_PAGES.map((p) => p.slug).concat(['books'])) {
       const html = page(s);
-      expect(html.match(/<figure class="app/g)?.length, s).toBe(1);
+      // Rule 171: the opening's picture in a band right under it; Inbox also shows Today, Orders the products.
+      expect(shots(html), s).toEqual(want[s]);
+      expect(html, s).toMatch(/<\/section>\n<section class="shotband"[^>]*><figure class="shot">/);
       expect(html, s).toContain('class="tabs');
       expect(html, s).toContain('Questions');
       expect(html, s).toContain('class="nx"');
@@ -131,24 +139,28 @@ describe('The site · every page', () => {
   });
 });
 
-describe('The site · the screens play, and stand still without the script', () => {
-  const screens = all().flatMap(([name, html]) => [...html.matchAll(/<figure class="app[^"]*"[^>]*>/g)].map((m): [string, string] => [name, m[0]]));
-  /** What plays: a screen with its own loop, or Home's film (the screen and the steps under it on one clock). */
-  const loops = (html: string): string[] => [
-    ...(html.match(/<figure class="app[^"]*" data-loop[\s\S]*?<\/figure>/g) ?? []),
-    ...(html.match(/<div class="fl2[^"]*" data-loop="\d+">[\s\S]*?<\/ol><\/div>/g) ?? []),
-  ];
-  it('each screen is described in words and says how long it loops', () => {
-    expect(screens.length).toBeGreaterThanOrEqual(8);
-    for (const [name, tag] of screens) {
-      expect(tag, name).toMatch(/role="img"/);
-      expect(tag, name).toMatch(/aria-label="[^"]{40,}"/);
+describe('The site · the app as it is, and the steps that play (rule 171)', () => {
+  const pictures = all().flatMap(([name, html]) => [...html.matchAll(/<figure class="shot">[\s\S]*?<\/figure>/g)].map((m): [string, string] => [name, m[0]]));
+  /** What plays: Home's steps under Emma's record, on one clock. */
+  const loops = (html: string): string[] => html.match(/<div class="fl2[^"]*" data-loop="\d+">[\s\S]*?<\/ol><\/div>/g) ?? [];
+  it('each picture is described in words, at its own size, the phone\'s on a phone, and every file is in the build', () => {
+    expect(pictures.length).toBeGreaterThanOrEqual(9);
+    for (const [name, fig] of pictures) {
+      expect(fig, name).toMatch(/<img [^>]*alt="[^"]{40,}"/);
+      expect(fig, name).toMatch(/<img [^>]*width="1280" height="800"/);
+      expect(fig, name).toMatch(/<source media="\(max-width:700px\)" width="350" height="720"/);
+      for (const [, file] of fig.matchAll(/\/assets\/site\/([^"?\s]+)/g)) expect(sitePictureAt(file!), `${name} ${file}`).not.toBeNull();
     }
-    for (const [name, html] of all()) {
-      expect(loops(html).length, name).toBe(html.match(/<figure class="app/g)?.length ?? 0);
-    }
-    // Home's film: one clock for the screen and its four steps; the last step is the still frame's.
-    const film = loops(site()).find((l) => l.startsWith('<div class="fl2'))!;
+    for (const n of SHOT_NAMES) for (const f of [`${n}.desk.webp`, `${n}.desk.1x.webp`, `${n}.phone.webp`, `${n}.phone.1x.webp`]) expect(sitePictureAt(f), f).not.toBeNull();
+    expect(sitePictureAt('../site.ts')).toBeNull();
+    expect(sitePictureAt('sale.desk.png')).toBeNull();
+    // Never larger than it was taken: 1280 at most, 350 on a phone, and only ever smaller in a narrower window.
+    expect(PAGES_CSS).toContain('.shot img{display:block;width:1280px;max-width:calc(100vw - 40px);height:auto}');
+    expect(PAGES_CSS).toContain('@media (max-width:700px){.shot{border-radius:12px}.shot img{width:350px;max-width:calc(100vw - 32px)}}');
+    // No drawn screen of the app is left.
+    for (const [name, html] of all()) expect(html, name).not.toContain('<figure class="app');
+    for (const [name, html] of all()) expect(loops(html).length, name).toBe(name === 'home' ? 1 : 0);
+    const film = loops(site())[0]!;
     expect(film).toContain('data-loop="16"');
     expect(film.match(/<li><span class="fb"><i/g)?.length).toBe(4);
     expect(film.match(/class="z" data-on/g)?.length).toBe(1);
@@ -170,7 +182,7 @@ describe('The site · the screens play, and stand still without the script', () 
   it('no cursor, no device, no picture made bigger than the app draws it', () => {
     for (const [name, html] of all()) {
       expect(html, name).not.toMatch(/class="[^"]*\b(cursor|phone-frame|device|iphone|bezel)\b/i);
-      expect(html, name).not.toMatch(/\.app[^{]*\{[^}]*\b(zoom|scale)\s*[:(]\s*1\.[1-9]/);
+      expect(html, name).not.toMatch(/\.shot[^{]*\{[^}]*\b(zoom|scale)\s*[:(]/);
     }
   });
 });
@@ -192,7 +204,7 @@ describe('The site · true sentences', () => {
 
   it('"at once" is said of hand-offs and of Stop only', () => {
     const uses = [...every.matchAll(/[^.]*\bat once\b[^.]*/g)].map((m) => m[0].trim());
-    for (const u of uses) expect(u).toMatch(/Either way you are told at once|One Stop holds your assistant on every channel at once|Every channel goes quiet at once/);
+    for (const u of uses) expect(u).toMatch(/Either way you are told at once|One Stop holds Nomi on every channel at once|Every channel goes quiet at once/);
   });
 
   it('the opening says V6\'s sentence: from your own products and prices, nothing you have not allowed, the books for every sale', () => {
