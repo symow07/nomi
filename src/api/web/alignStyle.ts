@@ -96,7 +96,6 @@ export const ALIGN_CSS = `
 /* I6: a place that is connected but needs the owner keeps a whole line to the seal, like any connected place; its
    reason takes one line on the wide board (the whole sentence is on its own page), so its mark stays level. */
 .sb-line.is-attention { stroke:var(--color-cue); stroke-width:1.25; stroke-dasharray:none; opacity:.55; }
-@media (min-width:901px) { .sb-why { display:block; white-space:nowrap; text-overflow:ellipsis; -webkit-line-clamp:none; } }
 /* M5: on a desktop the reply box's word choices are one row of small chips (a narrow box scrolls them sideways), so
    none is left alone on a second line and "Add a note" stays in view. */
 @media (min-width:721px) and (pointer:fine) {

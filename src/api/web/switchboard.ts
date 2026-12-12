@@ -34,8 +34,6 @@ export type BoardNode = {
   readonly href: string | null;
   readonly state: BoardState;
   readonly stateText: string;
-  /** The reason in words, under the status word (jury fix S4): what to do, or why the word is not the whole story. */
-  readonly note?: string;
 };
 
 
@@ -44,7 +42,7 @@ const TONE: Readonly<Record<BoardState, string>> = { on: ' ok', attention: ' war
 function node(n: BoardNode, side: 'in' | 'out'): string {
   const mark = n.logo ? brandSvg('sb-logo', n.logo, 24, `sb-${n.id}`) : solarSvg('sb-logo sb-glyph', n.glyph ?? 'chat-round-dots', 24);
   const inner = `<span class="sb-tile">${mark}</span><span class="sb-text"><span class="sb-name">${esc(n.label)}</span>`
-    + `<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span></span>${n.note ? `<span class="sb-why"><bdi>${esc(n.note)}</bdi></span>` : ''}</span>`;
+    + `<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span></span></span>`;
   return `<li class="sb-node sb-${side} is-${n.state}" data-node="${esc(n.id)}">${n.href
     ? `<a class="sb-link" href="${esc(settingsHref(n.href))}">${inner}</a>` : `<div class="sb-link">${inner}</div>`}</li>`;
 }
@@ -94,8 +92,7 @@ export function toolNodes(tools: BoardTools | null, locale: Locale, viewer: View
   const tool = (id: keyof BoardTools, label: string, logo: BrandLogo, href: string, door: boolean): BoardNode[] => {
     const state = tools?.[id] ?? 'none';
     if (state === 'none') return [];
-    return [{ id, label, logo, href: door ? href : null, state, stateText: text(state),
-      ...(state === 'attention' ? { note: t(locale, 'chs.why.again') } : {}) }];
+    return [{ id, label, logo, href: door ? href : null, state, stateText: text(state) }];
   };
   return [
     ...tool('shopify', t(locale, 'side.shopify'), 'shopify', '/app/settings/business/shopify', owner),

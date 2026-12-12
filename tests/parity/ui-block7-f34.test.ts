@@ -48,7 +48,6 @@ const said = (l: Locale, k: Parameters<typeof t>[1], p?: Record<string, string>)
 // only the tools that can be connected, and never the books' (Xero, QuickBooks, Odoo, Google Sheets).
 const PLACES = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat'];
 const BOOKS_TOOLS = ['xero', 'quickbooks', 'odoo', 'sheets'];
-const why = (l: Locale, k: Parameters<typeof t>[1]) => `<span class="sb-why"><bdi>${said(l, k)}</bdi></span>`;
 const withOthers = (others: FactoryView['connection']['others']): FactoryView => ({ ...base, connection: { ...base.connection, others } }) as FactoryView;
 
 describe('UI Block 7 · F34 · Channels: the switchboard', () => {
@@ -113,27 +112,25 @@ describe('UI Block 7 · F34 · Channels: the switchboard', () => {
     expect(home(all)).not.toContain(t('en', 'channel.soon.note', { list: '' }).slice(0, 8));
   });
 
-  it('the reason in words: a connection to make again, a stopped assistant, and where Nomi stands with Meta', () => {
+  // Rule 170 (the owner, 2026-12-12): the board "is just to show people which platform they are connected to" — one
+  // word per place and no reason line under it; each place's own page says what to do.
+  it('one word per place and nothing under it: a connection to make again, a stopped assistant, where Nomi stands with Meta', () => {
     const again = nodes(home(withOthers([{ channel: 'instagram', state: 'attention' }, { channel: 'messenger', state: 'not_connected' }]))).get('instagram')!;
-    expect(again).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span>`);
-    expect(again).toContain(why('en', 'chs.why.again'));
+    expect(again).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.notConnected')}</bdi></span></span></span>`);
     const stopped = { ...base, readiness: { ...base.readiness, assistantStop: { stoppedAt: '2026-12-01T00:00:00Z' } } } as unknown as FactoryView;
     const mail = nodes(home(stopped)).get('email')!;
-    expect(mail).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
-    expect(mail).toContain(why('en', 'business.live.stopped'));
+    expect(mail).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.connected')}</bdi></span></span></span>`);
     const ig = withOthers([{ channel: 'instagram', state: 'connected', as: 'juniper' }, { channel: 'messenger', state: 'connected', as: 'juniper' }]);
     const board = (metaReview: MetaReview) => nodes(withoutIsolates(renderBusinessScreen('channels', ig, 'en', null, undefined, { metaReview })));
     for (const l of LOCALES) {
       const asked = nodes(withoutIsolates(renderBusinessScreen('channels', ig, l, null, undefined, { metaReview: { state: 'reviewing' } }))).get('messenger')!;
-      expect(asked, l).toContain(`<span class="sb-st warn"><bdi>${said(l, 'chs.waitingMeta')}</bdi></span>`);
-      expect(asked, l).toContain(why(l, 'chs.why.testers'));
+      expect(asked, l).toContain(`<span class="sb-st warn"><bdi>${said(l, 'chs.waitingMeta')}</bdi></span></span></span>`);
     }
     const notAsked = board({ state: 'not_submitted' }).get('instagram')!;
     expect(notAsked).toContain(`<span class="sb-st warn"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
-    expect(notAsked).toContain(why('en', 'chs.why.notAsked'));
     const approved = board({ state: 'approved', on: new Date(Date.UTC(2026, 10, 20)) }).get('instagram')!;
     expect(approved).toContain(`<span class="sb-st ok"><bdi>${said('en', 'connect.state.connected')}</bdi></span>`);
-    expect(approved).not.toContain('sb-why');
+    for (const n of [again, mail, notAsked, approved]) expect(n).not.toContain('sb-why');
   });
 
   it('the tools: only those that can be connected, never the books’; a page that is the owner’s alone is no door for a sales assistant', () => {

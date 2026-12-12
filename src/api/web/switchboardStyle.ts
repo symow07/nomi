@@ -38,7 +38,6 @@ a.sb-link:hover .sb-tile { border-color:var(--color-rail-shadow); }
 .sb-state { font-size:var(--font-size-small); line-height:1.3; color:var(--color-ink-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .sb-st.ok { color:var(--color-ok); font-weight:600; }
 .sb-st.warn { color:var(--color-needs); font-weight:600; }
-.sb-why { font-size:var(--font-size-small); line-height:1.3; color:var(--color-ink-secondary); white-space:normal; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere; }
 .sb-node.is-none .sb-link { opacity:.55; }
 .sb-mid { position:relative; min-inline-size:0; margin-block-start:calc(24px + var(--space-12)); }
 .sb-lines { position:absolute; inset:0; inline-size:100%; block-size:100%; overflow:visible; }
