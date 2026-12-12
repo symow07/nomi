@@ -217,7 +217,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
 export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 172 — a seat's profile and photo.
   'seat.flash.saved', 'seat.photo.flash.saved', 'seat.photo.flash.removed',
-  'seat.move.flash.done', 'seat.take.flash.none', 'seat.take.flash.taken',
+  'seat.move.flash.done', 'seat.move.flash.none', 'seat.take.flash.none', 'seat.take.flash.taken',
   // 0275 — the invoice logo, saved or taken off.
   'invoiceLook.logo.flash.saved', 'invoiceLook.logo.flash.removed',
   // Block P (0244) — the same person: linked, unlinked, a new main record, not the same person, a link code.

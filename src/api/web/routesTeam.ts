@@ -75,13 +75,15 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     if (!(await seesTeamNow(s))) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.not_allowed');
     const body = (req.body ?? {}) as Record<string, unknown>;
     const from = typeof body['person'] === 'string' ? body['person'] : '', to = typeof body['to'] === 'string' ? body['to'] : '';
-    if (!UUID_RE.test(from) || !UUID_RE.test(to) || from === to) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.failed');
+    if (!UUID_RE.test(from) || !UUID_RE.test(to)) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.failed');
+    if (from === to) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.none');
     const plan = await withTenantTx(deps.db, bid, async (tx) => {
       const people = await seatPeople(tx, bid);
       const a = people.find((p) => p.id === from && p.kind !== 'accountant'), b = people.find((p) => p.id === to && p.kind !== 'accountant');
       return a && b ? waitingHeldBy(tx, bid, a) : null;
     });
     if (!plan) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.failed');
+    if (plan.length === 0) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.none');
     for (const conv of plan) {
       await handTo({ db: deps.db, now: () => new Date() }, { businessId: bid, conversationId: conv, actor: personOf(s).id, toPersonId: to });
     }
