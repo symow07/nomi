@@ -54,7 +54,7 @@ function preview(locale: Locale, p: WebsiteParts): string {
   const qs = p.look.questions.map((q) => `<span class="ws-ask"${chip} dir="auto">${esc(q)}</span>`).join('');
   return `<figure class="ws-prev${p.look.corner === 'left' ? ' left' : ''}" aria-label="${esc(t(locale, 'ws.preview'))}">
     <div class="ws-win"><div class="ws-head${head}">${logo}<bdi>${esc(p.business)}</bdi></div>
-      <div class="ws-body"><p class="ws-hi" dir="auto">${esc(p.look.greeting ?? t(locale, 'chat.empty'))}</p>${qs ? `<div class="ws-asks">${qs}</div>` : ''}</div>
+      <div class="ws-body"><p class="ws-hi" dir="auto">${esc(p.look.greeting ?? t(locale, 'webChat.hello'))}</p>${qs ? `<div class="ws-asks">${qs}</div>` : ''}</div>
       <div class="ws-box">${esc(t(locale, 'webChat.placeholder'))}</div></div>
     <span class="ws-btn" aria-hidden="true">${SEAL_MARK('currentColor', 26)}</span>
     <figcaption class="caption">${esc(t(locale, 'ws.preview.note'))}</figcaption></figure>`;
@@ -76,7 +76,7 @@ function lookForm(locale: Locale, p: WebsiteParts): string {
       ${radio('toneChoice', 'black', !own, t(locale, 'ws.tone.black'))}${radio('toneChoice', 'own', own, t(locale, 'ws.tone.own'))}
       <input type="color" name="tone" class="ws-color" value="${v('tone', p.look.tone ?? BLACK)}" aria-label="${esc(t(locale, 'ws.tone.pick'))}" /></div>` }),
     setRow(locale, { label: t(locale, 'ws.greeting'), forId: 'ws-greeting', desc: t(locale, 'ws.greeting.desc'), ...err('greeting'),
-      control: `<input id="ws-greeting" name="greeting" maxlength="${GREETING_MAX + 40}" dir="auto" value="${v('greeting', p.look.greeting ?? '')}" placeholder="${esc(t(locale, 'chat.empty'))}"${inv('greeting')} />` }),
+      control: `<input id="ws-greeting" name="greeting" maxlength="${GREETING_MAX + 40}" dir="auto" value="${v('greeting', p.look.greeting ?? '')}" placeholder="${esc(t(locale, 'webChat.hello'))}"${inv('greeting')} />` }),
     setRow(locale, { label: t(locale, 'ws.questions'), desc: t(locale, 'ws.questions.desc'), ...err('q'),
       control: `<div class="ws-qs">${Array.from({ length: QUESTIONS_MAX }, (_, i) =>
         `<input name="q${i}" maxlength="${QUESTION_MAX + 20}" dir="auto" value="${v(`q${i}`, p.look.questions[i] ?? '')}" aria-label="${esc(t(locale, 'ws.question', { i: String(i + 1) }))}"${inv('q')} />`).join('')}</div>` }),

@@ -218,7 +218,7 @@ export function renderChatPage(o: {
   const initial = [...o.business.trim()][0] ?? '';
   const logo = look.logo ? `<span class="chat-logo"><img src="${esc(look.logo)}" alt="" /></span>` : `<span class="chat-logo" aria-hidden="true">${esc(initial.toLocaleUpperCase(l))}</span>`;
   const head = `<header class="chat-head">${logo}<div class="chat-who-is"><h1><bdi>${esc(o.business)}</bdi></h1><p>${esc(t(l, 'chat.lede', { business: o.business }))}</p></div>${framed ? `<button class="chat-close" type="button" data-close aria-label="${esc(t(l, 'webChat.close'))}">×</button>` : ''}</header>`;
-  const first = look.greeting ?? t(l, 'chat.empty');
+  const first = look.greeting ?? t(l, framed ? 'webChat.hello' : 'chat.empty');
   // The one-tap questions: before the first message only. Each is its own small form, so they work with no script.
   const asks = !o.lines.length && look.questions.length
     ? `<div class="chat-asks">${look.questions.map((x) => `<form class="chat-ask" method="post" action="/chat/${esc(o.key)}">${hidden(nonce())}<input type="hidden" name="text" value="${esc(x)}" /><button type="submit" dir="auto">${esc(x)}</button></form>`).join('')}</div>` : '';

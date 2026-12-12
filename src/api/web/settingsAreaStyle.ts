@@ -201,7 +201,11 @@ export const SETTINGS_AREA_CSS=`
 @media (max-width:900px){.ws-grid{grid-template-columns:minmax(0,1fr);}}
 .ws-opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16);}
 .ws-opt{display:inline-flex;align-items:center;gap:var(--space-8);min-height:44px;}
-.ws-color{inline-size:44px;block-size:36px;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-chip);background:var(--color-surface);}
+.ws-opts:not(:has(input[value=own]:checked)) .ws-color{display:none;}
+.settings-area .ws-color{inline-size:44px;min-inline-size:44px;block-size:44px;padding:var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-chip);background:var(--color-surface);cursor:pointer;}
+.ws-color::-webkit-color-swatch-wrapper{padding:0;}
+.ws-color::-webkit-color-swatch{border:0;border-radius:var(--radius-chip);}
+.ws-color::-moz-color-swatch{border:0;border-radius:var(--radius-chip);}
 .ws-qs{display:grid;gap:var(--space-8);}
 .ws-prev{position:relative;margin:0;padding:var(--space-16) var(--space-16) 84px;border-radius:var(--radius-panel);background:var(--color-paper);border:1px solid var(--color-border);}
 .ws-win{display:flex;flex-direction:column;border-radius:var(--radius-card);background:var(--color-surface);box-shadow:var(--shadow-lift2);overflow:hidden;}
