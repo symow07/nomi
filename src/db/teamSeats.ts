@@ -65,11 +65,11 @@ const actorsOf = (p: Pick<SeatPerson, 'id' | 'isOwner'>): string[] => (p.isOwner
 /** The events a person's act is written as, with who did it in `payload.actor`. */
 const ACT_TYPES = ['owner_reply', 'draft_resolved', 'takeover', 'handed_to', 'resume_ai', 'marked_done', 'invoice_sent'] as const;
 
-type ActRow = { actor: string; type: string; status: string | null; conv: string };
+type ActRow = { actor: string; type: string; status: string | null; conv: string; at: Date };
 
 async function actsBetween(tx: Tx, B: BusinessId, from: Date, to: Date): Promise<readonly ActRow[]> {
   return (await sql<ActRow>`
-    select e.payload->>'actor' as actor, e.type, e.payload->>'status' as status, e.conversation_id::text as conv
+    select e.payload->>'actor' as actor, e.type, e.payload->>'status' as status, e.conversation_id::text as conv, e.created_at as at
       from conversation_events e join conversations c on c.id = e.conversation_id
      where e.business_id = ${B}::uuid and e.created_at >= ${from} and e.created_at < ${to}
        and e.type = any(${[...ACT_TYPES]}::text[]) and e.payload ? 'actor' and not c.owner_testing`.execute(tx)).rows;
@@ -77,40 +77,84 @@ async function actsBetween(tx: Tx, B: BusinessId, from: Date, to: Date): Promise
 
 const SENT = new Set(['approved', 'edited']);
 
-/** Each person's figures for the period, by person id; and Nomi's own, the assistant's sends alone. */
+/** A person's replies step by step over the period (the Reports chart's steps): typed, and Nomi's drafts they sent. */
+export type SeatSeries = { readonly typed: readonly number[]; readonly drafts: readonly number[] };
+
+export type TeamFigures = {
+  readonly byPerson: ReadonlyMap<string, SeatFigures>;
+  readonly nomi: SeatFigures;
+  /** The same span of the period before ("by this time" while the period runs), to say better or worse. */
+  readonly before: { readonly byPerson: ReadonlyMap<string, SeatFigures>; readonly nomi: SeatFigures };
+  readonly unit: 'hour' | 'day';
+  readonly steps: readonly Date[];
+  readonly series: ReadonlyMap<string, SeatSeries>;
+  readonly nomiSeries: readonly number[];
+};
+
+const isSent = (a: Pick<ActRow, 'type' | 'status'>): boolean => a.type === 'owner_reply' || (a.type === 'draft_resolved' && SENT.has(a.status ?? ''));
+
+/** Which step an instant falls in: the last step that starts at or before it. */
+const stepOf = (steps: readonly Date[], at: Date): number => {
+  let k = -1;
+  for (let i = 0; i < steps.length; i++) if (steps[i]!.getTime() <= at.getTime()) k = i;
+  return k;
+};
+
+/** Each person's figures for the period, by person id; Nomi's own, the assistant's sends alone; the span before; and each one's replies step by step. */
 export async function seatFigures(
   tx: Tx, B: BusinessId, people: readonly SeatPerson[], period: TeamPeriod, now: Date = new Date(),
-): Promise<{ readonly byPerson: ReadonlyMap<string, SeatFigures>; readonly nomi: SeatFigures }> {
+): Promise<TeamFigures> {
   const frame = await reportFrame(tx, B, period, now);
-  const acts = await actsBetween(tx, B, frame.from, frame.to);
-  const firsts = await firstReplies(tx, B, frame.zone, frame.from, frame.to);
   const owner = people.find((p) => p.isOwner);
   const personOfActor = (actor: string | null): string | null =>
     actor === null ? null : actor === OWNER_AGENT ? owner?.id ?? null : people.some((p) => p.id === actor) ? actor : null;
 
-  const byPerson = new Map<string, SeatFigures>();
+  const between = async (from: Date, to: Date) => {
+    const acts = await actsBetween(tx, B, from, to);
+    const firsts = await firstReplies(tx, B, frame.zone, from, to);
+    const byPerson = new Map<string, SeatFigures>();
+    for (const p of people) {
+      const mine = acts.filter((a) => personOfActor(a.actor) === p.id);
+      const waits = firsts.filter((f) => f.who !== null && f.secs !== null && personOfActor(f.who) === p.id).map((f) => f.secs!);
+      byPerson.set(p.id, {
+        customers: new Set(mine.filter((a) => a.type !== 'draft_resolved' || SENT.has(a.status ?? '')).map((a) => a.conv)).size,
+        replies: mine.filter(isSent).length,
+        changed: mine.filter((a) => a.type === 'draft_resolved' && a.status === 'edited').length,
+        firstReplySeconds: median(waits),
+        closed: mine.filter((a) => a.type === 'marked_done').length,
+      });
+    }
+    // Nomi: what it sent on its own (auto_sent), to how many customers, and how soon it answered first.
+    const sends = (await sql<{ conv: string; at: Date }>`
+      select e.conversation_id::text as conv, e.created_at as at
+        from conversation_events e join conversations c on c.id = e.conversation_id
+       where e.business_id = ${B}::uuid and e.type = 'auto_sent' and e.created_at >= ${from} and e.created_at < ${to}
+         and not c.owner_testing`.execute(tx)).rows;
+    const nomiWaits = firsts.filter((f) => f.who === 'assistant' && f.secs !== null).map((f) => f.secs!);
+    const nomi: SeatFigures = {
+      customers: new Set(sends.map((x) => x.conv)).size, replies: sends.length, changed: 0, firstReplySeconds: median(nomiWaits), closed: 0,
+    };
+    return { acts, sends, byPerson, nomi };
+  };
+  const nowSpan = await between(frame.from, frame.to);
+  const beforeSpan = await between(frame.before.from, frame.before.to);
+
+  const steps = frame.steps;
+  const series = new Map<string, SeatSeries>();
   for (const p of people) {
-    const mine = acts.filter((a) => personOfActor(a.actor) === p.id);
-    const sent = mine.filter((a) => a.type === 'owner_reply' || (a.type === 'draft_resolved' && SENT.has(a.status ?? '')));
-    const waits = firsts.filter((f) => f.who !== null && f.secs !== null && personOfActor(f.who) === p.id).map((f) => f.secs!);
-    byPerson.set(p.id, {
-      customers: new Set(mine.filter((a) => a.type !== 'draft_resolved' || SENT.has(a.status ?? '')).map((a) => a.conv)).size,
-      replies: sent.length,
-      changed: mine.filter((a) => a.type === 'draft_resolved' && a.status === 'edited').length,
-      firstReplySeconds: median(waits),
-      closed: mine.filter((a) => a.type === 'marked_done').length,
-    });
+    const typed = steps.map(() => 0), drafts = steps.map(() => 0);
+    for (const a of nowSpan.acts) {
+      if (personOfActor(a.actor) !== p.id || !isSent(a)) continue;
+      const k = stepOf(steps, a.at); if (k < 0) continue;
+      if (a.type === 'owner_reply') typed[k]!++; else drafts[k]!++;
+    }
+    series.set(p.id, { typed, drafts });
   }
-  // Nomi: what it sent on its own (auto_sent), to how many customers, and how soon it answered first.
-  const nomi = (await sql<{ replies: number; customers: number }>`
-    select count(*)::int as replies, count(distinct e.conversation_id)::int as customers
-      from conversation_events e join conversations c on c.id = e.conversation_id
-     where e.business_id = ${B}::uuid and e.type = 'auto_sent' and e.created_at >= ${frame.from} and e.created_at < ${frame.to}
-       and not c.owner_testing`.execute(tx)).rows[0] ?? { replies: 0, customers: 0 };
-  const nomiWaits = firsts.filter((f) => f.who === 'assistant' && f.secs !== null).map((f) => f.secs!);
+  const nomiSeries = steps.map(() => 0);
+  for (const x of nowSpan.sends) { const k = stepOf(steps, x.at); if (k >= 0) nomiSeries[k]!++; }
   return {
-    byPerson,
-    nomi: { customers: nomi.customers, replies: nomi.replies, changed: 0, firstReplySeconds: median(nomiWaits), closed: 0 },
+    byPerson: nowSpan.byPerson, nomi: nowSpan.nomi, before: { byPerson: beforeSpan.byPerson, nomi: beforeSpan.nomi },
+    unit: frame.unit, steps, series, nomiSeries,
   };
 }
 
@@ -140,6 +184,26 @@ export async function waitingForAnyone(tx: Tx, B: BusinessId): Promise<number> {
   return (await sql<{ n: number }>`select count(*)::int as n from conversations c
      where c.business_id = ${B}::uuid and c.assigned_to = ${WAITING_HUMAN_AGENT} and c.closed_at is null
        and not c.owner_testing and not ${IS_SET_ASIDE}`.execute(tx)).rows[0]?.n ?? 0;
+}
+
+/** The oldest customer waiting for anyone (handed to "a person", nobody named): the one "Take the oldest" takes. */
+export async function oldestWaitingForAnyone(tx: Tx, B: BusinessId): Promise<string | null> {
+  return (await sql<{ id: string }>`select c.id::text as id from conversations c
+     where c.business_id = ${B}::uuid and c.assigned_to = ${WAITING_HUMAN_AGENT} and c.closed_at is null
+       and not c.owner_testing and not ${IS_SET_ASIDE}
+     order by (select max(m.sent_at) from messages m where m.conversation_id = c.id and m.direction = 'inbound') asc nulls last, c.id
+     limit 1`.execute(tx)).rows[0]?.id ?? null;
+}
+
+/** The customers one person holds who wait for a reply, oldest first: what "Move to …" hands on. */
+export async function waitingHeldBy(tx: Tx, B: BusinessId, p: Pick<SeatPerson, 'id' | 'isOwner'>, limit = 50): Promise<readonly string[]> {
+  return (await sql<{ id: string }>`select c.id::text as id from conversations c
+     where c.business_id = ${B}::uuid and c.assigned_to = any(${actorsOf(p)}::text[]) and c.closed_at is null
+       and not c.owner_testing and not ${IS_SET_ASIDE}
+       and coalesce((select m.direction = 'inbound' from messages m where m.conversation_id = c.id
+                      order by m.sent_at desc, m.id desc limit 1), false)
+     order by (select max(m.sent_at) from messages m where m.conversation_id = c.id) asc nulls last, c.id
+     limit ${limit}`.execute(tx)).rows.map((r) => r.id);
 }
 
 /** One thing a person did, for their seat's Activity, newest first. */

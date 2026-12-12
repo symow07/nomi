@@ -28,38 +28,65 @@ describe('rule 172 · Team on the rail', () => {
   });
 });
 
+const team = (byPerson: [string, SeatFigures][], o: { before?: [string, SeatFigures][] } = {}) => ({
+  byPerson: new Map(byPerson), nomi: figs(40), before: { byPerson: new Map(o.before ?? []), nomi: figs(30) },
+  series: new Map(byPerson.map(([id]) => [id, { typed: [1, 2, 3], drafts: [0, 1, 0] }] as const)), nomiSeries: [3, 4, 5],
+});
+const seatBase = { period: 'week' as const, before: null, series: null, unit: 'day' as const, steps: [], show: 'all' as const, flash: null };
+
 describe('rule 172 · who sees whose figures', () => {
-  const base = {
-    people: [OWNER, AMINA, BOOKS], period: 'week' as const, nomi: figs(40), holdings: new Map(), waitingForAnyone: 0, flash: null,
-  };
-  it('the owner sees every person and Nomi, the accountant apart', () => {
-    const html = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: new Map([[OWNER.id, figs(11)], [AMINA.id, figs(17)]]) }, 'en', at);
-    expect(html).toContain('Replies sent');
-    expect(html).toContain('>17<');
-    expect(html).toContain('>11<');
-    expect(html).toContain('>40<');
+  const base = { people: [OWNER, AMINA, BOOKS], period: 'week' as const, holdings: new Map(), waitingForAnyone: 0, flash: null };
+  it('the owner sees every person and Nomi as cards, ranked, the accountant apart', () => {
+    const html = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(11)], [AMINA.id, figs(17)]], { before: [[AMINA.id, figs(9)]] }) }, 'en', at);
+    expect(html).toContain('Rank by');
+    expect(html).toContain('<b>17</b>');
+    expect(html).toContain('<b>11</b>');
+    expect(html).toContain('<b>40</b>');
+    expect(html).toContain('Last week by now: 9');
+    expect(html).toContain('Right now');
     expect(html).toContain('Also on the team');
     expect(html).toContain('/app/team/00000000-0000-4000-8000-000000000002');
+    // Ranked by replies: Nomi (40), then Amina (17), then Sam (11).
+    const byReplies = /<ul class="ts-grid ts-by-replies">([\s\S]*?)<\/ul>/.exec(html)![1]!;
+    expect(byReplies.indexOf('Nomi')).toBeLessThan(byReplies.indexOf('Amina'));
+    expect(byReplies.indexOf('Amina')).toBeLessThan(byReplies.indexOf('Sam'));
   });
   it('a teammate sees their own figures and no one else’s', () => {
-    const html = renderTeamPage({ ...base, me: AMINA.id, seesAll: false, figures: new Map([[AMINA.id, figs(17)]]) }, 'en', at);
-    expect(html).toContain('Your figures');
-    expect(html).toContain('17');
-    expect(html).not.toContain('>11<');
-    expect(html).not.toContain('Replies sent</th>');
+    const html = renderTeamPage({ ...base, me: AMINA.id, seesAll: false, figures: team([[AMINA.id, figs(17)]]) }, 'en', at);
+    expect(html).toContain('<b>17</b>');
+    expect(html).not.toContain('<b>11</b>');
+    expect(html).toContain('Figures: for them, the owner and team leads.');
+    expect(html).not.toContain('Who is carrying what');
+    expect(html).not.toContain('Rank by');
+  });
+  it('the owner is told who carries what, and offered one hand-on when someone away has customers waiting', () => {
+    const here = { ...AMINA, lastSeenAt: new Date(at.getTime() - 60_000) };
+    const html = renderTeamPage({ ...base, people: [OWNER, here, BOOKS], me: OWNER.id, seesAll: true, figures: team([]),
+      holdings: new Map([[OWNER.id, { holding: 6, waiting: 4 }], [AMINA.id, { holding: 2, waiting: 0 }]]), waitingForAnyone: 2 }, 'en', at);
+    expect(html).toContain('Who is carrying what');
+    expect(html).toContain('6 open · 4 waiting');
+    expect(html).toContain('Sam is not here, and 4 customers wait on them. Amina is here.');
+    expect(html).toContain('action="/app/team/move"');
+    expect(html).toContain(`name="person" value="${OWNER.id}"`);
+    expect(html).toContain('action="/app/team/take"');
+    expect(html).toContain('2 with nobody');
   });
   it('a teammate opening another seat sees the profile only', () => {
-    const html = renderSeatPage({ person: OWNER, me: AMINA.id, full: false, period: 'week', figures: null, holding: null, acts: [], customers: [], flash: null }, 'en', at);
+    const html = renderSeatPage({ ...seatBase, person: OWNER, me: AMINA.id, full: false, figures: null, holding: null, acts: [], customers: [] }, 'en', at);
     expect(html).toContain('Their figures are seen by them, the owner and team leads.');
     expect(html).not.toContain('Activity');
   });
-  it('a changed draft shows what Nomi wrote beside what was sent', () => {
-    const html = renderSeatPage({ person: AMINA, me: AMINA.id, full: true, period: 'week', figures: figs(3), holding: { holding: 2, waiting: 1 }, customers: [], flash: null,
+  it('a changed draft shows what Nomi wrote beside what was sent, and Activity filters by kind', () => {
+    const html = renderSeatPage({ ...seatBase, person: AMINA, me: AMINA.id, full: true, figures: figs(3), before: figs(5), holding: { holding: 2, waiting: 1 }, customers: [],
+      series: { typed: [1, 0], drafts: [0, 2] }, steps: [new Date('2026-12-07T00:00:00Z'), new Date('2026-12-08T00:00:00Z')], show: 'drafts',
       acts: [{ kind: 'draft_changed', at, conv: 'c1', customer: 'Dana', before: 'It costs 20.', after: 'It costs 18 today.' }] }, 'en', at);
     expect(html).toContain('It costs 20.');
     expect(html).toContain('It costs 18 today.');
     expect(html).toContain('Edit your profile');
-    expect(html).toContain('2 open · 1 waiting');
+    expect(html).toContain('data-k="drafts"');
+    expect(html).toMatch(/id="ts-show-drafts" value="drafts" checked/);
+    expect(html).toContain('Last week by now: 5');
+    expect(html).toContain('class="ts-week"');
   });
   it('the profile form is the person’s own: what they do, languages, a photo', () => {
     const html = renderSeatProfile(AMINA, 'en', null);
@@ -70,8 +97,11 @@ describe('rule 172 · who sees whose figures', () => {
   });
   it('draws in every language with no missing words', () => {
     for (const l of ['en', 'zh', 'ar', 'es', 'fr'] as const) {
-      const html = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: new Map() }, l, at);
+      const html = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(2)]]), holdings: new Map([[OWNER.id, { holding: 3, waiting: 2 }]]), waitingForAnyone: 1 }, l, at);
       expect(html).not.toMatch(/seat\.[a-z]/);
+      const seat = renderSeatPage({ ...seatBase, person: AMINA, me: AMINA.id, full: true, figures: figs(3), holding: null, customers: [],
+        acts: [{ kind: 'note', at, conv: 'c1', customer: 'Dana', text: 'x' }] }, l, at);
+      expect(seat).not.toMatch(/seat\.[a-z]/);
     }
   });
 });

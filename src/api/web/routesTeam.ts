@@ -4,8 +4,11 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import {
   seatPeople, seatFigures, seatHoldings, waitingForAnyone, seatActivity, seatCustomers, teamPeriodOf,
   saveSeatProfile, saveSeatPhoto, removeSeatPhoto, seatPhotoOf, PHOTO_MAX_BYTES, type SeatPerson,
+  oldestWaitingForAnyone, waitingHeldBy,
 } from '../../db/teamSeats.js';
-import { renderTeamPage, renderSeatPage, renderSeatProfile, TEAM_PAGE, TEAM_PROFILE_PAGE } from './teamSeats.js';
+import { takeOver, handTo } from '../../conversations/takeover.js';
+import { conversationUrl } from './layout.js';
+import { renderTeamPage, renderSeatPage, renderSeatProfile, seatShowOf, TEAM_PAGE, TEAM_PROFILE_PAGE } from './teamSeats.js';
 import { workspaceZone } from './zone.js';
 import { t } from './say.js';
 import type { WebDeps, WebKit } from './app.js';
@@ -32,21 +35,58 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     const v = await withTenantTx(deps.db, bid, async (tx) => {
       const people = await seatPeople(tx, bid);
       const sales = people.filter((p) => p.kind !== 'accountant');
-      const { byPerson, nomi } = await seatFigures(tx, bid, sales, period);
-      return { people, byPerson, nomi, holdings: await seatHoldings(tx, bid, sales), anyone: await waitingForAnyone(tx, bid) };
+      const { byPerson, nomi, before, series, nomiSeries } = await seatFigures(tx, bid, sales, period);
+      return { people, byPerson, nomi, before, series, nomiSeries, holdings: await seatHoldings(tx, bid, sales), anyone: await waitingForAnyone(tx, bid) };
     });
     const me = meIn(v.people, who.id, who.isOwner)?.id ?? who.id;
     // A teammate's figures go only to the owner and leads (the owner's pick, 2026-12-12): the rest are not even drawn.
-    const figures = seesAll ? v.byPerson : new Map([...v.byPerson].filter(([id]) => id === me));
+    const own = <T,>(m: ReadonlyMap<string, T>) => (seesAll ? m : new Map([...m].filter(([id]) => id === me)));
+    const figures = { byPerson: own(v.byPerson), nomi: v.nomi, before: { byPerson: own(v.before.byPerson), nomi: v.before.nomi }, series: own(v.series), nomiSeries: v.nomiSeries };
     return {
       title: t(locale, 'nav.team'),
       bodyHtml: renderTeamPage({
-        people: v.people, me, seesAll, period, figures, nomi: v.nomi,
+        people: v.people, me, seesAll, period, figures,
         holdings: seesAll ? v.holdings : new Map([...v.holdings].filter(([id]) => id === me)),
         waitingForAnyone: v.anyone, flash: takeFlash(req, reply),
       }, locale, new Date()),
     };
   }));
+
+  /**
+   * "Take the oldest one": the customer who has waited longest for anyone on the team becomes the signed-in
+   * person's, through the one take-over path (takeover.ts), and their conversation opens.
+   */
+  app.post(`${TEAM_PAGE}/take`, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const conv = await withTenantTx(deps.db, bid, (tx) => oldestWaitingForAnyone(tx, bid));
+    if (!conv) return flashTo(reply, TEAM_PAGE, 'seat.take.flash.none');
+    const r = await takeOver({ db: deps.db, now: () => new Date() }, { businessId: bid, conversationId: conv, actor: personOf(s).id });
+    return r.outcome === 'taken_over' ? flashTo(reply, conversationUrl(conv), 'seat.take.flash.taken') : flashTo(reply, TEAM_PAGE, 'seat.take.flash.failed');
+  });
+
+  /**
+   * "Hand them to …": the customers waiting on someone who is not here go to someone who is, one hand-over each
+   * (`handTo`, the Inbox's own), so each says who handed it on. The owner and team leads only.
+   */
+  app.post(`${TEAM_PAGE}/move`, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    if (!(await seesTeamNow(s))) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.not_allowed');
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const from = typeof body['person'] === 'string' ? body['person'] : '', to = typeof body['to'] === 'string' ? body['to'] : '';
+    if (!UUID_RE.test(from) || !UUID_RE.test(to) || from === to) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.failed');
+    const plan = await withTenantTx(deps.db, bid, async (tx) => {
+      const people = await seatPeople(tx, bid);
+      const a = people.find((p) => p.id === from && p.kind !== 'accountant'), b = people.find((p) => p.id === to && p.kind !== 'accountant');
+      return a && b ? waitingHeldBy(tx, bid, a) : null;
+    });
+    if (!plan) return flashTo(reply, TEAM_PAGE, 'seat.move.flash.failed');
+    for (const conv of plan) {
+      await handTo({ db: deps.db, now: () => new Date() }, { businessId: bid, conversationId: conv, actor: personOf(s).id, toPersonId: to });
+    }
+    return flashTo(reply, TEAM_PAGE, 'seat.move.flash.done');
+  });
 
   app.get(TEAM_PROFILE_PAGE, authed('team', async (s, req, locale, reply) => {
     const bid = bidOf(s); if (!bid) return '';
@@ -125,15 +165,20 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     if (!person) { void reply.redirect(TEAM_PAGE); return ''; }
     const me = meIn(people, who.id, who.isOwner)?.id ?? who.id;
     const full = seesAll || person.id === me;
-    const got = full ? await withTenantTx(deps.db, bid, async (tx) => ({
-      figures: (await seatFigures(tx, bid, [person], period)).byPerson.get(person.id) ?? null,
-      holding: (await seatHoldings(tx, bid, [person])).get(person.id) ?? null,
-      acts: await seatActivity(tx, bid, person, workspaceZone()),
-      customers: await seatCustomers(tx, bid, person),
-    })) : { figures: null, holding: null, acts: [], customers: [] };
+    const got = full ? await withTenantTx(deps.db, bid, async (tx) => {
+      const all = await seatFigures(tx, bid, [person], period);
+      return {
+        figures: all.byPerson.get(person.id) ?? null, before: all.before.byPerson.get(person.id) ?? null,
+        series: all.series.get(person.id) ?? null, unit: all.unit, steps: all.steps,
+        holding: (await seatHoldings(tx, bid, [person])).get(person.id) ?? null,
+        acts: await seatActivity(tx, bid, person, workspaceZone()),
+        customers: await seatCustomers(tx, bid, person),
+      };
+    }) : { figures: null, before: null, series: null, unit: 'day' as const, steps: [], holding: null, acts: [], customers: [] };
+    const showing = seatShowOf((req.query as { show?: unknown } | undefined)?.show);
     return {
       title: person.name,
-      bodyHtml: renderSeatPage({ person, me, full, period, ...got, flash: takeFlash(req, reply) }, locale, new Date()),
+      bodyHtml: renderSeatPage({ person, me, full, period, ...got, show: showing, flash: takeFlash(req, reply) }, locale, new Date()),
     };
   }));
 }

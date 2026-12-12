@@ -28,6 +28,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 172 — a seat's profile or photo that did not save.
   'seat.flash.title_too_long', 'seat.flash.languages_too_long', 'seat.flash.failed',
   'seat.photo.flash.not_a_photo', 'seat.photo.flash.too_large', 'seat.photo.flash.empty', 'seat.photo.flash.failed',
+  'seat.move.flash.failed', 'seat.move.flash.not_allowed', 'seat.take.flash.failed',
   // 0275 — the invoice logo: not a picture an invoice can print, too large, no file, or the upload broke.
   'invoiceLook.logo.flash.not_a_logo', 'invoiceLook.logo.flash.too_large', 'invoiceLook.logo.flash.empty', 'invoiceLook.logo.flash.failed',
   // Block P (0244) — a link past the 20-record limit, and a change the database refused.
@@ -216,6 +217,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
 export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 172 — a seat's profile and photo.
   'seat.flash.saved', 'seat.photo.flash.saved', 'seat.photo.flash.removed',
+  'seat.move.flash.done', 'seat.take.flash.none', 'seat.take.flash.taken',
   // 0275 — the invoice logo, saved or taken off.
   'invoiceLook.logo.flash.saved', 'invoiceLook.logo.flash.removed',
   // Block P (0244) — the same person: linked, unlinked, a new main record, not the same person, a link code.

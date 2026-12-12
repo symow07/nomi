@@ -44,7 +44,7 @@ export type TokenSet = Omit<typeof DESIGN_TOKENS, 'color' | 'colorRole' | 'radiu
   readonly color: Readonly<Record<string, string>>; readonly colorRole: Readonly<Record<string, string>>; readonly radiusPx: Readonly<Record<string, number>>;
 };
 export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
-  const { font, color, colorRole, spacingPx, radiusPx, shadow, motionMs, motionEase, motionEaseIn, motionSpring, motionTravelPx, motionScale, measure, faceTint, controlPx } = tokens;
+  const { font, color, colorRole, spacingPx, radiusPx, shadow, motionMs, motionEase, motionEaseIn, motionSpring, motionTravelPx, motionScale, measure, faceTint, teamTint, teamAssistant, controlPx } = tokens;
 
   // Typed, not cast: a job that names no colour of the palette does not compile.
   // A job that names no colour of its palette is refused by `design-system.test.ts` (the walk is typed loosely so two palettes can pass through it).
@@ -86,6 +86,8 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
     ...Object.entries(motionTravelPx).map(([k, v]) => decl(`travel-${kebab(k)}`, `${v}px`)),
     ...Object.entries(motionScale).map(([k, v]) => decl(`motion-scale-${kebab(k)}`, v)),
     ...faceTint.flatMap((f, i) => [decl(`face-${i + 1}-bg`, f.bg), decl(`face-${i + 1}-fg`, f.fg)]),
+    ...teamTint.map((c, i) => decl(`team-${i + 1}`, c)),
+    decl('team-assistant', teamAssistant),
   ];
 
   const perScript = (['zh', 'ar'] as const)

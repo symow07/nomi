@@ -469,6 +469,7 @@ describe('one family on every screen: Solar, no emoji', () => {
         if (f === 'brandLogos.ts' && /viewBox="0 0 24 24"/.test(t)) continue; // a channel's own logo (the owner, 2026-11-26), below
         if ((f === 'askPicture.ts' || f === 'patterns.ts') && /class="ap-(wires|chart)"/.test(t)) continue; // an answer's picture: its ribbons and its trend, drawings of figures, not icons
         if (f === 'switchboard.ts' && /class="sb-lines"/.test(t)) continue;
+        if (f === 'teamSeats.ts' && /class="ts-spark"/.test(t)) continue;  // rule 172 — a person's replies over the period: a drawing of figures, not an icon
         if (f === 'splitToday.ts' && /class="fc-pipe-art"/.test(t)) continue; // rule 166 — the pipeline's bubbles: a drawing of the stages, not an icon // the switchboard's lines (the owner, 2026-12-01): a drawing that joins each place to the seal, not an icon
         found.push(`${f}: ${t.slice(0, 70)}`);
       }
