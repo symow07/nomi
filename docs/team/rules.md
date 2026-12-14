@@ -117,7 +117,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
 - **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
 - **93** Block 1's records: a reply's quote, a larger-order discount, a practice photo or voice note, Page unsubscribed on closure · [`books`](rules/books.md)
-- **94** The books' country packs: Morocco, the United Kingdom, the United States · [`books`](rules/books.md)
+- **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
 - **97** The Books home is wired to the rows behind it · [`books`](rules/books.md)
@@ -179,7 +179,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
 - **154** The assistant has no name of its own to customers: it says "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
-- **156** Help in the profile pop-up, none in Settings; nothing clickable underlined; pages prepared on hover · [`pages`](rules/pages.md)
+- **156** Help in the profile pop-up; nothing clickable underlined; pages prepared on hover · [`pages`](rules/pages.md)
 - **157** Leaving unsaved changes asks only on a real change, in Nomi's own dialog where it can · [`settings`](rules/settings.md)
 - **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
 - **159** The vault: Nomi's written know-how on selling, guidance, said alone when every model is down · [`assistant`](rules/assistant.md)
@@ -208,6 +208,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 - **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
 - **184** Inter and Newsreader · [`pages`](rules/pages.md)
+- **185** Spot emoji · [`pages`](rules/pages.md)
 - **188** Site: Coming soon · [`pages`](rules/pages.md)
 
 ## Read next

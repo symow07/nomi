@@ -683,7 +683,7 @@ export function renderProductList(
   if (items.length === 0) {
     if (page?.q) return `${head}${stateBlock('nomatch', { heading: t(locale, 'products.noMatch'), body: t(locale, 'products.noMatchHelp'), nextHtml: stateNext('/app/products', t(locale, 'products.clear')) })}</section>`;
     // Phase 9 (missed-01) — the door names the page it opens.
-    return `${head}${stateBlock('empty', { heading: t(locale, 'product.list.empty.title'), body: t(locale, 'product.list.empty.body', { name }),
+    return `${head}${stateBlock('empty', { emoji: 'empty.products', heading: t(locale, 'product.list.empty.title'), body: t(locale, 'product.list.empty.body', { name }),
       nextHtml: viewer.isOwner ? stateNext('/app/products/add', t(locale, 'product.teach')) : `<span class="muted">${esc(t(locale, 'staff.ownerDecides'))}</span>` })}</section>`;
   }
   const cards = items.map((p) => {
