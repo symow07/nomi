@@ -21,6 +21,7 @@ import { NOTIFICATIONS_SAVE } from './phoneAlerts.js';
 import { loadEmployee, renderEmployeeScreen } from './employee.js';
 import { renderReport } from './reports.js';
 import { loadReport, parsePeriod, type ReportPeriod } from '../../db/reports.js';
+import { loadSupportReport } from '../../db/supportReport.js';
 import { monthFrame, readMinutesPerReply, saveMinutesPerReply, saveMonthMail } from '../../db/monthReport.js';
 import { isMonth } from '../../core/report/month.js';
 import { renderCalendar, parseCalendarQuery, legacyCalendarAddress } from './calendar.js';
@@ -304,7 +305,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const query = req.query as { range?: unknown; period?: unknown; view?: unknown; month?: unknown };
+    const query = req.query as { range?: unknown; period?: unknown; view?: unknown; month?: unknown; channel?: unknown };
     if (query.view === 'assistant' || query.view === 'setup') {
       const period = parsePeriod(query);
       return reply.redirect(reportsHref(period === 'bad' ? 'month' : period, query.view === 'assistant' ? '#assistant' : ''), 302);
@@ -319,7 +320,10 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
       const period: ReportPeriod = asked === 'bad' ? 'month' : asked === frame.current ? 'month'
         : isMonth(asked) && asked > frame.current ? 'month' : isMonth(asked) && asked < frame.first ? frame.first as ReportPeriod : asked;
       if (period !== asked || (query.range !== undefined && query.period === undefined)) return { redirect: period } as const;
-      return { report: await loadReport(tx, bid.value, period, now) } as const;
+      const report = await loadReport(tx, bid.value, period, now);
+      // Rule 181 — the Support part: every channel, or the one the owner chose.
+      const channel = typeof query.channel === 'string' && /^[a-z_]{1,32}$/.test(query.channel) ? query.channel : null;
+      return { report, support: await loadSupportReport(tx, bid.value, report.frame, channel, now) } as const;
     });
     if ('redirect' in read) return reply.redirect(reportsHref(read.redirect), 302);
     const report = read.report;
@@ -327,7 +331,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     // The ad spend card keeps its own months, in the ad account's zone; an earlier month asks it for the same month.
     const adMonth = query.month ?? (isMonth(report.frame.period) ? report.frame.period : undefined);
     const bodyHtml = renderReport(report, locale, {
-      owner, team: await seesTeamNow(s), flash: takeFlash(req, reply), setupDone: (setupState()?.next ?? null) === null,
+      support: read.support, owner, team: await seesTeamNow(s), flash: takeFlash(req, reply), setupDone: (setupState()?.next ?? null) === null,
       adSpend: await adSpendCard(s, locale, adMonth),
     });
     reply.header('cache-control', 'private, no-store');

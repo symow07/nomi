@@ -38,6 +38,8 @@ export const MONTH_REPORT_CSS = String.raw`
 /* The period's tabs wrap on a phone; the earlier-month picker sits under them. */
 .reports .results-header>.tabs{flex-wrap:wrap;overflow:visible}
 .reports .results-header>.tabs .tab{min-block-size:44px;white-space:normal;align-content:center}
+.reports .results-section>.mr-channels{flex-wrap:wrap;overflow:visible;margin-block-end:var(--space-12)}
+.reports .results-section>.mr-channels .tab{min-block-size:44px;white-space:nowrap;align-content:center}
 .reports .results-header>.mr-month-form{margin-block:var(--space-16) var(--space-8)}
 .reports h3.sub{margin-block:var(--space-24) var(--space-8)}
 .reports .reqs li{display:flex;flex-wrap:wrap;gap:var(--space-8);align-items:baseline}
