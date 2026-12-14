@@ -33,6 +33,7 @@ import { connectedChannels } from '../../db/connectedChannels.js';
 import { callingCode } from '../../core/channel/callingCodes.js';
 import { OWNER_VIEW, type Viewer } from '../../core/conversation/people.js';
 import * as show from './values.js';
+import { websiteSections, type WebsiteParts } from './websiteChat.js';
 
 /**
  * M9.4 + ADR-0008 — Channel Center. A VIEW + connection-STATE management over
@@ -790,7 +791,7 @@ export const screenOfChannel = (c: OutreachChannel): ChannelScreen =>
     : c === 'tiktok' ? 'tiktok' : 'whatsapp';
 const CHANNEL_SCREEN_TITLE: Readonly<Record<ChannelScreen, MessageKey>> = {
   whatsapp: 'reach.channel.whatsapp', meta: 'meta.panel.title', email: 'reach.channel.email', alerts: 'channels.alerts.title',
-  chat: 'reach.channel.web_chat', telegram: 'reach.channel.telegram', tiktok: 'reach.channel.tiktok',
+  chat: 'ws.title', telegram: 'reach.channel.telegram', tiktok: 'reach.channel.tiktok',
 };
 /** Each screen's heading — the home's row for it says the same words, and so does the tab. */
 export const channelScreenTitle = (locale: Locale, s: ChannelScreen): string => t(locale, CHANNEL_SCREEN_TITLE[s]);
@@ -811,6 +812,8 @@ export type ChannelScreenParts = {
   readonly emailKept?: EmailKept;
   /** S7 — the business's chat page: its address while it is on (null: off), and whether this host can serve one. */
   readonly chatPage?: { readonly url: string | null; readonly served: boolean };
+  /** Rule 173 — the chat on the business's own site: its look, the shop's name and logo, what a refused Save kept. */
+  readonly website?: WebsiteParts;
   /** S7 — Telegram: the business's start link while it is on (null: off), and whether this host has the bot. */
   readonly telegram?: { readonly url: string | null; readonly served: boolean; readonly greeting?: string };
   /** 0215 — TikTok: whether this host offers it, and the account she connected (null: none). */
@@ -851,7 +854,7 @@ function tiktokScreen(locale: Locale, viewer: Viewer, p: NonNullable<ChannelScre
  * the owner's switch (it lets the assistant answer there: going live, rule 11). Staff see the same and that the owner
  * decides. Where the host cannot serve it (no messaging path; for Telegram, no bot), it says so and offers nothing.
  */
-function chatScreen(locale: Locale, viewer: Viewer, p: { readonly url: string | null; readonly served: boolean; readonly greeting?: string }, which: 'chat' | 'telegram'): string {
+function chatScreen(locale: Locale, viewer: Viewer, p: { readonly url: string | null; readonly served: boolean; readonly greeting?: string }, which: 'chat' | 'telegram', site?: WebsiteParts): string {
   const k = (s: string) => `channels.${which}.${s}` as MessageKey;
   const name = assistantName(locale);
   if (!p.served) return `<p class="lede">${esc(t(locale, k('lede'), { name }))}</p>${notOffered(locale, t(locale, k('notHere')))}`;
@@ -875,7 +878,8 @@ function chatScreen(locale: Locale, viewer: Viewer, p: { readonly url: string | 
     <p><span class="pill${on ? ' ok' : ''}">${esc(t(locale, on ? k('on') : k('off')))}</span></p>
     ${on ? `<p>${esc(t(locale, k('share')))}</p>${code(p.url!, true, which === 'chat')}` : ''}
     ${which === 'telegram' && p.greeting ? `<p class="caption">${esc(t(locale, 'channels.telegram.greetingWritten'))}</p><blockquote dir="auto">${esc(p.greeting)}</blockquote>` : ''}
-    ${on && which === 'chat' ? `<p>${esc(t(locale, 'channels.chat.embed'))}</p>${code(`<script src="${p.url!}/widget.js" async></script>`, false, false)}` : ''}
+    ${on && which === 'chat' ? (site ? websiteSections(locale, site, p.url!, (c) => tools(c, false, false), viewer.isOwner)
+      : `<p>${esc(t(locale, 'channels.chat.embed'))}</p>${code(`<script src="${p.url!}/widget.js" async></script>`, false, false)}`) : ''}
     ${control}`;
 }
 
@@ -1083,7 +1087,7 @@ export function renderChannelScreen(
     case 'meta': return body(metaScreen(locale, viewer, parts));
     // The number's home is Notifications (its `#whatsapp` section); this draws the same section for any caller left.
     case 'alerts': { const number = notificationNumberSection(data, locale, viewer); return body(viewer.isOwner ? saveForm('/app/settings/owner-phone', `${number}${saveActs(locale)}`) : number); }
-    case 'chat': return body(chatScreen(locale, viewer, parts.chatPage ?? { url: null, served: false }, 'chat'));
+    case 'chat': return body(chatScreen(locale, viewer, parts.chatPage ?? { url: null, served: false }, 'chat', parts.website));
     case 'telegram': return body(chatScreen(locale, viewer, parts.telegram ?? { url: null, served: false }, 'telegram'));
     case 'tiktok': return body(tiktokScreen(locale, viewer, parts.tiktok ?? { served: false, account: null }));
   }
