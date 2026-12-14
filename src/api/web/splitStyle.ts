@@ -310,8 +310,15 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 
 /* Shared owner shell: every area keeps the same rail and paper. */
 /* The UI correction (2026-11-13): the voice is the one sans on every signed-in page (the per-script order comes from
-   html[lang], so Chinese and Arabic keep their own face first); figures are tabular wherever they are drawn. */
-html .owner-shell { --font-voice:var(--font-family); font-variant-numeric:tabular-nums; }
+   html[lang], so Chinese and Arabic keep their own face first). Figures are tabular where they line up or change in
+   place: number columns, facts, times, counts and figures (the owner, 2026-12-14: Inter's tabular hyphen read "Sign - in" in
+   words, so running text keeps proportional figures). */
+html .owner-shell { --font-voice:var(--font-family); }
+.owner-shell :is(dd, time, option, .num, .fig, .navcount, .si-tabn, .sect-count, .kh-n, .cp-n, .ts-count,
+  .sp-fig, .sp-val, .sp-rval, .sp-rday, .sp-deal, .fc-n, .fc-big, .fc-mn, .fc-at, .fc-ow, .fc-ov, .fc-srcv, .fc-srcp,
+  .fc-delta, .fc-cticks, .fc-donut-c, .mo-d, .mo-more, .dl-hour, .ts-rank, .ts-fig, .ts-kp-v, .ts-big, .ts-bl, .stat .v,
+  .ap-axis, .ap-now, .ap-then, .rc-time, .rc-pct, .lp-at, .aa-pager, .fr-value, .prod-price, .msg .ts, .imp-step-n) {
+  font-variant-numeric:tabular-nums; }
 .owner-shell { --color-brand:var(--color-ink); --color-needs-wash:var(--color-assistant-wash);
   --color-warn:var(--color-ink); --color-warn-wash:var(--color-surface);
   --shadow-lift1:none; --shadow-lift2:none; caret-color:var(--color-ink); scrollbar-color:var(--color-ink-secondary) var(--color-paper); }
