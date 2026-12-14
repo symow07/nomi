@@ -1,4 +1,5 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
+import { emojiMark } from './emojiMark.js';
 import { messages, languageDisplay, type MessageKey } from '../../core/owner/i18n/messages.js';
 import type { Money } from '../../core/types/money.js';
 import type { Report, ReportPeriod, Figures, ReplyWho, Timed } from '../../db/reports.js';
@@ -90,7 +91,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     + n.orders.confirmed + n.invoicesPaid.count + n.pricesGiven + n.resolution.n + n.handedToYou.length + n.held.length > 0;
   if (!any) {
     return `<div class="results-page month-report reports">${head}<section class="empty results-empty">
-      <p class="muted">${words(say('reports.empty'))}</p>${f.running && !o.setupDone ? `<p>${deeper('/app/assistant/go-live', say('monthReport.empty.setup'))}</p>` : ''}</section>${o.adSpend}</div>`;
+      <p class="muted">${emojiMark('empty.reports')}${words(say('reports.empty'))}</p>${f.running && !o.setupDone ? `<p>${deeper('/app/assistant/go-live', say('monthReport.empty.setup'))}</p>` : ''}</section>${o.adSpend}</div>`;
   }
 
   // ── a figure, with the span before it ───────────────────────────────────────────────────────────────────────────

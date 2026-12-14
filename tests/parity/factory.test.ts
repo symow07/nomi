@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { withoutSpotEmoji } from './spot-emoji.js';
 import { usd } from '../../src/core/types/money.js';
 import { renderFactory, renderBusinessScreen, BUSINESS_SCREEN_PATH, type BusinessScreen, type FactoryView } from '../../src/api/web/factory.js';
 import { OWNER_VIEW, type Viewer } from '../../src/core/conversation/people.js';
@@ -987,7 +988,8 @@ describe('Phase 9 · B5 · My business', () => {
   });
 
   it('V1-403 · no pictures for the channels', () => {
-    for (const l of LOCALES) expect(page(l), l).not.toMatch(/📱|📷|💬|✉️/u);
+    // rule 185: the empty list of numbers may open with its one emoji; no channel is drawn as one
+    for (const l of LOCALES) expect(withoutSpotEmoji(page(l)), l).not.toMatch(/📱|📷|💬|✉️/u);
   });
 
   it('V1-428 · the door to Practice says what the page is called, here and on the assistant’s page', () => {

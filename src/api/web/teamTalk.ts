@@ -1,4 +1,5 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
+import { emojiMark } from './emojiMark.js';
 import type { SeatCustomer, SeatFigures, SeatPerson, TeamPeriod } from '../../db/teamSeats.js';
 import type { CardChoice, DeskCustomer, MentionRow, RoomRow, TeamMessage } from '../../db/teamTalk.js';
 import { EVERYONE, MESSAGE_MAX, otherIn } from '../../db/teamTalk.js';
@@ -145,7 +146,7 @@ export function renderTalk(v: TalkView, locale: Locale, now: Date): string {
     return `<li class="tm-msg${mine ? ' mine' : ''} ${toneOf(m.authorId)}">${p ? seatFace(p, 's', 'ts-face') : ''}<div class="tm-b"><p class="tm-h"><bdi>${esc(mine ? t(locale, 'seat.you') : m.author)}</bdi><time class="rc-time" datetime="${m.at.toISOString()}">${esc(show.shortWhen(locale, m.at, now))}</time></p>
       <p class="tm-text" dir="auto">${mentionHtml(m.body, people)}</p>${card(m)}</div></li>`;
   };
-  const thread = v.messages.length ? `<ol class="tm-thread">${v.messages.map(said).join('')}</ol>` : `<p class="muted tm-empty">${esc(t(locale, 'talk.empty'))}</p>`;
+  const thread = v.messages.length ? `<ol class="tm-thread">${v.messages.map(said).join('')}</ol>` : `<p class="muted tm-empty">${emojiMark('empty.talk')}${esc(t(locale, 'talk.empty'))}</p>`;
 
   const other = otherIn(v.room, v.me.id);
   const otherP = other ? byId.get(other) : undefined;
