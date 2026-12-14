@@ -206,7 +206,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **180** No em dash, en dash or "--" in anything a customer reads · [`assistant`](rules/assistant.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
-- **183** Inter and Newsreader · [`pages`](rules/pages.md)
+- **184** Inter and Newsreader · [`pages`](rules/pages.md)
 
 ## Read next
 

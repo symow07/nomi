@@ -42,7 +42,7 @@ const SANS = ['Inter', 'Noto Sans', 'Noto Sans SC', 'Vazirmatn', 'Noto Sans Arab
 describe('one font order per language', () => {
   it('each language leads with its own face, for the product and for speech — and names the other two scripts after it', () => {
     const { family, voice } = DESIGN_TOKENS.font;
-    // Rule 183 (2026-12-14): Inter leads Latin, Vazirmatn Arabic, Noto Sans SC Chinese.
+    // Rule 184 (2026-12-14): Inter leads Latin, Vazirmatn Arabic, Noto Sans SC Chinese.
     expect([first(family.en), first(family.zh), first(family.ar)]).toEqual(['Inter', 'Noto Sans SC', 'Vazirmatn']);
     expect([first(voice.en), first(voice.zh), first(voice.ar)]).toEqual(['Noto Serif', 'Noto Serif SC', 'Noto Naskh Arabic']);
     for (const stack of [...Object.values(family), ...Object.values(voice)]) {
@@ -124,7 +124,7 @@ describe('the faces are the product\'s own', () => {
     for (const pkg of ['@fontsource-variable/noto-sans ', '@fontsource-variable/noto-sans-sc ', '@fontsource-variable/noto-sans-arabic ',
       '@fontsource/noto-serif ', '@fontsource/noto-naskh-arabic ', '@fontsource/noto-serif-sc ',
       '@fontsource-variable/inter ', '@fontsource-variable/vazirmatn ']) expect(ofl, pkg).toContain(`── ${pkg}`);
-    // Rule 183: the site's Hanken Grotesk is gone; the site's sans is Inter, the app's own files.
+    // Rule 184: the site's Hanken Grotesk is gone; the site's sans is Inter, the app's own files.
     expect(ofl).not.toContain('── Hanken Grotesk');
     expect(faces.some((f) => f.family.startsWith('Hanken'))).toBe(false);
   });

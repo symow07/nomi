@@ -74,7 +74,7 @@ export const DESIGN_TOKENS = {
      * Geeza Pro, a customer's 陈莉 on an Arabic page PingFang.
      */
     //
-    // THE FONT REWORK (rule 183, the owner's pick 2026-12-14: "A: Inter + Newsreader"): Inter leads Latin, Vazirmatn
+    // THE FONT REWORK (rule 184, the owner's pick 2026-12-14: "A: Inter + Newsreader"): Inter leads Latin, Vazirmatn
     // leads Arabic, Noto Sans SC still leads Chinese. The Noto faces stay after them for any character they lack.
     family: {
       en: `"Inter", "Noto Sans", "Noto Sans SC", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,

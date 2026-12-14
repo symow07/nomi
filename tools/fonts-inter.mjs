@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * THE FONT REWORK (rule 183, the owner's pick 2026-12-14: "A: Inter + Newsreader"). Inter is the sans of the app and
+ * THE FONT REWORK (rule 184, the owner's pick 2026-12-14: "A: Inter + Newsreader"). Inter is the sans of the app and
  * the public site, and Vazirmatn its Arabic. Newsreader stays the display serif, and Noto Sans SC stays Chinese.
  *
  * Both are variable (one file per slice draws 300 to 700) and SIL OFL 1.1. They are added to `assets/fonts/` as set

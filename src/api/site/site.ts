@@ -149,7 +149,7 @@ ${d.script === false ? '' : `<script src="${SITE_JS}" defer></script>\n`}</head>
 const GRAIN = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><rect width="220" height="220" filter="url(#n)"/></svg>`).toString('base64')}`;
 
 /**
- * The site's rules (V8's theme, kept: the seal's magentas, paper and blush, Newsreader and Inter (rule 183), five text
+ * The site's rules (V8's theme, kept: the seal's magentas, paper and blush, Newsreader and Inter (rule 184), five text
  * sizes — 14, 16, 18, 22, 28 — and the display sizes of the headings and the price). No "%" anywhere on the page:
  * proportions are container units (cqw), lengths or fractions.
  */

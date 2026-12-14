@@ -6,7 +6,7 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
 /**
  * THE TYPE, SERVED BY THE PRODUCT ITSELF (the design pass, 2026-09-29).
  *
- * Rule 183 (2026-12-14): Inter for Latin, Vazirmatn for Arabic and Noto Sans SC for Chinese, with Noto after them
+ * Rule 184 (2026-12-14): Inter for Latin, Vazirmatn for Arabic and Noto Sans SC for Chinese, with Noto after them
  * for any character they do not draw.
  *
  * Before that: Noto, one family drawn across scripts: Sans for what the product says, Serif
@@ -80,7 +80,7 @@ export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 's
 /**
  * Homepage V9 (2026-12-03): the public site's own faces. Newsreader (set 'site') is cut to the Latin characters the
  * site uses, with its italic fixed at one weight for the closing line, under the short name NR. The sans is Inter's
- * own Latin slices (rule 183, 2026-12-14), the same files as the app, so a visitor who signs in fetches no other
+ * own Latin slices (rule 184, 2026-12-14), the same files as the app, so a visitor who signs in fetches no other
  * sans. It is declared under the short name IN. No other page carries these rules.
  */
 const SITE_SANS = FACES.filter((f) => f.family === 'Inter' && /^inter-latin(-ext)?-wght-/.test(f.file));
