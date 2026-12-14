@@ -14,6 +14,8 @@ import { t } from './say.js';
 import { esc, back, deeper } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
+import { clashWith } from '../../core/owner/siteClash.js';
+import { taughtFacts } from '../../db/siteReading.js';
 
 /**
  * EXT — A PAGE OF HER SITE, LEARNED LINE BY LINE.
@@ -55,6 +57,15 @@ async function fetchPage(fetcher: StoreFetcher, url: string): Promise<{ readonly
     const why = e instanceof StoreFetchError ? e.reason : 'unreachable';
     return { ok: false, reason: why === 'not_public' ? 'not_public' : why === 'too_large' ? 'too_large' : 'unreachable' };
   }
+}
+
+/** Rule 175 (0280) — a page's text known again by 16 hex of its SHA-256: how the weekly look sees it changed. */
+export const pagePrint = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+/** Rule 175 — the page at an address, fetched (free) for its fingerprint only; null when it cannot be had. */
+export async function lookAtPage(fetcher: StoreFetcher, url: string): Promise<string | null> {
+  const page = await fetchPage(fetcher, url);
+  return page.ok ? pagePrint(page.text) : null;
 }
 
 /** The one paid step: within the day's allowance, the model reads the text; its spend is recorded whatever it found. */
@@ -108,7 +119,7 @@ export async function startPageFacts(
        order by created_at desc limit 1`.execute(tx)).rows[0];
     return r ? { id: r.id, again: r.decided ? 'approved' as const : 'waiting' as const } : null;
   });
-  let text: string; let source: string;
+  let text: string; let source: string; let print: string | null = null;
   if (input.text.trim()) {
     text = pageText(input.text);
     // B19 — text pasted is known again by its fingerprint (never kept itself): `pasted:` and 16 hex of its SHA-256.
@@ -127,12 +138,13 @@ export async function startPageFacts(
     if (!page.ok) return page;
     text = page.text;
     source = url;
+    print = pagePrint(text);
   }
   const read = await readFacts(db, bid.value, deps, text);
   if (!read.ok) return read;
   const id = await withTenantTx(db, bid.value, async (tx) => (await sql<{ id: string }>`
-    insert into knowledge_proposals (business_id, source, lines, created_by)
-    values (${bid.value}, ${source.slice(0, 500)}, ${JSON.stringify(read.lines)}::jsonb, ${actor.slice(0, 120)})
+    insert into knowledge_proposals (business_id, source, lines, created_by, page_print)
+    values (${bid.value}, ${source.slice(0, 500)}, ${JSON.stringify(read.lines)}::jsonb, ${actor.slice(0, 120)}, ${print})
     returning id::text as id`.execute(tx)).rows[0]!.id);
   return { ok: true, id };
 }
@@ -207,9 +219,9 @@ export async function rereadPageFacts(db: Db, businessIdRaw: string, oldId: stri
         await sql`update knowledge_proposals set replaced_by = ${id}::uuid, reread_started_at = null
                    where business_id = ${bid.value} and id = ${claim.replaces}::uuid and replaced_by is null`.execute(tx);
       }
-      await sql`insert into knowledge_proposals (id, business_id, source, lines, created_by, reread_of)
+      await sql`insert into knowledge_proposals (id, business_id, source, lines, created_by, reread_of, page_print)
                 values (${id}::uuid, ${bid.value}, ${claim.source}, ${JSON.stringify(read.lines)}::jsonb, ${actor.slice(0, 120)},
-                        ${claim.rereadOf}::uuid)`.execute(tx);
+                        ${claim.rereadOf}::uuid, ${pagePrint(page.text)})`.execute(tx);
       await sql`update knowledge_proposals set reread_started_at = null where business_id = ${bid.value} and id = ${oldId}::uuid`.execute(tx);
     });
     return { ok: true, id };
@@ -260,19 +272,25 @@ export async function loadProposal(db: Db, businessIdRaw: string, id: string): P
 /** Only the ticked lines become knowledge; none ticked writes nothing. Once decided, a proposal is closed. */
 export async function confirmPageFacts(
   db: Db, businessIdRaw: string, id: string, actor: string, ticked: readonly string[], label: string,
-): Promise<{ readonly kind: 'written'; readonly n: number; readonly replaced: number } | { readonly kind: 'none_ticked' } | { readonly kind: 'gone' }> {
+): Promise<{ readonly kind: 'written'; readonly n: number; readonly replaced: number; readonly held: number } | { readonly kind: 'none_ticked' } | { readonly kind: 'gone' }> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !UUID.test(id)) return { kind: 'gone' };
   return withTenantTx(db, bid.value, async (tx) => {
-    const p = (await sql<{ lines: unknown; decided_at: Date | null; replaced_by: string | null; reread_of: string | null }>`
-      select lines, decided_at, replaced_by::text as replaced_by, reread_of::text as reread_of
+    const p = (await sql<{ source: string; lines: unknown; decided_at: Date | null; replaced_by: string | null; reread_of: string | null }>`
+      select source, lines, decided_at, replaced_by::text as replaced_by, reread_of::text as reread_of
         from knowledge_proposals where business_id = ${bid.value} and id = ${id}::uuid for update`.execute(tx)).rows[0];
     if (!p || p.decided_at || p.replaced_by) return { kind: 'gone' } as const;
     const want = new Set(ticked);
     const lines = (Array.isArray(p.lines) ? p.lines : []) as { key?: unknown; fact?: unknown }[];
     const chosen = lines.filter((l) => typeof l.key === 'string' && want.has(l.key) && typeof l.fact === 'string');
     if (chosen.length === 0) return { kind: 'none_ticked' } as const;
-    for (const l of chosen) {
+    // Rule 175 — a line read from a web page that disagrees with what she taught is held back, ticked or not: what she
+    // taught wins. The review page showed it beside the taught line, its tick box off.
+    const taught = /^https?:\/\//.test(p.source) ? await taughtFacts(tx, bid.value) : [];
+    const kept = chosen.filter((l) => clashWith(String(l.fact), taught) === null);
+    const held = chosen.length - kept.length;
+    if (kept.length === 0) return { kind: 'written', n: 0, replaced: 0, held } as const;
+    for (const l of kept) {
       await sql`insert into product_knowledge (business_id, product_id, kind, label, content, source, from_proposal)
                 values (${bid.value}, null, 'faq', ${label.slice(0, 200)}, ${String(l.fact)}, 'owner_confirmed', ${id}::uuid)`.execute(tx);
     }
@@ -287,10 +305,10 @@ export async function confirmPageFacts(
       await sql`update knowledge_proposals set replaced_by = ${id}::uuid
                  where business_id = ${bid.value} and id = ${p.reread_of}::uuid and replaced_by is null`.execute(tx);
     }
-    await sql`update knowledge_proposals set decided_at = now(), written = ${chosen.length} where business_id = ${bid.value} and id = ${id}::uuid`.execute(tx);
+    await sql`update knowledge_proposals set decided_at = now(), written = ${kept.length} where business_id = ${bid.value} and id = ${id}::uuid`.execute(tx);
     await sql`insert into channel_audit (business_id, channel_id, action, actor, detail)
-              values (${bid.value}, null, 'knowledge_imported', ${actor}, ${JSON.stringify({ proposal: id, written: chosen.length, of: lines.length, ...(p.reread_of ? { replaces: p.reread_of, archived: replaced } : {}) })}::jsonb)`.execute(tx);
-    return { kind: 'written', n: chosen.length, replaced } as const;
+              values (${bid.value}, null, 'knowledge_imported', ${actor}, ${JSON.stringify({ proposal: id, written: kept.length, of: lines.length, ...(held > 0 ? { held } : {}), ...(p.reread_of ? { replaces: p.reread_of, archived: replaced } : {}) })}::jsonb)`.execute(tx);
+    return { kind: 'written', n: kept.length, replaced, held } as const;
   });
 }
 
@@ -329,14 +347,16 @@ export function renderPageFactsForm(locale: Locale, kept: PageFactsKept | null =
  * the page again" (a door to the confirm step) wherever a reader exists; one a newer reading replaced says so and
  * leads to it; one that would replace an approved reading says so above its lines.
  */
-export function renderProposal(p: Proposal, locale: Locale, flash: Flash | null, canReread = false, returnHref=''): string {
+export function renderProposal(p: Proposal, locale: Locale, flash: Flash | null, canReread = false, returnHref='',
+  /** Rule 175 — the lines that disagree with what she taught (their key → the taught line): shown, never tickable. */
+  held: ReadonlyMap<string, string> = new Map()): string {
   const from=assistantReturnHref(returnHref,'/app/assistant/knowledge?view=readings');
   const reading=(id:string,again=false)=>'/app/assistant/knowledge/readings/'+encodeURIComponent(id)+(again?'/again':'')+'?from='+encodeURIComponent(from);
   // UI Block 6 (F31) — each line is the page's sentence and what would be learned from it, side by side in two neutral
   // columns named once above them; the tick sits beside what it approves. On a phone the two are one linked section,
   // each part saying its own name. No wash: the assistant's seal marks what it read.
   const heads=`<div class="reading-heads" aria-hidden="true"><span>${esc(t(locale,'pageFacts.colSource'))}</span><span>${esc(t(locale,'pageFacts.colFact'))}</span></div>`;
-  const lines=(editable:boolean)=>`${heads}<ul class="rows reading-lines">${p.lines.map(l=>`<li class="reading-line"><blockquote><span class="caption muted rl-name">${esc(t(locale,'assistantKnowledge.sourceSentence'))}</span><p dir="auto">${esc(l.quote)}</p></blockquote>${editable?`<label class="pcheck"><input type="checkbox" name="line:${esc(l.key)}"><span class="rl-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></span></label>`:`<div class="reading-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></div>`}</li>`).join('')}</ul>`;
+  const lines=(editable:boolean)=>`${heads}<ul class="rows reading-lines">${p.lines.map(l=>`<li class="reading-line"><blockquote><span class="caption muted rl-name">${esc(t(locale,'assistantKnowledge.sourceSentence'))}</span><p dir="auto">${esc(l.quote)}</p></blockquote>${editable&&held.has(l.key)?`<div class="reading-fact held"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span><p class="caption" id="held-${esc(l.key)}">${esc(t(locale,'site.held',{taught:held.get(l.key)??''}))}</p></div>`:editable?`<label class="pcheck"><input type="checkbox" name="line:${esc(l.key)}"><span class="rl-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></span></label>`:`<div class="reading-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></div>`}</li>`).join('')}</ul>`;
   const head=`<div class="reading-review">${back(from,t(locale,'nav.knowledge'))}<h1 class="page">${esc(t(locale,'pageFacts.reviewTitle'))}</h1>${flashBanner(flash)}<p>${esc(t(locale,'pageFacts.from',{source:sourceLabel(locale,p.source,true)}))}</p><p class="caption muted">${esc(show.dateYear(locale,p.createdAt))}</p>`;
   const original=`<details><summary>${esc(t(locale,'assistantKnowledge.proposed'))}</summary>${lines(false)}</details>`;
   if(p.replacedBy)return `${head}<p id="replaced">${esc(t(locale,'pageFacts.replaced'))}</p><p>${deeper(reading(p.replacedBy),t(locale,'pageFacts.replaced.open'))}</p>${original}</div>`;

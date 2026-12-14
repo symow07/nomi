@@ -70,7 +70,8 @@ import { liveRegion, type Flash } from './flash.js';
 import { businessName, chatPageKey, setChatPage } from '../../db/webChat.js';
 import { chatLogo, loadLook, saveCheck, saveLook } from '../../db/webChatLook.js';
 import { readLookForm, readSitePage } from '../../core/channel/webChatLook.js';
-import { WEBSITE_CHECK, WEBSITE_SAVE, type WebsiteKept } from './websiteChat.js';
+import { WEBSITE_CHECK, WEBSITE_CLASH, WEBSITE_SAVE, type WebsiteKept } from './websiteChat.js';
+import { settleClash, siteClashes, siteLookedAt, sitePages } from '../../db/siteReading.js';
 import { publicFetcher } from '../../net/publicFetch.js';
 import { setTelegram, telegramCode } from '../../db/telegram.js';
 import { GREETING_LOCALES, greetingText, type GreetingLocale } from '../../core/conversation/greeting.js';
@@ -303,6 +304,20 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     await withTenantTx(deps.db, bid.value, (tx) => saveCheck(tx, bid.value, seen.platform, seen.found));
     return flashTo(reply, back, seen.found ? 'ws.flash.found' : 'ws.flash.missing');
   });
+  // Rule 175 — between a line read from the site and one she taught that disagree, the owner keeps one; the other is
+  // archived (never deleted). Only a pair that still disagrees is touched.
+  app.post(WEBSITE_CLASH, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const id = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v) ? v : null;
+    const siteId = id(b['site']); const taughtId = id(b['taught']);
+    const keep = b['keep'] === 'site' ? 'site' : b['keep'] === 'taught' ? 'taught' : null;
+    const back = `${channelScreenHref('chat')}#site`;
+    if (!siteId || !taughtId || !keep) return flashTo(reply, back, 'site.flash.gone');
+    const done = await withTenantTx(deps.db, bid.value, (tx) => settleClash(tx, bid.value, siteId, taughtId, keep, personOf(s).name));
+    return flashTo(reply, back, done ? 'site.flash.kept' : 'site.flash.gone');
+  });
   // S7 — Telegram on or off for this business: the owner's, the same way.
   app.post('/app/channels/telegram', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('telegram')); if (!s) return reply;
@@ -341,9 +356,17 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       // S7 — the chat page's address while it is on.
       const chatKey = screen === 'chat' && bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => chatPageKey(tx, bid.value)) : null;
       // Rule 173 — how the chat looks on the business's own site, with the shop's name and logo for the preview.
-      const site = screen === 'chat' && bid.ok && chatKey ? await withTenantTx(deps.db, bid.value, async (tx) => ({
-        look: await loadLook(tx, bid.value), logo: await chatLogo(tx, bid.value), business: await businessName(tx, bid.value),
-      })) : null;
+      // Rule 175 — and what the chat knows from that site: its pages read, the weekly look, where it disagrees.
+      const site = screen === 'chat' && bid.ok && chatKey ? await withTenantTx(deps.db, bid.value, async (tx) => {
+        const look = await loadLook(tx, bid.value);
+        return {
+          look, logo: await chatLogo(tx, bid.value), business: await businessName(tx, bid.value),
+          knows: deps.pageFactsReader ? {
+            pages: await sitePages(tx, bid.value, look.siteUrl ? look.siteHosts : []),
+            lookedAt: await siteLookedAt(tx, bid.value), clashes: await siteClashes(tx, bid.value),
+          } : undefined,
+        };
+      }) : null;
       const tgCode = screen === 'telegram' && bid.ok && deps.telegramBot ? await withTenantTx(deps.db, bid.value, (tx) => telegramCode(tx, bid.value)) : null;
       // the greeting a /start gets, word for word, for whoever signs it (greeting.ts)
       const tgName = screen === 'telegram' && bid.ok ? (await withTenantTx(deps.db, bid.value, (tx) => sql<{ name: string }>`select name from businesses where id = ${bid.value}::uuid`.execute(tx))).rows[0]?.name ?? '' : '';
@@ -360,7 +383,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
           inbound, ...(yours ? { yourAccountsHtml: renderYourAccounts(yours, locale) } : {}), metaReview: deps.metaReview ?? null,
           chatPage: { served: deps.chatIngest !== undefined, url: chatKey ? `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/chat/${chatKey}` : null },
           ...(site && chatKey ? { website: { look: site.look, business: site.business,
-            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept } } : {}),
+            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows } } : {}),
           telegram: { served: deps.telegramBot !== undefined, url: tgCode && deps.telegramBot ? `https://t.me/${deps.telegramBot.username}?start=${tgCode}` : null, greeting: tgGreeting },
           tiktok: { served: tiktokReady() !== null, account: tt ? { username: tt.username, needsAttention: tt.needsAttention !== null, euMessages: tt.euMessages, euLastAt: tt.euLastAt } : null },
         }),
