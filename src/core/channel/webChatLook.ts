@@ -6,6 +6,8 @@
  * Pure: no query, no page. The table is 0278 (`web_chat_look`); the page and the button read these values.
  */
 
+import { readHelpdeskAddress } from './helpdesk.js';
+
 export type Corner = 'right' | 'left';
 export type Platform = 'shopify' | 'wordpress' | 'wix' | 'squarespace' | 'webflow' | 'other';
 export const PLATFORMS: readonly Platform[] = ['shopify', 'wordpress', 'wix', 'squarespace', 'webflow', 'other'];
@@ -24,11 +26,13 @@ export type WebChatLook = {
   readonly platform: Platform | null;
   readonly checkedAt: Date | null;
   readonly checkFound: boolean | null;
+  /** Rule 182 (0284) — the address the shop's outside helpdesk takes tickets at; null = hand-offs stay in the Inbox. */
+  readonly helpdesk: string | null;
 };
 
 export const DEFAULT_LOOK: WebChatLook = {
   tone: null, greeting: null, questions: [], corner: 'right', helloAfter: 20,
-  siteUrl: null, siteHosts: [], platform: null, checkedAt: null, checkFound: null,
+  siteUrl: null, siteHosts: [], platform: null, checkedAt: null, checkFound: null, helpdesk: null,
 };
 
 export const GREETING_MAX = 200;
@@ -55,7 +59,7 @@ export function inkOn(tone: string): 'light' | 'dark' {
 /** One line of text as typed: trimmed, inner runs of space made one, cut nowhere (too long is refused, not cut). */
 const oneLine = (raw: unknown): string => (typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '');
 
-export type LookRefusal = 'greetingTooLong' | 'questionTooLong' | 'siteNotAddress';
+export type LookRefusal = 'greetingTooLong' | 'questionTooLong' | 'siteNotAddress' | 'helpdeskNotAddress';
 
 /**
  * The look from the owner's form. Too long or not an address is refused (said at its field), never cut.
@@ -73,6 +77,8 @@ export function readLookForm(body: Readonly<Record<string, unknown>>): { readonl
   const siteRaw = oneLine(body['site']);
   const site = siteRaw ? readSiteAddress(siteRaw) : null;
   if (siteRaw && !site) return { ok: false, why: 'siteNotAddress' };
+  const helpdesk = readHelpdeskAddress(body['helpdesk']);
+  if (!helpdesk.ok) return { ok: false, why: 'helpdeskNotAddress' };
   const hello = typeof body['hello'] === 'string' && /^\d{1,3}$/.test(body['hello']) ? Number(body['hello']) : null;
   return {
     ok: true,
@@ -84,6 +90,7 @@ export function readLookForm(body: Readonly<Record<string, unknown>>): { readonl
       helloAfter: HELLO_CHOICES.includes(hello) ? hello : null,
       siteUrl: site?.url ?? null,
       siteHosts: site?.hosts ?? [],
+      helpdesk: helpdesk.address,
     },
   };
 }

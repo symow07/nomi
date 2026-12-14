@@ -572,7 +572,8 @@ import type { Db } from './client.js';
 // 282 = the team talks to itself: team_messages (Everyone, or two people), team_mentions (@name in a note or a message),
 //       team_reads; two people's room and a person's mentions held in the database (0282; rules 177, 178).
 // 283 = website support, block 3: the page a website-chat customer was on, when they last looked, what was mailed (0283; rule 179).
-export const REQUIRED_SCHEMA_VERSION = 283;
+// 284 = website support, block 5: the shop's outside helpdesk address for hand-offs (0284; rule 182).
+export const REQUIRED_SCHEMA_VERSION = 284;
 
 export type SchemaState = {
   readonly required: number;

@@ -29,6 +29,8 @@ export const WEBSITE_SAVE = '/app/settings/channels/chat/look';
 export const WEBSITE_CHECK = '/app/settings/channels/chat/check';
 /** Rule 175 — the owner's choice between a line read from the site and one taught. */
 export const WEBSITE_CLASH = '/app/settings/channels/chat/clash';
+/** Rule 182 — the WordPress plugin, made for this workspace. */
+export const WEBSITE_WORDPRESS = '/app/settings/channels/chat/wordpress.zip';
 
 /** What was typed when the Save was refused, and why. */
 export type WebsiteKept = { readonly values: Readonly<Record<string, string>>; readonly why: LookRefusal };
@@ -43,6 +45,8 @@ export type WebsiteParts = {
   readonly site?: SiteKnowledge | undefined;
   /** Rule 179 — the shop's own connected mailbox, from which replies reach a customer who left; null: none. */
   readonly mailbox?: string | null | undefined;
+  /** Rule 182 — the store's theme editor with the chat's embed switched on; null/absent: paste the line by hand. */
+  readonly shopifyEmbed?: string | null | undefined;
 };
 
 /** Rule 175 — the site's pages that were read, when the site was last looked at, and where it disagrees with her. */
@@ -56,6 +60,7 @@ const REFUSAL: Readonly<Record<LookRefusal, { readonly field: string; readonly k
   greetingTooLong: { field: 'greeting', key: 'ws.err.greetingTooLong' },
   questionTooLong: { field: 'q', key: 'ws.err.questionTooLong' },
   siteNotAddress: { field: 'site', key: 'ws.err.siteNotAddress' },
+  helpdeskNotAddress: { field: 'helpdesk', key: 'ws.err.helpdeskNotAddress' },
 };
 
 /** The look as the preview draws it: the tone's colour on the head, the shop's logo or first letter, the lines. */
@@ -103,17 +108,32 @@ function lookForm(locale: Locale, p: WebsiteParts): string {
       }).join('')}</select>` }),
     setRow(locale, { label: t(locale, 'ws.site'), forId: 'ws-site', desc: t(locale, 'ws.site.desc'), ...err('site'),
       control: `<input id="ws-site" name="site" maxlength="300" dir="ltr" inputmode="url" autocomplete="url" value="${v('site', p.look.siteUrl ?? '')}"${inv('site')} />` }),
+    // Rule 182 — where a customer handed to the team also goes, as a ticket.
+    setRow(locale, { label: t(locale, 'ws.helpdesk'), forId: 'ws-helpdesk', desc: t(locale, 'ws.helpdesk.desc'), ...err('helpdesk'),
+      control: `<input id="ws-helpdesk" name="helpdesk" type="email" maxlength="254" dir="ltr" autocomplete="off" placeholder="support@" value="${v('helpdesk', p.look.helpdesk ?? '')}"${inv('helpdesk')} />` }),
   ];
   return `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2><p class="set-help">${esc(t(locale, 'ws.look.help'))}</p>
     <div class="ws-grid">${saveForm(WEBSITE_SAVE, `<div class="set-rows">${rows.join('')}</div>${saveActs(locale)}`, { id: 'ws-look' })}${preview(locale, p)}</div></section>`;
 }
 
 /** The one line, each builder's steps (the one the site was found built with first, and open), and the check. */
-function install(locale: Locale, p: WebsiteParts, line: string, tools: (code: string) => string): string {
+function install(locale: Locale, p: WebsiteParts, line: string, tools: (code: string) => string, url: string, owner: boolean): string {
   const guess = p.look.platform;
   const order = guess && guess !== 'other' ? [guess, ...INSTALL_ORDER.filter((x) => x !== guess)] : INSTALL_ORDER;
+  // Rule 182 — one step where one exists: the theme's embed switched on (Shopify, where the app is here), the plugin
+  // made for this shop (WordPress, the owner's file); the line by hand stays below each.
+  const extra = (b: Platform | 'gtm'): string => {
+    if (b === 'shopify' && p.shopifyEmbed) {
+      return `<p>${esc(t(locale, 'ws.install.shopify.embedHow'))}</p><div class="ch-code"><p class="issued"><span class="code" dir="ltr">${esc(url)}</span></p>${tools(url)}</div>
+        <p><a class="dl-get" href="${esc(p.shopifyEmbed)}" target="_blank" rel="noopener noreferrer">${icon('external')}<span>${esc(t(locale, 'ws.install.shopify.embed'))}</span></a></p>`;
+    }
+    if (b === 'wordpress' && owner) {
+      return `<p><a class="dl-get" href="${WEBSITE_WORDPRESS}" download>${icon('download')}<span>${esc(t(locale, 'ws.install.wordpress.get'))}</span></a></p>`;
+    }
+    return '';
+  };
   const steps = order.map((b) => `<details class="sa-subject ch-fold ws-how"${b === guess && b !== 'other' ? ' open' : ''}><summary><span class="sa-sum"><span class="sa-sname">${
-    esc(b === 'other' ? t(locale, 'ws.install.otherName') : BUILDER[b])}</span></span></summary><div class="sa-body"><p>${esc(t(locale, `ws.install.${b}` as MessageKey))}</p></div></details>`).join('');
+    esc(b === 'other' ? t(locale, 'ws.install.otherName') : BUILDER[b])}</span></span></summary><div class="sa-body">${b === 'shopify' ? extra(b) : ''}<p>${esc(t(locale, `ws.install.${b}` as MessageKey))}</p>${b === 'wordpress' ? extra(b) : ''}</div></details>`).join('');
   const look = p.look;
   const site = look.siteUrl ? look.siteUrl.replace(/^https:\/\//, '') : null;
   const result = !site ? `<p class="caption">${esc(t(locale, 'ws.check.needsSite'))}</p>`
@@ -168,11 +188,15 @@ function mailSection(locale: Locale, p: WebsiteParts): string {
   const body = p.mailbox
     ? `<p class="set-help">${esc(t(locale, 'ws.mail.on', { address: p.mailbox }))}</p>`
     : `<p class="set-help">${esc(t(locale, 'ws.mail.off'))}</p><p>${deeper('/app/settings/channels/email', t(locale, 'ws.mail.connect'))}</p>`;
-  return `<section class="set-sec" id="mail"><h2 class="set-h">${esc(t(locale, 'ws.mail.h'))}</h2>${body}</section>`;
+  // Rule 182 — where hand-offs also go, and from which mailbox: only the shop's own.
+  const desk = p.look.helpdesk
+    ? `<p class="set-help">${esc(t(locale, p.mailbox ? 'ws.helpdesk.on' : 'ws.helpdesk.noMailbox', { address: p.look.helpdesk, mailbox: p.mailbox ?? '' }))}</p>`
+    : '';
+  return `<section class="set-sec" id="mail"><h2 class="set-h">${esc(t(locale, 'ws.mail.h'))}</h2>${body}${desk}</section>`;
 }
 
 /** The page's sections while the chat is on: how it looks, then putting it on the site. */
 export function websiteSections(locale: Locale, p: WebsiteParts, url: string, tools: (code: string) => string, owner: boolean): string {
   const line = `<script src="${url}/widget.js" async></script>`;
-  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools)}${siteSection(locale, p, owner)}${mailSection(locale, p)}`;
+  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools, url, owner)}${siteSection(locale, p, owner)}${mailSection(locale, p)}`;
 }

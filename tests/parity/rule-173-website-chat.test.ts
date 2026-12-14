@@ -14,7 +14,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 describe('rule 173 · the look, as the owner types it', () => {
   it('reads the form: black by default, the colour only when chosen, questions de-duplicated, hello from the list', () => {
     const r = readLookForm({ toneChoice: 'own', tone: '#1A7F5A', greeting: '  Hi   there ', q0: 'Where is my order?', q1: 'Where is my order?', q2: 'Returns', corner: 'left', hello: '45', site: 'www.myshop.com/' });
-    expect(r).toEqual({ ok: true, look: { tone: '#1a7f5a', greeting: 'Hi there', questions: ['Where is my order?', 'Returns'], corner: 'left', helloAfter: 45, siteUrl: 'https://www.myshop.com', siteHosts: ['myshop.com', 'www.myshop.com'] } });
+    expect(r).toEqual({ ok: true, look: { tone: '#1a7f5a', greeting: 'Hi there', questions: ['Where is my order?', 'Returns'], corner: 'left', helloAfter: 45, siteUrl: 'https://www.myshop.com', siteHosts: ['myshop.com', 'www.myshop.com'], helpdesk: null } });
     const black = readLookForm({ toneChoice: 'black', tone: '#ff0000', hello: '7' });
     expect(black.ok && black.look.tone).toBe(null);
     expect(black.ok && black.look.helloAfter).toBe(null);
