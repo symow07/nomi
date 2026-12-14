@@ -15,7 +15,7 @@ import type { Retriever } from '../../src/retrieval/ports.js';
  * onto the worker. A fresh conversation each time, the old one archived.
  */
 const WHO = 'scripted-turn-customer';
-const REPLY = 'Thanks for your message — could you tell me a little more about what you need?';
+const REPLY = 'Thanks for your message. Could you tell me a little more about what you need?';
 
 const analyzer: Analyzer = {
   analyze: async () => ({ analysis: analysis(), promptVersion: 'test@scripted', modelId: 'scripted', usage: { inputTokens: 0, outputTokens: 0 } }),

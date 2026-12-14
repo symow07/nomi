@@ -87,7 +87,7 @@ describe('S7 and S6 · the two sentences that answer a /start and a score (the o
     expect(GREETING_SIGNED).toEqual({ en: greetingText('en') });
     expect(SURVEY_THANKS_SIGNED).toEqual({ en: surveyThanksText('en') });
     expect(greetingFor('en', 'Atlas')?.text).toBe('Welcome to Atlas on Telegram. Write your question here, and you will get an answer.');
-    expect(surveyThanksFor('en', 'Atlas')?.text).toBe('Thank you — that helps Atlas.');
+    expect(surveyThanksFor('en', 'Atlas')?.text).toBe('Thank you, that helps Atlas.');
     for (const l of GREETING_LOCALES) { if (l !== 'en') expect(greetingFor(l, 'Atlas'), l).toBeNull(); expect(greetingText(l), l).toContain('{business}'); }
     for (const l of SURVEY_LOCALES) { if (l !== 'en') expect(surveyThanksFor(l, 'Atlas'), l).toBeNull(); expect(surveyThanksText(l), l).toContain('{business}'); }
     // signed, each is said in its own language only, the business named

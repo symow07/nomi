@@ -77,7 +77,7 @@ export type FastPathResult =
 const REPLIES: Record<FastPathType, Record<string, string>> = {
   product_confirmed_yes: {
     // The positioning rewrite (2026-09-30): "pieces" assumed wholesale goods.
-    en: "Great — glad we're on the same page. How many would you like?",
+    en: "Great, glad we're on the same page. How many would you like?",
     // Rule 6: «تحتاج» ("you [masc.] need") addressed the buyer in a gender; a noun phrase addresses nobody.
     ar: 'ممتاز، نعم هذا هو المنتج. ما الكمية المطلوبة تقريبًا؟',
     zh: '好的，就是这个产品。请问需要多少？',
@@ -86,18 +86,18 @@ const REPLIES: Record<FastPathType, Record<string, string>> = {
     pt: 'Perfeito, é este produto. Quantas unidades você quer?',
   },
   product_confirmed_no: {
-    en: "No problem — could you describe what you're looking for in more detail, or send another photo?",
+    en: "No problem. Could you describe what you're looking for in more detail, or send another photo?",
     ar: 'لا مشكلة، هل يمكنك وصف المنتج بشكل أدق أو إرسال صورة أخرى؟',
     zh: '没关系，能再描述一下您需要的产品，或者发一张其他的图片吗？',
-    es: 'Sin problema — ¿puedes describir lo que buscas con más detalle o enviar otra foto?',
+    es: 'Sin problema. ¿Puedes describir lo que buscas con más detalle o enviar otra foto?',
     fr: 'Pas de problème. Pouvez-vous décrire plus précisément ce que vous cherchez, ou envoyer une autre photo ?',
     pt: 'Sem problema. Pode descrever com mais detalhes o que procura, ou enviar outra foto?',
   },
   order_confirm_yes: {
-    en: "Perfect — I'll get your confirmation sent right away.",
+    en: "Perfect, I'll get your confirmation sent right away.",
     ar: 'ممتاز، سأرسل لك تأكيد الطلب فوراً.',
     zh: '好的，我马上发送确认信息给您。',
-    es: 'Perfecto — te envío la confirmación ahora mismo.',
+    es: 'Perfecto, te envío la confirmación ahora mismo.',
     fr: 'Parfait, je vous envoie la confirmation tout de suite.',
     pt: 'Perfeito, envio a confirmação agora mesmo.',
   },
@@ -105,7 +105,7 @@ const REPLIES: Record<FastPathType, Record<string, string>> = {
 
 function replyFor(type: FastPathType, language: string | null): string {
   const map = REPLIES[type];
-  return map[language ?? 'en'] ?? map['en'] ?? 'Got it — thank you.';
+  return map[language ?? 'en'] ?? map['en'] ?? 'Got it, thank you.';
 }
 
 export function detectFastPath(text: string, state: ConversationState): FastPathResult {

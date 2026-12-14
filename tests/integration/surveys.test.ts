@@ -268,9 +268,9 @@ d('S6 · the answer, through the real worker (requires DATABASE_URL)', { timeout
     await recorded('5');
     // thanked, in one line, in the language it was asked in — and by the send path, not by a turn
     const thanked = await until(async () => (await q((x) => sql<{ body: string }>`select body from outbound_messages
-      where conversation_id = ${conv}::uuid and status = 'sent' and body like '%Thank you — that helps%'`.execute(x).then((r) => r.rows[0]?.body))) ?? undefined, 'the thank-you');
+      where conversation_id = ${conv}::uuid and status = 'sent' and body like '%Thank you, that helps%'`.execute(x).then((r) => r.rows[0]?.body))) ?? undefined, 'the thank-you');
     // the first message nobody approved in this conversation, so the disclosure comes first (rule 3)
-    expect(thanked).toMatch(/AI assistant[\s\S]*\n\nThank you — that helps Survey Answers\.$/);
+    expect(thanked).toMatch(/AI assistant[\s\S]*\n\nThank you, that helps Survey Answers\.$/);
     await say('5 more bags please');
     await recorded('5 more bags please');
     await until(async () => ((await turns()) > before ? true : undefined), 'the turn for the order');

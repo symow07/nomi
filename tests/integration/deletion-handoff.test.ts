@@ -366,7 +366,7 @@ d('0075 · a deletion request in chat goes to a person, and nothing is sent (req
 
   it('layer 2 · a reply that promises the deletion is never sent — and the request is written down all the same', async () => {
     const promised = replyWriter.replies;
-    replyWriter.replies = ["Of course — I've deleted your data."];
+    replyWriter.replies = ["Of course, I've deleted your data."];
     try {
       expect((await post(sim.inboundText({ from: SLIPS_PAST.from, text: SLIPS_PAST.text }))).statusCode).toBe(200);
       const conv = await convOf(SLIPS_PAST.from);

@@ -71,13 +71,13 @@ export function orderConfirmedReply(input: {
   const { orderReference, productName, quantity, unit } = input;
   const lang = input.language ?? 'en';
   const next = input.invoiceNext === true ? INVOICE_NEXT[lang] : '';
-  if (lang === 'zh') return `您的订单已确认——编号 ${orderReference}：${productName}，${qtyIn(lang, quantity, unit)}。${next}`;
-  if (lang === 'ar') return `تم تأكيد الطلب — المرجع ${orderReference}: ${qtyIn(lang, quantity, unit)} من ${productName}.${next}`;
-  if (lang === 'es') return `Tu pedido está confirmado — referencia ${orderReference}: ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
-  if (lang === 'fr') return `Votre commande est confirmée — référence ${orderReference} : ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
-  if (lang === 'pt') return `Seu pedido está confirmado — referência ${orderReference}: ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
+  if (lang === 'zh') return `您的订单已确认。编号 ${orderReference}：${productName}，${qtyIn(lang, quantity, unit)}。${next}`;
+  if (lang === 'ar') return `تم تأكيد الطلب. المرجع ${orderReference}: ${qtyIn(lang, quantity, unit)} من ${productName}.${next}`;
+  if (lang === 'es') return `Tu pedido está confirmado. Referencia ${orderReference}: ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
+  if (lang === 'fr') return `Votre commande est confirmée. Référence ${orderReference} : ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
+  if (lang === 'pt') return `Seu pedido está confirmado. Referência ${orderReference}: ${productName}, ${qtyIn(lang, quantity, unit)}.${next}`;
   return (
-    `Your order is confirmed — reference ${orderReference}: ` +
+    `Your order is confirmed. Reference ${orderReference}: ` +
     `${qtyIn(lang, quantity, unit)} of ${productName}.${next}`
   );
 }
@@ -96,31 +96,31 @@ export const INVOICE_NEXT: Readonly<Record<FixedLanguage, string>> = {
 const BLOCKED: Readonly<Record<FixedLanguage, Readonly<Record<'product_not_confirmed_by_client' | 'quantity_missing'
   | 'below_minimum' | 'pending_question_unresolved' | 'handed_off' | 'missing_product' | 'other', string>>>> = {
   en: {
-    product_not_confirmed_by_client: 'Before I confirm — could you confirm this is exactly the product you want?',
+    product_not_confirmed_by_client: 'Before I confirm, could you confirm this is exactly the product you want?',
     quantity_missing: 'How many would you like?',
-    below_minimum: 'The requested quantity is below the minimum order for this product — could you increase it?',
-    pending_question_unresolved: 'Just to be sure we are aligned — could you answer my previous question first?',
+    below_minimum: 'The requested quantity is below the minimum order for this product. Could you increase it?',
+    pending_question_unresolved: 'Just to be sure we are aligned, could you answer my previous question first?',
     handed_off: 'A colleague of mine will personally review this order with you shortly.',
     missing_product: 'Could you tell me which product you would like to order?',
-    other: 'I need one more detail before I can confirm — bear with me a moment.',
+    other: 'I need one more detail before I can confirm. Bear with me a moment.',
   },
   zh: {
-    product_not_confirmed_by_client: '确认之前——能确认一下这正是您要的产品吗？',
+    product_not_confirmed_by_client: '确认之前，能确认一下这正是您要的产品吗？',
     quantity_missing: '需要多少？',
-    below_minimum: '这个数量低于该产品的最低起订量——可以加一些吗？',
-    pending_question_unresolved: '为了确认我们理解一致——能先回答一下上一个问题吗？',
+    below_minimum: '这个数量低于该产品的最低起订量，可以加一些吗？',
+    pending_question_unresolved: '为了确认我们理解一致，能先回答一下上一个问题吗？',
     handed_off: '我们团队会有人尽快亲自和您确认这个订单。',
     missing_product: '想订哪个产品呢？',
-    other: '确认之前还需要一个细节——请稍等。',
+    other: '确认之前还需要一个细节，请稍等。',
   },
   ar: {
-    product_not_confirmed_by_client: 'قبل التأكيد — يُرجى التأكد من أن هذا هو المنتج المطلوب تمامًا.',
+    product_not_confirmed_by_client: 'قبل التأكيد، يُرجى التأكد من أن هذا هو المنتج المطلوب تمامًا.',
     quantity_missing: 'ما الكمية المطلوبة؟',
-    below_minimum: 'الكمية المطلوبة أقل من الحد الأدنى للطلب من هذا المنتج — هل يمكن زيادتها؟',
-    pending_question_unresolved: 'للتأكد من وضوح كل شيء — يُرجى الإجابة عن السؤال السابق أولًا.',
+    below_minimum: 'الكمية المطلوبة أقل من الحد الأدنى للطلب من هذا المنتج. هل يمكن زيادتها؟',
+    pending_question_unresolved: 'للتأكد من وضوح كل شيء، يُرجى الإجابة عن السؤال السابق أولًا.',
     handed_off: 'ستتم مراجعة هذا الطلب شخصيًا من فريقنا قريبًا.',
     missing_product: 'ما المنتج المراد طلبه؟',
-    other: 'يلزم تفصيل واحد إضافي قبل التأكيد — لحظة من فضلك.',
+    other: 'يلزم تفصيل واحد إضافي قبل التأكيد. لحظة من فضلك.',
   },
   // The customer is addressed as each language's disclosure addresses them,
   // and in no gender: no adjective agrees with the customer or with "us".
@@ -167,12 +167,12 @@ export function orderBlockedReply(reasons: readonly BlockingReason[], quote: Quo
       // minimum is said in the product's own unit, not in "pieces".
       if (!quote || quote.moq === null) return say.below_minimum;
       const moq = qtyIn(language, quote.moq, quote.quantity.unit);
-      if (language === 'zh') return `这个产品的最低起订量是${moq}——这个数量可以吗？`;
-      if (language === 'ar') return `الحد الأدنى للطلب من هذا المنتج ${moq} — هل تناسب هذه الكمية؟`;
+      if (language === 'zh') return `这个产品的最低起订量是${moq}，这个数量可以吗？`;
+      if (language === 'ar') return `الحد الأدنى للطلب من هذا المنتج ${moq}. هل تناسب هذه الكمية؟`;
       if (language === 'es') return `El pedido mínimo de este producto es de ${moq}. ¿Te sirve esa cantidad?`;
       if (language === 'fr') return `Le minimum de commande pour ce produit est de ${moq}. Cette quantité vous convient-elle ?`;
       if (language === 'pt') return `O pedido mínimo deste produto é de ${moq}. Essa quantidade serve?`;
-      return `The minimum order for this product is ${moq} — would that quantity work for you?`;
+      return `The minimum order for this product is ${moq}. Would that quantity work for you?`;
     }
     case 'pending_question_unresolved':
       return say.pending_question_unresolved;
@@ -204,9 +204,9 @@ export function quoteRefusalContext(refusal: QuoteRefusal): { note: string; allo
 
 /** The positioning rewrite (2026-09-30): "specialists" assumed a sales team; a one-person brand has none. */
 export const HANDOFF_REPLIES: Readonly<Record<FixedLanguage, string>> = {
-  en: 'Thanks — someone from our team will reply to you personally, as soon as they can.',
-  zh: '谢谢——我们团队会有人尽快亲自回复您。',
-  ar: 'شكرًا — سيصلك ردّ شخصي من فريقنا في أقرب وقت ممكن.',
+  en: 'Thanks, someone from our team will reply to you personally, as soon as they can.',
+  zh: '谢谢，我们团队会有人尽快亲自回复您。',
+  ar: 'شكرًا، سيصلك ردّ شخصي من فريقنا في أقرب وقت ممكن.',
   es: 'Gracias. Alguien de nuestro equipo te responderá personalmente en cuanto pueda.',
   fr: "Merci. Quelqu'un de notre équipe vous répondra personnellement dès que possible.",
   // «Obrigado/obrigada» agrees with who speaks; the assistant has no gender, so the team thanks.
@@ -219,9 +219,9 @@ export const HANDOFF_REPLIES: Readonly<Record<FixedLanguage, string>> = {
  * fails a guard, and always held for her (core/conversation/hold.ts).
  */
 export const SAFE_REPLIES: Readonly<Record<FixedLanguage, string>> = {
-  en: 'Thanks for your message — let me check the details and come back to you shortly.',
-  zh: '谢谢您的消息——我核对一下细节，稍后回复您。',
-  ar: 'شكرًا على الرسالة — سيتم التحقق من التفاصيل والعودة بالرد قريبًا.',
+  en: 'Thanks for your message. Let me check the details and come back to you shortly.',
+  zh: '谢谢您的消息。我核对一下细节，稍后回复您。',
+  ar: 'شكرًا على الرسالة. سيتم التحقق من التفاصيل والعودة بالرد قريبًا.',
   es: 'Gracias por tu mensaje. Reviso los detalles y te respondo en breve.',
   fr: 'Merci pour votre message. Je vérifie les détails et je reviens vers vous rapidement.',
   pt: 'Agradecemos a mensagem. Vamos verificar os detalhes e responder em breve.',
@@ -233,9 +233,9 @@ export const SAFE_REPLIES: Readonly<Record<FixedLanguage, string>> = {
  * never an internal note meant for the writer.
  */
 const TELL_ME_MORE: Readonly<Record<FixedLanguage, string>> = {
-  en: 'Thanks for your message — could you tell me a little more about what you need?',
-  zh: '谢谢您的消息——能再多说一点您的需求吗？',
-  ar: 'شكرًا على الرسالة — يُرجى توضيح المطلوب بتفصيل أكثر.',
+  en: 'Thanks for your message. Could you tell me a little more about what you need?',
+  zh: '谢谢您的消息。能再多说一点您的需求吗？',
+  ar: 'شكرًا على الرسالة. يُرجى توضيح المطلوب بتفصيل أكثر.',
   es: 'Gracias por tu mensaje. ¿Puedes contarme un poco más de lo que necesitas?',
   fr: "Merci pour votre message. Pouvez-vous m'en dire un peu plus sur votre besoin ?",
   pt: 'Agradecemos a mensagem. Pode contar um pouco mais sobre o que precisa?',

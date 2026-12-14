@@ -345,12 +345,13 @@ export function servedByNomi(url: string, origin: string | null): boolean {
 
 /**
  * 0133 — the footer of a first e-mail or follow-up: the signature line, the business's name and postal address, and
- * the link that stops more of them, in the reader's language. Plain text, as every mail here is.
+ * the link that stops more of them, in the reader's language. Plain text, as every mail here is. No "-- " line above
+ * it (rule 180): a blank line sets the footer apart, and no dash reaches a customer.
  */
 export function marketingFooter(
   sender: { readonly businessName: string; readonly postalAddress: string | null }, unsubscribeUrl: string, locale: Locale,
 ): string {
-  return ['', '', '-- ', sender.businessName.trim(), (sender.postalAddress ?? '').trim(),
+  return ['', '', sender.businessName.trim(), (sender.postalAddress ?? '').trim(),
     t(locale, 'mail.footer.unsubscribe', { url: unsubscribeUrl })].join('\n');
 }
 

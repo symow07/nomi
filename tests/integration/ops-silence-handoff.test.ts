@@ -87,7 +87,7 @@ d('Silence · WAITING — the emergency switch hides nobody (requires DATABASE_U
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Thanks — which size are you looking for?'];
+  replyWriter.replies = ['Thanks, which size are you looking for?'];
 
   const q = <T>(fn: (tx: Tx) => Promise<T>) => inTenant(prod.db, BIZ, fn);
   const post = (w: { rawBody: string; headers: Record<string, string> }) =>

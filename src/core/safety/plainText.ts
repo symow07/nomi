@@ -1,3 +1,5 @@
+import { noDashes } from './noDashes.js';
+
 /**
  * PLAIN TEXT, AS A PERSON TYPES IT IN A CHAT (rule 149, the owner, 2026-12-09: "without any underscores that AI keeps
  * typing").
@@ -48,5 +50,6 @@ export function plainText(text: string): string {
     .join('\n');
   // Marks left alone at a word's edge, with no partner: `**Price:` → `Price:`.
   s = s.replace(/(^|\s)(\*\*|__)(?=\S)/g, '$1').replace(/(?<=\S)(\*\*|__)(?=\s|$|[.,!?;:])/g, '');
-  return s.replace(/\n{3,}/g, '\n\n').trim();
+  // Rule 180 — no em dash, en dash or "--" either: a seller typing on a phone uses none.
+  return noDashes(s).replace(/\n{3,}/g, '\n\n').trim();
 }

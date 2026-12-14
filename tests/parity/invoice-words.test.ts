@@ -25,7 +25,7 @@ const MIGRATION = readFileSync(fileURLToPath(new URL('../../migrations/0226_invo
 describe('0226 · the sentences', () => {
   it('the reminder names the invoice and what is owed, speaks plainly, and promises nothing (rule 90)', () => {
     const text = invoiceReminderText(W);
-    expect(text).toBe('A reminder that invoice F-2026-0001 for MAD 1,440.60 is still open. If it has already been paid, thank you — nothing more is needed.');
+    expect(text).toBe('A reminder that invoice F-2026-0001 for MAD 1,440.60 is still open. If it has already been paid, thank you, nothing more is needed.');
     expect(promisesWhatNothingKeeps(text)).toBeNull();
     // "the books will catch up" was the first draft: it promised a reconciliation nothing performs.
     expect(text).not.toMatch(/catch up|will|we'll|I'll/i);
@@ -34,7 +34,7 @@ describe('0226 · the sentences', () => {
 
   it('the caption, the mail and the link sentence carry the figures and no promise either', () => {
     expect(invoiceAmount('USD', '12')).toBe('USD 12.00');
-    expect(invoiceCaption(W)).toBe('Invoice F-2026-0001 — MAD 1,440.60.');
+    expect(invoiceCaption(W)).toBe('Invoice F-2026-0001: MAD 1,440.60.');
     expect(invoiceMailSubject(W)).toBe('Invoice F-2026-0001 from Atlas Bags');
     expect(invoiceMailText(W)).toBe('Invoice F-2026-0001 for MAD 1,440.60 is attached.');
     expect(invoiceLinkText(W, 'https://nomi.test/pi/abc')).toBe('Invoice F-2026-0001 for MAD 1,440.60. The details are here: https://nomi.test/pi/abc');

@@ -31,7 +31,7 @@ d('0215 · TikTok direct messages, in the production composition (requires DATAB
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Yes, we ship to Rabat — which bag are you looking at?'];
+  replyWriter.replies = ['Yes, we ship to Rabat, which bag are you looking at?'];
   let conv = 0;
   const C = () => `conv-${RUN}-${++conv}`;
 
