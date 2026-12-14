@@ -73,7 +73,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         .innerJoin('conversation_state as cs', 'cs.conversation_id', 'c.id')
         .innerJoin('clients as cl', 'cl.id', 'c.client_id')
         .select([
-          'c.id', 'c.business_id', 'c.client_id', 'c.phase as conv_phase',
+          'c.id', 'c.business_id', 'c.client_id', 'c.phase as conv_phase', 'c.channel',
           'c.assigned_to', 'c.is_active', 'c.ai_disclosed_at', 'c.ai_disclosure_delivered_at',
           'cs.identified_product_id', 'cs.product_confidence',
           'cs.product_confirmed_by_client', 'cs.inquiry_quantity', 'cs.inquiry_unit',
@@ -119,6 +119,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         // Rule 176 (0281) — not about the business, in a row; and the quiet after the polite close.
         offTopicStrikes: row.off_topic_strikes,
         quiet: row.quiet_until && row.quiet_why ? { until: row.quiet_until, why: row.quiet_why as OffTopicWhy } : null,
+        // Rule 179 — the channel it is on: the website chat asks for an e-mail when it hands over.
+        channel: row.channel,
       };
     },
 

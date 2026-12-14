@@ -17,6 +17,7 @@ import type { TextProvenance } from '../core/safety/heardNumbers.js';
 import { holdReasonOf, type HoldReason } from '../core/conversation/hold.js';
 import { stalePrices, type StaleFigure } from '../core/safety/taughtFigures.js';
 import { handoffReply, replyWhen } from '../core/conversation/handoffWhen.js';
+import { ORDER_ASK, ORDER_ASK_EMAIL, withEmailAsk } from '../core/conversation/supportAsks.js';
 import { parseWeek } from '../core/owner/week.js';
 import { detectFastPath } from '../core/conversation/fastpath.js';
 import { asksOrHolds, soundsLikeYes } from '../core/conversation/acceptance.js';
@@ -128,6 +129,11 @@ export type TurnPorts = {
    * is connected, the workspace is not a practice copy, and an e-mail is known.
    */
   orderLookup?: OrderLookup;
+  /**
+   * Rule 179 — whether a reply can reach this customer by e-mail after they leave the website chat: the shop's own
+   * mailbox is connected (the owner, 2026-12-14: from the shop's own mailbox only). Absent: never, so no e-mail is asked.
+   */
+  canMailCustomer?: () => Promise<boolean>;
 };
 
 export type TurnRequest = {
@@ -410,10 +416,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * B4 (jury fix) — the hand-off sentence, with when a person is there: from her hours, her zone and her holidays,
    * read only when a hand-off is said.
    */
-  const handoffSay = async (): Promise<string> => handoffReply(sayIn, replyWhen({
+  const handoffSay = async (): Promise<string> => withEmailAsk(handoffReply(sayIn, replyWhen({
     week: parseWeek(await tenant.hours()), zone: await tenant.zone(), now: ports.now(),
     closures: await tenant.catalog.factoryClosures(),
-  }));
+  })), sayIn, {
+    // Rule 179 — on the website chat, with no e-mail of theirs known, the customer is asked for one when a reply can
+    // reach them there (the shop's mailbox connected): a person's answer written after they closed the page still arrives.
+    channel: state.channel, hasEmail: state.contact.email !== null || email !== null,
+    canMail: state.channel === 'web_chat' && ports.canMailCustomer ? await ports.canMailCustomer() : false,
+  });
 
   /** What was said before, both sides — read once, and only when something needs it. */
   let earlier: Awaited<ReturnType<typeof tenant.conversations.recentMessages>> | null = null;
@@ -1043,10 +1054,10 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       const orderAsk = ports.orderLookup ? readOrderAsk(req.text) : null;
       const looked = orderAsk ? await ports.orderLookup!.look({ conversationId: req.conversationId, ...orderAsk }) : null;
       let orderCtx: OrderContext | null = null;
-      if (looked?.kind === 'refused') {
-        // The fixed sentence passes her forbidden words, as M46's does. Blocked, it is the stand-in, held for her
-        // (`guards_failed_twice`), and her card names the words that stopped it.
-        const clean = guardForbidden({ reply: ORDER_LOOKUP_REFUSAL, ownerTerms: forbiddenTerms });
+      /** A fixed sentence through her forbidden words, as M46's is. Blocked, the stand-in, held for her. */
+      const sayFixed = (sentence: string): void => {
+        // Blocked, it is the stand-in, held for her (`guards_failed_twice`), and her card names the words that stopped it.
+        const clean = guardForbidden({ reply: sentence, ownerTerms: forbiddenTerms });
         if (clean.ok) {
           reply = clean.value;
           answerPath = 'canned';
@@ -1057,7 +1068,17 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           answerPath = 'stand_in';
         }
         replyDeterministic = true;
+      };
+      /** Rule 179 — the store's orders can be looked up here (asked only when it decides what is said). */
+      const storeReady = async (): Promise<boolean> => ports.orderLookup?.ready ? ports.orderLookup.ready(req.conversationId) : false;
+      if (looked?.kind === 'refused') {
+        sayFixed(ORDER_LOOKUP_REFUSAL);
         orderLookup = 'refused';
+        break;
+      }
+      // Rule 179 — a number with no e-mail typed now or earlier in this chat: the e-mail is asked for, not guessed.
+      if (orderAsk && orderAsk.email === null && looked?.kind === 'off' && await storeReady()) {
+        sayFixed(ORDER_ASK_EMAIL[sayIn]);
         break;
       }
       if (looked?.kind === 'verified') {
@@ -1089,6 +1110,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
          * answer it: the turn becomes a hand-off below (`order_status_unknown`), and no model is asked.
          */
         const fresh = order !== null && !orderStageStale(order.update.at, ports.now(), await tenant.orderStaleDays());
+        // Rule 179 — nothing on record, and the store's orders can be looked up: the customer is asked for the order
+        // number and its e-mail, which they have, rather than handed to a person for what they can check themselves.
+        if (order === null && orderAsk === null && await storeReady()) {
+          sayFixed(ORDER_ASK[sayIn]);
+          break;
+        }
         if (!fresh) {
           orderStatusUnknown = true;
           break;
