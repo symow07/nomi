@@ -3,6 +3,7 @@ import { esc, SITE_JS } from '../web/layout.js';
 import { SITE_PAGES, type Chrome, type SiteBase, type SitePageSlug } from './shell.js';
 import { homeBody } from './home.js';
 import { pageBody, pageContent } from './pages.js';
+import { SCENES_CSS } from './scenes.js';
 import { PAGES_CSS } from './pagesStyle.js';
 import { SITE_SALE, sitePrice, languagesAlone, listed, startOf } from './facts.js';
 export { SITE_SALE, sitePrice, languagesAlone, listed, startOf };
@@ -431,4 +432,4 @@ main:focus{outline:none}
 `;
 
 /** V9's rules, then the multi-page site's. */
-const ALL_CSS = `${SITE_CSS}\n${PAGES_CSS}`;
+const ALL_CSS = `${SITE_CSS}\n${PAGES_CSS}\n${SCENES_CSS}`;

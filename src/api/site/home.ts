@@ -1,6 +1,7 @@
 import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, type Chrome, type SitePageSlug } from './shell.js';
 import { shot } from './pictures.js';
+import { sceneSale } from './scenes.js';
 import { SITE_SALE, languagesAlone, listed, startOf } from './facts.js';
 import { faqSection, switchboard, dialBox, TODAY_SHOT, priceSheet } from './pages.js';
 import type { SiteInput } from './site.js';
@@ -58,8 +59,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
   const film = `<section class="film" id="sale" aria-labelledby="sale-h"><div class="wrap">
 <div class="top"><div><p class="tag">Inside Nomi</p><h2 class="h2" id="sale-h">The rest of that sale.</h2></div><p class="lead">A demo shop, Halden Studio, in the app as it is.</p></div>
 </div>
-<div class="fl2" data-loop="16">${shot('sale', 'Emma Clarke’s record in Nomi: her questions on Instagram, Nomi’s replies, and the reply for two at $63 each waiting for you, beside her details.')}
-<div class="wrap">
+<div class="fl2" data-loop="16"><div class="wrap">${sceneSale(mark)}
 <ol class="fsteps">${STEPS.map(([name, on, text], i) => `<li><span class="fb"><i${i === STEPS.length - 1 ? ' class="z"' : ''} data-on="${on}"></i></span><small>${i + 1}</small><b>${esc(name)}</b><p>${esc(text)}</p></li>`).join('')}</ol></div></div>
 <div class="wrap"><div class="acts">${btn()}<a class="lnk" href="${to('orders')}">Orders and payments</a><a class="lnk" href="${to('replies')}">How replies are written</a></div>
 </div></section>`;
