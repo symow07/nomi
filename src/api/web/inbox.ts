@@ -1,4 +1,5 @@
 import { extractNumerals, near } from '../../core/safety/numerals.js';
+import { mentionHtml, talkCard } from './teamTalk.js';
 import { listDate } from './listPager.js';
 import { figuresIn, westernDigits } from '../../core/conversation/figures.js';
 import { sql } from 'kysely';
@@ -253,7 +254,7 @@ export type InboxList = {
   readonly channel?: InboxChannel | null;
   readonly channelsOn?: readonly InboxChannel[];
   /** The Inbox's view counts, of everything. Absent: not asked for. */
-  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number; readonly unassigned?: number };
+  readonly views?: { readonly quiet: number; readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed?: number; readonly done?: number; readonly notCustomers?: number; readonly unassigned?: number; readonly customer?: number };
   /** Jury fix C9 — how many people work this Inbox: with more than one, "Mine" and "Unassigned" are views. */
   readonly teamSize?: number;
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
@@ -439,7 +440,7 @@ export async function loadInboxList(
       filter, lens, conversations, attention, stage, channel,
       ...(ask.views === true ? { channelsOn: await channelsInUse(tx) } : {}),
       ...(ask.views === true ? {
-        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers, unassigned: counts.unassigned },
+        views: { quiet: attention.length, assistant: counts.assistant, team: counts.team, everyone: counts.everyone, snoozed: counts.snoozed, done: counts.done, notCustomers: counts.notCustomers, unassigned: counts.unassigned, customer: counts.customer },
         teamSize: (await sql<{ n: number }>`select count(*)::int as n from people where archived_at is null`.execute(tx)).rows[0]?.n ?? 1,
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
@@ -2758,7 +2759,7 @@ export function renderConversationDetail(
   };
   // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.
   const notes = d.notes ?? [];
-  const noteHtml = (n: StaffNote): string => `<div class="thread-note" role="note"><p class="tn-by">${esc(t(locale, 'conv.note.kind'))}${n.name ? ` · <bdi>${esc(n.name)}</bdi>` : ''} · ${esc(show.time(locale, n.at))}</p><div class="tn-text" dir="auto">${esc(n.text)}</div></div>`;
+  const noteHtml = (n: StaffNote): string => `<div class="thread-note" role="note"><p class="tn-by">${esc(t(locale, 'conv.note.kind'))}${n.name ? ` · <bdi>${esc(n.name)}</bdi>` : ''} · ${esc(show.time(locale, n.at))}</p><div class="tn-text" dir="auto">${mentionHtml(n.text, d.people ?? [])}</div></div>`;
   const notesBefore = (m: TimelineMessage | undefined, i: number): string => {
     const from = i === 0 ? (older || earlier ? d.messages[0]?.at?.getTime() ?? 0 : -Infinity) : d.messages[i - 1]?.at?.getTime() ?? -Infinity;
     const to = m ? m.at?.getTime() ?? -Infinity : Infinity;
@@ -3089,8 +3090,10 @@ export function renderConversationDetail(
     ${(d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : ''}
     ${setAsideForm}
     ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
-        <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}"></textarea>
+        <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}" aria-describedby="conv-note-hint"></textarea>
+        <p class="caption muted" id="conv-note-hint">${esc(t(locale, 'conv.note.hint'))}</p>
         <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>
+    ${/* Rule 178 — this customer, as a card in a team message. */ ''}<a class="conv-toteam" href="${esc(talkCard(d.conversationId))}">${esc(t(locale, 'conv.more.toTeam'))}</a>
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}
