@@ -147,7 +147,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **120** WhatsApp, E-mail and Shopify say what to do; who pays Meta · [`channels`](rules/channels.md)
 - **121** A WhatsApp number in both its forms; a minus before the sign · [`channels`](rules/channels.md)
 - **122** Every owner page in the owner's language; a page that sends someone away says why · [`words`](rules/words.md)
-- **126** The assistant's brain, part 1: the writer reads the conversation; a taught price must be on today's list; no dead ends · [`assistant`](rules/assistant.md)
+- **126** The assistant's brain, part 1: the writer reads the conversation; a taught price is today's; no dead ends · [`assistant`](rules/assistant.md)
 - **127** The assistant's brain, part 2: "where is my order?" is its own kind of reply · [`assistant`](rules/assistant.md)
 - **123** Ask it as a customer; topics that come to you; "Did my change break anything?" · [`assistant`](rules/assistant.md)
 - **124** The assistant in the team's own staff groups, on Telegram · [`assistant`](rules/assistant.md)
