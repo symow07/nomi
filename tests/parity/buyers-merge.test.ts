@@ -194,7 +194,8 @@ describe('A · the read model Customers brought, in the customer\'s row (phase 4
         const row = rowOf(h, c.conversationId);
         expect(row).toContain(esc(c.buyer!));
         expect(row).toContain(esc(c.latestMessage!));
-        expect(row).toContain('class="sp-chip"');
+        // A row that needs you shows why in the stage's place (the owner, 2026-12-14); either way the chip is there.
+        expect(row).toContain('class="sp-chip');
       }
     }
   });
