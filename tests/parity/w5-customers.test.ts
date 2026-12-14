@@ -1,4 +1,5 @@
 import { money as showMoney } from '../../src/api/web/values.js';
+import { withoutSpotEmoji } from './spot-emoji.js';
 import { webAppSource } from '../web-app-source.js';
 import { renderSplitInbox as renderInboxList } from '../../src/api/web/splitInbox.js';
 import { describe, it, expect } from 'vitest';
@@ -269,7 +270,8 @@ describe('Results (w4-customers-19 · -20 · -21 · -22 · -23 · -24)', () => {
       expect(h, l).toContain('<section class="results-section" id="sales" aria-labelledby="sales-h">');
       expect(h, l).not.toContain('<div class="sub">');
       const empty = renderReport(EMPTY_REPORT, l, REPORT_OPTIONS);
-      expect(empty, l).not.toMatch(/\p{Extended_Pictographic}/u);
+      expect(withoutSpotEmoji(empty), l).not.toMatch(/\p{Extended_Pictographic}/u);   // rule 185: the empty line's one emoji is not a chart
+      expect(empty, l).toContain('data-em="empty.reports"');
     }
   });
   it('w4-customers-23 · Chinese: one 你 and one 的 clause', () => {
@@ -335,7 +337,7 @@ describe('the Inbox (w4-customers-03 · -04 · -06 · -07 · V1-164 · V1-166 ·
       for (const filter of ['pending', 'blocked'] as const) {
         const h = html(l, { lens: 'waiting', filter, conversations: [] });
         expect(h, l).toContain('class="si-fils si-order"');
-        const recovery = /<div class="il-empty">([\s\S]*?)<\/div>/.exec(h)![1]!;
+        const recovery = /<div class="il-empty"[^>]*>([\s\S]*?)<\/div>/.exec(h)![1]!;
         expect(recovery.match(/<a /g), l).toHaveLength(1);
         expect(recovery, l).toContain('href="/app/inbox?filter=all"');
       }

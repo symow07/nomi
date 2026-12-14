@@ -51,7 +51,7 @@ export function renderSavedReplies(locale: Locale, rows: readonly SavedReply[], 
     <section aria-labelledby="saved-in-use"><h2 id="saved-in-use">${esc(t(locale, 'area2.saved.inUse'))}</h2>
       ${inUse.length === 0 ? (query
         ? stateBlock('nomatch', { heading: t(locale, 'savedReplies.noMatch'), body: t(locale, 'state.replies.none.p'), nextHtml: stateNext('/app/inbox/replies', t(locale, 'savedReplies.clearSearch')) }, { level: 3 })
-        : stateBlock('empty', { heading: t(locale, 'savedReplies.none'), body: t(locale, 'state.replies.p'), nextHtml: stateNext('/app/inbox/replies?new=1', t(locale, 'savedReplies.add')) }, { level: 3 })) : `<ul class="saved-reply-rows">${inUse.map(row).join('')}</ul>`}</section>
+        : stateBlock('empty', { emoji: 'empty.replies', heading: t(locale, 'savedReplies.none'), body: t(locale, 'state.replies.p'), nextHtml: stateNext('/app/inbox/replies?new=1', t(locale, 'savedReplies.add')) }, { level: 3 })) : `<ul class="saved-reply-rows">${inUse.map(row).join('')}</ul>`}</section>
     ${archived.length === 0 ? '' : `<details class="saved-archive"${query ? ' open' : ''}><summary>${esc(t(locale, 'savedReplies.archivedTitle'))}</summary><ul class="saved-reply-rows">${archived.map(row).join('')}</ul></details>`}
   </div>`;
 }

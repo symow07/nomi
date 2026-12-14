@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { emojiMark } from './emojiMark.js';
 import type { Tx } from '../../db/client.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { DESK_ALERT_PAGE } from '../../pipeline/notify.js';
@@ -8,7 +9,6 @@ import { GO, icon } from './icons.js';
 import type { AlertItem } from '../../db/alertItems.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { face } from './faces.js';
-import { shape } from './marks.js';
 import { channelMark } from './splitInbox.js';
 import { channelName } from './inbox.js';
 import { conversationUrl } from './layout.js';
@@ -91,7 +91,7 @@ export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly setting
   const where = o.settings ? `<a class="al-where" href="/app/settings/personal/notifications">${icon('alerts', 'al-ic')}<span>${esc(t(locale, 'deskAlerts.where'))}</span></a>` : '';
   const body = counts || items.length
     ? `${counts ? `<ul class="al-counts">${counts}</ul>` : ''}${items.length ? `<ol class="al-cards">${items.map(card).join('')}</ol>` : ''}`
-    : `<div class="empty al-clear" role="status"><p class="ok-line">${shape('ok')} ${esc(t(locale, 'alerts.clear'))}</p><p class="muted">${esc(t(locale, 'deskAlerts.none'))}</p></div>`;
+    : `<div class="empty al-clear" role="status"><p class="ok-line">${emojiMark('empty.calm')}${esc(t(locale, 'alerts.clear'))}</p><p class="muted">${esc(t(locale, 'deskAlerts.none'))}</p></div>`;
   return `<div class="alerts-page al-page"><header class="al-head"><div><h1 class="page">${esc(t(locale, 'deskAlerts.title'))}</h1>
     <p class="lede">${esc(t(locale, 'deskAlerts.intro'))}</p></div>${where}</header>${body}</div>`;
 }
