@@ -808,6 +808,8 @@ export type ConversationDetail = {
   readonly ownerTesting?: boolean;
   /** 0245 — set aside: snoozed until a time, or done until the customer writes again. */
   readonly setAside?: { readonly kind: 'snoozed'; readonly until: Date } | { readonly kind: 'done' } | null;
+  /** Rule 176 — quiet after a polite close to a customer not here to buy: until when. */
+  readonly quiet?: { readonly until: Date } | null;
   /** Jury fix C7 (0248) — the sender is set aside as spam, blocked or not a customer. */
   readonly notCustomer?: NotCustomerKind | null;
   /** 0245 — the team's own notes in this conversation: never sent. */
@@ -1014,9 +1016,9 @@ export async function loadConversationDetail(
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
       assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; answered_role: string | null; answered_main: boolean | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
-      snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null;
+      snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null; quiet_until: Date | null;
     }>`
-      select cl.not_customer_kind, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
+      select cl.not_customer_kind, case when cs.quiet_until > now() then cs.quiet_until end as quiet_until, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1237,6 +1239,7 @@ export async function loadConversationDetail(
       ownerTesting: head.owner_testing === true,
       setAside: head.snoozed && head.snoozed_until ? { kind: 'snoozed' as const, until: head.snoozed_until } : head.done ? { kind: 'done' as const } : null,
       notCustomer: notCustomerKindOf(head.not_customer_kind),
+      quiet: head.quiet_until ? { until: head.quiet_until } : null,
       notes: (await sql<{ id: string; at: Date; text: string; by: string | null; name: string | null }>`
         select id::text as id, created_at as at, note as text, written_by as by, written_name as name from conversation_notes
          where conversation_id = ${conversationId}::uuid order by created_at, id limit 200`.execute(tx)).rows,
@@ -1874,6 +1877,11 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
       // The owner, 2026-12-11 ("the dot is a bit vibe coded … calm and fancy"): Nomi's own seal in a blush disc, which
       // breathes, in place of the green dot; the words over what happened last; "Hand to me" a quiet button at the end.
+      // Rule 176 (the owner, 2026-12-14: one tap) — quiet a day after a polite close to someone not here to buy: the bar says
+      // until when, and "Let Nomi answer" ends the quiet before "Hand to me".
+      if (d.quiet) {
+        return `<div class="card takeover dock is-quiet"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'conv.quiet.until', { when: show.shortWhen(locale, d.quiet.until, now) }))}</span></p>${last}</div><form method="post" action="/app/inbox/${cid}/unquiet" class="inline"><button class="btn ghost" type="submit" title="${esc(t(locale, 'conv.quiet.hint'))}">${esc(t(locale, 'conv.quiet.lift'))}</button></form>${takeBtn}</div>`;
+      }
       return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${brief}${last}${takeBtn}${handToForm}</div>`;

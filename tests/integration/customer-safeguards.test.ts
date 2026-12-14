@@ -142,6 +142,23 @@ d('rule 176 · quiet, 30 replies a day, not counted (requires DATABASE_URL)', ()
     await admin.end();
   });
 
+  it('"Let Nomi answer" lifts the quiet and forgets the strikes', async () => {
+    const { liftQuiet } = await import('../../src/db/conversationShelf.js');
+    const conv = await conversation({ strikes: 2, quietFor: '20 hours' });
+    expect(await hold(conv)).toBe('quiet');
+    await liftQuiet(db, bid, conv);
+    expect(await hold(conv)).toBeNull();
+    const row = await as(async (tx) => (await sql<{ s: number; q: Date | null }>`
+      select off_topic_strikes as s, quiet_until as q from conversation_state where conversation_id = ${conv}::uuid`.execute(tx)).rows[0]!);
+    expect(row).toEqual({ s: 0, q: null });
+    // A quiet already over: a page left open changes nothing, and the strikes stay.
+    const past = await conversation({ strikes: 2 });
+    await as((tx) => sql`update conversation_state set quiet_until = now() - interval '1 minute', quiet_why = 'prank' where conversation_id = ${past}::uuid`.execute(tx));
+    await liftQuiet(db, bid, past);
+    expect((await as(async (tx) => (await sql<{ s: number }>`
+      select off_topic_strikes as s from conversation_state where conversation_id = ${past}::uuid`.execute(tx)).rows[0]!)).s).toBe(2);
+  });
+
   it('the hand-off alert reaches the teammate the conversation was last given to, as well as the owner', async () => {
     const { interruptionPeople } = await import('../../src/db/alertChannel.js');
     const ids = await as(async (tx) => {
