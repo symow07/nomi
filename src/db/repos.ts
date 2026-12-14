@@ -52,6 +52,8 @@ import { issueProofLinkTx } from './proofs.js';
 import { noteDeletionAsk } from './deletionAsks.js';
 import { recordOptOut } from './optOuts.js';
 import { proposeOrder, pendingProposalOf } from './orderProposals.js';
+import { readFromSite, taughtFacts } from './siteReading.js';
+import { clashWith } from '../core/owner/siteClash.js';
 
 const ENGINE_VERSION = process.env['ENGINE_VERSION'] ?? 'dev';
 
@@ -860,7 +862,10 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         select * from retrieve_knowledge(${businessId}::uuid, ${query}, ${productId}::uuid, ${k},
                                          ${meaning ? [...meaning] : null}::real[], ${MEANING_FLOOR}::real)
       `.execute(tx);
-      return rows.rows.map((r) => ({
+      // Rule 175 — a line read from the site that disagrees with what the owner taught is left out: what she taught wins.
+      const fromSite = await readFromSite(tx, businessId, rows.rows.map((r) => r.id));
+      const taught = fromSite.size > 0 ? await taughtFacts(tx, businessId) : [];
+      return rows.rows.filter((r) => !fromSite.has(r.id) || clashWith(r.content, taught) === null).map((r) => ({
         id: r.id, productId: r.product_id, kind: r.kind as KnowledgeSnippet['kind'],
         label: r.label, content: r.content, source: r.source as KnowledgeSnippet['source'],
         relevance: Number(r.relevance),

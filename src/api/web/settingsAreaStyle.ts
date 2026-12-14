@@ -227,5 +227,13 @@ export const SETTINGS_AREA_CSS=`
 .ws-check .btn{display:inline-flex;align-items:center;gap:var(--space-8);}
 .ws-check svg{inline-size:18px;block-size:18px;}
 .ws-said{margin:0;}
+.ws-pages{margin-block:var(--space-12);}
+.ws-page{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12);min-block-size:44px;}
+.ws-path{overflow-wrap:anywhere;}
+.ws-clashes{margin-block:var(--space-16);}
+.ws-clash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-12) var(--space-16);padding:var(--space-16);margin-block-end:var(--space-12);border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface);}
+.ws-said2 p{margin:var(--space-4) 0 0;}
+.ws-keep{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--space-8);}
+@media (max-width:640px){.ws-clash{grid-template-columns:minmax(0,1fr);}}
 `;
 

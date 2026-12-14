@@ -565,9 +565,10 @@ import type { Db } from './client.js';
 // 278 = the chat on the business's own website: web_chat_look (0278; rule 173; the owner, 2026-12-12).
 // 279 = who sees what: businesses.team_sees, viewer_restricted(), viewer_sees_conversation/client() and the
 //       assigned_only_* policies on every table that names a customer (0279; rule 174).
+// 280 = the business's own site looked at weekly, a changed page read again: page_print, site_looked_at (0280; rule 175).
 // 281 = a customer who is not here to buy: conversation_state.off_topic_strikes, quiet_until, quiet_why;
 //       customer_reply_hold() (quiet, 30 replies a day); hand-off reasons reply_limit / reply_limit_idle; a reply on an
-//       off-topic strike does not count the customer (0281; rule 176). 280 is held by other work.
+//       off-topic strike does not count the customer (0281; rule 176).
 export const REQUIRED_SCHEMA_VERSION = 281;
 
 export type SchemaState = {

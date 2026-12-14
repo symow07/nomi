@@ -151,7 +151,8 @@ import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
 import { readEveryConnectedSystem } from './books/readIn.js';
 import { retryStaleGrants } from './books/staleGrants.js';
 import type { QboCall } from './books/connectors/quickbooks.js';
-import { publicPost } from './net/publicFetch.js';
+import { publicFetcher, publicPost } from './net/publicFetch.js';
+import { lookAtEverySite } from './pipeline/siteReread.js';
 
 /**
  * PRODUCTION ENTRYPOINT (audit C1). Composes existing components — worker,
@@ -1470,6 +1471,17 @@ export async function buildProduction(
         const b = parseBusinessId(raw); return b.ok ? b.value : null;
       });
       if (Object.keys(tally).some((k) => k !== 'ok')) console.log(`[shopify] sales read: ${JSON.stringify(tally)}`);
+    });
+    // Rule 175 (0280) — every morning, each site due its weekly look: its approved pages fetched again (free); a page
+    // that changed is read again inside the day's allowance, its new lines waiting for the owner's ticks; one e-mail.
+    await boss.schedule(QUEUES.siteReread, '50 4 * * *', {});
+    await boss.work(QUEUES.siteReread, async () => {
+      const t = await lookAtEverySite({
+        db, fetcher: publicFetcher, reader: pageFactsReader,
+        spent: (businessId, u) => recordSpendAlone(db, businessId, u, { turn: false }),
+        alert: async (businessId) => { await sendAlert(boss, { businessId, kind: 'site_changed', conversationId: null }); },
+      }, (raw) => { const b = parseBusinessId(raw); return b.ok ? b.value : null; });
+      if (t.sites + t.failed > 0) console.log(`[site] weekly look: ${t.sites} site(s), ${t.reread} page(s) read again, ${t.failed} failed`);
     });
     await boss.schedule(QUEUES.spendingProposals, '35 5 * * *', {});
     await boss.work(QUEUES.spendingProposals, async () => {
