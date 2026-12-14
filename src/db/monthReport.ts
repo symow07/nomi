@@ -70,7 +70,7 @@ export async function monthFrame(tx: Tx, businessId: BusinessId, now: Date = new
   return { zone, startedAt: r.started, first, current: r.current, months: monthsBetween(first, r.current) };
 }
 
-const moneyRows = (rows: readonly { currency: string; total: string | null }[]): readonly Money[] =>
+export const moneyRows = (rows: readonly { currency: string; total: string | null }[]): readonly Money[] =>
   rows.flatMap((r) => {
     const m = r.total === null ? null : moneyFromRow(r.total, r.currency);
     return m !== null && isPositive(m) ? [m] : [];
