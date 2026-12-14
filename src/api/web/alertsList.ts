@@ -57,7 +57,8 @@ export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly setting
   // Rule 168: each state says itself with the app's own shapes (● waits for you, ✕ did not go, ○ held).
   const mark = (tone: string): string => tone === 'is-failed' ? signalMark('failed') : tone === 'is-held' ? todoMark() : signalMark('waiting');
   const chip = (n: number, key: string, href: string, tone: string): string => n === 0 ? ''
-    : `<li><a class="al-count ${tone}" href="${esc(href)}">${mark(tone)}<span>${esc(tn(locale, key, n))}</span>${GO}</a></li>`;
+    : `<li><a class="al-count ${tone}" href="${esc(href)}">${mark(tone)}<span>${esc(tn(locale, key, n).replace(/[.。]\s*$/u, ''))}</span>${GO}</a></li>`;
+  // A count is a label, not a sentence: Today's line ends in a full stop, the chips beside it do not (rule 187).
   // The critique's T1: the first line is the one count Today, the Inbox and the rail show, so "what needs you now"
   // never reads 1 where Today reads 20; the lines under it say which of them are urgent, and why.
   const counts = chip(needsYouCount() ?? 0, 'day.lead.waiting', '/app/inbox?filter=pending', 'is-needs')
