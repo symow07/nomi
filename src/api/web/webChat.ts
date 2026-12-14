@@ -11,6 +11,8 @@ import { parseCookies } from './session.js';
 import { makeThrottle, callerKey } from './throttle.js';
 import * as show from './values.js';
 import { widgetScript } from '../../channels/web_chat/widget.js';
+import { inkOn } from '../../core/channel/webChatLook.js';
+import { chatLogo, loadLook } from '../../db/webChatLook.js';
 
 /**
  * S7 (Phase 5, item 22) — THE BUSINESS'S CHAT PAGE: `/chat/<key>`, served by Nomi, which the business links to from
@@ -70,28 +72,49 @@ function giveVisitor(reply: FastifyReply, key: string, deps: WebChatDeps): strin
 }
 
 const CSS = `
-  .chat-head h1 { margin-bottom:var(--space-8); }
-  .chat-head p { margin:0; }
-  .chat-thread { margin:var(--space-24) 0 var(--space-8); }
-  .chat-empty { padding:var(--space-16); border:1px dashed var(--color-border); border-radius:var(--radius-card); }
+  main.chat-main { max-width:var(--measure-form); padding:var(--space-24) var(--space-16) var(--space-48); }
+  .chat-win { background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); overflow:hidden; display:flex; flex-direction:column; }
+  .chat-head { display:flex; align-items:center; gap:var(--space-12); padding:var(--space-16); background:var(--color-ink); color:var(--color-surface); }
+  .chat-head h1 { margin:0; font-size:var(--font-size-base); line-height:var(--line-height-tight); color:inherit; font-weight:700; flex:1; min-width:0; }
+  .chat-head p { margin:0; font-size:var(--font-size-small); color:inherit; opacity:.8; }
+  .chat-logo { flex:none; width:40px; height:40px; border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
+  .chat-logo img { width:100%; height:100%; object-fit:contain; }
+  .chat-who-is { flex:1; min-width:0; }
+  .chat-close { flex:none; min-height:44px; min-width:44px; padding:0; border-radius:var(--radius-chip); background:transparent; color:inherit; font-size:var(--font-size-title); line-height:1; }
+  .chat-body { padding:var(--space-16); background:var(--color-paper); }
+  .chat-thread { margin:0; }
+  .chat-empty { margin:0; max-width:85%; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border); color:var(--color-ink); }
   .chat-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); }
-  .chat-line { max-width:85%; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border);
+  .chat-line { max-width:85%; margin:0; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border);
     white-space:pre-wrap; overflow-wrap:break-word; color:var(--color-ink); }
-  .chat-line.mine { align-self:flex-end; background:var(--color-sand); border-color:transparent; }
-  .chat-who { display:block; font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:normal; }
-  .chat-state { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:normal; }
+  .chat-line.mine { align-self:flex-end; background:var(--color-ink); border-color:transparent; color:var(--color-surface); }
+  .chat-who { display:block; font-size:var(--font-size-caption); opacity:.75; white-space:normal; }
+  .chat-state { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); font-size:var(--font-size-caption); white-space:normal; }
   .chat-line.failed { border-color:var(--color-warn); }
-  .chat-line.failed .chat-state { color:var(--color-warn); }
-  .chat-retry { min-height:44px; padding:0 var(--space-12); font:inherit; font-weight:600; }
-  .chat-again { margin:0 0 var(--space-16); font-size:var(--font-size-small); }
+  .chat-line.failed .chat-state { color:var(--color-surface); }
+  .chat-retry { min-height:44px; padding:0 var(--space-12); font:inherit; font-weight:600; background:var(--color-surface); color:var(--color-ink); }
+  .chat-typing { align-self:flex-start; display:flex; gap:var(--space-4); padding:var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border); list-style:none; margin:0; }
+  .chat-typing i { width:6px; height:6px; border-radius:var(--radius-chip); background:var(--color-ink-secondary); opacity:.5; }
+  .chat-asks { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-8); margin-top:var(--space-12); }
+  .chat-ask { margin:0; }
+  .chat-ask button { min-height:44px; padding:0 var(--space-16); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-ink); font-weight:500; }
+  .chat-again { margin:var(--space-8) 0 0; font-size:var(--font-size-small); }
   .chat-again a { display:inline-flex; align-items:center; min-height:44px; }
-  .chat-form { padding-block:var(--space-12) var(--space-16); border-block-start:1px solid var(--color-border); }
-  .chat-form label { display:block; font-weight:600; margin-bottom:var(--space-4); }
-  .chat-form textarea { width:100%; min-height:4.5em; font:inherit; padding:var(--space-12); box-sizing:border-box; border:1px solid var(--color-ink-secondary); border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink); resize:none; }
-  .chat-send { display:flex; justify-content:flex-end; margin-top:var(--space-8); }
-  .chat-form button { min-height:44px; padding:0 var(--space-24); font:inherit; font-weight:600; }
+  .js .chat-again { display:none; }
+  .chat-form { display:flex; align-items:flex-end; gap:var(--space-8); padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16); border-block-start:1px solid var(--color-border); background:var(--color-surface); flex-wrap:wrap; }
+  .chat-form p[role=alert] { flex-basis:100%; margin:0; font-size:var(--font-size-small); }
+  .chat-form label { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:8em; font:inherit; padding:var(--space-12) 0; border:0; background:transparent; color:var(--color-ink); resize:none; }
+  .chat-form textarea:focus { outline:none; }
+  .chat-send { display:flex; }
+  .chat-form button { min-height:44px; padding:0 var(--space-16); font:inherit; font-weight:600; border-radius:var(--radius-chip); }
   .chat-status { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .chat-foot { margin-top:var(--space-16); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
+  .chat-foot { margin:0; padding:0 var(--space-16) var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); background:var(--color-surface); }
+  main.chat-main.framed { max-width:100%; height:100vh; height:100dvh; padding:0; }
+  .framed .chat-win { height:100%; border-radius:0; box-shadow:none; }
+  .framed .chat-body { flex:1; min-height:0; overflow:auto; }
+  @keyframes chat-dot { to { opacity:1; transform:translateY(var(--travel-rise)); } }
+  @media (prefers-reduced-motion:no-preference) { .chat-typing i { animation:chat-dot var(--motion-normal) var(--motion-ease) infinite alternate; } .chat-typing i + i { animation-delay:var(--motion-fast); } }
 `;
 
 /** A value placed in the script: JSON, and never able to close the script element. */
@@ -107,15 +130,17 @@ const js = (v: unknown): string => JSON.stringify(v).replace(/</g, '\\u003c');
  * The box is not stuck to the screen (a stuck block covers whatever scrolls under it): when the thread changes above
  * it and the box is on screen, the page scrolls by what the change moved it, so the box stays where the reader has it.
  */
-function script(l: Locale, key: string, business: string, embed: string | null): string {
+function script(l: Locale, key: string, business: string, embed: string | null, framed = false): string {
   const say = {
     you: t(l, 'chat.you'), sending: t(l, 'chat.sending'), sent: t(l, 'chat.sent'), failed: t(l, 'chat.failed'),
     retry: t(l, 'chat.retry'), fresh: t(l, 'chat.fresh', { business }),
   };
   const v = embed ? `?v=${embed}` : '';
-  return `<script>(function(){var S=${js(say)},self=${js(`/chat/${key}${v}`)},u=${js(`/chat/${key}/mark${v}`)},E=${CHAT_EVERY_MS};
+  const w = embed && framed ? '&w=1' : '';
+  return `<script>(function(){var S=${js(say)},self=${js(`/chat/${key}${v}${w}`)},u=${js(`/chat/${key}/mark${v}`)},E=${CHAT_EVERY_MS};
+document.documentElement.classList.add('js');
 var f=document.querySelector('form.chat-form'),th=document.getElementById('chat-thread'),st=document.getElementById('chat-status');
-if(!f||!th)return;var m=th.getAttribute('data-mark')||'0',busy=false,out=[];
+if(!f||!th)return;var waitTill=0,dots=null,m=th.getAttribute('data-mark')||'0',busy=false,out=[];
 function say(x){st.textContent='';setTimeout(function(){st.textContent=x;},50);}
 function mine(x){var n=0,ls=th.querySelectorAll('li.chat-line.mine:not(.pending) > div');for(var i=0;i<ls.length;i++)if(ls[i].textContent===x)n++;return n;}
 function theirs(){return th.querySelectorAll('li.chat-line:not(.mine)').length;}
@@ -129,22 +154,46 @@ function swap(doc){var nt=doc&&doc.getElementById('chat-thread');if(!nt)return f
 var kept=hold(function(){th.innerHTML=nt.innerHTML;m=nt.getAttribute('data-mark')||m;th.setAttribute('data-mark',m);
 out=out.filter(function(p){return !(p.state==='sent'&&mine(p.text)>p.had);});
 for(var i=0;i<out.length;i++)list().appendChild(out[i].li);});
-if(theirs()>before)say(S.fresh);var last=th.querySelector('li.chat-line:last-child');if(!kept&&low&&last)last.scrollIntoView({block:'nearest'});return true;}
+if(theirs()>before){say(S.fresh);waitTill=0;}typing();var last=th.querySelector('li.chat-line:last-child');if(!kept&&low&&last)last.scrollIntoView({block:'nearest'});return true;}
 function hold(fn){var ta=f.querySelector('textarea'),y=ta.getBoundingClientRect().top,seen=y<window.innerHeight&&y+ta.offsetHeight>0;fn();
 if(seen){var d=ta.getBoundingClientRect().top-y;if(d)window.scrollBy(0,d);}return seen;}
 function page(r){return r.text().then(function(h){return new DOMParser().parseFromString(h,'text/html');});}
 function look(){if(busy)return;busy=true;fetch(self,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?page(r):null;}).then(function(d){busy=false;if(d)swap(d);}).catch(function(){busy=false;});}
 function go(p){show(p,'sending');say(S.sending);
 fetch(f.action,{method:'POST',body:p.body,credentials:'same-origin',cache:'no-store'}).then(function(r){
-if(r.ok)return page(r).then(function(d){show(p,'sent');say(S.sent);swap(d);if(out.indexOf(p)>=0){setTimeout(look,2500);setTimeout(look,7000);}});
+if(r.ok)return page(r).then(function(d){show(p,'sent');say(S.sent);swap(d);if(theirs()<=p.th)waitFor();if(out.indexOf(p)>=0){setTimeout(look,2500);setTimeout(look,7000);}});
 if(r.status===422)return page(r).then(function(d){var a=d.querySelector('p[role=alert]');show(p,'failed',a?a.textContent:'');say(a?a.textContent:S.failed);});
 show(p,'failed');say(S.failed);}).catch(function(){show(p,'failed');say(S.failed);});}
 f.addEventListener('submit',function(e){var ta=f.querySelector('textarea'),x=ta.value.trim();if(!x||!window.fetch||!window.DOMParser||!window.crypto)return;e.preventDefault();
 var body=new URLSearchParams(new FormData(f)),li=document.createElement('li'),who=document.createElement('span'),d=document.createElement('div'),s=document.createElement('span');
 who.className='chat-who';who.textContent=S.you;d.dir='auto';d.textContent=x;s.className='chat-state';li.appendChild(who);li.appendChild(d);li.appendChild(s);
-var p={li:li,body:body,text:x,had:mine(x),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';f.querySelector('input[name=n]').value=fresh();
+var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';f.querySelector('input[name=n]').value=fresh();
 go(p);});
+function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';}if(!dots.parentNode)list().appendChild(dots);}
+function waitFor(){waitTill=Date.now()+45000;typing();[2500,5000,9000,14000,20000,30000,45000].forEach(function(t){setTimeout(function(){look();typing();},t);});}
+var asks=document.querySelectorAll('form.chat-ask');for(var i=0;i<asks.length;i++)asks[i].addEventListener('submit',function(e){var t=this.querySelector('input[name=text]').value;e.preventDefault();var ta=f.querySelector('textarea');ta.value=t;var box=document.querySelector('.chat-asks');if(box)box.parentNode.removeChild(box);if(f.requestSubmit)f.requestSubmit();else f.submit();});
+f.querySelector('textarea').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(this.value.trim()){if(f.requestSubmit)f.requestSubmit();else f.submit();}}});
+var cl=document.querySelector('[data-close]');if(cl)cl.addEventListener('click',function(){try{parent.postMessage('nomi-chat-close','*')}catch(e){}});
 setInterval(function(){if(document.hidden)return;fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.text():m}).then(function(n){if(n!==m)look();}).catch(function(){});},E);})();</script>`;
+}
+
+/** Rule 173 — what the page draws from the owner's look: the colour, the first line and the one-tap questions. */
+export type ChatPageLook = {
+  readonly tone: string | null; readonly greeting: string | null; readonly questions: readonly string[];
+  /** The business's logo's address on this page (same origin), or null: then the name's first letter. */
+  readonly logo: string | null;
+};
+const NO_LOOK: ChatPageLook = { tone: null, greeting: null, questions: [], logo: null };
+
+/**
+ * Rule 173 — a colour the owner picked, drawn: the head, the customer's own bubbles and the buttons. Written as plain
+ * rules with the colour itself (a validated #rrggbb, never a custom property: the page owns no token for a business's
+ * colour), and the words on it light or dark, whichever reads.
+ */
+function toneCss(tone: string | null): string {
+  if (!tone || !/^#[0-9a-f]{6}$/.test(tone)) return '';
+  const words = inkOn(tone) === 'light' ? 'var(--color-surface)' : 'var(--color-ink)';
+  return `\n  .chat-head, .chat-line.mine, .chat-form button { background:${tone}; color:${words}; }\n  .chat-logo { color:${tone}; }\n  .chat-ask button { border-color:${tone}; color:${tone}; }`;
 }
 
 export function renderChatPage(o: {
@@ -152,28 +201,44 @@ export function renderChatPage(o: {
   readonly mark: string; readonly now: Date; readonly notice?: 'off' | 'tooLong' | null;
   /** The widget's visitor, when the page is inside the business's own site (no cookie: the handle travels). */
   readonly embed?: string | null;
+  /** Rule 173 — inside the button's window on the business's own site: the whole frame, and a close. */
+  readonly framed?: boolean;
+  readonly look?: ChatPageLook;
 }): string {
   const l = o.locale;
   const embed = o.embed ?? null;
-  const self = `/chat/${esc(o.key)}${embed ? `?v=${esc(embed)}` : ''}`;
+  const look = o.look ?? NO_LOOK;
+  const framed = o.framed === true && embed !== null;
+  const q = embed ? `?v=${esc(embed)}${framed ? '&amp;w=1' : ''}` : '';
+  const self = `/chat/${esc(o.key)}${q}`;
   const line = (x: ChatLine, i: number) => `<li class="chat-line${x.mine ? ' mine' : ''}"${i === o.lines.length - 1 ? ' id="latest"' : ''}><span class="chat-who">${esc(x.mine ? t(l, 'chat.you') : o.business)} · ${esc(show.when(l, x.at, o.now))}</span><div dir="auto">${esc(x.text)}</div></li>`;
   const notice = o.notice ? `<p role="alert">${esc(t(l, o.notice === 'off' ? 'chat.off' : 'chat.tooLong'))}</p>` : '';
-  // The business's page: it opens on the business's name (whose page, and what it is), not on Nomi's top line —
-  // the conversation is the business's, and inside the business's own site the frame is theirs already.
-  const body = `<header class="chat-head"><h1>${esc(t(l, 'chat.title', { business: o.business }))}</h1>
-    <p>${esc(t(l, 'chat.lede', { business: o.business }))}</p></header>
-    <div class="chat-thread" id="chat-thread" data-mark="${esc(o.mark)}">${o.lines.length ? `<ol class="chat-lines">${o.lines.map(line).join('')}</ol>` : `<p class="chat-empty">${esc(t(l, 'chat.empty'))}</p>`}</div>
+  const hidden = (n: string) => `<input type="hidden" name="n" value="${esc(n)}" />${embed ? `<input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '<input type="hidden" name="w" value="1" />' : ''}`;
+  // Rule 173 — the head is the business's: its logo (or the first letter of its name) and its name; nothing says Nomi.
+  const initial = [...o.business.trim()][0] ?? '';
+  const logo = look.logo ? `<span class="chat-logo"><img src="${esc(look.logo)}" alt="" /></span>` : `<span class="chat-logo" aria-hidden="true">${esc(initial.toLocaleUpperCase(l))}</span>`;
+  const head = `<header class="chat-head">${logo}<div class="chat-who-is"><h1><bdi>${esc(o.business)}</bdi></h1><p>${esc(t(l, 'chat.lede', { business: o.business }))}</p></div>${framed ? `<button class="chat-close" type="button" data-close aria-label="${esc(t(l, 'webChat.close'))}">×</button>` : ''}</header>`;
+  const first = look.greeting ?? t(l, framed ? 'webChat.hello' : 'chat.empty');
+  // The one-tap questions: before the first message only. Each is its own small form, so they work with no script.
+  const asks = !o.lines.length && look.questions.length
+    ? `<div class="chat-asks">${look.questions.map((x) => `<form class="chat-ask" method="post" action="/chat/${esc(o.key)}">${hidden(nonce())}<input type="hidden" name="text" value="${esc(x)}" /><button type="submit" dir="auto">${esc(x)}</button></form>`).join('')}</div>` : '';
+  const body = `<div class="chat-win">${head}
+    <div class="chat-body">
+    <div class="chat-thread" id="chat-thread" data-mark="${esc(o.mark)}">${o.lines.length ? `<ol class="chat-lines">${o.lines.map(line).join('')}</ol>` : `<p class="chat-empty" dir="auto">${esc(first)}</p>`}</div>
+    ${asks}
     <p class="chat-again"><a href="${self}#latest">${esc(t(l, 'chat.refresh'))}</a></p>
+    </div>
     <p class="chat-status" id="chat-status" role="status" aria-live="polite"></p>
     <form class="chat-form" method="post" action="/chat/${esc(o.key)}">
-      ${notice}<input type="hidden" name="n" value="${esc(nonce())}" />${embed ? `\n      <input type="hidden" name="v" value="${esc(embed)}" />` : ''}
+      ${notice}<input type="hidden" name="n" value="${esc(nonce())}" />${embed ? `\n      <input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '\n      <input type="hidden" name="w" value="1" />' : ''}
       <label for="chat-text">${esc(t(l, 'chat.label'))}</label>
-      <textarea id="chat-text" name="text" required maxlength="${MAX}" dir="auto"></textarea>
+      <textarea id="chat-text" name="text" required maxlength="${MAX}" dir="auto" rows="1" placeholder="${esc(t(l, 'webChat.placeholder'))}"></textarea>
       <div class="chat-send"><button type="submit">${esc(t(l, 'chat.send'))}</button></div>
     </form>
     <p class="chat-foot">${esc(t(l, 'chat.kept', { business: o.business }))} <a href="/privacy"${embed ? ' target="_blank" rel="noopener"' : ''}>${esc(t(l, 'chat.privacy'))}</a></p>
-    ${script(l, o.key, o.business, embed)}`;
-  return publicFrame({ locale: l, title: t(l, 'chat.title', { business: o.business }), body, noindex: true, extraCss: CSS });
+    </div>
+    ${script(l, o.key, o.business, embed, framed)}`;
+  return publicFrame({ locale: l, title: t(l, 'chat.title', { business: o.business }), body, noindex: true, extraCss: CSS + toneCss(look.tone), mainClass: framed ? 'chat-main framed' : 'chat-main' });
 }
 
 export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
@@ -182,18 +247,24 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const key = (req.params as { key: string }).key;
     const locale = deps.localeOf(req);
     const bid = await chatPageBusiness(deps.db, key);
-    const send = (status: number, html: string) => reply.code(status).type('text/html; charset=utf-8')
-      .header('cache-control', 'no-store').header('referrer-policy', 'no-referrer').header('x-robots-tag', 'noindex, nofollow').send(html);
+    const send = (status: number, html: string, ancestors = "'self'") => reply.code(status).type('text/html; charset=utf-8')
+      .header('cache-control', 'no-store').header('referrer-policy', 'no-referrer').header('x-robots-tag', 'noindex, nofollow')
+      .header('content-security-policy', `frame-ancestors ${ancestors}`).send(html);
     // Block 8 (F42) — a chat link that does not work says what may have happened and how to reach the business anyway;
     // like every other 404 here, it names no business (it would say that the page had existed).
     if (!bid) return send(404, publicFrame({ locale, title: t(locale, 'chat.gone'), noindex: true, extraCss: PUBLIC_TOP_CSS,
       body: `${publicTop(locale, '/site', null)}<h1>${esc(t(locale, 'chat.gone'))}</h1><p>${esc(t(locale, 'chat.goneNext'))}</p>` }));
     const embed = embeddedOf(req);
+    const framed = embed !== null && ((req.query as { w?: unknown } | undefined)?.w ?? (req.body as { w?: unknown } | undefined)?.w) === '1';
     const visitor = visitorOf(req) ?? giveVisitor(reply, key, deps);
-    const { business, lines, mark } = await withTenantTx(deps.db, bid, async (tx) => ({
+    const { business, lines, mark, look, logo } = await withTenantTx(deps.db, bid, async (tx) => ({
       business: await businessName(tx, bid), lines: await visitorLines(tx, bid, visitor), mark: await visitorMark(tx, bid, visitor),
+      look: await loadLook(tx, bid), logo: await chatLogo(tx, bid),
     }));
-    return send(notice ? 422 : 200, renderChatPage({ locale, key, business, lines, mark, now: new Date(), notice, embed }));
+    return send(notice ? 422 : 200, renderChatPage({
+      locale, key, business, lines, mark, now: new Date(), notice, embed, framed,
+      look: { tone: look.tone, greeting: look.greeting, questions: look.questions, logo: logo ? `/chat/${key}/logo?at=${logo.at.getTime()}` : null },
+    }), frameAncestors(look.siteHosts));
   };
 
   app.get('/chat/:key', async (req, reply) => page(req, reply));
@@ -211,7 +282,7 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const key = (req.params as { key: string }).key;
     if (!CHAT_KEY.test(key)) return page(req, reply);
     if (!perCaller.allow(callerKey(req.headers['x-forwarded-for'], req.ip), Date.now())) return reply.code(429).send('');
-    const b = (req.body ?? {}) as { text?: unknown; n?: unknown };
+    const b = (req.body ?? {}) as { text?: unknown; n?: unknown; w?: unknown };
     const text = typeof b.text === 'string' ? b.text.trim() : '';
     if (!text || text.length > MAX) return page(req, reply, 'tooLong');
     const visitor = visitorOf(req) ?? giveVisitor(reply, key, deps);
@@ -223,14 +294,39 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     });
     if (r === 'refused') return page(req, reply, 'off');
     const embed = embeddedOf(req);
-    return reply.redirect(`/chat/${key}${embed ? `?v=${embed}` : ''}#latest`, 303);
+    const framed = embed !== null && b.w === '1';
+    return reply.redirect(`/chat/${key}${embed ? `?v=${embed}${framed ? '&w=1' : ''}` : ''}#latest`, 303);
   });
 
-  // The widget: one line on the business's own site draws a button that opens this page in a frame.
+  // The widget: one line on the business's own site draws a button that opens this page in a frame (rule 173: in the
+  // owner's corner, on the site's own names only, with a hello after the owner's seconds).
   app.get('/chat/:key/widget.js', async (req, reply) => {
     const key = (req.params as { key: string }).key;
-    if (!(await chatPageBusiness(deps.db, key))) return reply.code(404).header('cache-control', 'no-store').send('');
+    const bid = await chatPageBusiness(deps.db, key);
+    if (!bid) return reply.code(404).header('cache-control', 'no-store').send('');
+    const locale = deps.localeOf(req);
+    const look = await withTenantTx(deps.db, bid, (tx) => loadLook(tx, bid));
     return reply.type('text/javascript; charset=utf-8').header('cache-control', 'public, max-age=300')
-      .send(widgetScript(key, t(deps.localeOf(req), 'chat.open')));
+      .send(widgetScript(key, {
+        label: t(locale, 'chat.open'), closeLabel: t(locale, 'webChat.close'), corner: look.corner,
+        helloAfter: look.helloAfter, hello: look.greeting ?? t(locale, 'webChat.hello'), hosts: look.siteHosts,
+      }));
   });
+
+  // Rule 173 — the business's logo in the chat's head: the one it gave its invoices (0275). Its address carries when it
+  // changed, so it is kept a day; nothing else of the business is served.
+  app.get('/chat/:key/logo', async (req, reply) => {
+    const key = (req.params as { key: string }).key;
+    const bid = await chatPageBusiness(deps.db, key);
+    const logo = bid ? await withTenantTx(deps.db, bid, (tx) => chatLogo(tx, bid)) : null;
+    if (!logo) return reply.code(404).header('cache-control', 'no-store').send('');
+    return reply.type(logo.type).header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
+      .header('content-security-policy', "default-src 'none'; sandbox").send(logo.bytes);
+  });
+}
+
+/** Rule 173 — who may frame the chat page: the site's own names when the owner gave them; any site otherwise. */
+export function frameAncestors(hosts: readonly string[]): string {
+  const ok = hosts.filter((h) => /^[a-z0-9.-]+$/.test(h));
+  return ok.length ? `'self' ${ok.map((h) => `https://${h}`).join(' ')}` : '*';
 }

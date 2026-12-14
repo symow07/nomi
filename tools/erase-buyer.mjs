@@ -425,6 +425,8 @@ export const RULES = Object.freeze({
   know_how_uses: { do: 'unrelated' },
   // Rule 166 (0276): a store's sales by day and place; counts and totals only, no customer.
   shopify_sales_days: { do: 'unrelated' },
+  // Rule 173 (0278): how the chat looks on the business's own site, and the site's address; no customer.
+  web_chat_look: { do: 'unrelated' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).
