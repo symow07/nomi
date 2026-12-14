@@ -124,7 +124,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const searching = typeof ask.q === 'string' && ask.q.trim() !== '';
     // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it, where two or more people answer
     // customers. Alone, both mean the whole list: their addresses lead to it, keeping the lens and the search.
-    if ((requested === 'mine' || requested === 'unassigned' || requested === 'customer') && (await loadPeople(deps.db, s.businessId)).length < 2) {
+    if ((requested === 'mine' || requested === 'unassigned') && (await loadPeople(deps.db, s.businessId)).length < 2) {
       return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
     }
     const me = personOf(s).id;
