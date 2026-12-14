@@ -1,3 +1,4 @@
+import { liveMailAccount } from '../../db/mailAccounts.js';
 import { boardToolFacts } from '../../db/boardTools.js';
 import type { BoardState, BoardTools } from './switchboard.js';
 import { settingsHref } from './settingsNavigation.js';
@@ -365,6 +366,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
             pages: await sitePages(tx, bid.value, look.siteUrl ? look.siteHosts : []),
             lookedAt: await siteLookedAt(tx, bid.value), clashes: await siteClashes(tx, bid.value),
           } : undefined,
+          // Rule 179 — the shop's own mailbox, which carries replies to a customer who left.
+          mailbox: await (async () => { const a = await liveMailAccount(tx, bid.value); return a && a.needsAttention === null ? a.address : null; })(),
         };
       }) : null;
       const tgCode = screen === 'telegram' && bid.ok && deps.telegramBot ? await withTenantTx(deps.db, bid.value, (tx) => telegramCode(tx, bid.value)) : null;
@@ -383,7 +386,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
           inbound, ...(yours ? { yourAccountsHtml: renderYourAccounts(yours, locale) } : {}), metaReview: deps.metaReview ?? null,
           chatPage: { served: deps.chatIngest !== undefined, url: chatKey ? `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/chat/${chatKey}` : null },
           ...(site && chatKey ? { website: { look: site.look, business: site.business,
-            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows } } : {}),
+            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows, mailbox: site.mailbox } } : {}),
           telegram: { served: deps.telegramBot !== undefined, url: tgCode && deps.telegramBot ? `https://t.me/${deps.telegramBot.username}?start=${tgCode}` : null, greeting: tgGreeting },
           tiktok: { served: tiktokReady() !== null, account: tt ? { username: tt.username, needsAttention: tt.needsAttention !== null, euMessages: tt.euMessages, euLastAt: tt.euLastAt } : null },
         }),

@@ -13,6 +13,7 @@ import * as show from './values.js';
 import { widgetScript } from '../../channels/web_chat/widget.js';
 import { inkOn } from '../../core/channel/webChatLook.js';
 import { chatLogo, loadLook } from '../../db/webChatLook.js';
+import { cleanPagePath, notePage, noteSeen } from '../../db/webChatVisits.js';
 
 /**
  * S7 (Phase 5, item 22) — THE BUSINESS'S CHAT PAGE: `/chat/<key>`, served by Nomi, which the business links to from
@@ -204,6 +205,8 @@ export function renderChatPage(o: {
   /** Rule 173 — inside the button's window on the business's own site: the whole frame, and a close. */
   readonly framed?: boolean;
   readonly look?: ChatPageLook;
+  /** Rule 179 — the shop's page the window was opened on (the widget sends its path): carried by each message. */
+  readonly pagePath?: string | null;
 }): string {
   const l = o.locale;
   const embed = o.embed ?? null;
@@ -213,7 +216,8 @@ export function renderChatPage(o: {
   const self = `/chat/${esc(o.key)}${q}`;
   const line = (x: ChatLine, i: number) => `<li class="chat-line${x.mine ? ' mine' : ''}"${i === o.lines.length - 1 ? ' id="latest"' : ''}><span class="chat-who">${esc(x.mine ? t(l, 'chat.you') : o.business)} · ${esc(show.when(l, x.at, o.now))}</span><div dir="auto">${esc(x.text)}</div></li>`;
   const notice = o.notice ? `<p role="alert">${esc(t(l, o.notice === 'off' ? 'chat.off' : 'chat.tooLong'))}</p>` : '';
-  const hidden = (n: string) => `<input type="hidden" name="n" value="${esc(n)}" />${embed ? `<input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '<input type="hidden" name="w" value="1" />' : ''}`;
+  const pageField = framed && o.pagePath ? `<input type="hidden" name="p" value="${esc(o.pagePath)}" />` : '';
+  const hidden = (n: string) => `<input type="hidden" name="n" value="${esc(n)}" />${embed ? `<input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '<input type="hidden" name="w" value="1" />' : ''}${pageField}`;
   // Rule 173 — the head is the business's: its logo (or the first letter of its name) and its name; nothing says Nomi.
   const initial = [...o.business.trim()][0] ?? '';
   const logo = look.logo ? `<span class="chat-logo"><img src="${esc(look.logo)}" alt="" /></span>` : `<span class="chat-logo" aria-hidden="true">${esc(initial.toLocaleUpperCase(l))}</span>`;
@@ -230,7 +234,7 @@ export function renderChatPage(o: {
     </div>
     <p class="chat-status" id="chat-status" role="status" aria-live="polite"></p>
     <form class="chat-form" method="post" action="/chat/${esc(o.key)}">
-      ${notice}<input type="hidden" name="n" value="${esc(nonce())}" />${embed ? `\n      <input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '\n      <input type="hidden" name="w" value="1" />' : ''}
+      ${notice}<input type="hidden" name="n" value="${esc(nonce())}" />${embed ? `\n      <input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '\n      <input type="hidden" name="w" value="1" />' : ''}${pageField}
       <label for="chat-text">${esc(t(l, 'chat.label'))}</label>
       <textarea id="chat-text" name="text" required maxlength="${MAX}" dir="auto" rows="1" placeholder="${esc(t(l, 'webChat.placeholder'))}"></textarea>
       <div class="chat-send"><button type="submit">${esc(t(l, 'chat.send'))}</button></div>
@@ -257,12 +261,17 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const embed = embeddedOf(req);
     const framed = embed !== null && ((req.query as { w?: unknown } | undefined)?.w ?? (req.body as { w?: unknown } | undefined)?.w) === '1';
     const visitor = visitorOf(req) ?? giveVisitor(reply, key, deps);
-    const { business, lines, mark, look, logo } = await withTenantTx(deps.db, bid, async (tx) => ({
-      business: await businessName(tx, bid), lines: await visitorLines(tx, bid, visitor), mark: await visitorMark(tx, bid, visitor),
-      look: await loadLook(tx, bid), logo: await chatLogo(tx, bid),
-    }));
+    const { business, lines, mark, look, logo } = await withTenantTx(deps.db, bid, async (tx) => {
+      // Rule 179 — the chat is open: a reply written now is seen here, not mailed.
+      await noteSeen(tx, bid, visitor);
+      return {
+        business: await businessName(tx, bid), lines: await visitorLines(tx, bid, visitor), mark: await visitorMark(tx, bid, visitor),
+        look: await loadLook(tx, bid), logo: await chatLogo(tx, bid),
+      };
+    });
+    const pagePath = cleanPagePath((req.query as { p?: unknown } | undefined)?.p ?? (req.body as { p?: unknown } | undefined)?.p);
     return send(notice ? 422 : 200, renderChatPage({
-      locale, key, business, lines, mark, now: new Date(), notice, embed, framed,
+      locale, key, business, lines, mark, now: new Date(), notice, embed, framed, pagePath,
       look: { tone: look.tone, greeting: look.greeting, questions: look.questions, logo: logo ? `/chat/${key}/logo?at=${logo.at.getTime()}` : null },
     }), frameAncestors(look.siteHosts));
   };
@@ -275,7 +284,7 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const visitor = visitorOf(req);
     if (!bid || !visitor) return reply.code(404).header('cache-control', 'no-store').send('');
     return reply.type('text/plain; charset=utf-8').header('cache-control', 'no-store')
-      .send(await withTenantTx(deps.db, bid, (tx) => visitorMark(tx, bid, visitor)));
+      .send(await withTenantTx(deps.db, bid, async (tx) => { await noteSeen(tx, bid, visitor); return visitorMark(tx, bid, visitor); }));
   });
 
   app.post('/chat/:key', async (req, reply) => {
@@ -295,7 +304,14 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     if (r === 'refused') return page(req, reply, 'off');
     const embed = embeddedOf(req);
     const framed = embed !== null && b.w === '1';
-    return reply.redirect(`/chat/${key}${embed ? `?v=${embed}${framed ? '&w=1' : ''}` : ''}#latest`, 303);
+    // Rule 179 — the shop's page they wrote from, for the team's brief (the path only).
+    const path = framed ? cleanPagePath((b as { p?: unknown }).p) : null;
+    if (path !== null) {
+      const bid = await chatPageBusiness(deps.db, key);
+      if (bid) await withTenantTx(deps.db, bid, (tx) => notePage(tx, bid, visitor, path));
+    }
+    const back = path !== null ? `&p=${encodeURIComponent(path)}` : '';
+    return reply.redirect(`/chat/${key}${embed ? `?v=${embed}${framed ? `&w=1${back}` : ''}` : ''}#latest`, 303);
   });
 
   // The widget: one line on the business's own site draws a button that opens this page in a frame (rule 173: in the

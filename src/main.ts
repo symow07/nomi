@@ -153,6 +153,7 @@ import { retryStaleGrants } from './books/staleGrants.js';
 import type { QboCall } from './books/connectors/quickbooks.js';
 import { publicFetcher, publicPost } from './net/publicFetch.js';
 import { lookAtEverySite } from './pipeline/siteReread.js';
+import { mailUnseenReplies, WEB_CHAT_MAIL_AFTER_S, type WebChatMailJob } from './pipeline/webChatMail.js';
 
 /**
  * PRODUCTION ENTRYPOINT (audit C1). Composes existing components — worker,
@@ -1752,7 +1753,10 @@ export async function buildProduction(
     });
     const byChannel: Record<string, ChannelAdapter | undefined> = {
       // S7 — the chat page: accepted here, written to the conversation by the send path, read on the page.
-      ...(adapter ? { [adapter.kind]: adapter } : {}), email, web_chat: webChatAdapter(), ...(telegramBot ? { telegram: telegramBot.adapter } : {}),
+      ...(adapter ? { [adapter.kind]: adapter } : {}), email, web_chat: webChatAdapter({
+        // Rule 179 — the reply may follow the customer by e-mail if they left; decided by the job, minutes later.
+        accepted: async (visitor) => { await boss.send(QUEUES.webChatMail, { businessId, visitor } satisfies WebChatMailJob, { startAfter: WEB_CHAT_MAIL_AFTER_S, singletonKey: `${businessId}:${visitor}` }); },
+      }), ...(telegramBot ? { telegram: telegramBot.adapter } : {}),
       ...metaAdaptersFor(businessId, metaAccount),
       ...waAdaptersFor(businessId, waAccount),
       ...tiktokAdapterFor(businessId, tiktokAccount),
@@ -1812,6 +1816,25 @@ export async function buildProduction(
       },
     };
   }));
+
+  /**
+   * Rule 179 (0283) — a reply on the website chat the customer did not see goes by e-mail from the shop's own mailbox
+   * (the owner, 2026-12-14). Still being written to: looked at again once the quiet time has passed.
+   */
+  await boss.work<WebChatMailJob>(QUEUES.webChatMail, async ([job]: { data: WebChatMailJob }[]) => {
+    if (!job) return;
+    const bid = parseBusinessId(job.data.businessId);
+    if (!bid.ok) return;
+    const email = adaptersFor(bid.value)('email');
+    const r = await mailUnseenReplies({
+      db, businessId: bid.value, visitor: job.data.visitor, now: new Date(), publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
+      send: async (m) => email?.sendMail ? email.sendMail({ ...m, headers: {}, tag: null }) : { ok: false },
+    });
+    if (r === 'failed') console.error('[web-chat] reply mail not sent');
+    if (typeof r === 'object') {
+      await boss.send(QUEUES.webChatMail, job.data, { startAfter: Math.ceil(r.laterMs / 1000) + 5 });
+    }
+  });
 
   /**
    * 0226 — INVOICE REMINDERS, every hour: an invoice that went from Nomi and is still open three or ten days later is
