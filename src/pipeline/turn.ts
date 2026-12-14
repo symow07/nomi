@@ -836,7 +836,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * business puts the strikes back to 0; a turn with no analysis, or one that is not a written reply, leaves them.
    */
   const strikesBefore = state.offTopicStrikes ?? 0;
-  const reading = steerFor(analysis?.topic, strikesBefore);
+  // Two readings must agree before a customer is steered away: off topic or a prank only when the analyser's intent is
+  // out_of_scope or unclear too. A how-to or a translation of the shop's own label read as off topic once in ~60 on the
+  // live model, always with a business intent beside it (#608). Abuse needs no second reading.
+  const topicHeard = (analysis?.topic === 'off_topic' || analysis?.topic === 'prank')
+    && analysis.intent.primary !== 'out_of_scope' && analysis.intent.primary !== 'unclear' ? 'business' : analysis?.topic;
+  const reading = steerFor(topicHeard, strikesBefore);
   // A question about their order is the business's, whatever the analyser read: it is answered as ever.
   const aboutAnOrder = asksOrderStatus(req.text) || readOrderAsk(req.text) !== null;
   const steer = analysis !== null && decision.action.kind === 'generate_reply' && !aboutAnOrder ? reading.steer : null;
