@@ -7,6 +7,7 @@ import { STAGE_OF_CONVERSATION, type Stage } from './customerStage.js';
 import { isPositive, moneyFromRow, type Money } from '../core/types/money.js';
 import { IS_SNOOZED, IS_DONE, IS_SET_ASIDE } from './conversationShelf.js';
 import { IS_NOT_CUSTOMER } from './notCustomers.js';
+import { SOLVED_AFTER_DAYS } from '../core/report/support.js';
 
 /**
  * A — Buyers and Customers are ONE list (the owner's decision 5, 2026-09-28;
@@ -63,7 +64,7 @@ import { IS_NOT_CUSTOMER } from './notCustomers.js';
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */
 export const BUYERS_PAGE = 50;
 
-export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned';
+export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned' | 'customer';
 
 /** The two orders of the one list (phase 4): who is waiting now, and who matters most by what they spent. */
 export type BuyersLens = 'waiting' | 'value';
@@ -143,6 +144,16 @@ const heldBy = (viewerId: string): RawBuilder<boolean> => sql<boolean>`(c.assign
 /** Held by someone here, as opposed to waiting for anyone. */
 const HELD_BY_A_PERSON = sql<boolean>`(c.assigned_to is not null and c.assigned_to <> ${WAITING_HUMAN_AGENT})`;
 
+/**
+ * Rule 181 — a case waiting for the customer: open, not set aside, nobody waited on (no hand-over waiting, no reply
+ * waiting for review), our word is the newest, and less than `SOLVED_AFTER_DAYS` old (past that the case is solved).
+ */
+export const WAITING_CUSTOMER = sql<boolean>`(c.is_active and not c.owner_testing and not ${IS_SET_ASIDE}
+  and c.assigned_to is distinct from ${WAITING_HUMAN_AGENT}
+  and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
+  and coalesce((select m.direction = 'outbound' and m.sent_at > now() - make_interval(days => ${SOLVED_AFTER_DAYS})
+                  from messages m where m.conversation_id = c.id order by m.sent_at desc, m.id desc limit 1), false))`;
+
 /** Which rows a tab holds, decided BEFORE any page is cut. 'mine' with no viewer is nobody's. */
 export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
   // Jury fix C7 (0248) — a sender set aside is in their own view ("Not customers") and in no other, except where a
@@ -160,6 +171,7 @@ const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boo
     // 0245 — set aside: out of every view but its own and the ones that say the owner is needed.
     : filter === 'snoozed' ? IS_SNOOZED
     : filter === 'done' ? IS_DONE
+    : filter === 'customer' ? WAITING_CUSTOMER
     // The Inbox's views (2026-11-05). A person here holds it: the reader's own too, and the owner's.
     : filter === 'team' ? sql<boolean>`(${HELD_BY_A_PERSON} and not ${IS_SET_ASIDE})`
     // The assistant's, and open: a conversation that closed is nobody's now.
@@ -514,9 +526,9 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
   readonly waiting: number; readonly blocked: number; readonly mine: number;
   readonly deletion: number; readonly channels: number;
   readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed: number; readonly done: number;
-  readonly notCustomers: number; readonly unassigned: number;
+  readonly notCustomers: number; readonly unassigned: number; readonly customer: number;
 }> {
-  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number }>`
+  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number; customer: number }>`
     select count(distinct cp.person_id) filter (where ${needsOwnerFor(viewerId)})::int as waiting,
            count(distinct cp.person_id) filter (where ${eligibleFor('blocked')})::int as blocked,
            count(distinct cp.person_id) filter (where ${eligibleFor('mine', viewerId)})::int as mine,
@@ -528,11 +540,12 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
            count(distinct cp.person_id) filter (where ${eligibleFor('snoozed')})::int as snoozed,
            count(distinct cp.person_id) filter (where ${eligibleFor('done')})::int as done,
            count(distinct cp.person_id) filter (where ${IS_NOT_CUSTOMER})::int as "notCustomers",
-           count(distinct cp.person_id) filter (where ${eligibleFor('unassigned', viewerId)})::int as unassigned
+           count(distinct cp.person_id) filter (where ${eligibleFor('unassigned', viewerId)})::int as unassigned,
+           count(distinct cp.person_id) filter (where ${eligibleFor('customer')})::int as customer
       from conversations c
       -- Block P (0244) — of PERSONS, as the rows are: one person on two linked records is one in the count.
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
-    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0 };
+    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0, customer: 0 };
 }
 
 /**
