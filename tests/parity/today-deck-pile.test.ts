@@ -38,6 +38,9 @@ describe('the deck is a pile, not a strip', () => {
     expect(deck).toContain("setAttribute('data-deck-live', '')");
     for (const way of ['onclick', 'ArrowRight', 'onpointerup', "'wheel'"]) expect(deck, way).toContain(way);
     expect(deck).not.toMatch(/scrollTo|scrollLeft/);
+    // Only the chosen tab is in the Tab order from the start, and an arrow steps from the tab that has the focus.
+    expect(deck).toContain('tabs[k].tabIndex = -1;');
+    expect(deck).toContain('go(i + n, n < 0)');
   });
 
   it('without the script a tab still brings its card to the front', () => {
