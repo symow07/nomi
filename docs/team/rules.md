@@ -208,7 +208,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 - **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
 - **184** Inter and Newsreader · [`pages`](rules/pages.md)
-- **188** Site: Coming soon sticker · [`pages`](rules/pages.md)
+- **188** Site: Coming soon · [`pages`](rules/pages.md)
 
 ## Read next
 
