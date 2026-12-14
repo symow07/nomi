@@ -3,7 +3,7 @@ import { renderFollowUps } from './followUps.js';
 import { followUpsOf } from '../../db/followUps.js';
 import { markConversationOpened } from '../../db/conversationOpened.js';
 import { markReaderOpened, markReaderSeen, viewersOf, isPersonId } from '../../db/conversationReaders.js';
-import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, addStaffNote } from '../../db/conversationShelf.js';
+import { snoozeForOf, snoozeUntil, snoozeConversation, markConversationDone, bringConversationBack, liftQuiet, addStaffNote } from '../../db/conversationShelf.js';
 import { providerRefusing } from '../../db/providerState.js';
 import { copilotAllowanceOf } from '../../db/allowance.js';
 import { workspaceZone } from './zone.js';
@@ -384,7 +384,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
 
   // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
   // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
-  for (const step of ['snooze', 'done', 'reopen', 'note'] as const) {
+  for (const step of ['snooze', 'done', 'reopen', 'unquiet', 'note'] as const) {
     app.post(`/app/inbox/:conversationId/${step}`, async (req, reply) => {
       const s = sessionOf(req);
       if (!s) return reply.redirect('/login');
@@ -397,6 +397,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         if (choice) await snoozeConversation(deps.db, bid.value, cid, snoozeUntil(choice, new Date(), workspaceZone()));
       } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid, new Date(), personOf(s).id);
       else if (step === 'reopen') await bringConversationBack(deps.db, bid.value, cid);
+      // Rule 176 — a quiet lifted early (the owner, 2026-12-14: one tap instead of Take over then Hand back).
+      else if (step === 'unquiet') { if (personOf(s).kind !== 'accountant') await liftQuiet(deps.db, bid.value, cid); }
       else await addStaffNote(deps.db, bid.value, cid, String(body.note ?? ''), personOf(s));
       return reply.redirect(conversationUrl(cid));
     });

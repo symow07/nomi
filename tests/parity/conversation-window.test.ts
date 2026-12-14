@@ -138,6 +138,16 @@ describe('CC-25 · the conversation page', () => {
     expect(first).toContain(t('en', 'inbox.log.latest'));
   });
 
+  it('rule 176 — quiet after a polite close: the Nomi bar says until when, and one tap lets Nomi answer again', () => {
+    const until = new Date(NOW.getTime() + 20 * 3600_000);
+    for (const locale of LOCALES) {
+      const html = renderConversationDetail(detail({ quiet: { until }, ownership: 'AI', pendingDraft: null }), locale, NOW, null);
+      expect(html, locale).toContain(`action="/app/inbox/${CONV}/unquiet"`);
+      expect(html, locale).toContain(t(locale, 'conv.quiet.lift'));
+    }
+    expect(renderConversationDetail(detail(), 'en', NOW, null)).not.toContain('/unquiet"');
+  });
+
   it('"No messages yet" only where it is true', () => {
     const none = renderConversationDetail(detail({ messages: [], transcript: { earlier: null, older: false } }), 'en', NOW, null);
     expect(none).toContain(t('en', 'inbox.detail.noMessages'));
