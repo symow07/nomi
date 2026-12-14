@@ -6,7 +6,10 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
 /**
  * THE TYPE, SERVED BY THE PRODUCT ITSELF (the design pass, 2026-09-29).
  *
- * Noto, one family drawn across scripts: Sans for what the product says, Serif
+ * Rule 184 (2026-12-14): Inter for Latin, Vazirmatn for Arabic and Noto Sans SC for Chinese, with Noto after them
+ * for any character they do not draw.
+ *
+ * Before that: Noto, one family drawn across scripts: Sans for what the product says, Serif
  * for what a person said, in Latin, Chinese and Arabic. The files are vendored
  * in `assets/fonts/` by `tools/fonts.mjs`, each named by its content, so the
  * route can let a browser keep it for good. Never from Google: its font
@@ -75,13 +78,19 @@ export const TYPE_CSS = BASE.map(face).join('\n');
 /** …and every Chinese face with them: a page with Chinese words. */
 export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 'site').map(face).join('\n');
 /**
- * Homepage V9 (2026-12-03) — the public site's own three faces (set 'site'): Newsreader and Hanken Grotesk cut to the
- * Latin characters the site uses, and Newsreader's italic fixed at one weight for the closing line. Declared by the
- * site alone, under the short names its rules use (NR, HK); no other page carries them.
+ * Homepage V9 (2026-12-03): the public site's own faces. Newsreader (set 'site') is cut to the Latin characters the
+ * site uses, with its italic fixed at one weight for the closing line, under the short name NR. The sans is Inter's
+ * own Latin slices (rule 184, 2026-12-14), the same files as the app, so a visitor who signs in fetches no other
+ * sans. It is declared under the short name IN. No other page carries these rules.
  */
-export const SITE_FACES_CSS = FACES.filter((f) => f.set === 'site').map((f) =>
-  `@font-face{font-family:${f.family.startsWith('Hanken') ? 'HK' : 'NR'};font-style:${f.family.endsWith('Italic') ? 'italic' : 'normal'};`
-  + `font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`).join('\n');
+const SITE_SANS = FACES.filter((f) => f.family === 'Inter' && /^inter-latin(-ext)?-opsz-/.test(f.file));
+export const SITE_FACES_CSS = [
+  ...FACES.filter((f) => f.set === 'site').map((f) =>
+    `@font-face{font-family:NR;font-style:${f.family.endsWith('Italic') ? 'italic' : 'normal'};`
+    + `font-weight:${weightOf(f)};font-display:swap;src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`),
+  ...SITE_SANS.map((f) => `@font-face{font-family:IN;font-style:normal;font-weight:${weightOf(f)};font-display:swap;`
+    + `src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`),
+].join('\n');
 /* The UI correction (2026-11-13): the Split sheet's two serif faces (`tools/fonts-split.mjs`, set 'split') are served to no page
    any more — the working app is one sans. Their files stay vendored and listed; no sheet declares them. */
 

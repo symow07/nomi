@@ -252,7 +252,7 @@ export const SCENES_CSS = `
 .sc .pap{padding:26px 28px 22px;border-radius:6px}
 .sc .ph2{display:flex;justify-content:space-between;align-items:center}.sc .pmk{display:flex;align-items:center;gap:10px}.sc .pmk i{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--ink);color:#fff;font:400 17px/1 var(--disp);font-style:normal}.sc .pmk b{font-weight:600;font-size:15px}
 .sc .dft{border-radius:50px;padding:3px 10px;font-size:12px;font-weight:500;background:#F5F1F3;color:var(--ink2)}
-.sc .pt3{font:var(--dw) 28px/1.1 var(--disp);letter-spacing:-.02em;margin-top:26px}.sc .pt3 span{font:400 14px HK,sans-serif;color:var(--ink3);margin-left:8px;letter-spacing:0}
+.sc .pt3{font:var(--dw) 28px/1.1 var(--disp);letter-spacing:-.02em;margin-top:26px}.sc .pt3 span{font:400 14px IN,sans-serif;color:var(--ink3);margin-left:8px;letter-spacing:0}
 .sc .bt2{display:grid;margin-top:14px}.sc .bt2 small{font-size:12px;color:var(--ink3)}.sc .bt2 b{font-weight:600}
 .sc .it{border-collapse:collapse;margin-top:20px;font-size:13px}
 .sc .pap{container-type:inline-size}.sc .it{min-width:0;width:100cqw}
