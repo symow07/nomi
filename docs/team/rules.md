@@ -179,7 +179,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
 - **154** The assistant has no name of its own to customers: it says "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
-- **156** Help in the profile pop-up, none in Settings; nothing clickable underlined; pages compressed and prepared on hover · [`pages`](rules/pages.md)
+- **156** Help in the profile pop-up, not Settings; no underlines; pages compressed, prepared on hover · [`pages`](rules/pages.md)
 - **157** Leaving unsaved changes asks only on a real change, in Nomi's own dialog where it can · [`settings`](rules/settings.md)
 - **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
 - **159** The vault: Nomi's written know-how on selling, guidance, said alone when every model is down · [`assistant`](rules/assistant.md)
@@ -194,7 +194,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **168** The customer record tells what happened; Follow-ups and Alerts, one line per person · [`pages`](rules/pages.md)
 - **169** Nomi's own mail leaves as a designed letter beside its unchanged text · [`channels`](rules/channels.md)
 - **170** No word is cut: a list's value, a hint, a label, a switch's word · [`pages`](rules/pages.md)
-- **171** The site shows today's app: the demo shop's pictures at their own size · [`pages`](rules/pages.md)
+- **171** Site: the app's pictures (now 183) · [`pages`](rules/pages.md)
 - **172** Team: seats and work; figures for owner and leads · [`workspaces`](rules/workspaces.md)
 - **173** Website chat: the shop's look, Nomi's mark on the button only · [`channels`](rules/channels.md)
 - **174** Who sees what: own customers only · [`workspaces`](rules/workspaces.md)
@@ -206,6 +206,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **180** No em dash, en dash or "--" in anything a customer reads · [`assistant`](rules/assistant.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
+- **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
 - **186** Text has room inside its box · [`pages`](rules/pages.md)
 
 ## Read next
