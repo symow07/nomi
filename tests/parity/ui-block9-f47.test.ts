@@ -29,7 +29,7 @@ const stateNext: NonNullable<typeof SB>['stateNext'] = (...a) => { if (!SB) thro
 const NOW = new Date('2026-11-25T12:00:00Z');
 const plain = (h: string) => withoutIsolates(h);
 /** The state blocks a page draws: kind, heading, sentence and its next steps. */
-const states = (html: string) => [...plain(html).matchAll(/<section class="state" data-state="([a-z]+)"[^>]*><h([23]) class="state-h">([^<]*)<\/h\2><p class="state-p">([^<]*)<\/p>(?:<p class="state-next">([\s\S]*?)<\/p>)?<\/section>/g)]
+const states = (html: string) => [...plain(html).matchAll(/<section class="state" data-state="([a-z]+)"[^>]*><h([23]) class="state-h">(?:<span class="em"[^>]*>[^<]*<\/span>)?([^<]*)<\/h\2><p class="state-p">([^<]*)<\/p>(?:<p class="state-next">([\s\S]*?)<\/p>)?<\/section>/g)]
   .map((m) => ({ kind: m[1]!, heading: m[3]!, body: m[4]!, next: [...(m[5] ?? '').matchAll(/<(a|button)\b[^>]*>/g)].map((x) => x[0]) }));
 const one = (html: string, kind: string) => {
   const s = states(html);

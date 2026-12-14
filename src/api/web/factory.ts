@@ -16,6 +16,7 @@
  * THE WARMTH RUN (2026-10-03), phase 7 — the page is a menu now, and each of
  * its sections a screen a level down (see "the menu" below).
  */
+import { emojiMark } from './emojiMark.js';
 import type { MetaReview } from '../../core/channel/metaReview.js';
 import { currencyOfCountry } from '../../core/owner/currencies.js';
 import { sql } from 'kysely';
@@ -938,7 +939,7 @@ function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, vi
   const name = assistantName(locale);
   const lc = f.readiness.lifecycle;
   const list = f.readiness.recipients.length === 0
-    ? `<p class="fempty">${esc(t(locale, 'allowlist.none', { name }))}</p>`
+    ? `<p class="fempty">${emojiMark('empty.numbers')}${esc(t(locale, 'allowlist.none', { name }))}</p>`
     : `<ul class="fsteps">${f.readiness.recipients.map((r) => `
         <li class="done">${shape('ok')} <bdi>${esc(r.label ?? r.phone)}</bdi>${r.label ? ` <span class="muted"><bdi>${esc(r.phone)}</bdi></span>` : ''}
           ${viewer.isOwner ? `<form method="post" action="/app/business/allowlist/remove" class="inline rm">

@@ -1,4 +1,6 @@
 import { esc } from './layout.js';
+import { emojiMark } from './emojiMark.js';
+import type { SpotEmoji } from '../../core/owner/emoji.js';
 
 /**
  * UI correction, Block 9 — F47 "Empty, unavailable and complete states are inconsistent". A page that has nothing to
@@ -25,6 +27,8 @@ export interface StateWords {
   readonly body: string;
   /** The one next step, already drawn: a link (a.deeper) or a button. Omitted only for `loading`. */
   readonly nextHtml?: string;
+  /** Rule 185: an empty page's one emoji, in place of the drawn tile. */
+  readonly emoji?: SpotEmoji;
 }
 
 /** A link as the next step, in the product's door style. */
@@ -34,7 +38,7 @@ export const stateBlock = (kind: StateKind, w: StateWords, o: { readonly level?:
   const h = `h${o.level ?? 2}`;
   // a search's answer and a wait are announced when they arrive; the others are the page itself
   const role = kind === 'nomatch' || kind === 'loading' ? ' role="status"' : '';
-  return `<section class="state" data-state="${kind}"${o.id ? ` id="${esc(o.id)}"` : ''}${role}>`
-    + `<${h} class="state-h">${esc(w.heading)}</${h}><p class="state-p">${esc(w.body)}</p>`
+  return `<section class="state" data-state="${kind}"${w.emoji ? ` data-em="${w.emoji}"` : ''}${o.id ? ` id="${esc(o.id)}"` : ''}${role}>`
+    + `<${h} class="state-h">${w.emoji ? emojiMark(w.emoji) : ''}${esc(w.heading)}</${h}><p class="state-p">${esc(w.body)}</p>`
     + (w.nextHtml ? `<p class="state-next">${w.nextHtml}</p>` : '') + `</section>`;
 };

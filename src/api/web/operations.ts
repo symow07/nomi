@@ -1,4 +1,5 @@
 import { goLiveDoor } from './goLive.js';
+import { emojiMark } from './emojiMark.js';
 import { zoneOf } from '../../db/zone.js';
 import { handledCount, notOwnerTesting } from '../../db/handled.js';
 import { loadAssistantStop } from '../../db/assistantStop.js';
@@ -469,7 +470,7 @@ export function homeParts(
   // it (the page's one filled button, `firstStepButton`) and the video that shows it — and the five steps under it. A workspace in use keeps the small line below.
   const starting = setup !== null && setup.next !== null && quietNow;
   const startCard = starting && setup && setup.next ? `<section class="block home-start" aria-labelledby="home-start">
-      <h2 id="home-start">${esc(t(locale, `factory.next.${setup.next}` as MessageKey, { name }))}</h2>
+      <h2 id="home-start">${emojiMark('today.welcome')}${esc(t(locale, `factory.next.${setup.next}` as MessageKey, { name }))}</h2>
       ${setup.next === 'products' && (setup.names ?? []).length > 0 ? namesWantedLines(locale, setup.names ?? [])
         : `<p>${esc(t(locale, `start.why.${setup.next}` as MessageKey, { name }))}</p>`}
       <div class="home-start-go">${firstStepButton(locale, setup.next)}${

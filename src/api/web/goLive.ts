@@ -1,6 +1,6 @@
 import { t } from './say.js';
+import { emojiMark } from './emojiMark.js';
 import { esc, deeper, todoMark, wordsHtml } from './layout.js';
-import { shape } from './marks.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { captionKeys, firstStepButton, WRITTEN_PATH_STEPS, renderSetupMilestones, type SetupMilestonesOptions } from './guide.js';
@@ -65,16 +65,17 @@ export function renderGoLiveList(v: GoLiveRender, locale: Locale, name: string):
   const items = l.steps.map((step) => {
     const done = step.state === 'done';
     const label = esc(t(locale, step.key === 'practice' && !l.selfServe ? 'pilot.item.sandbox' : LABEL[step.key], { name }));
+    const em = emojiMark(`setup.${step.key}`);   // rule 185: one emoji per step, the same as its Help guide's where both exist
     if (step.state === 'waiting') {
       // Not the owner's to do (w4-today-setup-06): a dash, never the to-do ○, and no door.
-      return `<li class="guide-step" id="step-${step.key}"><div class="gs-heading"><h2 class="gs-h">${label}</h2></div>
+      return `<li class="guide-step" id="step-${step.key}"><div class="gs-heading"><h2 class="gs-h">${em}${label}</h2></div>
         <p class="muted">— ${esc(t(locale, 'pilot.nomiChecks.todo'))}</p></li>`;
     }
     const words = done ? [] : help(step, locale, name);
     const minutes = done || step.minutes === 0 ? '' : ` <span class="muted gs-min">${esc(t(locale, 'goLive.minutes', { n: show.count(locale, step.minutes) }))}</span>`;
     return `<li class="guide-step${done ? ' done' : ''}${l.next === step.key ? ' next' : ''}" id="step-${step.key}">
       <div class="gs-heading">
-        <h2 class="gs-h">${label}</h2>
+        <h2 class="gs-h">${em}${label}</h2>
         <span class="pill${done ? ' ok' : ''}">${done ? '' : `${todoMark()} `}${esc(t(locale, done ? 'guide.done' : 'guide.todo'))}</span>${minutes}
         ${done ? '' : action(step, v, locale)}
       </div>
@@ -93,7 +94,7 @@ export function renderGoLiveList(v: GoLiveRender, locale: Locale, name: string):
     ? `<details class="gs-progress" data-readiness-count><summary>${progress} · ${esc(t(locale, 'guide.progress.times'))}</summary>${
         renderSetupMilestones(v.milestones.milestones, locale, v.milestones)}</details>`
     : `<p class="gs-progress" data-readiness-count>${progress}</p>`;
-  const verdict = l.complete ? `<p class="verdict ok">${shape('ok')} ${esc(t(locale, 'pilot.allReady'))}</p>` : '';
+  const verdict = l.complete ? `<p class="verdict ok">${emojiMark('setup.done')}${esc(t(locale, 'pilot.allReady'))}</p>` : '';
   // Jury fix J4 — before any card or channel: the drafts for the owner's own customer messages, one tap from the list.
   return `${head}${verdict}<p>${deeper('/app/assistant/first-look', t(locale, 'j4.door'))}</p><ol class="guide setup-steps">${items}</ol>
     <p class="muted">${esc(t(locale, 'guide.after.body', { name }))}</p>`;
