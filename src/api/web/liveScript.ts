@@ -494,14 +494,44 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (railer) railer.shown();
   });
 
-  /* Rule 166: Today's deck of cards; a tab brings its card to the front, a swipe moves the tabs with it. */
+  /* Rule 166: Today's deck (2026-12-14): a tab, swipe or arrow sends the front card off its side; the next rises from under it. */
   function faceDeck() {
-    var d = doc.querySelector('[data-deck]'), t = 0;
+    var d = doc.querySelector('[data-deck]');
     if (!d) return;
-    var s = d.querySelector('[data-deck-cards]'), tabs = d.querySelectorAll('[data-deck-tab]');
-    function mark(i) { for (var j = 0; j < tabs.length; j++) tabs[j].setAttribute('aria-selected', j == i); }
-    tabs.forEach(function (a, i) { a.onclick = function (e) { e.preventDefault(); s.scrollTo({ left: s.children[i].offsetLeft - s.children[0].offsetLeft }); mark(i); }; });
-    s.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { mark(Math.round(Math.abs(s.scrollLeft) / s.clientWidth)); }, 80); }, { passive: true });
+    var s = d.querySelector('[data-deck-cards]'), tabs = d.querySelectorAll('[data-deck-tab]'), c = s.children, at = 0, x = null, w = 0, rest = 0;
+    function rtl() { return getComputedStyle(d).direction == 'rtl'; }
+    function go(i, back) {
+      if (!c[i] || i == at) return;
+      var was = c[at];
+      was.setAttribute('data-card', back ? 'back' : 'going');
+      setTimeout(function () { if (was.getAttribute('data-card') != 'front') was.setAttribute('data-card', ''); }, 300);
+      c[i].setAttribute('data-card', 'front');
+      at = i;
+      for (var j = 0; j < tabs.length; j++) { tabs[j].setAttribute('aria-selected', j == i); tabs[j].tabIndex = j == i ? 0 : -1; }
+    }
+    function by(n) { go(at + n, n < 0); }
+    for (var k = 1; k < c.length; k++) if (location.hash == '#' + c[k].id) go(k);
+    s.setAttribute('data-deck-live', '');
+    tabs.forEach(function (a, i) {
+      a.onclick = function (e) { e.preventDefault(); go(i, i < at); };
+      a.onkeydown = function (e) {
+        var n = { ArrowRight: 1, ArrowLeft: -1 }[e.key] * (rtl() ? -1 : 1);
+        if (n && tabs[at + n]) { e.preventDefault(); by(n); tabs[at].focus(); }
+      };
+    });
+    s.onpointerdown = function (e) { x = [e.clientX, e.clientY]; };
+    s.onpointerup = function (e) {
+      if (!x) return;
+      var dx = e.clientX - x[0], dy = e.clientY - x[1];
+      x = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) by((dx < 0) != rtl() ? 1 : -1);
+    };
+    s.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (Date.now() < rest || Math.abs(w += e.deltaX) < 60) return;
+      by((w > 0) != rtl() ? 1 : -1); w = 0; rest = Date.now() + 450;
+    }, { passive: false });
   }
 
   /* C8: the iPhone's home-screen step, until "Not now". */
