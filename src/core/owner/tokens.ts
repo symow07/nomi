@@ -223,6 +223,13 @@ export const DESIGN_TOKENS = {
     // wash, so it reads apart from the magenta of what waits for the owner. quiet on quietWash 5.2:1.
     quiet: '#8A5A00',
     quietWash: '#FBF0DC',
+    // Why an Inbox row needs the owner (the owner, 2026-12-14: "those chips in multiple colours, same shade"): a person
+    // asked for, in lavender, and a customer nobody answered yet, in a soft blue, beside the brand's blush (a reply that
+    // waits) and the quiet amber (an order that waits). Not magentas. person on personWash 8.6:1, fresh on freshWash 7.2:1.
+    reasonPerson: '#4B2C8F',
+    reasonPersonWash: '#EFE9FB',
+    reasonFresh: '#1F4E8A',
+    reasonFreshWash: '#E6EEFA',
     // The channels' own colours (the owner, 2026-11-26: "use the exact colors and icons of each channel"), for their
     // logos alone (brandLogos.ts): WhatsApp's green, Telegram's blue, TikTok's cyan and red, Instagram's gradient.
     logoWhatsapp: '#25D366',
