@@ -116,7 +116,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **90** The assistant says "I", and promises only what happens · [`assistant`](rules/assistant.md)
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
 - **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
-- **93** Block 1's records: a reply's quote, a larger-order discount, a practice photo or voice note, Page unsubscribed on closure · [`books`](rules/books.md)
+- **93** Block 1's records: a reply's quote, a bigger-order discount, a practice photo or voice note, Page unsubscribed · [`books`](rules/books.md)
 - **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
