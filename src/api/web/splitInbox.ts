@@ -88,6 +88,22 @@ function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: rea
 }
 
 /**
+ * Why a row needs the owner, as one coloured chip where the stage stood (the owner, 2026-12-14, after the site's Inbox
+ * scene: "same shade, same shape", instead of every row saying "Asked"). One colour per reason: a reply that waits on the
+ * brand's blush, a person asked for in lavender, an order in the quiet amber, nobody answered yet in a soft blue; the
+ * rarer reasons on sand. The same order of reasons as needsWhy.
+ */
+export function reasonChip(locale: Locale, c: ConversationSummary): string {
+  const [tone, key]: readonly [string, MessageKey] = c.orderWaiting ? ['rs-order', 'inbox.reason.order']
+    : c.deletionWaiting ? ['rs-plain', 'alerts.why.deletion']
+    : c.ownership === 'WAITING_HUMAN' ? ['rs-person', c.handoffReason === 'human_requested' ? 'buyers.badge.waiting' : 'inbox.reason.handed']
+    : c.awaitingReview ? ['rs-draft', 'inbox.reason.draft']
+    : c.waitingReply === true ? ['rs-fresh', 'buyers.row.noReply']
+    : ['rs-plain', 'buyers.badge.yours'];
+  return `<span class="sp-chip is-why ${tone}">${esc(t(locale, key))}</span>`;
+}
+
+/**
  * The last message, one faded line. The element that cuts it is the isolate, so Latin and Arabic each run their own way
  * and are cut at their own end. Words the seller's side wrote say who wrote them: they are not the customer's.
  */
@@ -156,7 +172,7 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
       why || said ? `<div class="si-line">${
         why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}${rowTags(locale, c, o.people)}</div>
     ${thumb}
-    <span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>
+    ${needs ? reasonChip(locale, c) : `<span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>`}
     <span class="sp-rval">${value ? esc(whole(show.money(locale, value))) : ''}</span>
     <span class="sp-rday${needs && c.waitingSince ? ' is-waiting' : ''}">${esc(when)}</span>
     ${GO}

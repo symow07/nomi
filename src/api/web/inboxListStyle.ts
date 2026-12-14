@@ -48,6 +48,13 @@ export const INBOX_LIST_CSS = `
 .il-page .si-row.is-selected .sp-rname { color:var(--color-accent); }
 .il-page .si-door .sp-rname { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; max-inline-size:100%; white-space:normal; overflow:hidden; overflow-wrap:anywhere; text-overflow:ellipsis; }
 .il-page .sp-chip.is-order, .il-compact-list .sp-chip.is-order { color:var(--color-ink); background:var(--color-sand); }
+/* Why a row needs you, one coloured chip per reason where the stage stood (the owner, 2026-12-14). */
+.il-page .si-row .sp-chip.is-why { justify-self:start; max-inline-size:100%; white-space:normal; text-wrap:balance; padding:var(--space-4) var(--space-12); font-size:var(--font-size-caption); font-weight:500; line-height:1.3; border-radius:var(--radius-chip); }
+.il-page .si-row .sp-chip.is-why.rs-draft { color:var(--color-cue); background:var(--color-voice-assistant); }
+.il-page .si-row .sp-chip.is-why.rs-person { color:var(--color-reason-person); background:var(--color-reason-person-wash); }
+.il-page .si-row .sp-chip.is-why.rs-order { color:var(--color-quiet); background:var(--color-quiet-wash); }
+.il-page .si-row .sp-chip.is-why.rs-fresh { color:var(--color-reason-fresh); background:var(--color-reason-fresh-wash); }
+.il-page .si-row .sp-chip.is-why.rs-plain { color:var(--color-ink-secondary); background:var(--color-sand); }
 .il-page .sp-rname, .il-compact-list .sp-rname { font-size:var(--font-size-base); }
 .il-page .si-why, .il-page .si-said, .il-compact-list .si-why, .il-compact-list .si-said { font-size:var(--font-size-small); }
 .il-page .sp-rval, .il-compact-list .sp-rval { font-variant-numeric:tabular-nums; }
