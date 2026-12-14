@@ -398,7 +398,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       } else if (step === 'done') await markConversationDone(deps.db, bid.value, cid, new Date(), personOf(s).id);
       else if (step === 'reopen') await bringConversationBack(deps.db, bid.value, cid);
       // Rule 176 — a quiet lifted early (the owner, 2026-12-14: one tap instead of Take over then Hand back).
-      else if (step === 'unquiet') await liftQuiet(deps.db, bid.value, cid);
+      else if (step === 'unquiet') { if (personOf(s).kind !== 'accountant') await liftQuiet(deps.db, bid.value, cid); }
       else await addStaffNote(deps.db, bid.value, cid, String(body.note ?? ''), personOf(s));
       return reply.redirect(conversationUrl(cid));
     });
