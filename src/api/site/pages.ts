@@ -26,6 +26,8 @@ export type PageContent = {
   readonly tabs?: readonly Tab[];
   readonly how?: readonly (readonly [string, string])[];
   readonly never?: readonly [string, string];
+  /** The page carries the "Coming soon" sticker by its title (rule 188): Pricing, while Nomi is not open yet. */
+  readonly soon?: boolean;
   /** Drawn before the questions. */
   readonly more?: string;
   readonly faqs: readonly Faq[];
@@ -57,10 +59,16 @@ export const faqList = (faqs: readonly Faq[]): string =>
 export const faqSection = (faqs: readonly Faq[], more = ''): string =>
   `<section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap qa"><div class="qh"><p class="tag">Before you ask</p><h2 class="h2" id="faq-h">Questions.</h2></div><div class="ql">${faqList(faqs)}${more}</div></div></section>`;
 
+/** The "Coming soon" sticker (the owner, 2026-12-14: Nomi is not open for business yet, so the price and the promise
+ * carry a hand-made sticker, held on with tape, like a magazine's "sale" stamp). Paper and magenta ink, drawn in CSS
+ * alone (no svg: rule 188). `at` places it: `hero` by Home's headline, `head` by a page's title, `bill` on the invoice. */
+export const soonSticker = (at: 'hero' | 'head' | 'bill'): string =>
+  `<p class="soon at-${at}"><span class="snk"><b>Coming</b><i>soon</i></span></p>`;
+
 /** A page from its parts. */
 export function pageBody(c: Chrome, slug: SitePageSlug, p: PageContent): string {
   const open = `<section class="ph field" aria-labelledby="ph-h"><div class="wrap pg solo">
-<div class="pw"><p class="for">${esc(p.kicker)}</p><h1 id="ph-h">${esc(p.title)}</h1><p class="lead">${p.lead}</p><div class="acts"><a class="btn w" href="${esc(c.go.href)}">${esc(c.go.label)}</a></div></div>
+<div class="pw"><p class="for">${esc(p.kicker)}</p>${p.soon ? `<div class="ttl"><h1 id="ph-h">${esc(p.title)}</h1>${soonSticker('head')}</div>` : `<h1 id="ph-h">${esc(p.title)}</h1>`}<p class="lead">${p.lead}</p><div class="acts"><a class="btn w" href="${esc(c.go.href)}">${esc(c.go.label)}</a></div></div>
 </div></section>${p.scene ? `\n<section class="sceneband" aria-label="${esc(p.kicker)}, in the app"><div class="wrap">${p.scene}</div></section>` : ''}`;
   return `${siteBar(c)}
 <main id="content" tabindex="-1">${open}
@@ -296,7 +304,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
 <section class="incl"><div class="wrap"><p class="tag">Everything is in it</p><h2 class="h2">One plan, every part.</h2><ul class="kept rv">${PRODUCT_PAGES.map((p) => `<li><b>${esc(p.name)}</b><span>${esc(p.line)}.</span></li>`).join('')}<li><b>Books</b><span>Invoices, payments, bank and reports.</span></li></ul></div></section>`
         : `<section class="price"><div class="wrap"><p class="lead">The price is not published yet. Ask for access, and we will tell you before anything is charged.</p></div></section>`;
       return {
-        kicker: 'Pricing', title: 'What it costs.',
+        kicker: 'Pricing', title: 'What it costs.', soon: true,
         lead: plan ? `One plan, with everything in it. ${esc(sitePrice(plan.amountMinor, plan.currency))} a month.` : 'One plan, with everything in it.',
         description: 'One plan with everything in it.',
         after: priceBlock,
@@ -368,7 +376,7 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
 <div class="acts"><a class="btn" href="${esc(v.signUp ?? v.request ?? '/request')}">${esc(startLabel(v))}</a>${more}</div></div>
 <div class="bill rv"><p class="bh"><b>Invoice</b><span>To your business, ${per === 'a year' ? 'each year' : 'each month'}</span></p>
 <ul>${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
-<p class="btot"><span>Total</span><b>${esc(amt)}</b></p><p class="bf">In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}</p><span class="bseal" aria-hidden="true">${mark}</span></div>
+<p class="btot"><span>Total</span><b>${esc(amt)}</b></p><p class="bf">In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}</p><span class="bseal" aria-hidden="true">${mark}</span>${soonSticker('bill')}</div>
 </div></section>`;
 }
 

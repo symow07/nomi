@@ -213,4 +213,25 @@ details.mm[open] summary i:first-child{transform:translateY(3.75px) rotate(45deg
 .bkg,.ys{display:block}
 .bk6 .sc{margin-top:clamp(36px,4vw,56px)}
 @media (max-width:700px){.sceneband .wrap{padding:0 12px}}
+/* the "Coming soon" sticker (rule 188): paper, magenta ink, held on with a strip of tape, a little crooked, like a
+   magazine's sale stamp. CSS alone, no picture: the dashed ring is a border, the tape a clipped strip. */
+.soon{position:absolute;z-index:2;display:grid;place-items:center;width:128px;height:128px;margin:0;background:#FFFCF5;color:var(--m);border-radius:66px 60px 68px 58px/60px 68px 58px 66px;transform:rotate(-9deg);box-shadow:0 1px 0 rgba(60,10,40,.1),0 16px 26px -14px rgba(40,5,25,.55);pointer-events:none;animation:soonOn .55s cubic-bezier(.3,1.6,.5,1) .5s both}
+.soon:before{content:"";position:absolute;inset:8px;border:2px dashed currentColor;border-radius:inherit;opacity:.5}
+.soon:after{content:"";position:absolute;top:-13px;left:30px;width:72px;height:26px;background:rgba(240,229,203,.82);transform:rotate(-14deg);box-shadow:0 1px 2px rgba(60,40,10,.12);clip-path:polygon(3px 0,69px 0,72px 4px,69px 9px,72px 13px,69px 17px,72px 22px,69px 26px,3px 26px,0 22px,3px 17px,0 13px,3px 9px,0 4px)}
+.soon .snk{display:grid;justify-items:center;line-height:1;filter:url(#ink3)}
+.soon b{font:600 13px/1 HK,sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-right:-.2em}
+.soon i{font:italic 400 38px/.9 NR,Georgia,serif;letter-spacing:-.02em;margin-top:5px}
+.hl{position:relative}
+.soon.at-hero{transform:rotate(-10deg);right:0;bottom:-6px}
+.ttl{position:relative;display:inline-block;padding-right:150px}
+.soon.at-head{transform:rotate(8deg);top:-34px;right:0}
+.soon.at-bill{transform:rotate(9deg);top:-70px;right:-62px}
+@keyframes soonOn{from{opacity:0;scale:1.5}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.soon{animation:none}}
+@media (max-width:1020px){.soon.at-hero{bottom:auto;top:-18px}}
+@media (max-width:700px){
+ .soon{width:84px;height:84px}.soon:before{inset:5px;border-width:1.5px}.soon:after{top:-10px;left:16px;width:52px;height:19px;clip-path:polygon(3px 0,49px 0,52px 4px,49px 8px,52px 11px,49px 15px,52px 19px,3px 19px,0 15px,3px 11px,0 8px,0 4px)}
+ .soon b{font-size:9px}.soon i{font-size:25px;margin-top:2px}
+ .soon.at-hero{top:auto;bottom:-96px;right:-14px}.ttl{display:block;padding-right:0}.soon.at-head{top:auto;bottom:-152px;right:6px}.soon.at-bill{top:-46px;right:-8px}
+}
 `;

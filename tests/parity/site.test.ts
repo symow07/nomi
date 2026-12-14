@@ -448,3 +448,39 @@ describe('Phase 5 · which host is the site', () => {
   });
 });
 
+
+describe('The site · Coming soon stickers (rule 188)', () => {
+  const sticker = /<p class="soon at-(hero|head|bill)"><span class="snk"><b>Coming<\/b><i>soon<\/i><\/span><\/p>/g;
+  const at = (html: string) => [...html.matchAll(sticker)].map((m) => m[1]);
+
+  it('Home carries one by its headline and one on the price\'s invoice', () => {
+    expect(at(site())).toEqual(['hero', 'bill']);
+    // The sticker sits after the headline, never inside it: the h1 still reads as the two lines alone.
+    expect(site()).toMatch(/in the books\.<\/span><\/h1><p class="soon at-hero">/);
+    // No published price: no invoice, so only the headline's.
+    expect(at(site({ priced: false }))).toEqual(['hero']);
+  });
+
+  it('Pricing carries one by its title, with or without a published price, and one on the invoice when there is one', () => {
+    expect(at(page('pricing'))).toEqual(['head', 'bill']);
+    expect(at(page('pricing', { priced: false }))).toEqual(['head']);
+    expect(page('pricing')).toContain('<div class="ttl"><h1 id="ph-h">What it costs.</h1><p class="soon at-head">');
+  });
+
+  it('no other page carries one', () => {
+    for (const s of SITE_SLUGS.filter((x) => x !== 'pricing')) expect(at(page(s)), s).toEqual([]);
+  });
+
+  it('is drawn in CSS alone: tape and ring are pseudo-elements, its class names clash with no other site rule', () => {
+    expect(PAGES_CSS).toMatch(/\.soon:after\{[^}]*clip-path:polygon\(/);
+    expect(PAGES_CSS).toMatch(/\.soon:before\{[^}]*dashed/);
+    expect(PAGES_CSS).toContain('@media (prefers-reduced-motion:reduce){.soon{animation:none}}');
+    // Each of the sticker's classes is defined only for the sticker itself.
+    const css = `${PAGES_CSS}\n${SCENES_CSS}`;
+    for (const c of ['snk', 'at-hero', 'at-head', 'at-bill', 'ttl']) {
+      const uses = [...css.matchAll(new RegExp(`\\.${c}(?![\\w-])`, 'g'))].length;
+      const own = [...css.matchAll(new RegExp(`\\.soon(?:\\.| \\.)${c}(?![\\w-])|^\\.${c}\\{|[ ,}]\\.${c}\\{`, 'gm'))].length;
+      expect(uses, c).toBe(own);
+    }
+  });
+});
