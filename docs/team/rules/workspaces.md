@@ -81,6 +81,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **The profile is the person's own** (`/app/team/profile`): what they do (≤60), the languages they answer in (≤120), a JPEG or PNG photo ≤1 MB judged by its bytes, served signed-in with its version in the address. Archiving a person forgets all three (`people_archived_forget`, re-made).
    - Tests: `tests/parity/team-seats.test.ts`, `tests/integration/team-seats.test.ts`.
 
+174. **Who sees what (the owner, 2026-12-12; migration 0279 `who_sees_what`; `src/db/whoSees.ts`).**
+   - **The owner's switch on Team** (`POST /app/settings/people/sees`, owner only): every teammate sees every customer (`businesses.team_sees = 'everyone'`, the default, as before), or each teammate sees only the customers they hold and the ones no person holds yet, waiting for anyone or answered by the assistant (`'assigned'`; the owner, 2026-12-12: unassigned included).
+   - **Who is held:** a member of the team (`kind = 'team'`, not the owner). The owner and a team lead always see everyone; an accountant still sees nothing of the sales side (0177). A customer with no conversation yet (typed in, imported) belongs to nobody and is seen.
+   - **The database holds it, not each page.** Every table under row security that names a customer or a conversation carries three RESTRICTIVE policies (`assigned_only_read`, `_change`, `_remove`) through `viewer_restricted()`, `viewer_sees_conversation()` and `viewer_sees_client()`, read from the viewer's own person row (`app.viewer_id`). So the Inbox, search, customer records, Copilot, exports and links follow it with no code of their own. Inserting is never held, and a change may leave a row unseen: a member can hand what they hold to someone else. Outside a signed-in request (the worker, webhooks, tools) nothing changes.
+   - **Left out, each for a reason:** `answer_bank` (the workspace's knowledge), `customers_answered` (the plan's count), the books' `parties`, `invoice_reminders`, `invoice_sends` (closed to the team already). A new table that names a customer must take the policies or a reason on that list.
+   - A held teammate's Team page says so (`seat.caption.ownOnly`).
+   - Tests: `tests/integration/who-sees-what.test.ts`, `tests/parity/who-sees-what.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
