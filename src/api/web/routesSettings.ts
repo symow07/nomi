@@ -122,6 +122,7 @@ import { saidFlash, flashBanner, type Flash } from './flash.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { loadBusinessKind, saveBusinessKind, businessKindProblem, businessKindUnchanged } from './businessKind.js';
 import { rotationOf, setPersonTurn, setRotationOn } from '../../db/rotation.js';
+import { setTeamSees, teamSeesOf } from '../../db/whoSees.js';
 import { renderTeamGroups, TEAM_GROUPS_PAGE } from './teamGroups.js';
 import { groupsView, teamPeople, makeCode, setGroup, matchMember, setTrusted, unlinkGroup } from '../../db/teamGroups.js';
 import { labelsOf, listLabels } from '../../db/labels.js';
@@ -999,6 +1000,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       business: businessName(),
       // S3 (0198) — hand-offs in turn.
       ...(teamBid(sess.businessId) ? { rotation: await withTenantTx(deps.db, teamBid(sess.businessId)!, (tx) => rotationOf(tx, teamBid(sess.businessId)!)) } : {}),
+      // Rule 174 (0279) — who sees what.
+      ...(teamBid(sess.businessId) ? { teamSees: await withTenantTx(deps.db, teamBid(sess.businessId)!, (tx) => teamSeesOf(tx, teamBid(sess.businessId)!)) } : {}),
     }, locale,
       takeFlash(req, reply));
   }));
@@ -1097,6 +1100,15 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   /** S3 (0198) — hand-offs in turn, on or off, and one person's place in it: the owner's (`people`). */
+  // Rule 174 (0279) — the owner's alone: each teammate their own customers and the unassigned, or everyone's.
+  app.post('/app/settings/people/sees', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'people', '/app/settings/people#sees'); if (!s) return reply;
+    const bid = teamBid(s.businessId); if (!bid) return reply.redirect('/app/settings/people');
+    const on = (req.body as { on?: unknown } | undefined)?.on === '1';
+    await withTenantTx(deps.db, bid, (tx) => setTeamSees(tx, bid, on ? 'assigned' : 'everyone'));
+    return flashTo(reply, '/app/settings/people#sees', on ? 'sees.flash.on' : 'sees.flash.off');
+  });
+
   app.post('/app/settings/people/turn', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', '/app/settings/people#turn');
     if (!s) return reply;
