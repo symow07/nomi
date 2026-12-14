@@ -28,6 +28,7 @@ import { detectInjection } from '../core/safety/injection.js';
 import { guardNumerals, extractNumerals, catalogueWords, currencyBeside, asciiDigits } from '../core/safety/numerals.js';
 import { guardClaims } from '../core/safety/claims.js';
 import { guardForbidden } from '../core/safety/forbiddenWords.js';
+import { noDashes } from '../core/safety/noDashes.js';
 import { asksAboutBeingAi, guardIdentity, type IdentityViolation } from '../core/safety/identity.js';
 import { promisesDeletion } from '../core/safety/deletion.js';
 import { carriesOurJson } from '../core/safety/rawOutput.js';
@@ -1622,6 +1623,10 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   const closed = steer === 'close' && reply !== null && notice === null && analysis?.topic && analysis.topic !== 'business'
     ? { until: quietUntil(ports.now()), why: analysis.topic } : null;
   newState = { ...newState, offTopicStrikes: strikesAfter, quiet: closed };
+
+  // Rule 180 — no dash reaches a customer, whoever wrote the words: the writer, a fixed sentence, a taught or kept
+  // answer. Last, after every guard: it changes no figure, word or link, only the marks between them.
+  if (reply !== null) reply = noDashes(reply);
 
   timings.totalMs = Date.now() - t0;
   return {

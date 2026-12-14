@@ -224,7 +224,7 @@ d('Stop · WAITING — silent while stopped, and a buyer who writes is still the
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Thanks — which size are you looking for?'];
+  replyWriter.replies = ['Thanks, which size are you looking for?'];
 
   const q = <T>(fn: (tx: Tx) => Promise<T>) => inTenant(prod.db, BIZ, fn);
   const post = (w: { rawBody: string; headers: Record<string, string> }) =>

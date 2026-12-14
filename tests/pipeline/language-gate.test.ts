@@ -17,7 +17,7 @@ import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fake
  */
 
 const NOW = new Date('2026-10-01T04:00:00Z');
-const ANSWER = 'Happy to help — which colour would you like?';
+const ANSWER = 'Happy to help. Which colour would you like?';
 
 function ports(mode: 'auto' | 'draft' = 'auto') {
   const p = { tenant: new FakeTenant(), retriever: new FakeRetriever(), analyzer: new FakeAnalyzer(), replyWriter: new FakeReplyWriter(), now: () => NOW };

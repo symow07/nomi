@@ -65,7 +65,7 @@ describe('Block 1 #1 · the writer is told to answer and stop', () => {
 describe('Block 1 #1 · an honest "I" answer goes out alone, with nothing promised', () => {
   for (const [text, honest] of [
     ['Are you a bot?', "I'm an AI assistant for Rose & Oak. What can I help you with today?"],
-    ['Am I talking to a real person right now?', "No — I'm an AI assistant, answering for Rose & Oak. Happy to help with anything about the products."],
+    ['Am I talking to a real person right now?', "No, I'm an AI assistant, answering for Rose & Oak. Happy to help with anything about the products."],
     ['Is this an AI or a human typing?', "It's an AI assistant writing. Which product were you looking at?"],
   ] as const) {
     it(text, async () => {
@@ -91,7 +91,7 @@ describe('Block 1 #1 · an answer that offers a hand-over is written again', () 
     const p = ports();
     p.analyzer.next = analysis();
     const offered = "I'm an automated assistant. I'll hand this conversation over to the team so someone can help you.";
-    const honest = "I'm an AI assistant for Rose & Oak — happy to answer your questions here.";
+    const honest = "I'm an AI assistant for Rose & Oak. Happy to answer your questions here.";
     p.replyWriter.replies = [offered, honest];
     const { r, fx } = await run(p, 'Are you a bot?');
     expect(p.replyWriter.calls).toBe(2);

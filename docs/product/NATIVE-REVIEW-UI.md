@@ -8026,7 +8026,7 @@ are listed here too, because a buyer reads them. `tests/parity/buyer-arabic.test
 
 #### the fast path's "product confirmed" reply (`src/core/conversation/fastpath.ts`)
 
-- en: Great — glad we're on the same page. Now, roughly how many pieces are you looking at?
+- en: Great, glad we're on the same page. Now, roughly how many pieces are you looking at?
 - **ar: ممتاز، نعم هذا هو المنتج. ما الكمية المطلوبة تقريبًا؟**
 
 
@@ -16462,7 +16462,7 @@ The front page's English is read (`REEL_NATIVE_REVIEW.en` = yes) and is not repe
 
 **The survey's thank-you** (`survey.ts`, `THANKS`):
 
-> Thank you — that helps {business}.
+> Thank you, that helps {business}.
 
 Signed by the owner: ______  Date: ______  Signed: starters ☐ · /start greeting ☐ · survey question ☐ · thank-you ☐
 
