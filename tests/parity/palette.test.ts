@@ -73,6 +73,8 @@ describe('the palette', () => {
       'voiceAssistant',
       // A conversation gone quiet (the owner, 2026-11-30): its own amber and wash, in the head's middle.
       'quiet', 'quietWash',
+      // Why an Inbox row needs you (the owner, 2026-12-14): a person asked for, and nobody answered yet, each on its wash.
+      'reasonPerson', 'reasonPersonWash', 'reasonFresh', 'reasonFreshWash',
       // The channels' own colours (the owner, 2026-11-26), for their logos alone (brandLogos.ts).
       'logoWhatsapp', 'logoTelegram', 'logoShopify', 'logoTiktokCyan', 'logoTiktokRed',
       'logoInstagram1', 'logoInstagram2', 'logoInstagram3', 'logoInstagram4', 'logoInstagram5',
