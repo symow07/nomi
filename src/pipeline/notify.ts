@@ -891,7 +891,7 @@ export async function deliverOwnerInterruption(deps: NotifyDeps, bid: BusinessId
     return {
       ...facts,
       name: conversationId ? await assistantNameOfConversation(tx, bid, conversationId) : await mainAssistantName(tx, bid),
-      people: await interruptionPeople(tx, bid),
+      people: await interruptionPeople(tx, bid, conversationId),
     };
   });
   if (!found) return 'skipped_no_destination';

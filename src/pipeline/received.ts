@@ -130,6 +130,17 @@ export async function handToPerson(
 }
 
 /**
+ * Rule 176 (0281) — IN THE QUIET AFTER A POLITE CLOSE, nothing is answered and nobody is told, except what a person
+ * must read whatever else holds: a request to delete their data (rule 18) or to stop being messaged. Those are handed
+ * over as `handToPerson` hands any hold over, under their own reason. Null: nothing in the words needs a person.
+ */
+export function quietButAsks(said: readonly { readonly text: string | null }[]): Signal | null {
+  if (said.some((x) => asksForDeletion(x.text ?? '') !== null)) return { kind: 'deletion_requested' };
+  if (said.some((x) => readOptOut(x.text ?? '')?.kind === 'opt_out')) return { kind: 'opted_out' };
+  return null;
+}
+
+/**
  * 0077 — what a dead inbound job leaves for a person: the conversation, and the
  * message its turn never answered. Read defensively — a dead letter is whatever
  * was queued, possibly by an older build — and null when it names no

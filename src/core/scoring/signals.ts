@@ -185,6 +185,13 @@ export type Signal =
    * hears the hand-off sentence.
    */
   | { readonly kind: 'order_status_unknown' }
+  /**
+   * Rule 176 (0281) — the assistant answered this customer REPLIES_A_DAY times since a day ago (or since a person last
+   * handed it back): a person decides whether it keeps answering. `reply_limit`: most of it was about the business;
+   * `reply_limit_idle`: most of it was not.
+   */
+  | { readonly kind: 'reply_limit' }
+  | { readonly kind: 'reply_limit_idle' }
   // --- lead signals: the client is BUYING. These never gate anything. ---
   | { readonly kind: 'high_value'; readonly total: Money }
   | { readonly kind: 'customization_requested' }
@@ -251,6 +258,9 @@ export const PROBLEM_SIGNAL_KINDS = [
   'procedure_handoff',
   // 0256 — "where is my order?" with no order on record, or a stage too old to tell: a person answers.
   'order_status_unknown',
+  // 0281 — the day's replies to one customer are used: a person decides whether the assistant keeps answering.
+  'reply_limit',
+  'reply_limit_idle',
 ] as const satisfies readonly SignalKind[];
 
 const PROBLEM_KINDS = new Set<SignalKind>(PROBLEM_SIGNAL_KINDS);
@@ -289,6 +299,8 @@ export const SIGNAL_SAMPLES: { readonly [K in SignalKind]: Extract<Signal, { kin
   language_held: { kind: 'language_held' },
   procedure_handoff: { kind: 'procedure_handoff' },
   order_status_unknown: { kind: 'order_status_unknown' },
+  reply_limit: { kind: 'reply_limit' },
+  reply_limit_idle: { kind: 'reply_limit_idle' },
   high_value: { kind: 'high_value', total: usd('1') },
   customization_requested: { kind: 'customization_requested' },
   logistics_discussed: { kind: 'logistics_discussed' },
@@ -338,6 +350,8 @@ export const TRIGGER_REASONS = [
   'language_held',
   'procedure_handoff',
   'order_status_unknown',
+  'reply_limit',
+  'reply_limit_idle',
 ] as const;
 
 export type TriggerReason = typeof TRIGGER_REASONS[number];
@@ -380,6 +394,10 @@ export function toTriggerReason(s: Signal): TriggerReason {
       return 'procedure_handoff';
     case 'order_status_unknown':
       return 'order_status_unknown';
+    case 'reply_limit':
+      return 'reply_limit';
+    case 'reply_limit_idle':
+      return 'reply_limit_idle';
     case 'allowance_used':
       return 'allowance_used';
     case 'billing_lapsed':
@@ -484,6 +502,10 @@ export function computeScores(signals: readonly Signal[]): Scores {
         break;
       case 'order_status_unknown':
         problem = 100; // absolute: no order on record, or a stage too old to tell; a person answers.
+        break;
+      case 'reply_limit':
+      case 'reply_limit_idle':
+        problem = 100; // absolute: the day's replies to this customer are used; a person decides.
         break;
       case 'complaint':
         problem += 40;

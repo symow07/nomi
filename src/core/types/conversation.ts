@@ -116,4 +116,14 @@ export type ConversationState = {
    * (pipeline/turn.ts). Null until then.
    */
   readonly aiDisclosureDeliveredAt: Date | null;
+
+  /**
+   * Rule 176 (0281) — messages in a row the analyser read as not about the business (off topic, a prank, abuse), and
+   * after the polite close, until when the assistant stays quiet and why. Absent: none (every state built before).
+   */
+  readonly offTopicStrikes?: number;
+  readonly quiet?: { readonly until: Date; readonly why: OffTopicWhy } | null;
 };
+
+/** Rule 176 — what the analyser read a message as, when it was not about the business. */
+export type OffTopicWhy = 'off_topic' | 'prank' | 'abusive';

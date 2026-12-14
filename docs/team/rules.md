@@ -197,6 +197,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **171** The site shows today's app as it is: pictures of the running demo shop at their own size, never larger · [`pages`](rules/pages.md)
 - **172** Team: every person's seat and what they did; figures for the owner and leads, each person their own · [`workspaces`](rules/workspaces.md)
 - **173** The chat on the business's own website: black or the site's colour, the shop's name and logo, Nomi's mark on the button only, on the site's own names · [`channels`](rules/channels.md)
+- **176** A customer not here to buy: steered back, closed politely, quiet 24 hours; 30 replies a day, then a person decides · [`assistant`](rules/assistant.md)
 
 ## Read next
 

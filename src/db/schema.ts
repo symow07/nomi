@@ -79,6 +79,10 @@ export interface Database {
     // 0229 — the procedure this conversation follows, and the step last done.
     procedure_id: string | null;
     procedure_step: number | null;
+    // 0281 (rule 176) — messages in a row not about the business, and the quiet after the polite close.
+    off_topic_strikes: Generated<number>;
+    quiet_until: Timestamp | null;
+    quiet_why: string | null;
   };
   messages: {
     id: Generated<string>;

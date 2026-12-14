@@ -1,4 +1,5 @@
 import type { ConversationState, PendingQuestion, Phase, ProductMatch } from '../types/conversation.js';
+import type { Topic } from './offTopic.js';
 import type { Quote } from '../types/commerce.js';
 import { advance } from './phase.js';
 import { aiMaySpeak, ownershipOf } from './ownership.js';
@@ -52,6 +53,12 @@ export type Analysis = {
    * (`not_answered`), absent means this analyser was not asked.
    */
   readonly wantsDeletion?: boolean | null;
+  /**
+   * Rule 176 (0281) — what the message is about: the business (anything a customer of a shop would write, small talk
+   * and greetings included), or not (off topic, a prank, abuse). Null: the answer could not be read, which is taken as
+   * about the business. Absent: this analyser does not answer the question. src/core/conversation/offTopic.ts.
+   */
+  readonly topic?: Topic | null;
   /**
    * 0229 — the id of the owner's procedure this message starts, from the list the analyser was given; null when none
    * fits or none was given; absent when this analyser does not answer the question. The turn checks the id against

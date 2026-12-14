@@ -1,4 +1,5 @@
 import { rungOf } from '../core/trust/ramp.js';
+import { forModel, MODEL_TEXT_MAX, quietUntil, steerFor } from '../core/conversation/offTopic.js';
 import type { Tenant } from '../db/ports.js';
 import { asksForSample, sampleAnswerContext } from '../core/commerce/samples.js';
 import { asksOrderStatus, orderStageStale, orderStatusDate, orderStatusReply } from '../core/commerce/orderState.js';
@@ -355,8 +356,11 @@ export type ForbiddenInHerText = {
   readonly path: 'order_status' | 'taught_answer';
 };
 
-export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<TurnResult> {
+export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise<TurnResult> {
   const { tenant, retriever, analyzer, replyWriter } = ports;
+  // Rule 176 — no model reads more than MODEL_TEXT_MAX characters of one message: a pasted essay costs no more than a
+  // question. The whole message is on the timeline already; only what the turn reads is cut.
+  const req: TurnRequest = whole.text.length > MODEL_TEXT_MAX ? { ...whole, text: forModel(whole.text) } : whole;
   const t0 = Date.now();
   const timings = { retrievalMs: 0, analyzerMs: 0, replyMs: 0, totalMs: 0 };
   const usage = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
@@ -813,6 +817,26 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   const answersStop = optingOut && (offAList || !signals.some((s) => s.kind === 'deletion_requested'));
   let notice: Notice | null = null;
 
+  /**
+   * Rule 176 (0281) — A MESSAGE NOT ABOUT THE BUSINESS. The analyser said what this one is about; a reply that would
+   * have been written instead steers back to what the shop sells (the first in a row) or closes politely (the second,
+   * or the first abusive one), with no price, product fact, order, taught or kept answer in it. A message about the
+   * business puts the strikes back to 0; a turn with no analysis, or one that is not a written reply, leaves them.
+   */
+  const strikesBefore = state.offTopicStrikes ?? 0;
+  const reading = steerFor(analysis?.topic, strikesBefore);
+  // A question about their order is the business's, whatever the analyser read: it is answered as ever.
+  const aboutAnOrder = asksOrderStatus(req.text) || readOrderAsk(req.text) !== null;
+  const steer = analysis !== null && decision.action.kind === 'generate_reply' && !aboutAnOrder ? reading.steer : null;
+  const strikesAfter = analysis === null || (reading.steer !== null && steer === null) ? strikesBefore : reading.strikes;
+  if (steer !== null) {
+    quote = null;
+    quoteInputs = null;
+    quoteRefusal = null;
+    basket = null;
+    bankWhyNot.add('off_topic');
+  }
+
   switch (decision.action.kind) {
     case 'silent': {
       // A person holds the conversation: the assistant says nothing — except
@@ -931,7 +955,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       productSearchedUnder = identifiedProductId;
       // B2 (0268) — with the message's meaning, made once for the product search above: a fact is found by what it
       // means too ("do you deliver to Lyon?" finds "Shipping: all of France").
-      knowledge = await tenant.knowledge.retrieve({
+      // Rule 176 — a message not about the business is answered from no fact at all.
+      knowledge = steer !== null ? [] : await tenant.knowledge.retrieve({
         query: req.text, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(req.text)) ?? null,
       });
       searchSpend();
@@ -1200,7 +1225,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       }
       if (reply === null && offline) throw offline.error;
       // Rule 159 — the vault's guidance for the writer: how a good seller handles this moment, never a fact.
-      const guidance = reply === null ? knowHowFor(req.text, gateLang) : [];
+      const guidance = reply === null && steer === null ? knowHowFor(req.text, gateLang) : [];
       knowHowGuided = guidance.map((e) => e.id);
 
       const tw = Date.now();
@@ -1212,7 +1237,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           text: req.text,
           quote,
           replyLanguage,
-          nextQuestion,
+          nextQuestion: steer === null ? nextQuestion : null,
           retryAfterViolation: attempt > 0,
           ...(lastViolation ? { violation: lastViolation } : {}),
           knowledge,
@@ -1235,6 +1260,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           firstMessage: earlierSaid.length === 0,
           // Rule 159 — absent when the vault has nothing for this message: the prompt is then today's, byte for byte.
           ...(guidance.length ? { knowHow: guidance.map((e) => ({ title: e.title, principle: e.principle, do: e.do, dont: e.dont })) } : {}),
+          // Rule 176 — not about the business: steer back, or close. Absent otherwise: the prompt is today's, byte for byte.
+          ...(steer !== null ? { steer } : {}),
         });
         usage.llmCalls++;
         usage.inputTokens += w.usage.inputTokens;
@@ -1554,6 +1581,14 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     // 0080 — an order this customer said yes to waits for the owner.
     orderWaiting: await tenant.orderProposals.waiting(req.conversationId),
   });
+
+  /*
+   * Rule 176 — what this turn leaves of the strikes, and the quiet a polite close starts: only while the close itself is
+   * the reply (a hand-off that replaced it starts no quiet). Any other turn that ran ends a quiet that was over.
+   */
+  const closed = steer === 'close' && reply !== null && notice === null && analysis?.topic && analysis.topic !== 'business'
+    ? { until: quietUntil(ports.now()), why: analysis.topic } : null;
+  newState = { ...newState, offTopicStrikes: strikesAfter, quiet: closed };
 
   timings.totalMs = Date.now() - t0;
   return {

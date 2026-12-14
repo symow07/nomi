@@ -563,7 +563,10 @@ import type { Db } from './client.js';
 //       sales_read_at / sales_read_outcome, shopify_sales_workspaces() (0276; rule 166, the owner, 2026-12-11).
 // 277 = team seats: people.title, languages and a photo (photo_type, photo_bytes, photo_at), forgotten on archive (0277; rule 172).
 // 278 = the chat on the business's own website: web_chat_look (0278; rule 173; the owner, 2026-12-12).
-export const REQUIRED_SCHEMA_VERSION = 278;
+// 281 = a customer who is not here to buy: conversation_state.off_topic_strikes, quiet_until, quiet_why;
+//       customer_reply_hold() (quiet, 30 replies a day); hand-off reasons reply_limit / reply_limit_idle; a reply on an
+//       off-topic strike does not count the customer (0281; rule 176). 279 and 280 are held by other work.
+export const REQUIRED_SCHEMA_VERSION = 281;
 
 export type SchemaState = {
   readonly required: number;
