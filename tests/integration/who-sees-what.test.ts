@@ -20,7 +20,7 @@ type Db = import('../../src/db/client.js').Db;
 type Tx = import('../../src/db/client.js').Tx;
 
 /** Tables that name a customer and are left out on purpose (0279 says why). */
-const LEFT_OUT = ['answer_bank', 'customers_answered', 'invoice_reminders', 'invoice_sends', 'parties'];
+const LEFT_OUT = ['answer_bank', 'customers_answered', 'invoice_reminders', 'invoice_sends', 'parties', 'team_messages'];
 
 d('rule 174 · who sees what (requires DATABASE_URL)', { timeout: 120_000 }, () => {
   let db: Db;

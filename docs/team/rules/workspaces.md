@@ -85,9 +85,22 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **The owner's switch on Team** (`POST /app/settings/people/sees`, owner only): every teammate sees every customer (`businesses.team_sees = 'everyone'`, the default, as before), or each teammate sees only the customers they hold and the ones no person holds yet, waiting for anyone or answered by the assistant (`'assigned'`; the owner, 2026-12-12: unassigned included).
    - **Who is held:** a member of the team (`kind = 'team'`, not the owner). The owner and a team lead always see everyone; an accountant still sees nothing of the sales side (0177). A customer with no conversation yet (typed in, imported) belongs to nobody and is seen.
    - **The database holds it, not each page.** Every table under row security that names a customer or a conversation carries three RESTRICTIVE policies (`assigned_only_read`, `_change`, `_remove`) through `viewer_restricted()`, `viewer_sees_conversation()` and `viewer_sees_client()`, read from the viewer's own person row (`app.viewer_id`). So the Inbox, search, customer records, Copilot, exports and links follow it with no code of their own. Inserting is never held, and a change may leave a row unseen: a member can hand what they hold to someone else. Outside a signed-in request (the worker, webhooks, tools) nothing changes.
-   - **Left out, each for a reason:** `answer_bank` (the workspace's knowledge), `customers_answered` (the plan's count), the books' `parties`, `invoice_reminders`, `invoice_sends` (closed to the team already). A new table that names a customer must take the policies or a reason on that list.
+   - **Left out, each for a reason:** `answer_bank` (the workspace's knowledge), `customers_answered` (the plan's count), the books' `parties`, `invoice_reminders`, `invoice_sends` (closed to the team already), and `team_messages` (rule 177: a team message keeps its words for everyone in its room and hides only the customer card). A new table that names a customer must take the policies or a reason on that list.
    - A held teammate's Team page says so (`seat.caption.ownOnly`).
    - Tests: `tests/integration/who-sees-what.test.ts`, `tests/parity/who-sees-what.test.ts`.
+
+176. **@mentions and My desk (the owner, 2026-12-12: "build team chat too, with @mentions"; migration 0281 `team_talk`; `src/core/conversation/mentions.ts`, `src/db/teamTalk.ts`, `src/api/web/teamTalk.ts`).**
+   - **A mention** is "@" and a teammate's name in a conversation's note or a team message: the whole name, or the first word when no one else on the team shares it, any case, NFKC. The longest name wins; a letter before "@" is an e-mail address, not a mention; nobody names themselves; an accountant is never named. Each person named gets one `team_mentions` row, written in the same transaction as the note or the message. Notes and messages show each mention marked (`mentionHtml`).
+   - **Only the person named and the writer read a mention** (`team_mentions_own`, restrictive); a mention about a customer the reader may not open is held by rule 174's policies like any other customer row.
+   - **My desk** (`/app/team/desk`, anyone on the sales side): customers waiting on me, customers handed to a person whom nobody holds yet (each with "Take it": `POST /app/team/take` with `conv`, taken only while still nobody's, through `takeOver`), my mentions (marked seen once shown), my week's figures, and who is here.
+   - The conversation's More menu says how to name someone under the note box.
+177. **Team messages (same migration; `/app/team/messages`).**
+   - **Rooms:** Everyone, and one room for each two people (`dm:<id>:<id>`, ids in order). A two-person room is theirs alone: `team_messages_private` (restrictive) lets nobody else read it, the owner included. Nobody deletes or edits a message (no grant).
+   - **A customer card:** a message may carry one conversation the writer may open ("Send to the team" in a conversation's More menu opens Messages with it chosen). A reader who may not open that customer (rule 174) reads the words and "a customer you can't open", never the name.
+   - **What waits:** messages written by others after the reader last opened that room (`team_reads`; before the first open, after the person joined) and mentions not seen. Team, My desk and Messages share one row of tabs with those counts, and Team on the rail carries their sum.
+   - **Erasing a customer** deletes the mentions about them and takes the card off messages, keeping the words (the erasure contract, 0281).
+   - A teammate's seat has "Message …" in place of "Edit your profile".
+   - Tests: `tests/integration/team-talk.test.ts`, `tests/parity/team-talk.test.ts`.
 
 ## Read next
 

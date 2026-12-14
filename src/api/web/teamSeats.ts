@@ -34,7 +34,24 @@ import * as show from './values.js';
 export const TEAM_PAGE = '/app/team';
 export const TEAM_PROFILE_PAGE = '/app/team/profile';
 export const seatHref = (id: string): string => `${TEAM_PAGE}/${encodeURIComponent(id)}`;
+export const DESK_PAGE = `${TEAM_PAGE}/desk`;
+export const TALK_PAGE = `${TEAM_PAGE}/messages`;
+export const talkWith = (personId: string): string => `${TALK_PAGE}?with=${encodeURIComponent(personId)}`;
 export const seatPhotoHref = (id: string, at: Date): string => `${seatHref(id)}/photo?v=${at.getTime()}`;
+
+
+/** Rules 176 and 177 — Team · My desk · Messages. */
+export type TeamTab = 'team' | 'desk' | 'messages';
+export type TeamCounts = { readonly mentions: number; readonly messages: number };
+
+/** Team · My desk · Messages: one row of tabs on all three, each with what waits there. */
+export function teamTabs(locale: Locale, on: TeamTab, counts: TeamCounts): string {
+  const tab = (k: TeamTab, href: string, label: string, n: number) =>
+    `<a class="tab${k === on ? ' on' : ''}"${k === on ? ' aria-current="page"' : ''} href="${href}">${esc(label)}${n > 0
+      ? ` <span class="tm-n" aria-label="${esc(tn(locale, 'talk.new.aria', n, { n: show.count(locale, n) }))}">${esc(show.railFigure(locale, n))}</span>` : ''}</a>`;
+  return `<nav class="tabs tm-tabs" aria-label="${esc(t(locale, 'nav.team'))}">${tab('team', TEAM_PAGE, t(locale, 'nav.team'), 0)}${
+    tab('desk', DESK_PAGE, t(locale, 'desk.title'), counts.mentions)}${tab('messages', TALK_PAGE, t(locale, 'talk.title'), counts.messages)}</nav>`;
+}
 
 const words = (text: string): string => `<bdi>${esc(text)}</bdi>`;
 
@@ -53,7 +70,7 @@ const roleOf = (locale: Locale, p: Pick<SeatPerson, 'isOwner' | 'kind'>): string
     : p.kind === 'lead' ? 'team.role.lead' : 'team.role.team');
 
 const ONLINE_MS = 5 * 60_000;
-const isHere = (p: Pick<SeatPerson, 'lastSeenAt'>, now: Date): boolean =>
+export const isHere = (p: Pick<SeatPerson, 'lastSeenAt'>, now: Date): boolean =>
   p.lastSeenAt !== null && now.getTime() - p.lastSeenAt.getTime() < ONLINE_MS;
 const presence = (locale: Locale, p: Pick<SeatPerson, 'lastSeenAt'>, now: Date): string => isHere(p, now)
   ? `<span class="ts-here">${esc(t(locale, 'people.online'))}</span>`
@@ -64,28 +81,28 @@ const periodTabs = (locale: Locale, base: string, period: TeamPeriod): string =>
     `<a class="tab${p === period ? ' on' : ''}"${p === period ? ' aria-current="page"' : ''} href="${esc(p === 'week' ? base : `${base}?period=${p}`)}">${esc(t(locale, `reports.period.${p}`))}</a>`).join('')}</div>`;
 
 /** A person's own colour (rule 172): one of the eight team hues, by their id, the same on every page of Team. */
-const toneOf = (id: string): string => `tc${tintOf(id)}`;
-const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+export const toneOf = (id: string): string => `tc${tintOf(id)}`;
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 const isAway = (p: Pick<SeatPerson, 'awayUntil'>, now: Date): boolean => p.awayUntil !== null && p.awayUntil.getTime() > now.getTime();
 /** Here, away until a time, or last seen: one short line. */
-const presenceShort = (locale: Locale, p: Pick<SeatPerson, 'lastSeenAt' | 'awayUntil'>, now: Date): string =>
+export const presenceShort = (locale: Locale, p: Pick<SeatPerson, 'lastSeenAt' | 'awayUntil'>, now: Date): string =>
   isAway(p, now) ? t(locale, 'seat.awayUntil', { when: show.until(locale, p.awayUntil!, now) })
     : isHere(p, now) ? t(locale, 'people.online')
       : p.lastSeenAt ? t(locale, 'people.lastSeen', { when: show.when(locale, p.lastSeenAt, now) }) : t(locale, 'people.notSeen');
 
 /** The five figures a person is ranked and told by, in the order the chips show them. */
-const FIGS = ['replies', 'customers', 'first', 'closed', 'changed'] as const;
-type Fig = typeof FIGS[number];
-const FIG_LABEL: Readonly<Record<Fig, MessageKey>> = {
+export const FIGS = ['replies', 'customers', 'first', 'closed', 'changed'] as const;
+export type Fig = typeof FIGS[number];
+export const FIG_LABEL: Readonly<Record<Fig, MessageKey>> = {
   replies: 'seat.col.replies', customers: 'seat.col.customers', first: 'seat.col.first', closed: 'seat.col.closed', changed: 'seat.col.changed',
 };
-const figOf = (f: SeatFigures | undefined, k: Fig): number | null => !f ? null
+export const figOf = (f: SeatFigures | undefined, k: Fig): number | null => !f ? null
   : k === 'first' ? f.firstReplySeconds : k === 'replies' ? f.replies : k === 'customers' ? f.customers : k === 'closed' ? f.closed : f.changed;
-const figText = (locale: Locale, k: Fig, v: number | null): string =>
+export const figText = (locale: Locale, k: Fig, v: number | null): string =>
   v === null ? '—' : k === 'first' ? duration(locale, v) : show.count(locale, v);
 /** Better than before: more of everything, a shorter first wait. */
 const better = (k: Fig, now: number, before: number): boolean => (k === 'first' ? now <= before : now >= before);
-const beforeLine = (locale: Locale, k: Fig, period: TeamPeriod, now: number | null, before: number | null): string =>
+export const beforeLine = (locale: Locale, k: Fig, period: TeamPeriod, now: number | null, before: number | null): string =>
   now === null || before === null ? '' : `<span class="ts-delta ${better(k, now, before) ? 'up' : 'down'}">${esc(t(locale, 'seat.before', {
     when: t(locale, `seat.before.${period}`), value: figText(locale, k, before) }))}</span>`;
 
@@ -109,6 +126,8 @@ export type TeamPageView = {
   readonly figures: Pick<TeamFigures, 'byPerson' | 'nomi' | 'before' | 'series' | 'nomiSeries'>;
   readonly holdings: ReadonlyMap<string, SeatHolding>;
   readonly waitingForAnyone: number;
+  /** What waits from the team for the reader, on the tabs. */
+  readonly counts?: TeamCounts;
   readonly flash: Flash | null;
 };
 
@@ -119,7 +138,7 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
   const F = v.figures;
   const sees = (id: string) => v.seesAll || id === v.me;
 
-  const top = `<header class="results-header ts-header"><div class="ts-title"><h1 class="page">${words(t(locale, 'nav.team'))}</h1>
+  const top = `${teamTabs(locale, 'team', v.counts ?? { mentions: 0, messages: 0 })}<header class="results-header ts-header"><div class="ts-title"><h1 class="page">${words(t(locale, 'nav.team'))}</h1>
     <p class="caption muted">${words(t(locale, v.seesAll ? 'seat.caption.all' : v.ownOnly ? 'seat.caption.ownOnly' : 'seat.caption.own'))}</p></div>
     <div class="ts-head-acts">${periodTabs(locale, TEAM_PAGE, v.period)}${deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit'))}</div></header>${flashBanner(v.flash)}`;
 
@@ -323,7 +342,7 @@ export function renderSeatPage(v: SeatPageView, locale: Locale, now: Date): stri
   ].join('');
   const hero = `<header class="ts-hero"><span class="ts-cover" aria-hidden="true"></span><div class="ts-hero-id">${seatFace(p, 'xl', 'ts-face')}
     <div class="ts-hero-t"><h1 class="page"><bdi>${esc(p.name)}</bdi></h1><p class="ts-tags">${tags}</p></div>
-    ${p.id === v.me ? `<p class="ts-hero-acts">${deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit'))}</p>` : ''}</div></header>`;
+    <p class="ts-hero-acts">${p.id === v.me ? deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit')) : deeper(talkWith(p.id), t(locale, 'talk.write.to', { person: firstName(p.name) }))}</p></div></header>`;
   const main = v.full
     ? `${figures}<div class="ts-cols"><section class="rc-story ts-acts" aria-labelledby="ts-act-h"><h2 id="ts-act-h" class="rc-h2">${esc(t(locale, 'seat.activity'))}</h2>${activity}</section>${holds}</div>`
     : `<p class="ts-panel ts-private-note">${esc(t(locale, 'seat.figuresPrivate'))}</p>`;

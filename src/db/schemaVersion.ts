@@ -565,7 +565,10 @@ import type { Db } from './client.js';
 // 278 = the chat on the business's own website: web_chat_look (0278; rule 173; the owner, 2026-12-12).
 // 279 = who sees what: businesses.team_sees, viewer_restricted(), viewer_sees_conversation/client() and the
 //       assigned_only_* policies on every table that names a customer (0279; rule 174).
-export const REQUIRED_SCHEMA_VERSION = 279;
+// 281 = the team talks to itself: team_messages (Everyone, or two people), team_mentions (@name in a note or a message),
+//       team_reads; two people's room and a person's mentions held in the database (0281; rules 176, 177).
+//       (0280 is the website's site reading, PR 599; either may land first.)
+export const REQUIRED_SCHEMA_VERSION = 281;
 
 export type SchemaState = {
   readonly required: number;
