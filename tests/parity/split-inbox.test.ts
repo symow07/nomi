@@ -67,13 +67,14 @@ describe('the rows', () => {
   const opened = conv('2', { awaitingReview: true, unopened: false });
   const quiet = conv('3', { stage: 'order', value: moneyFromRow('1450.50', 'USD') });
 
-  it('photo or initial, name, product photo, stage, value, the date (G7): in that order', () => {
+  // The owner, 2026-12-14: on a row that needs you, the stage's place holds why, as a coloured chip (inbox-reason-chips).
+  it('photo or initial, name, product photo, stage (or why it needs you), value, the date (G7): in that order', () => {
     const [row] = rowsOf(withoutIsolates(draw(list({ conversations: [needing] }))));
     const at = (needle: string): number => { const i = row!.indexOf(needle); expect(i, needle).toBeGreaterThan(-1); return i; };
     expect(at('class="face-link si-face"')).toBeLessThan(at('class="sp-rname"'));
     expect(at('class="sp-rname"')).toBeLessThan(at('class="sp-thumb sp-thumb-s"'));
-    expect(at('class="sp-thumb sp-thumb-s"')).toBeLessThan(at('>Price given<'));
-    expect(at('>Price given<')).toBeLessThan(at('$3,900'));
+    expect(at('class="sp-thumb sp-thumb-s"')).toBeLessThan(at('class="sp-chip is-why'));
+    expect(at('class="sp-chip is-why')).toBeLessThan(at('$3,900'));
     expect(at('$3,900')).toBeLessThan(at('Nov 2'));
   });
 

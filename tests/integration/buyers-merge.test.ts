@@ -341,7 +341,8 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(row).toContain('<bdi class="sp-rname"><mark class="hit">Zhang</mark> Wei</bdi>');
     expect(row).toContain('<bdi class="si-last">hello from Zhang Wei</bdi>');
     expect(row).not.toContain('class="si-by"'); // the customer's own words need no invented speaker
-    expect(row).toContain('<span class="sp-chip">Asked</span>');
+    // Nobody answered him, so the stage's place says why he needs you (the owner, 2026-12-14: coloured reason chips).
+    expect(row).toContain('<span class="sp-chip is-why rs-fresh">No reply yet</span>');
     expect(row).toContain('<span class="sp-rval"></span>'); // this fixture has no price or order value
     // Jury fix C2 — nobody answered him: the row says how long he has waited, where the day stood.
     expect(withoutIsolates(row)).toMatch(/<span class="sp-rday is-waiting">Waiting \d+ min<\/span>/);
