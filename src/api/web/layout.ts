@@ -22,7 +22,7 @@ import { zoneChoices, zoneLabelsAmong, zonesOf } from '../../core/owner/zones.js
 import { asksCurrency, currencyLabel, CURRENCY_CHOICES } from '../../core/owner/currencies.js';
 import { type Locale, dirOf, LOCALES, LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { messageLocale, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, assistantName, businessName, needsYouCount, needsYouSince, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
+import { t, assistantName, businessName, needsYouCount, needsYouSince, teamNewCount, tn, workspaceFrozen, workspaceFrozenWhy, booksShown, viewerRole } from './say.js';
 import { cssVariables } from '../../core/owner/css.js';
 import { DESIGN_TOKENS, PUBLIC_TOKENS } from '../../core/owner/tokens.js';
 import { railFigure } from './values.js';
@@ -3467,9 +3467,10 @@ export function shell(input: {
   const entry = (id: string, href: string, key: MessageKey, shape: RailIcon | null, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
-    const waiting = id === 'inbox' ? needsYouCount() : null;
+    // Rule 178 — Team counts what waits from the team: mentions not seen and messages not read.
+    const waiting = id === 'inbox' ? needsYouCount() : id === 'team' ? teamNewCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
-    const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, 'nav.needsYou', waiting))}"` : '';
+    const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, id === 'team' ? 'talk.new.aria' : 'nav.needsYou', waiting))}"` : '';
     return `<a href="${href}" class="navlink${extra}${on ? ' active' : ''}" data-nav="${id}"${attrs}${on ? ' aria-current="page"' : ''}${aria}>${shape ? railIcon(shape) : navGlyph(id)}<span class="nl-body"><span class="nl-text">${wordsHtml(locale, key)}</span>${badge}</span></a>`;
   };
   if (role === 'accountant') {

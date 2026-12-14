@@ -13,6 +13,11 @@ import { workspaceZone } from './zone.js';
 import { t } from './say.js';
 import type { WebDeps, WebKit } from './app.js';
 import { viewerHeldToOwn } from '../../db/whoSees.js';
+import {
+  EVERYONE, roomOf, otherIn, talkPeople, teamUnread, mentionsFor, markMentionsSeen, roomsFor, roomMessages, postTeamMessage,
+  markRoomRead, cardChoices, cardChoice, nobodyHolds, isUnclaimed, type PostOutcome,
+} from '../../db/teamTalk.js';
+import { renderDesk, renderTalk, DESK_PAGE, TALK_PAGE, talkWith } from './teamTalk.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,6 +46,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
         ownOnly: await viewerHeldToOwn(tx) };
     });
     const me = meIn(v.people, who.id, who.isOwner)?.id ?? who.id;
+    const counts = await withTenantTx(deps.db, bid, (tx) => teamUnread(tx, bid, me));
     // A teammate's figures go only to the owner and leads (the owner's pick, 2026-12-12): the rest are not even drawn.
     const own = <T,>(m: ReadonlyMap<string, T>) => (seesAll ? m : new Map([...m].filter(([id]) => id === me)));
     const figures = { byPerson: own(v.byPerson), nomi: v.nomi, before: { byPerson: own(v.before.byPerson), nomi: v.before.nomi }, series: own(v.series), nomiSeries: v.nomiSeries };
@@ -49,7 +55,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
       bodyHtml: renderTeamPage({
         people: v.people, me, seesAll, ownOnly: v.ownOnly, period, figures,
         holdings: seesAll ? v.holdings : new Map([...v.holdings].filter(([id]) => id === me)),
-        waitingForAnyone: v.anyone, flash: takeFlash(req, reply),
+        waitingForAnyone: v.anyone, counts, flash: takeFlash(req, reply),
       }, locale, new Date()),
     };
   }));
@@ -61,10 +67,16 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
   app.post(`${TEAM_PAGE}/take`, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
-    const conv = await withTenantTx(deps.db, bid, (tx) => oldestWaitingForAnyone(tx, bid));
-    if (!conv) return flashTo(reply, TEAM_PAGE, 'seat.take.flash.none');
+    // From My desk, one named customer (rule 177): still handed to a person and held by nobody, or it is gone.
+    const asked = (req.body as Record<string, unknown> | undefined)?.['conv'];
+    const named = typeof asked === 'string' && asked !== '';
+    const back = named ? DESK_PAGE : TEAM_PAGE;
+    const conv = named
+      ? (await withTenantTx(deps.db, bid, (tx) => isUnclaimed(tx, bid, asked)) ? asked : null)
+      : await withTenantTx(deps.db, bid, (tx) => oldestWaitingForAnyone(tx, bid));
+    if (!conv) return flashTo(reply, back, named ? 'desk.take.flash.gone' : 'seat.take.flash.none');
     const r = await takeOver({ db: deps.db, now: () => new Date() }, { businessId: bid, conversationId: conv, actor: personOf(s).id });
-    return r.outcome === 'taken_over' ? flashTo(reply, conversationUrl(conv), 'seat.take.flash.taken') : flashTo(reply, TEAM_PAGE, 'seat.take.flash.failed');
+    return r.outcome === 'taken_over' ? flashTo(reply, conversationUrl(conv), 'seat.take.flash.taken') : flashTo(reply, back, 'seat.take.flash.failed');
   });
 
   /**
@@ -90,6 +102,86 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
       await handTo({ db: deps.db, now: () => new Date() }, { businessId: bid, conversationId: conv, actor: personOf(s).id, toPersonId: to });
     }
     return flashTo(reply, TEAM_PAGE, 'seat.move.flash.done');
+  });
+
+  /** The signed-in person's own seat, or none (a sign-in with no row of its own on the sales side). */
+  const mine = async (s: NonNullable<ReturnType<typeof sessionOf>>, bid: NonNullable<ReturnType<typeof bidOf>>) => {
+    const who = personOf(s);
+    const people = await withTenantTx(deps.db, bid, (tx) => seatPeople(tx, bid));
+    const me = meIn(people, who.id, who.isOwner);
+    return { people, me: me && me.kind !== 'accountant' ? me : undefined };
+  };
+
+  // Rule 177 — My desk: what waits on me, what waits on nobody, who named me (seen once shown), my week, who is here.
+  const deskPage = authed('team', async (s, req, locale, reply) => {
+    const bid = bidOf(s); if (!bid) return '';
+    const { people, me } = await mine(s, bid);
+    const self = me!;
+    const v = await withTenantTx(deps.db, bid, async (tx) => {
+      const figs = await seatFigures(tx, bid, [self], 'week');
+      const mentions = await mentionsFor(tx, bid, self.id);
+      await markMentionsSeen(tx, bid, self.id, mentions.map((m) => m.id));
+      return {
+        waiting: (await seatCustomers(tx, bid, self)).filter((c) => c.waiting), nobody: await nobodyHolds(tx, bid), mentions,
+        figures: figs.byPerson.get(self.id) ?? null, before: figs.before.byPerson.get(self.id) ?? null,
+        counts: await teamUnread(tx, bid, self.id),
+      };
+    });
+    return {
+      title: t(locale, 'desk.title'),
+      bodyHtml: renderDesk({ me: self, people, ...v, period: 'week', flash: takeFlash(req, reply) }, locale, new Date()),
+    };
+  });
+  app.get(DESK_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    return (await mine(s, bid)).me ? deskPage(req, reply) : reply.redirect(TEAM_PAGE);
+  });
+
+  // Rule 178 — team messages: Everyone, or two people alone; read as soon as shown.
+  const talkPage = authed('team', async (s, req, locale, reply) => {
+    const bid = bidOf(s); if (!bid) return '';
+    const { people, me } = await mine(s, bid);
+    const self = me!;
+    const q = (req.query ?? {}) as Record<string, unknown>;
+    const withId = typeof q['with'] === 'string' ? q['with'].toLowerCase() : '';
+    const card = typeof q['card'] === 'string' && UUID_RE.test(q['card']) ? q['card'] : null;
+    const v = await withTenantTx(deps.db, bid, async (tx) => {
+      const talk = await talkPeople(tx, bid);
+      const room = withId && withId !== self.id && talk.some((p) => p.id === withId) ? roomOf(self.id, withId) : EVERYONE;
+      const messages = await roomMessages(tx, bid, room);
+      // Read up to the newest message shown, as Inbox reads a conversation from its latest message.
+      if (messages.length) await markRoomRead(tx, bid, self.id, room, messages[messages.length - 1]!.at);
+      // "Send to the team" names a customer that may be older than the latest choices: it is offered first.
+      const recent = await cardChoices(tx, bid);
+      const asked = card && !recent.some((c) => c.conv === card) ? await cardChoice(tx, bid, card) : null;
+      return { room, messages, rooms: await roomsFor(tx, bid, self.id), choices: asked ? [asked, ...recent] : recent, counts: await teamUnread(tx, bid, self.id) };
+    });
+    return {
+      title: t(locale, 'talk.title'),
+      bodyHtml: renderTalk({ me: self, people, ...v, card, flash: takeFlash(req, reply) }, locale, new Date()),
+    };
+  });
+  app.get(TALK_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    return (await mine(s, bid)).me ? talkPage(req, reply) : reply.redirect(TEAM_PAGE);
+  });
+
+  app.post(TALK_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const bid = bidOf(s); if (!bid) return reply.callNotFound();
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const text = (k: string) => (typeof body[k] === 'string' ? body[k] as string : '');
+    const { me } = await mine(s, bid);
+    if (!me) return flashTo(reply, TEAM_PAGE, 'talk.flash.no_room');
+    const room = text('room') || EVERYONE;
+    const other = otherIn(room, me.id);
+    const back = other ? talkWith(other) : TALK_PAGE;
+    const out: PostOutcome = await withTenantTx(deps.db, bid, async (tx) => (await postTeamMessage(tx, bid, {
+      room, author: { id: me.id, name: me.name }, body: text('body'), conversationId: text('conv') || null,
+    })).outcome);
+    return flashTo(reply, out === 'no_room' ? TALK_PAGE : back, `talk.flash.${out}` as MessageKey);
   });
 
   // A page answers by its wrapper (`authed`), which sends what the render hands back: a redirect is decided first,

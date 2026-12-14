@@ -199,8 +199,65 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
   .ts-photo { display:flex; align-items:flex-start; gap:var(--space-16); flex-wrap:wrap; padding-block:var(--space-12); }
   .ts-photo-acts { display:flex; flex-direction:column; gap:var(--space-8); }
   .ts-upload { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-8); }
+
+  /* Rules 177 and 178: Team, My desk and Messages */
+  .tm-tabs { margin:0; flex-wrap:nowrap; overflow-x:auto; }
+  .tm-tabs .tab { min-block-size:44px; align-content:center; white-space:nowrap; display:inline-flex; align-items:center; gap:var(--space-8); }
+  .tm-n { display:inline-flex; align-items:center; justify-content:center; min-inline-size:1.5rem; padding:0 var(--space-4); border-radius:var(--radius-chip);
+    background:var(--color-cue); color:var(--color-surface); font-size:var(--font-size-caption); font-weight:600; line-height:1.5rem; }
+  .tm-at { background:${mix('var(--color-cue)', 14)}; color:${CUE_MID}; font-weight:600; border-radius:var(--radius-control); padding:0 var(--space-4); }
+  .tm-cols { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:var(--space-20); align-items:start; }
+  .tm-col { display:flex; flex-direction:column; gap:var(--space-20); min-inline-size:0; }
+  .tm-sec .rc-h2 { margin:0 0 var(--space-8); }
+  .tm-row { display:flex; align-items:center; gap:var(--space-12); border-block-start:1px solid var(--color-border); }
+  .tm-row .ts-hold { flex:1 1 auto; min-inline-size:0; border-block-start:0; }
+  .tm-take { flex:none; margin:0; }
+  .tm-week { padding:var(--space-20); border-radius:var(--radius-panel);
+    background:radial-gradient(70% 140% at 100% 0%, ${mix('var(--color-cue)', 16)} 0%, transparent 70%), var(--color-surface); border:1px solid var(--color-border); }
+  .tm-mentions { list-style:none; margin:0; padding:0; }
+  .tm-men > a { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-12); margin-inline:calc(-1 * var(--space-12));
+    border-radius:var(--radius-card); color:var(--color-ink); text-decoration:none; }
+  .tm-men + .tm-men { border-block-start:1px solid var(--color-border); }
+  .tm-men.new > a { background:${mix('var(--color-cue)', 7)}; }
+  .tm-men-h { display:flex; align-items:center; gap:var(--space-8); font-weight:600; }
+  .tm-men-h .rc-time { margin-inline-start:auto; }
+  .tm-new { padding:0 var(--space-8); border-radius:var(--radius-chip); background:var(--color-cue); color:var(--color-surface); font-size:var(--font-size-caption); line-height:1.5rem; }
+  .tm-men-x { color:var(--color-ink-secondary); }
+  .tm-here { list-style:none; margin:0; padding:0; }
+  .tm-here li { display:flex; align-items:center; gap:var(--space-12); min-block-size:52px; border-block-start:1px solid var(--color-border); }
+  .tm-say, .tm-who { color:var(--color-ink); text-decoration:none; font-weight:600; }
+  .tm-say { flex:none; min-block-size:44px; display:inline-flex; align-items:center; box-shadow:inset 0 -2px 0 var(--color-cue); }
+  .tm-split { display:grid; grid-template-columns:18rem minmax(0, 1fr); gap:var(--space-20); align-items:start; }
+  .tm-rooms ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-4); }
+  .tm-room { display:flex; align-items:center; gap:var(--space-12); min-block-size:56px; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card);
+    color:var(--color-ink); text-decoration:none; }
+  .tm-room .caption { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tm-room.on { background:${mix('var(--color-cue)', 12)}; box-shadow:inset 0 0 0 1px ${mix('var(--color-cue)', 40)}; }
+  .tm-all { display:inline-flex; align-items:center; justify-content:center; flex:none; inline-size:36px; block-size:36px; border-radius:var(--radius-chip);
+    background:linear-gradient(125deg, ${CUE_MID}, var(--color-cue) 50%, ${CUE_LIFT}); color:var(--color-surface); }
+  .tm-room-p { display:flex; flex-direction:column; gap:var(--space-16); min-block-size:28rem; }
+  .tm-room-h { padding-block-end:var(--space-12); border-block-end:1px solid var(--color-border); }
+  .tm-who { display:inline-flex; align-items:center; gap:var(--space-12); }
+  .tm-thread { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-16); flex:1 1 auto; }
+  .tm-msg { display:flex; align-items:flex-start; gap:var(--space-12); }
+  .tm-msg.mine { flex-direction:row-reverse; }
+  .tm-b { max-inline-size:min(36rem, 80%); padding:var(--space-12) var(--space-16); border-radius:var(--radius-card); background:var(--color-paper); }
+  .tm-msg.mine .tm-b { background:${mix('var(--color-cue)', 10)}; }
+  .tm-h { display:flex; align-items:baseline; gap:var(--space-8); margin:0 0 var(--space-4); font-weight:600; font-size:var(--font-size-small); }
+  .tm-text { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .tm-card { display:flex; align-items:center; gap:var(--space-12); margin-block-start:var(--space-8); padding:var(--space-8) var(--space-12); min-block-size:44px;
+    border-radius:var(--radius-control); background:var(--color-surface); border:1px solid var(--color-border); color:var(--color-ink); text-decoration:none; }
+  .tm-card-off { border-style:dashed; }
+  .tm-empty { flex:1 1 auto; }
+  .tm-write { display:flex; flex-direction:column; gap:var(--space-8); padding-block-start:var(--space-12); border-block-start:1px solid var(--color-border); }
+  .tm-write textarea { inline-size:100%; min-block-size:5rem; }
+  .tm-write-row { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--space-12); flex-wrap:wrap; }
+  .tm-pick { display:flex; flex-direction:column; gap:var(--space-4); min-inline-size:0; flex:1 1 14rem; }
+  .conv-toteam { display:flex; align-items:center; min-block-size:44px; padding-inline:var(--space-12); color:var(--color-ink); font-weight:600; text-decoration:none; }
   @media (max-width:900px) {
-    .ts-cols { grid-template-columns:minmax(0, 1fr); }
+    .ts-cols, .tm-cols, .tm-split { grid-template-columns:minmax(0, 1fr); }
+    .tm-rooms ul { flex-direction:row; overflow-x:auto; }
+    .tm-room { flex:none; max-inline-size:13rem; }
   }
   @media (max-width:600px) {
     .ts-nowband { grid-template-columns:minmax(0, 1fr); padding:var(--space-16); }
