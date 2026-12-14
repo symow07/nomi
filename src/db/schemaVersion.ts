@@ -566,9 +566,11 @@ import type { Db } from './client.js';
 // 279 = who sees what: businesses.team_sees, viewer_restricted(), viewer_sees_conversation/client() and the
 //       assigned_only_* policies on every table that names a customer (0279; rule 174).
 // 280 = the business's own site looked at weekly, a changed page read again: page_print, site_looked_at (0280; rule 175).
+// 281 = a customer who is not here to buy: conversation_state.off_topic_strikes, quiet_until, quiet_why;
+//       customer_reply_hold() (quiet, 30 replies a day); hand-off reasons reply_limit / reply_limit_idle; a reply on an
+//       off-topic strike does not count the customer (0281; rule 176).
 // 282 = the team talks to itself: team_messages (Everyone, or two people), team_mentions (@name in a note or a message),
 //       team_reads; two people's room and a person's mentions held in the database (0282; rules 177, 178).
-//       (0281 = safeguards, PR 601; it may land after.)
 // 283 = website support, block 3: the page a website-chat customer was on, when they last looked, what was mailed (0283; rule 179).
 export const REQUIRED_SCHEMA_VERSION = 283;
 

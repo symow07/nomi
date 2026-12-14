@@ -6,17 +6,17 @@ takes the next free number, a line here, and its text in the area's file.
 
 | Area | File | Read it before touching |
 |---|---|---|
-| Sending | [`rules/sending.md`](rules/sending.md) | When a reply may leave without the owner: the disclosure gate, Stop, ceilings, the ramp, the send path. |
-| The assistant | [`rules/assistant.md`](rules/assistant.md) | Who the assistant is and how it answers: its name, honesty, hand-offs, voice, procedures, Copilot, what it knows. |
+| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: the disclosure gate, Stop, ceilings, the ramp, the send path. |
+| The assistant | [`rules/assistant.md`](rules/assistant.md) | How the assistant answers: honesty, hand-offs, voice, procedures, Copilot, what it knows. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
-| Pages and design | [`rules/pages.md`](rules/pages.md) | How owner pages are built and behave: the design foundation, values, Today, the calendar, navigation, Reports, help. |
-| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox list, the conversation page, the reply box, the customer record and its preview. |
+| Pages and design | [`rules/pages.md`](rules/pages.md) | How owner pages are built: design, values, Today, the calendar, navigation, Reports, help. |
+| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, the conversation page, the reply box, the customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
-| Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail and Shopify, and how alerts reach the owner. |
-| Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, how a business sells, orders. |
-| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | How a workspace is born, its team, Practice, and what only the operator does. |
-| Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, the model providers. |
-| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Who may change money, billing, the public site, passwords, data deletion. |
+| Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; how alerts reach the owner. |
+| Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
+| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, its team, Practice, what only the operator does. |
+| Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
+| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Who changes money, billing, the public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
 
 ## Every rule, by number
@@ -199,6 +199,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **173** Website chat: the shop's look and name, Nomi's mark on the button only · [`channels`](rules/channels.md)
 - **174** Who sees what: a teammate held to their own customers · [`workspaces`](rules/workspaces.md)
 - **175** The site read weekly; what she taught wins · [`channels`](rules/channels.md)
+- **176** Not here to buy: closed politely, quiet a day; 30 replies a day, then a person · [`assistant`](rules/assistant.md)
 - **177** Mentions, My desk · [`workspaces`](rules/workspaces.md)
 - **178** Team messages · [`workspaces`](rules/workspaces.md)
 - **179** Website support: order check, e-mail ask, brief, mail after leaving · [`channels`](rules/channels.md)

@@ -109,7 +109,9 @@ describe('where Stop is asked', () => {
     expect(src('src/worker/main.ts')).toContain('{ kind: HOLD_REASON[hold] }');
     expect(HOLD_REASON).toEqual({ silenced: 'ops_silenced', stopped: 'assistant_stopped', allowance: 'allowance_used', billing: 'billing_lapsed', trial_over: 'billing_trial_over', plan_limit: 'plan_limit',
       // Jury fix C7 (0248) — held in silence: the worker hands nobody anything for it.
-      not_customer: 'not_customer' });
+      not_customer: 'not_customer',
+      // Rule 176 (0281) — the quiet after a polite close is held in silence too; the day's 30 replies hand it to a person.
+      quiet: 'quiet', reply_limit: 'reply_limit', reply_limit_idle: 'reply_limit_idle' });
   });
 
   it('4.1 fix D4 — the trial over with no card has its own words wherever the lapse has its own, in every language', () => {

@@ -38,7 +38,7 @@ import { allowanceHandoffLine } from '../pipeline/holdLine.js';
 import { practiceOf, conversationExists } from '../db/practice.js';
 import { notePracticeChecks } from '../trust/practiceChecks.js';
 import {
-  handOverUnanswered, handToPerson, recordReceivedMessage, recordTypedMessage, unansweredIn,
+  handOverUnanswered, handToPerson, quietButAsks, recordReceivedMessage, recordTypedMessage, unansweredIn,
 } from '../pipeline/received.js';
 import { parseBusinessId, parseConversationId } from '../core/types/ids.js';
 import { QUEUES, startBoss, INBOUND_WORK, inboundWorkers, inboundGroup, type InboundJob, type NotifyJob, type ProcessRole } from '../queue/boss.js';
@@ -341,8 +341,13 @@ export async function startWorker(
         await markFragmentsProcessed(tx, input.fragmentIds, input.messageId);
         // Jury fix C7 — a sender set aside is held in silence: nobody is handed anything, nobody alerted.
         if (hold === 'not_customer') return null;
-        return handToPerson(tenant, conversationId.value, { kind: HOLD_REASON[hold] },
-          [{ messageId: input.messageId, text: input.text || input.caption }]);
+        const said = [{ messageId: input.messageId, text: input.text || input.caption }];
+        // Rule 176 — and so is a customer in the quiet after a polite close, unless their words need a person.
+        if (hold === 'quiet') {
+          const needs = quietButAsks(said);
+          return needs === null ? null : handToPerson(tenant, conversationId.value, needs, said);
+        }
+        return handToPerson(tenant, conversationId.value, { kind: HOLD_REASON[hold] }, said);
       };
       const before = await turnHold(tx, businessId.value, conversationId.value);
       if (before) return heldTurn(before, null);
@@ -628,13 +633,16 @@ export async function startWorker(
         await markFragmentsProcessed(tx, waiting.map((f) => f.id), job.data.messageId);
         // Jury fix C7 — a sender set aside is held in silence: nobody is handed anything, nobody alerted.
         if (hold === 'not_customer') return null;
+        const said = [{ messageId: job.data.messageId, text: job.data.text || null },
+          ...waiting.map((f) => ({ messageId: f.id, text: f.text }))];
+        // Rule 176 — the quiet after a polite close: held in silence too, unless the words need a person.
+        const needs = hold === 'quiet' ? quietButAsks(said) : null;
+        if (hold === 'quiet' && needs === null) return null;
         // 0076 — his words, and the lines still waiting in his batch: a
         // deletion request among them is written down now, not filed under
         // "stopped" for the owner to notice.
         const handed = await handToPerson(repos, conversationId.value,
-          { kind: HOLD_REASON[hold] },
-          [{ messageId: job.data.messageId, text: job.data.text || null },
-           ...waiting.map((f) => ({ messageId: f.id, text: f.text }))]);
+          hold === 'quiet' ? needs! : { kind: HOLD_REASON[hold as Exclude<TurnHold, 'quiet' | 'not_customer'>] }, said);
         const queued = line !== null && (await enqueueOutboundRow(tx, businessId.value, conversationId.value, line, 'employee')) !== null;
         return { ...handed, queued };
       });
