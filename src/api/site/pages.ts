@@ -297,7 +297,8 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       next: 'pricing',
     };
     case 'pricing': {
-      const extra = plan?.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
+      const shown = v.priceShown === true;
+      const extra = shown && plan?.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
       const priceBlock = plan
         ? `${priceSheet(v, mark)}
 <section class="howstart"><div class="wrap hs2"><div><p class="tag">How you start</p><h2 class="h2">From sign-up to your first customer.</h2></div><div><ol class="path">${start.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="note">${esc(start.line)}</p></div></div></section>
@@ -305,12 +306,13 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
         : `<section class="price"><div class="wrap"><p class="lead">The price is not published yet. Ask for access, and we will tell you before anything is charged.</p></div></section>`;
       return {
         kicker: 'Pricing', title: 'What it costs.', soon: true,
-        lead: plan ? `One plan, with everything in it. ${esc(sitePrice(plan.amountMinor, plan.currency))} a month.` : 'One plan, with everything in it.',
+        lead: plan && shown ? `One plan, with everything in it. ${esc(sitePrice(plan.amountMinor, plan.currency))} a month.` : 'One plan, with everything in it.',
         description: 'One plan with everything in it.',
         after: priceBlock,
         faqs: [
           ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer who is sent a reply in a month counts once, however many messages they send, whether Nomi sent it alone or you approved it. A draft you throw away never counts. Months are counted in UTC.`] as Faq] : []),
           ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, Nomi keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
+          ...(plan && !shown && plan.extraAmountMinor ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, Nomi keeps answering, and each further customer that month is added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
           startFaq, ['Can I stop?', 'Yes. The data page in Settings downloads everything and closes the workspace.'], dataFaq,
         ],
         next: 'trust',
@@ -358,8 +360,10 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
   const plan = v.pricing?.plans[0] ?? null;
   if (!plan) return '';
   const days = v.pricing?.trialDays ?? null;
+  // Rule 188: until the owner shows the price, no figure is drawn; "Coming soon" stands where the amount would.
+  const shown = v.priceShown === true;
   const amt = sitePrice(plan.amountMinor, plan.currency);
-  const extra = plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
+  const extra = shown && plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
   const per = plan.period === 'year' ? 'a year' : 'a month';
   const rows: (readonly [string, string])[] = [
     ['Nomi, on every channel you connect', 'Included'],
@@ -371,12 +375,12 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
     ...(extra ? [['Each further customer that month', `${extra} each`] as const] : []),
   ];
   return `<section class="price" id="price" aria-labelledby="price-h"><div class="wrap cols">
-<div class="l"><p class="tag">The price</p><h2 class="h2" id="price-h">One price. Everything in it.</h2><p class="amt">${esc(amt)}<small>${per}</small></p>
+<div class="l"><p class="tag">The price</p><h2 class="h2" id="price-h">One price. Everything in it.</h2>${shown ? `<p class="amt">${esc(amt)}<small>${per}</small></p>` : '<p class="amt tbd">Coming soon</p>'}
 <p class="pnote">${days ? `${days} days free, counted from the day your first channel can reach your customers. Nothing is charged before they end.` : esc(startOf(v).line)}</p>
 <div class="acts"><a class="btn" href="${esc(v.signUp ?? v.request ?? '/request')}">${esc(startLabel(v))}</a>${more}</div></div>
 <div class="bill rv"><p class="bh"><b>Invoice</b><span>To your business, ${per === 'a year' ? 'each year' : 'each month'}</span></p>
 <ul>${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
-<p class="btot"><span>Total</span><b>${esc(amt)}</b></p><p class="bf">In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}</p><span class="bseal" aria-hidden="true">${mark}</span>${soonSticker('bill')}</div>
+<p class="btot"><span>Total</span>${shown ? `<b>${esc(amt)}</b>` : '<b class="tbd">Coming soon</b>'}</p><p class="bf">${shown ? `In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}` : 'The price is published the day Nomi opens.'}</p><span class="bseal" aria-hidden="true">${mark}</span>${soonSticker('bill')}</div>
 </div></section>`;
 }
 

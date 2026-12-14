@@ -22,10 +22,12 @@ import { validateEnv } from '../../src/main.js';
 
 const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
   seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: 20 };
-type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean; extra?: boolean };
+type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean; extra?: boolean; priceShown?: boolean };
 const input = (o: Over = {}) => ({
   locale: 'en' as const, path: (o.noindex ? '/site' : '/') as '/site' | '/', contact: o.contact === undefined ? 'hello@example.test' : o.contact,
   signIn: 'https://app.example.test/login', signUp: o.signUp ?? null, request: '/request', noindex: o.noindex ?? false,
+  // The price tests below read the figures as shown; rule 188's own tests pass false (the default in production).
+  priceShown: o.priceShown ?? true,
   pricing: o.priced === false ? null : {
     plans: [{ ...plan, extraAmountMinor: o.extra === false ? null : plan.extraAmountMinor }],
     trialDays: o.trialDays === undefined ? 14 : o.trialDays, cardFirst: o.cardFirst ?? true,
@@ -482,5 +484,22 @@ describe('The site · Coming soon stickers (rule 188)', () => {
       const own = [...css.matchAll(new RegExp(`\\.soon(?:\\.| \\.)${c}(?![\\w-])|^\\.${c}\\{|[ ,}]\\.${c}\\{`, 'gm'))].length;
       expect(uses, c).toBe(own);
     }
+  });
+
+  it('until the owner shows the price, no figure is anywhere: "Coming soon" stands where the amount was', () => {
+    const hidden = { priceShown: false };
+    for (const html of [site(hidden), page('pricing', hidden)]) {
+      const sec = section(html, 'price');
+      expect(sec).toContain('<p class="amt tbd">Coming soon</p>');
+      expect(sec).toContain('<span>Total</span><b class="tbd">Coming soon</b>');
+      expect(sec).toContain('<li><span>300 customers a month</span><span>Included</span></li>');
+      expect(sec).not.toMatch(/further customer/i);
+    }
+    // The demo shop's own prices ($50, $63) stay in its scenes; Nomi's own ($49, $0.20 each) are nowhere.
+    for (const [name, html] of all(hidden)) expect(text(html), name).not.toMatch(/\$49|\$0\.20|\bIn USD\b|\$\d+ a month/);
+    expect(text(page('pricing', hidden))).toContain('each further customer that month is added to your next invoice');
+    // Production passes nothing: hidden is the default.
+    const { priceShown: _, ...bare } = input();
+    expect(renderSitePage('pricing', bare)).toContain('<p class="amt tbd">Coming soon</p>');
   });
 });

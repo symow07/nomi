@@ -94,6 +94,9 @@ export type SiteInput = {
   readonly noindex: boolean;
   /** The plan on offer, as the operator defined it from Stripe, with the trial and the card rule. Null: no price. */
   readonly pricing?: SitePricing | null;
+  /** The price's figures are shown (rule 188). Absent or false, Nomi is not open yet: no amount anywhere, "Coming
+   * soon" where the figure stands. The owner turns it on the day Nomi opens for business. */
+  readonly priceShown?: boolean;
 };
 
 /** What the main button says and where it goes, from the sign-up mode and the trial. */
