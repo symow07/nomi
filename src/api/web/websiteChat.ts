@@ -2,11 +2,12 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { GREETING_MAX, HELLO_CHOICES, QUESTION_MAX, QUESTIONS_MAX, inkOn, type LookRefusal, type Platform, type WebChatLook } from '../../core/channel/webChatLook.js';
 import { SEAL_MARK } from '../../channels/web_chat/widget.js';
-import { esc } from './layout.js';
+import { esc, deeper } from './layout.js';
 import { t } from './say.js';
 import { setRow, setSection, saveForm, saveActs } from './settingsPage.js';
 import { icon } from './icons.js';
 import * as show from './values.js';
+import type { Clash, SitePageState } from '../../db/siteReading.js';
 
 /**
  * Rule 173 — Settings › Channels › Your website: how the chat looks on the business's own site (black, or the site's
@@ -26,6 +27,8 @@ const BLACK = '#'.concat('171717');
 
 export const WEBSITE_SAVE = '/app/settings/channels/chat/look';
 export const WEBSITE_CHECK = '/app/settings/channels/chat/check';
+/** Rule 175 — the owner's choice between a line read from the site and one taught. */
+export const WEBSITE_CLASH = '/app/settings/channels/chat/clash';
 
 /** What was typed when the Save was refused, and why. */
 export type WebsiteKept = { readonly values: Readonly<Record<string, string>>; readonly why: LookRefusal };
@@ -36,6 +39,15 @@ export type WebsiteParts = {
   /** The logo's address for the preview (the chat's own `/chat/<key>/logo`), or null. */
   readonly logo: string | null;
   readonly kept?: WebsiteKept | undefined;
+  /** Rule 175 — what the chat knows from the site; absent where pages cannot be read here (no reader). */
+  readonly site?: SiteKnowledge | undefined;
+};
+
+/** Rule 175 — the site's pages that were read, when the site was last looked at, and where it disagrees with her. */
+export type SiteKnowledge = {
+  readonly pages: readonly SitePageState[];
+  readonly lookedAt: Date | null;
+  readonly clashes: readonly Clash[];
 };
 
 const REFUSAL: Readonly<Record<LookRefusal, { readonly field: string; readonly key: MessageKey }>> = {
@@ -114,8 +126,40 @@ function install(locale: Locale, p: WebsiteParts, line: string, tools: (code: st
     <div class="ws-check">${result}${check}</div></section>`;
 }
 
+const READING = '/app/assistant/knowledge/readings/';
+const pagePath = (url: string): string => { try { const u = new URL(url); return u.pathname === '/' ? u.host : u.pathname; } catch { return url; } };
+
+/**
+ * Rule 175 — WHAT YOUR CHAT KNOWS FROM YOUR SITE: each page read from the site (its state, opening its reading), the
+ * door to choose pages (the existing site reading, free until pages are read), when the weekly look last ran, and a
+ * card for every line of the site that disagrees with what the owner taught: she keeps one, the other is archived.
+ */
+function siteSection(locale: Locale, p: WebsiteParts, owner: boolean): string {
+  const k = p.site;
+  if (!k) return '';
+  const site = p.look.siteUrl;
+  const rows = k.pages.map((g) => {
+    const [href, label, tone] = g.rereadWaiting ? [READING + g.rereadWaiting, t(locale, 'site.state.changed'), 'warn']
+      : !g.decided ? [READING + g.id, t(locale, 'site.state.waiting'), 'warn']
+      : [READING + g.id, t(locale, 'site.state.learned', { n: show.count(locale, g.written ?? 0) }), 'ok'];
+    return `<li class="row ws-page"><a href="${esc(href)}"><span class="ws-path" dir="ltr">${esc(pagePath(g.source))}</span></a><span class="pill ${tone}">${esc(label)}</span></li>`;
+  }).join('');
+  const choose = site ? `<p>${deeper(`/app/assistant/knowledge/site?address=${encodeURIComponent(site)}`, t(locale, 'site.choose'))}</p>` : '';
+  const looked = site ? `<p class="caption">${esc(k.lookedAt ? t(locale, 'site.looked', { date: show.date(locale, k.lookedAt) }) : t(locale, 'site.notLooked'))}</p>` : '';
+  const clashes = k.clashes.length === 0 ? '' : `<div class="ws-clashes" id="clashes"><h3 class="set-h">${esc(t(locale, 'site.clash.h'))}</h3><p class="set-help">${esc(t(locale, 'site.clash.help'))}</p>
+    ${k.clashes.map((c) => `<div class="ws-clash"><div class="ws-said2"><span class="caption muted">${esc(t(locale, 'site.clash.site'))} <span dir="ltr">${esc(pagePath(c.site.source))}</span></span><p dir="auto">${esc(c.site.content)}</p></div>
+      <div class="ws-said2"><span class="caption muted">${esc(t(locale, 'site.clash.taught'))}</span><p dir="auto">${esc(c.taught.content)}</p></div>
+      ${owner ? `<form method="post" action="${WEBSITE_CLASH}" class="ws-keep"><input type="hidden" name="site" value="${esc(c.site.id)}" /><input type="hidden" name="taught" value="${esc(c.taught.id)}" />
+        <button class="btn send" type="submit" name="keep" value="taught">${esc(t(locale, 'site.clash.keepTaught'))}</button>
+        <button class="btn" type="submit" name="keep" value="site">${esc(t(locale, 'site.clash.keepSite'))}</button></form>` : ''}</div>`).join('')}</div>`;
+  return `<section class="set-sec" id="site"><h2 class="set-h">${esc(t(locale, 'site.h'))}</h2><p class="set-help">${esc(t(locale, 'site.help'))}</p>
+    ${clashes}
+    ${!site ? `<p class="caption">${esc(t(locale, 'site.needsSite'))}</p>` : rows ? `<ul class="rows ws-pages">${rows}</ul>` : `<p class="caption">${esc(t(locale, 'site.none'))}</p>`}
+    ${choose}${looked}</section>`;
+}
+
 /** The page's sections while the chat is on: how it looks, then putting it on the site. */
 export function websiteSections(locale: Locale, p: WebsiteParts, url: string, tools: (code: string) => string, owner: boolean): string {
   const line = `<script src="${url}/widget.js" async></script>`;
-  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools)}`;
+  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools)}${siteSection(locale, p, owner)}`;
 }

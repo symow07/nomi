@@ -90,6 +90,8 @@ import { confirmOrderProposal, stepIntoOrder } from '../../pipeline/orderProposa
 import { takeOver, resumeAi } from '../../conversations/takeover.js';
 import { ownerReply } from '../../outbound/ownerReply.js';
 import { parseBusinessId } from '../../core/types/ids.js';
+import { clashWith } from '../../core/owner/siteClash.js';
+import { taughtFacts } from '../../db/siteReading.js';
 import { discoverSite, readSitePages, readDocument, renderIntakeForms, renderSitePages, SITE_PAGES_AT_MOST, type DocumentRefusal } from './knowledgeIntake.js';
 import { startPageFacts, loadProposal, confirmPageFacts, renderPageFactsForm, renderProposal, renderReread, rereadCharge, rereadPageFacts, sourceLabel, isPasted, type PageFactsKept, type PageFactsRefusal } from './pageFacts.js';
 import {
@@ -430,7 +432,12 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   app.get('/app/assistant/knowledge/readings/:id', authed('knowledge', async (s, req, locale, reply) => {
     const p = await loadProposal(deps.db, s.businessId, (req.params as { id: string }).id);
     if (!p) { reply.code(404); return missingPage(locale, t(locale, 'pageFacts.notFound'), { href: '/app/assistant/knowledge', label: t(locale, 'knowledge.back') }); }
-    return renderProposal(p, locale, takeFlash(req, reply), Boolean(deps.pageFactsReader),knowledgeFrom(req,'/app/assistant/knowledge?view=readings'));
+    // Rule 175 — a page's line that disagrees with what she taught is shown beside it, and cannot be ticked.
+    const bid = parseBusinessId(s.businessId);
+    const taught = bid.ok && !p.decidedAt && !p.replacedBy && /^https?:\/\//.test(p.source)
+      ? await withTenantTx(deps.db, bid.value, (tx) => taughtFacts(tx, bid.value)) : [];
+    const held = new Map(p.lines.flatMap((l) => { const c = clashWith(l.fact, taught); return c ? [[l.key, c.content] as const] : []; }));
+    return renderProposal(p, locale, takeFlash(req, reply), Boolean(deps.pageFactsReader),knowledgeFrom(req,'/app/assistant/knowledge?view=readings'), held);
   }));
   /**
    * 0220 — READ THE PAGE AGAIN. The GET is the confirm step and spends nothing: what happens to this reading, what
@@ -474,6 +481,9 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     const r = await confirmPageFacts(deps.db, s.businessId, id, personOf(s).name, ticked, label);
     if (r.kind === 'gone') return reply.redirect(readingReturn(req,id));
     if (r.kind === 'none_ticked') return flashTo(reply, readingReturn(req,id), 'pageFacts.flash.noneTicked');
+    // Rule 175 — what disagreed with what she taught was not written: said so; all of it held leaves the reading open.
+    if (r.n === 0) return flashTo(reply, readingReturn(req,id), 'site.flash.allHeld', { n: r.held });
+    if (r.held > 0) return flashTo(reply, knowledgeFrom(req,'/app/assistant/knowledge?view=readings'), 'site.flash.someHeld', { n: r.n, held: r.held });
     // 0220 — approving a reading of a page she had approved before replaced that reading's lines: said so.
     if (p.rereadOf) return flashTo(reply, knowledgeFrom(req,'/app/assistant/knowledge?view=readings'), 'pageFacts.flash.replaced');
     return flashTo(reply, knowledgeFrom(req,'/app/assistant/knowledge?view=readings'), 'pageFacts.flash.written', { n: r.n });
