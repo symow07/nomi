@@ -203,6 +203,8 @@ const SCRIPT_MADE: readonly [RegExp, RegExp][] = [
   [/\[data-drawn-again\]/g, /setAttribute\('data-drawn-again', '1'\)/],
   // Copilot's pane slides only after a person's own press: the conversation's script says so (2026-12-01).
   [/\[data-tool-moves\]/g, /setAttribute\('data-tool-moves', ''\)/],
+  // Today's deck (2026-12-14): the card leaving goes off its side only after a person's tab, arrow or swipe.
+  [/\[data-card="(going|back)"\]/g, /setAttribute\('data-card', back \? 'back' : 'going'\)/],
 ];
 /** States a reader or the script brings to an element the page already holds. */
 const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]|:not\(\[data-tool-open\]\)/g;
