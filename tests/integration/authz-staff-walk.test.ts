@@ -79,7 +79,7 @@ const STAFF_JOB = new Set([
   // takes the oldest customer waiting for anyone, as Take over does from the conversation. Moving others' customers
   // (POST /app/team/move) stays the owner's and the leads'.
   'POST /app/team/profile', 'POST /app/team/profile/photo', 'POST /app/team/take',
-  // Rule 177 (0281) — a team message: everyone on the sales side writes to the team, in rooms they are in.
+  // Rule 178 (0282) — a team message: everyone on the sales side writes to the team, in rooms they are in.
   'POST /app/team/messages',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */

@@ -73,7 +73,7 @@ export async function addStaffNote(db: Db, bid: BusinessId, id: string, text: st
       select ${bid}::uuid, c.id, ${note}, ${who.id}, ${who.name} from conversations c where c.id = ${id}::uuid and c.business_id = ${bid}::uuid
       returning id::text as id`.execute(tx)).rows[0];
     if (!made) return false;
-    // Rule 176 — a teammate named with @ finds it on their desk.
+    // Rule 177 — a teammate named with @ finds it on their desk.
     await recordMentions(tx, bid, { text: note, by: who, conversationId: id, noteId: made.id });
     return true;
   });

@@ -40,7 +40,7 @@ export const talkWith = (personId: string): string => `${TALK_PAGE}?with=${encod
 export const seatPhotoHref = (id: string, at: Date): string => `${seatHref(id)}/photo?v=${at.getTime()}`;
 
 
-/** Rules 176 and 177 — Team · My desk · Messages. */
+/** Rules 177 and 178 — Team · My desk · Messages. */
 export type TeamTab = 'team' | 'desk' | 'messages';
 export type TeamCounts = { readonly mentions: number; readonly messages: number };
 

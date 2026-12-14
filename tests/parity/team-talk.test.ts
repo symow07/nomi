@@ -9,7 +9,7 @@ import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/api/web/say.js';
 
 /**
- * Rules 176 and 177 (0281) — who "@name" names, My desk and team messages as drawn, and their routes. What the
+ * Rules 177 and 178 (0282) — who "@name" names, My desk and team messages as drawn, and their routes. What the
  * database holds (two people's room, a mention's readers, the card under rule 174, erasure) is proven over Postgres
  * in tests/integration/team-talk.test.ts.
  */
@@ -22,7 +22,7 @@ const seat = (id: string, name: string, isOwner = false): SeatPerson => ({
 });
 const people = [seat(A, 'Amina Haddad', true), seat(D, 'Lucía Romero')];
 
-describe('rule 176 · who "@name" names', () => {
+describe('rule 177 · who "@name" names', () => {
   const who = (text: string, writer: string | null = null) => mentionedIds(findMentions(text, team, writer));
   it('the whole name, or a first word no one else shares; the longest wins; any case and width', () => {
     expect(who('@amina can you look?')).toEqual([A]);
@@ -42,7 +42,7 @@ describe('rule 176 · who "@name" names', () => {
   });
 });
 
-describe('rule 177 · rooms', () => {
+describe('rule 178 · rooms', () => {
   it('two people open the same room, whoever opens it; Everyone has no other person', () => {
     expect(roomOf(D, A)).toBe(roomOf(A, D));
     expect(otherIn(roomOf(A, D), A)).toBe(D);
@@ -51,7 +51,7 @@ describe('rule 177 · rooms', () => {
   });
 });
 
-describe('rules 176, 177 · the pages', () => {
+describe('rules 177, 178 · the pages', () => {
   it('in every language: Team, My desk and Messages as one row of tabs, each with what waits', () => {
     for (const l of LOCALES) {
       const tabs = teamTabs(l, 'desk', { mentions: 2, messages: 0 });
@@ -102,7 +102,7 @@ describe('rules 176, 177 · the pages', () => {
     expect(app).toContain('app.get(TALK_PAGE,');
     expect(app).toContain('app.post(TALK_PAGE,');
     expect(app).toContain('isUnclaimed(tx, bid, asked)');
-    const migration = readFileSync('migrations/0281_team_talk.sql', 'utf8');
+    const migration = readFileSync('migrations/0282_team_talk.sql', 'utf8');
     expect(migration).toContain('team_messages_private');
     expect(migration).toContain("revoke update, delete, truncate on %I from nomi_app");
   });

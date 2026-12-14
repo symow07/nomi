@@ -141,7 +141,7 @@ export const RULES = Object.freeze({
   conversation_signals: { do: 'erase' },
   conversation_events: { do: 'erase' },
   conversation_notes: { do: 'erase' },
-  // Rules 176, 177 (0281): a mention about the customer goes; a team message keeps its words and loses the card.
+  // Rules 177, 178 (0282): a mention about the customer goes; a team message keeps its words and loses the card.
   team_mentions: { do: 'erase' },
   team_messages: { do: 'detach', detach: ['conversation_id'], says: 'the team message stays; the customer card goes' },
   // 0247 — a file or a voice message a person sent this customer: theirs.
@@ -430,7 +430,7 @@ export const RULES = Object.freeze({
   shopify_sales_days: { do: 'unrelated' },
   // Rule 173 (0278): how the chat looks on the business's own site, and the site's address; no customer.
   web_chat_look: { do: 'unrelated' },
-  // Rule 177 (0281): when each person last read each team room; no customer.
+  // Rule 178 (0282): when each person last read each team room; no customer.
   team_reads: { do: 'unrelated' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },

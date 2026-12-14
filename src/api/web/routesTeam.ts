@@ -67,7 +67,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
   app.post(`${TEAM_PAGE}/take`, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
-    // From My desk, one named customer (rule 176): still handed to a person and held by nobody, or it is gone.
+    // From My desk, one named customer (rule 177): still handed to a person and held by nobody, or it is gone.
     const asked = (req.body as Record<string, unknown> | undefined)?.['conv'];
     const named = typeof asked === 'string' && asked !== '';
     const back = named ? DESK_PAGE : TEAM_PAGE;
@@ -112,7 +112,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return { people, me: me && me.kind !== 'accountant' ? me : undefined };
   };
 
-  // Rule 176 — My desk: what waits on me, what waits on nobody, who named me (seen once shown), my week, who is here.
+  // Rule 177 — My desk: what waits on me, what waits on nobody, who named me (seen once shown), my week, who is here.
   const deskPage = authed('team', async (s, req, locale, reply) => {
     const bid = bidOf(s); if (!bid) return '';
     const { people, me } = await mine(s, bid);
@@ -138,7 +138,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return (await mine(s, bid)).me ? deskPage(req, reply) : reply.redirect(TEAM_PAGE);
   });
 
-  // Rule 177 — team messages: Everyone, or two people alone; read as soon as shown.
+  // Rule 178 — team messages: Everyone, or two people alone; read as soon as shown.
   const talkPage = authed('team', async (s, req, locale, reply) => {
     const bid = bidOf(s); if (!bid) return '';
     const { people, me } = await mine(s, bid);

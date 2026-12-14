@@ -15,7 +15,7 @@ import {
 } from './teamSeats.js';
 
 /**
- * MY DESK AND TEAM MESSAGES (rules 176 and 177; the owner, 2026-12-12: "build team chat too, with @mentions").
+ * MY DESK AND TEAM MESSAGES (rules 177 and 178; the owner, 2026-12-12: "build team chat too, with @mentions").
  *
  *   - My desk (`/app/team/desk`): what waits on the signed-in person, what waits on nobody (one tap takes it), who
  *     named them, their own week, and who is here.

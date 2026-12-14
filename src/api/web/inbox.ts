@@ -3074,7 +3074,7 @@ export function renderConversationDetail(
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}" aria-describedby="conv-note-hint"></textarea>
         <p class="caption muted" id="conv-note-hint">${esc(t(locale, 'conv.note.hint'))}</p>
         <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>
-    ${/* Rule 177 — this customer, as a card in a team message. */ ''}<a class="conv-toteam" href="${esc(talkCard(d.conversationId))}">${esc(t(locale, 'conv.more.toTeam'))}</a>
+    ${/* Rule 178 — this customer, as a card in a team message. */ ''}<a class="conv-toteam" href="${esc(talkCard(d.conversationId))}">${esc(t(locale, 'conv.more.toTeam'))}</a>
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}

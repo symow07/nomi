@@ -6,12 +6,12 @@ import { IS_SET_ASIDE } from './conversationShelf.js';
 import { WAITING_HUMAN_AGENT } from '../core/conversation/ownership.js';
 
 /**
- * THE TEAM TALKS TO ITSELF (rules 176 and 177, migration 0281; the owner, 2026-12-12: "build team chat too, with
+ * THE TEAM TALKS TO ITSELF (rules 177 and 178, migration 0282; the owner, 2026-12-12: "build team chat too, with
  * @mentions").
  *
  *   · A mention: "@" and a teammate's name in a conversation's note or a team message (`findMentions`). It lands on
  *     the person's desk, and the rail counts the ones not yet seen.
- *   · A team message: in the Everyone room, or two people alone. Two people's room is theirs (0281 holds it in the
+ *   · A team message: in the Everyone room, or two people alone. Two people's room is theirs (0282 holds it in the
  *     database). A message may carry one customer as a card; whoever may not open that customer (rule 174) sees the
  *     words without the card.
  */
@@ -225,7 +225,7 @@ export async function talkMeId(tx: Tx, B: BusinessId, who: { readonly id: string
     .execute(tx)).rows[0]?.id ?? null;
 }
 
-/** Rule 177 — the rail's number on Team: mentions not seen and messages not read, together. */
+/** Rule 178 — the rail's number on Team: mentions not seen and messages not read, together. */
 export async function teamNewFor(tx: Tx, B: BusinessId, who: { readonly id: string; readonly isOwner: boolean }): Promise<number> {
   const me = await talkMeId(tx, B, who);
   if (!me) return 0;

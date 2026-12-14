@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- 0281 — THE TEAM TALKS TO ITSELF (rules 176 and 177; the owner, 2026-12-12: "build team chat too, with
+-- 0282 — THE TEAM TALKS TO ITSELF (rules 177 and 178; the owner, 2026-12-12: "build team chat too, with
 -- @mentions"; 2026-12-14: "proceed with all the remaining blocks").
 --
 --   · team_mentions — a person named with @ in a conversation's note or in a team message: who, by whom, about which
@@ -104,38 +104,38 @@ create policy assigned_only_remove on team_mentions as restrictive for delete
 -- ── The erasure contract: mentions go with the customer; a card is detached from them ───────────────────────────
 do $$
 begin
-  if to_regprocedure('customer_erasure_contract_before_0281()') is null then
-    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0281;
+  if to_regprocedure('customer_erasure_contract_before_0282()') is null then
+    alter function customer_erasure_contract() rename to customer_erasure_contract_before_0282;
   end if;
-  if to_regprocedure('customer_erasure_edges_before_0281()') is null then
-    alter function customer_erasure_edges() rename to customer_erasure_edges_before_0281;
+  if to_regprocedure('customer_erasure_edges_before_0282()') is null then
+    alter function customer_erasure_edges() rename to customer_erasure_edges_before_0282;
   end if;
-  if to_regprocedure('erase_customer_rows_before_0281(uuid, uuid, uuid, boolean)') is null then
-    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0281;
+  if to_regprocedure('erase_customer_rows_before_0282(uuid, uuid, uuid, boolean)') is null then
+    alter function erase_customer_rows(uuid, uuid, uuid, boolean) rename to erase_customer_rows_before_0282;
   end if;
 end $$;
 
 create function customer_erasure_contract()
 returns table (tbl text, action text, clear text[], blank text[], detach text[], match text)
 language sql immutable set search_path = public as $$
-  select * from customer_erasure_contract_before_0281()
+  select * from customer_erasure_contract_before_0282()
   union all select 'team_mentions', 'erase', null::text[], null::text[], null::text[], null::text
   union all select 'team_messages', 'detach', null::text[], null::text[], array['conversation_id'], null::text
   union all select t, 'unrelated', null::text[], null::text[], null::text[], null::text
     from unnest(array['team_reads']) t
 $$;
 revoke all on function customer_erasure_contract() from public;
-revoke all on function customer_erasure_contract_before_0281() from public;
+revoke all on function customer_erasure_contract_before_0282() from public;
 
 create function customer_erasure_edges() returns table (child text, col text, parent text, pcol text)
 language sql immutable set search_path = public as $$
-  select * from customer_erasure_edges_before_0281()
+  select * from customer_erasure_edges_before_0282()
   union all select 'team_mentions', 'conversation_id', 'conversations', 'id'
   union all select 'team_messages', 'conversation_id', 'conversations', 'id'
   union all select 'team_mentions', 'note_id', 'conversation_notes', 'id'
 $$;
 revoke all on function customer_erasure_edges() from public;
-revoke all on function customer_erasure_edges_before_0281() from public;
+revoke all on function customer_erasure_edges_before_0282() from public;
 
 create function erase_customer_rows(p_business uuid, p_client uuid, p_request uuid, p_restored boolean default false)
 returns jsonb
@@ -153,12 +153,12 @@ begin
    where t.business_id = p_business and c.id = t.conversation_id
      and c.business_id = p_business and c.client_id = p_client;
   get diagnostics v_cards = row_count;
-  v_counts := erase_customer_rows_before_0281(p_business, p_client, p_request, p_restored);
+  v_counts := erase_customer_rows_before_0282(p_business, p_client, p_request, p_restored);
   v_counts := jsonb_set(v_counts, '{erased}', erasure_add(coalesce(v_counts -> 'erased', '{}'::jsonb), 'team_mentions', v_mentions));
   return jsonb_set(v_counts, '{changed}', erasure_add(coalesce(v_counts -> 'changed', '{}'::jsonb), 'team_messages', v_cards));
 end $$;
 revoke all on function erase_customer_rows(uuid, uuid, uuid, boolean) from public;
-revoke all on function erase_customer_rows_before_0281(uuid, uuid, uuid, boolean) from public;
+revoke all on function erase_customer_rows_before_0282(uuid, uuid, uuid, boolean) from public;
 
-insert into _migrations (version, name) values (281, 'team_talk')
+insert into _migrations (version, name) values (282, 'team_talk')
   on conflict (version) do nothing;

@@ -3467,7 +3467,7 @@ export function shell(input: {
   const entry = (id: string, href: string, key: MessageKey, shape: RailIcon | null, extra = '', attrs = '') => {
     const label = t(locale, key);
     const on = id === here || (id === 'account' && role === 'accountant' && !isBooksPath(input.path));
-    // Rule 177 — Team counts what waits from the team: mentions not seen and messages not read.
+    // Rule 178 — Team counts what waits from the team: mentions not seen and messages not read.
     const waiting = id === 'inbox' ? needsYouCount() : id === 'team' ? teamNewCount() : null;
     const badge = waiting ? `<span class="navcount" aria-hidden="true">${esc(railFigure(locale, waiting))}</span>` : '';
     const aria = waiting ? ` aria-label="${esc(label)}, ${esc(tn(locale, id === 'team' ? 'talk.new.aria' : 'nav.needsYou', waiting))}"` : '';

@@ -1,5 +1,5 @@
 /**
- * Rule 176 — WHO A NOTE OR A TEAM MESSAGE NAMES. "@" and a teammate's name, as they are called on the team: their
+ * Rule 177 — WHO A NOTE OR A TEAM MESSAGE NAMES. "@" and a teammate's name, as they are called on the team: their
  * whole name or its first word, any case, any width (NFKC). The longest name that fits wins, so "@Ana Lima" is Ana
  * Lima and not Ana when both are on the team; a first word two people share names neither (ask for the whole name).
  * The writer never names themselves. Pure: the caller brings the people, and gets back who was named and where.

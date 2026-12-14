@@ -29,7 +29,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'seat.flash.title_too_long', 'seat.flash.languages_too_long', 'seat.flash.failed',
   'seat.photo.flash.not_a_photo', 'seat.photo.flash.too_large', 'seat.photo.flash.empty', 'seat.photo.flash.failed',
   'seat.move.flash.failed', 'seat.move.flash.not_allowed', 'seat.take.flash.failed',
-  // Rules 176, 177 — a customer someone else took first; a team message that did not go.
+  // Rules 177, 178 — a customer someone else took first; a team message that did not go.
   'desk.take.flash.gone', 'talk.flash.empty', 'talk.flash.too_long', 'talk.flash.no_room', 'talk.flash.no_customer',
   // Rule 173 — the site could not be opened, or the line is not on it yet.
   'ws.flash.unreachable', 'ws.flash.missing',
@@ -222,7 +222,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 172 — a seat's profile and photo.
   'seat.flash.saved', 'seat.photo.flash.saved', 'seat.photo.flash.removed',
   'seat.move.flash.done', 'seat.move.flash.none', 'seat.take.flash.none', 'seat.take.flash.taken',
-  // Rule 177 — a team message sent.
+  // Rule 178 — a team message sent.
   'talk.flash.sent',
   'ws.flash.saved', 'ws.flash.found',
   // 0275 — the invoice logo, saved or taken off.

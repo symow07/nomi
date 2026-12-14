@@ -1,5 +1,5 @@
 /**
- * My desk and team messages (rules 176 and 177; the owner, 2026-12-12: "build team chat too, with @mentions").
+ * My desk and team messages (rules 177 and 178; the owner, 2026-12-12: "build team chat too, with @mentions").
  * Nobody is gendered; the Arabic uses verbal nouns, never a command. Translations are Nomi's own, queued for a native
  * read in docs/product/NATIVE-REVIEW-UI.md.
  */

@@ -924,7 +924,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         // Jury fix IA-M7 — Books' section sidebar counts what waits on its pages, read only on Books' own pages.
         f.books && /^\/app\/books(?:[/?]|$)/.test(req.url)
           ? withTenantTx(deps.db, bid.value, (tx) => readBooksWaiting(tx, bid.value, dayKey(new Date(), f.zone ?? 'UTC'))).catch(() => undefined) : undefined,
-        // Rule 177 — what waits from the team for this person, for Team on the rail.
+        // Rule 178 — what waits from the team for this person, for Team on the rail.
         withTenantTx(deps.db, bid.value, (tx) => teamNewFor(tx, bid.value, who)).catch(() => 0),
       ]).then(
         ([c, newest, frozenWhy, sending, books, teamNew]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, teamNew, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,

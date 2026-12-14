@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 
 /**
- * Rules 176 and 177 (0281) — the team talks to itself, over Postgres. A note that names someone lands on their desk;
+ * Rules 177 and 178 (0282) — the team talks to itself, over Postgres. A note that names someone lands on their desk;
  * a message in Everyone reaches everyone; two people's room is theirs alone (the owner included); what waits is
  * counted until read; a customer card hides from whoever may not open that customer (rule 174); erasing a customer
  * takes their mentions and the card, never the words.
@@ -18,7 +18,7 @@ const BIZ = `57500000-0000-4000-8000-${RUN}0001`;
 type Db = import('../../src/db/client.js').Db;
 type Tx = import('../../src/db/client.js').Tx;
 
-d('rules 176, 177 · mentions, desk and team messages (requires DATABASE_URL)', { timeout: 120_000 }, () => {
+d('rules 177, 178 · mentions, desk and team messages (requires DATABASE_URL)', { timeout: 120_000 }, () => {
   let db: Db;
   let admin: pg.Client;
   let owner = '', amina = '', bruno = '', convA = '', convB = '';

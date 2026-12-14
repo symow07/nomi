@@ -200,7 +200,7 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
   .ts-photo-acts { display:flex; flex-direction:column; gap:var(--space-8); }
   .ts-upload { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-8); }
 
-  /* Rules 176 and 177: Team, My desk and Messages */
+  /* Rules 177 and 178: Team, My desk and Messages */
   .tm-tabs { margin:0; flex-wrap:nowrap; overflow-x:auto; }
   .tm-tabs .tab { min-block-size:44px; align-content:center; white-space:nowrap; display:inline-flex; align-items:center; gap:var(--space-8); }
   .tm-n { display:inline-flex; align-items:center; justify-content:center; min-inline-size:1.5rem; padding:0 var(--space-4); border-radius:var(--radius-chip);

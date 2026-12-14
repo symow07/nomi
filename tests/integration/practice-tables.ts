@@ -90,7 +90,7 @@ export const PRACTICE_SKIP = [
   'shopify_connections', 'shopify_order_lookups', 'shopify_sales_days',
   // Rule 173 (0278) — how the chat looks on the business's own site: the workspace's own setting, never Practice's.
   'web_chat_look',
-  // Rules 176, 177 (0281) — the team's own words to each other and who read them: never practised.
+  // Rules 177, 178 (0282) — the team's own words to each other and who read them: never practised.
   'team_messages', 'team_mentions', 'team_reads',
   // 0244 — which of the workspace's customers are one person: real customers' links, never practised.
   'person_events', 'person_suggestions', 'person_link_codes',

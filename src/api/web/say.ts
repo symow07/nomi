@@ -86,7 +86,7 @@ export type RequestScope = {
    * listed where the Inbox's own tab is: when someone holds one. Read with the rail's count.
    */
   readonly teamHolds?: number;
-  /** Rule 177 — what waits for this person from the team (mentions not seen, messages not read), for Team on the rail. */
+  /** Rule 178 — what waits for this person from the team (mentions not seen, messages not read), for Team on the rail. */
   readonly teamNew?: number;
 };
 /** Jury fix E15 — the three states of the one sending mark: replies go out alone, wait for the owner, or are stopped. */
@@ -165,7 +165,7 @@ export const needsYouCount = (): number | null => scope.getStore()?.needsYou ?? 
 export const sideCounts = (): Readonly<Record<string, number>> => scope.getStore()?.sideCounts ?? {};
 /** Jury fix DESK-43 — conversations a person on the team holds (`RequestScope.teamHolds`); 0 when not read. */
 export const teamHolds = (): number => scope.getStore()?.teamHolds ?? 0;
-/** Rule 177 — what waits from the team for this person (`RequestScope.teamNew`); 0 when not read. */
+/** Rule 178 — what waits from the team for this person (`RequestScope.teamNew`); 0 when not read. */
 export const teamNewCount = (): number => scope.getStore()?.teamNew ?? 0;
 /** When the latest customer began to wait (seconds), for the rail's mark; 0 when nobody does or it could not be read. */
 export const needsYouSince = (): number => scope.getStore()?.needsYouAt ?? 0;

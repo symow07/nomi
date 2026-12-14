@@ -198,8 +198,8 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **172** Team: every person's seat and what they did; figures for the owner and leads, each person their own · [`workspaces`](rules/workspaces.md)
 - **173** The chat on the business's own website: black or the site's colour, the shop's name and logo, Nomi's mark on the button only, on the site's own names · [`channels`](rules/channels.md)
 - **174** Who sees what: a teammate held to their own customers and the unassigned, in the database · [`workspaces`](rules/workspaces.md)
-- **176** Mentions, My desk · [`workspaces`](rules/workspaces.md)
-- **177** Team messages · [`workspaces`](rules/workspaces.md)
+- **177** Mentions, My desk · [`workspaces`](rules/workspaces.md)
+- **178** Team messages · [`workspaces`](rules/workspaces.md)
 
 ## Read next
 
