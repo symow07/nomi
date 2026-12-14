@@ -171,7 +171,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // measured; 75,300 became 76,100, deliberately.
     // The owner (2026-12-14): Today's deck moves as a pile of cards (the front one goes off its side, the next rises from
     // under it) by tab, arrow key, swipe or a trackpad's sideways scroll — 77,284 measured; 76,100 became 77,300, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(77_300);
+    // The owner again (2026-12-14): one trackpad swipe moves one card and past the deck's ends stays the browser's back and
+    // forward; Settings' close goes back from every page in its window — 77,497 measured; 77,300 became 77,600, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(77_600);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while

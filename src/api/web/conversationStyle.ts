@@ -295,7 +295,7 @@ export const CONVERSATION_CSS = `
   .conversation-workspace > .listpane { display:block; width:auto; padding-block:var(--space-16); background:var(--color-paper); border-inline-end:1px solid var(--color-border); position:sticky; top:0; height:100dvh; overflow-y:auto; }
   .conversation-workspace > .listpane, .conversation-workspace > .conv { grid-row:1; }
   .conversation-workspace > .conv { grid-column:2; padding:var(--space-16) var(--space-24) 0; }
-  .conversation-tools { grid-row:1; position:sticky; top:0; box-sizing:border-box; max-height:100dvh; overflow-y:auto; overscroll-behavior:contain; }
+  .conversation-tools { grid-row:1; position:sticky; top:0; box-sizing:border-box; max-height:100dvh; overflow-y:auto; overscroll-behavior-y:contain; }
 }
 @media (min-width:1100px) and (max-width:1299px) {
   .conversation-workspace[data-tool-open] > .conv, .conversation-workspace:has(#customer:target) > .conv { visibility:hidden; }
@@ -336,9 +336,9 @@ export const CONVERSATION_CSS = `
 @media (min-width:1100px) and (min-height:640px) {
   .conversation-workspace > .conv { position:sticky; top:0; display:flex; flex-direction:column; block-size:100dvh; }
   .conversation-workspace .conv-top { flex:none; }
-  .conversation-workspace .conv-thread { flex:1 1 0; min-block-size:120px; overflow-y:auto; display:flex; flex-direction:column-reverse; overscroll-behavior:contain; }
+  .conversation-workspace .conv-thread { flex:1 1 0; min-block-size:120px; overflow-y:auto; display:flex; flex-direction:column-reverse; overscroll-behavior-y:contain; }
   .conversation-workspace .conv-thread-in { margin-block-end:auto; }
-  .conversation-workspace .conv-acts { flex:0 1 auto; max-block-size:62dvh; overflow-y:auto; border-block-start:1px solid var(--color-border); padding-block-end:var(--space-16); overscroll-behavior:contain; }
+  .conversation-workspace .conv-acts { flex:0 1 auto; max-block-size:62dvh; overflow-y:auto; border-block-start:1px solid var(--color-border); padding-block-end:var(--space-16); overscroll-behavior-y:contain; }
   .conversation-workspace .conv-acts:empty { display:none; }
   .conversation-workspace .conv-acts > .draft:first-child { border-block-start:0; }
 }

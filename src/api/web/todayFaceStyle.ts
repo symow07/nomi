@@ -61,11 +61,14 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc-tab[aria-selected="true"] { background:var(--color-ink); color:var(--color-surface); }
 .fc-stack { position:relative; padding-block-end:var(--space-20); }
 .fc-stack::before, .fc-stack::after { content:""; position:absolute; border-radius:var(--radius-hero); }
-.fc-stack::before { inset-inline:var(--space-24); inset-block:var(--space-24) var(--space-8); background:${MID}; opacity:0.45; }
-.fc-stack::after { inset-inline:var(--space-48); inset-block:var(--space-48) 0; background:color-mix(in srgb, var(--color-cue) 30%, var(--color-surface)); opacity:0.6; }
+.fc-stack::before { inset-inline:var(--space-24); inset-block:var(--space-24) var(--space-8); background:linear-gradient(to bottom, ${MID}, color-mix(in srgb, ${MID} 55%, var(--color-paper))); opacity:0.55; }
+/* Under the pile, no second edge: a soft glow of the cards' own colour that fades into the page (the owner, 2026-12-14). */
+.fc-stack::after { inset-inline:var(--space-48); inset-block:var(--space-48) 0; background:var(--color-cue); opacity:0.22; filter:blur(var(--space-16)); }
 /* The deck (the owner, 2026-12-14): every card lies in the one place; the front one is seen, the next waits
    under it, and a change sends the front card off its side while the one under rises into its place. */
-.fc-stack { overflow-x:clip; }
+/* The card that leaves goes past the window's edge whole, its corners round: on Today the window does not cut it, the screen does. */
+.owner-shell .layout > .content:has(.fc-band) { overflow:visible; }
+body.owner-shell:has(.fc-band) { overflow-x:clip; }
 .fc-cards { position:relative; z-index:1; display:grid; grid-template-areas:"deck"; border-radius:var(--radius-hero); touch-action:pan-y; }
 .fc-card { grid-area:deck; display:flex; flex-direction:column; min-inline-size:0; visibility:hidden; opacity:0; transform:translateY(var(--space-24)) scale(0.94); transform-origin:50% 100%; padding:var(--space-24) var(--space-32) var(--space-16); border-radius:var(--radius-hero); color:var(--color-surface); box-sizing:border-box;
   background:radial-gradient(60% 110% at 100% 0%, color-mix(in srgb, var(--color-cue) 58%, var(--color-surface)) 0%, transparent 62%), radial-gradient(70% 120% at 0% 100%, ${MID} 0%, transparent 70%), linear-gradient(125deg, ${MID} 0%, var(--color-cue) 46%, ${LIFT} 100%);

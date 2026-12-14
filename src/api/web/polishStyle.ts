@@ -24,11 +24,12 @@ const BAR = `content:""; position:absolute; inset-inline-start:0; inset-block:va
 
 export const POLISH_CSS = `
 /* 1 · The ground. */
-html:has(> body.owner-shell) { background-color:var(--color-paper); overscroll-behavior:none; }
-body.owner-shell { overscroll-behavior:none; }
+/* Up and down the page stops at its ends; sideways a trackpad's two-finger swipe stays the browser's back and forward (the owner, 2026-12-14). */
+html:has(> body.owner-shell) { background-color:var(--color-paper); overscroll-behavior-y:none; }
+body.owner-shell { overscroll-behavior-y:none; }
 @media (min-width:721px) {
   html:has(> body.owner-shell) { background-color:var(--color-rail-bottom); }
-  .owner-shell :is(.sect, .listpane, .conv-thread, .conversation-tools) { overscroll-behavior:contain; }
+  .owner-shell :is(.sect, .listpane, .conv-thread, .conversation-tools) { overscroll-behavior-y:contain; }
 }
 
 /* 2 · One lift, one "you are here". */
@@ -120,7 +121,7 @@ body.owner-shell { overscroll-behavior:none; }
 .ask-threads > summary::-webkit-details-marker, .ask-threads > summary::before { display:none; }
 .ask-threads > summary:hover, .ask-threads[open] > summary { background:var(--color-surface); color:var(--color-ink); box-shadow:${LIFT}; }
 .ask-threads > summary:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
-.ask-threads > .ask-history { position:absolute; inset-block-start:100%; inset-inline-start:0; inline-size:min(280px, calc(100vw - 2 * var(--space-32))); max-block-size:min(60dvh, 480px); overflow-y:auto; overscroll-behavior:contain;
+.ask-threads > .ask-history { position:absolute; inset-block-start:100%; inset-inline-start:0; inline-size:min(280px, calc(100vw - 2 * var(--space-32))); max-block-size:min(60dvh, 480px); overflow-y:auto; overscroll-behavior-y:contain;
   display:flex; flex-direction:column; gap:var(--space-4); margin-block-start:var(--space-8); padding:var(--space-8); border:0; background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:${LIFT_UP}; }
 /* Where the browser has the fold's own box, that box is what the list hangs from, moving or still. */
 @supports selector(::details-content) {
