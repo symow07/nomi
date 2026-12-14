@@ -67,6 +67,12 @@ export type InboxReadDeps = {
   readonly enqueue: (job: { businessId: string; conversationId: string; messageId: string; text: string }) => Promise<void>;
   /** Addresses that are hers besides the mailbox's own (aliases such as no-reply@…). */
   readonly ownAddresses?: readonly string[];
+  /**
+   * Rule 182 — the shop's helpdesk answering a website-chat hand-off (pipeline/helpdesk.ts). Asked first for a mail
+   * whose subject carries a helpdesk reference; anything but 'not_helpdesk' means it was the helpdesk's and is not
+   * recorded as a customer's mail. Looked at before the "a machine wrote it" skip: helpdesks mark their own mail so.
+   */
+  readonly helpdesk?: (mail: { readonly from: string; readonly subject: string; readonly text: string; readonly confirmed: boolean }) => Promise<string>;
 };
 
 export type InboxReadResult =
@@ -142,6 +148,10 @@ export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): 
     const mail = readGmailMessage(full as GmailMessage);
     if ('skipped' in mail) { skipped++; continue; }
     newest = Math.max(newest, mail.receivedAt.getTime());
+    if (deps.helpdesk && mail.subject.includes('[#ws-') && !own.has(mail.from)) {
+      const h = await deps.helpdesk({ from: mail.from, subject: mail.subject, text: mail.text, confirmed: senderConfirmed(mail.authResults, mail.from, GMAIL_AUTHSERV) });
+      if (h !== 'not_helpdesk') { if (h === 'shown') recorded++; else skipped++; continue; }
+    }
     if (mail.automatic || own.has(mail.from)) { skipped++; continue; }
     const r = await recordInboundMail(deps, businessId, mail);
     if (r === 'recorded' || r === 'held') recorded++; else skipped++;

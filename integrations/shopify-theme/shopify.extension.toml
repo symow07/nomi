@@ -1,0 +1,4 @@
+# Rule 182 — the website chat as a Shopify theme app embed. Deployed with the Shopify app that carries it
+# (`shopify app deploy`); this installation then names that app's client ID in SHOPIFY_EMBED_APP.
+name = "Website chat"
+type = "theme"

@@ -187,11 +187,11 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **161** A taught answer is said word for word only in its own language; otherwise the writer says it · [`assistant`](rules/assistant.md)
 - **162** A figure that reads one way ("5,95") is the owner's figure in any money · [`assistant`](rules/assistant.md)
 - **163** The price stands in only for a price · [`assistant`](rules/assistant.md)
-- **164** A shop-wide fact found for the message licenses its own figures, money as money (a symbol, a code or a money word beside it), days as days · [`assistant`](rules/assistant.md)
+- **164** A shop-wide fact licenses its own figures: money as money, days as days · [`assistant`](rules/assistant.md)
 - **165** Products named each as a line of one order are priced together, not asked "which one?" · [`assistant`](rules/assistant.md)
 - **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 - **167** Voice messages and photos are heard and seen on Telegram, Instagram and Messenger too · [`channels`](rules/channels.md)
-- **168** The customer record tells what happened; Follow-ups answers one question per person; Alerts list each person waiting · [`pages`](rules/pages.md)
+- **168** The customer record tells what happened; Follow-ups and Alerts, one line per person · [`pages`](rules/pages.md)
 - **169** Nomi's own mail leaves as a designed letter beside its unchanged text · [`channels`](rules/channels.md)
 - **170** No word is cut: a list's value, a hint, a label, a switch's word · [`pages`](rules/pages.md)
 - **171** The site shows today's app: the demo shop's pictures at their own size · [`pages`](rules/pages.md)
@@ -204,6 +204,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **178** Team chat · [`workspaces`](rules/workspaces.md)
 - **179** Website support: order check, e-mail ask, brief, mail after leaving · [`channels`](rules/channels.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
+- **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 
 ## Read next
 

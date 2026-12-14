@@ -81,6 +81,8 @@ export const QUEUES = {
   siteReread: 'knowledge.site_reread',
   /** Rule 179 (0283) — a few minutes after a reply on the website chat: mailed from the shop's mailbox if the customer left (pipeline/webChatMail.ts). */
   webChatMail: 'webchat.mail_later',
+  /** Rule 182 (0284) — a website-chat hand-off mailed to the shop's outside helpdesk (pipeline/helpdesk.ts). */
+  helpdesk: 'webchat.helpdesk',
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',
