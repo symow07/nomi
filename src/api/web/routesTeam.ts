@@ -12,6 +12,7 @@ import { renderTeamPage, renderSeatPage, renderSeatProfile, seatShowOf, TEAM_PAG
 import { workspaceZone } from './zone.js';
 import { t } from './say.js';
 import type { WebDeps, WebKit } from './app.js';
+import { viewerHeldToOwn } from '../../db/whoSees.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,7 +37,8 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
       const people = await seatPeople(tx, bid);
       const sales = people.filter((p) => p.kind !== 'accountant');
       const { byPerson, nomi, before, series, nomiSeries } = await seatFigures(tx, bid, sales, period);
-      return { people, byPerson, nomi, before, series, nomiSeries, holdings: await seatHoldings(tx, bid, sales), anyone: await waitingForAnyone(tx, bid) };
+      return { people, byPerson, nomi, before, series, nomiSeries, holdings: await seatHoldings(tx, bid, sales), anyone: await waitingForAnyone(tx, bid),
+        ownOnly: await viewerHeldToOwn(tx) };
     });
     const me = meIn(v.people, who.id, who.isOwner)?.id ?? who.id;
     // A teammate's figures go only to the owner and leads (the owner's pick, 2026-12-12): the rest are not even drawn.
@@ -45,7 +47,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return {
       title: t(locale, 'nav.team'),
       bodyHtml: renderTeamPage({
-        people: v.people, me, seesAll, period, figures,
+        people: v.people, me, seesAll, ownOnly: v.ownOnly, period, figures,
         holdings: seesAll ? v.holdings : new Map([...v.holdings].filter(([id]) => id === me)),
         waitingForAnyone: v.anyone, flash: takeFlash(req, reply),
       }, locale, new Date()),

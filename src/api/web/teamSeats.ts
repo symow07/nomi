@@ -102,6 +102,8 @@ export type TeamPageView = {
   readonly me: string;
   /** The owner or a team lead: every person's figures. */
   readonly seesAll: boolean;
+  /** Rule 174 — this teammate sees only their own customers and the ones nobody holds yet. */
+  readonly ownOnly?: boolean;
   readonly period: TeamPeriod;
   /** Figures now and the span before, and replies step by step; for a teammate, their own alone. */
   readonly figures: Pick<TeamFigures, 'byPerson' | 'nomi' | 'before' | 'series' | 'nomiSeries'>;
@@ -118,7 +120,7 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
   const sees = (id: string) => v.seesAll || id === v.me;
 
   const top = `<header class="results-header ts-header"><div class="ts-title"><h1 class="page">${words(t(locale, 'nav.team'))}</h1>
-    <p class="caption muted">${words(t(locale, v.seesAll ? 'seat.caption.all' : 'seat.caption.own'))}</p></div>
+    <p class="caption muted">${words(t(locale, v.seesAll ? 'seat.caption.all' : v.ownOnly ? 'seat.caption.ownOnly' : 'seat.caption.own'))}</p></div>
     <div class="ts-head-acts">${periodTabs(locale, TEAM_PAGE, v.period)}${deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit'))}</div></header>${flashBanner(v.flash)}`;
 
   // ── Right now: who is here, what waits on each, and what waits on nobody ──

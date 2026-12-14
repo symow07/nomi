@@ -1,9 +1,15 @@
 /**
  * Rule 172 (2026-12-12) — Team and each person's seat, in the look the owner approved ("make it look different, but
- * interactive and beneficial"; then "use better colours … I like the multiple colour things"): a dark Right-now band,
+ * interactive and beneficial"; then "use better colours … I like the multiple colour things"): a Right-now band in the
+ * product's own magenta, deep to light (the owner, 2026-12-14: "stick to our original pattern … the magenta, the light
+ * magenta stuff with grading"; the same field as Today's cards),
  * three things worth acting on, who carries what, and people as cards in their own colour, ranked by the figure picked.
  * Each person's colour is one team hue (`--team-N`, class `tcN`), mixed with white for its lighter shades (`tone`).
  */
+/** The magenta field, as Today's cards draw it (todayFaceStyle.ts): deep at one corner, light at the other. */
+const CUE_MID = 'color-mix(in srgb, var(--color-cue) 88%, var(--color-ink))';
+const CUE_LIFT = 'color-mix(in srgb, var(--color-cue) 80%, var(--color-surface))';
+const CUE_GLOW = 'color-mix(in srgb, var(--color-cue) 58%, var(--color-surface))';
 const mix = (c: string, pct: number): string => `color-mix(in srgb, ${c} ${pct}%, var(--color-surface))`;
 /** One person's colour on everything of theirs: face, bars, card, figures, line, chart, the reply they sent. */
 const tone = (sel: string, D: string): string => {
@@ -41,19 +47,22 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
 
   /* Right now */
   .ts-nowband { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:var(--space-24); align-items:center;
-    padding:var(--space-24); border-radius:var(--radius-panel); background:var(--color-ink); color:var(--color-surface); isolation:isolate; }
+    padding:var(--space-24); border-radius:var(--radius-panel); color:var(--color-surface); isolation:isolate;
+    background:radial-gradient(60% 110% at 100% 0%, ${CUE_GLOW} 0%, transparent 62%), radial-gradient(70% 120% at 0% 100%, ${CUE_MID} 0%, transparent 70%),
+      linear-gradient(125deg, ${CUE_MID} 0%, var(--color-cue) 46%, ${CUE_LIFT} 100%);
+    box-shadow:0 24px 48px -28px ${CUE_MID}; }
   .ts-nowband::before, .ts-nowband::after { content:""; position:absolute; z-index:-1; border-radius:var(--radius-chip); pointer-events:none; }
   .ts-nowband::before { inset-inline-end:-6rem; inset-block-start:-8rem; inline-size:24rem; block-size:24rem;
-    background:radial-gradient(circle, color-mix(in srgb, var(--team-assistant) 60%, transparent), transparent 70%); }
+    background:radial-gradient(circle, color-mix(in srgb, var(--color-surface) 22%, transparent), transparent 70%); }
   .ts-nowband::after { inset-inline-end:14rem; inset-block-end:-10rem; inline-size:20rem; block-size:20rem;
-    background:radial-gradient(circle, color-mix(in srgb, var(--team-1) 40%, transparent), transparent 70%); }
+    background:radial-gradient(circle, color-mix(in srgb, ${CUE_LIFT} 55%, transparent), transparent 70%); }
   .ts-faces { list-style:none; margin:0; padding:0; display:flex; gap:var(--space-20); flex-wrap:wrap; }
   .ts-pf { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); inline-size:5rem; color:var(--color-surface); text-decoration:none; }
   .ts-ring { position:relative; display:grid; place-items:center; border-radius:var(--radius-chip); padding:3px; }
   .ts-pf.here .ts-ring { box-shadow:0 0 0 2px var(--color-surface); }
   .ts-pf.away .face { filter:saturate(.55); opacity:.6; }
   .ts-badge { position:absolute; inset-block-start:-4px; inset-inline-end:-6px; min-inline-size:22px; block-size:22px; padding:0 6px; border-radius:var(--radius-chip);
-    background:var(--team-assistant); color:var(--color-surface); font-size:var(--font-size-caption); font-weight:700; display:grid; place-items:center; box-shadow:0 0 0 2px var(--color-ink); }
+    background:var(--color-surface); color:${CUE_MID}; font-size:var(--font-size-caption); font-weight:700; display:grid; place-items:center; box-shadow:0 0 0 2px ${CUE_MID}; }
   .ts-pf-n { font-size:var(--font-size-small); font-weight:600; }
   .ts-pf-s { font-size:var(--font-size-caption); opacity:.65; line-height:1.3; }
   .ts-nomi-face { display:grid; place-items:center; inline-size:56px; block-size:56px; border-radius:var(--radius-chip); background:var(--color-surface); box-shadow:inset 0 0 0 3px var(--team-assistant); }
@@ -63,7 +72,7 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
   .ts-big { margin:0; font-size:3rem; line-height:1; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
   .ts-queue-l { margin:var(--space-8) 0 var(--space-12); opacity:.8; font-size:var(--font-size-small); }
   .ts-queue form { margin:0; }
-  .ts-take { background:var(--color-surface); color:var(--color-ink); border-color:var(--color-surface); }
+  .ts-take { background:var(--color-surface); color:${CUE_MID}; border-color:var(--color-surface); font-weight:600; }
 
   /* At a glance */
   .ts-glance { display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:var(--space-12); }

@@ -197,6 +197,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **171** The site shows today's app as it is: pictures of the running demo shop at their own size, never larger · [`pages`](rules/pages.md)
 - **172** Team: every person's seat and what they did; figures for the owner and leads, each person their own · [`workspaces`](rules/workspaces.md)
 - **173** The chat on the business's own website: black or the site's colour, the shop's name and logo, Nomi's mark on the button only, on the site's own names · [`channels`](rules/channels.md)
+- **174** Who sees what: the owner may hold each teammate to their own customers and the unassigned, in the database · [`workspaces`](rules/workspaces.md)
 
 ## Read next
 

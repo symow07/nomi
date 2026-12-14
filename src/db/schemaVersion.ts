@@ -563,7 +563,9 @@ import type { Db } from './client.js';
 //       sales_read_at / sales_read_outcome, shopify_sales_workspaces() (0276; rule 166, the owner, 2026-12-11).
 // 277 = team seats: people.title, languages and a photo (photo_type, photo_bytes, photo_at), forgotten on archive (0277; rule 172).
 // 278 = the chat on the business's own website: web_chat_look (0278; rule 173; the owner, 2026-12-12).
-export const REQUIRED_SCHEMA_VERSION = 278;
+// 279 = who sees what: businesses.team_sees, viewer_restricted(), viewer_sees_conversation/client() and the
+//       assigned_only_* policies on every table that names a customer (0279; rule 174).
+export const REQUIRED_SCHEMA_VERSION = 279;
 
 export type SchemaState = {
   readonly required: number;
