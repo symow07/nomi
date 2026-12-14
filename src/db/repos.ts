@@ -32,7 +32,7 @@ import type {
 } from './ports.js';
 import type { BusinessId, ClientId, ConversationId, OrderId } from '../core/types/ids.js';
 import { parseEmail } from '../core/types/ids.js';
-import type { ConversationState } from '../core/types/conversation.js';
+import type { ConversationState, OffTopicWhy } from '../core/types/conversation.js';
 import type {
   ConfirmableOrder,
   NegotiationRule,
@@ -79,6 +79,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           'cs.product_confirmed_by_client', 'cs.inquiry_quantity', 'cs.inquiry_unit',
           'cs.problem_score', 'cs.lead_score', 'cs.pending_question',
           'cs.turn_count', 'cs.context_summary', 'cs.procedure_id', 'cs.procedure_step',
+          'cs.off_topic_strikes', 'cs.quiet_until', 'cs.quiet_why',
           'cl.email as client_email', 'cl.display_name', 'cl.preferred_language',
         ])
         .where('c.id', '=', id)
@@ -115,6 +116,9 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         aiDisclosureDeliveredAt: row.ai_disclosure_delivered_at,
         // 0229 — where it stands in the owner's procedure, if in one.
         procedure: row.procedure_id && row.procedure_step ? { id: row.procedure_id, step: row.procedure_step } : null,
+        // Rule 176 (0281) — not about the business, in a row; and the quiet after the polite close.
+        offTopicStrikes: row.off_topic_strikes,
+        quiet: row.quiet_until && row.quiet_why ? { until: row.quiet_until, why: row.quiet_why as OffTopicWhy } : null,
         // Rule 179 — the channel it is on: the website chat asks for an e-mail when it hands over.
         channel: row.channel,
       };
@@ -141,6 +145,10 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           last_message_at: new Date(),
           procedure_id: state.procedure?.id ?? null,
           procedure_step: state.procedure?.step ?? null,
+          // Rule 176 — a state that does not say (built before 0281) leaves them as they are.
+          ...(state.offTopicStrikes !== undefined ? { off_topic_strikes: state.offTopicStrikes } : {}),
+          ...(state.quiet !== undefined
+            ? { quiet_until: state.quiet?.until ?? null, quiet_why: state.quiet?.why ?? null } : {}),
         })
         .where('conversation_id', '=', state.conversationId)
         .execute();

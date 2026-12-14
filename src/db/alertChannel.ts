@@ -82,11 +82,18 @@ export type InterruptionPerson = AlertPerson & { readonly phones: readonly Phone
  * access code lets in, with the business's alert number: they are heard the
  * default way, with no sign-in address.
  */
-export async function interruptionPeople(tx: Tx, bid: BusinessId): Promise<InterruptionPerson[]> {
+export async function interruptionPeople(tx: Tx, bid: BusinessId, conversationId?: string | null): Promise<InterruptionPerson[]> {
+  // Rule 176 (the owner, 2026-12-14: "sends a message to the owner or the person from the team who is assigned to that
+  // client") — and the teammate this conversation was last given to or taken by, whatever way they chose.
+  const holder = conversationId && UUID.test(conversationId) ? sql`or p.id = (
+      select coalesce(e.payload->>'to', e.payload->>'actor')::uuid from conversation_events e
+       where e.conversation_id = ${conversationId}::uuid and e.type in ('handed_to', 'takeover')
+         and coalesce(e.payload->>'to', e.payload->>'actor') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       order by e.id desc limit 1)` : sql``;
   const rows = (await sql<PersonRow>`
     select p.id::text as id, p.is_owner, p.alert_channel, ${EMAIL} as email
       from people p
-     where p.business_id = ${bid} and p.archived_at is null and (p.is_owner or p.alert_channel is not null)
+     where p.business_id = ${bid} and p.archived_at is null and (p.is_owner or p.alert_channel is not null ${holder})
      order by p.is_owner desc, p.created_at, p.id`.execute(tx)).rows;
   const phones = await livePhones(tx, bid);
   const people: InterruptionPerson[] = rows.map((r) => ({
