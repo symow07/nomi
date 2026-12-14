@@ -149,6 +149,10 @@ export async function resumeAi(deps: TakeoverDeps, input: { businessId: Business
     for (const s of unresolved) {
       if (isProblemSignal(s)) await repos.signals.resolve(cid, s.kind);   // soft: not deleted
     }
+    // Rule 176 (0281) — handing it back is the person's "keep answering": the quiet after a polite close ends, the
+    // strikes are forgotten, and the day's count of replies starts again from this event (customer_reply_hold()).
+    await sql`update conversation_state set off_topic_strikes = 0, quiet_until = null, quiet_why = null
+               where conversation_id = ${input.conversationId}::uuid`.execute(tx);
     await repos.events.append(cid, 'resume_ai', { actor: input.actor });
     return { outcome: 'resumed', ownership: 'AI' };
   });

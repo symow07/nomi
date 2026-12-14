@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { readTopic } from '../core/conversation/offTopic.js';
 import { DEFAULT_MODEL, modelOf } from './provider.js';
 import { noteCall } from './meter.js';
 import type { Speaker } from '../core/owner/assistants.js';
@@ -265,6 +266,8 @@ function parseAnalysis(j: Record<string, unknown>, currentPhase: Phase): Analysi
     // read, and hands off (core/scoring/detect.ts).
     wantsPerson: typeof j['wants_person'] === 'boolean' ? j['wants_person'] : null,
     wantsDeletion: typeof j['wants_deletion'] === 'boolean' ? j['wants_deletion'] : null,
+    // Rule 176 — one of four words, or no reading (null: taken as about the business).
+    topic: readTopic(j['topic']),
     // 0229 — a string is a claim the turn checks against the live list; anything else is none.
     procedureStarted: typeof j['procedure_started'] === 'string' && j['procedure_started'].trim() !== '' ? j['procedure_started'].trim() : null,
     // B9 — only a whole number is a choice; the turn checks it against the run's conditions.
@@ -316,9 +319,11 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
   const orderSection = loadPrompt('response-order.txt');
   // B8 — read once, used only for a turn that carries CONTEXT.basket.
   const basketSection = loadPrompt('response-basket.txt');
+  // Rule 176 — read once, used only for a turn that carries CONTEXT.steer.
+  const steerSection = loadPrompt('response-steer.txt');
 
   return {
-    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, knowHow, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage }) {
+    async write({ state, text, quote, replyLanguage, nextQuestion, retryAfterViolation, violation, knowledge, knowHow, options, sampleNote, closureNote, speaker, priceFirst, procedure, order, basket, recentMessages, firstMessage, steer }) {
       const context = {
         phase: state.phase,
         // B1 — whether this is the customer's first message: the only one that may say hello.
@@ -361,6 +366,8 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         ...(basket ? { basket } : {}),
         // Rule 159 — the vault's guidance for this moment, only when it has some: HOW to answer, never a fact.
         ...(knowHow?.length ? { know_how: knowHow.map((k) => ({ moment: k.title, principle: k.principle, do: k.do, dont: k.dont })) } : {}),
+        // Rule 176 — the message is not about the business: steer back, or close politely. Only when it is not.
+        ...(steer ? { steer } : {}),
       };
 
       const guard = violation === 'unkept_promise'
@@ -380,7 +387,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
         max_tokens: 600,
         temperature: 0.3,
         output_config: { format: { type: 'json_schema', schema: WRITER_SCHEMA } },
-        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + (basket ? `\n\n${basketSection.text}` : '') + guard,
+        system: prompt.text + (order ? `\n\n${orderSection.text}` : '') + (basket ? `\n\n${basketSection.text}` : '') + (steer ? `\n\n${steerSection.text}` : '') + guard,
         messages: [{
           role: 'user',
           // B1 — the conversation so far, as the analyser reads it (rule 31). Absent when there is none.
@@ -395,7 +402,7 @@ export function anthropicReplyWriter(client: Anthropic, model: string = MODEL, e
       const read = readWriterOutput(block?.type === 'text' ? block.text : null, res.stop_reason);
       // Rule 149 — plain text, as a person types in a chat: no markdown reaches a guard, a draft or a customer.
       const reply = read === null ? null : (plainText(read) || null);
-      return { reply, promptVersion: `${prompt.version}${order ? `+${orderSection.version}` : ''}${basket ? `+${basketSection.version}` : ''}`, modelId: modelOf(res, model),
+      return { reply, promptVersion: `${prompt.version}${order ? `+${orderSection.version}` : ''}${basket ? `+${basketSection.version}` : ''}${steer ? `+${steerSection.version}` : ''}`, modelId: modelOf(res, model),
         usage: usageOf(res.usage) };
     },
   };

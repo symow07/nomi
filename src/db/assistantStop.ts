@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { REPLIES_A_DAY } from '../core/conversation/offTopic.js';
 import { senderNotCustomer } from './notCustomers.js';
 import { withTenantTx, type Db, type Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
@@ -87,20 +88,37 @@ export async function assistantHold(tx: Tx, businessId: BusinessId | string): Pr
  * answered this month are answered as before; approving, handing back and
  * orders are never refused for it.
  */
-export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit' | 'not_customer';
+export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit' | 'not_customer' | CustomerHold;
+/**
+ * Rule 176 (0281) — one customer's own holds, read by `customer_reply_hold()` while the assistant holds the
+ * conversation: 'quiet' after the polite close (recorded, held, nobody told); 'reply_limit' / 'reply_limit_idle' at
+ * REPLIES_A_DAY replies since a day ago or the last hand-back, mostly about the business or mostly not (a person
+ * decides: answer, or hand it back to keep the assistant answering).
+ */
+export type CustomerHold = 'quiet' | 'reply_limit' | 'reply_limit_idle';
+const CUSTOMER_HOLDS: readonly string[] = ['quiet', 'reply_limit', 'reply_limit_idle'];
+export async function customerHold(tx: Tx, conversationId: string): Promise<CustomerHold | null> {
+  const r = (await sql<{ h: string | null }>`
+    select customer_reply_hold(${conversationId}::uuid, ${REPLIES_A_DAY}) as h`.execute(tx)).rows[0]?.h ?? null;
+  return r !== null && CUSTOMER_HOLDS.includes(r) ? r as CustomerHold : null;
+}
 export async function turnHold(tx: Tx, businessId: BusinessId | string, conversationId: string,
   opts: { readonly beforeCommit?: boolean } = {}): Promise<TurnHold | null> {
   // Jury fix C7 (0248) — first: a sender set aside as spam, blocked or not a customer is recorded and held, whatever
   // else holds; the worker hands nobody anything for it and alerts nobody. Just before a turn commits, the customer row
   // is held for share, so a mark made meanwhile waits for the turn and then rejects what it drafted.
   if (await senderNotCustomer(tx, conversationId, opts.beforeCommit === true)) return 'not_customer';
-  return (await assistantHold(tx, businessId)) ?? ((await planLimitReached(tx, conversationId)) ? 'plan_limit' : null);
+  return (await assistantHold(tx, businessId))
+    // Rule 176 — before the turn only: what it holds does not change while the model writes.
+    ?? (opts.beforeCommit === true ? null : await customerHold(tx, conversationId))
+    ?? ((await planLimitReached(tx, conversationId)) ? 'plan_limit' : null);
 }
 
 /** The hand-off reason each hold gives a waiting customer. */
 export const HOLD_REASON = {
   silenced: 'ops_silenced', stopped: 'assistant_stopped', allowance: 'allowance_used', billing: 'billing_lapsed', trial_over: 'billing_trial_over', plan_limit: 'plan_limit',
   not_customer: 'not_customer',
+  quiet: 'quiet', reply_limit: 'reply_limit', reply_limit_idle: 'reply_limit_idle',
 } as const satisfies Record<TurnHold, string>;
 
 /** What a refused approve, hand-back or order says, per hold: the flash keys are named after these. */
