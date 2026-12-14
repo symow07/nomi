@@ -283,6 +283,8 @@ export type WebDeps = {
    * have to assemble a host for.
    */
   readonly publicBaseUrl?: string | null;
+  /** Rule 182 — the Shopify app (its client ID) whose theme app embed carries the website chat; absent: none. */
+  readonly shopifyEmbedApp?: string | null;
   /**
    * Phase 5 — the hosts that are the public site (`SITE_HOSTS`, parsed). On
    * one of them `/` is the site and the app's addresses go to

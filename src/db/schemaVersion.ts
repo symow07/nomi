@@ -570,7 +570,8 @@ import type { Db } from './client.js';
 //       customer_reply_hold() (quiet, 30 replies a day); hand-off reasons reply_limit / reply_limit_idle; a reply on an
 //       off-topic strike does not count the customer (0281; rule 176).
 // 283 = website support, block 3: the page a website-chat customer was on, when they last looked, what was mailed (0283; rule 179).
-export const REQUIRED_SCHEMA_VERSION = 283;
+// 284 = website support, block 5: the shop's outside helpdesk address for hand-offs (0284; rule 182).
+export const REQUIRED_SCHEMA_VERSION = 284;
 
 export type SchemaState = {
   readonly required: number;

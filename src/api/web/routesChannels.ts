@@ -1,4 +1,6 @@
 import { liveMailAccount } from '../../db/mailAccounts.js';
+import { liveShopifyConnection } from '../../db/shopifyConnections.js';
+import { shopifyEmbedLink } from '../../core/channel/shopifyEmbed.js';
 import { boardToolFacts } from '../../db/boardTools.js';
 import type { BoardState, BoardTools } from './switchboard.js';
 import { settingsHref } from './settingsNavigation.js';
@@ -71,7 +73,9 @@ import { liveRegion, type Flash } from './flash.js';
 import { businessName, chatPageKey, setChatPage } from '../../db/webChat.js';
 import { chatLogo, loadLook, saveCheck, saveLook } from '../../db/webChatLook.js';
 import { readLookForm, readSitePage } from '../../core/channel/webChatLook.js';
-import { WEBSITE_CHECK, WEBSITE_CLASH, WEBSITE_SAVE, type WebsiteKept } from './websiteChat.js';
+import { WEBSITE_CHECK, WEBSITE_CLASH, WEBSITE_SAVE, WEBSITE_WORDPRESS, type WebsiteKept } from './websiteChat.js';
+import { wordpressPluginFiles, storedZip, WP_PLUGIN_SLUG } from '../../core/channel/wordpressPlugin.js';
+import { crc32 } from 'node:zlib';
 import { settleClash, siteClashes, siteLookedAt, sitePages } from '../../db/siteReading.js';
 import { publicFetcher } from '../../net/publicFetch.js';
 import { setTelegram, telegramCode } from '../../db/telegram.js';
@@ -84,6 +88,9 @@ import {
   type WebDeps,
   type WebKit,
 } from './app.js';
+
+/** Rule 182 — the plugin's version: raised when its file changes. */
+const WP_PLUGIN_VERSION = '1.0.0';
 
 /** The owner's web surface, one area: split out of app.ts (2026-12-09) with no change to what any route does. */
 export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit: WebKit): void {
@@ -284,7 +291,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const body = (req.body ?? {}) as Record<string, unknown>;
     const read = readLookForm(body);
     if (!read.ok) {
-      const values = Object.fromEntries(['toneChoice', 'tone', 'greeting', 'q0', 'q1', 'q2', 'corner', 'hello', 'site']
+      const values = Object.fromEntries(['toneChoice', 'tone', 'greeting', 'q0', 'q1', 'q2', 'corner', 'hello', 'site', 'helpdesk']
         .map((k) => [k, typeof body[k] === 'string' ? body[k] as string : '']));
       return channelScreenPage(req, reply, s, 'chat', undefined, { values, why: read.why });
     }
@@ -304,6 +311,19 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const seen = readSitePage(page.body, key);
     await withTenantTx(deps.db, bid.value, (tx) => saveCheck(tx, bid.value, seen.platform, seen.found));
     return flashTo(reply, back, seen.found ? 'ws.flash.found' : 'ws.flash.missing');
+  });
+  // Rule 182 — the WordPress plugin, made for this workspace: activating it puts the chat's line on every page. A GET:
+  // nothing changes, and the file holds only the chat's public address (the line the page already shows).
+  app.get(WEBSITE_WORDPRESS, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
+    const key = await withTenantTx(deps.db, bid.value, (tx) => chatPageKey(tx, bid.value));
+    const files = key ? wordpressPluginFiles(`${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/chat/${key}`, WP_PLUGIN_VERSION) : null;
+    if (!files) return reply.redirect(`${channelScreenHref('chat')}#install`);
+    const zip = storedZip(files.map((f) => ({ name: f.name, bytes: new TextEncoder().encode(f.text) })), (b) => crc32(b), (x) => new TextEncoder().encode(x));
+    reply.header('cache-control', 'private, no-store');
+    reply.header('content-disposition', `attachment; filename="${WP_PLUGIN_SLUG}.zip"`);
+    return reply.type('application/zip').send(Buffer.from(zip));
   });
   // Rule 175 — between a line read from the site and one she taught that disagree, the owner keeps one; the other is
   // archived (never deleted). Only a pair that still disagrees is touched.
@@ -368,6 +388,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
           } : undefined,
           // Rule 179 — the shop's own mailbox, which carries replies to a customer who left.
           mailbox: await (async () => { const a = await liveMailAccount(tx, bid.value); return a && a.needsAttention === null ? a.address : null; })(),
+          // Rule 182 — the store's theme editor with the chat's embed switched on, where this installation has the app.
+          shopifyEmbed: deps.shopifyEmbedApp ? shopifyEmbedLink((await liveShopifyConnection(tx, bid.value))?.shop ?? null, deps.shopifyEmbedApp) : null,
         };
       }) : null;
       const tgCode = screen === 'telegram' && bid.ok && deps.telegramBot ? await withTenantTx(deps.db, bid.value, (tx) => telegramCode(tx, bid.value)) : null;
@@ -386,7 +408,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
           inbound, ...(yours ? { yourAccountsHtml: renderYourAccounts(yours, locale) } : {}), metaReview: deps.metaReview ?? null,
           chatPage: { served: deps.chatIngest !== undefined, url: chatKey ? `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/chat/${chatKey}` : null },
           ...(site && chatKey ? { website: { look: site.look, business: site.business,
-            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows, mailbox: site.mailbox } } : {}),
+            logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows, mailbox: site.mailbox, shopifyEmbed: site.shopifyEmbed } } : {}),
           telegram: { served: deps.telegramBot !== undefined, url: tgCode && deps.telegramBot ? `https://t.me/${deps.telegramBot.username}?start=${tgCode}` : null, greeting: tgGreeting },
           tiktok: { served: tiktokReady() !== null, account: tt ? { username: tt.username, needsAttention: tt.needsAttention !== null, euMessages: tt.euMessages, euLastAt: tt.euLastAt } : null },
         }),

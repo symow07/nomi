@@ -154,6 +154,8 @@ import type { QboCall } from './books/connectors/quickbooks.js';
 import { publicFetcher, publicPost } from './net/publicFetch.js';
 import { lookAtEverySite } from './pipeline/siteReread.js';
 import { mailUnseenReplies, WEB_CHAT_MAIL_AFTER_S, type WebChatMailJob } from './pipeline/webChatMail.js';
+import { sendHelpdeskCase, takeHelpdeskReply, type HelpdeskJob } from './pipeline/helpdesk.js';
+import { helpdeskSigner } from './channels/email/helpdeskRef.js';
 
 /**
  * PRODUCTION ENTRYPOINT (audit C1). Composes existing components — worker,
@@ -210,6 +212,11 @@ export type ProdConfig = {
    * phone, and it must not be sent over anything a network can read.
    */
   PUBLIC_BASE_URL?: string;
+  /**
+   * Rule 182 — the client ID of the Shopify app that carries the website chat's theme app embed
+   * (integrations/shopify-theme). Optional: absent, the Shopify steps say to paste the line by hand, as before.
+   */
+  SHOPIFY_EMBED_APP?: string;
   /**
    * Phase 5 — the hosts that are the public site (`nomidoes.com,
    * www.nomidoes.com`). Optional: absent, no host is the site and `/` is the
@@ -280,6 +287,8 @@ const OPTIONAL_SHAPES: Record<string, Shape> = {
   TRANSCRIBE_BASE_URL: (v) => v.startsWith('https://'),
   // G11 — a host, not a path: '/p/<token>' is appended to it.
   PUBLIC_BASE_URL: (v) => /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(v),
+  // Rule 182 — a Shopify app's client ID: 32 hex characters.
+  SHOPIFY_EMBED_APP: (v) => /^[0-9a-f]{32}$/.test(v),
   // Phase 5 — host names only: no scheme, no port, no path.
   SITE_HOSTS: SITE_HOSTS_SHAPE,
   // CC-10 — https, a host AND a path: the path is the check's key, so a bare
@@ -361,6 +370,7 @@ export function validateEnv(env: Record<string, string | undefined>, recipients:
       ...(env['TRANSCRIBE_API_KEY'] ? pick('TRANSCRIBE_API_KEY') : {}),
       ...(env['TRANSCRIBE_BASE_URL'] ? pick('TRANSCRIBE_BASE_URL') : {}),
       ...(env['PUBLIC_BASE_URL'] ? pick('PUBLIC_BASE_URL') : {}),
+      ...(env['SHOPIFY_EMBED_APP'] ? pick('SHOPIFY_EMBED_APP') : {}),
       ...(env['SITE_HOSTS'] ? pick('SITE_HOSTS') : {}),
       ...(env['HEALTH_PING_URL'] ? pick('HEALTH_PING_URL') : {}),
       ...(env['OPERATOR_PERSON'] ? pick('OPERATOR_PERSON') : {}),
@@ -1112,6 +1122,8 @@ export async function buildProduction(
       ...(overrides?.autonomyReleased ? { autonomyReleased: overrides.autonomyReleased } : {}),
       // G11 — so the owner's copy of a proof link is one she can send.
       publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
+      // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one.
+      shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? null,
       // Phase 5 — which hosts are the public site (nomidoes.com).
       siteHosts: parseSiteHosts(cfg.SITE_HOSTS),
       // G13 — the same fetcher the worker hears with, so she can play a note.
@@ -1837,6 +1849,22 @@ export async function buildProduction(
   });
 
   /**
+   * Rule 182 (0284) — a website-chat hand-off, mailed to the shop's helpdesk from the shop's own mailbox (queued by the
+   * worker once the hand-off commits). Once per hand-off; a failed send is retried by the queue.
+   */
+  await boss.work<HelpdeskJob>(QUEUES.helpdesk, async ([job]: { data: HelpdeskJob }[]) => {
+    if (!job) return;
+    const bid = parseBusinessId(job.data.businessId);
+    if (!bid.ok) return;
+    const email = adaptersFor(bid.value)('email');
+    const r = await sendHelpdeskCase({
+      db, businessId: bid.value, conversationId: job.data.conversationId, sign: helpdeskSigner(credentialKey),
+      send: async (m) => email?.sendMail ? email.sendMail({ ...m, headers: {}, tag: null }) : { ok: false },
+    });
+    if (r === 'failed') throw new Error('helpdesk mail not sent');
+  });
+
+  /**
    * 0226 — INVOICE REMINDERS, every hour: an invoice that went from Nomi and is still open three or ten days later is
    * reminded on its channel, once each — sent alone where the sweep may (English, the window open, a mailbox to send
    * from), else drafted for the owner with the reason on the card (outbound/invoiceReminders.ts). Registered beside the
@@ -1969,6 +1997,11 @@ export async function buildProduction(
         db, credentialKey, clients: oauthClients, fetchImpl: oauthFetch, cache: tokenCache,
         ownAddresses: systemSmtp ? [systemSmtp.from, systemSmtp.user] : [],
         enqueue: (job) => enqueueInbound(boss, { ...job, messageType: 'text' }),
+        // Rule 182 — a reply from the shop's helpdesk to a website-chat hand-off is shown in that chat.
+        helpdesk: (m) => takeHelpdeskReply({
+          db, businessId: tenant, sign: helpdeskSigner(credentialKey), now: () => new Date(),
+          kickDrive: async (businessId, conversationId) => { await boss.send(QUEUES.outbound, { businessId, conversationId }, { singletonKey: conversationId }); },
+        }, m),
       }, tenant).catch((e: unknown) => { console.warn('[inbox]', loggableMessage(e instanceof Error ? e.message : String(e))); void errors.report(e, `worker:${QUEUES.sequences}`, { businessId: tenant }); return null; });
       if (read && read.outcome !== 'not_reading') inboxesRead++;
       if (read && read.outcome === 'read' && read.recorded > 0) console.log(`[inbox] ${read.recorded} new mail(s) recorded`);

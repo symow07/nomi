@@ -14,6 +14,7 @@ find your row, then read that folder's guide before you change anything there.
 | WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat | `src/channels/` | [`src/channels/CLAUDE.md`](src/channels/CLAUDE.md) |
 | Books (invoices, spending, reports, country packs) | `src/core/books/`, `src/db/books*.ts`, `src/api/web/books*.ts` | [`src/books/CLAUDE.md`](src/books/CLAUDE.md) |
 | A test | `tests/` | [`tests/CLAUDE.md`](tests/CLAUDE.md) |
+| The website chat's Shopify theme embed | `integrations/shopify-theme/` | [`integrations/shopify-theme/README.md`](integrations/shopify-theme/README.md) |
 | An operator or build tool | `tools/` | [`tools/CLAUDE.md`](tools/CLAUDE.md) |
 | Why something is the way it is | `docs/` | [`docs/README.md`](docs/README.md) |
 

@@ -11,15 +11,15 @@ import { DEFAULT_LOOK, PLATFORMS, type Corner, type Platform, type WebChatLook }
 export async function loadLook(tx: Tx, businessId: BusinessId): Promise<WebChatLook> {
   const r = (await sql<{
     tone: string | null; greeting: string | null; questions: string[]; corner: string; hello_after: number | null;
-    site_url: string | null; site_hosts: string[]; platform: string | null; checked_at: Date | null; check_found: boolean | null;
-  }>`select tone, greeting, questions, corner, hello_after, site_url, site_hosts, platform, checked_at, check_found
+    site_url: string | null; site_hosts: string[]; platform: string | null; checked_at: Date | null; check_found: boolean | null; helpdesk: string | null;
+  }>`select tone, greeting, questions, corner, hello_after, site_url, site_hosts, platform, checked_at, check_found, helpdesk
        from web_chat_look where business_id = ${businessId}::uuid`.execute(tx)).rows[0];
   if (!r) return DEFAULT_LOOK;
   return {
     tone: r.tone, greeting: r.greeting, questions: r.questions ?? [], corner: (r.corner === 'left' ? 'left' : 'right') as Corner,
     helloAfter: r.hello_after, siteUrl: r.site_url, siteHosts: r.site_hosts ?? [],
     platform: PLATFORMS.includes(r.platform as Platform) ? r.platform as Platform : null,
-    checkedAt: r.checked_at ? new Date(r.checked_at) : null, checkFound: r.check_found,
+    checkedAt: r.checked_at ? new Date(r.checked_at) : null, checkFound: r.check_found, helpdesk: r.helpdesk,
   };
 }
 
@@ -27,12 +27,12 @@ type Written = Omit<WebChatLook, 'platform' | 'checkedAt' | 'checkFound'>;
 
 /** The owner's form, saved. A new site address forgets the last check (it was of another site). */
 export async function saveLook(tx: Tx, businessId: BusinessId, look: Written): Promise<void> {
-  await sql`insert into web_chat_look (business_id, tone, greeting, questions, corner, hello_after, site_url, site_hosts)
+  await sql`insert into web_chat_look (business_id, tone, greeting, questions, corner, hello_after, site_url, site_hosts, helpdesk)
     values (${businessId}::uuid, ${look.tone}, ${look.greeting}, ${sql.val(look.questions)}::text[], ${look.corner},
-            ${look.helloAfter}, ${look.siteUrl}, ${sql.val(look.siteHosts)}::text[])
+            ${look.helloAfter}, ${look.siteUrl}, ${sql.val(look.siteHosts)}::text[], ${look.helpdesk})
     on conflict (business_id) do update set
       tone = excluded.tone, greeting = excluded.greeting, questions = excluded.questions, corner = excluded.corner,
-      hello_after = excluded.hello_after, site_hosts = excluded.site_hosts,
+      hello_after = excluded.hello_after, site_hosts = excluded.site_hosts, helpdesk = excluded.helpdesk,
       platform = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.platform end,
       checked_at = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.checked_at end,
       check_found = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.check_found end,
