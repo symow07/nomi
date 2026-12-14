@@ -12,5 +12,5 @@ export const emojiMark = (spot: SpotEmoji): string => `<span class="em" data-em=
 export const EMOJI_CSS = `.em{font-family:${DESIGN_TOKENS.font.emoji};font-style:normal;font-weight:400;line-height:1;flex:none;display:inline-block;margin-inline-end:0.4em;}
 .state[data-em] .state-h::before,.il-empty[data-em]::before,.il-empty[data-em] h3::before{content:none;display:none;}
 .state-h > .em,.il-empty h3 > .em{font-size:var(--font-size-display);margin:0;}
-.gs-h > .em,.help-guide h2 > .em{font-size:1.1em;}
+.gs-h > .em{font-size:1.1em;}
 `;

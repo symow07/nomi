@@ -154,7 +154,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     const firstRow = (label: string, x: { n: number; medianSeconds: number | null }) => x.medianSeconds === null ? ''
       : row(label, time(x.medianSeconds), null, { captions: [plural(locale, 'monthReport.median.from', x.n)] });
     const firsts = firstRow(say('support.first.assistant', { name }), sp.firstAnswer.assistant) + firstRow(say('support.first.team'), sp.firstAnswer.team);
-    const topics = sp.topics.length ? list(sp.topics.map((x) => metric(emojiMark(`topic.${x.topic}`) + words(say(`support.topic.${x.topic}`)), esc(count(x.n)), { labelHtml: true })).join('')) : para(say('reports.none'));
+    const topics = sp.topics.length ? list(sp.topics.map((x) => row(say(`support.topic.${x.topic}`), count(x.n), null)).join('')) : para(say('reports.none'));
     const orders = list(row(say('support.orders'), count(sp.orders.n), null) + moneyRow('monthReport.orders.value', sp.orders.totals));
     return section('support', say('support.h'), chooser + lede + cases
       + (firsts ? sub(say('support.first'), list(firsts)) : '')

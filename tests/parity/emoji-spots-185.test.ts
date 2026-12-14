@@ -42,20 +42,18 @@ describe('rule 185 · one emoji per spot, the device draws it', () => {
     expect(EMOJI_CSS).toContain('.state[data-em] .state-h::before');
   });
 
-  it('every Going live step, every Help guide and every support topic has its emoji; a step and its guide agree', () => {
+  it('every Going live step has its emoji; long lists (Help guides, support topics) carry none', () => {
     for (const k of GO_LIVE_STEPS) expect(SPOT_EMOJI, k).toHaveProperty([`setup.${k}`]);
-    for (const id of Object.keys(GUIDES)) expect(SPOT_EMOJI, id).toHaveProperty([`help.${id}`]);
-    for (const tp of SUPPORT_TOPICS) expect(SPOT_EMOJI, tp).toHaveProperty([`topic.${tp}`]);
-    const s = SPOT_EMOJI as Record<string, string>;
-    for (const [step, guide] of [['profile', 'profile'], ['products', 'products'], ['knowledge', 'knowledge'], ['channel', 'channels'], ['practice', 'practice']]) {
-      expect(s[`setup.${step}`], step).toBe(s[`help.${guide}`]);
-    }
+    for (const id of Object.keys(GUIDES)) expect(SPOT_EMOJI, id).not.toHaveProperty([`help.${id}`]);
+    for (const tp of SUPPORT_TOPICS) expect(SPOT_EMOJI, tp).not.toHaveProperty([`topic.${tp}`]);
+    expect(Object.keys(SPOT_EMOJI).filter((k) => /^(help|topic)\./.test(k))).toEqual([]);
+    expect(readFileSync('src/api/web/helpPanel.ts', 'utf8')).not.toContain('emojiMark(');
   });
 
   it('the characters live in one file; the renderers name a spot, never write an emoji', () => {
     const src = readFileSync('src/api/web/emojiMark.ts', 'utf8');
     expect(src).not.toMatch(/\p{Extended_Pictographic}/u);
-    for (const f of ['goLive.ts', 'helpPanel.ts', 'splitInbox.ts', 'reports.ts', 'calendar.ts', 'alertsList.ts', 'operations.ts', 'teamTalk.ts', 'factory.ts']) {
+    for (const f of ['goLive.ts', 'splitInbox.ts', 'reports.ts', 'calendar.ts', 'alertsList.ts', 'operations.ts', 'teamTalk.ts', 'factory.ts']) {
       expect(readFileSync(`src/api/web/${f}`, 'utf8'), f).toContain('emojiMark(');
     }
   });

@@ -453,7 +453,7 @@ export function homeParts(
   const calm = live && reachable;
   // The home run — nothing waiting: one calm line, never a headline, so the schedule and the wins take the eye.
   const head = quietNow
-    ? `<h2 id="today-now" class="tw-head home-calm">${emojiMark('empty.calm')}${esc(t(locale, calm ? 'today.calm.title' : 'today.needs.none'))}${
+    ? `<h2 id="today-now" class="tw-head home-calm">${esc(t(locale, calm ? 'today.calm.title' : 'today.needs.none'))}${
         calm && !holding ? ` <span class="home-care">${agentMark(16, 'am as')} ${esc(t(locale, 'today.calm.care', { name }))}</span>` : ''}</h2>`
     : today.needs.total > 0 ? waitingHead(locale, today.needs.total)
     : waitingHere > 0 ? `<h2 id="today-now" class="tw-head"><span class="tw-need">${signalMark('waiting')} ${esc(t(locale, 'ops.attention.title'))}</span></h2>`

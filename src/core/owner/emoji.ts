@@ -27,15 +27,6 @@ export const SPOT_EMOJI = {
   'setup.channel': '📱', 'setup.practice': '🧪', 'setup.outside': '🔍', 'setup.start': '🤝', 'setup.done': '🎉',
   // Today's first-step card for a new workspace
   'today.welcome': '👋',
-  // Help, one per guide (the guide's id, helpTopics.ts)
-  'help.setup': '🧭', 'help.profile': '🏪', 'help.channels': '📱', 'help.whatsapp': '📲', 'help.approve': '⏰',
-  'help.inbox': '📭', 'help.products': '🛍️', 'help.away': '🌙', 'help.alone': '🤝', 'help.name': '👋',
-  'help.disclosure': '🙋', 'help.data': '🔒', 'help.practice': '🧪', 'help.knowledge': '📚', 'help.customers': '👥',
-  'help.calendar': '🗓️', 'help.books': '📒', 'help.team': '🧑‍💼', 'help.billing': '💳', 'help.booksStart': '🏁',
-  'help.booksAccounts': '🗂️', 'help.booksInvoices': '🧾', 'help.shopify': '🛒',
-  // Reports › Support › What customers asked, one per topic
-  'topic.problem': '📦', 'topic.question': '💬', 'topic.choosing': '🛍️', 'topic.price': '🏷️', 'topic.ordering': '🛒',
-  'topic.other': '💭',
   // Empty and done moments
   'empty.inbox': '📭', 'empty.calm': '☕', 'empty.customers': '👋', 'empty.products': '🛍️', 'empty.replies': '💬',
   'empty.labels': '🏷️', 'empty.reports': '📈', 'empty.calendar': '🗓️', 'empty.talk': '✍️', 'empty.copilot': '💬',
