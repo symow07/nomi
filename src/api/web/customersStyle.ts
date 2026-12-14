@@ -130,7 +130,7 @@ main:has(.customer-area){max-width:var(--measure-column);}
 .order-record .ord-add{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-12) var(--space-16);}
 .order-record .ord-add .btn,.order-record .ord-addr .btn{justify-self:start;}
 .order-record .ord-addr,.order-record .ord-stage{display:grid;gap:var(--space-12);}
-@media (max-width:719px){.order-record .ord-add{grid-template-columns:minmax(0,1fr);}.order-record .ord-lines th:nth-child(3),.order-record .ord-lines td:nth-child(3){display:none;}}
+@media (max-width:719px){.order-record .ord-add{grid-template-columns:minmax(0,1fr);}.order-record .ord-lines .ord-unit{display:none;}}
 .order-progress{display:flex;flex-direction:column;list-style:none;padding:0;margin-block:0 var(--space-24);gap:var(--space-16);}
 .order-progress li{border-inline-start:2px solid var(--color-border);padding-inline-start:var(--space-12);}
 .order-progress li[aria-current="step"]{border-color:var(--color-ink);}

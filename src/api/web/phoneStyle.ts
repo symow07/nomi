@@ -29,8 +29,22 @@ export const PHONE_CSS = `
 .owner-shell main .fsteps li:has(> a.blink) { display:flex; align-items:center; gap:var(--space-8); }
 .owner-shell main .set-rows > .setrow.setrow.setrow.setrow:has(> .fr-c > :is(.chkbox, input[type=checkbox]):only-child) { align-items:start; }
 .owner-shell main .set-rows > .setrow:has(> .fr-c > :is(.chkbox, input[type=checkbox]):only-child) > .fr-c { padding-block-start:2px; }
+.owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):lang(ar) { padding-inline-end:calc(var(--space-48) + var(--space-48) + var(--space-24)); }
 @media (max-width:720px) {
   .owner-shell .content > nav.area-nav { padding-inline:var(--space-24); }
+  .owner-shell .content > nav.area-nav .area-chooser > summary { display:block; }
+  .owner-shell .content > nav.area-nav .area-chooser > summary > .ac-name { display:contents; }
+  .owner-shell .content > nav.area-nav .area-chooser > summary .ac-area { display:block; }
+  .owner-shell .content > nav.area-nav .area-chooser > summary > .go { display:inline-flex; vertical-align:middle; margin-inline-start:var(--space-4); }
+  .owner-shell .content:has(.dy-grid) > nav.area-nav { padding-inline:var(--space-16); }
+  .owner-shell main .dy-main .sp-decide .sp-who { align-items:flex-start; }
+  .owner-shell main li.aa-event { align-items:start; }
+  .owner-shell main div.si-tools { grid-template-columns:minmax(0, 1fr); }
+  .owner-shell main div.si-tools > * { min-inline-size:0; }
+  .owner-shell main .il-filter .si-filters { align-items:flex-start; }
+  .owner-shell main .il-filter .si-filters > nav.si-fils { margin-inline:0; }
+  .owner-shell main a.si-door { min-inline-size:0; }
+  .owner-shell main a.si-door > bdi.sp-rname { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .owner-shell main :is(${ROWS}) { flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; overscroll-behavior-inline:contain; scrollbar-width:none; max-inline-size:100%; box-sizing:border-box; padding-inline-end:var(--space-24); mask-image:linear-gradient(to right, var(--color-ink) calc(100% - var(--space-24)), transparent); }
   [dir="rtl"] .owner-shell main :is(${ROWS}) { mask-image:linear-gradient(to left, var(--color-ink) calc(100% - var(--space-24)), transparent); }
   .owner-shell main :is(${ROWS})::-webkit-scrollbar { display:none; }
@@ -71,9 +85,52 @@ export const PHONE_CSS = `
   .owner-shell main .gs-heading > .pill + .gs-min { margin-inline-end:auto; }
   .owner-shell .content:not(:has(> nav.area-nav)):has(> main > .business-name:first-child + :is(.settings-area, .search-page, .alerts-page)) > .help-door { inset-block-start:calc(var(--space-24) - 6px); }
   .owner-shell main span.prod-h { flex-direction:column; align-items:flex-start; gap:0; }
-  .owner-shell main ul.dl-files > li.row { padding-inline:0; }
+  .owner-shell main .set-rows > ul.dl-files > li.row { padding-inline:0; }
   .owner-shell main .team-table tr.tm > td:has(> .tm-k + :is(form, input, select)) { display:flex; align-items:center; flex-wrap:wrap; }
   .owner-shell main .team-table tr.tm > td > .tm-k + form { margin-block:0; }
-  .owner-shell main section.contact-import pre { white-space:pre; overflow-x:auto; overflow-wrap:normal; }
+  .owner-shell main table.team-table:not(.mo) :is(td, tbody th) { padding-inline:0; padding-block:var(--space-4); border-block-end:0; }
+  .owner-shell main table.team-table.as-certs:not(.mo) :is(td, tbody th) { padding-block:0; }
+  .owner-shell main table.team-table:not(.mo) tr.tm-edit > td { padding-block:0 var(--space-8); }
+  .owner-shell main :is(.entry-lines, .bk-rows) table:not(.mo) :is(td, tbody th) { padding:0; border-block-end:0; }
+  .owner-shell main .entry-lines td.el-fx { flex-direction:row-reverse; justify-content:flex-end; align-items:center; gap:var(--space-8); }
+  .owner-shell main .entry-lines td.el-fx > .el-fx-hit { min-inline-size:24px; justify-content:flex-start; }
+  .owner-shell main fieldset.bd-edit-line > :not(legend, .bd-line-discount, :has(+ .bd-line-discount)) { grid-column:1 / -1; }
+  .owner-shell main fieldset.bd-edit-line { row-gap:var(--space-16); }
+  .owner-shell main .order-record table.ord-lines:not(.mo) :is(th, td) { padding-inline:0 var(--space-12); }
+  .owner-shell main .order-record table.ord-lines:not(.mo) :is(th, td).num { inline-size:1%; padding-inline-start:var(--space-12); }
+  .owner-shell main .order-record table.ord-lines:not(:has(td.ord-line-act:not(:empty))) :is(thead th:last-child, td.ord-line-act, tfoot td:last-child:empty) { display:none; }
+  .owner-shell main .order-record table.ord-lines:not(.mo) tr > :is(th, td):nth-last-child(1 of :not(.ord-line-act, :has(> .sr:only-child))) { padding-inline-end:0; }
+  .owner-shell main dl.ba-money { grid-template-columns:minmax(0, 1fr); padding-block:0; }
+  .owner-shell main dl.ba-money > div, .owner-shell main dl.ba-money > div:first-child { flex-direction:row; align-items:baseline; justify-content:space-between; gap:var(--space-12); padding:var(--space-12) 0; border:0; }
+  .owner-shell main dl.ba-money > div + div { border-block-start:1px solid var(--color-border); }
+  .owner-shell main dl.ba-money > div > dt { margin:0; }
+  .owner-shell main dl.ba-money > div > dd { margin:0; text-align:end; }
+  .owner-shell main input[type=file] { inline-size:100%; max-inline-size:100%; box-sizing:border-box; }
+  .owner-shell main .set-danger-row .btn { block-size:auto; min-block-size:44px; padding-block:var(--space-8); line-height:1.3; }
+  .owner-shell main .pill.long { border-radius:var(--radius-card); }
+  .owner-shell main .chips > span.chip { display:inline-flex; align-items:center; }
+  .owner-shell main .ak-actions[id="add"] > a.deeper { border-radius:var(--radius-chip); border-color:var(--color-border); }
+  .owner-shell main .kh-entry summary:has(> .kh-title) { flex-wrap:wrap; }
+  .owner-shell main .kh-entry summary > .kh-marks { margin-inline-start:var(--space-32); }
+  .owner-shell main .wc-m > details.wc-why { flex-basis:100%; }
+  .owner-shell .settings-area .card { padding-inline:0; }
+  .owner-shell .settings-area .scard.ways > label.way { padding-inline:0; }
+  .owner-shell main .set-rows > .setrow:has(> .fr-c > input[type=checkbox]:only-child) { grid-template-columns:auto minmax(0, 1fr); }
+  .owner-shell main .set-rows > .setrow > .fr-c > input[type=checkbox]:only-child { margin:0; }
+  .owner-shell main fieldset.ways > label.way > input[type=radio] { inline-size:20px; block-size:20px; margin:0; flex:none; }
+  .owner-shell main span.ts-delta { border-radius:var(--radius-card); padding:var(--space-4) var(--space-8); }
+  .owner-shell .conversation-workspace .conv-top .conversation-actions > a.cp-open { background:var(--color-sand); border-radius:var(--radius-chip); }
+  .owner-shell main div.acts > a.deeper { margin-block:0; }
+  .owner-shell main form.pform > label.pq + p.caption { margin-block-start:calc(0px - var(--space-8)); }
+  .owner-shell .settings-area .setrow:has(> .fr-c > :is(input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea)) { padding-block:var(--space-12); }
+  .owner-shell main .feedback-layout > .block:first-child { padding-block-start:0; }
+  .owner-shell main input:is([type=radio], [type=checkbox]):not([class]) { inline-size:20px; block-size:20px; flex:none; }
+  .owner-shell main input:is([type=search], [type=text], :not([type])) { text-overflow:ellipsis; }
+  .owner-shell main details.fbar-more > div.fbar-fields { margin-block-start:var(--space-12); }
+  .owner-shell main ul.fc-notes { padding-inline-end:var(--space-24); mask-image:linear-gradient(to right, var(--color-ink) calc(100% - var(--space-24)), transparent); }
+  [dir="rtl"] .owner-shell main ul.fc-notes { mask-image:linear-gradient(to left, var(--color-ink) calc(100% - var(--space-24)), transparent); }
+  .owner-shell .conversation-workspace :is(form, div).conv-more-menu .btn.ghost.quiet, .owner-shell .conversation-workspace .conv-more-menu form .btn.ghost.quiet { padding-inline:var(--space-12); }
+  .owner-shell main section.contact-import pre { white-space:pre; overflow-x:auto; overflow-wrap:normal; mask-image:linear-gradient(to right, var(--color-ink) calc(100% - var(--space-24)), transparent); }
+  [dir="rtl"] .owner-shell main section.contact-import pre { mask-image:linear-gradient(to left, var(--color-ink) calc(100% - var(--space-24)), transparent); }
 }
 `;

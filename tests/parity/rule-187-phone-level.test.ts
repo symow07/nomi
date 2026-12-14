@@ -21,7 +21,8 @@ describe('rule 187 · on a phone everything sits level', () => {
   });
 
   it('the filters that rule 170 keeps two to a row are left alone', () => {
-    expect(phone).not.toMatch(/\.fbar(?!-f\))|ca-filters/);
+    expect(phone).not.toMatch(/\.fbar(?![-\w])|ca-filters/);
+    expect(phone).not.toMatch(/fbar[-\w]*[^{]*\{[^}]*grid-template/);
   });
 
   it('one edge: the area header sits on the page edge', () => {
