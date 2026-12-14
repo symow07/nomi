@@ -527,11 +527,12 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       x = null;
       if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) by((dx < 0) != rtl() ? 1 : -1);
     };
+    /* One swipe, one card; past either end it is the browser's back or forward. */
     s.addEventListener('wheel', function (e) {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      if (Date.now() < rest || Math.abs(w += e.deltaX) < 60) return;
-      by((w > 0) != rtl() ? 1 : -1); w = 0; rest = Date.now() + 450;
+      var n = (e.deltaX > 0) != rtl() ? 1 : -1;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !c[at + n] && w == 0) return;
+      e.preventDefault(); clearTimeout(rest); rest = setTimeout(function () { w = 0; }, 200);
+      if (w !== null && Math.abs(w += e.deltaX) > 60) { by(n); w = null; }
     }, { passive: false });
   }
 
@@ -1387,7 +1388,9 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* Rule 156: Settings' close goes back to the page it opened over. */
   function ways() {
     var p = location.pathname, b = recall('nomi.back'), x;
-    if (p.indexOf('/app/settings') === 0) { x = doc.querySelector('a[data-close]'); if (x && b && b.indexOf('/app') === 0) x.setAttribute('href', b); }
+    /* Any page in the Settings window (rule 158 too) keeps the way back. */
+    x = doc.querySelector('a[data-close]');
+    if (x) { if (b && b.indexOf('/app') === 0) x.setAttribute('href', b); }
     else if (p.indexOf('/app') === 0) note('nomi.back', p + location.search);
   }
   if (doc.prerendering) {
