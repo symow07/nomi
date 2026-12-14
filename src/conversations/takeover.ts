@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import { withTenantTx, lockConversation, type Db, type Tx } from '../db/client.js';
 import { tenantRepos } from '../db/repos.js';
+import { handingAway } from '../db/whoSees.js';
 import {
   ownershipOf, canTransition, OWNER_AGENT, type ConversationOwnership,
 } from '../core/conversation/ownership.js';
@@ -110,6 +111,8 @@ export async function handTo(
     if (!to) return { outcome: 'unknown_person' as const, ownership: cur };
 
     await lockConversation(tx, input.conversationId);
+    // Rule 174 — a member held to their own customers may still give one away, and stops seeing it once it is given.
+    await handingAway(tx, input.conversationId);
     const repos = tenantRepos(tx, input.businessId);
     await repos.conversations.assign(cid, to.id);
     // Both names, because "who gave it to me" is half of what the person

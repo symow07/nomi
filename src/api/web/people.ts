@@ -17,6 +17,7 @@ import { TEAM_GROUPS_PAGE } from './teamGroups.js';
 import type { Assistant } from '../../core/owner/assistants.js';
 import * as show from './values.js';
 import type { RotationView } from '../../db/rotation.js';
+import type { TeamSees } from '../../db/whoSees.js';
 
 /**
  * M47 — the people who can log in, and the codes that let them.
@@ -131,6 +132,8 @@ export type PeopleView = {
   readonly business?: string | null;
   /** S3 (0198) — hand-offs in turn: the switch, and each person's place in it. */
   readonly rotation?: RotationView;
+  /** Rule 174 (0279) — what a member of the team sees: every customer, or their own and the unassigned. */
+  readonly teamSees?: TeamSees;
 };
 
 /**
@@ -405,6 +408,12 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
       control: rowSwitch(locale, { action: '/app/settings/people/turn', on: v.rotation.on, label: t(locale, 'turn.switchOn') }) }),
   ] }) : '';
 
+  // Rule 174 — who sees what: every customer, or each teammate their own and the ones nobody holds yet.
+  const sees = v.teamSees ? setSection({ id: 'sees', title: t(locale, 'sees.title'), rows: [
+    fieldRow({ label: t(locale, 'sees.switchOn'), desc: t(locale, 'sees.explain'),
+      control: rowSwitch(locale, { action: '/app/settings/people/sees', on: v.teamSees === 'assigned', label: t(locale, 'sees.switchOn') }) }),
+  ] }) : '';
+
   // Phase 9 (V1-520) — a person called by the business's name is asked for their own: a field, saved with the page.
   const unnamed = v.people.filter((p) => namedLikeBusiness(p.name, v.business));
   const names = unnamed.length === 0 ? '' : setSection({ id: 'names', title: t(locale, 'people.name.yours'), rows: unnamed.map((p) =>
@@ -469,6 +478,7 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     ${people}
     ${save}
     ${handoffs}
+    ${sees}
     ${roleLines}
     ${danger}`;
 }
