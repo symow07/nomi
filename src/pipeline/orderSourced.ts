@@ -104,6 +104,7 @@ export function rememberingOrderLookup(inner: OrderLookup): { readonly port: Ord
         verified = r.kind === 'verified' ? r.order : null;
         return r;
       },
+      ...(inner.ready ? { ready: (conversationId: string) => inner.ready!(conversationId) } : {}),
     },
     verified: () => verified,
   };

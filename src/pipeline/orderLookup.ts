@@ -34,6 +34,12 @@ export type OrderLookupResult =
 
 export type OrderLookup = {
   look(input: { readonly conversationId: string; readonly orderName: string; readonly email: string | null }): Promise<OrderLookupResult>;
+  /**
+   * Rule 179 — whether the store's orders can be looked up at all for this conversation (connected, switched on, not
+   * a practice copy). Asks Shopify nothing and claims nothing: it decides whether the customer is asked for the order
+   * number and e-mail. Optional: a port without it never asks.
+   */
+  ready?(conversationId: string): Promise<boolean>;
 };
 
 export type OrderLookupDeps = {
@@ -51,6 +57,9 @@ const REFUSED: OrderLookupResult = { kind: 'refused' };
 export function shopifyOrderLookup(deps: OrderLookupDeps): OrderLookup {
   const clock = deps.clock ?? realClock;
   return {
+    async ready(conversationId) {
+      return withTenantTx(deps.db, deps.businessId, async (tx) => (await lookupReadiness(tx, deps.businessId, conversationId)) !== null);
+    },
     async look({ conversationId, orderName, email }) {
       const ready = await withTenantTx(deps.db, deps.businessId, async (tx) => {
         const r = await lookupReadiness(tx, deps.businessId, conversationId);

@@ -427,6 +427,8 @@ export const RULES = Object.freeze({
   shopify_sales_days: { do: 'unrelated' },
   // Rule 173 (0278): how the chat looks on the business's own site, and the site's address; no customer.
   web_chat_look: { do: 'unrelated' },
+  // 0283 — where a website-chat visitor was and when they last looked: found by their handle, and goes with them.
+  web_chat_visits: { do: 'erase', match: 'any-identity' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).

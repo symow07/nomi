@@ -79,6 +79,8 @@ export const QUEUES = {
   shopifySales: 'shopify.sales_read',
   /** Rule 175 (0280) — every day: each site due its weekly look; a changed page is read again, for the owner's ticks (pipeline/siteReread.ts). */
   siteReread: 'knowledge.site_reread',
+  /** Rule 179 (0283) — a few minutes after a reply on the website chat: mailed from the shop's mailbox if the customer left (pipeline/webChatMail.ts). */
+  webChatMail: 'webchat.mail_later',
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',

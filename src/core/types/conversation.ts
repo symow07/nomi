@@ -98,6 +98,8 @@ export type ConversationState = {
    * absent: none. Optional so every state built before procedures existed still means what it meant.
    */
   readonly procedure?: { readonly id: string; readonly step: number } | null;
+  /** Rule 179 — the channel the conversation is on ('web_chat', 'email', …). Absent: not read (a state built by hand). */
+  readonly channel?: string | null;
 
   /**
    * When this conversation was told it is talking to an AI, on the first
