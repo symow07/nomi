@@ -1,9 +1,8 @@
 import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, type Chrome, type SitePageSlug } from './shell.js';
-import { shot } from './pictures.js';
-import { sceneSale } from './scenes.js';
+import { sceneSale, sceneInvoice } from './scenes.js';
 import { SITE_SALE, languagesAlone, listed, startOf } from './facts.js';
-import { faqSection, switchboard, dialBox, TODAY_SHOT, priceSheet } from './pages.js';
+import { faqSection, switchboard, dialBox, priceSheet } from './pages.js';
 import type { SiteInput } from './site.js';
 
 /**
@@ -70,8 +69,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
 <li><b>Cash, owed, profit</b><span>One page, current to today. Bank statements are matched line by line to invoices and bills.</span></li>
 <li><b>Reports in plain words</b><span>What you made. Money in and out. Tax you owe. Each opens as a page or a spreadsheet.</span></li></ul></div>
 </div>
-${shot('books', 'Books, Get paid: the invoices list, each with its customer, dates, total, what is still owed, and Open or Paid.')}
-<div class="wrap"><ul class="b4 rv"><li><b>The month, by e‑mail</b><span>A summary of the month arrives in your inbox.</span></li><li><b>Ad spend beside sales</b><span>What you spent on ads each month, next to what you sold.</span></li><li><b>Your accountant</b><span>Their own sign-in. Reads and downloads the books, never posts.</span></li><li><b>Three countries</b><span>Accounts and tax codes for Morocco, the United Kingdom and the United States.</span></li></ul>
+<div class="wrap">${sceneInvoice()}<ul class="b4 rv"><li><b>The month, by e‑mail</b><span>A summary of the month arrives in your inbox.</span></li><li><b>Ad spend beside sales</b><span>What you spent on ads each month, next to what you sold.</span></li><li><b>Your accountant</b><span>Their own sign-in. Reads and downloads the books, never posts.</span></li><li><b>Three countries</b><span>Accounts and tax codes for Morocco, the United Kingdom and the United States.</span></li></ul>
 <div class="acts"><a class="lnk" href="${to('books')}">Learn more about Books</a></div></div></section>`;
 
   const say: readonly (readonly [string, string, string, string, string?])[] = [
@@ -92,8 +90,7 @@ ${shot('books', 'Books, Get paid: the invoices list, each with its customer, dat
 <h3 class="sub6">Your customers say</h3>
 <ul class="g6 rv">${say.map(([ctx, q, title, text, lang]) => `<li><small>${esc(ctx)}</small><q${lang ? ` lang="${lang}"` : ''}>${esc(q)}</q><b>${esc(title)}</b><p>${text}</p></li>`).join('')}</ul>
 <div class="ys"><div class="ysl"><h3 class="sub6">On your side</h3><ul class="g6">${side.map(([ctx, q, title, text]) => `<li><small>${esc(ctx)}</small><q>${esc(q)}</q><b>${esc(title)}</b><p>${esc(text)}</p></li>`).join('')}</ul></div>
-</div></div>
-${TODAY_SHOT}<div class="wrap"><p class="cap2 shotcap">Today: what Nomi answered, the orders that came in, and who waits for you.</p>
+</div>
 <div class="acts"><a class="lnk" href="${to('inbox')}">The Inbox</a><a class="lnk" href="${to('copilot')}">Copilot</a></div>
 </div></section>`;
 

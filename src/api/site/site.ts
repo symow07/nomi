@@ -309,8 +309,6 @@ main:focus{outline:none}
 .rules ol li{counter-increment:r;padding:18px 0 6px;border-top:1px solid var(--line)}
 .rules ol li:before{content:counter(r);display:block;font:400 28px/1 NR,Georgia,serif;color:var(--m);margin-bottom:10px}
 .rules ol h4{font:500 18px/1.25 HK,sans-serif;letter-spacing:-.012em}.rules ol p{font-size:16px;color:var(--ink2);margin-top:6px;max-width:27em}
-/* the morning: magenta and paper in the middle of the page */
-.morning{padding:clamp(72px,8vw,116px) 0}
 .mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);column-gap:clamp(40px,7vw,110px);align-items:center}
 .today{padding:24px 28px 18px;transform:rotate(-1.2deg);font-size:16px}
 .th{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:12px;border-bottom:1px solid var(--ink)}.th b{font:400 28px/1 NR,Georgia,serif;letter-spacing:-.02em}.th span{color:var(--ink3);font-size:14px}
@@ -405,7 +403,7 @@ main:focus{outline:none}
  .wait b{font-size:18px}.hint{margin-top:4px}.nxt{font-size:14px}
  .hs{margin-top:12px;display:block}.hero .sub{font-size:16px;margin-top:0}.hs .acts{margin-top:10px}
  .h2{font-size:clamp(32px,9vw,38px)}.lead{font-size:16px}
- .sale,.rules,.rest,.books,.faq,.price{padding:44px 0}.morning,.where{padding:48px 0}
+ .sale,.rules,.rest,.books,.faq,.price{padding:44px 0}.where{padding:48px 0}
  .papers{margin-top:28px;row-gap:22px}
  .po{grid-template-columns:minmax(0,1fr);row-gap:12px}
  .paper{padding:14px 16px 16px}.p1 .paper,.p2 .paper,.p3 .paper,.p4 .paper,.p5 .paper{transform:none}
