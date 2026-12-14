@@ -127,6 +127,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     // Reports (it is Today's), and the Monthly report is a period of this page (its e-mail switch is on Notifications).
     { items: [
       { label: 'nav.reports', href: '/app/results', also: ['/app/analytics', '/app/results/month', `${ASSISTANT_SETTINGS}/month`, '/app/onboarding/activity'] },
+      { label: 'support.h', href: '/app/results#support' },
       { label: 'area1.results.assistant', href: '/app/results#assistant' },
       { label: 'reports.section.desk', href: '/app/results#desk' },
       { label: 'area1.results.sales', href: '/app/results#sales' },
@@ -284,7 +285,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/books/advanced/entries': 'list', '/app/books/advanced/trial-balance': 'checklist', [`${BOOKS_SETTINGS}/country`]: 'global', [`${BOOKS_SETTINGS}/starting-balances`]: 'flag',
   [`${BOOKS_SETTINGS}/accounts`]: 'folder', [`${BOOKS_SETTINGS}/invoices-out`]: 'letter',
   [`${BOOKS_SETTINGS}/connections`]: 'transfer-horizontal', [`${BOOKS_SETTINGS}/fields`]: 'tuning-2',
-  '/app/results': 'chart-2', '/app/results#assistant': 'check-circle', '/app/results#desk': 'inbox',
+  '/app/results': 'chart-2', '/app/results#support': 'dialog', '/app/results#assistant': 'check-circle', '/app/results#desk': 'inbox',
   '/app/results#sales': 'hand-money', '/app/results#ad-spend': 'banknote',
   '/app/settings/business/profile': 'shop', '/app/assistant/selling': 'hand-money', '/app/settings/business/hours': 'calendar-mark',
   '/app/settings/business/currency': 'transfer-horizontal',

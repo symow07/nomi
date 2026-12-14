@@ -136,7 +136,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned'
+      const view: InboxFilter = requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned' || requested === 'customer'
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
@@ -204,7 +204,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
     const listFilter: InboxFilter = requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' ? requestedView : 'all';
+      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' || requestedView === 'customer' ? requestedView : 'all';
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,

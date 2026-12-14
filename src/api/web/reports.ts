@@ -3,6 +3,7 @@ import { messages, languageDisplay, type MessageKey } from '../../core/owner/i18
 import type { Money } from '../../core/types/money.js';
 import type { Report, ReportPeriod, Figures, ReplyWho, Timed } from '../../db/reports.js';
 import type { Satisfaction } from '../../db/surveyAsks.js';
+import type { SupportReport, SupportCounts } from '../../db/supportReport.js';
 import { esc, deeper } from './layout.js';
 import { t, assistantName } from './say.js';
 import * as show from './values.js';
@@ -27,6 +28,8 @@ const BASE = '/app/results';
 const words = (text: string): string => `<bdi>${esc(text)}</bdi>`;
 
 export type ReportPageOptions = {
+  /** Rule 181 — the Support part: the span's cases by how they ended, on every channel or one. Absent: not drawn. */
+  readonly support?: SupportReport;
   /** The owner: invoices and the minutes form are drawn. A colleague sees neither. */
   readonly owner: boolean;
   /** J7 (rule 138) — who answered what, person by person: the owner and a team lead. Absent: as `owner`. */
@@ -133,6 +136,31 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
       + counted(say('monthReport.n.answered'), n.customersAnswered, b.customersAnswered, say('monthReport.def.answered', { name })))
     + medianRow(say('monthReport.median.label'), n.firstReply, b.firstReply));
 
+  // ── support (rule 181) ──────────────────────────────────────────────────────────────────────────────────────────
+  const support = o.support ? supportSection(o.support) : '';
+  function supportSection(sp: SupportReport): string {
+    const href = (channel: string | null) => `${f.period === 'month' ? BASE : `${BASE}?period=${encodeURIComponent(f.period)}`}${channel === null ? ''
+      : `${f.period === 'month' ? '?' : '&'}channel=${encodeURIComponent(channel)}`}#support`;
+    const pick = (channel: string | null, label: string) => `<a class="tab${sp.channel === channel ? ' on' : ''}"${sp.channel === channel ? ' aria-current="true"' : ''} href="${esc(href(channel))}">${words(label)}</a>`;
+    const chooser = sp.channels.length > 1 ? `<nav class="tabs mr-channels" aria-label="${esc(say('support.channels'))}">${pick(null, say('support.channel.all'))}${sp.channels.map((c) => pick(c, channelName(locale, c))).join('')}</nav>` : '';
+    const lede = para(say('support.lede'));
+    if (sp.now.cases === 0) return section('support', say('support.h'), chooser + para(say('support.none')));
+    const of = (x: SupportCounts) => say('reports.alone.of', { alone: count(x.solvedAlone), wrote: count(x.cases) });
+    const cases = list(row(say('support.n.solved', { name }), of(sp.now), of(sp.before), { definition: say('support.def.solved', { name }) })
+      + counted(say('support.n.handed'), sp.now.handed, sp.before.handed, say('support.def.handed'))
+      + counted(say('support.n.unanswered'), sp.now.unanswered, sp.before.unanswered, say('support.def.unanswered'))
+      + counted(say('support.n.open'), sp.now.open, sp.before.open, say('support.def.open')));
+    const firstRow = (label: string, x: { n: number; medianSeconds: number | null }) => x.medianSeconds === null ? ''
+      : row(label, time(x.medianSeconds), null, { captions: [plural(locale, 'monthReport.median.from', x.n)] });
+    const firsts = firstRow(say('support.first.assistant', { name }), sp.firstAnswer.assistant) + firstRow(say('support.first.team'), sp.firstAnswer.team);
+    const topics = sp.topics.length ? list(sp.topics.map((x) => row(say(`support.topic.${x.topic}`), count(x.n), null)).join('')) : para(say('reports.none'));
+    const orders = list(row(say('support.orders'), count(sp.orders.n), null) + moneyRow('monthReport.orders.value', sp.orders.totals));
+    return section('support', say('support.h'), chooser + lede + cases
+      + (firsts ? sub(say('support.first'), list(firsts)) : '')
+      + sub(say('support.topics'), topics)
+      + orders);
+  }
+
   // ── the assistant's work (K2) ───────────────────────────────────────────────────────────────────────────────────
   const capital = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
   const handedTotal = (x: Figures) => x.handedToYou.reduce((sum, h) => sum + h.n, 0);
@@ -235,7 +263,7 @@ export function renderReport(r: Report, locale: Locale, o: ReportPageOptions): s
     + moneyRow('monthReport.orders.value', n.orders.totals)
     + invoices) + o.adSpend);
 
-  return `<div class="results-page month-report reports">${head}${overview}${assistant}${desk}${sales}</div>`;
+  return `<div class="results-page month-report reports">${head}${overview}${support}${assistant}${desk}${sales}</div>`;
 }
 
 function prevMonth(month: string): string {
