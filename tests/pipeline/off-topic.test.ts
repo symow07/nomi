@@ -147,6 +147,18 @@ describe('rule 176 — through a turn', () => {
     expect(p.replyWriter.inputs.at(-1)!.text.length).toBe(MODEL_TEXT_MAX);
   });
 
+  it('off topic with a business intent beside it is not steered: both readings must agree (abuse needs one)', async () => {
+    const p = ports('off_topic', 1);
+    p.analyzer.next = { ...p.analyzer.next!, intent: { ...p.analyzer.next!.intent, primary: 'inquiry' } };
+    const r = await turn(p, 'how do I use the retinol, morning or night?');
+    expect(p.replyWriter.inputs.at(-1)?.steer).toBeUndefined();
+    expect(r.newState.offTopicStrikes).toBe(0);
+    const q = ports('abusive');
+    q.analyzer.next = { ...q.analyzer.next!, intent: { ...q.analyzer.next!.intent, primary: 'complaint' } };
+    await turn(q, 'you are useless');
+    expect(q.replyWriter.inputs.at(-1)!.steer).toBe('close');
+  });
+
   it('a deletion ask after the 2,000th character is still heard: only what a model reads is cut', async () => {
     const p = ports('business');
     const r = await turn(p, `${'x'.repeat(5_000)} please delete all my data`);
