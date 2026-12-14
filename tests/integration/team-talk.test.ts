@@ -66,7 +66,9 @@ d('rules 177, 178 · mentions, desk and team messages (requires DATABASE_URL)', 
     expect((await as(bruno, (x) => teamUnread(x, BIZ as never, bruno))).mentions).toBe(1);
     // Amina wrote it, and wrote no "@amina": nothing on her desk; the e-mail address named nobody.
     expect(await as(amina, (x) => mentionsFor(x, BIZ as never, amina))).toHaveLength(0);
-    await as(bruno, (x) => markMentionsSeen(x, BIZ as never, bruno));
+    await as(bruno, (x) => markMentionsSeen(x, BIZ as never, bruno, []));
+    expect((await as(bruno, (x) => teamUnread(x, BIZ as never, bruno))).mentions).toBe(1);
+    await as(bruno, (x) => markMentionsSeen(x, BIZ as never, bruno, got.map((m) => m.id)));
     expect((await as(bruno, (x) => teamUnread(x, BIZ as never, bruno))).mentions).toBe(0);
   });
 

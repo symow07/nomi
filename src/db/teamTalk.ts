@@ -79,10 +79,12 @@ export async function mentionsFor(tx: Tx, B: BusinessId, personId: string, limit
      order by m.created_at desc, m.id limit ${limit}`.execute(tx)).rows;
 }
 
-export async function markMentionsSeen(tx: Tx, B: BusinessId, personId: string): Promise<void> {
-  if (!UUID.test(personId)) return;
+/** The mentions shown on the desk become seen; any older one not shown stays new. */
+export async function markMentionsSeen(tx: Tx, B: BusinessId, personId: string, ids: readonly string[]): Promise<void> {
+  const shown = ids.filter((id) => UUID.test(id));
+  if (!UUID.test(personId) || shown.length === 0) return;
   await sql`update team_mentions set seen_at = now()
-     where business_id = ${B}::uuid and person_id = ${personId}::uuid and seen_at is null`.execute(tx);
+     where business_id = ${B}::uuid and person_id = ${personId}::uuid and seen_at is null and id = any(${shown}::uuid[])`.execute(tx);
 }
 
 /** What waits for this person from the team: mentions not seen, and messages not read in their rooms. */
@@ -189,10 +191,22 @@ export async function postTeamMessage(tx: Tx, B: BusinessId, m: {
   return { outcome: 'sent', id };
 }
 
-export async function markRoomRead(tx: Tx, B: BusinessId, personId: string, room: string): Promise<void> {
+/**
+ * The room read up to `upTo` (the newest message shown; now, when writing), never moved back: a message that arrives
+ * while the page is drawn stays new.
+ */
+export async function markRoomRead(tx: Tx, B: BusinessId, personId: string, room: string, upTo: Date | null = null): Promise<void> {
   if (!UUID.test(personId)) return;
-  await sql`insert into team_reads (business_id, person_id, room, read_at) values (${B}::uuid, ${personId}::uuid, ${room}, now())
-    on conflict (business_id, person_id, room) do update set read_at = excluded.read_at`.execute(tx);
+  await sql`insert into team_reads (business_id, person_id, room, read_at) values (${B}::uuid, ${personId}::uuid, ${room}, coalesce(${upTo}::timestamptz, now()))
+    on conflict (business_id, person_id, room) do update set read_at = greatest(team_reads.read_at, excluded.read_at)`.execute(tx);
+}
+
+/** One customer for the card, when the writer may open it (a conversation they may not see is not found). */
+export async function cardChoice(tx: Tx, B: BusinessId, conv: string): Promise<CardChoice | null> {
+  if (!UUID.test(conv)) return null;
+  return (await sql<CardChoice>`select c.id::text as conv, cl.display_name as customer, c.channel
+      from conversations c join clients cl on cl.id = c.client_id
+     where c.id = ${conv}::uuid and c.business_id = ${B}::uuid`.execute(tx)).rows[0] ?? null;
 }
 
 export type CardChoice = { readonly conv: string; readonly customer: string | null; readonly channel: string };

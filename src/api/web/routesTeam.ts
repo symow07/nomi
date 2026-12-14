@@ -15,7 +15,7 @@ import type { WebDeps, WebKit } from './app.js';
 import { viewerHeldToOwn } from '../../db/whoSees.js';
 import {
   EVERYONE, roomOf, otherIn, talkPeople, teamUnread, mentionsFor, markMentionsSeen, roomsFor, roomMessages, postTeamMessage,
-  markRoomRead, cardChoices, nobodyHolds, isUnclaimed, type PostOutcome,
+  markRoomRead, cardChoices, cardChoice, nobodyHolds, isUnclaimed, type PostOutcome,
 } from '../../db/teamTalk.js';
 import { renderDesk, renderTalk, DESK_PAGE, TALK_PAGE, talkWith } from './teamTalk.js';
 
@@ -120,7 +120,7 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     const v = await withTenantTx(deps.db, bid, async (tx) => {
       const figs = await seatFigures(tx, bid, [self], 'week');
       const mentions = await mentionsFor(tx, bid, self.id);
-      await markMentionsSeen(tx, bid, self.id);
+      await markMentionsSeen(tx, bid, self.id, mentions.map((m) => m.id));
       return {
         waiting: (await seatCustomers(tx, bid, self)).filter((c) => c.waiting), nobody: await nobodyHolds(tx, bid), mentions,
         figures: figs.byPerson.get(self.id) ?? null, before: figs.before.byPerson.get(self.id) ?? null,
@@ -150,8 +150,12 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
       const talk = await talkPeople(tx, bid);
       const room = withId && withId !== self.id && talk.some((p) => p.id === withId) ? roomOf(self.id, withId) : EVERYONE;
       const messages = await roomMessages(tx, bid, room);
-      await markRoomRead(tx, bid, self.id, room);
-      return { room, messages, rooms: await roomsFor(tx, bid, self.id), choices: await cardChoices(tx, bid), counts: await teamUnread(tx, bid, self.id) };
+      // Read up to the newest message shown, as Inbox reads a conversation from its latest message.
+      if (messages.length) await markRoomRead(tx, bid, self.id, room, messages[messages.length - 1]!.at);
+      // "Send to the team" names a customer that may be older than the latest choices: it is offered first.
+      const recent = await cardChoices(tx, bid);
+      const asked = card && !recent.some((c) => c.conv === card) ? await cardChoice(tx, bid, card) : null;
+      return { room, messages, rooms: await roomsFor(tx, bid, self.id), choices: asked ? [asked, ...recent] : recent, counts: await teamUnread(tx, bid, self.id) };
     });
     return {
       title: t(locale, 'talk.title'),
