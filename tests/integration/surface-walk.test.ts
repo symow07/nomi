@@ -623,7 +623,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
             if (drawn.length && drawn.every((d) => logoDrawings.has(d))) continue;
           }
           // Rule 168: the record, Follow-ups and Alerts mark each channel with the same logos (`channelMark`, their own class).
-          if (/class="(sect-ic sect-logo|sb-logo|si-ch|rc-chm|fu-chm|al-chm)"/.test(attrs)) {
+          // Rule 183: the site's scenes draw the same logos (`sc-lg`), held to the same drawings.
+          if (/class="(sect-ic sect-logo|sb-logo|si-ch|rc-chm|fu-chm|al-chm|sc-lg)"/.test(attrs)) {
             const drawn = [...body.matchAll(/ d="([^"]+)"/g)].map((x) => x[1]!);
             if (!drawn.length || drawn.some((d) => !logoDrawings.has(d))) problems.push(`${at}: a logo that is not one of the channels' own: ${whole.slice(0, 80)}`);
             continue;
