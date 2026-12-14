@@ -91,7 +91,7 @@ describe('rule 175 · approving never writes a line that disagrees with what she
     const html = renderProposal(p, 'en', null, false, '', new Map([['f1', 'Returns within 30 days.']]));
     expect(html).not.toContain('name="line:f1"');
     expect(html).toContain('name="line:f2"');
-    expect(html).toContain('you taught “Returns within 30 days.”');
+    expect(html).toContain('Change what you taught first to keep it: “Returns within 30 days.”');
   });
   it('confirm and the turn hold it back in code', () => {
     const facts = readFileSync('src/api/web/pageFacts.ts', 'utf8');

@@ -153,9 +153,8 @@ function siteSection(locale: Locale, p: WebsiteParts, owner: boolean): string {
         <button class="btn send" type="submit" name="keep" value="taught">${esc(t(locale, 'site.clash.keepTaught'))}</button>
         <button class="btn" type="submit" name="keep" value="site">${esc(t(locale, 'site.clash.keepSite'))}</button></form>` : ''}</div>`).join('')}</div>`;
   return `<section class="set-sec" id="site"><h2 class="set-h">${esc(t(locale, 'site.h'))}</h2><p class="set-help">${esc(t(locale, 'site.help'))}</p>
-    ${clashes}
     ${!site ? `<p class="caption">${esc(t(locale, 'site.needsSite'))}</p>` : rows ? `<ul class="rows ws-pages">${rows}</ul>` : `<p class="caption">${esc(t(locale, 'site.none'))}</p>`}
-    ${choose}${looked}</section>`;
+    ${choose}${looked}${clashes}</section>`;
 }
 
 /** The page's sections while the chat is on: how it looks, then putting it on the site. */
