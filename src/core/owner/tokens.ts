@@ -73,10 +73,13 @@ export const DESIGN_TOKENS = {
      * no word falls to the device: the switch's العربية on a Chinese page was
      * Geeza Pro, a customer's 陈莉 on an Arabic page PingFang.
      */
+    //
+    // THE FONT REWORK (rule 183, the owner's pick 2026-12-14: "A: Inter + Newsreader"): Inter leads Latin, Vazirmatn
+    // leads Arabic, Noto Sans SC still leads Chinese. The Noto faces stay after them for any character they lack.
     family: {
-      en: `"Noto Sans", "Noto Sans SC", "Noto Sans Arabic", system-ui, sans-serif`,
-      zh: `"Noto Sans SC", "Noto Sans", "Noto Sans Arabic", system-ui, sans-serif`,
-      ar: `"Noto Sans Arabic", "Noto Sans", "Noto Sans SC", system-ui, sans-serif`,
+      en: `"Inter", "Noto Sans", "Noto Sans SC", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
+      zh: `"Noto Sans SC", "Inter", "Noto Sans", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
+      ar: `"Vazirmatn", "Inter", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", system-ui, sans-serif`,
     },
     /**
      * The serif voice. Anything a PERSON says is set in this — the assistant's
@@ -94,9 +97,9 @@ export const DESIGN_TOKENS = {
      * a sentence. Newsreader draws Latin and figures only; a Chinese or Arabic word falls to the sans after it.
      */
     display: {
-      en: `"Face Serif", "Noto Sans", "Noto Sans SC", "Noto Sans Arabic", Georgia, serif`,
-      zh: `"Face Serif", "Noto Sans SC", "Noto Sans", "Noto Sans Arabic", serif`,
-      ar: `"Face Serif", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", serif`,
+      en: `"Face Serif", "Inter", "Noto Sans", "Noto Sans SC", "Vazirmatn", "Noto Sans Arabic", Georgia, serif`,
+      zh: `"Face Serif", "Noto Sans SC", "Inter", "Noto Sans", "Vazirmatn", "Noto Sans Arabic", serif`,
+      ar: `"Face Serif", "Vazirmatn", "Inter", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", serif`,
     },
     /**
      * THE TYPE PASS (2026-10-04) — the six sizes stay; what changed is which

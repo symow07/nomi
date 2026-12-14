@@ -37,12 +37,13 @@ const first = (stack: string) => /^"([^"]+)"/.exec(stack)?.[1];
 const page = (locale: 'en' | 'zh' | 'ar' | 'es', body = '') => shell({ title: 'T', active: 'home', locale, path: '/app', bodyHtml: body });
 const typeHref = (html: string) => sheetLinks(html).find((h) => /\/assets\/type(zh)?\./.test(h))!;
 const typeSheet = (html: string) => stylesheetAt(typeHref(html).slice('/assets/'.length))!.css;
-const SANS = ['Noto Sans', 'Noto Sans SC', 'Noto Sans Arabic'];
+const SANS = ['Inter', 'Noto Sans', 'Noto Sans SC', 'Vazirmatn', 'Noto Sans Arabic'];
 
 describe('one font order per language', () => {
   it('each language leads with its own face, for the product and for speech — and names the other two scripts after it', () => {
     const { family, voice } = DESIGN_TOKENS.font;
-    expect([first(family.en), first(family.zh), first(family.ar)]).toEqual(['Noto Sans', 'Noto Sans SC', 'Noto Sans Arabic']);
+    // Rule 183 (2026-12-14): Inter leads Latin, Vazirmatn Arabic, Noto Sans SC Chinese.
+    expect([first(family.en), first(family.zh), first(family.ar)]).toEqual(['Inter', 'Noto Sans SC', 'Vazirmatn']);
     expect([first(voice.en), first(voice.zh), first(voice.ar)]).toEqual(['Noto Serif', 'Noto Serif SC', 'Noto Naskh Arabic']);
     for (const stack of [...Object.values(family), ...Object.values(voice)]) {
       expect(stack).not.toMatch(/apple-system|PingFang|Songti|ui-serif/);
@@ -73,9 +74,9 @@ describe('one font order per language', () => {
 describe('the faces are the product\'s own', () => {
   it('each sheet declares the faces its page leads with: the Sans from 300 to 700, the voice at 400', () => {
     for (const [locale, families] of [
-      ['en', ['Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
-      ['ar', ['Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
-      ['zh', ['Noto Sans SC', 'Noto Serif SC', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic']],
+      ['en', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
+      ['ar', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
+      ['zh', ['Noto Sans SC', 'Noto Serif SC', 'Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic']],
     ] as const) {
       const css = typeSheet(page(locale));
       for (const f of families) {
@@ -114,15 +115,18 @@ describe('the faces are the product\'s own', () => {
       expect(f.file).toMatch(/^[a-z0-9-]+\.[0-9a-f]{16}\.woff2$/);
       expect(existsSync(new URL(f.file, FONTS)), f.file).toBe(true);
     }
-    expect(Object.keys(versions).sort()).toEqual(['noto-naskh-arabic', 'noto-serif', 'noto-serif-sc', 'variable/newsreader', 'variable/noto-naskh-arabic', 'variable/noto-sans', 'variable/noto-sans-arabic', 'variable/noto-sans-sc']);
+    expect(Object.keys(versions).sort()).toEqual(['noto-naskh-arabic', 'noto-serif', 'noto-serif-sc', 'variable/inter', 'variable/newsreader', 'variable/noto-naskh-arabic', 'variable/noto-sans', 'variable/noto-sans-arabic', 'variable/noto-sans-sc', 'variable/vazirmatn']);
     // …and nothing in the folder that the manifest does not name, but the manifest and the licence
     const listed = new Set([...faces.map((f) => f.file), 'faces.json', 'OFL.txt']);
     expect((await readdir(FONTS)).filter((n) => !listed.has(n))).toEqual([]);
     const ofl = await readFile(new URL('OFL.txt', FONTS), 'utf8');
     expect(ofl).toMatch(/SIL Open Font License, Version 1\.1/);
     for (const pkg of ['@fontsource-variable/noto-sans ', '@fontsource-variable/noto-sans-sc ', '@fontsource-variable/noto-sans-arabic ',
-      '@fontsource/noto-serif ', '@fontsource/noto-naskh-arabic ', '@fontsource/noto-serif-sc ']) expect(ofl, pkg).toContain(`── ${pkg}`);
-    expect(ofl).toContain('── Hanken Grotesk (OFL-1.1), for the public site ──');
+      '@fontsource/noto-serif ', '@fontsource/noto-naskh-arabic ', '@fontsource/noto-serif-sc ',
+      '@fontsource-variable/inter ', '@fontsource-variable/vazirmatn ']) expect(ofl, pkg).toContain(`── ${pkg}`);
+    // Rule 183: the site's Hanken Grotesk is gone; the site's sans is Inter, the app's own files.
+    expect(ofl).not.toContain('── Hanken Grotesk');
+    expect(faces.some((f) => f.family.startsWith('Hanken'))).toBe(false);
   });
 
   it('every face promises only the characters its file draws (the symbols slice claimed ○ ✓ ✦ and drew none) — or ones that need no glyph', async () => {
@@ -170,7 +174,7 @@ describe('a public page is set in the product\'s type, and still needs nothing f
       expect(html, l).not.toContain('<script');
       const fs = faces(html);
       expect(fs.length, l).toBeGreaterThan(0);
-      expect(fs.map((f) => f.family), l).toContain(l === 'zh' ? 'Noto Sans SC' : l === 'ar' ? 'Noto Sans Arabic' : 'Noto Sans');
+      expect(fs.map((f) => f.family), l).toContain(l === 'zh' ? 'Noto Sans SC' : l === 'ar' ? 'Vazirmatn' : 'Inter');
       // The alignment audit (K3, the owner's "do them", 2026-12-09): the legal heading is set like every door page's, in
       // the sans, so the page carries no serif face at all.
       expect(fs.some((f) => /Newsreader|Serif|Naskh/.test(f.family)), l).toBe(false);
@@ -179,7 +183,7 @@ describe('a public page is set in the product\'s type, and still needs nothing f
     // an English page carries no Chinese slice beyond the two that draw the switch's 中文, and no Arabic beyond its العربية
     const en = faces(renderPrivacy('en', null, FACTS));
     expect(en.filter((f) => f.family === 'Noto Sans SC').length).toBeLessThanOrEqual(2);
-    expect(en.filter((f) => f.family === 'Noto Sans Arabic').map((f) => f.file.split('.')[0])).toEqual(['noto-sans-arabic-arabic-wght-normal']);
+    expect(en.filter((f) => /Arabic|Vazirmatn/.test(f.family)).map((f) => f.file.split('.')[0])).toEqual(['vazirmatn-arabic-wght-normal']);
     // a page with no Chinese character, no switch, carries no Chinese face at all
     expect(faces(renderUnsubscribed('en')).filter((f) => f.family === 'Noto Sans SC')).toEqual([]);
   });
