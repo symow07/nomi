@@ -148,6 +148,11 @@ export interface ReplyWriter {
     recentMessages?: readonly { direction: string; text: string }[];
     /** B1 — true when nothing was said before this turn's message: the only turn that may say hello. */
     firstMessage?: boolean;
+    /**
+     * Rule 176 (0281) — the message is not about the business: 'redirect' steers back to what the shop sells, 'close'
+     * ends the conversation politely. Absent on every other turn: the prompt is then today's, byte for byte.
+     */
+    steer?: 'redirect' | 'close';
   }): Promise<{ reply: string | null; promptVersion: string; modelId: string;
     usage: ModelUsage }>;
 }

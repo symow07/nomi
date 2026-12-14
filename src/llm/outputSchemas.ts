@@ -27,6 +27,8 @@ export const WRITER_SCHEMA: Schema = obj({
 export const ANALYSIS_SCHEMA: Schema = obj({
   wants_person: bool,
   wants_deletion: bool,
+  // Rule 176 — what the message is about.
+  topic: oneOf('business', 'off_topic', 'prank', 'abusive'),
   procedure_started: orNull(str),
   procedure_choice: orNull(num),
   order_lines: { type: 'array', items: obj({ product_id: str, quantity: orNull({ type: 'integer' }) }) },
