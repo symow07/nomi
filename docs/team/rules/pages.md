@@ -105,6 +105,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - On a phone the bar shows the name and Request access; Log in is in the menu.
    - Tests: `tests/parity/site.test.ts`.
 
+187. **On a phone, everything sits level (the owner, 2026-12-14, on the Inbox channel filter wrapping into a ragged grey block: "a lot of alignment mistakes… especially in the phone version… Please try to find all the alignment problems… address all of them"; no migration; `phoneStyle.ts`, just before `fitStyle.ts` in the split sheet).** At 360, 390 and 430 wide no row of choices breaks into uneven lines and nothing sits off the page's edge.
+   - **A row of choices is one sliding line.** Period chooses, tabs, a channel filter and a team's chips stay on one line that slides sideways with a soft fade at its end, instead of wrapping into ragged rows. Customers' and Orders' filters keep two to a row (rule 170).
+   - **One edge.** The area's header sits on the same 24 px edge as the page under it; rows that were cards without a card (downloads) lose the inner indent.
+   - **Labels over values.** A row's value goes under its label when both cannot share a line (How you sell, the Settings menu's state), a product's code under its name, a customer's order value under the name, a status pill on its own line above its buttons (an order's payment).
+   - **Same widths.** Alert counts, Today's steps and Knowledge's add buttons stretch to the full width; a list in a form is as wide as the form (the calendar's filters); a search's "?" sits level with the title.
+   - **Level in a row.** A Find or Use button sits on its field's line; a switch or list in the team table sits level with its word; Going live's time and button share one line.
+   - Tests: `tests/parity/rule-187-phone-level.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
