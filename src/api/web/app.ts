@@ -80,6 +80,7 @@ import {
 } from './priceRules.js';
 import { workspaceFacts, type WorkspaceFacts } from '../../db/workspace.js';
 import { readBuyerCounts } from '../../db/buyersList.js';
+import { teamNewFor } from '../../db/teamTalk.js';
 import { randomBytes } from 'node:crypto';
 import {
   type OAuthClient,
@@ -925,8 +926,10 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         // Jury fix IA-M7 — Books' section sidebar counts what waits on its pages, read only on Books' own pages.
         f.books && /^\/app\/books(?:[/?]|$)/.test(req.url)
           ? withTenantTx(deps.db, bid.value, (tx) => readBooksWaiting(tx, bid.value, dayKey(new Date(), f.zone ?? 'UTC'))).catch(() => undefined) : undefined,
+        // Rule 178 — what waits from the team for this person, for Team on the rail.
+        withTenantTx(deps.db, bid.value, (tx) => teamNewFor(tx, bid.value, who)).catch(() => 0),
       ]).then(
-        ([c, newest, frozenWhy, sending, books]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
+        ([c, newest, frozenWhy, sending, books, teamNew]) => withWorkspace({ ...f, needsYou: c.waiting, teamHolds: c.team, teamNew, needsYouAt: railMomentOf(newest?.at), frozen: frozenWhy !== null, frozenWhy,
           ...(sending ? { sending } : {}),
           ...(books ? { sideCounts: { '/app/books/invoices': books.overdue, '/app/books/bank': books.unmatched, '/app/books/spending': books.papers } } : {}) }, done),
         () => withWorkspace(f, done),
