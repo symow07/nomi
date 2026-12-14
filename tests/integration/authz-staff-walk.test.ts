@@ -81,6 +81,9 @@ const STAFF_JOB = new Set([
   'POST /app/team/profile', 'POST /app/team/profile/photo', 'POST /app/team/take',
   // Rule 178 (0282) — a team message: everyone on the sales side writes to the team, in rooms they are in.
   'POST /app/team/messages',
+  // Opening a room marks it read for that person (`team_reads`), and My desk marks their own mentions seen: their own
+  // rows, as opening a conversation records that it was read.
+  'GET /app/team/messages', 'GET /app/team/desk',
 ]);
 /** What the owner's walk must change, or the refusals above prove nothing: one route of each owner-only family it can reach. */
 const OWNER_REACHED = [
