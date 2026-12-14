@@ -42,7 +42,7 @@ d('rule 182 · the helpdesk (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
   }, 60_000);
   afterAll(async () => { await admin?.end(); await db?.destroy(); });
 
-  it('out: nothing without a helpdesk or a mailbox; then once per hand-off, signed, from the shop's mailbox', async () => {
+  it('out: nothing without a helpdesk or a mailbox; then once per hand-off, signed, from the shop mailbox', async () => {
     const { sendHelpdeskCase } = await import('../../src/pipeline/helpdesk.js');
     const sent: { to: string; subject: string; text: string }[] = [];
     const run = async () => sendHelpdeskCase({ db, businessId: BIZ, conversationId: conv, sign: await sign(), send: async (m) => { sent.push(m); return { ok: true }; } });
