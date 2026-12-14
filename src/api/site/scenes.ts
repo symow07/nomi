@@ -1,6 +1,6 @@
 import { esc } from '../web/layout.js';
 import { solarSvg } from '../web/icons.js';
-import { BRAND_LOGO } from '../web/brandLogos.js';
+import { brandSvg, logoColourVars } from '../web/brandLogos.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { SITE_SALE } from './facts.js';
 
@@ -21,15 +21,9 @@ const S = SITE_SALE;
 const $ = (n: number): string => `$${n}`;
 
 type Chan = 'instagram' | 'whatsapp' | 'messenger' | 'email';
-/** A channel's own logo, small, in its own colours (the app's drawings, `brandLogos.ts`). */
-const logo = (name: Chan, key: string): string => {
-  if (name === 'email') return solarSvg('lg', 'letter', 14);
-  const d = BRAND_LOGO[name];
-  const paint = name === 'instagram'
-    ? `<defs><linearGradient id="sc-ig-${key}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFD600"/><stop offset=".25" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FF0069"/><stop offset=".75" stop-color="#D300C5"/><stop offset="1" stop-color="#7638FA"/></linearGradient></defs><path fill="url(#sc-ig-${key})" d="${d}"/>`
-    : `<path fill="${name === 'whatsapp' ? '#25D366' : '#00B2FF'}" d="${d}"/>`;
-  return `<svg class="lg" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">${paint}</svg>`;
-};
+/** A channel's own logo, small, in its own colours: the app's own drawing (`brandLogos.ts`), its colours set below. */
+const logo = (name: Chan, key: string): string =>
+  name === 'email' ? solarSvg('lg', 'letter', 14) : brandSvg('sc-lg', name, 14, `-sc-${key}`);
 const face = (letter: string, tone = ''): string => `<span class="sf${tone}">${esc(letter)}</span>`;
 
 /** The app's rail, as Nomi draws it: the seal, then the areas, one of them where you are. */
@@ -90,7 +84,7 @@ ${cust}
 /** The invoice's number as Books gives it (rule 146's fact: `F-<year>-0004`). */
 const INV = `F-${new Date().getUTCFullYear()}-0004`;
 const money = (n: number): string => `$${n.toFixed(2)}`;
-const tick = `<svg class="tk" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const tick = solarSvg('tk', 'check-circle', 14);
 
 /**
  * THE ORDER AND ITS INVOICE (Home's books, the Books page). The confirmed order beside the invoice it drafted, made out
@@ -172,7 +166,7 @@ ${card('2', `Invoice ${INV}`, 'Made out to Emma Clarke', 'Draft, for you to chec
 ${card('3', 'Payment link', `Into the chat · Stripe · ${money(S.total)}`, 'Waits for payment', 'Paid', 9)}
 </ol>
 <div class="win cust2"><div class="kh">${face('H', ' ink')}<span class="kn"><b>Halden Studio</b><span>${logo('instagram', 'f')}Instagram</span></span></div>
-<div class="ms"><p class="b them">Here is the link to pay for your two shirts, ${money(S.total)}.<span class="pay">Pay ${money(S.total)}</span></p>
+<div class="ms"><div data-grow="7"><p class="b them">Here is the link to pay for your two shirts, ${money(S.total)}.<span class="pay">Pay ${money(S.total)}</span></p></div>
 <div data-grow="9"><p class="b me">Paid, thank you!</p></div></div></div>
 </div></figure>`;
 }
@@ -199,7 +193,8 @@ ${who('G', 'Grace Miller', 'messenger', 'An order waits for your tap')}</ul><sma
  * in the seal's magentas. No "%": the stage's room is lengths and fractions.
  */
 export const SCENES_CSS = `
-.sc{margin:0 auto;max-width:1200px}
+.sc{margin:0 auto;max-width:1200px;${logoColourVars()}}
+.sc .sc-lg,.sc .lg{flex:none}
 .sc .stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 560px;column-gap:28px;row-gap:12px;padding:40px 48px 56px;border-radius:28px;color:var(--ink);
  background:radial-gradient(900px 520px at 1100px 620px,rgba(179,27,110,.55),transparent),radial-gradient(800px 600px at 0 0,#FBEAF2,transparent),linear-gradient(160deg,#F7E4EE,#EBC3D8 55em);
  box-shadow:inset 0 0 0 1px rgba(154,15,94,.08)}
