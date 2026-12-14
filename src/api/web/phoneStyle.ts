@@ -39,7 +39,7 @@ export const PHONE_CSS = `
 .owner-shell main label:is(.pr-choice, .tm-choice) > input { margin-block:0; }
 .owner-shell main :is(li.ca-customer, ul.ca-orders > li) { border-block-start-color:transparent; }
 .owner-shell main :is(li.ca-customer, ul.ca-orders > li)::before { content:""; position:absolute; inset-inline:0; inset-block-start:-1px; block-size:1px; background:var(--color-border); pointer-events:none; }
-.owner-shell main li.ca-customer { position:relative; }
+.owner-shell main :is(li.ca-customer, ul.ca-orders > li) { position:relative; }
 .owner-shell main .set-rows > .setrow:has(> .fr-c > :is(.chkbox, input[type=checkbox]):only-child) > .fr-c { padding-block-start:2px; }
 .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare):lang(ar) { padding-inline-end:calc(var(--space-48) + var(--space-48) + var(--space-24)); }
 @media (max-width:720px) {
@@ -61,7 +61,7 @@ export const PHONE_CSS = `
   [dir="rtl"] .owner-shell main :is(${ROWS}) { mask-image:linear-gradient(to left, var(--color-ink) calc(100% - var(--space-24)), transparent); }
   .owner-shell main :is(${ROWS})::-webkit-scrollbar { display:none; }
   .owner-shell main :is(${ROWS}) > :is(a, label, button, span, form) { flex:none; white-space:nowrap; }
-  .owner-shell main nav.ba-actions { display:flex; inline-size:fit-content; }
+  .owner-shell main nav.ba-actions { display:flex; flex-direction:row; inline-size:fit-content; }
   .owner-shell main ul.sa-index-list.sa-index-list > li > a { grid-template-columns:minmax(0, 1fr); row-gap:var(--space-4); }
   .owner-shell main ul.sa-index-list.sa-index-list .sa-menu-end { justify-self:start; padding-inline-start:calc(40px + var(--space-16)); }
   .owner-shell main ul.sa-index-list.sa-index-list .sa-menu-end:not(:has(.sr-value)) { display:none; }
