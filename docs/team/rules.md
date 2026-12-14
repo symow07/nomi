@@ -204,7 +204,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **178** Team chat · [`workspaces`](rules/workspaces.md)
 - **179** Website support: order check, e-mail ask, brief, mail after leaving · [`channels`](rules/channels.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
-- **182** Website installs in one step; hand-offs to the shop's helpdesk and back · [`channels`](rules/channels.md)
+- **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 
 ## Read next
 
