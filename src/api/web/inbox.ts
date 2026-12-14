@@ -19,6 +19,7 @@ import { stageFacts, stageOf, type Stage } from '../../db/customerStage.js';
 import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { orderSourcedOf, type OrderSourced } from '../../pipeline/orderSourced.js';
 import { sayOnPage } from './shopifyOrders.js';
+import { loadHandoffBrief, type HandoffBrief } from '../../db/handoffBrief.js';
 import { readReply, differsOn, type ReadingField, type ReadingLine, type ReadingQuote } from '../../core/owner/reading.js';
 import { ownSku } from '../../core/owner/sku.js';
 import { CHANNEL_REGISTRY, type OutreachChannel } from '../../core/channel/registry.js';
@@ -951,6 +952,8 @@ export type ConversationDetail = {
   readonly catchUp?: CatchUp | null;
   /** The names of the Shopify orders verified in this conversation (`shopify_order_lookups`): a mention of one is drawn as a chip. */
   readonly shopifyOrders?: readonly string[];
+  /** Rule 179 — while it waits for a person: the brief drawn from the record (db/handoffBrief.ts). */
+  readonly brief?: HandoffBrief | null;
 };
 
 export type CardReading = {
@@ -1283,6 +1286,7 @@ export async function loadConversationDetail(
       shopifyOrders: (await sql<{ order_name: string }>`
         select distinct order_name from shopify_order_lookups
          where conversation_id = ${conversationId}::uuid and outcome = 'verified' and order_name is not null`.execute(tx)).rows.map((r) => r.order_name),
+      brief: ownershipOf(head.assigned_to) === 'WAITING_HUMAN' ? await loadHandoffBrief(tx, bid.value, conversationId) : null,
     };
   });
 }
@@ -1774,6 +1778,20 @@ export function orderCard(d: ConversationDetail, locale: Locale, targets?: Order
     </div>`;
 }
 
+/**
+ * Rule 179 — the brief for whoever answers: what was asked, the order named (and whether it matched its e-mail), on
+ * the website chat whether an e-mail can reach them and the shop's page they wrote from. Only what is on record.
+ */
+export function briefHtml(b: HandoffBrief, locale: Locale): string {
+  const rows = [
+    b.asked ? `<li><span class="muted">${esc(t(locale, 'brief.asked'))}</span> <q dir="auto">${esc(b.asked)}</q></li>` : '',
+    b.order ? `<li><span class="muted">${esc(t(locale, 'brief.order'))}</span> <bdi>${esc(b.order.name)}</bdi> · ${esc(t(locale, b.order.checked ? 'brief.order.checked' : 'brief.order.unchecked'))}</li>` : '',
+    b.page !== null ? `<li><span class="muted">${esc(t(locale, 'brief.page'))}</span> <bdi dir="ltr">${esc(b.page)}</bdi></li>` : '',
+    b.web ? `<li><span class="muted">${esc(t(locale, 'brief.email'))}</span> ${esc(t(locale, b.emailGiven ? 'brief.email.yes' : 'brief.email.no'))}</li>` : '',
+  ].filter(Boolean);
+  return rows.length ? `<div class="brief"><p class="brief-h">${esc(t(locale, 'brief.title'))}</p><ul>${rows.join('')}</ul></div>` : '';
+}
+
 function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: Viewer): string {
   const cid = encodeURIComponent(d.conversationId);
   const reasons = d.handoffReasons.length
@@ -1781,6 +1799,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         formatList(locale, d.handoffReasons.map((k) => t(locale, `takeover.reason.${k}` as MessageKey)))))}</div>`
     : '';
   const last = d.lastHumanAction ? lastActionLine(d.lastHumanAction, locale, now, d.people ?? [], viewer) : '';
+  const brief = d.ownership === 'WAITING_HUMAN' && d.brief ? briefHtml(d.brief, locale) : '';
   // One control per act: while the approval card is up, its "Hand to me" is the take-over.
   const takeBtn = d.pendingDraft ? '' : `<form method="post" action="/app/inbox/${cid}/takeover" class="inline${d.ownership === 'WAITING_HUMAN' ? ' answer' : ''}"><button class="${d.ownership !== 'WAITING_HUMAN' ? 'btn' : NEEDS_ACT}" type="submit"${d.orderProposal ? ' aria-describedby="order-keep-waiting-note"' : ''}>${esc(t(locale, 'takeover.action.take'))}</button>${d.orderProposal ? `<p id="order-keep-waiting-note" class="order-action-note" dir="auto">${esc(t(locale, 'order.action.keepWaitingHint'))}</p>` : ''}</form>`;
 
@@ -1856,7 +1875,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // breathes, in place of the green dot; the words over what happened last; "Hand to me" a quiet button at the end.
       return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
-      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${last}${takeBtn}${handToForm}</div>`;
+      return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${brief}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
       // The owner, 2026-12-01 ("so crowded … people can be intimidated … clear and simple"): ONE box. The pill is the
       // head's (kept here for a screen reader), and everything that is not typing a reply — who holds it, what was

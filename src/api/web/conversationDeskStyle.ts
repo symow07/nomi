@@ -409,7 +409,7 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
 .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order { display:inline-grid; flex:none; place-items:center; inline-size:36px; min-block-size:36px; padding:0; border:1px solid var(--color-border);
   border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); font-size:var(--font-size-small); text-decoration:none; white-space:nowrap; }
 .owner-shell .listpane.il-compact-list > .lp-bar > .lp-order:hover { background:var(--color-sand); }
-.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order .mi { inline-size:18px; block-size:18px; color:var(--color-ink-secondary); }
+.owner-shell .listpane.il-compact-list > .lp-bar > .lp-order .mi { inline-size:18px; block-size:18px; margin:0; color:var(--color-ink-secondary); }
 /* Who has each conversation, as small tags under it (the owner, 2026-12-11): calm, one line, the face beside a name. */
 /* The row's grid has no place named for them: they start under the name and take a line of their own, short of the door. */
 .owner-shell .si-row > .si-who > .si-tags { grid-column:name-start / -2; }

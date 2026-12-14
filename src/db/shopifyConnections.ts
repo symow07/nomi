@@ -106,11 +106,18 @@ export async function lookupReadiness(tx: Tx, businessId: BusinessId, conversati
   if (!r || r.practice) return null;
   // On an e-mail conversation, the address the mail came from — only a mail the receiving server confirmed reaches a
   // turn (src/channels/email/inboxReader.ts). Never `clients.email`, which a chat message can set.
+  // Rule 179 — on the website chat, the e-mail this customer typed earlier IN THIS conversation (its `email_captured`
+  // event): the same address they could type again now, so it proves no more and no less than typing it.
   const sender = (await sql<{ address: string }>`
     select cc.channel_user_id as address
       from conversations c join client_channels cc on cc.client_id = c.client_id and cc.channel = 'email'
      where c.id = ${conversationId}::uuid and c.business_id = ${businessId}::uuid and c.channel = 'email'
-     order by cc.last_inbound_at desc nulls last limit 2`.execute(tx)).rows;
+     union all
+    select cl.email as address
+      from conversations c join clients cl on cl.id = c.client_id
+     where c.id = ${conversationId}::uuid and c.business_id = ${businessId}::uuid and c.channel = 'web_chat' and cl.email is not null
+       and exists (select 1 from conversation_events e where e.conversation_id = c.id and e.type = 'email_captured')
+     limit 2`.execute(tx)).rows;
   return {
     connectionId: r.id, shop: r.shop, ciphertext: r.credential_ciphertext, scopes: r.scopes, versionSeen: r.api_version_seen,
     // Two addresses on one e-mail customer: which one wrote is not known here, so neither counts.

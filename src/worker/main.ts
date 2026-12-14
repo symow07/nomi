@@ -45,6 +45,7 @@ import { QUEUES, startBoss, INBOUND_WORK, inboundWorkers, inboundGroup, type Inb
 import { alertKindFor, interrupts, sendAlert } from '../pipeline/notify.js';
 import { loggableLine, loggableMessage } from '../security/loggable.js';
 import { rememberingOrderLookup, recordOrderSourced } from '../pipeline/orderSourced.js';
+import { shopCanMail } from '../db/webChatVisits.js';
 import {
   appErrorAlertsTo, deadLetter, isAppErrorAlertJob, makeErrorReporter, reportJobFailures, secretValuesIn,
 } from './appErrors.js';
@@ -289,6 +290,8 @@ export async function startWorker(
         publicBaseUrl: env.PUBLIC_BASE_URL ?? null,
         // 5.5 — asks Shopify nothing unless this workspace connected a store and switched answering on.
         ...(orderSeen.current ? { orderLookup: orderSeen.current.port } : {}),
+        // Rule 179 — a website-chat customer is asked for an e-mail on a hand-off only when the shop's own mailbox can reach them.
+        canMailCustomer: () => shopCanMail(tx, businessId.value),
       };
 
       if (input.heard) {

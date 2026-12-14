@@ -41,6 +41,8 @@ export type WebsiteParts = {
   readonly kept?: WebsiteKept | undefined;
   /** Rule 175 — what the chat knows from the site; absent where pages cannot be read here (no reader). */
   readonly site?: SiteKnowledge | undefined;
+  /** Rule 179 — the shop's own connected mailbox, from which replies reach a customer who left; null: none. */
+  readonly mailbox?: string | null | undefined;
 };
 
 /** Rule 175 — the site's pages that were read, when the site was last looked at, and where it disagrees with her. */
@@ -157,8 +159,20 @@ function siteSection(locale: Locale, p: WebsiteParts, owner: boolean): string {
     ${choose}${looked}${clashes}</section>`;
 }
 
+/**
+ * Rule 179 — whether a reply reaches a customer who left: from the shop's own mailbox only (the owner, 2026-12-14).
+ * With none connected the section says replies stay in the chat, and offers the way to connect one.
+ */
+function mailSection(locale: Locale, p: WebsiteParts): string {
+  if (p.mailbox === undefined) return '';
+  const body = p.mailbox
+    ? `<p class="set-help">${esc(t(locale, 'ws.mail.on', { address: p.mailbox }))}</p>`
+    : `<p class="set-help">${esc(t(locale, 'ws.mail.off'))}</p><p>${deeper('/app/settings/channels/email', t(locale, 'ws.mail.connect'))}</p>`;
+  return `<section class="set-sec" id="mail"><h2 class="set-h">${esc(t(locale, 'ws.mail.h'))}</h2>${body}</section>`;
+}
+
 /** The page's sections while the chat is on: how it looks, then putting it on the site. */
 export function websiteSections(locale: Locale, p: WebsiteParts, url: string, tools: (code: string) => string, owner: boolean): string {
   const line = `<script src="${url}/widget.js" async></script>`;
-  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools)}${siteSection(locale, p, owner)}`;
+  return `${owner ? lookForm(locale, p) : `<section class="set-sec" id="look"><h2 class="set-h">${esc(t(locale, 'ws.look.h'))}</h2>${preview(locale, p)}</section>`}${install(locale, p, line, tools)}${siteSection(locale, p, owner)}${mailSection(locale, p)}`;
 }
