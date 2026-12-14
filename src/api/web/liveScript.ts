@@ -494,7 +494,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (railer) railer.shown();
   });
 
-  /* Rule 166: Today's deck (2026-12-14): a tab, swipe or arrow sends the front card off its side; the next rises from under it. */
+  /* Rule 166: Today's deck: the front card goes off its side, the next rises from under it. */
   function faceDeck() {
     var d = doc.querySelector('[data-deck]');
     if (!d) return;
@@ -504,19 +504,20 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       if (!c[i] || i == at) return;
       var was = c[at];
       was.setAttribute('data-card', back ? 'back' : 'going');
-      setTimeout(function () { if (was.getAttribute('data-card') != 'front') was.setAttribute('data-card', ''); }, 300);
+      setTimeout(function () { if (was != c[at]) was.setAttribute('data-card', ''); }, 300);
       c[i].setAttribute('data-card', 'front');
       at = i;
       for (var j = 0; j < tabs.length; j++) { tabs[j].setAttribute('aria-selected', j == i); tabs[j].tabIndex = j == i ? 0 : -1; }
     }
     function by(n) { go(at + n, n < 0); }
-    for (var k = 1; k < c.length; k++) if (location.hash == '#' + c[k].id) go(k);
+    for (var k = 1; k < tabs.length; k++) tabs[k].tabIndex = -1;
+    for (k = 1; k < c.length; k++) if (location.hash == '#' + c[k].id) go(k);
     s.setAttribute('data-deck-live', '');
     tabs.forEach(function (a, i) {
       a.onclick = function (e) { e.preventDefault(); go(i, i < at); };
       a.onkeydown = function (e) {
         var n = { ArrowRight: 1, ArrowLeft: -1 }[e.key] * (rtl() ? -1 : 1);
-        if (n && tabs[at + n]) { e.preventDefault(); by(n); tabs[at].focus(); }
+        if (n && tabs[i + n]) { e.preventDefault(); go(i + n, n < 0); tabs[at].focus(); }
       };
     });
     s.onpointerdown = function (e) { x = [e.clientX, e.clientY]; };
