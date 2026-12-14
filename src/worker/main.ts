@@ -1,3 +1,4 @@
+import type { HelpdeskJob } from '../pipeline/helpdesk.js';
 import { createDb, lockConversation, withTenantTx } from '../db/client.js';
 import { sql } from 'kysely';
 import { tenantRepos } from '../db/repos.js';
@@ -454,6 +455,11 @@ export async function startWorker(
     if (!effects.handoffAlert || effects.deletionAlert) return;
     await withTenantTx(db, businessId, (tx) => giveToNextInTurn(tx, businessId, conversationId, new Date()))
       .catch((e: unknown) => console.warn(`[turn] a hand-off was not given in turn: ${loggableMessage((e as Error).message)}`));
+    // Rule 182 (0284) — and to the shop's outside helpdesk, where the conversation is the website chat and one is set
+    // (the job decides; it sends at most once per hand-off). A failure to queue never stops the alert.
+    await boss.send(QUEUES.helpdesk, { businessId, conversationId } satisfies HelpdeskJob,
+      { singletonKey: `${businessId}:${conversationId}:helpdesk`, singletonSeconds: 60 })
+      .catch((e: unknown) => console.warn(`[turn] a hand-off was not queued for the helpdesk: ${loggableMessage((e as Error).message)}`));
   };
 
   /**

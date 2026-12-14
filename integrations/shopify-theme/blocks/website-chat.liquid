@@ -1,0 +1,28 @@
+{%- comment -%}
+  Rule 182 — the website chat on every page of the store, switched on in the theme editor's App embeds.
+  Its one field is the chat's address as shown on Settings › Channels › Your website (https://…/chat/<key>).
+  Anything else in the field draws nothing.
+{%- endcomment -%}
+{%- assign chat = block.settings.chat_address | strip -%}
+{%- assign starts = chat | slice: 0, 8 -%}
+{%- assign parts = chat | split: '/chat/' -%}
+{%- if starts == 'https://' and parts.size == 2 -%}
+  {%- unless chat contains ' ' or chat contains '"' or chat contains '<' -%}
+    <script src="{{ chat | escape }}/widget.js" async></script>
+  {%- endunless -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:name",
+  "target": "body",
+  "settings": [
+    {
+      "type": "text",
+      "id": "chat_address",
+      "label": "t:settings.chat_address.label",
+      "info": "t:settings.chat_address.info"
+    }
+  ]
+}
+{% endschema %}

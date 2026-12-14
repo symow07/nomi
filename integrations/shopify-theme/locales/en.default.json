@@ -1,0 +1,9 @@
+{
+  "name": "Website chat",
+  "settings": {
+    "chat_address": {
+      "label": "Chat address",
+      "info": "Paste the chat address shown under Shopify on Settings, Channels, Your website."
+    }
+  }
+}
