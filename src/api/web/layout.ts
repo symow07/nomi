@@ -8,6 +8,7 @@ import { EDIT_FOLD_CSS } from './editFoldStyle.js';
 import { CONTROLS_CSS } from './controlsStyle.js';
 import { CONVERSATION_LOOK_CSS } from './conversationLookStyle.js';
 import { STATE_CSS } from './stateBlockStyle.js';
+import { EMOJI_CSS } from './emojiMark.js';
 import { pageFrom } from './helpTopics.js';
 import { settingsHref } from './settingsNavigation.js';
 import { ASSISTANT_AREA_CSS } from './assistantAreaStyle.js';
@@ -3223,7 +3224,7 @@ export const PUB_SHEET_CSS = `
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + FIT_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + FIT_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,

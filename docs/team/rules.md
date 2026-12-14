@@ -179,7 +179,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
 - **154** The assistant has no name of its own to customers: it says "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
-- **156** Help in the profile pop-up, none in Settings; nothing clickable underlined; pages compressed and prepared on hover · [`pages`](rules/pages.md)
+- **156** Help in the profile pop-up, not Settings; nothing clickable underlined; pages prepared on hover · [`pages`](rules/pages.md)
 - **157** Leaving unsaved changes asks only on a real change, in Nomi's own dialog where it can · [`settings`](rules/settings.md)
 - **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
 - **159** The vault: Nomi's written know-how on selling, guidance, said alone when every model is down · [`assistant`](rules/assistant.md)
@@ -206,6 +206,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **180** No em dash, en dash or "--" in anything a customer reads · [`assistant`](rules/assistant.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
+- **185** Spot emoji · [`pages`](rules/pages.md)
 
 ## Read next
 

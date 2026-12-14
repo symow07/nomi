@@ -99,6 +99,11 @@ export const DESIGN_TOKENS = {
       ar: `"Face Serif", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", serif`,
     },
     /**
+     * Rule 185 (the owner, 2026-12-14: "Device's own emoji"): the one stack an emoji at a spot is drawn in, the
+     * reader's own colour emoji (Apple's, Microsoft's, Google's); nothing is served for it.
+     */
+    emoji: `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`,
+    /**
      * THE TYPE PASS (2026-10-04) — the six sizes stay; what changed is which
      * role wears which, so the hierarchy reads at a glance (it was flat: the
      * page title 20 px, 1.18× the body, and Today's 26 px heading above it):

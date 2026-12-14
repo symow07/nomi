@@ -1,4 +1,5 @@
 import { workspaceZone } from './zone.js';
+import { emojiMark } from './emojiMark.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { countryName, orderStatusName, type MessageKey } from '../../core/owner/i18n/messages.js';
 import { addDays, dayKey, dayStart, formatWeekday } from '../../core/owner/i18n/format.js';
@@ -647,7 +648,7 @@ function periodMove(locale: Locale, span: string, prev: string, here: string, ne
 function emptyPanel(locale: Locale, v: CalendarView, title: MessageKey, clear: string, day: string, kept: Kept | null): string {
   const narrowed = v.category !== null || v.buyer !== null;
   return `<div class="empty cal-empty">
-      <span class="cal-empty-i">${icon('calendar', 'cal-empty-ic')}</span>
+      <span class="cal-empty-i">${narrowed ? icon('calendar', 'cal-empty-ic') : emojiMark('empty.calendar')}</span>
       <p class="cal-empty-t">${esc(t(locale, narrowed ? 'calendar.empty.filtered' : title))}</p>
       ${narrowed ? deeper(esc(clear), t(locale, 'calendar.empty.clear'))
         : `<details class="cal-add"${kept ? ' open' : ''}><summary>${esc(t(locale, 'calendar.add'))}</summary>${addFields(locale, day, kept)}</details>`}

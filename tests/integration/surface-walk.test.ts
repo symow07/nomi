@@ -9,6 +9,7 @@ import { unisolatedFigures, unisolatedLatin } from '../parity/isolates.js';
 import { thirdPartyIn, pageRequests, cssRequests, scriptRequests, offList } from '../parity/third-party.js';
 import { messages } from '../../src/core/owner/i18n/messages.js';
 import { ENGLISH_ON_PURPOSE, BRANDS } from '../parity/english-on-purpose.js';
+import { withoutSpotEmoji } from '../parity/spot-emoji.js';
 
 /**
  * M36.0 — EVERY SURFACE, AGAINST A TENANT THAT HAS ROWS IN IT.
@@ -557,7 +558,8 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
     const logoDrawings = new Set<string>(Object.values(BRAND_LOGO));
     const ORNAMENT = /[✦✧✨★☆⭐]|\p{Extended_Pictographic}|\p{Regional_Indicator}|\u{FE0F}/u;
     // what a customer or the owner wrote is theirs (an emoji in a message stays): only the page's own drawing is held
-    const chrome = (html: string) => html
+    // rule 185: a spot's one emoji (emojiMark) is the page's own words' companion, not a drawing; it is held apart below
+    const chrome = (html: string) => withoutSpotEmoji(html)
       .replace(/<(textarea|script|style|template|pre)\b[\s\S]*?<\/\1>/g, ' ')
       .replace(/<div[^>]*class="[^"]*\b(bubble|proposed)\b[^"]*"[^>]*>[\s\S]*?<\/div>/g, ' ')
       .replace(/<(span|bdi)[^>]*class="(cr-text|ir-text)"[^>]*>[\s\S]*?<\/\1>/g, ' ')
@@ -581,6 +583,11 @@ d('M36.0 · every surface answers on a POPULATED tenant (requires DATABASE_URL)'
         if (res.statusCode !== 200 || !String(res.headers['content-type'] ?? '').includes('text/html')) continue;
         pages++;
         const at = `${locale} ${target}`;
+        // rule 185: an emoji at a spot is never on the rail, a button, a tab, a pill or a page's title
+        for (const m of res.body.matchAll(/<(nav|button|h1)\b[^>]*>((?:(?!<\/\1>)[\s\S])*?)<\/\1>/g)) {
+          if (m[2]!.includes('class="em"')) problems.push(`${at}: an emoji inside a <${m[1]}>`);
+        }
+        if (/class="[^"]*\b(pill|tab)\b[^"]*"[^>]*>[^<]*<span class="em"/.test(res.body)) problems.push(`${at}: an emoji on a pill or a tab`);
         const html = chrome(res.body);
         const hit = ORNAMENT.exec(html.replace(/<[^>]+>/g, ' '));
         if (hit) problems.push(`${at}: "${hit[0]}"`);

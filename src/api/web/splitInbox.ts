@@ -1,4 +1,5 @@
 import { copilotMark } from '../../core/owner/brand.js';
+import { emojiMark } from './emojiMark.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { heldByName, type Person } from '../../core/conversation/people.js';
@@ -249,7 +250,10 @@ function emptyWords(locale: Locale, data: InboxList, view: View): string {
     : data.filter === 'unassigned' ? 'inbox.empty.unassigned'
     : data.filter === 'deletion' ? 'inbox.empty.deletion' : data.filter === 'blocked' ? 'refused.none' : 'inbox.empty.noneBody';
   const unfiltered = !view.q && !view.stage && !view.label && !view.channel && data.filter === 'all';
-  return `<div class="il-empty">${data.filter === 'pending' && !view.q && !view.stage ? `<h3>${esc(t(locale, 'buyers.empty.calm'))}</h3>` : unfiltered ? `<h3>${esc(t(locale, 'inbox.empty.none'))}</h3>` : ''}
+  // Rule 185: the calm list and the empty Inbox say so with one emoji in place of the drawn tile.
+  const calm = data.filter === 'pending' && !view.q && !view.stage;
+  const em = calm ? 'empty.calm' as const : unfiltered ? 'empty.inbox' as const : null;
+  return `<div class="il-empty"${em ? ` data-em="${em}"` : ''}>${calm ? `<h3>${emojiMark('empty.calm')}${esc(t(locale, 'buyers.empty.calm'))}</h3>` : unfiltered ? `<h3>${emojiMark('empty.inbox')}${esc(t(locale, 'inbox.empty.none'))}</h3>` : ''}
     <p>${esc(t(locale, key))}</p>${unfiltered ? deeper('/app/assistant/go-live', t(locale, 'inbox.empty.setup')) : recovery}</div>`;
 }
 
