@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TODAY_FACE_CSS } from '../../src/api/web/todayFaceStyle.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
+import { POLISH_CSS } from '../../src/api/web/polishStyle.js';
 
 /**
  * Today's deck (the owner, 2026-12-14): "they just slide next to each other, and it's just like one card … it's a
@@ -63,5 +64,31 @@ describe('no word cut at the card\'s edge', () => {
 
   it('on a phone the hours are named every six, so no two run into each other', () => {
     expect(css).toContain('.fc-cticks:has(> :nth-child(24):last-child) > :nth-child(6n+4) { visibility:hidden; }');
+  });
+});
+
+describe('the trackpad (the owner, 2026-12-14: "one slide means it goes to the next one"; "swipe … to go back or go forward")', () => {
+  const deck = LIVE_SCRIPT.slice(LIVE_SCRIPT.indexOf('function faceDeck'), LIVE_SCRIPT.indexOf('function homeScreen'));
+
+  it('one swipe moves one card: after a move the glide is swallowed until a quiet moment', () => {
+    expect(deck).toContain('if (w !== null && Math.abs(w += e.deltaX) > 60) { by(n); w = null; }');
+    expect(deck).toContain('clearTimeout(rest); rest = setTimeout(function () { w = 0; }, 200);');
+  });
+
+  it('past either end of the deck a sideways swipe is left to the browser', () => {
+    expect(deck).toContain('|| !c[at + n] && w == 0) return;');
+  });
+
+  it('no page stops a sideways swipe from being the browser\'s back and forward', () => {
+    expect(POLISH_CSS).not.toMatch(/overscroll-behavior:(none|contain)/);
+    expect(POLISH_CSS).toContain('html:has(> body.owner-shell) { background-color:var(--color-paper); overscroll-behavior-y:none; }');
+  });
+});
+
+describe('the leaving card keeps its round corners', () => {
+  it('nothing at the deck\'s own edge cuts it; on Today the window lets it pass and the screen ends it', () => {
+    expect(rule('.fc-stack')).not.toContain('overflow');
+    expect(css).toContain('.owner-shell .layout > .content:has(.fc-band) { overflow:visible; }');
+    expect(css).toContain('body.owner-shell:has(.fc-band) { overflow-x:clip; }');
   });
 });
