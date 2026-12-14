@@ -133,6 +133,11 @@ ${WS} .dock > form .btn { min-block-size:36px; padding-inline:var(--space-16); b
 .as-dot { display:inline-block; inline-size:8px; block-size:8px; border-radius:var(--radius-chip); background:var(--color-voice-assistant); box-shadow:inset 0 0 0 2px var(--color-rail-bottom); }
 @media (max-width:720px) {
   ${WS} .conv-acts > .card.takeover.dock { gap:var(--space-8); padding:var(--space-4); }
+  /* Rule 176: quiet, the words take their own row over the two buttons. */
+  ${WS} .conv-acts > .card.takeover.dock.is-quiet { flex-wrap:wrap; border-radius:var(--radius-panel); padding:var(--space-8); }
+  ${WS} .dock.is-quiet .dock-words { flex:1 1 calc(100% - 48px); }
+  ${WS} .dock.is-quiet > form { flex:1 1 0; margin-inline-start:0; }
+  ${WS} .dock.is-quiet > form .btn { inline-size:100%; }
   ${WS} .dock .dock-seal { inline-size:32px; block-size:32px; }
   ${WS} .dock .dock-state .pill { font-size:var(--font-size-caption); }
   ${WS} .dock .lastact { display:none; }

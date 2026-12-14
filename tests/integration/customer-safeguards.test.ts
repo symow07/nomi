@@ -142,6 +142,17 @@ d('rule 176 · quiet, 30 replies a day, not counted (requires DATABASE_URL)', ()
     await admin.end();
   });
 
+  it('"Let Nomi answer" lifts the quiet and forgets the strikes', async () => {
+    const { liftQuiet } = await import('../../src/db/conversationShelf.js');
+    const conv = await conversation({ strikes: 2, quietFor: '20 hours' });
+    expect(await hold(conv)).toBe('quiet');
+    await liftQuiet(db, bid, conv);
+    expect(await hold(conv)).toBeNull();
+    const row = await as(async (tx) => (await sql<{ s: number; q: Date | null }>`
+      select off_topic_strikes as s, quiet_until as q from conversation_state where conversation_id = ${conv}::uuid`.execute(tx)).rows[0]!);
+    expect(row).toEqual({ s: 0, q: null });
+  });
+
   it('the hand-off alert reaches the teammate the conversation was last given to, as well as the owner', async () => {
     const { interruptionPeople } = await import('../../src/db/alertChannel.js');
     const ids = await as(async (tx) => {

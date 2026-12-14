@@ -59,6 +59,14 @@ export const markConversationDone = (db: Db, bid: BusinessId, id: string, now: D
 export const bringConversationBack = (db: Db, bid: BusinessId, id: string): Promise<unknown> =>
   withTenantTx(db, bid, (tx) => sql`update conversations set done_at = null, snoozed_at = null, snoozed_until = null where ${own(bid, id)}`.execute(tx));
 
+/**
+ * Rule 176 — "Let Nomi answer": the quiet after a polite close lifted by a person before its day is out. The strikes
+ * are forgotten too, so the customer's next message is read afresh; nothing is sent.
+ */
+export const liftQuiet = (db: Db, bid: BusinessId, id: string): Promise<unknown> =>
+  withTenantTx(db, bid, (tx) => sql`update conversation_state set off_topic_strikes = 0, quiet_until = null, quiet_why = null
+    where conversation_id = (select c.id from conversations c where c.business_id = ${bid}::uuid and c.id = ${id}::uuid)`.execute(tx));
+
 /** A note the team wrote in a conversation: never sent, never shown to the customer. */
 export interface StaffNote { readonly id: string; readonly at: Date; readonly text: string; readonly by: string | null; readonly name: string | null }
 
