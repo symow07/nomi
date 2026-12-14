@@ -38,8 +38,8 @@ describe('the rail', () => {
     // five entries — the phone's one row — each with its shape
     // the navigation block (2026-11-25): Reports and Ask Nomi joined; Ask Nomi sits at the foot with Settings
     // jury fixes E5–E7: Search, Alerts and Help joined the foot
-    // rule 158: the Assistant entry left the rail
-    expect(nav.match(/class="navlink[ "]/g)).toHaveLength(11);
+    // rule 158: the Assistant entry left the rail; rule 172: Team joined it, always
+    expect(nav.match(/class="navlink[ "]/g)).toHaveLength(12);
     expect(at('href="/app/results"')).toBeLessThan(at('<div class="navfoot">'));
     expect(at('<div class="navfoot">')).toBeLessThan(at('href="/app/search"'));
     expect(at('href="/app/help"')).toBeLessThan(at('href="/app/assistant/ask"'));
