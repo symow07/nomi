@@ -110,7 +110,7 @@ export function surveyScore(text: string): 1 | 2 | 3 | 4 | 5 | null {
  * kept and nothing is said — a known gap, waiting on that signature, not a decision.
  */
 const THANKS: Readonly<Record<SurveyLocale, string>> = {
-  en: 'Thank you — that helps {business}.',
+  en: 'Thank you, that helps {business}.',
   zh: '谢谢您的评价，这对{business}很有帮助。',
   ar: 'شكرًا على التقييم، فهو مفيد لـ{business}.',
   es: 'Gracias, eso ayuda a {business}.',

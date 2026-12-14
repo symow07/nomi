@@ -28,7 +28,7 @@ d('S7 · the chat page, end to end (requires DATABASE_URL)', { timeout: 180_000 
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Thanks — which size are you looking for?'];
+  replyWriter.replies = ['Thanks, which size are you looking for?'];
 
   const q = async <T>(fn: (tx: Tx) => Promise<T>) => {
     const { withTenantTx } = await import('../../src/db/client.js');
@@ -108,7 +108,7 @@ d('S7 · the chat page, end to end (requires DATABASE_URL)', { timeout: 180_000 
     const conv = await convOf('Do you make tote bags?');
     const sent = await until(async () => { const s = await sentIn(conv); return s.length ? s : undefined; }, 'the answer');
     expect(sent[0]!.origin).toBe('employee');
-    expect(sent[0]!.body).toContain('Thanks — which size are you looking for?');
+    expect(sent[0]!.body).toContain('Thanks, which size are you looking for?');
     // a first message nobody approved says what is writing (rule 3)
     expect(sent[0]!.body).toContain('AI assistant');
     const shown = await until(async () => { const p = await pageOf(me); return p.includes('which size are you looking for?') ? p : undefined; }, 'the answer on the page');

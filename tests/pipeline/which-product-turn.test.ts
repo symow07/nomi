@@ -62,7 +62,7 @@ const SHOPPING = 'Non-woven shopping bag';
 describe('the 85% line, through a whole turn', () => {
   it('JUST ABOVE — 0.340 against 0.400 (85.0%): asked which, by name; nothing priced, nothing written', async () => {
     const { r, fx, written } = await turn([hit(PRODUCT, SHOPPING, 0.4), hit(TOTE, 'Non-woven tote bag', 0.34)]);
-    expect(fx.outbound?.reply).toBe('Which one do you mean — Non-woven shopping bag or Non-woven tote bag?');
+    expect(fx.outbound?.reply).toBe('Which one do you mean, Non-woven shopping bag or Non-woven tote bag?');
     expect(r.quote).toBeNull();
     expect(r.decision.product).toBeNull();
     expect(written).toBe(0);
@@ -78,7 +78,7 @@ describe('the 85% line, through a whole turn', () => {
     const { r, fx } = await turn([
       hit(TOTE, 'Non-woven tote bag', 0.38), hit(PRODUCT, SHOPPING, 0.4), hit(VEST, 'Non-woven vest bag', 0.36),
     ]);
-    expect(fx.outbound?.reply).toBe('Which one do you mean — Non-woven shopping bag, Non-woven tote bag or Non-woven vest bag?');
+    expect(fx.outbound?.reply).toBe('Which one do you mean, Non-woven shopping bag, Non-woven tote bag or Non-woven vest bag?');
     expect(r.quote).toBeNull();
   });
 });

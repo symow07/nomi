@@ -65,6 +65,6 @@ export function whichOne(names: readonly string[], language: FixedLanguage): str
     case 'es': return shown.length === 2 ? `¿Cuál de los dos: ${head[0]} o ${last}?` : `¿Cuál de ellos: ${head.join(', ')} o ${last}?`;
     case 'fr': return shown.length === 2 ? `Lequel des deux : ${head[0]} ou ${last} ?` : `Lequel : ${head.join(', ')} ou ${last} ?`;
     case 'pt': return shown.length === 2 ? `Qual dos dois: ${head[0]} ou ${last}?` : `Qual deles: ${head.join(', ')} ou ${last}?`;
-    default: return `Which one do you mean — ${head.join(', ')} or ${last}?`;
+    default: return `Which one do you mean, ${head.join(', ')} or ${last}?`;
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { productsNamedIn } from '../../src/pipeline/askAsCustomer.js';
 import { renderAskBox } from '../../src/api/web/askAsCustomer.js';
 
-// Live D9 check (2026-12-08): "Which one do you mean — black or natural?" showed "no product" under where the answer came from.
+// Live D9 check (2026-12-08): "Which one do you mean, black or natural?" showed "no product" under where the answer came from.
 const found = [
   { productId: 'p-natural', name: 'Canvas tote bag 12oz natural' },
   { productId: 'p-black', name: 'Canvas tote bag 12oz black' },
@@ -12,7 +12,7 @@ const found = [
 
 describe('D9 · where the answer came from names the products a which-one reply names', () => {
   it('lists every product the reply names, once each, in the reply\'s order', () => {
-    expect(productsNamedIn('Which one do you mean — Canvas tote bag 12oz black or Canvas tote bag 12oz natural?', found))
+    expect(productsNamedIn('Which one do you mean, Canvas tote bag 12oz black or Canvas tote bag 12oz natural?', found))
       .toEqual([{ id: 'p-black', name: 'Canvas tote bag 12oz black' }, { id: 'p-natural', name: 'Canvas tote bag 12oz natural' }]);
   });
   it('finds a product by its Chinese name, as a which-one reply to a Chinese customer names it', () => {

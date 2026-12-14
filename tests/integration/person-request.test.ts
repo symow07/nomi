@@ -33,7 +33,7 @@ const d = DATABASE_URL ? describe : describe.skip;
 
 const RUN = randomUUID().slice(0, 8);
 const BIZ = `dd800000-0000-4000-8000-${RUN}0001`;
-const ANSWER = 'Thanks — I will prepare the PI.';
+const ANSWER = 'Thanks, I will prepare the PI.';
 
 type Tx = import('../../src/db/client.js').Tx;
 

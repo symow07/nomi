@@ -43,7 +43,7 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
   const fileCalls: string[] = [];
   const heard: { mediaType: string; bytes: number }[] = [];
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Yes, we make tote bags — which size are you looking for?'];
+  replyWriter.replies = ['Yes, we make tote bags, which size are you looking for?'];
 
   const q = async <T>(biz: string, fn: (tx: Tx) => Promise<T>) => {
     const { withTenantTx } = await import('../../src/db/client.js');
@@ -151,7 +151,7 @@ d('S7 · Telegram, one bot for every business (requires DATABASE_URL)', { timeou
     await post(C(777), 'Do you make tote bags?');
     await until(async () => ((await said(A, 'Do you make tote bags?')) === 1 ? true : undefined), 'the message, in A');
     const reply = await until(async () => sent.find((s) => s.method === 'sendMessage' && s.body['chat_id'] === String(C(777))), 'the answer, to the chat');
-    expect(String(reply.body['text'])).toContain('Yes, we make tote bags — which size are you looking for?');
+    expect(String(reply.body['text'])).toContain('Yes, we make tote bags, which size are you looking for?');
     expect(String(reply.body['text'])).toContain('AI assistant');       // the first message nobody approved says so (rule 3)
   });
 

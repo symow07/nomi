@@ -21,8 +21,8 @@ const BIZ = `0ee90000-0000-4000-8000-${RUN}0001`;
 const SECRET = 'tg-webhook-secret-for-tests-only';
 const BOT = '7099990001';
 const ENV = { TELEGRAM_BOT_TOKEN: `${BOT}:AAtest-token-not-real_0123456789`, TELEGRAM_WEBHOOK_SECRET: SECRET, TELEGRAM_BOT_USERNAME: 'NomiGreetBot' };
-const REPLY = 'Hi Amal! Yes, we make tote bags — which size are you looking for?';
-const REST = 'Yes, we make tote bags — which size are you looking for?';
+const REPLY = 'Hi Amal! Yes, we make tote bags, which size are you looking for?';
+const REST = 'Yes, we make tote bags, which size are you looking for?';
 type Tx = import('../../src/db/client.js').Tx;
 
 d('one greeting: the disclosure\'s, on WhatsApp and Telegram (requires DATABASE_URL)', { timeout: 180_000 }, () => {

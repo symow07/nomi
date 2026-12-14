@@ -120,7 +120,7 @@ describe('M35 · the facts that justify the quote, with their source', () => {
     expect(html).toContain('20,000 pcs');
     expect(html).toContain('$0.38');
     expect(html).toContain('$7,600.00');
-    expect(html).toContain('10,000–50,000 pcs');
+    expect(html).toContain('10,000-50,000 pcs');
     expect(html).toContain('1,000 pcs');
     expect(html).toContain('25 days');
     expect(html).toContain("From the business's own product list");

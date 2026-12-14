@@ -69,12 +69,12 @@ const SCENARIOS: Record<string, { text: string; primary: 'price_request' | 'othe
 
 /**
  * sha256 of the system prompt and of the user message, per scenario, on 789972e7 — re-recorded once for B1 (jury
- * fix, 2026-12-07: the writer's prompt now reads the conversation and `first_message`), and the order case once more for B12 (its question changed); the system prompt once more for rule 149 (plain text, house style, 2026-12-09), and both once more for rule 154 (no assistant name in the prompt or CONTEXT, 2026-12-09); the system prompt and the price case's CONTEXT once more for rule 159 (the KNOW-HOW section; "how much" is a moment the vault knows, so CONTEXT.know_how is sent — the order case's CONTEXT, which the vault knows nothing of, is unchanged). The property is unchanged: with
+ * fix, 2026-12-07: the writer's prompt now reads the conversation and `first_message`), and the order case once more for B12 (its question changed); the system prompt once more for rule 149 (plain text, house style, 2026-12-09), and both once more for rule 154 (no assistant name in the prompt or CONTEXT, 2026-12-09); the system prompt once more for rule 180 (no dashes, 2026-12-14); the system prompt and the price case's CONTEXT once more for rule 159 (the KNOW-HOW section; "how much" is a moment the vault knows, so CONTEXT.know_how is sent — the order case's CONTEXT, which the vault knows nothing of, is unchanged). The property is unchanged: with
  * the lookup off or absent, both match each other and the base; only a verified order changes them.
  */
 const BASE: Record<string, { system: string; user: string }> = {
-  price_no_port: { system: 'ececc5ba1b109bbca08dfe344544b3fe9040a9b7d111e1869ae96abec4d17390', user: 'b77c99cfe486f406e5dd9e9c1c82d4d159f216c19075f46f2977f98245feaebe' },
-  order_no_port: { system: 'ececc5ba1b109bbca08dfe344544b3fe9040a9b7d111e1869ae96abec4d17390', user: '6e7aad74df7739582c1eba17c4be77950aea429a9078ae7fa72b11eb9d8579e0' },
+  price_no_port: { system: '56a20ac57f1a042fc9a344901df4af61665db178b33b79d3f1741a4a245d5bd8', user: 'b77c99cfe486f406e5dd9e9c1c82d4d159f216c19075f46f2977f98245feaebe' },
+  order_no_port: { system: '56a20ac57f1a042fc9a344901df4af61665db178b33b79d3f1741a4a245d5bd8', user: '6e7aad74df7739582c1eba17c4be77950aea429a9078ae7fa72b11eb9d8579e0' },
 };
 const BASE_OF: Record<string, string> = {
   price_no_port: 'price_no_port', price_switch_off: 'price_no_port',

@@ -110,7 +110,7 @@ d('0224 · the quote a reply carried, a price taken off, a practice photo and vo
       intent: { primary: 'inquiry', productCandidate: null, quantityMentioned: null, nextLogicalQuestion: null, missingFields: [] },
       recommendedPhase: 'clarification',
     } as never;
-    replyWriter.replies = ['Yes — the canvas tote is $2.50 each.'];
+    replyWriter.replies = ['Yes, the canvas tote is $2.50 each.'];
     process.env['PILOT_BUSINESS_ID'] = PILOT;
     prod = await buildProduction({
       provider: 'meta', DATABASE_URL: DATABASE_URL!, ANTHROPIC_API_KEY: 'test-key-not-real-just-shape-valid',
