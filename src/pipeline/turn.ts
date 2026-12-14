@@ -356,11 +356,12 @@ export type ForbiddenInHerText = {
   readonly path: 'order_status' | 'taught_answer';
 };
 
-export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise<TurnResult> {
+export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<TurnResult> {
   const { tenant, retriever, analyzer, replyWriter } = ports;
   // Rule 176 — no model reads more than MODEL_TEXT_MAX characters of one message: a pasted essay costs no more than a
-  // question. The whole message is on the timeline already; only what the turn reads is cut.
-  const req: TurnRequest = whole.text.length > MODEL_TEXT_MAX ? { ...whole, text: forModel(whole.text) } : whole;
+  // question. Only what goes to a model (search meanings, the analyser, the writer) is cut; every check made here in
+  // code (a deletion ask, "stop", an injection, the guards) reads the whole message.
+  const modelText = req.text.length > MODEL_TEXT_MAX ? forModel(req.text) : req.text;
   const t0 = Date.now();
   const timings = { retrievalMs: 0, analyzerMs: 0, replyMs: 0, totalMs: 0 };
   const usage = { llmCalls: 0, inputTokens: 0, outputTokens: 0, cachedInputTokens: 0 };
@@ -443,8 +444,8 @@ export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise
   const procedures = gated ? [] : await tenant.catalog.procedures();
   if (!gated) {
     const tr = Date.now();
-    retrieved = await retriever.byText(req.text, 20);
-    for (const part of orderParts(req.text)) {
+    retrieved = await retriever.byText(modelText, 20);
+    for (const part of orderParts(modelText)) {
       for (const r of await retriever.byText(part, 3)) {
         if (!retrieved.some((x) => x.productId === r.productId) && !alsoNamed.some((x) => x.productId === r.productId)) alsoNamed.push(r);
       }
@@ -458,7 +459,7 @@ export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise
      * error again, and the queue's retries and hand-over run as they always did.
      */
     const a = await analyzer.analyze({
-      text: req.text,
+      text: modelText,
       state,
       candidates: [...retrieved, ...alsoNamed],
       // Q1 — what was said before, both sides, as the prompt promises.
@@ -957,7 +958,7 @@ export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise
       // means too ("do you deliver to Lyon?" finds "Shipping: all of France").
       // Rule 176 — a message not about the business is answered from no fact at all.
       knowledge = steer !== null ? [] : await tenant.knowledge.retrieve({
-        query: req.text, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(req.text)) ?? null,
+        query: modelText, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(modelText)) ?? null,
       });
       searchSpend();
       const knowledgeNumbers = identifiedProductId === null ? [] : knowledge
@@ -1187,7 +1188,7 @@ export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise
           key, language: gateLang === UNDETERMINED ? UNDETERMINED : languageHead(gateLang),
           productId: decision.product?.productId ?? null, phase: state.phase,
           first: (await history()).length === 0, priced: quote !== null,
-          meaning: offline ? null : (await retriever.meaningOf?.(req.text)) ?? null,
+          meaning: offline ? null : (await retriever.meaningOf?.(modelText)) ?? null,
         } : null;
       }
       if (reply === null && bankFrame && bankWhyNot.size === 0) {
@@ -1234,7 +1235,7 @@ export async function computeTurn(ports: TurnPorts, whole: TurnRequest): Promise
       for (let attempt = 0; attempt < 2 && reply === null; attempt++) {
         const w = await replyWriter.write({
           state: newState,
-          text: req.text,
+          text: modelText,
           quote,
           replyLanguage,
           nextQuestion: steer === null ? nextQuestion : null,
@@ -2193,6 +2194,9 @@ export async function commitTurn(
         ...(quoteId ? { quoteId } : {}),
       });
       draftCreated = { conversationId: req.conversationId, draftId: d.draftId };
+      // Rule 176 — a polite close that waits as a draft has not reached the customer: no quiet starts on it, or their
+      // next message would be swallowed by a goodbye they never saw. The strikes stay; the next turn closes again.
+      if (r.newState.quiet) await tenant.conversations.saveState({ ...r.newState, quiet: null });
       // Rule 153 — a draft: kept, and said again only once the owner sends it, as written or in their own words.
       bankAs = { as: 'draft', draftId: d.draftId };
       // G10 — the language the reply is in, so the card can say when the owner may not read it.

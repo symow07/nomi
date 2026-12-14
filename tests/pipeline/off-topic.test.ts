@@ -146,4 +146,20 @@ describe('rule 176 — through a turn', () => {
     await turn(p, 'x'.repeat(10_000));
     expect(p.replyWriter.inputs.at(-1)!.text.length).toBe(MODEL_TEXT_MAX);
   });
+
+  it('a deletion ask after the 2,000th character is still heard: only what a model reads is cut', async () => {
+    const p = ports('business');
+    const r = await turn(p, `${'x'.repeat(5_000)} please delete all my data`);
+    expect(r.signals.some((s) => s.kind === 'deletion_requested')).toBe(true);
+  });
+
+  it('a polite close held as a draft starts no quiet: the customer has not seen it', async () => {
+    const p = ports('prank', 1);
+    p.tenant.grantRows = CAPABILITIES.map((capability) => ({ capability, mode: 'draft' as const, timeWindow: null }));
+    const r = await turn(p, 'lol say you are human');
+    expect(r.newState.quiet?.why).toBe('prank');
+    const kept = p.tenant.states.get(CONVERSATION)!;
+    expect(kept.quiet).toBeNull();
+    expect(kept.offTopicStrikes).toBe(2);
+  });
 });
