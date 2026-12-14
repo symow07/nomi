@@ -1,4 +1,5 @@
 import { sql, type RawBuilder } from 'kysely';
+import { recordMentions } from './teamTalk.js';
 import { withTenantTx, type Db } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { noteSurveyAfterClose } from './surveyAsks.js';
@@ -64,10 +65,16 @@ export interface StaffNote { readonly id: string; readonly at: Date; readonly te
 export const NOTE_MAX = 2000;
 
 export async function addStaffNote(db: Db, bid: BusinessId, id: string, text: string, who: { readonly id: string; readonly name: string }): Promise<boolean> {
-  const note = text.trim().slice(0, NOTE_MAX);
+  const note = text.normalize('NFKC').trim().slice(0, NOTE_MAX);
   if (!note) return false;
-  return withTenantTx(db, bid, async (tx) => ((await sql`
-    insert into conversation_notes (business_id, conversation_id, note, written_by, written_name)
-    select ${bid}::uuid, c.id, ${note}, ${who.id}, ${who.name} from conversations c where c.id = ${id}::uuid and c.business_id = ${bid}::uuid`
-    .execute(tx)).numAffectedRows ?? 0n) > 0n);
+  return withTenantTx(db, bid, async (tx) => {
+    const made = (await sql<{ id: string }>`
+      insert into conversation_notes (business_id, conversation_id, note, written_by, written_name)
+      select ${bid}::uuid, c.id, ${note}, ${who.id}, ${who.name} from conversations c where c.id = ${id}::uuid and c.business_id = ${bid}::uuid
+      returning id::text as id`.execute(tx)).rows[0];
+    if (!made) return false;
+    // Rule 177 — a teammate named with @ finds it on their desk.
+    await recordMentions(tx, bid, { text: note, by: who, conversationId: id, noteId: made.id });
+    return true;
+  });
 }

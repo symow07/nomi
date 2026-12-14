@@ -19,6 +19,7 @@ import { MAIL_LETTER_EN, MAIL_LETTER_ZH, MAIL_LETTER_AR, MAIL_LETTER_ES, MAIL_LE
 import { CUSTOMER_REDESIGN_EN, CUSTOMER_REDESIGN_ZH, CUSTOMER_REDESIGN_AR, CUSTOMER_REDESIGN_ES, CUSTOMER_REDESIGN_FR } from './customerRedesign.js';
 import { TODAY_FACE_EN, TODAY_FACE_ZH, TODAY_FACE_AR, TODAY_FACE_ES, TODAY_FACE_FR } from './todayFace.js';
 import { TEAM_SEATS_EN, TEAM_SEATS_ZH, TEAM_SEATS_AR, TEAM_SEATS_ES, TEAM_SEATS_FR } from './teamSeats.js';
+import { TEAM_TALK_EN, TEAM_TALK_ZH, TEAM_TALK_AR, TEAM_TALK_ES, TEAM_TALK_FR } from './teamTalk.js';
 import { WEB_CHAT_EN, WEB_CHAT_ZH, WEB_CHAT_AR, WEB_CHAT_ES, WEB_CHAT_FR } from './webChat.js';
 import { SITE_READING_EN, SITE_READING_ZH, SITE_READING_AR, SITE_READING_ES, SITE_READING_FR } from './siteReading.js';
 import { WEBSITE_SUPPORT_EN, WEBSITE_SUPPORT_ZH, WEBSITE_SUPPORT_AR, WEBSITE_SUPPORT_ES, WEBSITE_SUPPORT_FR } from './websiteSupport.js';
@@ -70,6 +71,7 @@ const EN = {
   ...TODAY_DAY_EN,
   ...TODAY_FACE_EN,
   ...TEAM_SEATS_EN,
+  ...TEAM_TALK_EN,
   ...WEB_CHAT_EN,
   ...SITE_READING_EN,
   ...WEBSITE_SUPPORT_EN,
@@ -6112,6 +6114,7 @@ const ZH: Record<MessageKey, string> = {
   ...TODAY_DAY_ZH,
   ...TODAY_FACE_ZH,
   ...TEAM_SEATS_ZH,
+  ...TEAM_TALK_ZH,
   ...WEB_CHAT_ZH,
   ...SITE_READING_ZH,
   ...WEBSITE_SUPPORT_ZH,
@@ -12181,6 +12184,7 @@ const AR: Record<MessageKey, string> = {
   ...TODAY_DAY_AR,
   ...TODAY_FACE_AR,
   ...TEAM_SEATS_AR,
+  ...TEAM_TALK_AR,
   ...WEB_CHAT_AR,
   ...SITE_READING_AR,
   ...WEBSITE_SUPPORT_AR,
@@ -18252,6 +18256,7 @@ const ES: Record<MessageKey, string> = {
   ...TODAY_DAY_ES,
   ...TODAY_FACE_ES,
   ...TEAM_SEATS_ES,
+  ...TEAM_TALK_ES,
   ...WEB_CHAT_ES,
   ...SITE_READING_ES,
   ...WEBSITE_SUPPORT_ES,
@@ -24263,6 +24268,7 @@ const FR: Record<MessageKey, string> = {
   ...TODAY_DAY_FR,
   ...TODAY_FACE_FR,
   ...TEAM_SEATS_FR,
+  ...TEAM_TALK_FR,
   ...WEB_CHAT_FR,
   ...SITE_READING_FR,
   ...WEBSITE_SUPPORT_FR,
