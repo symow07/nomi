@@ -161,13 +161,13 @@ function page(r){return r.text().then(function(h){return new DOMParser().parseFr
 function look(){if(busy)return;busy=true;fetch(self,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?page(r):null;}).then(function(d){busy=false;if(d)swap(d);}).catch(function(){busy=false;});}
 function go(p){show(p,'sending');say(S.sending);
 fetch(f.action,{method:'POST',body:p.body,credentials:'same-origin',cache:'no-store'}).then(function(r){
-if(r.ok)return page(r).then(function(d){show(p,'sent');say(S.sent);swap(d);waitFor();if(out.indexOf(p)>=0){setTimeout(look,2500);setTimeout(look,7000);}});
+if(r.ok)return page(r).then(function(d){show(p,'sent');say(S.sent);swap(d);if(theirs()<=p.th)waitFor();if(out.indexOf(p)>=0){setTimeout(look,2500);setTimeout(look,7000);}});
 if(r.status===422)return page(r).then(function(d){var a=d.querySelector('p[role=alert]');show(p,'failed',a?a.textContent:'');say(a?a.textContent:S.failed);});
 show(p,'failed');say(S.failed);}).catch(function(){show(p,'failed');say(S.failed);});}
 f.addEventListener('submit',function(e){var ta=f.querySelector('textarea'),x=ta.value.trim();if(!x||!window.fetch||!window.DOMParser||!window.crypto)return;e.preventDefault();
 var body=new URLSearchParams(new FormData(f)),li=document.createElement('li'),who=document.createElement('span'),d=document.createElement('div'),s=document.createElement('span');
 who.className='chat-who';who.textContent=S.you;d.dir='auto';d.textContent=x;s.className='chat-state';li.appendChild(who);li.appendChild(d);li.appendChild(s);
-var p={li:li,body:body,text:x,had:mine(x),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';f.querySelector('input[name=n]').value=fresh();
+var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';f.querySelector('input[name=n]').value=fresh();
 go(p);});
 function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';}if(!dots.parentNode)list().appendChild(dots);}
 function waitFor(){waitTill=Date.now()+45000;typing();[2500,5000,9000,14000,20000,30000,45000].forEach(function(t){setTimeout(function(){look();typing();},t);});}

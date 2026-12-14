@@ -52,7 +52,7 @@ document.head.appendChild(st);
 var b=document.createElement('button'),f=null,n=null;b.type='button';b.className='nomi-chat-b';b.setAttribute('aria-label',${j(o.label)});b.setAttribute('aria-expanded','false');b.innerHTML=${j(MARK)};
 function shut(){if(!f)return;f.remove();f=null;b.setAttribute('aria-expanded','false');b.focus()}
 function open(){if(n){n.remove();n=null}if(f){shut();return}f=document.createElement('iframe');f.className='nomi-chat-f';
-f.src=o+'/chat/'+k+'?v='+encodeURIComponent(v)+'&w=1&p='+encodeURIComponent(location.pathname.slice(0,200));f.title=${j(o.label)};
+f.src=o+'/chat/'+k+'?v='+encodeURIComponent(v)+'&w=1';f.title=${j(o.label)};
 f.setAttribute('allow','clipboard-write');document.body.appendChild(f);b.setAttribute('aria-expanded','true')}
 b.onclick=open;
 window.addEventListener('message',function(e){if(e.origin===o&&e.data==='nomi-chat-close')shut()});
