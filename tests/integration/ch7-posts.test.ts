@@ -73,7 +73,7 @@ d('CH7 · a post or a story of the shop\'s, matched to a product (requires DATAB
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['It is lovely — shall I tell you the colours?'];
+  replyWriter.replies = ['It is lovely, shall I tell you the colours?'];
 
   const tx = async <R>(fn: (x: import('../../src/db/client.js').Tx) => Promise<R>): Promise<R> => {
     const { withTenantTx } = await import('../../src/db/client.js');

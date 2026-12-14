@@ -307,7 +307,7 @@ export const OFF_A_LIST: Record<Lang, readonly string[]> = {
 /**
  * …and a stop that also asks for the buyer's DATA to go — or names where it is
  * kept beside the list: the deletion's silence stands (0075), the stop is still
- * recorded. "Done — we won't send you any more messages" would read as the
+ * recorded. "Done, we won't send you any more messages" would read as the
  * deletion done.
  */
 export const STOP_AND_DELETE: Record<Lang, readonly string[]> = {

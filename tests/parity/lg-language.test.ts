@@ -194,10 +194,10 @@ describe('LG · the fixed sentences, in English, Chinese and Arabic', () => {
     expect(guardFallbackReply(quote, null, 'ar')).toBe('لكمية 500 قطعة: سعر الوحدة $1.20 USD، والإجمالي $600، ومدة التجهيز بالأيام: 20.');
     expect(guardFallbackReply(one, null, 'en')).toBe('$12.00 USD each.');
     expect(guardFallbackReply(one, null, 'zh')).toBe('单价 $12.00 USD。');
-    expect(orderBlockedReply(['quantity_below_moq'], quote, 'zh')).toBe('这个产品的最低起订量是100件——这个数量可以吗？');
+    expect(orderBlockedReply(['quantity_below_moq'], quote, 'zh')).toBe('这个产品的最低起订量是100件，这个数量可以吗？');
     const confirmed = { orderReference: 'NM-1042', productName: 'Canvas tote', quantity: 500, unit: 'pcs' };
-    expect(orderConfirmedReply(confirmed)).toBe("Your order is confirmed — reference NM-1042: 500 pcs of Canvas tote.");
-    expect(orderConfirmedReply({ ...confirmed, language: 'zh' })).toBe('您的订单已确认——编号 NM-1042：Canvas tote，500件。');
+    expect(orderConfirmedReply(confirmed)).toBe("Your order is confirmed. Reference NM-1042: 500 pcs of Canvas tote.");
+    expect(orderConfirmedReply({ ...confirmed, language: 'zh' })).toBe('您的订单已确认。编号 NM-1042：Canvas tote，500件。');
     expect(orderConfirmedReply({ ...confirmed, language: 'ar' })).toContain('NM-1042');
     // The analyser's own question is still preferred to the fixed one.
     expect(guardFallbackReply(null, 'Which colour?', 'zh')).toBe('Which colour?');

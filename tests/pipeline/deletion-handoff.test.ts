@@ -143,7 +143,7 @@ describe('0075 · layer 2 — a reply that promises the deletion is never sent',
 
   it('the words slip past layer 1, and the reply promising the deletion is thrown away (auto)', async () => {
     const p = ports();
-    p.replyWriter.replies = ["Of course — I've deleted your data."];
+    p.replyWriter.replies = ["Of course, I've deleted your data."];
     const { r, fx } = await run(p, SLIPS_PAST);
     expect(p.analyzer.calls).toBe(1);              // it was asked; that is what layer 2 is for
     expect(r.deletionPromiseWithheld).toMatch(/deleted your data/);
@@ -204,7 +204,7 @@ describe('0075 · layer 2 — a reply that promises the deletion is never sent',
 
 describe('0075 · the comparison — a passing mention is answered as usual, and alone', () => {
   const PASSING: readonly [string, string, string][] = [
-    ['en', 'delete that line from the quote', 'Done — that line is gone.'],
+    ['en', 'delete that line from the quote', 'Done, that line is gone.'],
     ['en', 'Please remove the logo from the bag', 'Sure, no logo.'],
     ['zh', '把报价里那一行删掉', '好的，已删除那一行。'],
     ['zh', '我的邮箱写错了，删掉重发', '好的，请重新发一下。'],
@@ -269,7 +269,7 @@ describe('0076 · the request is written down when the hand-off fires', () => {
 
   it('a reply that promised it (layer 2) writes it down too', async () => {
     const p = ports();
-    p.replyWriter.replies = ["Of course — I've deleted your data."];
+    p.replyWriter.replies = ["Of course, I've deleted your data."];
     const { r, fx } = await run(p, "Can you get rid of everything about me? I don't want to be in your files.");
     expect(r.deletionAsked).toBe(true);
     expect(p.tenant.deletionAsksNoted).toHaveLength(1);
@@ -379,7 +379,7 @@ describe('2026-11-04 · the analysis reads a request the fixed check does not kn
       const p = ports();
       p.tenant.grantRows = CAPABILITIES.filter((c) => c !== 'confirm_order').map((capability) => ({ capability, mode: grant, timeWindow: null }));
       p.analyzer.next = { ...analysis(), wantsDeletion: true };
-      p.replyWriter.replies = ['Sure — which colour did you have in mind?'];
+      p.replyWriter.replies = ['Sure, which colour did you have in mind?'];
       const { r, fx } = await run(p, 'Please get rid of what you have on me, and which colours do you do?');
       expect(p.replyWriter.calls).toBe(0);
       expect(r.deletionPromiseWithheld).toBeNull();

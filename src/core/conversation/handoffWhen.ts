@@ -86,9 +86,9 @@ export function handoffReply(l: FixedLanguage, when: ReplyWhen | null): string {
   if (when.kind === 'open') {
     const u = when.until;
     switch (l) {
-      case 'en': return `Thanks — someone from our team will reply to you personally. We are open today until ${u}.`;
-      case 'zh': return `谢谢——我们团队会有人亲自回复您。我们今天营业到${u}。`;
-      case 'ar': return `شكرًا — سيصلك ردّ شخصي من فريقنا. ساعات العمل اليوم حتى ${u}.`;
+      case 'en': return `Thanks, someone from our team will reply to you personally. We are open today until ${u}.`;
+      case 'zh': return `谢谢，我们团队会有人亲自回复您。我们今天营业到${u}。`;
+      case 'ar': return `شكرًا، سيصلك ردّ شخصي من فريقنا. ساعات العمل اليوم حتى ${u}.`;
       case 'es': return `Gracias. Alguien de nuestro equipo te responderá personalmente. Hoy atendemos hasta las ${u}.`;
       case 'fr': return `Merci. Quelqu'un de notre équipe vous répondra personnellement. Nous sommes ouverts aujourd'hui jusqu'à ${u}.`;
       case 'pt': return `Agradecemos a mensagem. Alguém da nossa equipe vai responder pessoalmente. Hoje atendemos até às ${u}.`;
@@ -97,9 +97,9 @@ export function handoffReply(l: FixedLanguage, when: ReplyWhen | null): string {
   const d = dayWord(l, when.day);
   const a = when.at;
   switch (l) {
-    case 'en': return `Thanks — someone from our team will reply to you personally when we open, ${d} at ${a}.`;
-    case 'zh': return `谢谢——我们开门后会有人亲自回复您：${d}${a}开始营业。`;
-    case 'ar': return `شكرًا — سيصلك ردّ شخصي من فريقنا عند بدء العمل، ${d} الساعة ${a}.`;
+    case 'en': return `Thanks, someone from our team will reply to you personally when we open, ${d} at ${a}.`;
+    case 'zh': return `谢谢，我们开门后会有人亲自回复您：${d}${a}开始营业。`;
+    case 'ar': return `شكرًا، سيصلك ردّ شخصي من فريقنا عند بدء العمل، ${d} الساعة ${a}.`;
     case 'es': return `Gracias. Alguien de nuestro equipo te responderá personalmente cuando abramos, ${d} a las ${a}.`;
     case 'fr': return `Merci. Quelqu'un de notre équipe vous répondra personnellement à notre ouverture, ${d} à ${a}.`;
     case 'pt': return `Agradecemos a mensagem. Alguém da nossa equipe vai responder pessoalmente quando abrirmos, ${d} às ${a}.`;

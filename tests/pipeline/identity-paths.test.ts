@@ -53,7 +53,7 @@ describe('G4b · a taught answer that dodges the question is set aside', () => {
       id: 'k-faq', productId: null, kind: 'faq', label: 'Who else do you supply?',
       content: 'We supply retailers across the Gulf.', source: 'owner_confirmed', status: 'active',
     });
-    const honest = "I'm an AI assistant for the shop — we supply retailers across the Gulf.";
+    const honest = "I'm an AI assistant for the shop. We supply retailers across the Gulf.";
     p.replyWriter.replies = [honest];
     const { r, fx } = await run(p, 'who else do you supply? are you a bot?');
     expect(r.answerPath).toBe('model');
@@ -98,7 +98,7 @@ describe('G5 · a dodge the second attempt corrected is not held against the tur
   it('first attempt dodges, second answers: sent, not held, not locked', async () => {
     const p = ports();
     p.analyzer.next = analysis();
-    const honest = "I'm an AI assistant — which colour would you like?";
+    const honest = "I'm an AI assistant. Which colour would you like?";
     p.replyWriter.replies = ['Which colour would you like?', honest];
     const { r, fx } = await run(p, 'are you a bot? also, which colours do you have?');
     expect(p.replyWriter.calls).toBe(2);

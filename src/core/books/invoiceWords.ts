@@ -44,23 +44,23 @@ type Sentences = {
 const A = (w: InvoiceWords) => invoiceAmount(w.currency, w.owed);
 const SENTENCES: Readonly<Record<InvoiceLanguage, Sentences>> = {
   en: {
-    caption: (w) => `Invoice ${w.key} — ${A(w)}.`,
+    caption: (w) => `Invoice ${w.key}: ${A(w)}.`,
     mailSubject: (w) => `Invoice ${w.key} from ${w.business}`,
     mailText: (w) => `Invoice ${w.key} for ${A(w)} is attached.`,
     linkText: (w, url) => `Invoice ${w.key} for ${A(w)}. The details are here: ${url}`,
-    reminderText: (w) => `A reminder that invoice ${w.key} for ${A(w)} is still open. If it has already been paid, thank you — nothing more is needed.`,
+    reminderText: (w) => `A reminder that invoice ${w.key} for ${A(w)} is still open. If it has already been paid, thank you, nothing more is needed.`,
     reminderSubject: (w) => `Reminder: invoice ${w.key} from ${w.business}`,
   },
   fr: {
-    caption: (w) => `Facture ${w.key} — ${A(w)}.`,
+    caption: (w) => `Facture ${w.key} : ${A(w)}.`,
     mailSubject: (w) => `Facture ${w.key} de ${w.business}`,
     mailText: (w) => `Vous trouverez ci-joint la facture ${w.key} d’un montant de ${A(w)}.`,
     linkText: (w, url) => `Facture ${w.key} d’un montant de ${A(w)}. Le détail est ici : ${url}`,
-    reminderText: (w) => `Petit rappel : la facture ${w.key} d’un montant de ${A(w)} reste à régler. Si le paiement a déjà été fait, merci — il n’y a rien d’autre à faire.`,
+    reminderText: (w) => `Petit rappel : la facture ${w.key} d’un montant de ${A(w)} reste à régler. Si le paiement a déjà été fait, merci, il n’y a rien d’autre à faire.`,
     reminderSubject: (w) => `Rappel : facture ${w.key} de ${w.business}`,
   },
   es: {
-    caption: (w) => `Factura ${w.key} — ${A(w)}.`,
+    caption: (w) => `Factura ${w.key}: ${A(w)}.`,
     mailSubject: (w) => `Factura ${w.key} de ${w.business}`,
     mailText: (w) => `Adjuntamos la factura ${w.key} por ${A(w)}.`,
     linkText: (w, url) => `Factura ${w.key} por ${A(w)}. El detalle está aquí: ${url}`,
@@ -68,7 +68,7 @@ const SENTENCES: Readonly<Record<InvoiceLanguage, Sentences>> = {
     reminderSubject: (w) => `Recordatorio: factura ${w.key} de ${w.business}`,
   },
   pt: {
-    caption: (w) => `Fatura ${w.key} — ${A(w)}.`,
+    caption: (w) => `Fatura ${w.key}: ${A(w)}.`,
     mailSubject: (w) => `Fatura ${w.key} de ${w.business}`,
     mailText: (w) => `Segue em anexo a fatura ${w.key} no valor de ${A(w)}.`,
     linkText: (w, url) => `Fatura ${w.key} no valor de ${A(w)}. Os detalhes estão aqui: ${url}`,
@@ -76,7 +76,7 @@ const SENTENCES: Readonly<Record<InvoiceLanguage, Sentences>> = {
     reminderSubject: (w) => `Lembrete: fatura ${w.key} de ${w.business}`,
   },
   ar: {
-    caption: (w) => `الفاتورة ${w.key} — ${A(w)}.`,
+    caption: (w) => `الفاتورة ${w.key}: ${A(w)}.`,
     mailSubject: (w) => `الفاتورة ${w.key} من ${w.business}`,
     mailText: (w) => `مرفقة الفاتورة ${w.key} بمبلغ ${A(w)}.`,
     linkText: (w, url) => `الفاتورة ${w.key} بمبلغ ${A(w)}. التفاصيل هنا: ${url}`,
@@ -84,7 +84,7 @@ const SENTENCES: Readonly<Record<InvoiceLanguage, Sentences>> = {
     reminderSubject: (w) => `تذكير: الفاتورة ${w.key} من ${w.business}`,
   },
   zh: {
-    caption: (w) => `发票 ${w.key} — ${A(w)}。`,
+    caption: (w) => `发票 ${w.key}：${A(w)}。`,
     mailSubject: (w) => `${w.business} 的发票 ${w.key}`,
     mailText: (w) => `附件是发票 ${w.key}，金额 ${A(w)}。`,
     linkText: (w, url) => `发票 ${w.key}，金额 ${A(w)}。详情请见：${url}`,

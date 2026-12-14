@@ -82,7 +82,7 @@ const WEB_SECRET = createHmac('sha256', 'b'.repeat(64)).update('yf-web-session')
 const wamidOf = (w: { payload: unknown }) =>
   (w.payload as { entry: { changes: { value: { messages: { id: string }[] } }[] }[] })
     .entry[0]!.changes[0]!.value.messages[0]!.id;
-const ANSWER = 'Done — that line is gone. Anything else to change?';
+const ANSWER = 'Done, that line is gone. Anything else to change?';
 
 d('0075 · a deletion request in chat goes to a person, and nothing is sent (requires DATABASE_URL)', { timeout: 120_000 }, () => {
   let prod: import('../../src/main.js').Production;
@@ -366,7 +366,7 @@ d('0075 · a deletion request in chat goes to a person, and nothing is sent (req
 
   it('layer 2 · a reply that promises the deletion is never sent — and the request is written down all the same', async () => {
     const promised = replyWriter.replies;
-    replyWriter.replies = ["Of course — I've deleted your data."];
+    replyWriter.replies = ["Of course, I've deleted your data."];
     try {
       expect((await post(sim.inboundText({ from: SLIPS_PAST.from, text: SLIPS_PAST.text }))).statusCode).toBe(200);
       const conv = await convOf(SLIPS_PAST.from);

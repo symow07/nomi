@@ -43,7 +43,7 @@ import { OPT_OUT_REPLIES, asksOnlyOffAList } from '../../src/core/safety/optOut.
 type Ports = TurnPorts & { tenant: FakeTenant; analyzer: FakeAnalyzer; replyWriter: FakeReplyWriter; retriever: FakeRetriever };
 
 /** No figure in it: the numeral guard would rightly refuse one nobody sourced. */
-const ANSWER = 'Happy to help — which colour would you like?';
+const ANSWER = 'Happy to help. Which colour would you like?';
 
 function ports(opts: { told?: boolean; mode?: 'auto' | 'draft' } = {}): Ports {
   const p = {

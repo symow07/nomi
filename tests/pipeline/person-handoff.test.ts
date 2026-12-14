@@ -50,7 +50,7 @@ function ports(mode: 'auto' | 'draft' = 'auto'): Ports {
 }
 
 /** No figure in it: the numeral guard would rightly refuse one nobody sourced. */
-const ANSWER = 'Happy to help — which colour would you like?';
+const ANSWER = 'Happy to help. Which colour would you like?';
 
 const analysis = (wantsPerson?: boolean | null): Analysis => ({
   language: { detected: 'en', replyIn: 'en' },

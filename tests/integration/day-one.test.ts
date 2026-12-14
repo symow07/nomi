@@ -71,7 +71,7 @@ d('G10 · day-one WhatsApp (requires DATABASE_URL)', { timeout: 40_000 }, () => 
     recommendedPhase: 'clarification',
   };
   const replyWriter = new FakeReplyWriter();
-  replyWriter.replies = ['Thanks — which size are you looking for?'];
+  replyWriter.replies = ['Thanks, which size are you looking for?'];
 
   const tx = async <T>(fn: (t: import('../../src/db/client.js').Tx) => Promise<T>): Promise<T> => {
     const { withTenantTx } = await import('../../src/db/client.js');

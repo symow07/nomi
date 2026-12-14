@@ -78,10 +78,10 @@ describe('the question names them, in the buyer\'s language — and addresses no
       expect(addressesInGender(q)).toBeNull();
     });
   }
-  it('two, as before: "Which one do you mean — A or B?" / 请问您指的是哪一款：A，还是B？', () => {
-    expect(whichOne(['A', 'B'], 'en')).toBe('Which one do you mean — A or B?');
+  it('two, as before: "Which one do you mean, A or B?" / 请问您指的是哪一款：A，还是B？', () => {
+    expect(whichOne(['A', 'B'], 'en')).toBe('Which one do you mean, A or B?');
     expect(whichOne(['A', 'B'], 'zh')).toBe('请问您指的是哪一款：A，还是B？');
-    expect(whichOne(['A', 'B', 'C'], 'en')).toBe('Which one do you mean — A, B or C?');
+    expect(whichOne(['A', 'B', 'C'], 'en')).toBe('Which one do you mean, A, B or C?');
     expect(whichOne(['A', 'B', 'C'], 'zh')).toBe('请问您指的是哪一款：A、B，还是C？');
   });
 });
