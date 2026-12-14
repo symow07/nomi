@@ -122,7 +122,9 @@ export const DESIGN_TOKENS = {
     // 24 px page title over a 20 px section. 17 px read as a document, not a place to work: a screen held half the rows Intercom's does.
     // RULE 184's polish (the owner, 2026-12-14, "Inter + a type polish pass"): headings step apart so the order reads
     // at a glance — a 28 px page title over a 22 px section, 32 px for the largest; Inter's display cut draws them.
-    sizePx: { caption: 13, small: 14, base: 15, field: 16, title: 22, display: 28, hero: 32, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28, faceHead: 26, faceFigure: 40, faceTitle: 44 },
+    // Running text steps up one (the owner's pick of "Polish + one size up", replacing 2026-11-25's 15 px body):
+    // a 16 px body and 15 px lists and labels, the size a field's own words already were.
+    sizePx: { caption: 13, small: 15, base: 16, field: 16, title: 22, display: 28, hero: 32, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28, faceHead: 26, faceFigure: 40, faceTitle: 44 },
     /**
      * Set from `html[lang]`; the shell writes the locale there on every page.
      * The type pass opened Latin up from 1.5 to 1.6 — the measure many of the

@@ -27,7 +27,7 @@ const walk = (dir: string): string[] =>
 const SRC = walk('src').map((f) => ({ f, s: readFileSync(join(ROOT, f), 'utf8') }));
 
 describe('V1 · type — decision 1', () => {
-  it('the shared scale includes overview headings and keeps the body at 15', () => {
+  it('the shared scale includes overview headings and sets the body at 16 (rule 184)', () => {
     // THE UI CORRECTION (the owner, 2026-11-13; audit F01/F02) supersedes this pin's look: the overview title, its phone size and the overview figure came down from
     // 44 / 36 / 40 (a display serif that competed with the work) to 26 / 24 / 32.
     // THE CONTROLS PASS (the owner's "start" on the Intercom comparison, 2026-11-25) set the workspace scale; the owner then chose a 15 px
@@ -35,9 +35,9 @@ describe('V1 · type — decision 1', () => {
     // RULE 166 (the owner, 2026-12-11, on two mockups of Today with a serif display): Today alone, as the product's face,
     // gets a 44 px serif title, 40 px figures and 26 px section heads (faceTitle, faceFigure, faceHead); every other page
     // keeps the scale above.
-    // RULE 184's polish (the owner, 2026-12-14): a 22 px section, a 28 px page title and 32 px for the largest.
-    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 14, 15, 16, 22, 22, 24, 26, 28, 28, 32, 40, 44]);
-    expect(DESIGN_TOKENS.font.sizePx.base).toBe(15);
+    // RULE 184's polish (the owner, 2026-12-14): a 22 px section, a 28 px page title and 32 px for the largest; a 16 px body, 15 px lists.
+    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 15, 16, 16, 22, 22, 24, 26, 28, 28, 32, 40, 44]);
+    expect(DESIGN_TOKENS.font.sizePx.base).toBe(16);
   });
 
   // The type pass (2026-10-04) opened Latin up from 1.5 to 1.6; Chinese and Arabic were already that open. The controls
