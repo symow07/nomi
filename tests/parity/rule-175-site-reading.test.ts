@@ -27,6 +27,10 @@ describe('rule 175 · two lines disagree only on the same subject, with no figur
     ['退货期为7天', '退货期为14天', true],
     ['We ship worldwide.', 'Delivery in 3 days.', false],
     ['10% off your first order.', 'Payment by card or cash.', false],
+    ['Returns cost $1,200.', 'Returns cost $1,500.', true],
+    ['Returns cost $1,200.', 'Returns cost $1200.', false],
+    ['Livraison offerte dès 1\u202f000 MAD.', 'Livraison offerte dès 1000 MAD.', false],
+    ['Shipping costs €4,50.', 'Shipping costs €4.50.', false],
   ];
   for (const [a, b, want] of cases) it(`${a} | ${b}`, () => expect(disagree(a, b)).toBe(want));
   it('names the subject a line names first', () => {

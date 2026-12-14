@@ -32,10 +32,12 @@ export function subjectOf(text: string): Subject | null {
   return best?.s ?? null;
 }
 
-/** Eastern Arabic and Persian digits as 0–9, a decimal comma as a point. */
+/** Eastern Arabic and Persian digits as 0–9, grouped thousands as one number, a decimal comma as a point. */
 const plain = (text: string): string => text
   .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
   .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+  // Thousands grouped by a comma or a (narrow) no-break space are one number: "$1,200", "1 200 MAD".
+  .replace(/(\d)[,\u00a0\u202f](?=\d{3}(?!\d))/g, '$1')
   .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
 
 const N = String.raw`(\d+(?:\.\d+)?)`;
