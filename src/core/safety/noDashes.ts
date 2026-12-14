@@ -53,7 +53,7 @@ function plainPart(s: string): string {
 
 /** The text with no dash a customer would read; every other character as it was. */
 export function noDashes(text: string): string {
-  if (!new RegExp(DASH, 'u').test(text)) return text;
+  if (!hasDash(text)) return text;
   let out = '';
   let last = 0;
   for (const m of text.matchAll(KEEP)) {
