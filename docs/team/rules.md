@@ -207,7 +207,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 - **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
-- **186** Text has room inside its box · [`pages`](rules/pages.md)
+- **186** Text has room in its box · [`pages`](rules/pages.md)
 
 ## Read next
 
