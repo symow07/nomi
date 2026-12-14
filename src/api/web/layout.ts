@@ -1055,7 +1055,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .today-worth .grow { text-wrap:pretty; font-size:var(--font-size-small); }
   .today-worth .row.has-face { display:grid; grid-template-columns:min-content minmax(0, 1fr) auto; column-gap:var(--space-12); }
   .today-foot { font-size:var(--font-size-small); margin:var(--space-16) 0 0; }
-  .block.home-start { background:var(--color-surface); border-radius:var(--radius-card); box-shadow:var(--shadow-lift1);
+  .block.home-start, .block.home-start:first-of-type { background:var(--color-surface); border-radius:var(--radius-card); box-shadow:var(--shadow-lift1);
     padding:var(--space-24); margin:0 0 var(--space-24); }
   .home-start h2 { font-size:var(--font-size-display); line-height:var(--line-height-tight); margin:0; text-wrap:balance; }
   .home-start > p { margin:var(--space-8) 0 0; max-width:var(--measure-prose); }
@@ -2361,6 +2361,7 @@ const STYLE_PAGES = `
      others give it up); a month that cannot fit at all scrolls in its frame. A word is never split to fit. */
   .mo { width:100%; border-collapse:separate; border-spacing:0; table-layout:auto; background:transparent; }
   .mo th, .mo td { border:0; border-inline-end:1px solid var(--color-border); border-block-end:1px solid var(--color-border); vertical-align:top; padding:var(--space-4); }
+  @media (min-width: 721px) { .mo th, .mo td { padding:var(--space-8); } }
   .mo tr > :last-child { border-inline-end:0; }
   .mo tbody tr:last-child td { border-block-end:0; }
   .mo thead th { width:calc(100% / 7); font-size:var(--font-size-caption); font-weight:400; color:var(--color-ink-secondary); text-align:start; padding:var(--space-8); }

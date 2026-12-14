@@ -129,7 +129,7 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
   .ts-fig { display:flex; align-items:baseline; gap:var(--space-8); margin-block-start:var(--space-12); }
   .ts-fig b { font-size:2rem; line-height:1.1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
   .ts-fig span { font-size:var(--font-size-small); color:var(--color-ink-secondary); }
-  .ts-delta { display:inline-block; margin-block-start:var(--space-4); padding:1px var(--space-8); border-radius:var(--radius-chip); font-size:var(--font-size-caption); font-weight:600; background:var(--color-sand); color:var(--color-ink-secondary); }
+  .ts-delta { display:inline-block; margin-block-start:var(--space-4); padding:var(--space-4) var(--space-8); border-radius:var(--radius-card); font-size:var(--font-size-caption); font-weight:600; background:var(--color-sand); color:var(--color-ink-secondary); }
   .ts-spark { display:block; inline-size:100%; block-size:40px; margin-block-start:var(--space-8); }
   .ts-spark-l { fill:none; stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
   .ts-lock { margin-block-start:var(--space-12); }

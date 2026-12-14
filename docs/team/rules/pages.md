@@ -105,6 +105,8 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - On a phone the bar shows the name and Request access; Log in is in the menu.
    - Tests: `tests/parity/site.test.ts`.
 
+186. **Text has room inside its box (the owner, 2026-12-14, on the draft reply's grey field and Today's setup card: "the gray highlighting for the text is so close to the text… keep the safe space for the texts, like any professional software is"; no migration).** Wherever a box is drawn around words (a fill, an edge or a shadow), the words keep a moderate margin from every side: about 12 px above and below and 16 px at the sides in a field or card that holds a sentence, 8 px in a grid cell, and a short tag's line centred in its own height. **The draft's words** sit in their soft field with 12 px above and below and 16 px at the sides (`liftStyle.ts`). **Today's setup card** keeps its 24 px on every side, the top too, when it is the page's first block (`layout.ts`, `.block.home-start`). **The calendar's month** keeps 8 px inside each day on a desk (4 px on a phone, where a day is a seventh of the screen). **A product's names** sit centred in their chips when a row grows to a finger's height (`productsStyle.ts`). **The Team page's "Last week by now"** has 4 px above and below and rounded corners, so it reads as a tag when a phone wraps it. Nothing else moves. Found by a scan of every page reachable at 1440 and 390 wide that lists text closer than 8 px to the side or 4 px to the top of its box. Test: `tests/parity/rule-186-text-room.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
