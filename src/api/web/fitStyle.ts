@@ -29,6 +29,7 @@ export const FIT_CSS = `
 .fc-l { white-space:normal; overflow:visible; text-wrap:balance; }
 .fc-mn { white-space:normal; overflow:visible; text-overflow:clip; }
 .fc .fc-row .dy-why { white-space:normal; } .fc .fc-row .dy-why bdi { text-overflow:clip; }
+.fc .fc-activity .fc-evwhat bdi { white-space:normal; text-overflow:clip; overflow:visible; }
 @media (max-width:720px) {
   .owner-shell .conv-top .dhead > a.back { display:inline-flex; align-items:center; justify-content:center; inline-size:44px; min-block-size:44px; padding:0; font-size:0; }
 }
