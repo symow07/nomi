@@ -110,8 +110,6 @@ details.mm[open] summary i:first-child{transform:translateY(3.75px) rotate(45deg
 .hlp .hg2{display:grid;grid-template-columns:240px minmax(0,1fr);column-gap:40px;padding:28px 0;border-top:1px solid var(--ink)}
 .hlp .hg2 h2{font:var(--dw) 28px/1.1 var(--disp)}.hlp .hg2 h2 a:hover{color:var(--m)}
 .hlp details:last-child{border-bottom:0}
-.morning{background:var(--blush)}
-.morning .mt .tag{margin-bottom:18px}
 @media (max-width:1180px){.nav .r{gap:18px}}
 @media (max-width:1020px){
  .nav .r>.nl,.nav .r>details.pm{display:none}.nav .r>.login{display:none}
@@ -209,15 +207,10 @@ details.mm[open] summary i:first-child{transform:translateY(3.75px) rotate(45deg
 /* the bar on a phone (rule 171): Log in lives in the menu, and the button keeps its words on one line */
 .nav .btn{white-space:nowrap}
 @media (max-width:1020px){.nav .r>a.nl.login{display:none}}
-/* the app as it is (rule 171): its own size, never larger; the phone's picture on a phone */
-.shot{display:block;width:fit-content;margin:0 auto;border-radius:14px;overflow:hidden;background:#FAFAF9;box-shadow:0 0 0 1px rgba(60,10,40,.08),0 40px 80px -44px rgba(90,10,55,.5)}
-.shot img{display:block;width:1280px;max-width:calc(100vw - 40px);height:auto}
-.ph:has(+.shotband) .pg{padding-bottom:clamp(150px,14vw,210px)}
-.shotband{position:relative;margin-top:calc(clamp(110px,11vw,170px) * -1)}
-.shotcap{text-align:center;margin-top:18px}
-.prods .lead{max-width:34em}.prods .wrap{padding-bottom:36px}
-.morning .shot{margin-top:40px}
+/* the scenes (rule 183): one per page, under the opening, rising into it */
+.ph:has(+.sceneband) .pg{padding-bottom:clamp(150px,14vw,210px)}
+.sceneband{position:relative;margin-top:calc(clamp(110px,11vw,170px) * -1)}
 .bkg,.ys{display:block}
-.bk6 .shot{margin-top:clamp(36px,4vw,56px)}.rest6 .shot{margin-top:clamp(28px,3vw,40px)}
-@media (max-width:700px){.shot{border-radius:12px}.shot img{width:350px;max-width:calc(100vw - 32px)}}
+.bk6 .sc{margin-top:clamp(36px,4vw,56px)}
+@media (max-width:700px){.sceneband .wrap{padding:0 12px}}
 `;
