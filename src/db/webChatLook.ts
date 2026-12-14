@@ -36,6 +36,8 @@ export async function saveLook(tx: Tx, businessId: BusinessId, look: Written): P
       platform = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.platform end,
       checked_at = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.checked_at end,
       check_found = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.check_found end,
+      -- Rule 175 — a new site is looked at by the next daily run, not a week after the old one was.
+      site_looked_at = case when web_chat_look.site_url is distinct from excluded.site_url then null else web_chat_look.site_looked_at end,
       site_url = excluded.site_url, updated_at = now()`.execute(tx);
 }
 

@@ -61,14 +61,26 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc-tab[aria-selected="true"] { background:var(--color-ink); color:var(--color-surface); }
 .fc-stack { position:relative; padding-block-end:var(--space-20); }
 .fc-stack::before, .fc-stack::after { content:""; position:absolute; border-radius:var(--radius-hero); }
-.fc-stack::before { inset-inline:var(--space-24); inset-block:var(--space-24) var(--space-8); background:${MID}; opacity:0.45; }
-.fc-stack::after { inset-inline:var(--space-48); inset-block:var(--space-48) 0; background:color-mix(in srgb, var(--color-cue) 30%, var(--color-surface)); opacity:0.6; }
-.fc-cards { position:relative; z-index:1; display:flex; gap:var(--space-16); overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; border-radius:var(--radius-hero); }
-.fc-cards::-webkit-scrollbar { display:none; }
-.fc-card { flex:0 0 100%; display:flex; flex-direction:column; min-inline-size:0; scroll-snap-align:start; padding:var(--space-24) var(--space-32) var(--space-16); border-radius:var(--radius-hero); color:var(--color-surface); box-sizing:border-box;
+.fc-stack::before { inset-inline:var(--space-24); inset-block:var(--space-24) var(--space-8); background:linear-gradient(to bottom, ${MID}, color-mix(in srgb, ${MID} 55%, var(--color-paper))); opacity:0.55; }
+/* Under the pile, no second edge: a soft glow of the cards' own colour that fades into the page (the owner, 2026-12-14). */
+.fc-stack::after { inset-inline:var(--space-48); inset-block:var(--space-48) 0; background:var(--color-cue); opacity:0.22; filter:blur(var(--space-16)); }
+/* The deck (the owner, 2026-12-14): every card lies in the one place; the front one is seen, the next waits
+   under it, and a change sends the front card off its side while the one under rises into its place. */
+/* The card that leaves goes past the window's edge whole, its corners round: on Today the window does not cut it, the screen does. */
+.owner-shell .layout > .content:has(.fc-band) { overflow:visible; }
+body.owner-shell:has(.fc-band) { overflow-x:clip; }
+.fc-cards { position:relative; z-index:1; display:grid; grid-template-areas:"deck"; border-radius:var(--radius-hero); touch-action:pan-y; }
+.fc-card { grid-area:deck; display:flex; flex-direction:column; min-inline-size:0; visibility:hidden; opacity:0; transform:translateY(var(--space-24)) scale(0.94); transform-origin:50% 100%; padding:var(--space-24) var(--space-32) var(--space-16); border-radius:var(--radius-hero); color:var(--color-surface); box-sizing:border-box;
   background:radial-gradient(60% 110% at 100% 0%, color-mix(in srgb, var(--color-cue) 58%, var(--color-surface)) 0%, transparent 62%), radial-gradient(70% 120% at 0% 100%, ${MID} 0%, transparent 70%), linear-gradient(125deg, ${MID} 0%, var(--color-cue) 46%, ${LIFT} 100%);
   box-shadow:0 24px 48px -24px ${MID}; }
 .fc .fc-band .fc-card > :last-child { margin-block-start:auto; }
+.fc-card[data-card="front"] { z-index:2; visibility:visible; opacity:1; transform:none; }
+.fc-card[data-card="going"], .fc-card[data-card="back"] { z-index:3; visibility:visible; opacity:0; transform:translateX(-72%) rotate(-6deg); }
+.fc-card[data-card="back"], [dir="rtl"] .fc-card[data-card="going"] { transform:translateX(72%) rotate(6deg); }
+[dir="rtl"] .fc-card[data-card="back"] { transform:translateX(-72%) rotate(-6deg); }
+/* Without the page's script a tab is a link to its card: the card it names comes to the front. */
+.fc-cards:not([data-deck-live]):has(> .fc-card:target) > .fc-card[data-card="front"]:not(:target) { visibility:hidden; opacity:0; z-index:auto; }
+.fc-cards:not([data-deck-live]) > .fc-card:target { z-index:2; visibility:visible; opacity:1; transform:none; }
 .fc-ctop { display:flex; align-items:center; justify-content:space-between; gap:var(--space-16); margin-block-end:var(--space-24); }
 .fc-ct { display:flex; align-items:baseline; gap:var(--space-8); margin:0; font-family:var(--font-display); font-size:var(--font-size-title); font-weight:500; color:var(--color-surface); }
 .fc-ct .dy-when { font-family:var(--font-family); font-size:var(--font-size-small); font-weight:400; color:${ON_INK(60)}; }
@@ -256,8 +268,8 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc-srcp { min-inline-size:3em; text-align:end; color:${ON_INK(65)}; font-variant-numeric:tabular-nums; }
 
 .owner-shell .fc .fc-band .fc-card .fc-cols { flex:1 1 auto; display:flex; flex-direction:column; min-block-size:180px; margin:var(--space-32) 0 0; }
-.fc-cols ol { position:relative; flex:1 1 auto; display:grid; align-items:end; gap:var(--space-4); margin:0; padding:0; list-style:none;
-  background:repeating-linear-gradient(to top, ${ON_INK(10)} 0 1px, transparent 1px 25%); border-block-end:1px solid ${ON_INK(22)}; }
+.fc-cols ol { position:relative; flex:1 1 auto; display:grid; align-items:end; gap:var(--space-4); margin:0; padding:calc(var(--space-32) + var(--space-8)) 0 0; list-style:none;
+  background:repeating-linear-gradient(to top, ${ON_INK(10)} 0 1px, transparent 1px 25%) content-box; border-block-end:1px solid ${ON_INK(22)}; }
 .fc-cols li { position:relative; display:flex; justify-content:center; align-items:flex-end; block-size:100%; }
 .fc-cols .fc-ghost, .fc-cols .fc-col { position:absolute; inset-block-end:0; inline-size:72%; max-inline-size:22px; border-start-start-radius:var(--radius-chip); border-start-end-radius:var(--radius-chip); }
 .fc-cols .fc-ghost { background:${ON_INK(14)}; }
@@ -267,8 +279,13 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc-cols .fc-peak { position:absolute; inset-block-end:calc(100% + var(--space-8)); white-space:nowrap; padding:var(--space-4) var(--space-8); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-cue); font-size:var(--font-size-caption); font-weight:600; }
 .fc-cols li.is-peak { z-index:1; }
 .fc-cols li.is-peak .fc-peak { inset-block-end:auto; inset-block-start:calc(-1 * var(--space-32)); }
+/* The busiest label sits in the room kept above the columns, and near either end it opens inward, never past the card. */
+.fc-cols li.is-peak:nth-child(-n+3) .fc-peak { inset-inline-start:0; }
+.fc-cols li.is-peak:nth-last-child(-n+3) .fc-peak { inset-inline-end:0; }
 .fc-cticks { display:grid; margin-block-start:var(--space-8); font-size:var(--font-size-caption); color:${ON_INK(55)}; }
-.fc-cticks span { white-space:nowrap; }
+.fc-cticks span { display:flex; justify-content:center; white-space:nowrap; }
+.fc-cticks span:first-child { justify-content:flex-start; }
+.fc-cticks span:last-child { justify-content:flex-end; }
 .fc-ckeys { display:flex; justify-content:flex-end; gap:var(--space-16); margin-block-start:var(--space-8); font-size:var(--font-size-caption); color:${ON_INK(60)}; }
 .fc-ckey { display:inline-flex; align-items:center; gap:var(--space-8); }
 .fc-ckey::before { content:""; inline-size:10px; block-size:10px; border-radius:var(--radius-chip); background:var(--color-surface); }
@@ -298,7 +315,8 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
   .fc-row:hover .fc-pill, .fc-ev a:hover .fc-pill { transform:scale(1.04); }
   .fc-open:hover { transform:rotate(45deg); }
   .fc-ev a:hover .fc-dot { transform:scale(1.2); }
-  .fc-cards { scroll-behavior:smooth; }
+  .fc-card { transition:transform var(--motion-max) var(--motion-ease), opacity var(--motion-fast) var(--motion-ease), visibility var(--motion-max) var(--motion-ease); }
+  .fc-card[data-card="going"], .fc-card[data-card="back"] { transition:transform var(--motion-max) var(--motion-ease-in), opacity var(--motion-max) var(--motion-ease-in), visibility var(--motion-max) var(--motion-ease); }
   .fc-card .fc-big, .fc-card .fc-figs { animation:fc-rise var(--motion-normal) var(--motion-ease) both; }
   .fc-bars li span { transform-origin:50% 100%; animation:fc-grow var(--motion-max) var(--motion-ease) both; }
   .fc-cols .fc-col { transform-origin:50% 100%; animation:fc-grow var(--motion-max) var(--motion-ease) both; }
@@ -333,6 +351,7 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
   .fc-bn { font-size:var(--font-size-title); }
 }
 @media (max-width:480px) {
+  .fc-cticks:has(> :nth-child(24):last-child) > :nth-child(6n+4) { visibility:hidden; }
   .fc .fc-notes { flex-wrap:nowrap; inline-size:100%; overflow-x:auto; scrollbar-width:none; }
   .fc-note { flex:none; }
   .fc-minis:has(> :nth-child(4)) { grid-auto-flow:row; grid-template-columns:repeat(2, minmax(0, 1fr)); row-gap:var(--space-16); }

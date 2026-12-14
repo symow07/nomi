@@ -92,6 +92,8 @@ export const PRACTICE_SKIP = [
   'web_chat_look',
   // Rules 177, 178 (0282) — the team's own words to each other and who read them: never practised.
   'team_messages', 'team_mentions', 'team_reads',
+  // 0283 — live visitors of the live chat page: never copied.
+  'web_chat_visits',
   // 0244 — which of the workspace's customers are one person: real customers' links, never practised.
   'person_events', 'person_suggestions', 'person_link_codes',
   // 0238 — her own ad account, its grant and Meta's spend: never practised (a copy is refused one).

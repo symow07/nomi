@@ -77,6 +77,10 @@ export const QUEUES = {
   adSpend: 'ads.spend_read',
   /** Rule 166 (0276) — every 30 minutes: each connected Shopify store's sales by day and place (pipeline/shopifySalesRead.ts). Never writes to Shopify. */
   shopifySales: 'shopify.sales_read',
+  /** Rule 175 (0280) — every day: each site due its weekly look; a changed page is read again, for the owner's ticks (pipeline/siteReread.ts). */
+  siteReread: 'knowledge.site_reread',
+  /** Rule 179 (0283) — a few minutes after a reply on the website chat: mailed from the shop's mailbox if the customer left (pipeline/webChatMail.ts). */
+  webChatMail: 'webchat.mail_later',
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',
@@ -392,7 +396,9 @@ export type NotifyJob = {
     | 'deploy_behind' | 'deploy_caught_up' | 'deploy_unseen' | 'deploy_seen_again'
     | 'backup_failed' | 'mailbox_disconnected' | 'comment_asking'
     | 'payment_paid_over'
+    | 'site_changed'
     | 'replies_waiting' | 'window_closing';   // 0249 — jury fix C4: the desk's batched alerts (with `delivery_failed`)
+   // 0280 (rule 175) — site_changed: pages of the business's site changed and were read again; the new lines wait
    // payment links — a link paid more than the invoice still owed; the owner refunds, if anyone does   // 0167 — production an hour behind main, and caught up again; 0217 — a scheduled backup failed, a mailbox's grant died
   conversationId: string | null;
   /** 0249 — the desk's batched alerts (`DESK_KINDS`): how many things this one alert tells of. */

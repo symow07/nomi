@@ -9,12 +9,21 @@ import type { ChannelAdapter } from '../contract.js';
  * the conversation, which is what the buyer's page shows when it next looks. Nothing leaves the building, so nothing
  * here can fail but the page itself, and no webhook is read.
  */
-export function webChatAdapter(): ChannelAdapter {
+export function webChatAdapter(o: {
+  /**
+   * Rule 179 — told of each reply accepted for a visitor, so the reply can follow them by e-mail if they have left
+   * (pipeline/webChatMail.ts). It must never throw into the send: a failure to queue is only logged.
+   */
+  readonly accepted?: (visitor: string) => Promise<void>;
+} = {}): ChannelAdapter {
   return {
     kind: 'web_chat',
     provider: 'nomi',
     verifyWebhook: () => false,
     parseWebhook: () => [],
-    sendText: async () => ({ ok: true, providerMessageId: `wc-${randomUUID()}` }),
+    sendText: async (to) => {
+      if (o.accepted) await o.accepted(to).catch(() => console.error('[web-chat] reply mail not queued'));
+      return { ok: true, providerMessageId: `wc-${randomUUID()}` };
+    },
   };
 }

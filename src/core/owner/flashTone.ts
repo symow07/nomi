@@ -33,6 +33,8 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'desk.take.flash.gone', 'talk.flash.empty', 'talk.flash.too_long', 'talk.flash.no_room', 'talk.flash.no_customer',
   // Rule 173 — the site could not be opened, or the line is not on it yet.
   'ws.flash.unreachable', 'ws.flash.missing',
+  // Rule 175 — every ticked line disagreed with what she taught; or the two lines no longer disagree.
+  'site.flash.allHeld', 'site.flash.gone',
   // 0275 — the invoice logo: not a picture an invoice can print, too large, no file, or the upload broke.
   'invoiceLook.logo.flash.not_a_logo', 'invoiceLook.logo.flash.too_large', 'invoiceLook.logo.flash.empty', 'invoiceLook.logo.flash.failed',
   // Block P (0244) — a link past the 20-record limit, and a change the database refused.
@@ -225,6 +227,8 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 178 — a team message sent.
   'talk.flash.sent',
   'ws.flash.saved', 'ws.flash.found',
+  // Rule 175 — lines learned (some held back, said so), and a disagreement settled.
+  'site.flash.someHeld', 'site.flash.kept',
   // 0275 — the invoice logo, saved or taken off.
   'invoiceLook.logo.flash.saved', 'invoiceLook.logo.flash.removed',
   // Block P (0244) — the same person: linked, unlinked, a new main record, not the same person, a link code.

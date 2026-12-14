@@ -550,7 +550,7 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
     <div class="fc-tabrow"><div class="fc-tabs" role="tablist" aria-label="${esc(t(locale, 'face.tabs'))}">${tabs}</div>${notes}</div>
     <div class="fc-stack">
       <div class="fc-cards" data-deck-cards>
-        ${cards.map((c) => `<article class="fc-card fc-c-${c.key}${c.key === 'books' ? ' sp-books' : ''}" id="fc-c-${c.key}" role="tabpanel" aria-labelledby="fc-t-${c.key}">${c.html}</article>`).join('')}
+        ${cards.map((c, i) => `<article class="fc-card fc-c-${c.key}${c.key === 'books' ? ' sp-books' : ''}"${i === 0 ? ' data-card="front"' : ''} id="fc-c-${c.key}" role="tabpanel" aria-labelledby="fc-t-${c.key}">${c.html}</article>`).join('')}
       </div>
     </div>
   </section>`;

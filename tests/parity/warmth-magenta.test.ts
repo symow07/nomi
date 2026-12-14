@@ -224,7 +224,7 @@ describe('rounded for warmth: one rule for corners (w4-whole-17; the warmth pass
     // open reply wear the one hero corner (radiusPx.hero), used nowhere else.
     '.fc-stack::before': 'the deck: a card lying under the one in view',
     '.fc-stack::after': 'the deck: the card under that',
-    '.fc-cards': 'the deck: the strip the cards slide in',
+    '.fc-cards': 'the deck: the one place every card lies, one over the other',
     '.fc-card': 'the deck: one card of Today, Sales, Orders or Books',
     '.fc .dy-main > .sp-decide': 'Today\'s open reply, the first thing to do, on the same corner as the deck',
   };

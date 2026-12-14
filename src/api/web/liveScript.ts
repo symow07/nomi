@@ -494,14 +494,46 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (railer) railer.shown();
   });
 
-  /* Rule 166: Today's deck of cards; a tab brings its card to the front, a swipe moves the tabs with it. */
+  /* Rule 166: Today's deck: the front card goes off its side, the next rises from under it. */
   function faceDeck() {
-    var d = doc.querySelector('[data-deck]'), t = 0;
+    var d = doc.querySelector('[data-deck]');
     if (!d) return;
-    var s = d.querySelector('[data-deck-cards]'), tabs = d.querySelectorAll('[data-deck-tab]');
-    function mark(i) { for (var j = 0; j < tabs.length; j++) tabs[j].setAttribute('aria-selected', j == i); }
-    tabs.forEach(function (a, i) { a.onclick = function (e) { e.preventDefault(); s.scrollTo({ left: s.children[i].offsetLeft - s.children[0].offsetLeft }); mark(i); }; });
-    s.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { mark(Math.round(Math.abs(s.scrollLeft) / s.clientWidth)); }, 80); }, { passive: true });
+    var s = d.querySelector('[data-deck-cards]'), tabs = d.querySelectorAll('[data-deck-tab]'), c = s.children, at = 0, x = null, w = 0, rest = 0;
+    function rtl() { return getComputedStyle(d).direction == 'rtl'; }
+    function go(i, back) {
+      if (!c[i] || i == at) return;
+      var was = c[at];
+      was.setAttribute('data-card', back ? 'back' : 'going');
+      setTimeout(function () { if (was != c[at]) was.setAttribute('data-card', ''); }, 300);
+      c[i].setAttribute('data-card', 'front');
+      at = i;
+      for (var j = 0; j < tabs.length; j++) { tabs[j].setAttribute('aria-selected', j == i); tabs[j].tabIndex = j == i ? 0 : -1; }
+    }
+    function by(n) { go(at + n, n < 0); }
+    for (var k = 1; k < tabs.length; k++) tabs[k].tabIndex = -1;
+    for (k = 1; k < c.length; k++) if (location.hash == '#' + c[k].id) go(k);
+    s.setAttribute('data-deck-live', '');
+    tabs.forEach(function (a, i) {
+      a.onclick = function (e) { e.preventDefault(); go(i, i < at); };
+      a.onkeydown = function (e) {
+        var n = { ArrowRight: 1, ArrowLeft: -1 }[e.key] * (rtl() ? -1 : 1);
+        if (n && tabs[i + n]) { e.preventDefault(); go(i + n, n < 0); tabs[at].focus(); }
+      };
+    });
+    s.onpointerdown = function (e) { x = [e.clientX, e.clientY]; };
+    s.onpointerup = function (e) {
+      if (!x) return;
+      var dx = e.clientX - x[0], dy = e.clientY - x[1];
+      x = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) by((dx < 0) != rtl() ? 1 : -1);
+    };
+    /* One swipe, one card; past either end it is the browser's back or forward. */
+    s.addEventListener('wheel', function (e) {
+      var n = (e.deltaX > 0) != rtl() ? 1 : -1;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || !c[at + n] && w == 0) return;
+      e.preventDefault(); clearTimeout(rest); rest = setTimeout(function () { w = 0; }, 200);
+      if (w !== null && Math.abs(w += e.deltaX) > 60) { by(n); w = null; }
+    }, { passive: false });
   }
 
   /* C8: the iPhone's home-screen step, until "Not now". */
@@ -1356,7 +1388,9 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
   /* Rule 156: Settings' close goes back to the page it opened over. */
   function ways() {
     var p = location.pathname, b = recall('nomi.back'), x;
-    if (p.indexOf('/app/settings') === 0) { x = doc.querySelector('a[data-close]'); if (x && b && b.indexOf('/app') === 0) x.setAttribute('href', b); }
+    /* Any page in the Settings window (rule 158 too) keeps the way back. */
+    x = doc.querySelector('a[data-close]');
+    if (x) { if (b && b.indexOf('/app') === 0) x.setAttribute('href', b); }
     else if (p.indexOf('/app') === 0) note('nomi.back', p + location.search);
   }
   if (doc.prerendering) {

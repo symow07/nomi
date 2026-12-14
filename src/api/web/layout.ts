@@ -1549,7 +1549,7 @@ const STYLE_PAGES = `
     .owner-shell:has(dialog.sheet[open]:not(:modal) .help) .conversation-workspace.conversation-workspace { grid-template-columns:300px minmax(0, 1fr); }
   }
   .help > * { flex:none; }
-  dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior:contain;
+  dialog.sheet .help { max-inline-size:none; max-block-size:min(85vh, 760px); overflow:auto; overscroll-behavior-y:contain;
     padding:0 var(--space-24) var(--space-24); background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); }
   dialog.sheet:has(.help) .sheet-bar { position:absolute; z-index:2; inset-block-start:var(--space-12); inset-inline-end:var(--space-12); margin:0; padding:0; }
   dialog.sheet:has(.help) .sheet-x { background:transparent; box-shadow:none; color:var(--color-ink-secondary); }

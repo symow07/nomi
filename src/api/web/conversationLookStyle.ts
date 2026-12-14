@@ -108,6 +108,11 @@ ${WS} .conv-acts > .card.refused, ${WS} .conv-acts > .card.takeover:not(.dock) {
 ${WS} .conv-acts > .card.refused .stateline { display:flex; align-items:center; gap:var(--space-8); margin:0; font-size:var(--font-size-small); }
 ${WS} .conv-acts > .card.refused .rf { display:grid; gap:var(--space-4); margin-block-start:var(--space-4); padding-inline-start:var(--space-16); font-size:var(--font-size-caption); line-height:1.45; }
 ${WS} .conv-acts > .card.refused .rf > * { margin:0; }
+/* Rule 179 — the brief for whoever answers: a few quiet lines under why it came to a person. */
+${WS} .card.takeover .brief { margin-block:var(--space-8) 0; font-size:var(--font-size-small); }
+${WS} .card.takeover .brief-h { margin:0 0 var(--space-4); font-weight:600; }
+${WS} .card.takeover .brief ul { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-4); }
+${WS} .card.takeover .brief q { quotes:'“' '”'; overflow-wrap:anywhere; }
 /* The owner, 2026-12-11 ("calm and fancy"): one soft bar. Nomi's seal in a blush disc, the words over the last action,
    and "Hand to me" a quiet outlined button that fills with ink under the pointer. */
 ${WS} .conv-acts > .card.takeover.dock { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:var(--space-12); padding:var(--space-8) var(--space-8) var(--space-8) var(--space-8);

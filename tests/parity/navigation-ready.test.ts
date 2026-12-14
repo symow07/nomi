@@ -39,7 +39,10 @@ describe('rule 156 · Help lives in the profile pop-up', () => {
   it('closing the Settings window goes back to the page it was opened over (Today without the script)', () => {
     expect(settingsArea('<p>x</p>', 'en', '/app/settings', undefined as never)).toContain('<a class="sa-close" href="/app" data-close');
     expect(LIVE_SCRIPT).toContain("note('nomi.back', p + location.search)");
-    expect(LIVE_SCRIPT).toContain("x = doc.querySelector('a[data-close]'); if (x && b && b.indexOf('/app') === 0) x.setAttribute('href', b);");
+    // The owner (2026-12-14): opened from Today, closed from one of the assistant's pages drawn in the window (rule 158), it still
+    // went elsewhere: the window is known by its close, not by an address under /app/settings, and no page inside it is noted.
+    expect(LIVE_SCRIPT).toContain("x = doc.querySelector('a[data-close]');\n    if (x) { if (b && b.indexOf('/app') === 0) x.setAttribute('href', b); }\n    else if (p.indexOf('/app') === 0) note('nomi.back', p + location.search);");
+    expect(LIVE_SCRIPT).not.toContain("p.indexOf('/app/settings') === 0");
   });
 });
 

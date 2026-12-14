@@ -432,6 +432,8 @@ export const RULES = Object.freeze({
   web_chat_look: { do: 'unrelated' },
   // Rule 178 (0282): when each person last read each team room; no customer.
   team_reads: { do: 'unrelated' },
+  // 0283 — where a website-chat visitor was and when they last looked: found by their handle, and goes with them.
+  web_chat_visits: { do: 'erase', match: 'any-identity' },
   allowance_alerts: { do: 'unrelated' },
   retention_notices: { do: 'unrelated' },
   // Operations: flags, practice counts, the assistant's capability history (counts), the erasure ledger (ids and counts).
