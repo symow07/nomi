@@ -114,7 +114,7 @@ describe('M40.2 · the link at the bottom of the message', () => {
     expect(html).not.toContain('<script');
     expect(html).not.toContain('<link');
     expect(html).not.toContain('@import');
-    expect(html).toMatch(/<style>[\s\S]*@font-face \{ font-family:"Inter"; [^}]*font-display:swap; src:url\(\/assets\/inter-latin-wght-normal\.[0-9a-f]{16}\.woff2\)/);
+    expect(html).toMatch(/<style>[\s\S]*@font-face \{ font-family:"Inter"; [^}]*font-display:swap; src:url\(\/assets\/inter-latin-opsz-normal\.[0-9a-f]{16}\.woff2\)/);
     expect(html).toMatch(/--font-family: "Inter", [^;]*system-ui, sans-serif;/);
   });
 

@@ -35,7 +35,8 @@ describe('V1 · type — decision 1', () => {
     // RULE 166 (the owner, 2026-12-11, on two mockups of Today with a serif display): Today alone, as the product's face,
     // gets a 44 px serif title, 40 px figures and 26 px section heads (faceTitle, faceFigure, faceHead); every other page
     // keeps the scale above.
-    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 14, 15, 16, 20, 22, 24, 24, 26, 28, 28, 40, 44]);
+    // RULE 184's polish (the owner, 2026-12-14): a 22 px section, a 28 px page title and 32 px for the largest.
+    expect(Object.values(DESIGN_TOKENS.font.sizePx).sort((a, b) => a - b)).toEqual([13, 14, 15, 16, 22, 22, 24, 26, 28, 28, 32, 40, 44]);
     expect(DESIGN_TOKENS.font.sizePx.base).toBe(15);
   });
 

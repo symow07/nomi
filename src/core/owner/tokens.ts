@@ -120,7 +120,9 @@ export const DESIGN_TOKENS = {
     // 2026-11-25, to match Intercom; it replaces the earlier 16 px floor), a field's own words stay 16 px under a finger
     // (below 16 a phone's browser zooms the page on a field — controlsStyle.ts), 14 px lists and labels, a
     // 24 px page title over a 20 px section. 17 px read as a document, not a place to work: a screen held half the rows Intercom's does.
-    sizePx: { caption: 13, small: 14, base: 15, field: 16, title: 20, display: 24, hero: 28, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28, faceHead: 26, faceFigure: 40, faceTitle: 44 },
+    // RULE 184's polish (the owner, 2026-12-14, "Inter + a type polish pass"): headings step apart so the order reads
+    // at a glance — a 28 px page title over a 22 px section, 32 px for the largest; Inter's display cut draws them.
+    sizePx: { caption: 13, small: 14, base: 15, field: 16, title: 22, display: 28, hero: 32, overviewTitle: 24, overviewPhone: 22, overviewMoney: 28, faceHead: 26, faceFigure: 40, faceTitle: 44 },
     /**
      * Set from `html[lang]`; the shell writes the locale there on every page.
      * The type pass opened Latin up from 1.5 to 1.6 — the measure many of the
@@ -140,6 +142,11 @@ export const DESIGN_TOKENS = {
      * letters and between Chinese characters).
      */
     trackingTight: { en: '-0.02em', zh: '0', ar: '0', es: '-0.02em', fr: '-0.02em' },
+    /**
+     * RULE 184's polish (the owner, 2026-12-14, "Inter + a type polish pass"): Inter's running text closes up a hair,
+     * as its own metrics advise at 15 to 16 px. Chinese and Arabic again take none.
+     */
+    trackingBody: { en: '-0.006em', zh: '0', ar: '0', es: '-0.006em', fr: '-0.006em' },
     /**
      * THE WEIGHTS (the type pass) — five, all real: the Sans faces are variable
      * files that draw 300 to 700 (`assets/fonts`, `tools/fonts.mjs`). Before,

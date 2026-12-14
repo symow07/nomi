@@ -65,6 +65,7 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
     // The type pass — headings close up and track in, per script (zh and ar override below).
     decl('line-height-tight', font.lineHeightTight.en),
     decl('tracking-tight', font.trackingTight.en),
+    decl('tracking-body', font.trackingBody.en),
     ...colorVars(color),
     // A colour by its job (`colorRole`): the palette's own variable, so a job never carries a value of its own.
     ...Object.entries(roles).map(([k, v]) => decl(`color-${kebab(k)}`, `var(--color-${kebab(v)})`)),
@@ -93,7 +94,8 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
   const perScript = (['zh', 'ar'] as const)
     .map((lang) => `html[lang="${lang}"] { --line-height: ${font.lineHeight[lang]}; `
       + `--font-family: ${font.family[lang]}; --font-voice: ${font.voice[lang]}; --font-display: ${font.display[lang]}; `
-      + `--line-height-tight: ${font.lineHeightTight[lang]}; --tracking-tight: ${font.trackingTight[lang]}; }`)
+      + `--line-height-tight: ${font.lineHeightTight[lang]}; --tracking-tight: ${font.trackingTight[lang]}; `
+      + `--tracking-body: ${font.trackingBody[lang]}; }`)
     .join('\n');
   return `:root {
 ${lines.join('\n')}

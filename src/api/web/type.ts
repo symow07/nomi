@@ -83,7 +83,7 @@ export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 's
  * own Latin slices (rule 184, 2026-12-14), the same files as the app, so a visitor who signs in fetches no other
  * sans. It is declared under the short name IN. No other page carries these rules.
  */
-const SITE_SANS = FACES.filter((f) => f.family === 'Inter' && /^inter-latin(-ext)?-wght-/.test(f.file));
+const SITE_SANS = FACES.filter((f) => f.family === 'Inter' && /^inter-latin(-ext)?-opsz-/.test(f.file));
 export const SITE_FACES_CSS = [
   ...FACES.filter((f) => f.set === 'site').map((f) =>
     `@font-face{font-family:NR;font-style:${f.family.endsWith('Italic') ? 'italic' : 'normal'};`

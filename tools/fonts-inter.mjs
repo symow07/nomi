@@ -20,8 +20,9 @@ import { woff2Characters, drawnWithin, formatUnicodeRange } from './lib/woff2.mj
 
 const WEIGHT = [300, 700];
 const FACES = [
-  { pkg: 'inter', family: 'Inter', slices: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese'] },
-  { pkg: 'vazirmatn', family: 'Vazirmatn', slices: ['arabic'] },
+  // Inter's files carry its optical-size axis too (rule 184's polish): big text takes its display cut by itself.
+  { pkg: 'inter', family: 'Inter', axis: 'opsz', slices: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'vietnamese'] },
+  { pkg: 'vazirmatn', family: 'Vazirmatn', axis: 'wght', slices: ['arabic'] },
 ];
 
 const from = process.argv[2];
@@ -36,10 +37,14 @@ for (const f of manifest.faces.filter((x) => x.set === 'site' && x.family.starts
   if (existsSync(join(OUT, f.file))) { mkdirSync(aside, { recursive: true }); renameSync(join(OUT, f.file), join(aside, f.file)); }
   console.log(`moved aside: ${f.file} → ${aside}`);
 }
+// This tool's own earlier files are moved aside too, when a run changes them.
+for (const f of manifest.faces.filter((x) => families.has(x.family))) {
+  if (existsSync(join(OUT, f.file))) { mkdirSync(aside, { recursive: true }); renameSync(join(OUT, f.file), join(aside, f.file)); }
+}
 manifest.faces = manifest.faces.filter((f) => !families.has(f.family) && !(f.set === 'site' && f.family.startsWith('Hanken')));
 let licences = readFileSync(join(OUT, 'OFL.txt'), 'utf8').replace(/\n*── Hanken Grotesk[\s\S]*?(?=\n── |$)/, '\n');
 
-for (const { pkg, family, slices } of FACES) {
+for (const { pkg, family, axis, slices } of FACES) {
   const dir = join(from, '@fontsource-variable', pkg);
   const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   if (meta.license !== 'OFL-1.1') { console.error(`${pkg}: licence ${meta.license}, not OFL-1.1`); process.exit(1); }
@@ -47,12 +52,12 @@ for (const { pkg, family, slices } of FACES) {
   if (!licences.includes(`@fontsource-variable/${pkg} `)) {
     licences = `${licences.trimEnd()}\n\n── @fontsource-variable/${pkg} ${meta.version} (${meta.license}) ──\n\n${readFileSync(join(dir, 'LICENSE'), 'utf8').trim()}\n`;
   }
-  const rules = readFileSync(join(dir, 'wght.css'), 'utf8');
+  const rules = readFileSync(join(dir, `${axis}.css`), 'utf8');
   for (const slice of slices) {
-    const name = `${pkg}-${slice}-wght-normal`;
+    const name = `${pkg}-${slice}-${axis}-normal`;
     const block = [...rules.matchAll(/@font-face\s*\{([^}]*)\}/g)].find((m) => m[1].includes(`/${name}.woff2`));
     const range = block && /unicode-range:\s*([^;]+);/.exec(block[1])?.[1]?.replace(/\s+/g, '');
-    if (!range) { console.error(`${name}: not in wght.css`); process.exit(1); }
+    if (!range) { console.error(`${name}: not in ${axis}.css`); process.exit(1); }
     const bytes = readFileSync(join(dir, 'files', `${name}.woff2`));
     const drawn = drawnWithin(range, woff2Characters(bytes));
     if (drawn.size === 0) continue;
