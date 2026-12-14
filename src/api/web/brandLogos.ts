@@ -1,3 +1,4 @@
+import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
 /**
  * The channels' own logos (the owner, 2026-11-26: "use the real socials icons"), as the sidebar draws them beside
  * each channel. The drawings are Simple Icons' (simple-icons 13.21.0, CC0-1.0, assets/icons/SIMPLE-ICONS-LICENSE.txt),
@@ -19,6 +20,14 @@ export const BRAND_LOGO = {
 } as const;
 
 export type BrandLogo = keyof typeof BRAND_LOGO;
+
+/**
+ * The logos' own colours as the page's variables, for a page that does not carry the app's whole sheet (the public
+ * site's scenes, rule 183): read from the tokens, so the colours stay named only there and here.
+ */
+export const logoColourVars = (): string => Object.entries(DESIGN_TOKENS.color)
+  .filter(([k]) => /^logo[A-Z]/.test(k))
+  .map(([k, v]) => `--color-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`).join(';');
 
 const SVG = (className: string, size: number, inner: string): string =>
   `<svg class="${className}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${inner}</svg>`;

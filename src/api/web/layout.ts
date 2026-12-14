@@ -681,7 +681,8 @@ const STYLE = `
 ${cssVariables()}
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--color-paper); color: var(--color-ink);
-    font: var(--font-size-base)/var(--line-height) var(--font-family); }
+    font: var(--font-size-base)/var(--line-height) var(--font-family); letter-spacing: var(--tracking-body);
+    font-optical-sizing: auto; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   a { color: inherit; text-decoration: none; }
   /* The identity system (2026-10-04) — what the owner selects is lifted out in the brand. */
   ::selection { background:var(--color-brand); color:var(--color-surface); }
@@ -3076,7 +3077,8 @@ const PUBLIC_STYLE = `
 ${cssVariables(PUBLIC_TOKENS)}
   * { box-sizing:border-box; }
   body { margin:0; background:var(--color-paper); color:var(--color-ink);
-         font: var(--font-size-base)/var(--line-height) var(--font-family);
+         font: var(--font-size-base)/var(--line-height) var(--font-family); letter-spacing:var(--tracking-body);
+         font-optical-sizing:auto; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
          -webkit-text-size-adjust:100%; }
   main { max-width:var(--measure-prose); margin:0 auto; padding:var(--space-48) var(--space-16); }
   h1 { font-size:var(--font-size-hero); line-height:var(--line-height-tight); letter-spacing:var(--tracking-tight); margin:0 0 var(--space-24); font-weight:700; }
@@ -3158,7 +3160,8 @@ const FRAME_STYLE = `
 ${cssVariables(DESIGN_TOKENS)}
   * { box-sizing:border-box; }
   body { margin:0; background:var(--color-paper); color:var(--color-ink);
-         font: var(--font-size-base)/var(--line-height) var(--font-family);
+         font: var(--font-size-base)/var(--line-height) var(--font-family); letter-spacing:var(--tracking-body);
+         font-optical-sizing:auto; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
          -webkit-text-size-adjust:100%; }
   body.pub { --color-brand:var(--color-ink); caret-color:var(--color-ink); }
   body.pub .mark { --color-brand:var(--color-cue); }

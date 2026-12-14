@@ -114,8 +114,8 @@ describe('M40.2 · the link at the bottom of the message', () => {
     expect(html).not.toContain('<script');
     expect(html).not.toContain('<link');
     expect(html).not.toContain('@import');
-    expect(html).toMatch(/<style>[\s\S]*@font-face \{ font-family:"Noto Sans"; [^}]*font-display:swap; src:url\(\/assets\/noto-sans-latin-wght-normal\.[0-9a-f]{16}\.woff2\)/);
-    expect(html).toMatch(/--font-family: "Noto Sans", [^;]*system-ui, sans-serif;/);
+    expect(html).toMatch(/<style>[\s\S]*@font-face \{ font-family:"Inter"; [^}]*font-display:swap; src:url\(\/assets\/inter-latin-opsz-normal\.[0-9a-f]{16}\.woff2\)/);
+    expect(html).toMatch(/--font-family: "Inter", [^;]*system-ui, sans-serif;/);
   });
 
   it('every string exists in all three locales', () => {
