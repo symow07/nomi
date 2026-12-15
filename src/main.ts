@@ -1132,8 +1132,9 @@ export async function buildProduction(
       ...(overrides?.autonomyReleased ? { autonomyReleased: overrides.autonomyReleased } : {}),
       // G11 — so the owner's copy of a proof link is one she can send.
       publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
-      // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one.
-      shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? null,
+      // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one. Rule 194:
+      // one Shopify app does both (the owner, 2026-12-15), so without SHOPIFY_EMBED_APP it is the connecting app.
+      shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? shopifyAppFrom(process.env)?.clientId ?? null,
       // Rule 194 — this installation's own Shopify app: connecting a store is one button. Absent, the pasted ways.
       shopifyApp: overrides?.shopifyApp !== undefined ? overrides.shopifyApp : shopifyAppFrom(process.env),
       // Phase 5 — which hosts are the public site (nomidoes.com).
