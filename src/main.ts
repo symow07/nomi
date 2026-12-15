@@ -1223,6 +1223,8 @@ export async function buildProduction(
       legalContact: cfg.LEGAL_CONTACT_EMAIL ?? null,
       // Phase 4 gate (2026-10-14) — who "we" means on the legal pages until the company exists.
       operatorPerson: cfg.OPERATOR_PERSON?.trim() || null,
+      // Rule 195 — the commit the operator console shows as running.
+      runningCommit: process.env['RAILWAY_GIT_COMMIT_SHA']?.trim() || null,
       legalFacts,
       // The mark is the default; an operator who sets EMPLOYEE_AVATAR still gets
       // their emoji, unchanged. The small cut, because the header avatar is 30px.
