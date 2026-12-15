@@ -554,10 +554,15 @@ export function renderProfile(
   const needs = {
     description: !p.description, location: !p.location, contact: !p.contactEmail && !p.contactPhone,
   };
+  // Rule 187: a phone opens the keyboard the field needs, and does not capitalise an e-mail address.
+  const KEYBOARD: Readonly<Record<string, string>> = {
+    contact_email: ' inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"',
+    contact_phone: ' inputmode="tel" autocomplete="tel"',
+  };
   const field = (id: string, label: MessageKey, f: ProfileField, stored: string | null, ph = '', extra: { needed?: boolean; mark?: string | undefined; desc?: string } = {}) => setRow(locale, {
     label: t(locale, label), forId: `pf-${id}`, error: errLine(f) || undefined, desc: extra.desc,
     ...(extra.needed ? { needed: true } : {}), ...(extra.mark ? { mark: extra.mark } : {}),
-    control: `<input id="pf-${id}" name="${id}" value="${esc(val(f, stored))}"${ph ? ` placeholder="${esc(ph)}"` : ''} />` });
+    control: `<input id="pf-${id}" name="${id}" value="${esc(val(f, stored))}"${ph ? ` placeholder="${esc(ph)}"` : ''}${KEYBOARD[id] ?? ''} />` });
 
   const languages = fieldRow({ label: t(locale, 'settings.field.languages'), desc: t(locale, 'ws.profile.languages'),
     control: `<div class="langs">${SERVED_LANGUAGES.map((l) =>

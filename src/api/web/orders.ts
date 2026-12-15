@@ -371,12 +371,12 @@ export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
     const lineTotal = l.unitPrice === null ? null : moneyFromRow(roundDecimal(mulDecimal(decimal(l.unitPrice), decimal(String(l.quantity))), 2), v.currency);
     return `<tr><td><bdi>${esc(lineName(l))}</bdi>${l.option ? `<div class="muted"><bdi>${esc(l.option)}</bdi></div>` : ''}</td>
       <td class="num">${esc(show.quantityOf(locale, l.quantity, unitFor(locale, l.unit, l.quantity)))}</td>
-      <td class="num">${price ? esc(show.money(locale, price)) : ''}</td>
+      <td class="num ord-unit">${price ? esc(show.money(locale, price)) : ''}</td>
       <td class="num">${lineTotal ? esc(show.money(locale, lineTotal)) : ''}</td>
       <td class="ord-line-act">${l.position > 1 ? `<form method="post" action="/app/orders/${oid}/lines/${l.position}/remove">${from}<button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'juryG.order.removeLine.confirm'))}">${esc(t(locale, 'juryG.order.removeLine'))}</button></form>` : ''}</td></tr>`;
   }).join('');
-  const itemsTable = lines.length ? `<table class="ord-lines"><thead><tr><th scope="col">${esc(t(locale, 'order.field.product'))}</th><th scope="col" class="num">${esc(t(locale, 'order.field.quantity'))}</th><th scope="col" class="num">${esc(t(locale, 'order.field.unitPrice'))}</th><th scope="col" class="num">${esc(t(locale, 'juryG.order.lineTotal'))}</th><th scope="col"><span class="sr">${esc(t(locale, 'juryG.order.removeLine'))}</span></th></tr></thead>
-    <tbody>${lineRows}</tbody>${total ? `<tfoot><tr><th scope="row" colspan="3">${esc(t(locale, 'order.field.total'))}</th><td class="num"><b>${esc(show.money(locale, total))}</b></td><td></td></tr></tfoot>` : ''}</table>` : '';
+  const itemsTable = lines.length ? `<table class="ord-lines"><thead><tr><th scope="col">${esc(t(locale, 'order.field.product'))}</th><th scope="col" class="num">${esc(t(locale, 'order.field.quantity'))}</th><th scope="col" class="num ord-unit">${esc(t(locale, 'order.field.unitPrice'))}</th><th scope="col" class="num">${esc(t(locale, 'juryG.order.lineTotal'))}</th><th scope="col"><span class="sr">${esc(t(locale, 'juryG.order.removeLine'))}</span></th></tr></thead>
+    <tbody>${lineRows}</tbody>${total ? `<tfoot><tr><th scope="row" colspan="2">${esc(t(locale, 'order.field.total'))}</th><td class="ord-unit"></td><td class="num"><b>${esc(show.money(locale, total))}</b></td><td></td></tr></tfoot>` : ''}</table>` : '';
   const addLine = `<form method="post" action="/app/orders/${oid}/lines" class="ord-add">${from}
       <label class="fld"><span class="muted">${esc(t(locale, 'juryG.order.addLine.product'))}</span><select name="product"><option value="">${esc(t(locale, 'juryG.order.addLine.pick'))}</option>${(v.products ?? []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
       <label class="fld"><span class="muted">${esc(t(locale, 'juryG.order.addLine.describe'))}</span><input name="description" maxlength="200"></label>
