@@ -37,18 +37,20 @@ export const parseProductId = uuidParser<ProductId>('ProductId');
  * confirmation rule 7 could never pass. A regex cannot hallucinate an address
  * the client never gave us — which is the whole point (principle 2).
  */
+/** The longest address there can be (RFC 5321). Asked before any pattern reads it. */
+export const EMAIL_MAX = 254;
 const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 
 export function parseEmail(raw: string): Result<Email, string> {
   const trimmed = raw.trim().toLowerCase();
-  return EMAIL_RE.test(trimmed)
+  return trimmed.length <= EMAIL_MAX && EMAIL_RE.test(trimmed)
     ? ok(trimmed as Email)
     : err(`invalid email: ${JSON.stringify(raw)}`);
 }
 
 /** Extract the first email present in free text, if any. */
 export function extractEmail(text: string): Email | null {
-  const m = text.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+  const m = text.match(/(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
   if (!m?.[0]) return null;
   const parsed = parseEmail(m[0]);
   return parsed.ok ? parsed.value : null;

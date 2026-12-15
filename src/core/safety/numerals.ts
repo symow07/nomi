@@ -39,6 +39,9 @@ export const isSafeSmall = (n: ExtractedNumeral): boolean => !n.commercial && SA
  * "discount of 3" — is NEVER safe-small. A hallucinated single-digit discount
  * is exactly as much of an invented commitment as a hallucinated price; the
  * small-integer allowlist must not create a hole for it.
+ *
+ * A figure before its unit is at most 31 characters (and 30 after the point): without a limit, a long run of digits was
+ * read again from each of them. Only its end stands beside the unit, so a longer one is still caught (tests/parity/hostile-text.test.ts).
  */
 const COMMERCIAL_CONTEXT = new RegExp(
   [
@@ -46,14 +49,14 @@ const COMMERCIAL_CONTEXT = new RegExp(
     // T2 — a small number beside ANY currency is a price: "9 AED" and "₹9"
     // passed as ordinary words. Symbols, ISO codes, and the words for them.
     /[₹₩₽₺₫₪]\s*\d[\d,]*(?:\.\d+)?/.source,
-    /\d[\d,]*(?:\.\d+)?\s*(?:[₹₩₽₺₫₪]|(?:aed|sar|qar|kwd|omr|bhd|egp|inr|idr|gbp|hkd|aud|cad|sgd|jpy|cny|try|mxn|brl)\b|درهم|دراهم|ريال|دينار|جنيه|روبية|بيزو|元|块|美元|欧元|英镑)/.source,
+    /\d[\d,]{0,30}(?:\.\d{1,30})?\s*(?:[₹₩₽₺₫₪]|(?:aed|sar|qar|kwd|omr|bhd|egp|inr|idr|gbp|hkd|aud|cad|sgd|jpy|cny|try|mxn|brl)\b|درهم|دراهم|ريال|دينار|جنيه|روبية|بيزو|元|块|美元|欧元|英镑)/.source,
     /(?:aed|sar|qar|kwd|omr|bhd|egp|inr|idr|gbp|hkd|aud|cad|sgd|jpy|cny|try|mxn|brl)\s*\d[\d,]*(?:\.\d+)?/.source,
     // CUR — the new currencies' own marks: "Rp 150.000", "Rs 500", "R$ 49",
     // and their names, so a small figure beside them is a price too.
     /(?:\brp\.?|\brs\.?|د\.إ|ر\.س)\s*\d[\d.,]*/.source,
-    /\d[\d.,]*\s*(?:rupiah|rupees?|reais|pesos?|riyals?|dirhams?)\b/.source,
-    /\d[\d,]*(?:\.\d+)?\s*%/.source,                             // 12%, 5 %
-    /\d[\d,]*(?:\.\d+)?\s*(?:percent|dollars?|usd|rmb|yuan|euros?|por\s+ciento|por\s+cento|pour\s+cent|d[oó]lares|dollars?\s+am[ée]ricains?)/.source,
+    /\d[\d.,]{0,30}\s*(?:rupiah|rupees?|reais|pesos?|riyals?|dirhams?)\b/.source,
+    /\d[\d,]{0,30}(?:\.\d{1,30})?\s*%/.source,                             // 12%, 5 %
+    /\d[\d,]{0,30}(?:\.\d{1,30})?\s*(?:percent|dollars?|usd|rmb|yuan|euros?|por\s+ciento|por\s+cento|pour\s+cent|d[oó]lares|dollars?\s+am[ée]ricains?)/.source,
     // Spanish, French and Portuguese: "descuento del 3", "une remise de 5", "desconto de 10".
     /(?:descuento|rebaja|dep[oó]sito|anticipo|remise|r[ée]duction|acompte|frais|desconto|abatimento|sinal|entrada)\s+(?:de(?:l)?\s+|d['’])?\d[\d,]*(?:\.\d+)?/.source,
     /(?:discount|off|deposit|surcharge|fee)\s+(?:of\s+)?\d[\d,]*(?:\.\d+)?/.source,
@@ -62,7 +65,7 @@ const COMMERCIAL_CONTEXT = new RegExp(
     // the word for it — en, zh, ar, es, fr — must be sourced (the product's
     // stated minimum), never waved through as a small number.
     /(?:minimum|moq|min\.)(?:\s+(?:order|quantity|purchase))*(?:\s+(?:is|of))?\s*[:：]?\s*\d[\d,]*/.source,
-    /起订量?\s*[:：]?\s*\d[\d,]*|\d[\d,]*\s*(?:个|件|套|箱|双)?\s*起订/.source,
+    /起订量?\s*[:：]?\s*\d[\d,]*|\d[\d,]{0,30}\s*(?:个|件|套|箱|双)?\s*起订/.source,
     /(?:ال)?حد\s*(?:ال)?أدنى[^\d\n]{0,16}\d[\d,]*/.source,
     /(?:pedido|compra|cantidad)\s+m[ií]nim[oa][^\d\n]{0,12}\d[\d,]*|m[ií]nimo\s+(?:de\s+)?\d[\d,]*/.source,
     /(?:commande|quantit[ée])\s+minim(?:um|ale)[^\d\n]{0,12}\d[\d,]*|minimum\s+de\s+(?:commande\s+)?\d[\d,]*/.source,
@@ -118,7 +121,7 @@ function zhNumber(s: string): number | null {
  * hold a numeral character — 一下, 一起, 一样, 万一, 十分 — which is why a unit
  * must follow. Before 元/块/美元/欧元 it is a price.
  */
-const ZH_FIGURE = /[零〇一二两三四五六七八九十百千万]+(?=\s*(?:个|件|套|箱|双|只|条|张|台|米|厘米|天|周|个月|年|元|块|美元|欧元|%))/g;
+const ZH_FIGURE = /(?<![零〇一二两三四五六七八九十百千万])[零〇一二两三四五六七八九十百千万]+(?=\s*(?:个|件|套|箱|双|只|条|张|台|米|厘米|天|周|个月|年|元|块|美元|欧元|%))/g;
 const ZH_MONEY = /^\s*(?:元|块|美元|欧元)/;
 
 /** Where a figure would stand in a commercial position: every COMMERCIAL_CONTEXT match. */

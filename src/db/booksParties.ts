@@ -148,7 +148,7 @@ export async function partyForClient(tx: Tx, businessId: string, clientId: strin
   const name = c?.name?.replace(/\s+/g, ' ').trim().slice(0, 200) ?? '';
   if (!c || !name) return null;
   const country = c.country && /^[A-Z]{2}$/.test(c.country.toUpperCase()) ? c.country.toUpperCase() : null;
-  const email = c.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) && c.email.length <= 254 ? c.email : null;
+  const email = c.email && c.email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) ? c.email : null;
   const language = c.language && /^[a-z]{2}/.test(c.language.toLowerCase()) ? c.language.toLowerCase().slice(0, 2) : null;
   // Two confirmations at once: the per-client unique index keeps one; the other reads it.
   await sql`savepoint party_for_client`.execute(tx);

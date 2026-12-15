@@ -461,13 +461,14 @@ export function personRequestLanguage(text: string): 'en' | 'zh' | 'ar' | 'es' |
  * OPENERS).
  */
 /** A greeting that may stand around an opener: 你好, 请问, "hello there", «السلام عليكم». */
-const OPENER_GREETING = String.raw`(?<![a-z${AR}])(?:你好|您好|哈喽|哈囉|嗨|亲亲|亲|親|请问|請問|在吗|在嗎|早上好|下午好|晚上好|(?:hi|hello|hey|hallo)(?:\s+there)?|good\s+(?:morning|afternoon|evening)|excuse\s+me|السلام\s+عليكم(?:\s+ورحم[هة]\s+الله(?:\s+وبركاته)?)?|سلام|مرحبا|اهلا|هلا|مساء\s+الخير|صباح\s+الخير|لو\s+سمحت|من\s+فضلك|hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as|disculpe|perd[oó]n|bonjour|bonsoir|salut|coucou|excusez[-\s]moi|pardon|ol[aá]|oi|bom\s+dia|boa\s+(?:tarde|noite)|com\s+licen[cç]a)(?![a-z${AR}])`;
+const OPENER_GREETING = String.raw`(?<![a-z${AR}])(?:你好|您好|哈喽|哈囉|嗨|亲+(?!亲)|親|请问|請問|在吗|在嗎|早上好|下午好|晚上好|(?:hi|hello|hey|hallo)(?:\s+there)?|good\s+(?:morning|afternoon|evening)|excuse\s+me|السلام\s+عليكم(?:\s+ورحم[هة]\s+الله(?:\s+وبركاته)?)?|سلام|مرحبا|اهلا|هلا|مساء\s+الخير|صباح\s+الخير|لو\s+سمحت|من\s+فضلك|hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as|disculpe|perd[oó]n|bonjour|bonsoir|salut|coucou|excusez[-\s]moi|pardon|ol[aá]|oi|bom\s+dia|boa\s+(?:tarde|noite)|com\s+licen[cç]a)(?![a-z${AR}])`;
 /** A clause's end: the end, a stop, or a greeting after it. Never a word: "anyone there knows…". */
 const OPENER_PUNCT = String.raw`[,，、.。!！?？;；:：~～…)）،؟؛]`;
 const OPENER_END = String.raw`(?=\s*(?:$|${OPENER_PUNCT}|${OPENER_GREETING}))`;
 /** A clause's start: the start or a stop, then perhaps greetings — never mid-sentence (没有人在). */
 // «¿» and «¡» open a Spanish question or exclamation: "Hola, ¿hay alguien?".
-const OPENER_START = String.raw`(^|${OPENER_PUNCT})(?:[\s,，、!！.。،¿¡]*${OPENER_GREETING})*[\s,，、!！.。،¿¡]*`;
+// At most eight greetings, twenty marks apart: without a limit a long run of them was read again from every one.
+const OPENER_START = String.raw`(^|${OPENER_PUNCT})(?:[\s,，、!！.。،¿¡]{0,20}${OPENER_GREETING}){0,8}[\s,，、!！.。،¿¡]{0,20}`;
 const ZH_Q = String.raw`(?:吗|嗎|么|麼|嘛|呢|呀|啊)`;
 
 /** Each clause with its language (LG: a hand-off before any model is said in it). */
