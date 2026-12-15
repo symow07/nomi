@@ -527,7 +527,7 @@ const ADVISOR_REQUEST = { timeout: 30_000, maxRetries: 1 } as const;
  */
 export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, extra: RequestExtras = {}): AdvisorModel {
   return {
-    async recognise({ question, entries, earlier }) {
+    async recognise({ question, entries, earlier, page }) {
       const res = await client.messages.create({
         model,
         ...extra,
@@ -550,6 +550,18 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
               'then copy the name or value from there. A pronoun in any language counts ("她", "他"), and so does a verb about one person with no name, ' +
               'in a language that drops the subject ("¿Cuándo nos escribió?"). Never take a name or value from them otherwise.\n' +
               earlier.slice(-3).map((e, i) => `${i + 1}. "${e.question.slice(0, 300)}" -> ${e.entry} ${JSON.stringify(e.params)}`).join('\n')
+            : '') +
+          // Rule 189 — the page the owner is looking at while asking. It decides what "this", "here", "these" or a bare
+          // "how many?" are about; it never supplies a name or a value (the code fills the record on screen itself).
+          (page
+            ? `\n\nThe owner is looking at this page while asking: ${page.slice(0, 200)}. ` +
+              'Use the page only to understand what a question leaves unsaid, then pick the entry that answers the question itself: ' +
+              '"how many are there?" on a list of products is about the products; "they", "this customer", "how much is it?" or ' +
+              '"where is this order?" on the page of one customer, product or order are about that one. ' +
+              'P1 is ONLY for a question about the page as a whole: which page this is, or what the page shows ' +
+              '("which page am I on?", "what am I looking at?", "what is on this page?"). Never pick P1 for a question about ' +
+              'products, customers, orders, prices, counts, dates or messages, even when it says "this" or "here". ' +
+              'Leave "customer", "product" and "reference" null unless the question itself writes them.'
             : ''),
         messages: [{ role: 'user', content: question.slice(0, 1000) }],
       }, ADVISOR_REQUEST);

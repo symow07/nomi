@@ -8,6 +8,7 @@ import { EDIT_FOLD_CSS } from './editFoldStyle.js';
 import { CONTROLS_CSS } from './controlsStyle.js';
 import { CONVERSATION_LOOK_CSS } from './conversationLookStyle.js';
 import { STATE_CSS } from './stateBlockStyle.js';
+import { EMOJI_CSS } from './emojiMark.js';
 import { pageFrom } from './helpTopics.js';
 import { settingsHref } from './settingsNavigation.js';
 import { ASSISTANT_AREA_CSS } from './assistantAreaStyle.js';
@@ -488,7 +489,6 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
     .working .dots i { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     .working .dots i + i { animation-delay:var(--motion-fast); }
     .working .dots i + i + i { animation-delay:var(--motion-normal); }
-    .btn[aria-busy="true"]::after { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     .face-link[aria-busy="true"] .face { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     dialog.ask, dialog.sheet, dialog.ask::backdrop, dialog.sheet::backdrop {
       transition: opacity var(--motion-fast) var(--motion-ease-in), transform var(--motion-fast) var(--motion-ease-in),
@@ -582,12 +582,9 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
   .ask-acts .btn { min-width:0; }
   .ask-acts [data-ask-yes] { flex:1 1 auto; }
   .ask-acts [data-ask-no] { flex:none; }
-  /* Phase 6 — a form on its way: its button says so, and does not take a second press. */
-  /* The UI correction's fix round (2026-11-13) — the dots take NO room: they sit in the button's own end padding, so
-     the button keeps its width while it waits and nothing beside it moves. */
-  .btn[aria-busy="true"] { cursor:progress; position:relative; }
-  .btn[aria-busy="true"]::after { content:"…"; position:absolute; inset-block:0; inset-inline-end:2px; display:flex; align-items:center;
-    font-size:0.8em; line-height:1; pointer-events:none; }
+  /* Phase 6 — a form on its way does not take a second press. The owner, 2026-12-15: no dots after the button's word
+     while it goes ("I hate that"); the button stays exactly as it was pressed. */
+  .btn[aria-busy="true"] { cursor:progress; }
   /* Undo, inside the notice that says what was done. */
   .flash.has-undo { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); flex-wrap:wrap; }
   .flash .undo { margin:0; }
@@ -1057,7 +1054,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   .today-worth .grow { text-wrap:pretty; font-size:var(--font-size-small); }
   .today-worth .row.has-face { display:grid; grid-template-columns:min-content minmax(0, 1fr) auto; column-gap:var(--space-12); }
   .today-foot { font-size:var(--font-size-small); margin:var(--space-16) 0 0; }
-  .block.home-start { background:var(--color-surface); border-radius:var(--radius-card); box-shadow:var(--shadow-lift1);
+  .block.home-start, .block.home-start:first-of-type { background:var(--color-surface); border-radius:var(--radius-card); box-shadow:var(--shadow-lift1);
     padding:var(--space-24); margin:0 0 var(--space-24); }
   .home-start h2 { font-size:var(--font-size-display); line-height:var(--line-height-tight); margin:0; text-wrap:balance; }
   .home-start > p { margin:var(--space-8) 0 0; max-width:var(--measure-prose); }
@@ -2363,6 +2360,7 @@ const STYLE_PAGES = `
      others give it up); a month that cannot fit at all scrolls in its frame. A word is never split to fit. */
   .mo { width:100%; border-collapse:separate; border-spacing:0; table-layout:auto; background:transparent; }
   .mo th, .mo td { border:0; border-inline-end:1px solid var(--color-border); border-block-end:1px solid var(--color-border); vertical-align:top; padding:var(--space-4); }
+  @media (min-width: 721px) { .mo th, .mo td { padding:var(--space-8); } }
   .mo tr > :last-child { border-inline-end:0; }
   .mo tbody tr:last-child td { border-block-end:0; }
   .mo thead th { width:calc(100% / 7); font-size:var(--font-size-caption); font-weight:400; color:var(--color-ink-secondary); text-align:start; padding:var(--space-8); }
@@ -3227,7 +3225,7 @@ export const PUB_SHEET_CSS = `
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + PHONE_CSS + FIT_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + PHONE_CSS + FIT_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,

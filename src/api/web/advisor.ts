@@ -18,6 +18,7 @@ import { answerFollowUp, answerFromRecords, knownQuestion, KNOWN_QUESTIONS, type
 import type { AdvisorMemory, KeptTurn, ThreadRow, MemoryState } from '../../advisor/memory.js';
 import type { Picture } from '../../advisor/picture.js';
 import { pictureHtml } from './askPicture.js';
+import { hereOf, type Here } from '../../advisor/here.js';
 
 /**
  * THE ADVISOR (the advisor batch, 2026-10-06; docs/architecture/ADVISOR-GROUNDING.md, approved). The owner asks; the
@@ -199,7 +200,7 @@ export function renderEarlier(locale: Locale, rows: readonly ThreadRow[], flash:
   return `${back('/app/assistant/ask', t(locale, 'nav.advisor'))}
     <h1 class="page">${esc(t(locale, 'advisor.thread.earlier'))}</h1>
     ${flashBanner(flash)}
-    ${rows.length === 0 ? stateBlock('empty', { heading: t(locale, 'state.advisor.h'), body: t(locale, 'state.advisor.p'), nextHtml: stateNext('/app/assistant/ask', t(locale, 'state.advisor.next')) }) : `<ul class="rows adv-earlier">${rows.map((r) => `<li class="row lines">
+    ${rows.length === 0 ? stateBlock('empty', { emoji: 'empty.copilot', heading: t(locale, 'state.advisor.h'), body: t(locale, 'state.advisor.p'), nextHtml: stateNext('/app/assistant/ask', t(locale, 'state.advisor.next')) }) : `<ul class="rows adv-earlier">${rows.map((r) => `<li class="row lines">
         <a href="/app/assistant/ask/${esc(r.id)}#latest"><bdi>${esc(r.title === '' ? show.date(locale, r.startedAt) : r.title ?? t(locale, 'advisor.thread.unreadable'))}</bdi></a>
         <span class="caption muted">${esc(show.date(locale, r.lastTurnAt))}</span>
         <form method="post" action="/app/advisor/c/${esc(r.id)}/delete" class="inline">
@@ -375,12 +376,14 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
     // the records alone: no model, no allowance asked, nothing spent, and an answer even where no model answers.
     const knownKey = typeof body.known === 'string' && Object.prototype.hasOwnProperty.call(KNOWN_QUESTIONS, body.known) ? body.known : null;
     const known = knownKey ? KNOWN_QUESTIONS[knownKey]! : knownQuestion(q);
+    // Rule 189 — the page Copilot was opened over: the side panel names it; asked on Copilot's own page, it is that page.
+    const here: Here | null = side ? hereOf(side.from) : { kind: 'copilot', id: null };
     const able = io.db !== null && io.model !== null;
     const held = able && !known ? await io.allowanceUsed(viewer.businessId).then((u) => (u ? 'used' as const : null), () => 'unread' as const) : null;
     const asked = known && io.db
       ? await answerFromRecords({ db: io.db, businessId: viewer.businessId, viewerId: viewer.viewerId, locale, now }, known).catch(() => null)
       : able && held === null
-      ? await answerFollowUp({ db: io.db!, model: io.model!, businessId: viewer.businessId, viewerId: viewer.viewerId, locale, now }, q, earlierTurns)
+      ? await answerFollowUp({ db: io.db!, model: io.model!, businessId: viewer.businessId, viewerId: viewer.viewerId, locale, now, here }, q, earlierTurns)
         .catch(() => null)
       : null;
     // H5 — a question the records' catalogue does not know is asked of Help's guides: one Copilot for both.

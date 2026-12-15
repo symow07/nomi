@@ -135,9 +135,9 @@ export const LIFT_CSS = `
 .owner-shell main .today-next > a.deeper { min-block-size:36px; padding:0 var(--space-12) 0 var(--space-16); border:1px solid var(--color-border); border-radius:var(--radius-chip); background:var(--color-surface); font-size:var(--font-size-small); font-weight:500; }
 .owner-shell main .dy-figure { font-size:calc(var(--font-size-hero) * 2); font-weight:600; letter-spacing:-0.04em; line-height:1; }
 
-/* ── The conversation: the draft is one calm card, the words in it without a box of their own ── */
+/* ── The conversation: the draft is one calm card; its words sit in a soft field with room on every side (rule 186) ── */
 .owner-shell main .conversation-workspace section.card.draft { padding:var(--space-20); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift1); border:0; }
-.owner-shell main .conversation-workspace .draft-dock textarea { border:0; box-shadow:none; background:none; padding:0; font-size:var(--font-size-field); line-height:1.55; }
+.owner-shell main .conversation-workspace .draft-dock textarea { border:0; box-shadow:none; background:color-mix(in srgb, var(--color-ink) 5%, var(--color-surface)); padding:var(--space-12) var(--space-16); font-size:var(--font-size-field); line-height:1.55; }
 .owner-shell main .conversation-workspace .draft-dock textarea:focus { box-shadow:none !important; }
 .owner-shell main .conversation-workspace .draft-dock .teach-it { min-block-size:0; margin-block:var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
 .owner-shell main .conversation-workspace section.card.draft .src { font-size:var(--font-size-caption); }
@@ -248,6 +248,8 @@ export const LIFT_CSS = `
 .owner-shell main #profile-form textarea { min-block-size:2.75rem; }
 .owner-shell main .set-rows .fr-c > select { field-sizing:content; inline-size:auto; min-inline-size:11rem; max-inline-size:100%; }
 .owner-shell .layout .content main :is(input[type=search]:not(.bare), .field-search, .field-search input:not(.bare)) { border-radius:var(--radius-chip); }
+/* The owner, 2026-12-15: Copilot's box is drawn by its ring, so the field under it has the ring's corners and no grey of its own. */
+.owner-shell .layout .content main .cp-composer textarea:not(.bare):is(*, :hover, :focus) { border-color:transparent; border-radius:var(--radius-panel); background-color:transparent; }
 
 /* one search bar everywhere: a bubble as wide as its place, its button inside it */
 .owner-shell main form.search-form { inline-size:100%; max-inline-size:none; }

@@ -3,6 +3,7 @@ import type { Money } from '../core/types/money.js';
 import type { AdvisorModel } from '../llm/ports.js';
 import { answerPicked, answerFromRecords, knownQuestion, LANGUAGE, type AdvisorSpent, type AdvisorAnswer, type Answered, type AskContext } from './answer.js';
 import { CATALOGUE } from './catalogue.js';
+import { HERE_FOR_MODEL } from './here.js';
 import { checkPhrasing } from './check.js';
 import type { Params } from './reads.js';
 import type { Locale } from '../core/owner/i18n/locale.js';
@@ -138,7 +139,8 @@ export async function answerConversation(c: ConversationContext, question: strin
     try {
       // H1 (jury fix, DESK-7) — one call routes the question among this pane's own three asks AND the workspace's whole
       // catalogue: the business's taught answers, its products, orders, calendar and what was told customers before.
-      const r = await model.recognise({ question, entries: [...catalogue, ...(workspace ? CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })) : [])] });
+      const r = await model.recognise({ question, entries: [...catalogue, ...(workspace ? CATALOGUE.map((e) => ({ id: e.id, ask: e.ask })) : [])],
+        ...(workspace?.here ? { page: HERE_FOR_MODEL[workspace.here.kind] } : {}) });
       spent.llmCalls++; spent.inputTokens += r.usage.inputTokens; spent.outputTokens += r.usage.outputTokens; spent.cachedInputTokens += r.usage.cachedInputTokens ?? 0;
       pick = r.pick;
       intent = CONVERSATION_INTENTS.find((i) => i === r.pick?.id) ?? null;

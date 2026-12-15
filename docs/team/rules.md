@@ -6,15 +6,15 @@ takes the next free number, a line here, and its text in the area's file.
 
 | Area | File | Read it before touching |
 |---|---|---|
-| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: the disclosure gate, Stop, ceilings, the ramp, the send path. |
-| The assistant | [`rules/assistant.md`](rules/assistant.md) | How the assistant answers: honesty, hand-offs, voice, procedures, Copilot, what it knows. |
+| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: disclosure, Stop, ceilings, ramp, send path. |
+| The assistant | [`rules/assistant.md`](rules/assistant.md) | How it answers: honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
-| Pages and design | [`rules/pages.md`](rules/pages.md) | How owner pages are built: design, values, Today, the calendar, navigation, Reports, help. |
-| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, the conversation page, the reply box, the customer record. |
+| Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, values, Today, calendar, navigation, Reports, help. |
+| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, conversation page, reply box, customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
 | Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; how alerts reach the owner. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
-| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, its team, Practice, what only the operator does. |
+| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator-only work. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
 | Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Who changes money, billing, the public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
@@ -115,9 +115,9 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **89** The fallback, at Anthropic's own address · [`operations`](rules/operations.md)
 - **90** The assistant says "I", and promises only what happens · [`assistant`](rules/assistant.md)
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
-- **92** Block 1 of the finishing roadmap, the items without a migration · [`books`](rules/books.md)
-- **93** Block 1's records: a reply's quote, a bulk discount, practice media, Page unsubscribed on closure · [`books`](rules/books.md)
-- **94** The books' country packs: Morocco, the United Kingdom, the United States · [`books`](rules/books.md)
+- **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
+- **93** Block 1's records: a reply's quote, larger-order discount, practice media, Page unsubscribed · [`books`](rules/books.md)
+- **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
 - **97** The Books home is wired to the rows behind it · [`books`](rules/books.md)
@@ -158,7 +158,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **133** One Reports page · [`pages`](rules/pages.md)
 - **134** Customers is a list the owner can sort, filter, grow and take away · [`inbox`](rules/inbox.md)
 - **135** What a customer costs, for the operator · [`workspaces`](rules/workspaces.md)
-- **131** Copilot: own allowance, starting questions from records, answers from knowledge and past replies · [`assistant`](rules/assistant.md)
+- **131** Copilot: own allowance, free starting questions, knowledge and past replies · [`assistant`](rules/assistant.md)
 - **139** Each area holds its own pages; one sending status · [`pages`](rules/pages.md)
 - **130** A teammate is invited by e-mail; the door has one way in · [`workspaces`](rules/workspaces.md)
 - **136** Billing counts what left, stops where the owner says, and the trial waits for Meta · [`money`](rules/money.md)
@@ -176,15 +176,15 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **150** One truth per fact, on every page · [`pages`](rules/pages.md)
 - **151** The lift: type, lines and alignment; one state mark; no fold where a choice is short · [`pages`](rules/pages.md)
 - **152** Settings is a window over the app; rounder, with no frames · [`settings`](rules/settings.md)
-- **153** The answer bank: what was answered well is said again, and still said when every model is down · [`assistant`](rules/assistant.md)
+- **153** The answer bank: a good answer is said again, even when every model is down · [`assistant`](rules/assistant.md)
 - **154** The assistant has no name of its own to customers: it says "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
-- **156** Help in the profile pop-up, not Settings; nothing clickable underlined; pages prepared on hover · [`pages`](rules/pages.md)
+- **156** Help in the profile pop-up; no underlines; pages prepared on hover · [`pages`](rules/pages.md)
 - **157** Leaving unsaved changes asks only on a real change, in Nomi's own dialog where it can · [`settings`](rules/settings.md)
-- **158** The assistant's setup lives in Settings; the rail has no Assistant; its daily work is on Today · [`settings`](rules/settings.md)
-- **159** The vault: Nomi's written know-how on selling, guidance, said alone when every model is down · [`assistant`](rules/assistant.md)
+- **158** Assistant setup in Settings; no Assistant in the rail; its daily work on Today · [`settings`](rules/settings.md)
+- **159** The vault: Nomi's know-how on selling, said alone when every model is down · [`assistant`](rules/assistant.md)
 - **160** What Nomi knows: one read-only page for the selling know-how and the learned answers · [`assistant`](rules/assistant.md)
-- **161** A taught answer is said word for word only in its own language; otherwise the writer says it · [`assistant`](rules/assistant.md)
+- **161** A taught answer goes word for word only in its own language · [`assistant`](rules/assistant.md)
 - **162** A figure that reads one way ("5,95") is the owner's figure in any money · [`assistant`](rules/assistant.md)
 - **163** The price stands in only for a price · [`assistant`](rules/assistant.md)
 - **164** A shop-wide fact licenses its own figures: money as money, days as days · [`assistant`](rules/assistant.md)
@@ -203,12 +203,17 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **177** Mentions, desk · [`workspaces`](rules/workspaces.md)
 - **178** Team chat · [`workspaces`](rules/workspaces.md)
 - **179** Website support: order check, e-mail ask, brief, mail after leaving · [`channels`](rules/channels.md)
-- **180** No em dash, en dash or "--" in anything a customer reads · [`assistant`](rules/assistant.md)
+- **180** No long dash or "--" to a customer · [`assistant`](rules/assistant.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
 - **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
 - **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
 - **184** Inter and Newsreader · [`pages`](rules/pages.md)
-- **187** Phone rows sit level, one edge · [`pages`](rules/pages.md)
+- **185** Spot emoji · [`pages`](rules/pages.md)
+- **186** Text has room in its box · [`pages`](rules/pages.md)
+- **187** Phone rows · [`pages`](rules/pages.md)
+- **188** Site: Coming soon · [`pages`](rules/pages.md)
+- **189** Copilot knows its page · [`assistant`](rules/assistant.md)
+- **190** Conversation holds still · [`inbox`](rules/inbox.md)
 
 ## Read next
 
