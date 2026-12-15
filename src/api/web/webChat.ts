@@ -15,6 +15,7 @@ import { icon } from './icons.js';
 import { inkOn } from '../../core/channel/webChatLook.js';
 import { chatLogo, loadLook } from '../../db/webChatLook.js';
 import { cleanPagePath, notePage, noteSeen } from '../../db/webChatVisits.js';
+import type { SiteIconReader } from '../../net/siteIcon.js';
 
 /**
  * S7 (Phase 5, item 22) — THE BUSINESS'S CHAT PAGE: `/chat/<key>`, served by Nomi, which the business links to from
@@ -39,6 +40,8 @@ const MAX = 2000;
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
 /** The page asks this often while it is open, whatever the buyer is doing. */
 export const CHAT_EVERY_MS = 20_000;
+/** Rule 197 — while an answer is awaited (a minute after a message), the page asks its own mark this often instead. */
+export const CHAT_WAITING_EVERY_MS = 1_200;
 
 export type WebChatDeps = {
   readonly db: Db;
@@ -47,7 +50,12 @@ export type WebChatDeps = {
   /** The visitor's message as a channel event — stored once and queued as any webhook's; 'refused' when the page is off or the workspace frozen. */
   readonly ingest: (e: InboundMessageEvent) => Promise<'new' | 'duplicate' | 'refused'>;
   readonly localeOf: (req: FastifyRequest) => Locale;
+  /** Rule 197 — the shop's own site icon for the head; absent, the invoice logo or the first letter. */
+  readonly siteIcon?: SiteIconReader;
 };
+
+/** Rule 197 — the window waits at most this long for a site's icon it has not read yet (then reads it for next time). */
+export const SITE_ICON_WAIT_MS = 1500;
 
 const nonce = (): string => randomBytes(18).toString('base64url');
 
@@ -105,9 +113,11 @@ const CSS = `
   .chat-line.failed { box-shadow:0 0 0 2px var(--color-warn); }
   .chat-line.failed .chat-state { color:var(--color-surface); opacity:1; }
   .chat-retry { min-height:44px; padding:0 var(--space-12); font:inherit; font-weight:600; background:var(--color-surface); color:var(--color-ink); border-radius:var(--radius-chip); }
-  .chat-typing { align-self:flex-start; display:flex; gap:var(--space-4); margin:0 0 0 calc(26px + var(--space-8)); padding:var(--space-12) var(--space-16);
-    border-radius:var(--radius-panel) var(--radius-panel) var(--radius-panel) var(--space-4); background:var(--color-paper); list-style:none; }
-  .chat-typing i { width:6px; height:6px; border-radius:var(--radius-chip); background:var(--color-ink-secondary); opacity:.5; }
+  .chat-typing { position:relative; align-self:flex-start; margin:0 0 0 calc(26px + var(--space-8)); padding:0; list-style:none; }
+  .chat-typing > .chat-av { position:absolute; inset-inline-start:calc(-26px - var(--space-8)); bottom:0; }
+  .chat-dots { display:flex; align-items:center; gap:var(--space-4); height:36px; padding:0 var(--space-16);
+    border-radius:var(--radius-panel) var(--radius-panel) var(--radius-panel) var(--space-4); background:var(--color-paper); }
+  .chat-dots i { width:6px; height:6px; border-radius:var(--radius-chip); background:var(--color-ink-secondary); opacity:.35; }
   .chat-asks { display:flex; flex-direction:column; margin:var(--space-8) 0 0 calc(26px + var(--space-8)); border-radius:var(--radius-panel); background:var(--color-surface);
     border:1px solid var(--color-border); box-shadow:var(--shadow-lift1); overflow:hidden; }
   .chat-ask { margin:0; }
@@ -129,7 +139,7 @@ const CSS = `
   .chat-pill { display:flex; align-items:flex-end; gap:var(--space-8); padding:0 var(--space-4) 0 var(--space-16); border-radius:var(--radius-hero);
     background:var(--color-paper); box-shadow:inset 0 0 0 1px var(--color-border); transition:box-shadow var(--motion-fast) var(--motion-ease); }
   .chat-pill:focus-within { box-shadow:inset 0 0 0 1.5px var(--color-ink); background:var(--color-surface); }
-  .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:8em; font:inherit; padding:var(--space-12) 0; border:0; background:transparent; color:var(--color-ink); resize:none; }
+  .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:160px; overflow-y:auto; font:inherit; line-height:var(--line-height); padding:var(--space-12) 0; border:0; background:transparent; color:var(--color-ink); resize:none; }
   /* the box shows focus on its pill edge (below), so the text field draws no glow of its own */
   .chat-form textarea:focus, .chat-form textarea:focus-visible { outline:none; box-shadow:none !important; }
   .chat-send { display:flex; }
@@ -145,8 +155,12 @@ const CSS = `
   main.chat-main.framed { max-width:100%; height:100vh; height:100dvh; padding:0; }
   .framed .chat-win { height:100%; border-radius:0; box-shadow:none; }
   .framed .chat-body { flex:1; min-height:0; overflow:auto; }
-  @keyframes chat-dot { to { opacity:1; transform:translateY(var(--travel-rise)); } }
-  @media (prefers-reduced-motion:no-preference) { .chat-typing i { animation:chat-dot var(--motion-normal) var(--motion-ease) infinite alternate; } .chat-typing i + i { animation-delay:var(--motion-fast); } }
+  @keyframes chat-dot { 0%, 60%, 100% { opacity:.35; transform:none; } 30% { opacity:.9; transform:translateY(calc(-1 * var(--travel-nudge))); } }
+  @media (prefers-reduced-motion:no-preference) {
+    .chat-dots i { animation:chat-dot calc(var(--motion-max) * 5) ease-in-out infinite; }
+    .chat-dots i:nth-child(2) { animation-delay:calc(var(--motion-step) * 4); }
+    .chat-dots i:nth-child(3) { animation-delay:calc(var(--motion-step) * 8); }
+  }
 `;
 
 /** Rule 197 — the window's three small drawings, from the one icon family: close (a chevron down), a one-tap question's arrow, send (an arrow up). */
@@ -174,7 +188,7 @@ function script(l: Locale, key: string, business: string, embed: string | null, 
   };
   const v = embed ? `?v=${embed}` : '';
   const w = embed && framed ? '&w=1' : '';
-  return `<script>(function(){var S=${js(say)},self=${js(`/chat/${key}${v}${w}`)},u=${js(`/chat/${key}/mark${v}`)},E=${CHAT_EVERY_MS};
+  return `<script>(function(){var S=${js(say)},self=${js(`/chat/${key}${v}${w}`)},u=${js(`/chat/${key}/mark${v}`)},E=${CHAT_EVERY_MS},Q=${CHAT_WAITING_EVERY_MS};
 document.documentElement.classList.add('js');
 var f=document.querySelector('form.chat-form'),th=document.getElementById('chat-thread'),st=document.getElementById('chat-status');
 if(!f||!th)return;var waitTill=0,dots=null,m=th.getAttribute('data-mark')||'0',busy=false,out=[];
@@ -204,11 +218,13 @@ show(p,'failed');say(S.failed);}).catch(function(){show(p,'failed');say(S.failed
 f.addEventListener('submit',function(e){var ta=f.querySelector('textarea'),x=ta.value.trim();if(!x||!window.fetch||!window.DOMParser||!window.crypto)return;e.preventDefault();
 var body=new URLSearchParams(new FormData(f)),li=document.createElement('li'),who=document.createElement('span'),d=document.createElement('div'),s=document.createElement('span');
 who.className='chat-who';who.textContent=S.you;d.dir='auto';d.textContent=x;s.className='chat-state';li.appendChild(who);li.appendChild(d);li.appendChild(s);
-var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';f.querySelector('input[name=n]').value=fresh();
+var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';grow();var qs=document.querySelector('.chat-asks');if(qs)qs.parentNode.removeChild(qs);f.querySelector('input[name=n]').value=fresh();
 go(p);});
-function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';}if(!dots.parentNode)list().appendChild(dots);}
-function waitFor(){waitTill=Date.now()+45000;typing();[2500,5000,9000,14000,20000,30000,45000].forEach(function(t){setTimeout(function(){look();typing();},t);});}
+function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');var hm=document.querySelector('.chat-head .chat-logo');if(hm){var av=hm.cloneNode(true);av.classList.add('chat-av');dots.appendChild(av);}var bu=document.createElement('span');bu.className='chat-dots';bu.innerHTML='<i></i><i></i><i></i>';dots.appendChild(bu);}if(!dots.parentNode)list().appendChild(dots);}
+function quick(){typing();if(Date.now()>=waitTill)return;fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.text():m}).then(function(n){if(n!==m)look();}).catch(function(){});setTimeout(quick,Q);}
+function waitFor(){var on=Date.now()<waitTill;waitTill=Date.now()+60000;typing();if(!on)setTimeout(quick,Q);setTimeout(function(){look();typing();},60500);}
 var asks=document.querySelectorAll('form.chat-ask');for(var i=0;i<asks.length;i++)asks[i].addEventListener('submit',function(e){var t=this.querySelector('input[name=text]').value;e.preventDefault();var ta=f.querySelector('textarea');ta.value=t;var box=document.querySelector('.chat-asks');if(box)box.parentNode.removeChild(box);if(f.requestSubmit)f.requestSubmit();else f.submit();});
+var tx=f.querySelector('textarea');function grow(){tx.style.height='auto';tx.style.height=Math.min(tx.scrollHeight,160)+'px';}tx.addEventListener('input',grow);
 f.querySelector('textarea').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(this.value.trim()){if(f.requestSubmit)f.requestSubmit();else f.submit();}}});
 window.addEventListener('message',function(e){var q=e.source===parent&&e.data?e.data.nomiChatPage:null;if(typeof q!=='string'||q.charAt(0)!=='/'||q.length>200)return;var pi=f.querySelector('input[name=p]');if(pi)pi.value=q;});
 var cl=document.querySelector('[data-close]');if(cl)cl.addEventListener('click',function(){try{parent.postMessage('nomi-chat-close','*')}catch(e){}});
@@ -312,10 +328,13 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
         look: await loadLook(tx, bid), logo: await chatLogo(tx, bid),
       };
     });
+    // Rule 197 — the site's own icon first (the owner: "stick to the favicon"), then the invoice logo, then the letter.
+    const icon = look.siteUrl && deps.siteIcon ? await deps.siteIcon.get(look.siteUrl, SITE_ICON_WAIT_MS) : null;
+    const logoAt = icon ? `s${icon.at}` : logo ? String(logo.at.getTime()) : null;
     const pagePath = cleanPagePath((req.query as { p?: unknown } | undefined)?.p ?? (req.body as { p?: unknown } | undefined)?.p);
     return send(notice ? 422 : 200, renderChatPage({
       locale, key, business, lines, mark, now: new Date(), notice, embed, framed, pagePath,
-      look: { tone: look.tone, greeting: look.greeting, questions: look.questions, logo: logo ? `/chat/${key}/logo?at=${logo.at.getTime()}` : null },
+      look: { tone: look.tone, greeting: look.greeting, questions: look.questions, logo: logoAt ? `/chat/${key}/logo?at=${logoAt}` : null },
     }), frameAncestors(look.siteHosts));
   };
 
@@ -373,12 +392,16 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
       }));
   });
 
-  // Rule 173 — the business's logo in the chat's head: the one it gave its invoices (0275). Its address carries when it
-  // changed, so it is kept a day; nothing else of the business is served.
+  // Rule 173 — the business's logo in the chat's head: since rule 197 its own site's icon when one was read, else the
+  // one it gave its invoices (0275). Its address carries when it changed, so it is kept a day; nothing else is served.
   app.get('/chat/:key/logo', async (req, reply) => {
     const key = (req.params as { key: string }).key;
     const bid = await chatPageBusiness(deps.db, key);
-    const logo = bid ? await withTenantTx(deps.db, bid, (tx) => chatLogo(tx, bid)) : null;
+    const logo = bid ? await withTenantTx(deps.db, bid, async (tx) => {
+      const site = (await loadLook(tx, bid)).siteUrl;
+      const icon = site && deps.siteIcon ? deps.siteIcon.known(site) : null;
+      return icon ? { type: icon.type, bytes: icon.bytes } : chatLogo(tx, bid);
+    }) : null;
     if (!logo) return reply.code(404).header('cache-control', 'no-store').send('');
     return reply.type(logo.type).header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
       .header('content-security-policy', "default-src 'none'; sandbox").send(logo.bytes);

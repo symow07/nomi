@@ -36,6 +36,8 @@ import { mountWebChat } from './webChat.js';
 import { renderClosed } from './erasure.js';
 import { dayKey } from '../../core/owner/i18n/format.js';
 import { BOT_CHECK_WIDGET } from './botCheck.js';
+import { publicFetcher } from '../../net/publicFetch.js';
+import { siteIconReader } from '../../net/siteIcon.js';
 import { claimSignupThrottle } from '../../db/signupGuard.js';
 import {
   type WebDeps,
@@ -220,7 +222,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
    * set it stayed green. A query string has no such cap and no such footgun.
    */
   // S7 (Phase 5, item 22) — the business's chat page, where the composition gives it a way in (the messaging path).
-  if (deps.chatIngest) mountWebChat(app, { db: deps.db, writeCookie, ingest: deps.chatIngest, localeOf });
+  if (deps.chatIngest) mountWebChat(app, { db: deps.db, writeCookie, ingest: deps.chatIngest, localeOf, siteIcon: siteIconReader(deps.storeFetcher ?? publicFetcher) });
 
   app.get('/u', async (req, reply) => {
     const token = String((req.query as { t?: string }).t ?? '');
