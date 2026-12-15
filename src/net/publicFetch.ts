@@ -17,7 +17,11 @@ import { isPublicAddress, readStoreAddress } from '../core/onboard/storeAddress.
  * Nothing is sent but the GET: no cookie, no credential, no referrer.
  */
 
-export type FetchedPage = { readonly status: number; readonly contentType: string; readonly body: string };
+export type FetchedPage = {
+  readonly status: number; readonly contentType: string; readonly body: string;
+  /** The answer as it came, for a picture (rule 197: a site's own icon); `body` is the same bytes read as text. */
+  readonly bytes?: Buffer;
+};
 export type StoreFetcher = { get(url: string): Promise<FetchedPage> };
 export class StoreFetchError extends Error {
   constructor(readonly reason: 'not_public' | 'too_large' | 'timeout' | 'unreachable' | 'too_many_redirects') { super(reason); }
@@ -44,7 +48,7 @@ export function publicLookup(hostname: string, options: object, cb: LookupCb): v
   });
 }
 
-function getOnce(url: URL): Promise<{ status: number; contentType: string; location: string | null; body: string }> {
+function getOnce(url: URL): Promise<{ status: number; contentType: string; location: string | null; body: string; bytes: Buffer }> {
   return new Promise((resolve, reject) => {
     const req = https.request(url, {
       method: 'GET', lookup: publicLookup as never, timeout: TIMEOUT_MS,
@@ -52,7 +56,7 @@ function getOnce(url: URL): Promise<{ status: number; contentType: string; locat
     }, (res) => {
       const status = res.statusCode ?? 0;
       const location = typeof res.headers.location === 'string' ? res.headers.location : null;
-      if (status >= 300 && status < 400) { res.resume(); return resolve({ status, contentType: '', location, body: '' }); }
+      if (status >= 300 && status < 400) { res.resume(); return resolve({ status, contentType: '', location, body: '', bytes: Buffer.alloc(0) }); }
       let size = 0;
       const chunks: Buffer[] = [];
       res.on('data', (c: Buffer) => {
@@ -60,7 +64,7 @@ function getOnce(url: URL): Promise<{ status: number; contentType: string; locat
         if (size > MAX_BYTES) { req.destroy(new StoreFetchError('too_large')); return; }
         chunks.push(c);
       });
-      res.on('end', () => resolve({ status, contentType: String(res.headers['content-type'] ?? ''), location, body: Buffer.concat(chunks).toString('utf8') }));
+      res.on('end', () => { const bytes = Buffer.concat(chunks); resolve({ status, contentType: String(res.headers['content-type'] ?? ''), location, body: bytes.toString('utf8'), bytes }); });
       res.on('error', reject);
     });
     req.on('timeout', () => req.destroy(new StoreFetchError('timeout')));
@@ -79,7 +83,7 @@ export const publicFetcher: StoreFetcher = {
       if (!checked.ok || url.protocol !== 'https:') throw new StoreFetchError('not_public');
       const r = await getOnce(url);
       if (r.status >= 300 && r.status < 400 && r.location) { url = new URL(r.location, url); continue; }
-      return { status: r.status, contentType: r.contentType, body: r.body };
+      return { status: r.status, contentType: r.contentType, body: r.body, bytes: r.bytes };
     }
     throw new StoreFetchError('too_many_redirects');
   },
