@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { registrationVerdict, clientChallenge, clientDataShape, checkAssertion, passkeyParty, newPasskeyChallenge, hashPasskeyChallenge } from '../../src/security/passkey.js';
 import { softPasskey } from '../fixtures/softPasskey.js';
 
@@ -79,6 +80,17 @@ describe('Rule 195 · a passkey opens the operator console', () => {
     expect(shape).toMatchObject({ type: 'webauthn.create', origin: want.origin, challenge_length: 43 });
     expect(JSON.stringify(shape)).not.toContain(url);
     expect(clientDataShape(undefined)).toEqual({ field: 'undefined' });
+  });
+
+  it('every passkey route reads its JSON with jsonBody: in production the ingress app keeps JSON bodies as raw text', () => {
+    const routes = readFileSync(new URL('../../src/api/web/routesOperator.ts', import.meta.url), 'utf8');
+    const ingress = readFileSync(new URL('../../src/api/ingress.ts', import.meta.url), 'utf8');
+    expect(ingress).toMatch(/addContentTypeParser\('application\/json', \{ parseAs: 'string' \}/);
+    const open = routes.slice(routes.indexOf('`${OPERATOR_BASE}/passkey/open`'), routes.indexOf('`${OPERATOR_BASE}/passkey/open`') + 600);
+    expect(open).toContain('jsonBody(req)');
+    expect(open).not.toContain('form(req)');
+    expect(routes).toContain('jsonBody(req), reply, req)'); // consoleJson: /operator/passkeys/start and /add
+    expect(routes).toMatch(/typeof b === 'string'\) \{ try \{ const o: unknown = JSON\.parse\(b\)/);
   });
 
   it('a sign-in is refused for another key, challenge, origin, rp, type or without user verification', () => {
