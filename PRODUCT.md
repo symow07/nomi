@@ -15,8 +15,7 @@ the owner's rules, and never states a price, figure or claim the owner has not
 given.
 
 It is for anyone who sells or talks to customers over social media: clothing
-and cosmetics brands, online stores, startups, agencies, and exporters and
-factories too. Global, not tied to one country or one kind of trade.
+and cosmetics brands, online stores, startups, agencies, and exporters too. Global, not tied to one country or one kind of trade.
 
 Product name is **Nomi** — inside and out, one name everywhere.
 
@@ -51,10 +50,10 @@ Neither is a fallback for the other. Navigation must work in both without a rewr
 
 ## Languages
 
-**Chinese, English and Arabic are all first-class.** Confirmed: the owner picks
+**English, Chinese, Arabic, Spanish and French are all first-class.** Confirmed: the owner picks
 whichever they are most comfortable with, so no single locale is the layout source
-of truth. Every component must be proven in Chinese density *and* Arabic RTL *and*
-English before it ships. The i18n catalog is English-keyed (ADR-0008) — that is an
+of truth. Every component must be proven in Chinese density, Arabic right to left, and the
+longer words of Spanish and French before it ships. The i18n catalog is English-keyed (ADR-0008) — that is an
 implementation detail, not a design hierarchy.
 
 ## Terminology (confirmed, load-bearing)
@@ -89,7 +88,7 @@ implementation detail, not a design hierarchy.
 
 ## Accessibility
 
-Trilingual including RTL Arabic; readable in daylight on a phone;
+Five languages, Arabic right to left; readable in daylight on a phone;
 keyboard focus visible; motion respects `prefers-reduced-motion`.
 
 ## Open decisions

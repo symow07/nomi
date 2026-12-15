@@ -103,7 +103,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **78** A shared post or story reply matched to a product by the shop's caption · [`assistant`](rules/assistant.md)
 - **79** The owner's pages in Spanish · [`words`](rules/words.md)
 - **80** A business's OWN WhatsApp number; after 24 hours, one approved template · [`channels`](rules/channels.md)
-- **81** The guided path, with videos · [`pages`](rules/pages.md)
+- **81** The guided path · [`pages`](rules/pages.md)
 - **82** The send path · [`sending`](rules/sending.md)
 - **83** Audit batch 3 · [`books`](rules/books.md)
 - **84** A stop never waits for ever · [`operations`](rules/operations.md)

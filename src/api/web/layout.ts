@@ -1583,8 +1583,8 @@ const STYLE_PAGES = `
   .help-guide > details > summary:focus-visible, .help-write > details > summary:focus-visible { outline:2px solid transparent; outline-offset:-2px; box-shadow:inset 0 0 10px 1px var(--color-focus-edge) !important; }
   .help :is(.help-guide, .help-write) > details > summary h2 { flex:1 1 auto; margin:0; text-align:start; font-size:var(--font-size-base); font-weight:600; }
   .help .help-guide-body { display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-4); padding:0 var(--space-16) var(--space-8); }
-  .help .help-guide-body > :is(.help-lines, .help-video, form):last-child { margin-block-end:var(--space-8); }
-  .help .help-guide-body > .help-video, .help .help-guide-body > .deeper { margin-block:0; }
+  .help .help-guide-body > :is(.help-lines, form):last-child { margin-block-end:var(--space-8); }
+  .help .help-guide-body > .deeper { margin-block:0; }
   .help .help-guide-body > p { margin:0; font-size:var(--font-size-small); }
   .help .help-guide .help-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); font-size:var(--font-size-small); line-height:1.5; }
   .help .help-lines li { position:relative; padding-inline-start:var(--space-16); }
@@ -1594,8 +1594,6 @@ const STYLE_PAGES = `
      (F1: 7 px of sideways scroll on the Arabic help page at 390). tools/check-help-fits.mjs measures it. */
   .help-sends { padding-inline:var(--space-24); }
   .help .help-sends { margin:0; font-size:var(--font-size-small); }
-  .help-video video { inline-size:100%; max-inline-size:100%; block-size:auto; border-radius:var(--radius-card); margin-block:var(--space-8); }
-  .help .help-guide-body .help-video { align-self:stretch; }
   .help-ask textarea, .help-write textarea { inline-size:100%; max-inline-size:100%; box-sizing:border-box; }
   .owner-shell :is(.layout, dialog) .help :is(.help-ask, .help-write) textarea:not(.bare) { inline-size:100%; max-inline-size:none; }
   .help .help-write form { align-self:stretch; display:flex; flex-direction:column; align-items:flex-start; gap:var(--space-8); }
@@ -1622,7 +1620,7 @@ const STYLE_PAGES = `
     .help .help-ask { animation-delay:var(--motion-fast); }
     .help .help-write { animation-delay:calc(var(--motion-fast) * 4 / 3); }
   }
-  /* ── guide.ts — the guided path: five steps, each with its video and its words. */
+  /* ── guide.ts — the guided path: the setup steps, each with its words. */
   .guide { list-style:none; margin:var(--space-16) 0 var(--space-32); padding:0; display:flex; flex-direction:column; gap:var(--space-24); }
   .guide-step { border:0; border-radius:var(--radius-card); padding:var(--space-16); background:var(--color-surface); box-shadow:var(--shadow-lift1); }
   /* The step to do next rises a little higher than the rest: lifted, not framed. */
@@ -1635,10 +1633,7 @@ const STYLE_PAGES = `
   .gs-t .pill { margin:0; margin-inline-start:var(--space-8); }
   .guide-step ol { margin:0 0 var(--space-12); padding-inline-start:var(--space-24); max-width:var(--measure-prose); }
   .guide-step ol li + li { margin-top:var(--space-4); }
-  .guide-video { display:block; width:100%; max-width:var(--measure-prose); border-radius:var(--radius-card); background:var(--color-paper); margin-bottom:var(--space-8); }
   /* Phase 9 (today-onboarding-new-09) — a phone plays the step recorded at its own width. */
-  .guide-video.narrow { display:none; }
-  @media (max-width: 560px) { .guide-video.wide { display:none; } .guide-video.narrow { display:block; } }
   /* ── channels.ts — WA-S, writing after 24 hours, under the number it belongs to. */
   .ch-reopen { margin-top:var(--space-16); border-top:1px solid var(--color-border); padding-top:var(--space-12); }
   .fielderr { color:var(--color-warn); font-size:var(--font-size-caption); }

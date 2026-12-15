@@ -6,7 +6,7 @@ all gone.
 
 **This is a STOP-GATE.** Nothing goes to a real business before the owner names the boss. Phase 4 of
 the build's roadmap: cold demo ×3, then the 7-day trust pilot on real WhatsApp traffic, the log written every evening,
-triaged at the weekend into `docs/history/M5-PILOT-FINDINGS.md`.
+triaged at the weekend into a findings file started that week.
 
 **Gate A passes** when the boss still uses it unprompted at the end of the week, and the log holds no unfixed
 blocker. **M5's exit** (it may come later): he gives one piece of work to the assistant on his own.
@@ -151,7 +151,7 @@ railway run --service nomi -- node tools/pilot-log.mjs decision --business <id> 
 
 **At the weekend:** `railway run --service nomi -- node tools/pilot-log.mjs triage --business <id>` — blockers first,
 then the worst, then the most trust lost, then the oldest. Each open line becomes a finding in
-`docs/history/M5-PILOT-FINDINGS.md`; each fix links back with `tools/pilot-log.mjs set --id <n> --status fixed --task "#PR"`.
+a findings file started that week; each fix links back with `tools/pilot-log.mjs set --id <n> --status fixed --task "#PR"`.
 Triage also lists the pilot's decisions: those in force, and any whose day has passed — undo it (for the exemption,
 `tools/billing.mjs unexempt`).
 
@@ -161,8 +161,7 @@ Triage also lists the pilot's decisions: those in force, and any whose day has p
 
 - **Gate A passes:** he still uses it without being asked, and `triage` shows no open `[BLOCKER]`.
 - **Either way:** the triage list is the whole input of the next build cycle.
-- **First-customer marketing** — the owner has ideas; we work them together after the pilot's first days, with the
-  three hooks (`docs/product/marketing/hooks/`) as raw material.
+- **First-customer marketing** — the owner has ideas; we work them together after the pilot's first days.
 
 ## 6 · On call during the week
 

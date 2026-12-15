@@ -264,7 +264,7 @@ describe('rounded for warmth: one rule for corners (w4-whole-17; the warmth pass
       .map((r) => /border-radius:\s*var\(--radius-([a-z]+)\)/.exec(r.body)?.[1]).find(Boolean);
     const KIND: Readonly<Record<string, readonly string[]>> = {
       control: ['.btn', '.pform input:not([type="checkbox"]):not([type="radio"])', '.imgs img', '.imp-photo img', '.reasons', '.prob', '.ch-info'],
-      card: ['.card', '.scard', '.irows', '.crows', '.attn', '.flash', '.toast', '.tw-list', '.dl', '.empty', '.bubble', '.kitem', '.gap', '.guide-step', '.guide-video', 'pre'],
+      card: ['.card', '.scard', '.irows', '.crows', '.attn', '.flash', '.toast', '.tw-list', '.dl', '.empty', '.bubble', '.kitem', '.gap', '.guide-step', 'pre'],
       panel: ['.pcard', '.wk-scroll', 'dialog.ask'],
       chip: ['.pill', '.tag', '.chip', '.face', '.langsw', 'nav.side .navcount', '.tab', '.tl li .ic'],
     };

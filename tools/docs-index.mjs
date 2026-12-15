@@ -24,11 +24,9 @@ const GROUPS = [
   ['The product rules', 'In force. The index, then one file per area.', (f) => /^docs\/team\/rules(\.md|\/)/.test(f)],
   ['Working notes for the team', 'Checking and merging, the Mac, the record of pull requests.', (f) => f.startsWith('docs/team/')],
   ['Product', 'What Nomi is and where it stands.', (f) => f.startsWith('docs/product/')],
-  ['Architecture', 'How it is built and why.', (f) => f.startsWith('docs/architecture/') && !f.startsWith('docs/architecture/design/')],
-  ['Design rounds', 'Reports of each design round, kept as written.', (f) => f.startsWith('docs/architecture/design/')],
+  ['Architecture', 'How it is built and why.', (f) => f.startsWith('docs/architecture/')],
   ['Operations', 'Running it: deploys, backups, incidents, going live.', (f) => f.startsWith('docs/operations/')],
   ['Guides', 'Setting up each channel.', (f) => f.startsWith('docs/guides/')],
-  ['History', 'Kept as written. A record, never instructions.', (f) => f.startsWith('docs/history/')],
   ['Elsewhere in the repository', 'Notes that sit beside the code they describe.', () => true],
 ];
 

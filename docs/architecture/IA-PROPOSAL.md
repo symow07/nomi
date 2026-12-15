@@ -3,7 +3,7 @@
 **Design only. Nothing here is built.** It is written to be argued with, and
 the open questions at the end are the ones I could not answer from the code.
 
-Grounded in `docs/history/AUDIT-2026-09-20.md` (click map, CC-05/06/14/18, F1–F10, A7)
+Grounded in the audit of 2026-09-20 (click map, CC-05/06/14/18, F1–F10, A7)
 and re-measured against the tree at commit `815dfe0`.
 
 ---

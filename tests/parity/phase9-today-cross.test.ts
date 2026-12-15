@@ -263,9 +263,7 @@ describe('Phase 9 · Getting started', () => {
     expect(css).not.toMatch(/\.guide li \{/);
   });
   it('today-onboarding-new-10 · Spanish writes vídeo one way on the page', () => {
-    expect(t('es', 'guide.lede')).toContain('vídeo');
-    expect(t('es', 'guide.lede')).not.toMatch(/\bvideo\b/);
-    expect(t('es', 'guide.length', { length: '20 s' })).toMatch(/^Vídeo/);
+    expect(t('es', 'received.video')).toBe('Vídeo');
   });
 });
 

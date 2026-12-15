@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { t } from './say.js';
 import { esc, deeper, fallbackHtml, labelLang } from './layout.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
@@ -12,33 +11,12 @@ import { shape } from './marks.js';
 import { numberFormat } from '../../core/owner/intl.js';
 
 /**
- * The shared setup facts in `db/setup.ts` determine every row's state and next
- * action. Instructions stay available as text; archived recordings retain their
- * stable, allowlisted asset addresses without promotion on setup surfaces.
+ * The shared setup facts in `db/setup.ts` determine every row's state and next action; how each step is done is three
+ * lines of text (rule 81).
  */
 export const CAPTIONS_PER_STEP = 3;
 
-const DIR = new URL('../../../assets/guide/', import.meta.url);
-// Phase 9 (today-onboarding-new-09) — `.phone` files are the same step recorded at a phone's width.
-const NAME = /^(profile|products|name|channels|first_success)\.(en|zh|ar|es|fr)(\.phone)?\.(webm|vtt|jpg)$/;
-const FILES: ReadonlySet<string> = (() => {
-  try { return new Set(readdirSync(DIR).filter((f) => NAME.test(f))); } catch { return new Set(); }
-})();
-const read = new Map<string, Buffer>();
-
-/** A guide file by its exact name, or null. */
-export function guideFileAt(file: string): { readonly body: Buffer; readonly type: string } | null {
-  if (!FILES.has(file)) return null;
-  let body = read.get(file);
-  if (!body) { body = readFileSync(new URL(file, DIR)); read.set(file, body); }
-  return { body, type: file.endsWith('.vtt') ? 'text/vtt; charset=utf-8' : file.endsWith('.jpg') ? 'image/jpeg' : 'video/webm' };
-}
-
-/** Is this step's video (and its captions) here in this language? */
-export const hasVideo = (step: SetupStep, locale: Locale): boolean =>
-  FILES.has(`${step}.${locale}.webm`) && FILES.has(`${step}.${locale}.vtt`);
-
-/** D2 — the steps whose first caption names a menu path (the recordings say it; the page never does). */
+/** D2 — the steps whose first caption names a menu path (the page leaves that line out: its door is beside it). */
 export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'products', 'channels']);
 
 export const captionKeys = (step: SetupStep): MessageKey[] =>

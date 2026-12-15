@@ -381,9 +381,7 @@ owner's Getting ready shows one row, "Checked by Nomi", with no button. Only
 stamp it after running the verify block above against a real restore. Re-test after any migration that adds a table.
 
 What satisfies it: `bash tools/verify-restore.sh <pair>` exiting 0 with 4/4, on
-a pair fetched from the bucket and decrypted. That is what makes
-FIRST-FACTORY-WORKFLOW §4's **backup tested** exit condition meetable — it was
-not meetable at all before 2026-08-09, because no backup existed.
+a pair fetched from the bucket and decrypted.
 
 ## Point-in-time expectations
 

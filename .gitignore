@@ -16,9 +16,7 @@ dist/
 # The pre-pilot walkthrough's rendered pages and report.
 /pre-pilot/
 
-# tools/record-guide.mjs — the raw recordings before they are trimmed.
-/.guide-recording/
-/.hook-frames/
+# What tools/rush.mjs, tools/check-accuracy.mjs and tools/clip-scan.mjs write, for review by eye.
 /rush/
 /accuracy/
 clip-scan/

@@ -21,8 +21,6 @@ hole, a rim round its edge and a rim round its hole.
                    carries it (`src/core/owner/copilotPicture.ts`, held to this
                    file by brand.test.ts) inside a thin ink ring. It takes the
                    place of the sparkle in the rail and wherever Copilot opens.
-`retired-figure/`  the figure mark (head, shoulders, body) it replaced. A record;
-                   nothing draws it.
 
 Colours: the frame and letters are the brand magenta (`--color-brand`,
 `#9A0F5E` — the main button's fill, one magenta for both); the coin is `coin`

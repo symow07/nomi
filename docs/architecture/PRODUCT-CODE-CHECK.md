@@ -69,7 +69,7 @@ The guard reads figures, not meanings. It cannot tell a model number from a pric
 2. **Two refusals.** The reply becomes a fixed stand-in built only from the quote's figures, which does not name the product (`guardFallbackReply`, `src/core/conversation/templates.ts:224`). If even that fails, one fixed sentence is used.
 3. **The turn is held for the owner**, as a draft with the reason `guards_failed_twice`, even where that kind of reply would go out alone (`turn.ts:1194`). The owner's card says the assistant "could not write this reply within your rules, twice".
 4. **Every refused attempt is written down** as a `guard_violation` event (`turn.ts:1231`), including one the second attempt repaired.
-5. **Self-demotion.** If that kind of reply was set to go out alone, one refusal **moves it back to waiting for the owner** (`selfDemote`, `turn.ts:1243`; `TRUST-PLAYBOOK`). So a product code in one reply can undo the owner's autonomy choice for that kind of reply.
+5. **Self-demotion.** If that kind of reply was set to go out alone, one refusal **moves it back to waiting for the owner** (`selfDemote`, `turn.ts:1243`). So a product code in one reply can undo the owner's autonomy choice for that kind of reply.
 
 A taught answer or an order-status answer that trips the guard is not sent; the turn falls through to the writer, which is also guarded.
 
