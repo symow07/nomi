@@ -102,6 +102,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - A teammate's seat has "Message …" in place of "Edit your profile".
    - Tests: `tests/integration/team-talk.test.ts`, `tests/parity/team-talk.test.ts`.
 
+195. **The operator's console (the owner, 2026-12-15: "the admin dashboard that i check everything from"; migration 0287 `operator_console`; `src/api/web/routesOperator.ts`, `src/db/operatorConsole.ts`, `tools/operators.mjs`).** `/operator` shows every workspace, money, trouble, doors, the installation and a log, and does what the operator tools do.
+   - **Who:** a person listed in `operators`, which only `tools/operators.mjs add/remove … --yes` writes, on the admin connection. Being a workspace's owner never makes anyone an operator.
+   - **The door:** nobody signed out gets past `/login`, and a signed-in person who is not an operator is sent back to `/app` (the console does not say it is there). Then a six-digit code mailed to that person's sign-in address (10 minutes, 5 tries, 5 codes in 15 minutes). The session lives in its own cookie `yf_op` (HttpOnly, SameSite=Strict, Path=/operator); the database keeps only its hash. 30 minutes idle, 8 hours at most. Removing an operator ends their sessions. A POST whose Origin is another site gets 403.
+   - **The reach:** the app role cannot see the four operator tables. Every look and every action is an `op_*` definer function whose first step is `operator_gate`: without a live session it refuses (42501); with one it writes an `operator_audit` row, and an action leaves its outcome on it. Counts, names, states and ids only: nothing a customer wrote is read.
+   - **Actions:** suspend/restore (never the installation's own workspace; Meta is told after the commit), per-workspace and installation switches with a reason, first-connection approval, send limit, trial days, billing exempt, daily spend ceiling, sign-up mode, invitations (the link is shown once in the answer, never in an address) and taking one back.
+   - English only. Money is an estimate from list prices, never the provider's invoice.
+   - Tests: `tests/integration/operator-console.test.ts`, `tests/parity/operator-console.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
