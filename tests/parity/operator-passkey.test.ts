@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
-import { registrationVerdict, checkAssertion, passkeyParty, newPasskeyChallenge, hashPasskeyChallenge } from '../../src/security/passkey.js';
+import { registrationVerdict, clientChallenge, clientDataShape, checkAssertion, passkeyParty, newPasskeyChallenge, hashPasskeyChallenge } from '../../src/security/passkey.js';
 import { softPasskey } from '../fixtures/softPasskey.js';
 
 /**
@@ -63,6 +63,22 @@ describe('Rule 195 · a passkey opens the operator console', () => {
     expect(o).toEqual({ ok: false, why: 'origin', sawOrigin: 'https://evil.example' });
     expect(registrationVerdict({ ...pk.register(want.challenge, want.origin, want.rpId), algorithm: -8 }, want)).toEqual({ ok: false, why: 'algorithm' });
     expect(registrationVerdict({ ...pk.register(want.challenge, want.origin, want.rpId), publicKey: '' }, want)).toEqual({ ok: false, why: 'shape' });
+  });
+
+  it('a challenge carries the same bytes padded or in standard base64; anything else is no challenge', () => {
+    const bytes = Buffer.alloc(32, 0xfb);
+    const url = bytes.toString('base64url');
+    expect(clientChallenge(url)).toBe(url);
+    expect(clientChallenge(bytes.toString('base64'))).toBe(url);
+    expect(clientChallenge(`${url}=`)).toBe(url);
+    expect(clientChallenge(Buffer.alloc(31).toString('base64url'))).toBeNull();
+    expect(clientChallenge(`${url}!`)).toBeNull();
+    expect(clientChallenge(42)).toBeNull();
+    const pk = softPasskey();
+    const shape = clientDataShape(pk.register(url, want.origin, want.rpId)['clientDataJSON']);
+    expect(shape).toMatchObject({ type: 'webauthn.create', origin: want.origin, challenge_length: 43 });
+    expect(JSON.stringify(shape)).not.toContain(url);
+    expect(clientDataShape(undefined)).toEqual({ field: 'undefined' });
   });
 
   it('a sign-in is refused for another key, challenge, origin, rp, type or without user verification', () => {
