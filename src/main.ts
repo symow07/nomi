@@ -28,7 +28,7 @@ import { embeddingsFrom, installEmbeddings } from './llm/embed.js';
 import { ownKeyEmbeddings } from './llm/ownKey.js';
 import { refreshMeanings } from './retrieval/meanings.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
-import { readNewMail } from './channels/email/inboxReader.js';
+import { readNewMail, type InboxSeen } from './channels/email/inboxReader.js';
 import { businessesReadingInbox, liveMailAccount } from './db/mailAccounts.js';
 import { invoiceLinkToken, resolveInvoiceLink } from './db/invoiceLinks.js';
 import { invoicePdfViewOf } from './db/invoiceSending.js';
@@ -1293,6 +1293,7 @@ export async function buildProduction(
   // E1 — an inbox read is a handful of calls to Google. Same discipline as a
   // domain check: a few a minute, so one slow mailbox never costs the sends.
   const INBOX_READS_PER_SWEEP = 3;
+  const inboxSeen = new Map<string, InboxSeen>();
   const finalize = (a: FastifyInstance): Production => ({
     app: a, db, boss, ownerAccessCode, ownerAccessCodeGenerated: !process.env['OWNER_ACCESS_CODE'], primaryModel,
     channels: channelsHere, reportError: errors.report,
@@ -2015,7 +2016,8 @@ export async function buildProduction(
       const read = await readNewMail({
         db, credentialKey, clients: oauthClients, fetchImpl: oauthFetch, cache: tokenCache,
         ownAddresses: systemSmtp ? [systemSmtp.from, systemSmtp.user] : [],
-        enqueue: (job) => enqueueInbound(boss, { ...job, messageType: 'text' }),
+        enqueue: (job, tx) => enqueueInbound(boss, { ...job, messageType: 'text' }, txDatabase(tx)),
+        seen: inboxSeen,
         // Rule 182 — a reply from the shop's helpdesk to a website-chat hand-off is shown in that chat.
         helpdesk: (m) => takeHelpdeskReply({
           db, businessId: tenant, sign: helpdeskSigner(credentialKey), now: () => new Date(),

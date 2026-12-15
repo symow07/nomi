@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import { withTenantTx, lockConversation, type Db } from '../../db/client.js';
+import { withTenantTx, lockConversation, type Db, type Tx } from '../../db/client.js';
 import { billingHeld } from '../../db/billing.js';
 import { liveMailAccount, markInboxRead, markMailAccountNeedsAttention } from '../../db/mailAccounts.js';
 import { ensureConversation } from '../../db/channels.js';
@@ -48,11 +48,24 @@ const CALL_TIMEOUT_MS = 8_000;
 /**
  * And the whole read is bounded too, not only each call: twenty-five mails at
  * eight seconds each is two hundred seconds, which is not a minute's work by
- * any reading. Past this, it stops where it is and leaves the watermark alone —
- * the next minute starts again from the same place, and the message id makes a
- * mail read twice a mail recorded once.
+ * any reading. Past this, it stops where it is. Mails are read OLDEST FIRST, so the
+ * watermark moves as far as the last one read and the next minute goes on from
+ * there; the message id makes a mail read twice a mail recorded once.
+ *
+ * 2026-12-16 — Gmail lists newest first, and only the first twenty-five were asked
+ * for: after a night's backlog the watermark moved to the newest and the older ones
+ * were never read. One that Gmail failed to hand over was passed the same way. Now
+ * the whole list is asked for, and a mail that did not come stops the read there and
+ * is asked again next minute, five times at most.
  */
 const READ_BUDGET_MS = 10_000;
+
+/** Ids listed in one read: five pages of a hundred. */
+const LIST_PAGES = 5;
+const MAX_ASKS = 5;
+/** What one process remembers of an account: the Gmail ids already dealt with, and how often one failed to come. */
+export type InboxSeen = { readonly done: Set<string>; readonly failed: Map<string, number> };
+const SEEN_KEPT = 2_000;
 
 type Cached = { readonly token: string; readonly until: number };
 
@@ -63,8 +76,10 @@ export type InboxReadDeps = {
   readonly fetchImpl: OAuthFetch;
   readonly cache: Map<string, Cached>;
   readonly now?: () => Date;
-  /** The same queue a webhook message goes to. */
-  readonly enqueue: (job: { businessId: string; conversationId: string; messageId: string; text: string }) => Promise<void>;
+  /** The same queue a webhook message goes to, in the transaction that records the mail: both, or neither. */
+  readonly enqueue: (job: { businessId: string; conversationId: string; messageId: string; text: string }, tx: Tx) => Promise<void>;
+  /** Per account, what this process has read already (the overlap asks for it again). Absent: nothing is remembered. */
+  readonly seen?: Map<string, InboxSeen>;
   /** Addresses that are hers besides the mailbox's own (aliases such as no-reply@…). */
   readonly ownAddresses?: readonly string[];
   /**
@@ -116,6 +131,7 @@ export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): 
     try {
       const res = await fetchImpl(url, { method: 'GET', headers: auth });
       if (res.status === 401) return 'unauthorized';
+      if (res.status === 404 || res.status === 410) return 'gone';
       if (res.status !== 200) return null;
       return JSON.parse(await res.text()) as unknown;
     } catch { return null; }
@@ -124,51 +140,75 @@ export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): 
   // Newer than the last look, with an overlap; the message id is the real dedupe.
   const since = Math.floor(((account.inboxReadAt?.getTime() ?? now().getTime() - LOOKBACK_MS) - OVERLAP_MS) / 1000);
   const q = encodeURIComponent(`in:inbox after:${since}`);
-  const list = await call(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=${MAX_PER_READ}`);
-  if (list === 'unauthorized') {
-    // Reading needs its own scope: a mailbox connected before it was asked for
-    // is "sends only" — the page says so, and this is not a dead token.
-    return { outcome: 'not_reading' };
+  const listedAt = now().getTime();
+  const ids: string[] = [];
+  let pageToken = '';
+  for (let page = 0; page < LIST_PAGES; page++) {
+    const list = await call(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`);
+    if (list === 'unauthorized') {
+      // Reading needs its own scope: a mailbox connected before it was asked for
+      // is "sends only" — the page says so, and this is not a dead token.
+      return { outcome: 'not_reading' };
+    }
+    if (!list || typeof list !== 'object') return { outcome: 'unavailable' };
+    const l = list as { messages?: { id?: string }[]; nextPageToken?: unknown };
+    ids.push(...(l.messages ?? []).map((m) => m.id).filter((x): x is string => typeof x === 'string'));
+    if (typeof l.nextPageToken !== 'string' || l.nextPageToken === '') break;
+    pageToken = l.nextPageToken;
   }
-  if (!list || typeof list !== 'object') return { outcome: 'unavailable' };
-  const ids = ((list as { messages?: { id?: string }[] }).messages ?? []).map((m) => m.id).filter((x): x is string => typeof x === 'string');
   if (ids.length === 0) {
     await withTenantTx(deps.db, businessId, (tx) => markInboxRead(tx, account.id, now()));
     return { outcome: 'read', recorded: 0, skipped: 0 };
   }
 
   const own = new Set([account.address.toLowerCase(), ...(deps.ownAddresses ?? []).map((a) => a.toLowerCase())]);
-  let recorded = 0, skipped = 0, newest = account.inboxReadAt?.getTime() ?? 0;
+  const memory: InboxSeen = deps.seen?.get(account.id) ?? { done: new Set(), failed: new Map() };
+  deps.seen?.set(account.id, memory);
+  const done = (id: string): void => {
+    memory.done.add(id); memory.failed.delete(id);
+    if (memory.done.size > SEEN_KEPT) memory.done.delete(memory.done.values().next().value!);
+  };
+  let recorded = 0, skipped = 0, read = 0, finished = true, newest = account.inboxReadAt?.getTime() ?? 0;
   const until = now().getTime() + READ_BUDGET_MS;
-  let finished = true;
-  for (const gmailId of ids) {
-    if (now().getTime() > until) { finished = false; break; }
+  for (const gmailId of ids.reverse()) {
+    if (memory.done.has(gmailId)) continue;
+    if (read >= MAX_PER_READ || now().getTime() > until) { finished = false; break; }
+    read++;
     const full = await call(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(gmailId)}?format=full`);
-    if (!full || full === 'unauthorized' || typeof full !== 'object') { skipped++; continue; }
+    if (full === 'gone') { done(gmailId); skipped++; continue; }   // deleted since it was listed
+    if (!full || typeof full !== 'object') {
+      const asks = (memory.failed.get(gmailId) ?? 0) + 1;
+      if (deps.seen && asks < MAX_ASKS) { memory.failed.set(gmailId, asks); finished = false; break; }   // asked again next minute, before anything newer
+      done(gmailId); skipped++; continue;
+    }
     const mail = readGmailMessage(full as GmailMessage);
-    if ('skipped' in mail) { skipped++; continue; }
-    newest = Math.max(newest, mail.receivedAt.getTime());
+    if ('skipped' in mail) { done(gmailId); skipped++; continue; }
     if (deps.helpdesk && mail.subject.includes('[#ws-') && !own.has(mail.from)) {
       const h = await deps.helpdesk({ from: mail.from, subject: mail.subject, text: mail.text, confirmed: senderConfirmed(mail.authResults, mail.from, GMAIL_AUTHSERV) });
-      if (h !== 'not_helpdesk') { if (h === 'shown') recorded++; else skipped++; continue; }
+      if (h !== 'not_helpdesk') { if (h === 'shown') recorded++; else skipped++; done(gmailId); newest = Math.max(newest, mail.receivedAt.getTime()); continue; }
     }
-    if (mail.automatic || own.has(mail.from)) { skipped++; continue; }
-    const r = await recordInboundMail(deps, businessId, mail);
-    if (r === 'recorded' || r === 'held') recorded++; else skipped++;
+    if (mail.automatic || own.has(mail.from)) skipped++;
+    else {
+      const r = await recordInboundMail(deps, businessId, mail);
+      if (r === 'recorded' || r === 'held') recorded++; else skipped++;
+    }
+    // Dealt with: only now may the watermark pass it.
+    done(gmailId);
+    newest = Math.max(newest, mail.receivedAt.getTime());
   }
-  // Only a read that got to the end of the list may move the watermark: Gmail
-  // answers newest first, so stopping halfway leaves OLDER mail unseen, and
-  // moving the mark past it would lose it for good.
-  if (finished) {
-    await withTenantTx(deps.db, businessId, (tx) => markInboxRead(tx, account.id, new Date(Math.max(newest, account.inboxReadAt?.getTime() ?? 0))));
+  // The whole list dealt with: seen up to when it was asked for, as an empty one is. Left at the last mail, a quiet
+  // mailbox stayed the longest unread, and three of them took every minute from all the others (`inboxes_to_read`).
+  if (finished) newest = Math.max(newest, listedAt);
+  if (newest > (account.inboxReadAt?.getTime() ?? 0)) {
+    await withTenantTx(deps.db, businessId, (tx) => markInboxRead(tx, account.id, new Date(newest)));
   }
   return { outcome: 'read', recorded, skipped };
 }
 
 /**
  * The buyer's mail becomes a message on his e-mail conversation, and a turn is
- * queued for it — exactly what a webhook does for a WhatsApp message. Writing
- * first, then queueing, so a retry can never answer a mail it did not record.
+ * queued for it — exactly what a webhook does for a WhatsApp message, in one
+ * transaction: the row and the job, or neither.
  *
  * R1 (0132) — only when Google confirmed the sender (senderAuth.ts). A mail whose
  * From line Google could not confirm may be anyone's: it is kept on that
@@ -205,10 +245,11 @@ async function recordInboundMail(deps: InboxReadDeps, businessId: BusinessId, ma
     if (!already) {
       await recordConsent(tx, businessId, { channel: 'email', identity: mail.from, evidence: 'inbound_message', note: null, recordedBy: 'buyer' });
     }
+    // Queued with the mail's own row: a queue that failed after it left the mail recorded, its retry "a duplicate", and
+    // nobody answering (as A2 found for the webhooks).
+    await deps.enqueue({ businessId, conversationId: conv.conversationId, messageId: externalId, text: mail.text }, tx);
     return conv.conversationId;
   });
   if (!conversationId) return 'duplicate';
-  if (conversationId === 'held') return 'held';
-  await deps.enqueue({ businessId, conversationId, messageId: externalId, text: mail.text });
-  return 'recorded';
+  return conversationId === 'held' ? 'held' : 'recorded';
 }
