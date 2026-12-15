@@ -201,7 +201,6 @@ export const outcomeNotice = (outcome: string | null): { text: string; tone?: 'w
 // ── the door ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type DoorState =
-  | { readonly kind: 'not_operator' }
   | { readonly kind: 'no_mail' }
   | { readonly kind: 'ask' ; readonly problem?: 'slowed' | 'not_sent' }
   | { readonly kind: 'code'; readonly to: string; readonly problem?: 'wrong' | 'expired' };
@@ -209,8 +208,6 @@ export type DoorState =
 export function renderDoor(s: DoorState): string {
   const body = (() => {
     switch (s.kind) {
-      case 'not_operator':
-        return `<h1>Not here</h1><p>This page is for the person who runs Nomi. Your sign-in is not on the operator list.</p><p><a href="/app">Back to your workspace</a></p>`;
       case 'no_mail':
         return `<h1>The console cannot open</h1><p>It opens with a code sent by e-mail, and this server has no mail sender set up.</p>`;
       case 'ask':

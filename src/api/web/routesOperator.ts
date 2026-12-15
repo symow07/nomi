@@ -69,7 +69,10 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
 
   // A POST from another site is refused before anything runs (the cookie's SameSite=Strict is the first line).
   app.addHook('preHandler', async (req, reply) => {
-    if (req.method !== 'POST' || !(req.url === OPERATOR_BASE || req.url.startsWith(`${OPERATOR_BASE}/`))) return;
+    if (!(req.url === OPERATOR_BASE || req.url.startsWith(`${OPERATOR_BASE}/`) || req.url.startsWith(`${OPERATOR_BASE}?`))) return;
+    // Nobody reaches the console without the app's own sign-in first, as every other page.
+    if (!appPerson(req)) return reply.redirect(`/login?next=${encodeURIComponent(`${OPERATOR_BASE}/sign-in`)}`, 302);
+    if (req.method !== 'POST') return;
     const origin = req.headers.origin;
     if (!origin) return;
     let host: string | null = null;
@@ -105,7 +108,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
       const me = token ? await checkOperatorSession(deps.db, token) : null;
       if (!token || !me) {
         if (token) writeOpCookie(reply, null);
-        return reply.redirect(`${OPERATOR_BASE}/sign-in`, 303);
+        return reply.redirect(`${OPERATOR_BASE}/sign-in`, 302);
       }
       try {
         const body = await draw({ token, me, now: new Date() }, req, reply);
@@ -113,7 +116,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
         const done = (req.query as { done?: unknown } | undefined)?.done;
         return html(reply, operatorPage({ title, active: tab, who: me.name, body, notice: outcomeNotice(typeof done === 'string' ? done : null) }));
       } catch (e) {
-        if (isSessionRefused(e)) { writeOpCookie(reply, null); return reply.redirect(`${OPERATOR_BASE}/sign-in`, 303); }
+        if (isSessionRefused(e)) { writeOpCookie(reply, null); return reply.redirect(`${OPERATOR_BASE}/sign-in`, 302); }
         throw e;
       }
     };
@@ -137,8 +140,9 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
 
   const door = async (req: FastifyRequest, reply: FastifyReply, problem?: DoorState) => {
     const p = appPerson(req);
-    if (!p) return reply.redirect(`/login?next=${encodeURIComponent(`${OPERATOR_BASE}/sign-in`)}`, 303);
-    if (!(await isOperator(deps.db, p.id))) return html(reply, renderDoor({ kind: 'not_operator' }), 403);
+    if (!p) return reply.redirect(`/login?next=${encodeURIComponent(`${OPERATOR_BASE}/sign-in`)}`, 302);
+    // Someone who is not an operator is sent back to the app: the console does not say it is here.
+    if (!(await isOperator(deps.db, p.id))) return reply.redirect('/app', 302);
     if (!mail) return html(reply, renderDoor({ kind: 'no_mail' }), 503);
     return html(reply, renderDoor(problem ?? { kind: 'ask' }));
   };
@@ -165,7 +169,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
   app.post(`${OPERATOR_BASE}/open`, async (req, reply) => {
     const p = appPerson(req);
-    if (!p) return door(req, reply);
+    if (!p || !(await isOperator(deps.db, p.id))) return door(req, reply);
     const code = (form(req)['code'] ?? '').replace(/\s+/g, '');
     const email = await loginEmail(p);
     const to = email ? masked(email) : 'your sign-in address';

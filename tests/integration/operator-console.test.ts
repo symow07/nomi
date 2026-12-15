@@ -104,21 +104,23 @@ d('Rule 195 · the operator\'s console (requires DATABASE_URL + MIGRATE_DATABASE
   });
 
   it('no session at all goes to the app\'s sign-in; a page without the console cookie goes to the door', async () => {
-    const r = await get('/operator/sign-in');
-    expect(r.statusCode).toBe(303);
-    expect(r.headers['location']).toMatch(/^\/login\?next=/);
+    for (const [method, url] of [['GET', '/operator/sign-in'], ['GET', '/operator'], ['POST', '/operator/code'], ['POST', `/operator/workspaces/${SHOP}/suspend`]] as const) {
+      const r = await prod.app.inject({ method, url, headers: { host: 'nomi.test' } });
+      expect([r.statusCode, r.headers['location']], `${method} ${url}`).toEqual([302, '/login?next=%2Foperator%2Fsign-in']);
+    }
     const page = await get('/operator/workspaces', ownerSession);
-    expect([page.statusCode, page.headers['location']]).toEqual([303, '/operator/sign-in']);
+    expect([page.statusCode, page.headers['location']]).toEqual([302, '/operator/sign-in']);
   });
 
-  it('an owner who is not an operator is refused at the door, and no code is mailed', async () => {
+  it('an owner who is not an operator is sent back to the app, no code is mailed and none opens', async () => {
     const r = await get('/operator/sign-in', ownerSession);
-    expect(r.statusCode).toBe(403);
-    expect(r.body).not.toContain('name="code"');
+    expect([r.statusCode, r.headers['location']]).toEqual([302, '/app']);
     const before = outbox.length;
     const asked = await form('/operator/code', {}, ownerSession);
-    expect(asked.statusCode).toBe(403);
+    expect([asked.statusCode, asked.headers['location']]).toEqual([302, '/app']);
     expect(outbox.length).toBe(before);
+    const opened = await form('/operator/open', { code: '123456' }, ownerSession);
+    expect([opened.statusCode, opened.headers['location']]).toEqual([302, '/app']);
   });
 
   it('the tool adds an operator only with --yes, by sign-in address', () => {
@@ -223,15 +225,15 @@ d('Rule 195 · the operator\'s console (requires DATABASE_URL + MIGRATE_DATABASE
       await expect(app.query(`select * from operator_audit`)).rejects.toThrow(/permission denied/);
     } finally { await app.end(); }
     const bogus = await get('/operator', `${opSession}; yf_op=${'A'.repeat(43)}`);
-    expect([bogus.statusCode, bogus.headers['location']]).toEqual([303, '/operator/sign-in']);
+    expect([bogus.statusCode, bogus.headers['location']]).toEqual([302, '/operator/sign-in']);
   });
 
   it('removing the operator ends her session at once', async () => {
     const r = tool(['remove', OPERATOR.email, '--by', 'test', '--yes']);
     expect(r.code, r.err).toBe(0);
     const page = await get('/operator', both());
-    expect([page.statusCode, page.headers['location']]).toEqual([303, '/operator/sign-in']);
-    expect((await get('/operator/sign-in', opSession)).statusCode).toBe(403);
+    expect([page.statusCode, page.headers['location']]).toEqual([302, '/operator/sign-in']);
+    expect((await get('/operator/sign-in', opSession)).headers['location']).toBe('/app');
   });
 
   it('signing out ends the session in the database, not only the cookie', async () => {

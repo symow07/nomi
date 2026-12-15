@@ -68,6 +68,9 @@ begin
   foreach t in array array['operators', 'operator_codes', 'operator_sessions', 'operator_audit'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from nomi_app', t);
+    -- Like every table that is not the books: never an accountant's (0177), even though the app role has no grant.
+    execute format('drop policy if exists not_for_accountants on %I', t);
+    execute format('create policy not_for_accountants on %I as restrictive for all using (not (select viewer_is_accountant())) with check (not (select viewer_is_accountant()))', t);
   end loop;
 end $$;
 

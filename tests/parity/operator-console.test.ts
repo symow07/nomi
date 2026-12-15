@@ -54,6 +54,8 @@ describe('Rule 195 · the operator console, from its source', () => {
     expect(routes.length).toBeGreaterThan(20);
     for (const r of routes) expect(r, r).toMatch(/^(OPERATOR_BASE|`\$\{OPERATOR_BASE\}\/)/);
     const doorOnly = ['sign-in', 'code', 'open', 'sign-out'];
+    // Nobody reaches any of them without the app's own sign-in (the preHandler, before the door).
+    expect(ROUTES).toMatch(/if \(!appPerson\(req\)\) return reply\.redirect\(`\/login/);
     for (const m of ROUTES.matchAll(/app\.(get|post)\(`\$\{OPERATOR_BASE\}\/([^`]+)`,\s*([a-zA-Z]+)/g)) {
       if (doorOnly.includes(m[2]!)) continue;
       expect(['consolePage', 'consoleAction'], `${m[1]} /operator/${m[2]}`).toContain(m[3]);
@@ -69,7 +71,7 @@ describe('Rule 195 · the operator console, from its source', () => {
   });
 
   it('the door says plainly why it will not open', () => {
-    expect(renderDoor({ kind: 'not_operator' })).toContain('not on the operator list');
+    expect(renderDoor({ kind: 'no_mail' })).toMatch(/mail/i);
     expect(renderDoor({ kind: 'code', to: 'sa•••@x.example' })).toContain('name="code"');
   });
 
