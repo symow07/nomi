@@ -417,7 +417,7 @@ ul { margin:0; padding:0; }
 #recap .next .go { display:inline-flex; gap:14px; align-items:center; font-size:26px; font-weight:600; padding:16px 30px; border-radius:999px; background:linear-gradient(90deg, ${BRAND}, #d1338a); color:#fff; }
 #recap .course { position:absolute; left:150px; top:70px; display:flex; align-items:center; gap:16px; font-size:22px; opacity:.7; }
 #recap .course .mark { width:34px; height:34px; color:#fff; }
-#recap .steps { position:absolute; left:150px; right:150px; bottom:76px; display:flex; gap:10px; }
+#recap .steps { position:absolute; left:150px; right:150px; bottom:170px; display:flex; gap:10px; }
 #recap .steps i { flex:1; height:6px; border-radius:6px; background:rgba(255,255,255,.18); overflow:hidden; }
 #recap .steps i b { display:block; height:100%; background:#fff; transform-origin:${dir === 'rtl' ? '100%' : '0'} 50%; transform:scaleX(0); }
 </style></head><body><div id="stage">
