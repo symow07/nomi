@@ -287,7 +287,7 @@ function odooBlock(locale: Locale, o: NonNullable<BooksSystems['odoo']>): string
   const c = o.connection;
   const form = `<form method="post" action="/app/books/odoo/connect" class="pform">
       <label class="pq"><span>${esc(t(locale, 'books.odoo.url'))}</span><input type="url" name="url" required placeholder="https://" inputmode="url" autocomplete="off" /></label>
-      <label class="pq"><span>${esc(t(locale, 'books.odoo.name'))}</span><input type="text" name="database" required autocomplete="off" /></label>
+      <label class="pq"><span>${esc(t(locale, 'books.odoo.name'))}</span><input type="text" name="database" required autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
       <label class="pq"><span>${esc(t(locale, 'books.odoo.key'))}</span><input type="password" name="key" required autocomplete="off" /></label>
       <p class="caption muted">${esc(t(locale, 'books.odoo.keyHelp'))}</p>
       <label class="pq"><span>${esc(t(locale, 'books.odoo.expires'))}</span><input type="date" name="expires" required /></label>
