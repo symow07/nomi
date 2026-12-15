@@ -1,7 +1,10 @@
 import * as show from './values.js';
 import { verifyStripeEvent } from '../../billing/stripe.js';
-import { billingState, plansOnOffer, ownPlan, chooseBilling, setStripeCustomer, setExtraCeiling, billingHoldReason, cardNeeded, billingRequiredOn } from '../../db/billing.js';
-import { renderBilling, BILLING_CEILING_ACTION } from './billing.js';
+import { billingState, plansOnOffer, plansFor, ownPlan, chooseBilling, setStripeCustomer, setExtraCeiling, billingHoldReason, cardNeeded, billingRequiredOn } from '../../db/billing.js';
+import { renderBilling, BILLING_CEILING_ACTION, OWN_KEY_ACTION, OWN_KEY_REMOVE_ACTION } from './billing.js';
+import { ownKeyState, removeOwnKey, saveOwnKey } from '../../db/modelKeys.js';
+import { isOwnProvider, keyShapeOk, lastFour, tryOwnKey } from '../../llm/ownKey.js';
+import { encryptSecret } from '../../security/credentials.js';
 import { handleStripeEvent } from '../../pipeline/billing.js';
 import { ownerLoginEmail } from '../../db/backups.js';
 import type { FastifyInstance } from 'fastify';
@@ -80,7 +83,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return '';
     const facts = await withTenantTx(deps.db, bid.value, async (tx) => ({
-      state: await billingState(tx), plans: await plansOnOffer(tx), plan: await ownPlan(tx),
+      state: await billingState(tx), plans: await plansOnOffer(tx), plan: await ownPlan(tx), ownKey: await ownKeyState(tx),
       hold: await billingHoldReason(tx), cardFirst: await cardNeeded(tx), trialEndHolds: await billingRequiredOn(tx),
       counts: (await sql<{ people: number; assistants: number }>`
         select (select count(*)::int from people where business_id = ${bid.value}::uuid and archived_at is null) as people,
@@ -90,7 +93,8 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     // Phase 6 — back from Stripe with a card Stripe has not confirmed yet: the page watches for it.
     const confirming = card === 'saved' && !facts.state.cardSavedAt && Boolean(deps.stripe) && facts.state.billed;
     return renderBilling({
-      configured: Boolean(deps.stripe), state: facts.state, plans: facts.plans, plan: facts.plan,
+      configured: Boolean(deps.stripe), state: facts.state, plans: plansFor(facts.plans, facts.ownKey !== null), plan: facts.plan,
+      ownKey: facts.ownKey, ownKeyOffered: Boolean(deps.credentialKey), now: new Date(),
       people: facts.counts?.people ?? 0, assistants: facts.counts?.assistants ?? 0,
       returned: card === 'saved' || card === 'cancelled' ? card : null,
       hold: facts.hold, cardFirst: facts.cardFirst, trialEndHolds: facts.trialEndHolds,
@@ -113,6 +117,50 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     const ok = await withTenantTx(deps.db, bid.value, (tx) => setExtraCeiling(tx, ceiling, `owner:${personOf(s).id}`)).catch(() => null);
     if (ok === null) return flashTo(reply, '/app/settings/billing', 'billing.flash.failed');
     return flashTo(reply, '/app/settings/billing', ok ? 'j3.flash.ceilingSaved' : 'billing.flash.notBilled');
+  });
+
+  /**
+   * Rule 192 (0285) — the workspace's own OpenAI or Anthropic key: its shape checked, then one tiny question asked of
+   * the company with it, and only a key that answered is sealed and saved. The key is never logged, never put back in
+   * the page, never in a flash. Owner-only, as Billing is.
+   */
+  app.post(OWN_KEY_ACTION, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'billing', '/app/settings/billing');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const back = '/app/settings/billing#own-key';
+    if (!bid.ok || !deps.credentialKey) return flashTo(reply, back, 'ownKey.flash.unavailable');
+    const body = (req.body as { provider?: unknown; key?: unknown } | undefined) ?? {};
+    const provider = body.provider;
+    const key = String(body.key ?? '').trim();
+    if (!isOwnProvider(provider) || !keyShapeOk(provider, key)) return flashTo(reply, back, 'ownKey.flash.shape');
+    const tried = await (deps.ownKeyTry ?? tryOwnKey)(provider, key);
+    if (!tried.ok) return flashTo(reply, back, `ownKey.flash.${tried.why}`);
+    const sealed = encryptSecret(key, deps.credentialKey);
+    const saved = await withTenantTx(deps.db, bid.value, async (tx) => {
+      await saveOwnKey(tx, { businessId: bid.value, provider, sealed, last4: lastFour(key), by: `owner:${personOf(s).id}` });
+      return (await ownPlan(tx))?.ownKey === true;
+    }).then((ownKeyPlan) => ({ ownKeyPlan }), () => null);
+    if (!saved) return flashTo(reply, back, 'billing.flash.failed');
+    deps.ownKeys?.put(bid.value, { provider, key, failingSince: null, ownKeyPlan: saved.ownKeyPlan });
+    return flashTo(reply, back, 'ownKey.flash.saved');
+  });
+
+  /** Rule 192 — back to Nomi's own account. Refused while the plan is the one sold for an own key. */
+  app.post(OWN_KEY_REMOVE_ACTION, async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'billing', '/app/settings/billing');
+    if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const back = '/app/settings/billing#own-key';
+    if (!bid.ok) return flashTo(reply, back, 'billing.flash.failed');
+    const r = await withTenantTx(deps.db, bid.value, async (tx) => {
+      if ((await ownPlan(tx))?.ownKey === true) return 'plan' as const;
+      return (await removeOwnKey(tx, `owner:${personOf(s).id}`)) ? 'removed' as const : 'none' as const;
+    }).catch(() => null);
+    if (r === null) return flashTo(reply, back, 'billing.flash.failed');
+    if (r === 'plan') return flashTo(reply, back, 'ownKey.flash.planNeedsKey');
+    deps.ownKeys?.put(bid.value, null);
+    return flashTo(reply, back, 'ownKey.flash.removed');
   });
 
   app.post('/app/settings/billing/card', async (req, reply) => {
