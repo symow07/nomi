@@ -295,7 +295,10 @@ d('4.1 · the price and the trial\'s end (requires DATABASE_URL + MIGRATE_DATABA
     // V9 (rules 12 and 76 as amended): the price a month and the customers included, from the row; no trial stored, no free
     // days. Since the site became pages (2026-12-04) the price is on Pricing.
     expect(html).toContain('id="price"');
-    expect(html).toContain('<p class="amt">$49<small>a month</small></p>');
+    // Rule 188 (the owner, 2026-12-14: "There is no $49"): until Nomi opens, the row's figure is not shown; "Coming soon"
+    // stands where it would be, and the plan's other lines stay.
+    expect(html).toContain('<p class="amt tbd">Coming soon</p>');
+    expect(html).not.toContain('$49');
     // V6's invoice (2026-12-08): the customers included are its row, "Included" beside them.
     expect(html).toContain('<li><span>300 customers a month</span><span>Included</span></li>');
     expect(html).not.toContain('days free');

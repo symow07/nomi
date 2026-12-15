@@ -7,7 +7,7 @@ takes the next free number, a line here, and its text in the area's file.
 | Area | File | Read it before touching |
 |---|---|---|
 | Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: the disclosure gate, Stop, ceilings, the ramp, the send path. |
-| The assistant | [`rules/assistant.md`](rules/assistant.md) | How the assistant answers: honesty, hand-offs, voice, procedures, Copilot, what it knows. |
+| The assistant | [`rules/assistant.md`](rules/assistant.md) | How the assistant answers: honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
 | Pages and design | [`rules/pages.md`](rules/pages.md) | How owner pages are built: design, values, Today, the calendar, navigation, Reports, help. |
 | Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, the conversation page, the reply box, the customer record. |
@@ -115,9 +115,9 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **89** The fallback, at Anthropic's own address · [`operations`](rules/operations.md)
 - **90** The assistant says "I", and promises only what happens · [`assistant`](rules/assistant.md)
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
-- **92** Block 1 of the finishing roadmap, the items without a migration · [`books`](rules/books.md)
-- **93** Block 1's records: a reply's quote, larger-order discount, practice media, Page unsubscribed on closure · [`books`](rules/books.md)
-- **94** The books' country packs: Morocco, the United Kingdom, the United States · [`books`](rules/books.md)
+- **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
+- **93** Block 1's records: a reply's quote, larger-order discount, practice media, Page unsubscribed · [`books`](rules/books.md)
+- **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
 - **97** The Books home is wired to the rows behind it · [`books`](rules/books.md)
@@ -210,6 +210,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **184** Inter and Newsreader · [`pages`](rules/pages.md)
 - **185** Spot emoji · [`pages`](rules/pages.md)
 - **186** Text has room in its box · [`pages`](rules/pages.md)
+- **188** Site: Coming soon · [`pages`](rules/pages.md)
 
 ## Read next
 

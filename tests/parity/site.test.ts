@@ -22,10 +22,12 @@ import { validateEnv } from '../../src/main.js';
 
 const plan = { id: 'nomi', name: 'Nomi', amountMinor: 4900, currency: 'usd', period: 'month' as const, customersAMonth: 300,
   seats: null, assistants: 1, stripePriceId: 'price_launch01', extraAmountMinor: 20 };
-type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean; extra?: boolean };
+type Over = { trialDays?: number | null; cardFirst?: boolean; signUp?: string | null; contact?: string | null; priced?: boolean; noindex?: boolean; extra?: boolean; priceShown?: boolean };
 const input = (o: Over = {}) => ({
   locale: 'en' as const, path: (o.noindex ? '/site' : '/') as '/site' | '/', contact: o.contact === undefined ? 'hello@example.test' : o.contact,
   signIn: 'https://app.example.test/login', signUp: o.signUp ?? null, request: '/request', noindex: o.noindex ?? false,
+  // The price tests below read the figures as shown; rule 188's own tests pass false (the default in production).
+  priceShown: o.priceShown ?? true,
   pricing: o.priced === false ? null : {
     plans: [{ ...plan, extraAmountMinor: o.extra === false ? null : plan.extraAmountMinor }],
     trialDays: o.trialDays === undefined ? 14 : o.trialDays, cardFirst: o.cardFirst ?? true,
@@ -448,3 +450,56 @@ describe('Phase 5 · which host is the site', () => {
   });
 });
 
+
+describe('The site · Coming soon stickers (rule 188)', () => {
+  const sticker = /<p class="soon at-(hero|head|bill)"><span class="snk"><b>Coming<\/b><i>soon<\/i><\/span><\/p>/g;
+  const at = (html: string) => [...html.matchAll(sticker)].map((m) => m[1]);
+
+  it('Home carries one by its headline and one on the price\'s invoice', () => {
+    expect(at(site())).toEqual(['hero', 'bill']);
+    // The sticker sits after the headline, never inside it: the h1 still reads as the two lines alone.
+    expect(site()).toMatch(/in the books\.<\/span><\/h1><p class="soon at-hero">/);
+    // No published price: no invoice, so only the headline's.
+    expect(at(site({ priced: false }))).toEqual(['hero']);
+  });
+
+  it('Pricing carries one by its title, with or without a published price, and one on the invoice when there is one', () => {
+    expect(at(page('pricing'))).toEqual(['head', 'bill']);
+    expect(at(page('pricing', { priced: false }))).toEqual(['head']);
+    expect(page('pricing')).toContain('<div class="ttl"><h1 id="ph-h">What it costs.</h1><p class="soon at-head">');
+  });
+
+  it('no other page carries one', () => {
+    for (const s of SITE_SLUGS.filter((x) => x !== 'pricing')) expect(at(page(s)), s).toEqual([]);
+  });
+
+  it('is drawn in CSS alone: tape and ring are pseudo-elements, its class names clash with no other site rule', () => {
+    expect(PAGES_CSS).toMatch(/\.soon:after\{[^}]*clip-path:polygon\(/);
+    expect(PAGES_CSS).toMatch(/\.soon:before\{[^}]*dashed/);
+    expect(PAGES_CSS).toContain('@media (prefers-reduced-motion:reduce){.soon{animation:none}}');
+    // Each of the sticker's classes is defined only for the sticker itself.
+    const css = `${PAGES_CSS}\n${SCENES_CSS}`;
+    for (const c of ['snk', 'at-hero', 'at-head', 'at-bill', 'ttl']) {
+      const uses = [...css.matchAll(new RegExp(`\\.${c}(?![\\w-])`, 'g'))].length;
+      const own = [...css.matchAll(new RegExp(`\\.soon(?:\\.| \\.)${c}(?![\\w-])|^\\.${c}\\{|[ ,}]\\.${c}\\{`, 'gm'))].length;
+      expect(uses, c).toBe(own);
+    }
+  });
+
+  it('until the owner shows the price, no figure is anywhere: "Coming soon" stands where the amount was', () => {
+    const hidden = { priceShown: false };
+    for (const html of [site(hidden), page('pricing', hidden)]) {
+      const sec = section(html, 'price');
+      expect(sec).toContain('<p class="amt tbd">Coming soon</p>');
+      expect(sec).toContain('<span>Total</span><b class="tbd">Coming soon</b>');
+      expect(sec).toContain('<li><span>300 customers a month</span><span>Included</span></li>');
+      expect(sec).not.toMatch(/further customer/i);
+    }
+    // The demo shop's own prices ($50, $63) stay in its scenes; Nomi's own ($49, $0.20 each) are nowhere.
+    for (const [name, html] of all(hidden)) expect(text(html), name).not.toMatch(/\$49|\$0\.20|\bIn USD\b|\$\d+ a month/);
+    expect(text(page('pricing', hidden))).toContain('each further customer that month is added to your next invoice');
+    // Production passes nothing: hidden is the default.
+    const { priceShown: _, ...bare } = input();
+    expect(renderSitePage('pricing', bare)).toContain('<p class="amt tbd">Coming soon</p>');
+  });
+});

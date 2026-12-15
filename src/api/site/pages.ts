@@ -26,6 +26,8 @@ export type PageContent = {
   readonly tabs?: readonly Tab[];
   readonly how?: readonly (readonly [string, string])[];
   readonly never?: readonly [string, string];
+  /** The page carries the "Coming soon" sticker by its title (rule 188): Pricing, while Nomi is not open yet. */
+  readonly soon?: boolean;
   /** Drawn before the questions. */
   readonly more?: string;
   readonly faqs: readonly Faq[];
@@ -57,10 +59,16 @@ export const faqList = (faqs: readonly Faq[]): string =>
 export const faqSection = (faqs: readonly Faq[], more = ''): string =>
   `<section class="faq" id="questions" aria-labelledby="faq-h"><div class="wrap qa"><div class="qh"><p class="tag">Before you ask</p><h2 class="h2" id="faq-h">Questions.</h2></div><div class="ql">${faqList(faqs)}${more}</div></div></section>`;
 
+/** The "Coming soon" sticker (the owner, 2026-12-14: Nomi is not open for business yet, so the price and the promise
+ * carry a hand-made sticker, held on with tape, like a magazine's "sale" stamp). Paper and magenta ink, drawn in CSS
+ * alone (no svg: rule 188). `at` places it: `hero` by Home's headline, `head` by a page's title, `bill` on the invoice. */
+export const soonSticker = (at: 'hero' | 'head' | 'bill'): string =>
+  `<p class="soon at-${at}"><span class="snk"><b>Coming</b><i>soon</i></span></p>`;
+
 /** A page from its parts. */
 export function pageBody(c: Chrome, slug: SitePageSlug, p: PageContent): string {
   const open = `<section class="ph field" aria-labelledby="ph-h"><div class="wrap pg solo">
-<div class="pw"><p class="for">${esc(p.kicker)}</p><h1 id="ph-h">${esc(p.title)}</h1><p class="lead">${p.lead}</p><div class="acts"><a class="btn w" href="${esc(c.go.href)}">${esc(c.go.label)}</a></div></div>
+<div class="pw"><p class="for">${esc(p.kicker)}</p>${p.soon ? `<div class="ttl"><h1 id="ph-h">${esc(p.title)}</h1>${soonSticker('head')}</div>` : `<h1 id="ph-h">${esc(p.title)}</h1>`}<p class="lead">${p.lead}</p><div class="acts"><a class="btn w" href="${esc(c.go.href)}">${esc(c.go.label)}</a></div></div>
 </div></section>${p.scene ? `\n<section class="sceneband" aria-label="${esc(p.kicker)}, in the app"><div class="wrap">${p.scene}</div></section>` : ''}`;
   return `${siteBar(c)}
 <main id="content" tabindex="-1">${open}
@@ -289,20 +297,22 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
       next: 'pricing',
     };
     case 'pricing': {
-      const extra = plan?.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
+      const shown = v.priceShown === true;
+      const extra = shown && plan?.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
       const priceBlock = plan
         ? `${priceSheet(v, mark)}
 <section class="howstart"><div class="wrap hs2"><div><p class="tag">How you start</p><h2 class="h2">From sign-up to your first customer.</h2></div><div><ol class="path">${start.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="note">${esc(start.line)}</p></div></div></section>
 <section class="incl"><div class="wrap"><p class="tag">Everything is in it</p><h2 class="h2">One plan, every part.</h2><ul class="kept rv">${PRODUCT_PAGES.map((p) => `<li><b>${esc(p.name)}</b><span>${esc(p.line)}.</span></li>`).join('')}<li><b>Books</b><span>Invoices, payments, bank and reports.</span></li></ul></div></section>`
         : `<section class="price"><div class="wrap"><p class="lead">The price is not published yet. Ask for access, and we will tell you before anything is charged.</p></div></section>`;
       return {
-        kicker: 'Pricing', title: 'What it costs.',
-        lead: plan ? `One plan, with everything in it. ${esc(sitePrice(plan.amountMinor, plan.currency))} a month.` : 'One plan, with everything in it.',
+        kicker: 'Pricing', title: 'What it costs.', soon: true,
+        lead: plan && shown ? `One plan, with everything in it. ${esc(sitePrice(plan.amountMinor, plan.currency))} a month.` : 'One plan, with everything in it.',
         description: 'One plan with everything in it.',
         after: priceBlock,
         faqs: [
           ...(plan ? [[`What counts toward the ${plan.customersAMonth}?`, `Each customer who is sent a reply in a month counts once, however many messages they send, whether Nomi sent it alone or you approved it. A draft you throw away never counts. Months are counted in UTC.`] as Faq] : []),
           ...(plan && extra ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, Nomi keeps answering, and each further customer that month costs ${esc(extra)}, added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
+          ...(plan && !shown && plan.extraAmountMinor ? [[`What happens after ${plan.customersAMonth}?`, `Once the plan is paid, Nomi keeps answering, and each further customer that month is added to your next invoice. You can set a limit on how many, and you are told before you reach the ${plan.customersAMonth}.`] as Faq] : []),
           startFaq, ['Can I stop?', 'Yes. The data page in Settings downloads everything and closes the workspace.'], dataFaq,
         ],
         next: 'trust',
@@ -350,8 +360,10 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
   const plan = v.pricing?.plans[0] ?? null;
   if (!plan) return '';
   const days = v.pricing?.trialDays ?? null;
+  // Rule 188: until the owner shows the price, no figure is drawn; "Coming soon" stands where the amount would.
+  const shown = v.priceShown === true;
   const amt = sitePrice(plan.amountMinor, plan.currency);
-  const extra = plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
+  const extra = shown && plan.extraAmountMinor ? sitePrice(plan.extraAmountMinor, plan.currency) : null;
   const per = plan.period === 'year' ? 'a year' : 'a month';
   const rows: (readonly [string, string])[] = [
     ['Nomi, on every channel you connect', 'Included'],
@@ -363,12 +375,12 @@ export function priceSheet(v: SiteInput, mark: string, more = ''): string {
     ...(extra ? [['Each further customer that month', `${extra} each`] as const] : []),
   ];
   return `<section class="price" id="price" aria-labelledby="price-h"><div class="wrap cols">
-<div class="l"><p class="tag">The price</p><h2 class="h2" id="price-h">One price. Everything in it.</h2><p class="amt">${esc(amt)}<small>${per}</small></p>
+<div class="l"><p class="tag">The price</p><h2 class="h2" id="price-h">One price. Everything in it.</h2>${shown ? `<p class="amt">${esc(amt)}<small>${per}</small></p>` : '<p class="amt tbd">Coming soon</p>'}
 <p class="pnote">${days ? `${days} days free, counted from the day your first channel can reach your customers. Nothing is charged before they end.` : esc(startOf(v).line)}</p>
 <div class="acts"><a class="btn" href="${esc(v.signUp ?? v.request ?? '/request')}">${esc(startLabel(v))}</a>${more}</div></div>
 <div class="bill rv"><p class="bh"><b>Invoice</b><span>To your business, ${per === 'a year' ? 'each year' : 'each month'}</span></p>
 <ul>${rows.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
-<p class="btot"><span>Total</span><b>${esc(amt)}</b></p><p class="bf">In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}</p><span class="bseal" aria-hidden="true">${mark}</span></div>
+<p class="btot"><span>Total</span>${shown ? `<b>${esc(amt)}</b>` : '<b class="tbd">Coming soon</b>'}</p><p class="bf">${shown ? `In ${esc(plan.currency.toUpperCase())}.${extra ? ' Further customers are added to the next invoice.' : ''}` : 'The price is published the day Nomi opens.'}</p><span class="bseal" aria-hidden="true">${mark}</span>${soonSticker('bill')}</div>
 </div></section>`;
 }
 
