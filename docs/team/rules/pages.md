@@ -138,6 +138,7 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **One way in.** The profile pop-up's **Help** row opens the help of the page it is pressed on (`/app/help/page?from=<page>`), in the shell's sheet beside the page as the "?" did, with that page's "On this page", notes and guides; on the help pages, or with no page known, it is the help home. On a phone, where no face is drawn, the More menu's Help does the same.
    - **The help home is one link away:** the page's help ends with "Every guide" (`/app/help`).
    - Tests: `tests/parity/help-panel.test.ts`, `tests/integration/help-panel.test.ts`, `navigation-ready.test.ts`.
+198. **Today's pipeline: every stage centred and even (the owner, 2026-12-15: "Price given … it's out of place … make sure all of them are perfectly aligned. We can size them down"; no migration; `splitToday.ts` `pipeline`, `todayFaceStyle.ts`).** Amends rule 166's wave. The lobes are fuller (taller, shorter waists) so each stage's words sit inside its own lobe. The figures, labels and amounts scale with the card (container units, never above their tokens `hero`, `small`, `caption`), so the drawing is the same at every width, desktop and phone. All stages share three rows (figure, label, amount): every figure on one line, every label on one line, every amount on one line, each centred on its lobe. A label too long for its lobe wraps, balanced, inside it; it never spills past the outline. Tests: `tests/parity/rule-198-pipeline-even.test.ts`, `tests/integration/split-today.test.ts`.
 
 ## Read next
 

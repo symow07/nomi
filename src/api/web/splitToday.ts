@@ -151,9 +151,10 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
  * Rule 166 — the sales pipeline as one glassy wave (the owner's reference, 2026-12-11): every stage a soft lobe of one
  * outline, joined to the next by a narrow waist, the first stage filled deep magenta. The drawing says only the order
  * of the stages; the figures say the numbers. A flow, so it reads from the start of the line in every language.
+ * Rule 198 (2026-12-15): the lobes are full enough that every stage's words sit inside its own lobe.
  */
 function pipeline(stages: readonly { readonly cls: string; readonly label: string; readonly n: number; readonly value: string | null }[], locale: Locale): string {
-  const n = stages.length, W = 100, H = 78, cy = H / 2, R = 37, waist = 12, total = W * n;
+  const n = stages.length, W = 100, H = 96, cy = H / 2, R = 45, waist = 13, total = W * n;
   const f = (v: number): string => v.toFixed(1);
   const cx = (i: number): number => W * i + W / 2;
   // The top edge, left to right: a round cap, then each lobe's crest and the waist after it; the bottom mirrors it.
@@ -164,11 +165,11 @@ function pipeline(stages: readonly { readonly cls: string; readonly label: strin
       const fromX = i === 0 ? 2 : x - W / 2, fromY = i === 0 ? cy : cy + sgn * waist;
       const toX = i === n - 1 ? total - 2 : x + W / 2, toY = i === n - 1 ? cy : cy + sgn * waist;
       out.push(i === 0
-        ? `C${f(fromX)} ${f(cy + sgn * R * 0.62)} ${f(x - W * 0.3)} ${f(cy + sgn * R)} ${f(x)} ${f(cy + sgn * R)}`
-        : `C${f(fromX + W * 0.2)} ${f(fromY)} ${f(x - W * 0.3)} ${f(cy + sgn * R)} ${f(x)} ${f(cy + sgn * R)}`);
+        ? `C${f(fromX)} ${f(cy + sgn * R * 0.62)} ${f(x - W * 0.36)} ${f(cy + sgn * R)} ${f(x)} ${f(cy + sgn * R)}`
+        : `C${f(fromX + W * 0.12)} ${f(fromY)} ${f(x - W * 0.36)} ${f(cy + sgn * R)} ${f(x)} ${f(cy + sgn * R)}`);
       out.push(i === n - 1
-        ? `C${f(x + W * 0.3)} ${f(cy + sgn * R)} ${f(toX)} ${f(cy + sgn * R * 0.62)} ${f(toX)} ${f(toY)}`
-        : `C${f(x + W * 0.3)} ${f(cy + sgn * R)} ${f(toX - W * 0.2)} ${f(toY)} ${f(toX)} ${f(toY)}`);
+        ? `C${f(x + W * 0.36)} ${f(cy + sgn * R)} ${f(toX)} ${f(cy + sgn * R * 0.62)} ${f(toX)} ${f(toY)}`
+        : `C${f(x + W * 0.36)} ${f(cy + sgn * R)} ${f(toX - W * 0.12)} ${f(toY)} ${f(toX)} ${f(toY)}`);
     }
     return out;
   };
