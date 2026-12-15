@@ -147,6 +147,16 @@ jobs:
           npm run seed:demo
           npm run seed:sandbox
 
+      # A test that waits on the database says only "timed out" (the search test, pull request 641, 2026-12-16: 5 s for
+      # what takes 0.1 s, and nothing left to say why). So the database writes down every wait for a lock over a second
+      # and every statement over two, and a failed shard prints them.
+      - name: The database notes what is slow
+        run: |
+          for s in "log_lock_waits = on" "log_min_duration_statement = '2s'" "log_checkpoints = on"; do
+            psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -qc "alter system set $s"
+          done
+          psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "select pg_reload_conf()"
+
       # `vitest run` EXITS 0 WHEN EVERYTHING IS SKIPPED, and every file in
       # tests/integration/ self-skips on a missing DATABASE_URL. Unset or rename
       # that variable and this job went green having run none of it: RLS
@@ -164,6 +174,12 @@ jobs:
       - name: Integration suite, again
         if: github.event_name != 'pull_request'
         run: node tools/run-integration.mjs --shard ${{ matrix.shard }}/${{ env.SHARDS }} --walk "$WALK"
+
+      - name: What the database waited for
+        if: failure()
+        run: |
+          docker logs "${{ job.services.postgres.id }}" 2>&1 \
+            | grep -E "still waiting for|acquired .* after|duration: |checkpoint complete|deadlock|terminat" | tail -n 120 | cut -c1-400 || true
 
       # Where the authorization walk spends its time, pass by pass (it is most of one shard). Read-only: the walk
       # writes this report at its end when AUTHZ_WALK_REPORT names a file; nothing is judged from it here.

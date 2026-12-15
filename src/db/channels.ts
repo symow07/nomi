@@ -68,9 +68,10 @@ export function channelStore(
         origin: 'employee' | 'owner' | 'outreach'; sending_since: Date | null;
         kind: string; media_url: string | null; channel: string; subject: string | null;
         automated: boolean; asks: PendingQuestion | null; notice: 'handoff' | 'opt_out' | null; approved: boolean;
+        next_retry_at: Date | null;
       }>`
         select id, seq, status, requires_order, attempts, sent_at, to_wa_id, body,
-               origin, sending_since, kind, media_url, channel, subject, asks, notice, approved,
+               origin, sending_since, kind, media_url, channel, subject, asks, notice, approved, next_retry_at,
                -- C4.b — released by a follow-up schedule rather than a person; S6 (0202) — or a survey the sweep asked.
                -- 0226 — or an invoice reminder the sweep sent.
                (exists (select 1 from sequence_sends ss where ss.outbound_id = outbound_messages.id)
@@ -78,7 +79,6 @@ export function channelStore(
                 or exists (select 1 from survey_asks sa where sa.outbound_id = outbound_messages.id)) as automated
           from outbound_messages
          where conversation_id = ${conversationId}
-           and (next_retry_at is null or next_retry_at <= now())
          order by seq
       `.execute(tx);
 
@@ -134,7 +134,7 @@ export function channelStore(
         id: r.id, seq: r.seq, status: r.status, requiresOrder: r.requires_order,
         attempts: r.attempts, sentAt: r.sent_at, to: r.to_wa_id ?? '', body: r.body,
         origin: r.origin, sendingSince: r.sending_since,
-        kind: r.kind, mediaUrl: r.media_url,
+        kind: r.kind, mediaUrl: r.media_url, retryAt: r.next_retry_at,
         channel: r.channel, subject: r.subject,
         ...(r.automated ? { automated: true } : {}),
         ...(r.asks ? { asks: r.asks } : {}),
@@ -538,6 +538,10 @@ export async function ensureConversation(
   profileName: string | null,
   channel: 'whatsapp' | 'email' | 'instagram' | 'messenger' | 'web_chat' | 'telegram' | 'tiktok' = 'whatsapp',
 ): Promise<{ conversationId: string; clientId: string }> {
+  // One person at a time (2026-12-16). Two first messages sent a moment apart ("Hi", "how much is it?") arrive as two
+  // deliveries at once: each found nobody, each made a customer, and the second one's had no address to answer on, so
+  // that message was never answered. The second now waits here and finds what the first made. Held to the commit.
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`first-contact:${businessId}:${channel}:${identity}`}, 0))`.execute(tx);
   // A WhatsApp id is looked for in both its forms (`phoneVariants`): a Mexican or Brazilian customer the owner
   // brought in from a file, or added by hand, is stored under the number as typed, which is not the id WhatsApp
   // writes from. The exact id wins when both exist.

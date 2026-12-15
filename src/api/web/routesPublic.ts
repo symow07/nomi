@@ -34,6 +34,7 @@ import {
 } from './layout.js';
 import { mountWebChat } from './webChat.js';
 import { renderClosed } from './erasure.js';
+import { decoded } from './session.js';
 import { dayKey } from '../../core/owner/i18n/format.js';
 import { BOT_CHECK_WIDGET } from './botCheck.js';
 import { publicFetcher } from '../../net/publicFetch.js';
@@ -321,7 +322,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     if (!found || !bid?.ok) return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
     const view = await withTenantTx(deps.db, bid.value, async (tx) => invoicePdfViewOf(tx, bid.value, found.invoiceId, dayKey(new Date(), await zoneOf(tx, bid.value))));
     const bytes = view ? invoicePdf(view) : null;
-    if (!view || !bytes || decodeURIComponent(name) !== invoicePdfFilename(view.key)) {
+    if (!view || !bytes || decoded(name) !== invoicePdfFilename(view.key)) {
       return reply.code(404).type('text/plain; charset=utf-8').header('cache-control', 'no-store').send('Not found');
     }
     return reply.type('application/pdf')

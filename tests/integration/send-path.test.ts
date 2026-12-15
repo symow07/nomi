@@ -17,6 +17,8 @@ import type { ChannelAdapter, SendResult } from '../../src/channels/contract.js'
  *   B6 — Send pressed after "Hand to me" said sent, and the reply was cancelled as handed off.
  *   B7 — a queue that failed after an approval left the draft approved, nothing sent, and no way to send it again.
  *   B8 — two identical replies approved minutes apart: the second was silently dropped as a duplicate.
+ *   V1 — a provider too busy to take a reply (429, 5xx): the retry was written on the row and no job ever came back
+ *        for it, so the reply stayed queued until the customer happened to write again (2026-12-16).
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -49,7 +51,7 @@ d('Audit batch 1 · the send path, in production\'s composition (requires DATABA
   /** What each send saw and did: the body, and the row's status as ANOTHER connection read it during the call. */
   const sends: { to: string; body: string; seenFromOutside: string | null }[] = [];
   /** How the next send to a body behaves: answer as the provider, or throw as a call cut off would. */
-  const behaviour = new Map<string, 'throw'>();
+  const behaviour = new Map<string, 'throw' | 'busy once'>();
   let n = 0;
 
   const q = async <R>(fn: (tx: import('../../src/db/client.js').Tx) => Promise<R>): Promise<R> => {
@@ -138,6 +140,7 @@ d('Audit batch 1 · the send path, in production\'s composition (requires DATABA
           select status from outbound_messages where business_id = ${BIZ}::uuid and body = ${body}
            order by created_at desc limit 1`.execute(t))).rows[0]?.status ?? null;
         sends.push({ to, body, seenFromOutside: seen });
+        if (behaviour.get(body) === 'busy once') { behaviour.delete(body); return { ok: false, retryable: true, error: '503: busy (test)' }; }
         if (behaviour.get(body) === 'throw') {
           behaviour.delete(body);
           throw new Error('the process went away mid-call (test)');
@@ -267,5 +270,20 @@ d('Audit batch 1 · the send path, in production\'s composition (requires DATABA
     // Before: one row — the second approval's reply was dropped as a duplicate of the first, though the page said sent.
     await until(async () => ((await rowsOf(cid)).filter((r) => r.body === body).length === 2 ? true : undefined), 'a second row');
     await until(async () => (sentTo(body).length === 2 ? true : undefined), 'the second reply to be sent');
+  }, 90_000);
+
+  it('V1 · a provider too busy to take it is asked again by itself, and what came after it waits its turn', async () => {
+    const cid = await customer('077');
+    const [first, second] = [`Busy first ${RUN}`, `Busy second ${RUN}`];
+    behaviour.set(first, 'busy once');
+    expect((await approve(cid, await draft(cid, first))).statusCode).toBeLessThan(400);
+    await until(async () => (sentTo(first).length > 0 ? true : undefined), 'the first try');
+    expect((await approve(cid, await draft(cid, second))).statusCode).toBeLessThan(400);
+    // Nothing else touches the conversation from here: no message, no receipt, no tick of ours.
+    await until(async () => (sentTo(first).length > 1 ? true : undefined), 'the second try');
+    await until(async () => ((await rowsOf(cid)).find((r) => r.body === first)?.status === 'sent' ? true : undefined), 'it to be sent');
+    await delivered(cid);
+    await until(async () => (sentTo(second).length > 0 ? true : undefined), 'the one after it');
+    expect(sends.filter((x) => x.body === first || x.body === second).map((x) => x.body)).toEqual([first, first, second]);
   }, 90_000);
 });

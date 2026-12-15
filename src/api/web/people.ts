@@ -16,6 +16,8 @@ import { plainRows } from './patterns.js';
 import { TEAM_GROUPS_PAGE } from './teamGroups.js';
 import type { Assistant } from '../../core/owner/assistants.js';
 import * as show from './values.js';
+import { workspaceZone } from './zone.js';
+import { dayKey } from '../../core/owner/i18n/format.js';
 import type { RotationView } from '../../db/rotation.js';
 import type { TeamSees } from '../../db/whoSees.js';
 
@@ -301,8 +303,9 @@ export const roleAction = (id: string): string => `/app/settings/people/${id}/ro
 /** Where Team is drawn, and where its one Save is sent (rule 104). */
 export const TEAM_PAGE = '/app/settings/team';
 /** The day a person is away until, as the page's date field shows it (and as the Save compares what it was sent). */
-export const awayDay = (awayUntil: Date | null, now: Date): string =>
-  awayUntil !== null && awayUntil.getTime() > now.getTime() ? awayUntil.toISOString().slice(0, 10) : '';
+export const awayDay = (awayUntil: Date | null, now: Date, zone: string): string =>
+  // Kept as the first moment of the day after, in the workspace's zone: the day picked is the one that moment ends.
+  awayUntil !== null && awayUntil.getTime() > now.getTime() ? dayKey(new Date(awayUntil.getTime() - 1), zone) : '';
 
 /** Team's two sub-pages (jury fix S4): the invite form, and the whole table of what each role can do. */
 export const TEAM_INVITE_PAGE = '/app/settings/team/invite';
@@ -367,7 +370,7 @@ export function renderPeople(v: PeopleView, locale: Locale, flash: Flash | null,
     const id = esc(p.id);
     return `${cell('turn.inTurn', `${rowSwitch(locale, { action: `/app/settings/people/${p.id}/in-turn`, on: r.inRotation, label: `${t(locale, 'turn.inTurn')}: ${p.name}` })}${
         r.lastGivenAt ? `<span class="caption muted">${esc(t(locale, 'turn.lastGiven', { when: show.when(locale, r.lastGivenAt, now) }))}</span>` : ''}`)}${
-      cell('turn.away', `<input id="tt-away-${id}" type="date" form="${SAVE_FORM}" name="away_${id}" value="${esc(awayDay(r.awayUntil, now))}" aria-label="${esc(`${t(locale, 'turn.away')}: ${p.name}`)}" />`)}`;
+      cell('turn.away', `<input id="tt-away-${id}" type="date" form="${SAVE_FORM}" name="away_${id}" value="${esc(awayDay(r.awayUntil, now, workspaceZone()))}" aria-label="${esc(`${t(locale, 'turn.away')}: ${p.name}`)}" />`)}`;
   };
   const table = `<table class="team-table">
       <caption class="sa-vh">${esc(t(locale, 'ws.team.people'))}</caption>
