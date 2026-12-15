@@ -54,6 +54,8 @@ const SOLAR_OF: Readonly<Record<string, keyof typeof SOLAR>> = {
   month: 'chart-2', 'date-order': 'delivery', 'date-closure': 'calendar-mark',
   // The controls pass (2026-11-25): the search box's own mark, inside the box.
   search: 'magnifier', pick: 'alt-arrow-down',
+  // Rule 197 — the website chat's round send button.
+  send: 'arrow-up',
   // UI Block 7 (F34): the Channels rows without a shape got one (one icon column, one size), and the chat page's Copy.
   // An addition to the table, not a loosening: each new meaning is still held to its own Solar drawing.
   'ch-chat': 'chat-round-dots', 'ch-telegram': 'send-square', 'ch-tiktok': 'music-note', copy: 'copy',
