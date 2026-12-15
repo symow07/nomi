@@ -1,6 +1,7 @@
 import { ASSISTANT_OLD_PREFIXES, ASSISTANT_PAGE_NOW, assistantMoved } from './settingsNavigation.js';
 import { selfServeTrialDays, sitePricing } from '../../db/billing.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { LOCALES, type Locale } from '../../core/owner/i18n/locale.js';
 import { withTenantTx } from '../../db/client.js';
 import { keptFace } from '../../db/faces.js';
 import { loadProof, renderProof, notFoundPage } from './proof.js';
@@ -358,8 +359,13 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     .header('cache-control', 'no-cache').header('x-content-type-options', 'nosniff')
     .header('service-worker-allowed', '/').type('text/javascript; charset=utf-8').send(SERVICE_WORKER));
   // Rule 191 — the page the worker keeps, shown when an installed Nomi opens with no connection. Reads nothing.
+  // The worker asks for it in the page's language (`?l=`, from `/sw.js?l=`), since it sends no cookie.
+  const offlineLocale = (req: FastifyRequest): Locale => {
+    const l = String((req.query as { l?: unknown } | undefined)?.l ?? '');
+    return (LOCALES as readonly string[]).includes(l) ? l as Locale : localeOf(req);
+  };
   app.get(OFFLINE_PATH, async (req, reply) => reply
-    .header('cache-control', 'no-cache').header('x-robots-tag', 'noindex').type('text/html; charset=utf-8').send(renderOffline(localeOf(req))));
+    .header('cache-control', 'no-cache').header('x-robots-tag', 'noindex').type('text/html; charset=utf-8').send(renderOffline(offlineLocale(req))));
   app.get('/manifest.webmanifest', async (_req, reply) => reply
     .header('cache-control', 'public, max-age=3600').type('application/manifest+json').send(appManifest()));
   const ICON_FILES = { 'icon-192': '192', 'icon-512': '512', 'icon-maskable-512': 'maskable-512', 'apple-touch-icon': 'apple-touch' } as const;

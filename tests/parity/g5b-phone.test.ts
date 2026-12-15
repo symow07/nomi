@@ -78,6 +78,21 @@ describe('G5b · the phone\'s worker', () => {
     expect(await open({ mode: 'navigate', method: 'GET', url: '/app/inbox' })).toBe('the offline page');
     expect(kept).toHaveLength(2);   // nothing was kept on the way
   });
+  it('keeps the offline page in the language its page registered it with, and only a language-shaped one', async () => {
+    const keep = async (search: string): Promise<string[]> => {
+      const kept: string[] = [];
+      const handlers: Record<string, (e: unknown) => void> = {};
+      const caches = { open: async (name: string) => ({ add: async (req: { url: string }) => { kept.push(`${name} ${req.url}`); } }) };
+      class Request { constructor(readonly url: string) {} }
+      const self = { location: { origin: 'https://app.nomidoes.com', search }, addEventListener: (n: string, f: (e: unknown) => void) => { handlers[n] = f; }, skipWaiting: async () => undefined };
+      vm.runInNewContext(SERVICE_WORKER, { self, Promise, String, caches, Request });
+      let waited: Promise<unknown> = Promise.resolve();
+      handlers['install']!({ waitUntil: (p: Promise<unknown>) => { waited = p; } }); await waited;
+      return kept;
+    };
+    expect(await keep('?l=fr')).toEqual(['nomi-offline-1?l=fr /offline?l=fr']);
+    expect(await keep('?l=../x')).toEqual(['nomi-offline-1 /offline']);
+  });
   it('a tap on an alert whose address is another site\'s opens the app instead', async () => {
     const handlers: Record<string, (e: unknown) => void> = {};
     const opened: string[] = [];

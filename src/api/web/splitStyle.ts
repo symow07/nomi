@@ -7,7 +7,7 @@
 /** The page gutter centres the overview while retaining room for the rail. */
 const GUT = `max(var(--space-24), calc((100% - 1240px) / 2))`;
 /** Block 3 uses the same separate scrolling region / tab row as the conversation. */
-const RECORD_PAGE = '.owner-shell .layout:has(main :is(.customer-record, .order-record, .customer-orders, .saved-replies-page, .calendar-page, .customer-tools:is(.tool-contacts, .tool-sequences, .tool-sequence, .tool-find, .tool-write, .tool-suppress)))';
+export const RECORD_PAGE = '.owner-shell .layout:has(main :is(.customer-record, .order-record, .customer-orders, .saved-replies-page, .calendar-page, .customer-tools:is(.tool-contacts, .tool-sequences, .tool-sequence, .tool-find, .tool-write, .tool-suppress)))';
 
 export const SPLIT_CSS = `
 /* Rule 38 / 86: the English words isolate direction without changing page alignment. */
