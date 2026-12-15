@@ -192,6 +192,20 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   const party = passkeyParty(deps.publicBaseUrl);
   const json = (reply: FastifyReply, body: Record<string, unknown>) => reply.type('application/json; charset=utf-8').send(body);
   const nope = (reply: FastifyReply, say: string) => json(reply, { ok: false, say });
+  /** The JSON body as an object; a body that came through as text is parsed here (a proxy or parser in between). */
+  const jsonBody = (req: FastifyRequest): Record<string, unknown> => {
+    const b: unknown = req.body;
+    if (typeof b === 'string') { try { const o: unknown = JSON.parse(b); return o && typeof o === 'object' ? o as Record<string, unknown> : {}; } catch { return {}; } }
+    return b && typeof b === 'object' ? b as Record<string, unknown> : {};
+  };
+  /** What a passkey request carried, for the log: names, kinds and lengths only, never a value. */
+  const requestShape = (req: FastifyRequest): Record<string, unknown> => {
+    const b: unknown = req.body;
+    const fields = Object.fromEntries(Object.entries(jsonBody(req)).slice(0, 12)
+      .map(([k, v]) => [k.slice(0, 40), typeof v === 'string' ? `string:${v.length}` : typeof v]));
+    return { content_type: String(req.headers['content-type'] ?? '').slice(0, 80), content_length: req.headers['content-length'] ?? null,
+      body: typeof b, fields, agent: String(req.headers['user-agent'] ?? '').slice(0, 160) };
+  };
   const challengeOf = (raw: unknown): string | null => {
     if (typeof raw !== 'string' || raw.length > 4000) return null;
     try { const c = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { challenge?: unknown }; return clientChallenge(c.challenge); }
@@ -214,7 +228,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const challenge = challengeOf(body['clientDataJSON']);
     const key = credentialId ? await operatorPasskeyKey(deps.db, p.id, credentialId) : null;
     if (!credentialId || !challenge || !key) {
-      app.log.warn({ passkey_refused: !challenge ? 'challenge' : 'unknown_key', client_data: !challenge ? clientDataShape(body['clientDataJSON']) : undefined }, 'operator passkey did not open the console');
+      app.log.warn({ passkey_refused: !challenge ? 'challenge' : 'unknown_key', client_data: !challenge ? clientDataShape(body['clientDataJSON']) : undefined, request: !challenge ? requestShape(req) : undefined }, 'operator passkey did not open the console');
       await refusedOperatorPasskey(deps.db, p.id); return nope(reply, 'That passkey does not open this console. Send yourself a code.'); }
     const ok = checkAssertion(body, { challenge, origin: party.origin, rpId: party.rpId }, key);
     if (!ok) {
@@ -334,12 +348,12 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     renderPasskeys(await opPasskeys(deps.db, token), now, party !== null)));
 
   /** A console call that answers JSON (the passkey page's script): the session, or a sentence to show. */
-  const consoleJson = (draw: (ctx: Ctx, body: Record<string, unknown>, reply: FastifyReply) => Promise<FastifyReply>) =>
+  const consoleJson = (draw: (ctx: Ctx, body: Record<string, unknown>, reply: FastifyReply, req: FastifyRequest) => Promise<FastifyReply>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
       const token = tokenHashOf(req);
       const me = token ? await checkOperatorSession(deps.db, token) : null;
       if (!token || !me || !party) return nope(reply, 'The console closed. Reload the page.');
-      try { return await draw({ token, me, now: new Date() }, (req.body ?? {}) as Record<string, unknown>, reply); }
+      try { return await draw({ token, me, now: new Date() }, jsonBody(req), reply, req); }
       catch (e) { if (isSessionRefused(e)) { writeOpCookie(reply, null); return nope(reply, 'The console closed. Reload the page.'); } throw e; }
     };
   app.post(`${OPERATOR_BASE}/passkeys/start`, consoleJson(async ({ token, me }, _b, reply) => {
@@ -351,14 +365,14 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
       userName: `${who.name} · Nomi operator`, exclude: await operatorPasskeyIds(deps.db, me.personId),
     });
   }));
-  app.post(`${OPERATOR_BASE}/passkeys/add`, consoleJson(async ({ token }, body, reply) => {
+  app.post(`${OPERATOR_BASE}/passkeys/add`, consoleJson(async ({ token }, body, reply, req) => {
     const challenge = challengeOf(body['clientDataJSON']);
     const v = challenge ? registrationVerdict(body, { challenge, origin: party!.origin, rpId: party!.rpId }) : null;
     if (!challenge || !v || !v.ok) {
       // The word is the first check that failed, so a refusal can be told apart in the log and on the page.
       const why = v && !v.ok ? v.why : 'challenge';
       app.log.warn({ passkey_refused: why, expected_origin: party!.origin, saw_origin: v && !v.ok ? v.sawOrigin : undefined,
-        client_data: why === 'challenge' ? clientDataShape(body['clientDataJSON']) : undefined }, 'operator passkey not added');
+        client_data: why === 'challenge' ? clientDataShape(body['clientDataJSON']) : undefined, request: why === 'challenge' ? requestShape(req) : undefined }, 'operator passkey not added');
       return nope(reply, `The passkey could not be checked (${why}). Try again.`);
     }
     const k = v.passkey;
