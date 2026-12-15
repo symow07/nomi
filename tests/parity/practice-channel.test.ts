@@ -37,6 +37,6 @@ describe('P3 · the practice adapter', () => {
     const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
     expect(main).toMatch(/const drivers = practice \? practiceDrivers : await real\(tx, businessId\.value\);/);
     // both modes register the one handler: with channels, and in deployment mode
-    expect(main.match(/boss\.work<DriveJob>\(QUEUES\.outbound, driveOutbound\(/g)?.length).toBe(2);
+    expect(main.match(/boss\.work<DriveJob>\(QUEUES\.outbound, OUTBOUND_POLL, driveOutbound\(/g)?.length).toBe(2);
   });
 });

@@ -294,11 +294,22 @@ export const QUIET_QUEUES: readonly string[] = ([
  * queues add a row every few minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default.
  */
 export const FINISHED_KEPT = { deleteAfterSeconds: 2 * 24 * 3600 } as const;
+/**
+ * Rule 197 — a customer waits on these two: their message (inbound) and the reply going out (outbound). Each wakes its
+ * workers the moment a job is written (Postgres NOTIFY, in the job's own transaction), instead of up to one poll later.
+ * Polling stays as it was underneath, at the same interval, for when the listener is down.
+ */
+export const WOKEN_QUEUES: readonly string[] = [QUEUES.inbound, QUEUES.outbound];
+/** The outbound worker's polling: every 2 s as before, also while NOTIFY wakes it (pg-boss would otherwise relax to 30 s). */
+export const OUTBOUND_POLL = { pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 2 } as const;
+const queueSettings = (name: string) => ({ ...FINISHED_KEPT, notify: WOKEN_QUEUES.includes(name) });
 
 export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
   const boss = new PgBoss({
     connectionString,
     schema: 'pgboss',
+    // Rule 197 — the process that takes jobs listens, so a woken queue's job starts at once.
+    useListenNotify: takesJobs(role),
     // migrations run as the app role's owner; pg-boss manages its own schema
     // THE SPLIT — a web process sends jobs only: the cron and the queues' upkeep belong to the worker.
     ...(takesJobs(role) ? {} : { supervise: false, schedule: false }),
@@ -333,13 +344,13 @@ export async function startBoss(connectionString: string, role: ProcessRole = 'a
       retryBackoff: true,
       retryDelay: 10,               // seconds, doubled per attempt
       deadLetter: `${name}.dead`,   // exhausted jobs land here and alert
-      ...FINISHED_KEPT,
+      ...queueSettings(name),
     });
   }
   // A queue made by an older build keeps its old settings (createQueue changes nothing that exists), so the process
   // that takes jobs brings each one up to date at every boot.
   if (takesJobs(role)) {
-    for (const name of Object.values(QUEUES)) await boss.updateQueue(name, FINISHED_KEPT);
+    for (const name of Object.values(QUEUES)) await boss.updateQueue(name, queueSettings(name));
   }
   return boss;
 }

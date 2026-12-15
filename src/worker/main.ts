@@ -592,6 +592,8 @@ export async function startWorker(
     if (i > 0) await new Promise((r) => setTimeout(r, (INBOUND_WORK.pollSeconds * 1000) / inboundCount));
     await boss.work<InboundJob>(QUEUES.inbound, {
       localGroupConcurrency: INBOUND_WORK.localGroupConcurrency, pollingIntervalSeconds: INBOUND_WORK.pollSeconds,
+      // Rule 197 — woken by NOTIFY; the poll underneath stays every 2 s, not pg-boss's 30 s backstop.
+      notifyPollingIntervalSeconds: INBOUND_WORK.pollSeconds,
     }, onInboundJob);
   }
 
