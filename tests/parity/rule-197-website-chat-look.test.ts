@@ -99,3 +99,13 @@ describe('rule 197 · after the owner tried it live (2026-12-15)', () => {
     expect(html).toContain("ta.value='';grow();var qs=document.querySelector('.chat-asks');if(qs)qs.parentNode.removeChild(qs);");
   });
 });
+
+describe('rule 197 · the site icon\'s last try', () => {
+  it('/favicon.ico is always tried, however many icons the page names', async () => {
+    const { iconCandidates } = await import('../../src/core/channel/siteIcon.js');
+    const html = [1, 2, 3, 4, 5].map((n) => `<link rel="icon" href="/i${n}.png" sizes="${n * 16}x${n * 16}">`).join('');
+    const c = iconCandidates(html, 'https://shop.com/');
+    expect(c).toHaveLength(4);
+    expect(c.at(-1)).toBe('https://shop.com/favicon.ico');
+  });
+});

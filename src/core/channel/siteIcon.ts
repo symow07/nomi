@@ -30,7 +30,8 @@ const attr = (tag: string, name: string): string | null => {
 
 /**
  * The icons a page names, best first: the larger the drawing the sharper it sits in a 36 px tile, so a touch icon
- * (180 px) comes before a sized icon by its size, an unsized one, then the site's `/favicon.ico`. Only https
+ * (180 px) comes before a sized icon by its size, an unsized one (three at most), then always the site's
+ * `/favicon.ico`. Only https
  * addresses on the public web are returned (the fetch checks each again).
  */
 export function iconCandidates(html: string, pageUrl: string): readonly string[] {
@@ -53,7 +54,7 @@ export function iconCandidates(html: string, pageUrl: string): readonly string[]
       if (u.protocol === 'https:' && !out.includes(u.href)) out.push(u.href);
     } catch { /* not an address */ }
   };
-  for (const f of found.sort((a, b) => b.score - a.score)) add(f.href);
+  for (const f of found.sort((a, b) => b.score - a.score)) { if (out.length < 3) add(f.href); }
   add('/favicon.ico');
-  return out.slice(0, 4);
+  return out;
 }
