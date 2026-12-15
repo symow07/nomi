@@ -68,6 +68,13 @@ class StorableClient extends pg.Client {
   }
 }
 
+/**
+ * Every session keeps UTC, whatever zone its Postgres was made with. A `::date` or an interval in a query is read in the
+ * session's zone: on a database made in China, "due a day ago" was one day out for eight hours of every day, and an
+ * invoice's reminder waited (2026-12-16). A day that is the shop's own is asked for by the workspace's zone, by name.
+ */
+const SESSION = '-c timezone=UTC';
+
 export function createDb(connectionString: string): Db {
   const pool = new pg.Pool({
     connectionString,
@@ -76,7 +83,7 @@ export function createDb(connectionString: string): Db {
     connectionTimeoutMillis: intEnv('DATABASE_CONNECT_TIMEOUT_MS', 10_000),
     // Server-side ceiling on any single statement — a hung query returns
     // an error instead of holding a pool slot forever.
-    options: `-c statement_timeout=${intEnv('DATABASE_QUERY_TIMEOUT_MS', 30_000)}`,
+    options: `${SESSION} -c statement_timeout=${intEnv('DATABASE_QUERY_TIMEOUT_MS', 30_000)}`,
   });
   const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
   POOLS.set(db, pool);
@@ -95,7 +102,7 @@ export function createReadOnlyDb(connectionString: string): Db {
     Client: StorableClient,
     max: intEnv('ADVISOR_POOL_MAX', 2),
     connectionTimeoutMillis: intEnv('DATABASE_CONNECT_TIMEOUT_MS', 10_000),
-    options: `-c statement_timeout=${intEnv('DATABASE_QUERY_TIMEOUT_MS', 30_000)} -c default_transaction_read_only=on`,
+    options: `${SESSION} -c statement_timeout=${intEnv('DATABASE_QUERY_TIMEOUT_MS', 30_000)} -c default_transaction_read_only=on`,
   });
   const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
   POOLS.set(db, pool);

@@ -104,7 +104,7 @@ try {
   if (!step('initdb', 'initdb', ['-D', data, '-U', 'postgres', '--auth-local=trust', '--auth-host=trust', '-E', 'UTF8', '--no-sync'], process.env)) {
     code = fail('initdb');
   } else if (!step('starting Postgres', 'pg_ctl', ['-D', data, '-w', '-l', join(data, 'server.log'),
-    '-o', `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=${sock} -c fsync=off`, 'start'], process.env)) {
+    '-o', `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=${sock} -c fsync=off -c timezone=UTC`, 'start'], process.env)) {
     code = fail('Postgres did not start');
   } else {
     started = true;
