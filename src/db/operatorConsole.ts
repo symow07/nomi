@@ -25,6 +25,11 @@ export async function issueOperatorCode(db: Db, personId: string, codeHash: stri
   return (await sql<{ ok: boolean }>`select operator_code_issue(${personId}::uuid, ${codeHash}) as ok`.execute(db)).rows[0]?.ok === true;
 }
 
+/** The mail with the code failed: the code lapses and the log records 'not_sent'. */
+export async function unsentOperatorCode(db: Db, personId: string): Promise<void> {
+  await sql`select operator_code_unsent(${personId}::uuid)`.execute(db);
+}
+
 export type OpenOutcome = 'opened' | 'wrong' | 'expired' | 'not_operator';
 export async function openOperatorSession(db: Db, personId: string, codeHash: string, tokenHash: string): Promise<OpenOutcome> {
   const r = (await sql<{ r: OpenOutcome }>`select operator_session_open(${personId}::uuid, ${codeHash}, ${tokenHash}) as r`.execute(db)).rows[0];

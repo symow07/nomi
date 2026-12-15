@@ -42,6 +42,7 @@ d('Rule 195 · the operator\'s console (requires DATABASE_URL + MIGRATE_DATABASE
   let prod: import('../../src/main.js').Production;
   let admin: pg.Client;
   const outbox: Outbox = [];
+  let mailFails = false;
   const meta: { method: string; url: string }[] = [];
   let ownerSession = '';
   let opSession = '';
@@ -85,7 +86,7 @@ d('Rule 195 · the operator\'s console (requires DATABASE_URL + MIGRATE_DATABASE
       PUBLIC_BASE_URL: 'https://nomi.test',
     }, {
       models: offlineModels(), logger: false, botCheck: PASSING_BOT_CHECK, signupGuard: null,
-      systemMail: { from: 'no-reply@nomi.test', send: async (m) => { outbox.push(m); return { ok: true }; } },
+      systemMail: { from: 'no-reply@nomi.test', send: async (m) => { if (mailFails) return { ok: false, error: 'test: the mail did not go' }; outbox.push(m); return { ok: true }; } },
       metaFetch: async (url, init) => { meta.push({ method: init.method, url }); return { status: 200, text: async () => '{"success":true}' }; },
     } as Parameters<typeof buildProduction>[1]);
     const op = await signUpWithCode(form, outbox, OPERATOR);
@@ -133,12 +134,26 @@ d('Rule 195 · the operator\'s console (requires DATABASE_URL + MIGRATE_DATABASE
     expect(list.out).toContain(OPERATOR.factory);
   });
 
+  it('a code whose mail did not go is logged as not sent, and lapses', async () => {
+    mailFails = true;
+    try {
+      const r = await form('/operator/code', {}, opSession);
+      expect(r.statusCode).toBe(200);
+      expect(r.body).not.toContain('name="code"');
+    } finally { mailFails = false; }
+    expect(await audit('code.send')).toMatchObject({ outcome: 'not_sent' });
+    const live = (await admin.query(`select count(*)::int as n from operator_codes c join logins l on l.person_id = c.person_id
+      where l.email = $1 and c.used_at is null and c.expires_at > now()`, [OPERATOR.email])).rows[0].n;
+    expect(live).toBe(0);
+  });
+
   it('a wrong code opens nothing; the mailed code opens a session in its own strict cookie', async () => {
     const asked = await form('/operator/code', {}, opSession);
     expect(asked.statusCode).toBe(200);
     expect(asked.body).toContain('name="code"');
     const code = codeFor(OPERATOR.email);
     expect(code).toMatch(/^\d{6}$/);
+    expect(await audit('code.send')).toMatchObject({ outcome: 'issued' });
     const wrong = await form('/operator/open', { code: code === '000000' ? '111111' : '000000' }, opSession);
     expect(wrong.statusCode).toBe(200);
     expect(cookieOf(wrong, 'yf_op')).toBe('');

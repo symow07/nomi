@@ -101,8 +101,18 @@ begin
   end if;
   update operator_codes set expires_at = least(expires_at, now()) where person_id = p_person and used_at is null;
   insert into operator_codes (person_id, code_hash, expires_at) values (p_person, p_code_hash, now() + interval '10 minutes');
-  insert into operator_audit (person_id, action, outcome) values (p_person, 'code.send', 'sent');
+  -- 'issued', not 'sent': the mail goes after this commits, and a mail that fails is logged by operator_code_unsent.
+  insert into operator_audit (person_id, action, outcome) values (p_person, 'code.send', 'issued');
   return true;
+end $$;
+
+/** The mail with the code did not go: the code lapses (nobody holds it) and the log says so. */
+create or replace function operator_code_unsent(p_person uuid) returns void
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  update operator_codes set expires_at = least(expires_at, now()) where person_id = p_person and used_at is null;
+  insert into operator_audit (person_id, action, outcome) values (p_person, 'code.send', 'not_sent');
 end $$;
 
 /** The code, spent: a session opens. 'opened' | 'wrong' | 'expired' | 'not_operator'. */
@@ -670,7 +680,7 @@ begin
     execute format('revoke all on function %s from public', f);
   end loop;
   foreach f in array array[
-    'operator_is(uuid)', 'operator_code_issue(uuid, text)', 'operator_session_open(uuid, text, text)',
+    'operator_is(uuid)', 'operator_code_issue(uuid, text)', 'operator_code_unsent(uuid)', 'operator_session_open(uuid, text, text)',
     'operator_session_check(text)', 'operator_session_end(text)',
     'op_workspaces(text)', 'op_usage(text, date, date)', 'op_spend(text)', 'op_errors(text)',
     'op_failed_sends(text, timestamptz)', 'op_channels(text)', 'op_quiet(text)', 'op_backups(text)', 'op_flags(text)',

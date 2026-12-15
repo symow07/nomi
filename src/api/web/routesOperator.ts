@@ -8,7 +8,7 @@ import {
 } from '../../core/ops/operatorConsole.js';
 import { newOperatorToken, hashOperatorToken, newOperatorCode, hashOperatorCode, looksLikeCode } from '../../security/operatorSession.js';
 import {
-  isOperator, issueOperatorCode, openOperatorSession, checkOperatorSession, endOperatorSession, isSessionRefused,
+  isOperator, issueOperatorCode, unsentOperatorCode, openOperatorSession, checkOperatorSession, endOperatorSession, isSessionRefused,
   opWorkspaces, opUsage, opSpend, opErrors, opFailedSends, opChannels, opQuiet, opBackups, opFlags, opDoors, opInvitations,
   opConnectionAsks, opSiteRequests, opAudit, opSuspend, opRestore, opFlagSet, opFlagClear, opDecideConnection, opInviteMake,
   opInviteRevoke, opSignupMode, opSpendCeiling, opSendCeiling, opTrialGrant, opExempt, opEarned, type PageToCall,
@@ -164,7 +164,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
       letter: [{ k: 'lead', text: 'Your code to open the Nomi operator console:' }, { k: 'code', code },
         { k: 'fine', text: 'It works for ten minutes. If you did not ask for it, someone has your Nomi password: change it now.' }],
     }).catch((e: unknown) => ({ ok: false as const, error: String(e) }));
-    if (!sent.ok) return door(req, reply, { kind: 'ask', problem: 'not_sent' });
+    if (!sent.ok) { await unsentOperatorCode(deps.db, p.id); return door(req, reply, { kind: 'ask', problem: 'not_sent' }); }
     return html(reply, renderDoor({ kind: 'code', to: masked(email) }));
   });
   app.post(`${OPERATOR_BASE}/open`, async (req, reply) => {
