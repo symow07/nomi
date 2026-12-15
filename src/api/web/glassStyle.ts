@@ -50,7 +50,7 @@ export const GLASS_CSS = `
   ${RECORD_PAGE} > nav.side.side { inset:auto; margin:0 var(--space-12) ${LIFT}; }
   ${RECORD_PAGE} > .content { padding-block-end:var(--space-16); }
   /* A conversation's head, as a phone app draws it: back, the face, the name with its state under it, then the tools,
-     in ONE row that stays put, frosted, while the thread scrolls under it. Help for the page is on every other page. */
+     in ONE row that stays put, frosted, while the thread scrolls under it. Help is in the profile pop-up (rule 196). */
   ${HEAD} { position:sticky; inset-block-start:0; z-index:2; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
     column-gap:var(--space-8); margin:calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) 0; padding:var(--space-8) var(--space-8) var(--space-8) var(--space-4); border-block-end:1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
     background:${SHEEN}, ${GLASS}; -webkit-backdrop-filter:${FROST}; backdrop-filter:${FROST}; }
@@ -59,7 +59,6 @@ export const GLASS_CSS = `
   ${HEAD} > .dhead > .back .go { font-size:var(--font-size-base); }
   ${HEAD} > .dhead > .live { grid-column:1 / -1; grid-row:2; }
   ${HEAD} > .dhead > .conversation-actions { grid-column:3; grid-row:1; display:flex; align-items:center; gap:var(--space-4); margin:0; padding:0; }
-  ${HEAD} .conversation-actions > .help-door { display:none; }
   ${HEAD} .conversation-actions, ${HEAD} .conv-setaside { gap:0; }
   ${HEAD} .conversation-actions :is(.cp-open, .conv-snooze > summary, .conv-done, .conv-more > summary) { box-sizing:border-box; inline-size:40px; min-inline-size:40px;
     block-size:40px; min-block-size:40px; padding:0; justify-content:center; }
