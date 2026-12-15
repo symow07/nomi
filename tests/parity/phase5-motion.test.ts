@@ -23,6 +23,7 @@ import { dayKey } from '../../src/core/owner/i18n/format.js';
 import { moneyFromRow } from '../../src/core/types/money.js';
 import { LIVE_SCRIPT } from '../../src/api/web/liveScript.js';
 import { COPILOT_SCRIPT } from '../../src/api/web/copilotScript.js';
+import { TABS_SCRIPT } from '../../src/api/web/tabsScript.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { linkedCss } from './linked-css.js';
@@ -205,6 +206,8 @@ const SCRIPT_MADE: readonly [RegExp, RegExp][] = [
   [/\[data-tool-moves\]/g, /setAttribute\('data-tool-moves', ''\)/],
   // Today's deck (2026-12-14): the card leaving goes off its side only after a person's tab, arrow or swipe.
   [/\[data-card="(going|back)"\]/g, /setAttribute\('data-card', back \? 'back' : 'going'\)/],
+  // Rule 191 (2026-12-15): the phone tab bar's one highlight, made by its own script, slides only after a press.
+  [/\.tab-pill(?![\w-])/g, /pill\.className = 'tab-pill';/],
 ];
 /** States a reader or the script brings to an element the page already holds. */
 const STATE = /::?(before|after|backdrop|details-content)\b|:(hover|active|focus-visible|focus-within|focus|popover-open)\b|:not\(\[open\]\)|\[open\]|:not\(\[data-tool-open\]\)/g;
@@ -249,7 +252,7 @@ describe('the motion pass · every rule that moves names something the product r
         if (one.startsWith('::view-transition')) continue;          // the browser's own, held below
         let left = one.replace(STATE, '');
         for (const [made, by] of SCRIPT_MADE) {
-          if (made.test(left)) { expect(LIVE_SCRIPT + COPILOT_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
+          if (made.test(left)) { expect(LIVE_SCRIPT + COPILOT_SCRIPT + TABS_SCRIPT, `${one}: the script makes it`).toMatch(by); left = left.replace(made, ''); }
           made.lastIndex = 0;
         }
         left = left.replace(/\s+/g, ' ').replace(/[>+~]\s*$/, '').trim();
@@ -304,7 +307,8 @@ describe('the motion pass · timings and distances a person can see', () => {
 
   it('only the profile card springs; the old specs nobody executed are retired', () => {
     const springs = MOVING.filter((r) => r.body.includes('var(--motion-spring)')).map((r) => r.sel);
-    expect(springs).toEqual(['dialog.sheet[open]']);
+    // Rule 191 (the owner, 2026-12-15): the phone tab bar's highlight springs to the tab pressed, as Apple's does.
+    expect(springs).toEqual(['dialog.sheet[open]', '.owner-shell .layout > nav.side.side .tab-pill:not([data-still])']);
     expect('MOTION_SPECS' in TOKENS).toBe(false);
   });
 });
