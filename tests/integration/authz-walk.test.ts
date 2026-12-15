@@ -535,6 +535,8 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "GET /app/connect/meta/start": ["refused: connect.flash.not_configured", "a provider's login: not configured here, and a callback needs the provider's signed state (no network in the walk)"],
   "GET /app/connect/whatsapp/start": ["refused: connect.flash.not_configured", "a provider's login: not configured here, and a callback needs the provider's signed state (no network in the walk)"],
   "GET /app/connect/tiktok/start": ["refused: connect.flash.not_configured", "a provider's login: not configured here, and a callback needs the provider's signed state (no network in the walk)"],
+  "GET /app/connect/shopify/start": ["refused: connect.flash.not_configured", "Shopify's one button (rule 194): the walk's composition has no Shopify app of its own; tests/integration/shopify-one-button.test.ts walks it with one"],
+  "GET /app/connect/shopify/callback": ["refused: connect.flash.not_configured", "Shopify's one button (rule 194): no Shopify app in the walk, and a callback needs Shopify's signed answer (no network in the walk)"],
   "POST /app/channels/whatsapp/templates/submit": ["refused: connect.flash.not_configured", "WhatsApp's own-number connection is not configured in the walk's composition (no Meta app)"],
   "POST /app/channels/whatsapp/templates/check": ["refused: connect.flash.not_configured", "WhatsApp's own-number connection is not configured in the walk's composition (no Meta app)"],
   "POST /app/connect/mail/disconnect": ["refused: connect.flash.rejected", "nothing of that provider is connected in the seeded workspace, so there is nothing to disconnect"],
