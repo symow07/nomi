@@ -3,23 +3,23 @@
 Written by `node tools/docs-index.mjs --write`; never edit it by hand. Each line is the file's own first heading.
 **Long** marks a file too big to read whole: search it for what you need.
 
-Start at [`CLAUDE.md`](../CLAUDE.md). The folders are explained in [`README.md`](README.md).
+Start at [`CLAUDE.md`](../.claude/CLAUDE.md). The folders are explained in [`README.md`](README.md).
 
 ## Instructions for working on the code
 
 Read first. Short on purpose; each ends with what to read next.
 
+- [`.claude/CLAUDE.md`](../.claude/CLAUDE.md): Nomi: rules for every session.
+- [`.claude/rules/books.md`](../.claude/rules/books.md): Books.
+- [`.claude/rules/channels.md`](../.claude/rules/channels.md): src/channels: where customers write from.
+- [`.claude/rules/core.md`](../.claude/rules/core.md): src/core: the pure rules.
+- [`.claude/rules/db.md`](../.claude/rules/db.md): src/db: every query.
+- [`.claude/rules/migrations.md`](../.claude/rules/migrations.md): migrations.
+- [`.claude/rules/pipeline.md`](../.claude/rules/pipeline.md): src/pipeline: one customer turn, and the watchers.
+- [`.claude/rules/tests.md`](../.claude/rules/tests.md): tests.
+- [`.claude/rules/tools.md`](../.claude/rules/tools.md): tools.
+- [`.claude/rules/web.md`](../.claude/rules/web.md): src/api/web: the owner's pages.
 - [`AGENTS.md`](../AGENTS.md): Nomi: the map of the code.
-- [`CLAUDE.md`](../CLAUDE.md): Nomi: rules for every session.
-- [`migrations/CLAUDE.md`](../migrations/CLAUDE.md): migrations.
-- [`src/api/web/CLAUDE.md`](../src/api/web/CLAUDE.md): src/api/web: the owner's pages.
-- [`src/books/CLAUDE.md`](../src/books/CLAUDE.md): Books.
-- [`src/channels/CLAUDE.md`](../src/channels/CLAUDE.md): src/channels: where customers write from.
-- [`src/core/CLAUDE.md`](../src/core/CLAUDE.md): src/core: the pure rules.
-- [`src/db/CLAUDE.md`](../src/db/CLAUDE.md): src/db: every query.
-- [`src/pipeline/CLAUDE.md`](../src/pipeline/CLAUDE.md): src/pipeline: one customer turn, and the watchers.
-- [`tests/CLAUDE.md`](../tests/CLAUDE.md): tests.
-- [`tools/CLAUDE.md`](../tools/CLAUDE.md): tools.
 
 ## The product rules
 

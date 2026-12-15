@@ -1,7 +1,7 @@
 # The documents
 
 Five folders, by what a reader comes for. Every file, one line each: [INDEX.md](INDEX.md). The instructions for working on the code are a separate set that starts
-at [`CLAUDE.md`](../CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); `team/` belongs to it.
+at [`CLAUDE.md`](../.claude/CLAUDE.md) and [`AGENTS.md`](../AGENTS.md); `team/` belongs to it.
 
 | Folder | What is in it | Start with |
 |---|---|---|
