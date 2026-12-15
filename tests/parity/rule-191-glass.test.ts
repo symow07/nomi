@@ -32,7 +32,28 @@ describe('rule 191 · glass on a phone', () => {
     // Who else has it open is still shown.
     expect(GLASS_CSS).toContain(':not(.face-link, h1.who, .cu-line, .cu-ch, .cu-who) { display:none; }');
   });
+  it('scrolls a conversation as one page, so its head and foot bar hold on a phone', () => {
+    expect(GLASS_CSS).toContain('.owner-shell .layout:has(.conversation-workspace) { display:block; block-size:auto; }');
+    expect(GLASS_CSS).toContain('.owner-shell .layout:has(.conversation-workspace) > .content { overflow:visible;');
+    expect(GLASS_CSS).toMatch(/\.conv-top \{ inset-block-start:env\(safe-area-inset-top\); \}/);
+    expect(GLASS_CSS).toMatch(/:has\(> \.takeover\.dock\) \{ position:sticky; inset-block-end:0;[^}]*backdrop-filter/);
+  });
+  it("opens the head's menus at full width at once, with no slide that measures them narrow", () => {
+    expect(GLASS_CSS).toContain(':is(.conv-more, .conv-snooze)::details-content { transform:none; }');
+    // Above the foot bar, and scrolls inside itself when taller than the screen.
+    expect(GLASS_CSS).toMatch(/\.conv-top \{ position:sticky; inset-block-start:0; z-index:3;/);
+    expect(GLASS_CSS).toContain('.conv-more-menu { max-block-size:70dvh; overflow-y:auto; }');
+  });
+  it("draws Done as one more plain icon in the phone head, level with the others", () => {
+    expect(GLASS_CSS).toMatch(/\.conv-setaside:not\(\.is-aside\) \.btn\.conv-done:hover \{\s*background:transparent;[^}]*color:var\(--color-ink\)/);
+    expect(GLASS_CSS).toContain('.conv-setaside:not(.is-aside) :is(.conv-snooze, .btn.conv-done) { block-size:40px; }');
+  });
+  it("keeps Nomi's seal and Hand to me inside the foot bar's rim", () => {
+    expect(GLASS_CSS).toContain('.card.takeover.dock:not(.is-quiet) { padding:var(--space-8); padding-inline-start:var(--space-12);');
+  });
   it('turns the glass solid when less transparency is asked for', () => {
     expect(GLASS_CSS).toContain('(prefers-reduced-transparency:reduce)');
+    // The conversation's foot bar is solid too.
+    expect(GLASS_CSS).toMatch(/prefers-reduced-transparency:reduce\) \{[^}]*:has\(> \.takeover\.dock\) \{ background:var\(--color-surface\)/);
   });
 });

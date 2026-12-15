@@ -20,6 +20,7 @@ const DROP = '0 var(--space-8) var(--space-32) color-mix(in srgb, var(--color-in
 const BAR = '.owner-shell .layout > nav.side';
 const LIFT = 'max(var(--space-8), calc(env(safe-area-inset-bottom) - var(--space-12)))';
 const HEAD = '.owner-shell .layout .conversation-workspace .conv-top';
+const CONV_PAGE = '.owner-shell .layout:has(.conversation-workspace)';
 const SPRING = 'var(--motion-max) var(--motion-spring)';
 
 export const GLASS_CSS = `
@@ -51,7 +52,7 @@ export const GLASS_CSS = `
   ${RECORD_PAGE} > .content { padding-block-end:var(--space-16); }
   /* A conversation's head, as a phone app draws it: back, the face, the name with its state under it, then the tools,
      in ONE row that stays put, frosted, while the thread scrolls under it. Help is in the profile pop-up (rule 196). */
-  ${HEAD} { position:sticky; inset-block-start:0; z-index:2; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
+  ${HEAD} { position:sticky; inset-block-start:0; z-index:3; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
     column-gap:var(--space-8); margin:calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) 0; padding:var(--space-8) var(--space-8) var(--space-8) var(--space-4); border-block-end:1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
     background:${SHEEN}, ${GLASS}; -webkit-backdrop-filter:${FROST}; backdrop-filter:${FROST}; }
   ${HEAD} > .dhead { display:contents; }
@@ -64,6 +65,12 @@ export const GLASS_CSS = `
     block-size:40px; min-block-size:40px; padding:0; justify-content:center; }
   ${HEAD} .conversation-actions :is(.cp-open, .conv-snooze > summary, .conv-more > summary) { background:transparent; border-color:transparent; box-shadow:none; }
   ${HEAD} .conversation-actions .conv-done { font-size:0; }
+  /* Done is one more plain icon in the row, not a black disc. */
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done, ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done:hover {
+    background:transparent; border-color:transparent; box-shadow:none; color:var(--color-ink); }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done .mi { color:var(--color-ink); }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) { display:flex; align-items:center; block-size:40px; }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) :is(.conv-snooze, .btn.conv-done) { block-size:40px; }
   ${HEAD} > .catchup > .cu-line > .cu-fact { display:none; }
   ${HEAD} > .catchup { grid-column:2; grid-row:1; display:grid; grid-template-columns:36px minmax(0, 1fr); grid-template-rows:auto auto; grid-template-areas:none; align-items:center;
     column-gap:var(--space-8); row-gap:0; margin:0; padding:0; min-inline-size:0; }
@@ -79,6 +86,19 @@ export const GLASS_CSS = `
   ${HEAD} > .catchup > :not(.face-link, h1.who, .cu-line, .cu-ch, .cu-who) { display:none; }
   /* A teammate with this conversation open stays named, on a line of its own under the state. */
   ${HEAD} > .catchup > .cu-who { grid-column:2; grid-row:3; margin:0; font-size:var(--font-size-caption); }
+  /* The page itself scrolls, as a phone app's does (the owner, 2026-12-15, on a recording: neither bar stayed): the head
+     holds under the status bar and the foot bar (Hand to me) at the foot, with the thread passing between them. */
+  ${CONV_PAGE} { display:block; block-size:auto; }
+  ${CONV_PAGE} > .content { overflow:visible; flex:none; min-block-size:0; }
+  ${HEAD} { inset-block-start:env(safe-area-inset-top); }
+  .owner-shell .conversation-workspace > .conv > .conv-acts:not([data-band]):has(> .takeover.dock) { position:sticky; inset-block-end:0; z-index:2;
+    margin-inline:calc(-1 * var(--space-16)); padding-inline:var(--space-16); background:${SHEEN}, ${GLASS}; -webkit-backdrop-filter:${FROST}; backdrop-filter:${FROST}; }
+  /* Inside the bar, Nomi's seal and Hand to me keep the same even margin from its rim, never touching it. */
+  .owner-shell .conversation-workspace .conv-acts > .card.takeover.dock:not(.is-quiet) { padding:var(--space-8); padding-inline-start:var(--space-12); gap:var(--space-12); }
+  .owner-shell .conversation-workspace .dock .dock-seal { inline-size:32px; block-size:32px; }
+  /* Its menus open in their own shape at once: their fold-in only fades, so the head stays what they hang from. */
+  ${HEAD} :is(.conv-more, .conv-snooze)::details-content { transform:none; }
+  ${HEAD} .conv-more-menu { max-block-size:70dvh; overflow-y:auto; }
   /* Its foot bar (Hand to me) fills the room under the status bar and stands clear of the home indicator. */
   .owner-shell .conversation-workspace > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) { min-block-size:calc(100dvh - env(safe-area-inset-top)); }
   .owner-shell .conversation-workspace > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) > .conv-acts { padding-block-end:max(var(--space-16), env(safe-area-inset-bottom)); }
@@ -94,6 +114,6 @@ export const GLASS_CSS = `
   }
 }
 @media (max-width:720px) and (prefers-reduced-transparency:reduce) {
-  .owner-shell::before, ${BAR}.side, ${HEAD} { background:var(--color-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .owner-shell::before, ${BAR}.side, ${HEAD}, .owner-shell .conversation-workspace > .conv > .conv-acts:not([data-band]):has(> .takeover.dock) { background:var(--color-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
 }
 `;
