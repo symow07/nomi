@@ -22,5 +22,5 @@ Read this when a session runs on the Mac checkout (not in a cloud container). Ke
 
 ## Read next
 
-- Back to the rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
+- Back to the rules that bind every session: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Checking and merging: [`verify.md`](verify.md)

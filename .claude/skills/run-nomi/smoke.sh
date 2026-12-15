@@ -60,7 +60,7 @@ fail() {
 
 echo "[1/6] ephemeral Postgres on :$PGPORT"
 initdb -D "$SK/pg" -U postgres --auth-local=trust --auth-host=trust >/dev/null 2>&1 || fail "initdb"
-pg_ctl -D "$SK/pg" -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=$SOCK" \
+pg_ctl -D "$SK/pg" -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=$SOCK -c timezone=UTC" \
   -l "$SK/pg.log" -w start >/dev/null 2>&1 || fail "postgres start (see $SK/pg.log)"
 createdb -h 127.0.0.1 -p "$PGPORT" -U postgres nomi || fail "createdb"
 

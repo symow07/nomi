@@ -66,6 +66,6 @@ waits.
 
 ## Read next
 
-- Back to the rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
+- Back to the rules that bind every session: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Deploying after a merge: [`docs/operations/DEPLOYMENT.md`](../operations/DEPLOYMENT.md)
 - Tools on the owner's Mac: [`mac.md`](mac.md)

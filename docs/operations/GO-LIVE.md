@@ -73,9 +73,9 @@ in `META-CLOUD-API-SETUP.md`.
 ## The switch
 
 > **M18 changed the order.** Two things now happen before the provider flip:
-> the **security gate** (`M18-ACTIVATION-GATE.md` — rotate the compromised
+> the **security gate** (rotate the compromised
 > setup credentials; `activate()` refuses without the confirmation) and the
-> **pilot allowlist** (`FIRST-FACTORY-WORKFLOW.md` §5 — add your own phone
+> **pilot allowlist** (add your own phone
 > first). While the channel is in pilot mode, outbound reaches only listed
 > numbers; everything else is refused at send time, canceled, and audited.
 > `pilot_mode` defaults to **true**, so this holds whether or not you set it.

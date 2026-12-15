@@ -1,302 +1,257 @@
 # Nomi
 
-**A sales assistant a business can trust in front of a real customer.**
+**An assistant a business can trust in front of a real customer.**
 
-For anyone who sells or talks to customers over social media — clothing and
-beauty brands, online stores, startups, agencies, as well as makers and
-exporters. The assistant answers customers on WhatsApp, Instagram, Messenger and
-e-mail: it identifies the product, gives prices within the owner's own rules, and
-never states a price, specification or certification the owner has not given.
-When it cannot answer safely, it stops and hands the conversation to a person.
+Nomi is for anyone who sells or talks to customers over social media: clothing and beauty brands, online stores,
+startups, agencies, makers and exporters. Its assistant answers customers on WhatsApp, Instagram, Messenger, e-mail and
+the shop's own website. It finds the product, gives prices within the owner's rules, and never states a price, a figure
+or a certification the owner has not given. When it cannot answer safely, it stops and hands the conversation to a
+person.
 
-The owner runs it themselves. There is no operator between them and the product.
+The owner runs it alone. Nobody stands between them and the product.
+
+| | |
+|---|---|
+| **Live** | [`app.nomidoes.com`](https://app.nomidoes.com), deployed from `main` |
+| **Owner's languages** | English, 中文, العربية (right to left), Español, Français |
+| **Built with** | TypeScript on Node 22, Fastify, Postgres. Pages are HTML made on the server |
+| **Checked by** | About 11,600 unit tests, 3,000 tests against a real Postgres, and 53 scripted safety scenarios |
+
+1. [What it is](#1-what-it-is)
+2. [How it is built](#2-how-it-is-built)
+3. [The rules that hold it](#3-the-rules-that-hold-it)
+4. [The repository](#4-the-repository)
+5. [Running it](#5-running-it)
+6. [Testing](#6-testing)
+7. [Deploying](#7-deploying)
+8. [Where things are written down](#8-where-things-are-written-down)
+
+---
 
 ## 1. What it is
 
-The product is not "an AI that replies to customers". It is a control system
-around one, built on four commitments:
+Nomi is not "an AI that replies to customers". It is the control around one, built on four commitments.
 
-**Owner-controlled.** The assistant proposes; the owner decides. Draft-first is the
-default and order confirmation is draft-forever. Autonomy is granted per
-capability, one capability at a time, and can be taken back in one tap.
+**The owner decides.** The assistant drafts and the owner approves. Sending alone is granted for one kind of reply at a
+time and taken back in one tap. Confirming an order always waits for the owner.
 
-**Business knowledge before answering.** Every claim traces to something the
-owner taught or confirmed. Certifications are default-deny: anything not
-explicitly authorised is refused, even if the customer insists. Prices come from
-the owner's catalogue and price rules, never from the model.
+**It knows before it answers.** Every claim comes from something the owner taught or confirmed. A certification nobody
+authorised is refused, however hard the customer insists. Prices come from the owner's catalogue and price rules, never
+from the model.
 
-**Human takeover when needed.** One ownership model — the assistant has it, a
-human is waited on, or the owner holds it. A customer who asks for a person gets
-one, and while a human holds a conversation the assistant is silent.
+**A person takes over.** A conversation belongs to the assistant, waits for a person, or is held by one. A customer who
+asks for a person gets one, and the assistant stays silent while they hold it.
 
-**Trust before scale.** Messaging is off until the owner explicitly turns it on,
-and even then only the numbers on their allowlist can be reached. Going live is
-a decision made in the product, recorded, and reversible in one tap.
+**Trust before scale.** Messaging is off until the owner turns it on. Going live is a decision made in the product,
+recorded, and reversible in one tap.
 
-Five languages are first-class for the owner: **English, 中文, العربية** (right
-to left), **Español** and **Français**. The owner picks whichever they are
-comfortable in; none is the source of truth. Customers are answered in the
-language they write in.
+Beside the conversations sit **Books**: invoices, credit notes, payments, spending, bank matching and reports, with
+country packs for Morocco, the United Kingdom and the United States. A confirmed order drafts its own invoice.
 
-Beside the sales assistant sits **Books**: invoices, credit notes, payments,
-bank matching and reports, with country packs for Morocco, the United Kingdom
-and the United States. A confirmed order drafts its invoice.
+### What the owner sees
+
+| Page | The question it answers |
+|---|---|
+| **Today** | What needs me now? |
+| **Inbox** | Who is waiting, and what would the assistant say? |
+| **Customers** | Who are they, and what have we agreed? |
+| **Products** | What do I sell, at what price, under which rules? |
+| **Books** | What came in, what went out, who owes me? |
+| **Reports** | What did the month look like? |
+| **Team** | Who works here, and what may each of them do? |
+| **Copilot** | Anything, asked in the owner's own words, answered from the business's own records |
+| **Settings** | The business, its channels, and how much the assistant does alone |
 
 ---
 
-## 2. Architecture
+## 2. How it is built
 
-A modular TypeScript monolith. One process serves the owner's web surface and
-runs the background worker.
+One program. The same build serves the owner's pages and runs the background work, with its queue in the same Postgres.
 
 ```
-Customer on WhatsApp, Instagram, Messenger or e-mail
-      │  signed webhook
-      ▼
-  ingress ──► pipeline/turn ──► decide ──► retrieval (taught knowledge)
-                    │                          │
-                    │                          └─► commerce (quote, guards)
-                    ▼
-             draft  ──or──  auto-send        (per-capability autonomy)
-                    │
-      owner reviews │ approves / edits / skips
-                    ▼
-            outbound queue ──► send gate ──► WhatsApp adapter
+   a customer writes, on WhatsApp, Instagram, Messenger, e-mail or the website
+                                    │
+                                    ▼
+        src/channels ──► src/api/ingress.ts      the message is verified and stored
+                                    │
+                                    ▼
+                          src/pipeline/turn.ts   one turn, from message to decision
+                             │             │
+                             ▼             ▼
+                         src/core     src/retrieval
+                    decide · guard ·   what the owner
+                         price            taught
+                             │
+                ┌────────────┴────────────┐
+                ▼                         ▼
+     a draft for the owner         sent alone, where the
+     (approve, edit, skip)         owner has allowed it
+                └────────────┬────────────┘
+                             ▼
+                       src/outbound              the queue, and the one send gate
+                             │
+                             ▼
+                       src/channels              to the customer
 ```
 
-| Layer | Where | What it is |
+| Layer | Folder | What it may not do |
 |---|---|---|
-| HTTP + owner UI | `src/api/` | Fastify. Server-rendered HTML, no client framework. |
-| Turn pipeline | `src/pipeline/` | One customer message end to end. |
-| Pure domain | `src/core/` | Decisions, guards, pricing, i18n. **No I/O, no clock, no randomness** — enforced by `npm run boundaries`. |
-| Persistence | `src/db/` | Postgres via Kysely. Every query runs inside a tenant transaction. |
-| Queues | `src/queue/`, `src/worker/` | pg-boss, in the same Postgres. |
-| Channels | `src/channels/` | WhatsApp adapters, allowlist, activation. |
-| Outbound | `src/outbound/` | The one path a message takes to a customer. |
-| Model calls | `src/llm/` | Anthropic. Never a source of prices or claims. |
-| Trust harness | `src/trust/` | Scripted safety scenarios, run as a test. |
+| Rules | `src/core/` | Read, write, look at the clock or use chance. `npm run boundaries` refuses it |
+| Data | `src/db/` | Run a query outside one workspace's transaction |
+| Turns | `src/pipeline/` | Send or approve by a second path |
+| Sending | `src/outbound/` | Let anything past the gate |
+| Channels | `src/channels/` | Decide whether to send |
+| Models | `src/llm/` | Be the source of a price or a claim |
+| Pages | `src/api/web/` | Call the database from a function that draws |
 
-Runtime dependencies are deliberately few: `fastify`, `kysely`, `pg`, `pg-boss`,
-`@anthropic-ai/sdk`, `zod`.
+The full picture is in [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md), and every decision with its
+reasons in [docs/architecture/adr/](docs/architecture/adr/).
 
-### The invariants
+---
 
-These are the load-bearing rules. Tests enforce each one; breaking any of them
-is a defect, not a design choice.
+## 3. The rules that hold it
 
-- **One send path.** Exactly one function inserts an outbound row, and exactly
-  one place calls the provider — behind one gate.
-- **One approval path.** Every draft resolution goes through one service, under
-  a row lock, so a double-tap cannot send twice.
-- **One ownership model.** `ownershipOf(assigned_to)` is the only interpreter of
-  who holds a conversation.
-- **One knowledge source.** `product_knowledge` for facts, `claims_policy` for
-  what may be claimed. Corrections supersede; nothing is overwritten.
-- **One setup derivation.** A single live query answers "what is still missing".
-- **No invented numbers.** Every figure shown to an owner is a real count. No
-  scores, no ratings, no percentages-as-performance.
-- **Archive, never erase.** The application role holds no `DELETE` anywhere.
+Tests enforce each of these. Breaking one is a defect, not a design choice.
+
+- **One way to send.** One function decides a send, and one place calls the channel, behind one gate.
+- **One way to approve.** Every draft is settled by one service under a lock, so a double tap cannot send twice.
+- **One owner of a conversation.** One function says who holds it.
+- **No invented numbers.** Every figure on a page is a real count. No scores and no ratings.
+- **Archive, never erase.** The running app has no right to delete a row. Erasing a customer who asks is an operator's
+  tool, with its own record.
+- **The schema only moves forward.** An applied migration is never edited.
 
 ### The send gate
 
-Nothing reaches a customer without passing all of it, and every check fails closed —
-an unresolved input is treated as "no", never "yes":
+Nothing reaches a customer without passing every check, and a check that cannot be answered counts as "no". These are
+the main refusals:
 
 | Refusal | Meaning |
 |---|---|
-| `not_activated` | The owner has not turned messaging on for this channel. |
-| `not_allowlisted` | This customer is not on the pilot allowlist. Binds the owner too. |
-| `handed_off` | A human holds this conversation; the assistant stays silent. |
-| `paused` | The capability was pulled back, or the tenant is paused. |
-| `daily_ceiling` | The tenant hit its daily maximum (employee messages only). |
-| `window_closed` | Outside the 24-hour window; it goes back to the owner. |
+| `not_activated` | The owner has not turned messaging on for this channel |
+| `not_allowlisted` | In a trial, this customer is not on the list. It binds the owner too |
+| `opted_out` | The customer said stop |
+| `handed_off` | A person holds this conversation |
+| `paused` | Sending alone was taken back, or the workspace is paused |
+| `language_not_reviewed` | No native reader has approved the wording that goes out alone in this language |
+| `daily_ceiling` | The day's limit is reached |
+| `window_closed` | The channel's reply window has passed, so it goes back to the owner |
 
-**Connected ≠ activated.** Working credentials mean a message *could* leave.
-Activation means the owner *decided* it should. A channel is in exactly one of
-four states — not connected, ready, active, paused — and every surface renders
-that one answer.
+The whole list is [`src/core/channel/sendGate.ts`](src/core/channel/sendGate.ts).
 
-### Tenancy
+### One workspace never sees another
 
-Multi-tenant by Postgres RLS. The app connects as `nomi_app`, a role that is
-neither superuser nor `BYPASSRLS`, and every query runs inside
-`withTenantTx(db, businessId, …)`. Two boot guards refuse to serve rather than
-serve unsafely:
-
-- the runtime role is not subject to row security → **refuse**
-- the database schema is behind this build → **refuse**, with the migrate command
-
-Migrations are additive and forward-only; an older build runs correctly against
-a newer schema, which is what makes rollback safe.
-
-### The owner's product
-
-Four destinations, each answering one question:
-
-| Surface | Question |
-|---|---|
-| **Today** (`/app`) | What needs me today? |
-| **Customers** (`/app/inbox`) | Who needs care? |
-| **The assistant** (`/app/employee`, shown by the name the owner chose) | How is it doing today? |
-| **My business** (`/app/business`) | What does the assistant need to know about my business? |
-
-Everything else — products, knowledge, connections, settings, practice, the
-go-live runbook — is reached from one of those four, never from a permanent
-menu slot.
+Each workspace's rows are separated by Postgres row security, not by a `where` the code has to remember. The app's role
+cannot bypass it. At start the program refuses to serve if that role could, or if the database is behind the build.
 
 ---
 
-## 3. Running it locally
+## 4. The repository
 
-Requires Node and a local Postgres.
+| Path | What is there |
+|---|---|
+| `src/core/` | The rules: decisions, guards, prices, money, Books arithmetic, and every sentence in five languages |
+| `src/db/` | Every query |
+| `src/pipeline/` | One customer turn, and the work that runs on a schedule |
+| `src/outbound/` | The sending queue and its gate |
+| `src/channels/` | One adapter for each place a customer writes from |
+| `src/api/web/` | The owner's pages. `app.ts` holds what every route shares; `routes*.ts` hold the routes, one file an area |
+| `src/api/site/` | The public site |
+| `src/llm/`, `src/retrieval/`, `src/advisor/` | The model clients, the search over what was taught, and Copilot |
+| `src/books/`, `src/payments/`, `src/billing/` | Connections to accounting tools, payment links, Nomi's own subscription |
+| `src/security/`, `src/net/` | Passwords and sealed credentials; requests to the outside |
+| `src/queue/`, `src/worker/` | The background jobs |
+| `src/trust/` | The safety scenarios |
+| `migrations/` | The schema, one numbered file a change, after `baseline.sql` |
+| `prompts/` | The texts the model is given |
+| `tests/` | `parity` (rules and pages, no database), `integration` (a real Postgres), `harness` (the safety scenarios) |
+| `tools/` | The build checks, the operator's commands, the seeds |
+| `backup/` | The nightly backup, a service of its own |
+| `integrations/` | The website chat inside a Shopify theme |
+| `assets/` | Fonts, icons and the brand mark |
+| `samples/` | Recorded messages the tests replay |
+| `docs/` | The documents: architecture, operations, product, guides |
+| `.claude/`, `AGENTS.md` | The instructions an AI assistant reads before working on the code |
+
+---
+
+## 5. Running it
+
+It needs Node 22 and a local Postgres.
 
 ```bash
 npm install
 bash .claude/skills/run-nomi/smoke.sh
 ```
 
-That script is the fastest honest path: it starts an ephemeral Postgres,
-migrates, seeds a demo business and the practice sandbox, builds, launches, and
-drives the whole owner walkthrough. It prints the URL and login code, and leaves
-the server running.
+The script starts a Postgres of its own, migrates it, fills a demo shop, builds, starts the server and walks through
+the owner's pages. It prints the address and the sign-in code, and leaves the server running.
 
-Manually, if you prefer:
+By hand:
 
 ```bash
-export MIGRATE_DATABASE_URL='postgresql://…'   # admin role
+export MIGRATE_DATABASE_URL='postgresql://…'   # the admin role
 npm run migrate
 npm run seed:demo
 npm run seed:sandbox
 npm run build && npm start
 ```
 
-Messaging is **off** unless `WHATSAPP_PROVIDER` is set. With it unset there is no
-adapter, no webhook route, and no outbound worker — the owner surface runs fully.
-
-Environment variables are listed in [`docs/operations/env-checklist.md`](docs/operations/env-checklist.md).
-The app validates them at boot and exits with the names of anything missing or
-malformed; it never prints a value.
+Messaging is **off** unless `WHATSAPP_PROVIDER` is set: the owner's pages all work and nothing can leave. The settings
+are listed in [docs/operations/env-checklist.md](docs/operations/env-checklist.md). At start the program names any that
+is missing or malformed, and never prints a value.
 
 ---
 
-## 4. Testing
+## 6. Testing
 
 ```bash
-npm run check     # typecheck + core purity + the full unit suite
+npm run check     # types, layer boundaries, documents, unit tests
 npm run trust     # the scripted safety scenarios
+npm run build
+node tools/run-integration-isolated.mjs     # against a Postgres it starts itself
 ```
 
-Integration tests need a real Postgres:
+GitHub runs all of them on every pull request. A few of the checks are about the product rather than the code:
 
-```bash
-DATABASE_URL='postgresql://…' npx vitest run tests/integration/
-```
+- **A module is not built until the running program reaches it.** A passing test shows a function works, never that
+  anything calls it, so `npm run check` fails on code that only tests reach.
+- **A number with nothing to do about it is not drawn.** The owner's pages say what to do, not only how many.
+- **Some words are banned from the owner's pages** in every language, so the product speaks as a colleague would and
+  not as software.
+- **The gate fails closed, and workspaces stay apart.** Both are tested against a real database.
 
-| Suite | What it protects |
-|---|---|
-| `tests/parity/` | Pure logic and every rendered surface, in all three locales |
-| `tests/pipeline/` | One customer turn, with fakes for I/O |
-| `tests/integration/` | Real Postgres: RLS, the send path, boot, owner routes |
-| `tests/harness/` | The trust harness — scripted safety scenarios |
-
-The suite treats certain things as facts about the product rather than
-implementation details:
-
-- the send gate's fail-closed behaviour, and tenant isolation;
-- the banned owner-facing vocabulary, and the absence of invented metrics;
-- **a module is not built until a production entrypoint reaches it.** A passing
-  test proves a function works; it never proved anything called it. `npm run
-  check` now fails when a module in `src/` is reachable only from tests;
-- **an insight that does not tell the owner what to tap does not render.** The
-  same principle as "no invented metrics", one step on: a number with nothing to
-  do about it is a vanity metric wearing a fact's clothes. It is why the Today
-  page states findings with actions rather than counts alone — the shape that
-  the analytics page had drifted into while a better implementation sat unwired.
+How a change is checked and merged: [docs/team/verify.md](docs/team/verify.md).
 
 ---
 
-## 5. Deploying
+## 7. Deploying
 
-Railway builds on push to `main`. See [`docs/operations/DEPLOYMENT.md`](docs/operations/DEPLOYMENT.md).
-
-Apply migrations **before** the new build boots — it refuses to start on a stale
-schema:
+Railway builds `main` when it changes, applies the migrations, and starts the new build only if the database matches it.
 
 ```bash
-MIGRATE_DATABASE_URL='<admin url>' node tools/migrate.mjs
-git push
 bash .claude/skills/run-nomi/verify-remote.sh https://<host> "$OWNER_ACCESS_CODE"
 ```
 
-`verify-remote` is read-only and safe against production: health, that `/health`
-leaks no build information, that every owner surface redirects when signed out,
-that owner actions reject anonymous callers, the session cookie flags, that the
-webhook is absent while messaging is disabled, and that each owner surface
-renders.
-
-Back up with **both** parts before a migration — a database dump without its
-roles file restores with RLS enabled and zero policies. See
-[`docs/operations/BACKUP-RESTORE.md`](docs/operations/BACKUP-RESTORE.md).
+That check only reads, so it is safe against production. Before a change to the schema, take a backup: a dump without
+its roles file restores with row security on and no policies. See
+[docs/operations/DEPLOYMENT.md](docs/operations/DEPLOYMENT.md) and
+[docs/operations/BACKUP-RESTORE.md](docs/operations/BACKUP-RESTORE.md).
 
 ---
 
-## 6. Where things are written down
+## 8. Where things are written down
 
-| Document | |
+| Document | What it answers |
 |---|---|
-| [PRODUCT.md](PRODUCT.md) | Who the owner is, their devices, the language rules |
-| [docs/architecture/adr/](docs/architecture/adr/) | The decisions and why, including the ones since regretted |
-| [docs/operations/DEPLOYMENT.md](docs/operations/DEPLOYMENT.md) | Where it runs, which build is live, how to verify |
-| [docs/operations/BACKUP-RESTORE.md](docs/operations/BACKUP-RESTORE.md) | Backup that actually restores |
-| [docs/operations/GO-LIVE.md](docs/operations/GO-LIVE.md) | Turning messaging on, and off again |
-| [docs/operations/OPS-RUNBOOK.md](docs/operations/OPS-RUNBOOK.md) · [docs/operations/INCIDENT-PLAYBOOK.md](docs/operations/INCIDENT-PLAYBOOK.md) | Running it, and when it breaks |
-| [docs/operations/MONITORING.md](docs/operations/MONITORING.md) | How you hear that it broke: error alerts, and the uptime heartbeat |
-| [docs/operations/SECRET-ROTATION.md](docs/operations/SECRET-ROTATION.md) | Rotating credentials |
-| [docs/product/STATE.md](docs/product/STATE.md) | Where Nomi stands, on one page |
+| [docs/product/STATE.md](docs/product/STATE.md) | Where Nomi stands: what is built, what is not proven yet, what waits |
+| [PRODUCT.md](PRODUCT.md) | Who the owner is, their devices, their languages |
 | [docs/team/rules.md](docs/team/rules.md) | Every product rule in force, numbered, with the tests that hold it |
-| [docs/README.md](docs/README.md) | The map of every other document |
-| [NOTICE](NOTICE) | Third-party material and its licences: the icons are Solar by 480 Design (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; the drawings unchanged), the fonts Noto (OFL 1.1) |
+| [docs/architecture/](docs/architecture/OVERVIEW.md) | How it fits together, the decisions, the design system |
+| [docs/operations/](docs/operations/OPS-RUNBOOK.md) | Running it: deploys, backups, monitoring, incidents, going live |
+| [docs/guides/](docs/guides/META-CLOUD-API-SETUP.md) | Connecting each channel |
+| [docs/INDEX.md](docs/INDEX.md) | Every document, one line each |
+| [NOTICE](NOTICE) | Third-party material and its licences |
 
----
-
-## 7. Status
-
-Deployed at `app.nomidoes.com` (Railway, from `main`), with one business live
-on it. Public sign-up is off until the owner opens it.
-
-Proven in production: tenant isolation, the send gate, backups that restore
-(a nightly drill), and replies on WhatsApp for the live business. Built and
-held by tests against fakes, not yet proven on real accounts: payment links
-(Stripe), Shopify orders, Instagram comments, ad spend and TikTok.
-
-Where Nomi stands, on one page: [docs/product/STATE.md](docs/product/STATE.md). Every merged pull request: [docs/team/prs.md](docs/team/prs.md).
-
-### The repository
-
-| Path | What is there |
-|---|---|
-| `src/core/` | The rules, pure: no I/O, no clock, no randomness. A build check refuses anything else |
-| `src/db/` | Every query, each scoped to one workspace |
-| `src/pipeline/` | One customer turn from message to decision; `turn.ts` holds the one send decision |
-| `src/channels/` | WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat |
-| `src/api/web/` | The owner's pages, rendered on the server. `app.ts` builds what every route shares; `routes*.ts` hold the routes, one file per area. `src/api/site/` is the public site |
-| `src/books/`, `src/payments/`, `src/billing/` | Books connectors, payment links, the subscription |
-| `src/llm/`, `src/retrieval/` | The model client and search over what the owner taught |
-| `migrations/` | The schema, one numbered file per change; an applied file is never edited |
-| `tests/` | `parity` (pages and rules, no database), `integration` (real Postgres), `harness` (the trust scenarios) |
-| `tools/` | The build checks, the operator's commands, the seeds |
-| `assets/` | Fonts, the setup videos, the brand mark |
-| `docs/` | Architecture, operations, product, guides, history |
-
----
-
-## 8. What is left from the first version
-
-The product began as automation workflows against a hosted database. Those are gone, and so are their
-documents. Three things from that time are still used, each for what it does today:
-
-| Path | What it is |
-|---|---|
-| `prompts/` | The texts the model is given on every call (`src/llm/` reads them). |
-| `migrations/baseline.sql` | The first tables. `tools/migrate.mjs` applies it to an empty database before the numbered migrations. |
-| `samples/payloads.json` | The recorded messages the parity tests replay. |
+The icons are Solar by 480 Design (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; the drawings unchanged), the
+fonts Inter, Newsreader, Vazirmatn and Noto (OFL 1.1).
