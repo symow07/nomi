@@ -215,7 +215,7 @@ export async function handOverUnanswered(
    * `provider_billing` (the model provider refused for billing — handed over
    * at once, never retried; src/worker/main.ts). Everything else is the same.
    */
-  why: Extract<Signal, { kind: 'not_answered' | 'provider_billing' }> = { kind: 'not_answered' },
+  why: Extract<Signal, { kind: 'not_answered' | 'provider_billing' | 'own_key_failed' }> = { kind: 'not_answered' },
 ): Promise<TurnEffects | null> {
   await lockConversation(tx, u.conversationId);
   const exists = await sql<{ one: number }>`

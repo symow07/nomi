@@ -6,6 +6,7 @@
  *   railway run --service nomi -- node tools/billing.mjs plans                            # the plans
  *   railway run --service nomi -- node tools/billing.mjs plan-set starter --price price_… --name "Starter" --customers 100 [--extra-price price_…] [--seats 3] [--assistants 2] [--position 1] --by "<you>" --yes
  *   railway run --service nomi -- node tools/billing.mjs plan-off starter --by "<you>" --yes
+ *   railway run --service nomi -- node tools/billing.mjs plan-own-key own --on|--off --by "<you>" --yes   # rule 192: sold to workspaces on their own key
  *   railway run --service nomi -- node tools/billing.mjs grant-trial <business-id> --days 14 --by "<you>" --yes
  *   railway run --service nomi -- node tools/billing.mjs exempt|unexempt <business-id> --by "<you>" --yes
  *   railway run --service nomi -- node tools/billing.mjs trial-default <days|off> --by "<you>" --yes
@@ -46,7 +47,7 @@ try {
     process.exit(0);
   }
   if (verb === 'plans') {
-    for (const p of await op.listPlans(client)) console.log(`  ${p.id}  ${p.name}  ${p.amount_minor} ${p.currency}/${p.period}  ${p.customers_a_month} customers${p.seats ? ` · ${p.seats} seats` : ''}${p.assistants ? ` · ${p.assistants} assistants` : ''}  ${p.stripe_price_id}${p.extra_price_id ? `  · then ${p.extra_amount_minor} ${p.currency} a further customer (${p.extra_price_id}, meter event ${p.extra_meter_event})` : '  · the month holds at the count'}${p.active ? '' : '  (off)'}`);
+    for (const p of await op.listPlans(client)) console.log(`  ${p.id}  ${p.name}  ${p.amount_minor} ${p.currency}/${p.period}  ${p.customers_a_month} customers${p.seats ? ` · ${p.seats} seats` : ''}${p.assistants ? ` · ${p.assistants} assistants` : ''}  ${p.stripe_price_id}${p.own_key ? '  · OWN KEY' : ''}${p.extra_price_id ? `  · then ${p.extra_amount_minor} ${p.currency} a further customer (${p.extra_price_id}, meter event ${p.extra_meter_event})` : '  · the month holds at the count'}${p.active ? '' : '  (off)'}`);
     process.exit(0);
   }
   if (!yes) { console.log(`Dry run: would ${verb} ${target ?? ''}. Add --by "<you>" --yes.`); process.exit(0); }
@@ -78,6 +79,12 @@ try {
       invalid: 'Usage: plan-set <id> --price price_… --name … --customers N [--seats N] [--assistants N] --by … --yes (the price must be recurring and active). Nothing was changed.' });
   } else if (verb === 'plan-off') {
     done(await op.planOff(client, { id: target, by }), { off: `✓ ${target} is no longer on offer; workspaces on it keep it.`, none: `No plan ${target} on offer.` });
+  } else if (verb === 'plan-own-key') {
+    // Rule 192 (0285) — the plan offered to workspaces that answer on their own OpenAI or Anthropic account.
+    const on = process.argv.includes('--on') ? true : process.argv.includes('--off') ? false : null;
+    done(await op.setPlanOwnKey(client, { id: target, on, by }), {
+      set: on ? `✓ ${target} is offered only to workspaces that gave their own key.` : `✓ ${target} is offered to workspaces on Nomi's own account.`,
+      none: `No plan ${target}.`, invalid: 'Usage: plan-own-key <id> --on|--off --by … --yes.' });
   } else if (verb === 'grant-trial') {
     done(await op.grantTrial(client, { businessId: target, days: int(arg('--days')), by }),
       { granted: `✓ ${target}: a free trial of ${arg('--days')} days, from its first channel connected.`, subscribed: 'Its subscription exists already: change the trial in Stripe. Nothing was changed.',

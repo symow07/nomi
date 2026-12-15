@@ -134,6 +134,8 @@ export const PRACTICE_SKIP = [
   'retention_notices',
   // BILL (0117) — what the workspace pays and how many it answered: the copy spends its workspace's.
   'workspace_billing', 'customers_answered', 'stripe_events',
+  // Rule 192 — the workspace's own OpenAI or Anthropic key: never copied, the practice copy answers on Nomi's account.
+  'model_keys',
   // The warmth run (0123) — customers' photos: the copy has no customers of the workspace's.
   'client_faces',
   // 0126 — the ids-only record of every erasure: the operator's, outliving any workspace; never a copy's.
