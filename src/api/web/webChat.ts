@@ -140,7 +140,7 @@ const CSS = `
   .chat-form:has(textarea:placeholder-shown) .chat-send i { opacity:.25; }
   .chat-send button span { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .chat-status { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .chat-foot { margin:0; padding:var(--space-4) var(--space-16) var(--space-12); font-size:var(--font-size-caption); color:var(--color-ink-secondary); background:var(--color-surface); }
+  .chat-foot { margin:0; padding:var(--space-4) var(--space-16) var(--space-12); font-size:var(--font-size-caption); text-align:center; color:var(--color-ink-secondary); background:var(--color-surface); }
   .chat-foot a { color:inherit; }
   main.chat-main.framed { max-width:100%; height:100vh; height:100dvh; padding:0; }
   .framed .chat-win { height:100%; border-radius:0; box-shadow:none; }

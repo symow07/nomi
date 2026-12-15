@@ -349,6 +349,8 @@ describe('M49 · buttons and empty states', () => {
       ['productsStyle.ts  .pd-drop', 'the empty photo box\'s invitation, centred in its square drop target'],
       // Rule 191 — the page an installed Nomi shows with no connection: the mark, two lines and Try again, centred alone on the screen.
       ['offlinePage.ts  main.offline', 'the offline page: the mark, its two lines and one button, alone in the middle of the screen'],
+      // Rule 197 — the owner, 2026-12-15, on the website chat: "This message should be centered."
+      ['webChat.ts  .chat-foot', 'the one short privacy line under the website chat\'s message box, centred under the pill'],
       ['layout.ts  .mo-more', '"+N more" in a day\'s narrow cell on a phone, centred under the faces it follows when it takes two lines'],
     ]);
     const rogue: string[] = [];
