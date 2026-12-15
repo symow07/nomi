@@ -22,7 +22,9 @@ describe('rule 156 · Help lives in the profile pop-up', () => {
     const html = page('/app/inbox');
     expect(railFoot(html)).not.toContain('data-nav="help"');
     expect(railFoot(html)).toContain('data-nav="search"');
-    expect(ME).toMatch(/<nav class="mp-rows mp-settings"[^>]*><a class="mp-row" href="\/app\/settings">[\s\S]*?<\/a><a class="mp-row" href="\/app\/help">[\s\S]*?<span>Help<\/span><\/a><\/nav>/);
+    expect(ME).toMatch(/<nav class="mp-rows mp-settings"[^>]*><a class="mp-row" href="\/app\/settings">[\s\S]*?<\/a><a class="mp-row" href="\/app\/help">[\s\S]*?<span>Help<\/span><\/a>(?:<a class="mp-row mp-install" href="\/app\/install">[\s\S]*?<span>Install Nomi<\/span><\/a>)?<\/nav>/);
+    // Rule 191 — the one row after Help is the way to install Nomi.
+    expect(ME).toContain('<a class="mp-row mp-install" href="/app/install">');
   });
 
   it('the phone keeps a way to Help (no face on the phone bar): More still lists it', () => {

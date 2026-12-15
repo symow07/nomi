@@ -50,6 +50,7 @@ import { LIFT_CSS, DOOR_LIFT_CSS } from './liftStyle.js';
 import { TODAY_FACE_CSS } from './todayFaceStyle.js';
 import { FIT_CSS } from './fitStyle.js';
 import { PHONE_CSS } from './phoneStyle.js';
+import { INSTALL_CSS } from './installPage.js';
 import { PREVIEW_CSS } from './customerPreviewStyle.js';
 import { CUSTOMER_REDESIGN_CSS } from './customerRedesignStyle.js';
 import { TEAM_SEATS_CSS } from './teamSeatsStyle.js';
@@ -3225,7 +3226,7 @@ export const PUB_SHEET_CSS = `
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + PHONE_CSS + FIT_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + INSTALL_CSS + PHONE_CSS + FIT_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,
@@ -3498,8 +3499,10 @@ export function shell(input: {
     ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
   const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), null, behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
+  // Rule 191 — on a phone, where there is no profile pop-up, More holds the way to install Nomi (gone once installed).
+  const install = `<a href="/app/install" class="mp-install"${(input.path.split(/[?#]/)[0] ?? '') === '/app/install' ? ' aria-current="page"' : ''}>${solarSvg('ni', 'download-minimalistic', 20)}${wordsHtml(locale, 'install.menu')}</a>`;
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${you}</div></details>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${install}${you}</div></details>`;
   // The owner, 2026-12-09 (rule 156): Help is in the profile pop-up, beside Settings, not on the rail. Where no face is
   // drawn (a fragment, a phone's bar) it stays reachable: the phone's More menu still lists it.
   const me = input.me ?? input.split?.me ?? '';
@@ -3567,7 +3570,7 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   // nav entries, straight to the page. Out of sight until it has focus.
   return withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(tabTitle)} · ${esc(business ?? 'Nomi')}</title>
 <link rel="icon" href="${faviconDataUri()}">
 ${INSTALL_LINKS}
@@ -3775,6 +3778,7 @@ const doorFrame = (locale: Locale, path: string, title: string, card: string, ot
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Nomi</title>
 <link rel="icon" href="${faviconDataUri()}">
+${INSTALL_LINKS}
 ${linkTo(DOOR_SHEET)}
 ${TYPE_SLOT}</head>
 <body class="door"><div class="login">
