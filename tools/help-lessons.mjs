@@ -267,7 +267,7 @@ export const LESSONS = {
   },
 
   books: {
-    n: 7, of: OF, minutes: 2, before: booksOff, after: booksOff, start: '/app/settings',
+    n: 7, of: OF, minutes: 2, before: booksOff, after: booksOff, start: '/app/settings/books/switch',
     title: { en: 'Books: invoices, spending and reports' },
     subtitle: { en: 'Your accounts, right next to your sales' },
     learn: { en: ['Turning Books on', 'The five setup steps', 'Invoices and spending', 'Reports for you and your accountant'] },
