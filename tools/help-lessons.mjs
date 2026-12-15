@@ -6,7 +6,7 @@
  * the chapter bar), point out a part of the page with a callout (`act` returns the callout's words), and does
  * whatever it shows on the real page. The first beat plays over the title card and the last over the recap card.
  *
- * Written for a shop that sells to people (CLAUDE.md §0): a customer, never a buyer; no quotes, minimums or factory.
+ * Written for a shop that sells to people: a customer, never a buyer; no quotes, minimums or factory.
  */
 
 export const VOICE = {
@@ -33,7 +33,7 @@ export const LESSONS = {
 
       { chapter: { en: 'Today' },
         say: { en: 'This is Today, your home page. It shows how your shop is doing right now: conversations, replies, orders and sales.' },
-        async act(h) { await h.go('/app'); return h.look(h.near('Nomi today', 'section', 460), { en: ['Today', 'Your shop at a glance'] }); } },
+        async act(h) { await h.go('/app'); return h.look('main section.dy-band', { en: ['Today', 'Your shop at a glance'] }); } },
       { say: { en: 'Customers waiting for you are counted up here. One tap takes you straight to them.' },
         async act(h) { return h.look(h.page.locator('main a', { hasText: /waiting for you/i }).first(), { en: ['Waiting for you', 'Who needs you now'] }); } },
 
