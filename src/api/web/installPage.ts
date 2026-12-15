@@ -27,7 +27,7 @@ export function renderInstall(locale: Locale, alerts: boolean): string {
   <div class="in-page">
     <p class="in-lead">${esc(t(locale, 'install.lead'))}</p>
     <p class="in-done" data-install-done hidden>${esc(t(locale, 'install.done'))}</p>
-    <p class="in-now" data-install-now hidden><button class="btn send" type="button">${esc(t(locale, 'install.now'))}</button></p>
+    <p class="in-now" data-install-now hidden><button class="btn send" type="button" data-install-go>${esc(t(locale, 'install.now'))}</button></p>
     <div class="in-devs">${steps}</div>
     ${after}
   </div>`;
