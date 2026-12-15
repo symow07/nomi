@@ -37,7 +37,7 @@ import { sweepFollowUpWorkspaces } from './outbound/followUps.js';
 import { remindDueInvoices } from './outbound/invoiceReminders.js';
 import { zoneOf } from './db/zone.js';
 import { dayKey } from './core/owner/i18n/format.js';
-import { SANDBOX_BUSINESS_ID } from './demo/sandbox.js';
+import { SANDBOX_BUSINESS_ID } from './trust/practiceSandbox.js';
 import { signupModeFrom, signupCapFrom } from './core/owner/signup.js';
 import { euUkSignupOpenFrom } from './core/legal/transfer.js';
 import { systemSmtpConfigFrom, systemMailer, mailboxSystemMailer, firstThatSends, operatorAlertMail, asLetters, type SystemMail } from './channels/email/systemMail.js'

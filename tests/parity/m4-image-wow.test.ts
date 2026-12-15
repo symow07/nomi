@@ -4,7 +4,7 @@ import {
   computeImageInquiry, parseCaptionQuantity, MATCH_MIN_RELEVANCE,
   type ImageTurnDeps,
 } from '../../src/pipeline/imageTurn.js';
-import { renderDemoScript, demoSeedSql, DEMO_PRODUCTS, DEMO_BUYERS, DEMO_CONVERSATIONS } from '../../src/demo/factory.js';
+import { demoSeedSql, DEMO_PRODUCTS, DEMO_BUYERS, DEMO_CONVERSATIONS } from '../shops/homeShop.js';
 import { whatsappSimulator } from '../../src/channels/whatsapp/simulator.js';
 import { whatsappMediaFetcher } from '../../src/channels/whatsapp/media.js';
 import { product, tiers, policy } from './fixtures.js';
@@ -160,8 +160,8 @@ describe('M4 · media download', () => {
   });
 });
 
-/* ── Demo factory ────────────────────────────────────────────────────────── */
-describe('M4 · demo factory', () => {
+/* ── The demo homeware shop ────────────────────────────────────────────────────────── */
+describe('M4 · the demo homeware shop', () => {
   it('is deterministic and fully populated', () => {
     expect(demoSeedSql()).toBe(demoSeedSql());
     expect(DEMO_PRODUCTS).toHaveLength(12);
@@ -184,8 +184,7 @@ describe('M4 · demo factory', () => {
     }
   });
 
-  it('no real-looking secrets in seed or script', () => {
+  it('no real-looking secrets in the seed', () => {
     expect(demoSeedSql()).not.toMatch(/D360|api[_-]?key|Bearer/i);
-    expect(renderDemoScript()).toContain('演示');
   });
 });

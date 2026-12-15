@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /**
- * THE SPLIT TODAY PREVIEW'S TWO SERIF FACES, VENDORED (2026-11-04). Newsreader (Latin headings and big money, with its
- * optical-size axis) and Noto Naskh Arabic drawn at every weight (the Arabic that matches it). Both SIL OFL 1.1.
+ * TODAY'S DISPLAY SERIF, VENDORED (2026-11-04). Newsreader: Latin headings and big money, with its optical-size axis.
+ * SIL OFL 1.1. (The Arabic that matched it left on 2026-12-16: no sheet declared it.)
  *
- * They are added to `assets/fonts/` beside the product's own faces, marked `set: 'split'`: the shell's two type sheets
- * do not carry them; only `/assets/split.<hash>.css` does (`SPLIT_FACES_CSS`, type.ts), and only Today links that while
- * `SPLIT_TODAY=on`. Run again, it replaces its own entries and nothing else.
+ * Its two files are added to `assets/fonts/` beside the product's other faces, marked `set: 'split'`: the shell's two
+ * type sheets do not carry them; `FACES_DISPLAY_CSS` (type.ts) declares them for Today. Run again, it replaces its own entries and nothing else.
  *
- *   (cd <somewhere outside> && npm install @fontsource-variable/newsreader @fontsource-variable/noto-naskh-arabic)
+ *   (cd <somewhere outside> && npm install @fontsource-variable/newsreader)
  *   node tools/fonts-split.mjs <that>/node_modules
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +17,6 @@ import { woff2Characters, drawnWithin, formatUnicodeRange } from './lib/woff2.mj
 
 const FACES = [
   { pkg: 'newsreader', family: 'Newsreader Variable', css: 'opsz.css', slices: ['latin-opsz-normal', 'latin-ext-opsz-normal'], weight: [200, 800] },
-  { pkg: 'noto-naskh-arabic', family: 'Noto Naskh Arabic Variable', css: 'wght.css', slices: ['arabic-wght-normal'], weight: [400, 700] },
 ];
 
 const from = process.argv[2];

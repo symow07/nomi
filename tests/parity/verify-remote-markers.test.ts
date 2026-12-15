@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
  * since the positioning rewrite, so the script failed against every deployment and nothing said so until someone ran
  * it. Its check is against a running app; this one holds its markers to the words the pages are made of.
  */
-const script = readFileSync('.claude/skills/run-nomi/verify-remote.sh', 'utf8');
+const script = readFileSync('tools/verify-remote.sh', 'utf8');
 const catalogue = readFileSync('src/core/owner/i18n/messages.ts', 'utf8');
 const TITLE = '<h1 class="page">';
 

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { usd } from '../../src/core/types/money.js';
 import { unsafeBrand } from '../../src/core/types/brand.js';
 import type {
@@ -16,20 +15,6 @@ export const BUSINESS = id<BusinessId>('a0000000-0000-0000-0000-000000000001');
 export const CLIENT = id<ClientId>('c0000000-0000-0000-0000-000000000001');
 export const CONVERSATION = id<ConversationId>('d0000000-0000-0000-0000-000000000001');
 export const PRODUCT = id<ProductId>('b0000000-0000-0000-0000-000000000001');
-
-/** The 18 payloads the n8n system is tested against. Same inputs, same expectations. */
-type TestCase = { _id: string; _description: string; payload: Record<string, unknown> };
-const raw = JSON.parse(readFileSync('samples/payloads.json', 'utf8')) as {
-  test_cases: TestCase[];
-};
-
-export function payload(tcId: string): Record<string, unknown> {
-  const c = raw.test_cases.find((t) => t._id === tcId);
-  if (!c) throw new Error(`no such test case: ${tcId}`);
-  return c.payload;
-}
-
-export const text = (tcId: string): string => String(payload(tcId)['text'] ?? '');
 
 export const emptyState = (over: Partial<ConversationState> = {}): ConversationState => ({
   aiDisclosedAt: null,

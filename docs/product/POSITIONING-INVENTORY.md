@@ -432,7 +432,7 @@ for shops is not built.
 ### 12. Practice, demo and test data. Depends on: the kind of business being practised or tested
 | Where | Today | Proposed |
 |---|---|---|
-| Practice tenant (`src/demo/sandbox.ts:34-65`, shared by every owner's `/app/sandbox`) | One bag factory: a non-woven bag with MOQ 1000, three quantity tiers, a 25-day lead time, Shanghai time | Practise on the owner's own products, or on a sample catalogue that matches the kind (a lipstick, a hoodie, a service package, a bulk product). |
+| Practice tenant (`src/trust/practiceSandbox.ts:34-65`, shared by every owner's `/app/sandbox`) | One bag factory: a non-woven bag with MOQ 1000, three quantity tiers, a 25-day lead time, Shanghai time | Practise on the owner's own products, or on a sample catalogue that matches the kind (a lipstick, a hoodie, a service package, a bulk product). |
 | Demo workspace (`demo/factory.ts:47, 66-103, 129-149`) | 义乌宏发日用品厂; 12 household goods with quantity tiers; "price for 20000 pcs thermos… FOB Ningbo" | One demo per kind, e.g. "Hi, is the canvas tote still in stock? / Yes — $12, ships tomorrow." |
 | Usability workspace (`demo/usability.ts:35-36, 102-144, 206-234, 218, 226, 250, 350, 358`) | 张经理 / 陈莉; "…{price}/pc FOB Ningbo, lead time…"; proforma; 30% deposit; Jebel Ali Free Zone | Match the kind under test, with a mix: a cosmetics order, a clothing size question, an agency brief, and at most one bulk inquiry. Use names that match the session. |
 | Your data CSV rows (`dataExport.ts:282, 341, 350-352`) | Volume price / Delivery term / Sample price / Exchange rate | Delivery term, Sample price and Exchange rate exist only where set; "Volume price" appears for every priced product (its "1+" tier). The labels follow the page names. |

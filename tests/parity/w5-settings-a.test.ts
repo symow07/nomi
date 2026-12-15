@@ -107,7 +107,7 @@ describe('V1-006 (the gallery) · the component gallery is no owner\'s page on a
     const { readFileSync } = await import('node:fs');
     const read = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
     expect(read('src/main.ts')).toContain("componentGallery: process.env['COMPONENT_GALLERY'] === 'on',");
-    expect(read('.claude/skills/run-nomi/smoke.sh')).toContain('COMPONENT_GALLERY=on');
+    expect(read('tools/demo.sh')).toContain('COMPONENT_GALLERY=on');
     expect(read('docs/operations/env-checklist.md')).toContain('| `COMPONENT_GALLERY` |');
   });
 });

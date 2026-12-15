@@ -106,7 +106,7 @@ export async function startWorker(
      * 0128 — the provider watch's two outside calls, for tests only: the small
      * call that asks whether the provider answers again, and its balance. A
      * test that scripts any model port and not these gets neither — it never
-     * reaches a real provider (CLAUDE.md #48).
+     * reaches a real provider (#48).
      */
     probe?: () => Promise<void>;
     balance?: () => Promise<BalanceReading | null>;

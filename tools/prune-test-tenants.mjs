@@ -4,7 +4,7 @@
  *
  * WHY THIS EXISTS. Every integration run seeds its OWN tenant — a private copy
  * of the demo factory under a random namespace (`seedRunTenant`, and
- * `DEMO_NAMESPACE` in src/demo/factory.ts) — plus a business or two per test
+ * `DEMO_NAMESPACE` in tests/shops/homeShop.ts) — plus a business or two per test
  * file. That is deliberate and it is what makes the suite re-runnable. Nothing
  * ever took them away again, so a development database grows by roughly thirty
  * tenants a run, forever. It reached 1,432 businesses and 42 MB here, and the
@@ -43,7 +43,7 @@ import { toolClient } from './lib/db.mjs';
 import { pathToFileURL } from 'node:url';
 
 const DEMO_PREFIX = 'de300000';
-/** The beauty demo (src/demo/beauty.ts, jury fix L1): what a local instance shows since 2026-12-01. */
+/** The beauty demo (tests/shops/beauty.ts, jury fix L1): what a local instance shows since 2026-12-01. */
 const BEAUTY_PREFIX = 'bea70000';
 const SANDBOX = '5a4d0000-0000-4000-8000-0000000000b1';
 

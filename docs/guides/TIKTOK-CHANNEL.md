@@ -10,8 +10,8 @@ TikTok is in 100% (PHASE-5.md decision 8, the owner's override of 2026-10-23).
 - **TikTok Shop chat (B) is OUT:** its Customer Service API is partner-gated (1,000 authorised sellers), and Morocco
   is not a TikTok Shop market.
 - **Comment replies (C) are not in this plan either.**
-- The owner is taking the access steps (§4) personally. When the data security and privacy review is reached, Claude
-  drafts its answers from this page and from the code, for the owner to read; nothing is submitted by Claude.
+- The owner is taking the access steps (§4) personally. When the data security and privacy review is reached,
+  its answers are drafted from this page and from the code, for the owner to read and submit.
 - B and C stay below as what was read, for the record.
 
 **How it was read:** TikTok's two developer sites draw their pages with script. The same text was read from each
@@ -105,7 +105,7 @@ The channel shape is the one Telegram and Instagram already use. For surface A, 
 ## 4 · Everything that needs the owner
 
 1. **Accounts:** a TikTok for Business developer account and app (Nomi's), and a TikTok Business account with
-   "Advanced Access" or verified, to test with. Claude creates none of them.
+   "Advanced Access" or verified, to test with.
 2. **Applications:**
    - the Business Messaging intake form;
    - the data security and privacy review: its questionnaire needs the deletion process, which exists (rule 15), and
@@ -117,7 +117,7 @@ The channel shape is the one Telegram and Instagram already use. For surface A, 
 4. **Money:** none found on any page read. NOT CONFIRMED that there is none. If any review or tier turns out to
    cost, decision 9's bar applies.
 5. **Out (2026-10-26):** TikTok Shop chat (B) and comment replies (C). Nothing to apply for.
-6. **The data security and privacy review:** when the owner reaches it, Claude drafts the answers (the deletion
+6. **The data security and privacy review:** when the owner reaches it, the answers are drafted (the deletion
    process, deletion logs, who can reach the data, where it is kept) from this page and from the code, for the owner
    to read and submit.
 

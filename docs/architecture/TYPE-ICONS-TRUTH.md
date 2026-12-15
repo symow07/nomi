@@ -15,7 +15,7 @@ Measured 2026-10-04 on the local instance of `origin/main` at `d3a7cdca`, in Chr
    - one Apple Color Emoji flag.
 
    The same meaning is drawn in different styles (the assistant: an outline sparkle in menus, a filled Zapf ✦ beside its words). Line icons are drawn at five sizes, from 14 px to 22 px, so their strokes run from 1.05 px to 2.11 px on screen.
-6. The note in CLAUDE.md §6 ("English renders in PingFang SC because the stack starts with -apple-system") is **out of date**. The stack now starts with "Noto Sans" (`src/core/owner/tokens.ts:90`). No Latin letter rendered in PingFang anywhere in the crawl. PingFang now draws only Chinese characters on non-Chinese pages, and all text on the public Chinese pages.
+6. The earlier note ("English renders in PingFang SC because the stack starts with -apple-system") is **out of date**. The stack now starts with "Noto Sans" (`src/core/owner/tokens.ts:90`). No Latin letter rendered in PingFang anywhere in the crawl. PingFang now draws only Chinese characters on non-Chinese pages, and all text on the public Chinese pages.
 
 ---
 

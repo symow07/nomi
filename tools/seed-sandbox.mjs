@@ -6,7 +6,7 @@
  *
  *   node tools/seed-sandbox.mjs
  *
- * SQL comes from the single source of truth: src/demo/sandbox.ts (rendered via
+ * SQL comes from the single source of truth: src/trust/practiceSandbox.ts (rendered via
  * tsx so the fixture and the database can never drift apart).
  */
 import { execFileSync } from 'node:child_process';
@@ -22,7 +22,7 @@ if (!url) {
 }
 
 const sqlText = execFileSync('npx', ['-y', 'tsx', '-e', `
-  import { sandboxSeedSql } from '${root}/src/demo/sandbox.ts';
+  import { sandboxSeedSql } from '${root}/src/trust/practiceSandbox.ts';
   console.log(sandboxSeedSql());
 `], { encoding: 'utf8', cwd: root });
 

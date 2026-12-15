@@ -460,7 +460,8 @@ function zoneRow(c: ZoneChoice, locale: Locale): string {
     return kept ? `${place} — ${kept}` : place;
   };
   const order = new Intl.Collator(locale).compare;
-  const lone = zones.includes(c.zone) ? '' : option(c.zone, zoneLabel(locale, c.zone));
+  // A zone with no place is named by its offset ("+00:00"): one figure, its sign with it, on a page read from the right.
+  const lone = zones.includes(c.zone) ? '' : option(c.zone, zoneLabel(locale, c.zone).replace(/[+\u2212-]\d{1,2}:\d{2}/, (offset) => show.isolate(locale, offset)));
   const continents = new Intl.DisplayNames([INTL_LOCALE[locale]], { type: 'region' });
   const groups = ZONE_GROUPS.map((g) => {
     const zs = zones.filter((z) => g.regions.some((r) => regionOf(z) === r)).map((z) => ({ z, label: named(z) })).sort((a, b) => order(a.label, b.label));

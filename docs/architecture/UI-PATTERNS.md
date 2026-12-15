@@ -97,7 +97,7 @@ stylesheets were not touched, so no pixel can have moved.
 ## 6 · Notice
 
 - **What, after an act:** `flashBanner` — the one notice a page shows after something was done, from the flash cookie;
-  a page never paints its own (CLAUDE.md "a page never paints its own notice"). It may carry Undo or a door.
+  a page never paints its own ("a page never paints its own notice"). It may carry Undo or a door.
 - **What, on the page:** `setNotice` — a safety or honesty line that stays beside what it is about (rule 104). §3.5:
   at most one per settings page, never before the first field.
 - **Styles:** `.flash` in `layout.ts`; `.set-note` in `settingsAreaStyle.ts`.

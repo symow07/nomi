@@ -54,8 +54,7 @@ const SERVER_ENTRYPOINTS = ['src/main.ts', 'src/worker/main.ts'];
 /**
  * The npm scripts are entrypoints too.
  *
- * `npm run seed:demo` reaches src/demo/factory.ts and src/demo/trust.ts through
- * a `tsx -e` snippet, which no import-graph walk can see. They were reported as
+ * `npm run seed:sandbox` reaches src/trust/practiceSandbox.ts through a `tsx -e` snippet, which no import-graph walk can see. They were reported as
  * dead for a whole inventory before anyone noticed — a checker with a blind spot
  * is exactly what this checker exists to prevent — so the roots are DERIVED from
  * the scripts rather than listed by hand.

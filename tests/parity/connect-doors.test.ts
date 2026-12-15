@@ -79,7 +79,7 @@ describe('4.1 fix D3 · every door that connects a channel asks connectionRefusa
       'src/api/web/channels.ts': 'connectConfiguredNumber|reconnectChannel', 'src/api/web/metaChannels.ts': 'connectMetaChannel',
     };
     const anywhere = execFileSync('git', ['grep', '-lE', "insert into (channels|meta_accounts|mail_accounts|whatsapp_accounts|tiktok_accounts)[ (]|update channels set status = 'connected'", '--', 'src'],
-      { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter((f) => f && !f.startsWith('src/demo/'));
+      { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter((f) => f && f !== 'src/trust/practiceSandbox.ts');
     expect(anywhere.sort(), 'a new file writes a channel row: add it here and its door to the walk').toEqual(Object.keys(known).sort());
     for (const [file, fns] of Object.entries(known)) {
       const text = src(file);

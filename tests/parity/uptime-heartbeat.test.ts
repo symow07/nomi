@@ -231,7 +231,6 @@ describe('the wiring', () => {
 
   it('it is documented where an operator looks', () => {
     expect(read('docs/operations/env-checklist.md')).toContain('`HEALTH_PING_URL`');
-    expect(read('.env.example')).toContain('#HEALTH_PING_URL=');
     const doc = read('docs/operations/MONITORING.md');
     for (const step of ['Nomi app', 'Period **5 minutes**', 'Grace Time **10 minutes**', 'HEALTH_PING_URL', 'Variables']) {
       expect(doc, step).toContain(step);

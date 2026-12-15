@@ -53,8 +53,8 @@ describe('the verification set runs on the pinned Node, or not at all', () => {
     }
   });
 
-  it('CLAUDE.md names the Node that is installed and pinned', () => {
-    const doc = read('.claude/CLAUDE.md');
+  it('the page on checks names the Node that is installed and pinned', () => {
+    const doc = read('docs/operations/CHECKS.md');
     expect(doc).not.toContain('v22.23.2');
     expect(doc).toContain('v22.23.4');
   });

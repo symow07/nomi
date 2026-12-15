@@ -22,7 +22,7 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
  *
  * THE TYPE PASS (2026-10-04). The three Sans faces are variable: one file per
  * slice draws every weight from light 300 to bold 700, declared as that range.
- * The Serif voice stays at 400.
+ * The serif voice and its files left on 2026-12-16: no page had drawn with them since 2026-11-13.
  *
  * TWO SHEETS, CHOSEN BY THE PAGE'S CHARACTERS. The Chinese faces' rules alone
  * are most of the weight (about 185 KB of rules), so only a page that needs
@@ -91,8 +91,6 @@ export const SITE_FACES_CSS = [
   ...SITE_SANS.map((f) => `@font-face{font-family:IN;font-style:normal;font-weight:${weightOf(f)};font-display:swap;`
     + `src:url(/assets/${f.file}) format("woff2");unicode-range:${f.unicodeRange}}`),
 ].join('\n');
-/* The UI correction (2026-11-13): the Split sheet's two serif faces (`tools/fonts-split.mjs`, set 'split') are served to no page
-   any more — the working app is one sans. Their files stay vendored and listed; no sheet declares them. */
 
 /** Every code point a Chinese face draws that the first sheet does not. */
 const ZH_ONLY = (() => {

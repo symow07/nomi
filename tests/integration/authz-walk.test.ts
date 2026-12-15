@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify from 'fastify';
 import pg from 'pg';
-import { demoSeedSql } from '../../src/demo/factory.js';
+import { demoSeedSql } from '../shops/homeShop.js';
 import { ensureQueueSchema } from './tenant.js';
 import { purgeBusinesses } from './books-db.js';
 import { SITE_SLUGS } from '../../src/api/site/shell.js';
@@ -133,6 +133,8 @@ const ROUTE_WORDS: Record<string, Record<string, string>> = {
   '/app/sequences/:id/steps': { delayDays: '1', subject: 'Hi', body: 'Step authz' },
   '/app/prospects/add': { sourceId: 'authz-1', name: 'Authz prospect', title: '', organization: '', back: '' },
   '/app/sandbox/message': { text: 'authz', expected: '' },
+  // One piece costs more than the shop's price for twenty-five, as the edit form asks.
+  '/app/products/:id/edit': { price: '30' },
   '/app/assistant/prices/product': { pct: '5' }, '/app/sandbox/try': { item: 'bot_answered' },
   // A golden scenario's own id (H3): without one the route stops at "no such scenario", before Practice is asked at all.
   '/app/sandbox/scenario': { scenarioId: SCENARIOS[0]!.id }, '/app/advisor/consent': { choice: 'allow' }, '/app/customers/import/:id/select': { selection: 'all' },
@@ -550,7 +552,6 @@ const NOT_REACHED: Record<string, readonly [how: string, why: string]> = {
   "POST /app/help/write": ["refused: help.write.cannot", "writing to Nomi needs the help writer, which the walk does not compose"],
   "GET /app/channels/instagram/comments/callback": ["refused: igComments.flash.refused", "Instagram comments need a connected Instagram account and Meta's login (not configured)"],
   "POST /app/inbox/:conversationId/translate": ["refused: inbox.flash.translate.unavailable", "the draft is read and found (C's own id passes); the translator is not composed, so it stops at 'unavailable'"],
-  "POST /app/inbox/:conversationId/maybe-yes/order": ["refused: order.flash.prepare.not_priceable", "the 'maybe' signal's product has no price for that quantity in the walk's catalogue"],
   "GET /app/payments/stripe/return": ["refused: paymentLinks.flash.refused — Payment links are not available for this country.", "payment links are not offered to the walk's country (MA) and Stripe is not configured"],
   "POST /app/payments/stripe/connect": ["refused: paymentLinks.flash.refused — Payment links are not available for this country.", "payment links are not offered to the walk's country (MA) and Stripe is not configured"],
   "POST /app/payments/stripe/accounts": ["refused: paymentLinks.flash.refused — Payment links are not available for this country.", "payment links are not offered to the walk's country (MA) and Stripe is not configured"],

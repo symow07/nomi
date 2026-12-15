@@ -4,7 +4,7 @@ import {
   enforcePilotTenant, pilotTenantProblem, describePilotTenantProblem,
   type PilotTenantState,
 } from '../../src/db/pilotTenant.js';
-import { SANDBOX_BUSINESS_ID } from '../../src/demo/sandbox.js';
+import { SANDBOX_BUSINESS_ID } from '../../src/trust/practiceSandbox.js';
 // `src/main.ts` pulls in the whole production composition, so the first test to
 // import it pays a transform cost of a couple of seconds. Four tests each did
 // that INSIDE the assertion, which put them a hair under the default timeout —

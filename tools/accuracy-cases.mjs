@@ -1,7 +1,7 @@
 /**
  * THE HUNDRED QUESTIONS (tools/check-accuracy.mjs) — two shops and the messages their customers send.
  *
- * Two businesses of the kind Nomi is for (CLAUDE.md §0): a cosmetics brand selling in US dollars and an online clothing
+ * Two businesses of the kind Nomi is for: a cosmetics brand selling in US dollars and an online clothing
  * store selling in euros. Every fact a reply may state is written here, once: the products with their prices and
  * options, and what the owner taught (shipping, returns, care, payment). A figure in a reply that is not here, nor in
  * the customer's own words, nor a total worked out from these prices, is an invented one.

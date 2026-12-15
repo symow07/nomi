@@ -3,9 +3,9 @@ import {
   usabilitySeedSql, usabilityChecks, usabilityBusinessId, inNamespace,
   USABILITY_BUYERS, USABILITY_CONVERSATIONS, USABILITY_HANDED, USABILITY_DRAFT, USABILITY_STAFF,
   USABILITY_REGULAR, USABILITY_REGULAR_PAST,
-} from '../../src/demo/usability.js';
+} from '../shops/usability.js';
 import { REGULAR_ORDERS, SPEND_STATUSES } from '../../src/db/customerValue.js';
-import { DEMO_CONVERSATIONS, DEMO_NAMESPACE, DEMO_PRODUCTS } from '../../src/demo/factory.js';
+import { DEMO_CONVERSATIONS, DEMO_NAMESPACE, DEMO_PRODUCTS } from '../shops/homeShop.js';
 
 /**
  * The usability workspace (docs/operations/USABILITY-SCRIPT.md "开始前的准备") is a

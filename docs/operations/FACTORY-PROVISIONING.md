@@ -235,7 +235,7 @@ the same; one who signs in with an access code asks the owner for a new code.
 ## The first cohort: strangers who sign themselves up (G1–G10)
 
 What changes when the people signing up are strangers, and what the operator
-does about it. `docs/operations/GO-LIVE.md` has the opening sequence; CLAUDE.md rules
+does about it. `docs/operations/GO-LIVE.md` has the opening sequence; rules
 54–61 the detail.
 
 - **Sign-up (G1).** `SIGNUP_MODE=invite` and `SIGNUP_CAP=20` for cohort 1;

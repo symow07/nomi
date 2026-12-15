@@ -1,16 +1,15 @@
 # The documents
 
-Four folders, by what a reader comes for. Every file, one line each: [INDEX.md](INDEX.md). The instructions for working
-on the code are a separate set that starts at [`CLAUDE.md`](../.claude/CLAUDE.md) and [`AGENTS.md`](../AGENTS.md);
-[`team/`](team/) belongs to it.
+Four folders, by what a reader comes for. Every file, one line each: [INDEX.md](INDEX.md). The product's numbered
+rules are in [`team/`](team/).
 
 | Folder | What is in it | Start with |
 |---|---|---|
 | [architecture/](architecture/) | How Nomi is built and why: the decision records, the design system (as designed, and as shipped), the UI patterns, the build checks | [OVERVIEW.md](architecture/OVERVIEW.md), [CONVENTIONS.md](architecture/CONVENTIONS.md), [adr/](architecture/adr/README.md), [DESIGN-SYSTEM.md](architecture/DESIGN-SYSTEM.md), [DESIGN-AS-SHIPPED.md](architecture/DESIGN-AS-SHIPPED.md), [BUILD-CHECKS.md](architecture/BUILD-CHECKS.md) |
-| [operations/](operations/) | Running it: deployment, backups, monitoring, incidents, going live, the launch checklists | [DEPLOYMENT.md](operations/DEPLOYMENT.md), [BACKUP-RESTORE.md](operations/BACKUP-RESTORE.md), [LAUNCH-CHECKLIST.md](operations/LAUNCH-CHECKLIST.md) |
+| [operations/](operations/) | Running it: deployment, backups, monitoring, incidents, going live, checking a change, the launch checklists | [DEPLOYMENT.md](operations/DEPLOYMENT.md), [BACKUP-RESTORE.md](operations/BACKUP-RESTORE.md), [LAUNCH-CHECKLIST.md](operations/LAUNCH-CHECKLIST.md) |
 | [product/](product/) | What Nomi is and where it stands: the one-page state, positioning, legal, the help articles, the Moroccan chart of accounts | [STATE.md](product/STATE.md), [POSITIONING-INVENTORY.md](product/POSITIONING-INVENTORY.md) |
 | [guides/](guides/) | Setting up each channel: Meta, WhatsApp, e-mail, TikTok | [META-CLOUD-API-SETUP.md](guides/META-CLOUD-API-SETUP.md) |
-| [team/](team/) | Not Nomi's documents but the instructions for whoever works on it: the numbered product rules (an index, and a file per area), checking and merging, the record of pull requests | [rules.md](team/rules.md), [verify.md](team/verify.md) |
+| [team/](team/) | The numbered product rules: an index, and a file per area | [rules.md](team/rules.md) |
 
 `node tools/check-doc-links.mjs` (part of `npm run check`) holds every link
 between documents, and every `docs/` path that code or a test names, to the

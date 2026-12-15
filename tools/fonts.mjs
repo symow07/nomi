@@ -9,13 +9,13 @@
  * Load the full useful weight range." The three Sans families (what the
  * product says, in Latin, Chinese and Arabic) are now VARIABLE files: one
  * file per character slice carries every weight, so a page draws 300 to 700
- * from the same download it used to need twice for 400 and 600. The Serif
- * voice (what a person said) stays at 400, from the files already vendored.
+ * from the same download it used to need twice for 400 and 600. The serif
+ * voice (what a person said) left on 2026-12-16: no page had drawn with it since the app became one sans.
  *
  * Reads `@fontsource-variable/{noto-sans,noto-sans-sc,noto-sans-arabic}` from
  * a directory holding them (installed OUTSIDE this checkout — the fonts are
- * data here, not a runtime dependency), keeps the Serif faces from the
- * folder given as `--keep`, and writes into `assets/fonts/`:
+ * data here, not a runtime dependency), keeps the other faces (Inter, Vazirmatn,
+ * Newsreader) from the folder given as `--keep`, and writes into `assets/fonts/`:
  *
  *   <file>.<sha256-16>.woff2  each face's file, named by its content, so the
  *                             route may let a browser keep it for good;
@@ -53,14 +53,16 @@ const VARIABLE = [
   { pkg: 'noto-sans-arabic', family: 'Noto Sans Arabic', set: 'base' },
   { pkg: 'noto-sans-sc', family: 'Noto Sans SC', set: 'zh' },
 ];
-/** Kept as vendored on 2026-09-29 (`@fontsource/*` 5.3.0, 400 only): the voice. */
-const KEPT = ['Noto Serif', 'Noto Naskh Arabic', 'Noto Serif SC'];
+/** Kept as vendored by the two tools beside this one (`tools/fonts-inter.mjs`, `tools/fonts-split.mjs`). */
+const KEPT = ['Inter', 'Vazirmatn', 'Newsreader Variable', 'Newsreader Site', 'Newsreader Site Italic'];
+/** Slices whose every character an earlier face of each order draws (`DESIGN_TOKENS.font`): never fetched, so not kept. */
+const NEVER_FETCHED = new Set(['noto-sans-cyrillic-wght-normal', 'noto-sans-greek-ext-wght-normal', 'noto-sans-arabic-latin-ext-wght-normal']);
 
 const args = process.argv.slice(2);
 const from = args[0];
 const keep = args[args.indexOf('--keep') + 1];
 if (!from || !args.includes('--keep') || !keep) {
-  console.error('usage: node tools/fonts.mjs <node_modules holding @fontsource-variable/*> --keep <the folder the voice faces are in now>');
+  console.error('usage: node tools/fonts.mjs <node_modules holding @fontsource-variable/*> --keep <the folder the other faces are in now>');
   process.exit(2);
 }
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'fonts');
@@ -102,6 +104,7 @@ for (const { pkg, family, set } of VARIABLE) {
       console.error(`${pkg}: a face this tool cannot read — ${body.replace(/\s+/g, ' ').slice(0, 160)}`);
       process.exit(1);
     }
+    if (NEVER_FETCHED.has(src)) { dropped += 1; continue; }
     vendor(readFileSync(join(dir, 'files', `${src}.woff2`)), src, { family, weight: WEIGHTS, set, unicodeRange });
   }
 }
@@ -111,9 +114,9 @@ for (const f of before.faces.filter((x) => KEPT.includes(x.family))) {
   const src = f.file.replace(/\.[0-9a-f]{16}\.woff2$/, '');
   vendor(readFileSync(join(keep, f.file)), src, { family: f.family, weight: f.weight, set: f.set, unicodeRange: f.unicodeRange });
 }
-for (const [pkg, v] of Object.entries(before.versions)) if (/serif|naskh/.test(pkg)) versions[pkg] = v;
+for (const [pkg, v] of Object.entries(before.versions)) if (/inter|vazirmatn|newsreader/.test(pkg)) versions[pkg] = v;
 for (const section of readFileSync(join(keep, 'OFL.txt'), 'utf8').split(/(?=^── )/m)) {
-  if (/^── @fontsource\/(noto-serif|noto-naskh-arabic|noto-serif-sc) /.test(section)) licences.push(section.trim() + '\n');
+  if (/^── /.test(section) && !/^── @fontsource-variable\/noto-sans/.test(section)) licences.push(section.trim() + '\n');
 }
 
 writeFileSync(join(OUT, 'faces.json'), `${JSON.stringify({ source: '@fontsource', versions, faces }, null, 1)}\n`);
