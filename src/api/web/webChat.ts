@@ -136,10 +136,10 @@ const CSS = `
   .chat-form { display:flex; flex-direction:column; gap:var(--space-8); padding:var(--space-8) var(--space-12) var(--space-4); background:var(--color-surface); }
   .chat-form p[role=alert] { margin:0; padding:0 var(--space-4); font-size:var(--font-size-small); }
   .chat-form label { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .chat-pill { display:flex; align-items:flex-end; gap:var(--space-8); padding:0 var(--space-4) 0 var(--space-16); border-radius:var(--radius-hero);
+  .chat-pill { display:flex; align-items:flex-end; gap:var(--space-8); padding:calc(var(--space-4) / 2) calc(var(--space-4) / 2) calc(var(--space-4) / 2) var(--space-16); border-radius:var(--radius-hero);
     background:var(--color-paper); box-shadow:inset 0 0 0 1px var(--color-border); transition:box-shadow var(--motion-fast) var(--motion-ease); }
   .chat-pill:focus-within { box-shadow:inset 0 0 0 1.5px var(--color-ink); background:var(--color-surface); }
-  .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:160px; overflow-y:auto; font:inherit; line-height:var(--line-height); padding:var(--space-12) 0; border:0; background:transparent; color:var(--color-ink); resize:none; }
+  .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:160px; overflow-y:auto; font:inherit; line-height:var(--line-height); padding:calc(var(--space-8) + var(--space-4) / 2) 0; box-sizing:border-box; border:0; background:transparent; color:var(--color-ink); resize:none; }
   /* the box shows focus on its pill edge (below), so the text field draws no glow of its own */
   .chat-form textarea:focus, .chat-form textarea:focus-visible { outline:none; box-shadow:none !important; }
   .chat-send { display:flex; }
