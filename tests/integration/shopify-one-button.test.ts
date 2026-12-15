@@ -21,6 +21,7 @@ import { esc } from '../../src/api/web/layout.js';
  *     lost state and a denial, writing nothing; a good answer is spent once, checked, and saved as `oauth`, sealed;
  *   · a token about to expire is refreshed once, under the row lock, and the new grant replaces the old;
  *   · Shopify's webhook: unsigned refused; `app/uninstalled` archives that store's connection and only that one.
+ *   · `shop/redact` after that: the store's sales totals go, another store's stay.
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -222,6 +223,24 @@ d('rule 194 · Shopify with one button over Postgres (requires DATABASE_URL + MI
     expect(ok.statusCode).toBe(200);
     const [a] = await connections(A);
     expect(a).toMatchObject({ live: false, c: null });
+    expect((await connections(B))[0]).toMatchObject({ live: true });
+  });
+
+  it('Shopify\'s shop/redact, 48 hours after the uninstall: the archived store\'s sales totals go; another store\'s stay', async () => {
+    for (const biz of [A, B]) {
+      await admin.query(`insert into shopify_sales_days (business_id, day, source, currency, orders, total) values ($1, '2026-12-01', 'web', 'USD', 3, 90)
+        on conflict do nothing`, [biz]);
+    }
+    expect((await connections(A))[0]).toMatchObject({ live: false });
+    const body = JSON.stringify({ shop_domain: `${NAME}.myshopify.com` });
+    const ok = await app.inject({ method: 'POST', url: '/hooks/shopify', payload: body, headers: {
+      'content-type': 'application/json', 'x-shopify-topic': 'shop/redact', 'x-shopify-shop-domain': `${NAME}.myshopify.com`,
+      'x-shopify-hmac-sha256': createHmac('sha256', APP.clientSecret).update(body, 'utf8').digest('base64') } });
+    expect(ok.statusCode).toBe(200);
+    const days = async (biz: string) => Number((await admin.query(`select count(*) as n from shopify_sales_days where business_id = $1`, [biz])).rows[0].n);
+    expect(await days(A)).toBe(0);
+    expect(await days(B)).toBe(1);
+    expect((await connections(A)).every((c) => !c.live && c.c === null)).toBe(true);
     expect((await connections(B))[0]).toMatchObject({ live: true });
   });
 });

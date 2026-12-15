@@ -573,6 +573,7 @@ import type { Db } from './client.js';
 //       team_reads; two people's room and a person's mentions held in the database (0282; rules 177, 178).
 // 283 = website support, block 3: the page a website-chat customer was on, when they last looked, what was mailed (0283; rule 179).
 // 284 = website support, block 5: the shop's outside helpdesk address for hand-offs (0284; rule 182).
+// 286 = Shopify with one button: way 'oauth', shopify_forget_shop() on uninstall, shopify_erase_shop() on shop/redact (0286; rule 194).
 export const REQUIRED_SCHEMA_VERSION = 286;
 
 export type SchemaState = {

@@ -729,7 +729,9 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
         const shop = String(req.headers['x-shopify-shop-domain'] ?? '').toLowerCase();
         // Nomi keeps no Shopify customer record (a lookup keeps an order's name, and goes with the customer when
         // they are erased in Nomi), so a customer's data request or erasure has nothing here to send or remove.
-        if (topic === 'app/uninstalled' || topic === 'shop/redact') {
+        if (topic === 'shop/redact') {
+          await sql`select shopify_erase_shop(${shop})`.execute(deps.db);
+        } else if (topic === 'app/uninstalled') {
           await sql`select shopify_forget_shop(${shop})`.execute(deps.db);
         }
         return reply.send({ received: true });
