@@ -60,10 +60,33 @@ function parseAuthData(a: Buffer): AuthData | null {
   return { rpIdHash: a.subarray(0, 32), flags, signCount, credentialId };
 }
 
+/**
+ * The challenge a clientDataJSON carries, as this server writes it (unpadded base64url of 32 bytes), or null. The
+ * spec says base64url without padding; a platform that pads it or writes standard base64 carries the same bytes, so
+ * the bytes are what is compared.
+ */
+export function clientChallenge(c: unknown): string | null {
+  if (typeof c !== 'string' || c.length < 40 || c.length > 48 || !/^[A-Za-z0-9_+/-]+={0,2}$/.test(c)) return null;
+  const b = Buffer.from(c.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'), 'base64url');
+  return b.length === 32 ? b.toString('base64url') : null;
+}
+
+/** What a refused clientDataJSON looked like, for the log: its shape only, never its challenge. */
+export function clientDataShape(raw: unknown): Record<string, unknown> {
+  if (typeof raw !== 'string') return { field: typeof raw };
+  const out: Record<string, unknown> = { length: raw.length, base64url: B64URL.test(raw) };
+  try {
+    const c = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Record<string, unknown>;
+    const ch = c['challenge'];
+    return { ...out, keys: Object.keys(c).slice(0, 12), type: c['type'], origin: typeof c['origin'] === 'string' ? (c['origin'] as string).slice(0, 200) : typeof c['origin'],
+      challenge_length: typeof ch === 'string' ? ch.length : typeof ch, challenge_chars: typeof ch === 'string' ? ch.replace(/[A-Za-z0-9]/g, '').slice(0, 10) : '' };
+  } catch { return { ...out, json: false }; }
+}
+
 function clientDataOk(raw: Buffer, type: string, want: PasskeyExpect): boolean {
   try {
     const c = JSON.parse(raw.toString('utf8')) as { type?: unknown; challenge?: unknown; origin?: unknown; crossOrigin?: unknown };
-    return c.type === type && c.challenge === want.challenge && c.origin === want.origin && c.crossOrigin !== true;
+    return c.type === type && clientChallenge(c.challenge) === want.challenge && c.origin === want.origin && c.crossOrigin !== true;
   } catch { return false; }
 }
 
@@ -95,7 +118,7 @@ export function registrationVerdict(body: Record<string, unknown>, want: Passkey
   let c: { type?: unknown; challenge?: unknown; origin?: unknown; crossOrigin?: unknown };
   try { c = JSON.parse(client.toString('utf8')) as typeof c; } catch { return no('shape'); }
   if (c.type !== 'webauthn.create') return no('client_type');
-  if (c.challenge !== want.challenge) return no('challenge');
+  if (clientChallenge(c.challenge) !== want.challenge) return no('challenge');
   if (c.origin !== want.origin) return no('origin', typeof c.origin === 'string' ? c.origin.slice(0, 200) : '');
   if (c.crossOrigin === true) return no('cross_origin');
   const a = parseAuthData(auth);
