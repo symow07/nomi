@@ -53,6 +53,9 @@ import {
 import { providerWatch, deepSeekBalanceReader, type ProviderWatch } from '../pipeline/providerWatch.js';
 import { balanceEndpointFor, type BalanceReading } from '../core/ops/providerWatch.js';
 import { aiProcessor } from '../core/legal/processors.js';
+import { asWorkspace, emptyBook, isOwnKeyHeld, keyBook, ownKeyClient, ownKeyTranscriber, type KeyBook } from '../llm/ownKey.js';
+import { loadKeyBook, reportKeyAnswered, reportKeyFailed } from '../db/modelKeys.js';
+import { decryptSecret, deriveKey } from '../security/credentials.js';
 
 /**
  * Entrypoint 2: the worker, the only engine since n8n was deleted (M28).
@@ -76,6 +79,8 @@ export async function startWorker(
     PILOT_BUSINESS_ID?: string;
     /** THE SPLIT (2026-12-11) — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
     ROLE?: ProcessRole;
+    /** Rule 192 — opens the workspaces' own keys. Absent: none can be opened, and every workspace is Nomi's. */
+    CREDENTIAL_KEY?: string;
   },
   /**
    * G2b — the ports themselves, built by the entrypoint from the provider
@@ -112,6 +117,8 @@ export async function startWorker(
     ask?: () => Promise<{ readonly tokens: number }>;
     /** 0166 — the same for the fallback. */
     askFallback?: () => Promise<{ readonly tokens: number }>;
+    /** Rule 192 — tests: the book of workspaces' own keys. Production reads `model_keys_book()` every minute. */
+    ownKeys?: KeyBook;
   } = {},
   /**
    * The pre-pilot walkthrough only: behave as if the AI disclosure had passed
@@ -178,21 +185,40 @@ export async function startWorker(
       if (state === 'not_answering') failover.open(); else failover.close();
     },
   });
-  /** Every model client this process builds: the primary, failing over to the fallback while that is switched on. */
-  const modelClient = (observe: ProviderObserver | undefined) => failoverClient({
+  /**
+   * Rule 192 (0285) — the book of workspaces' own keys, read every minute (src/llm/ownKey.ts). A test that scripts a
+   * model port is given none unless it passes one, and never reads it.
+   */
+  const credentialKey = env.CREDENTIAL_KEY ? deriveKey(env.CREDENTIAL_KEY) : null;
+  const ownKeys: KeyBook = models.ownKeys ?? (scripted ? emptyBook : keyBook({
+    load: () => loadKeyBook(db),
+    open: (sealed) => { if (!credentialKey) return null; try { return decryptSecret(sealed, credentialKey).plain; } catch { return null; } },
+    report: { failed: (b, why) => reportKeyFailed(db, b, why), answered: (b) => reportKeyAnswered(db, b) },
+  }));
+  if (!models.ownKeys && !scripted) ownKeys.start();
+  /** Nomi's own account: the primary, failing over to the fallback while that is switched on. */
+  const nomiModelClient = (observe: ProviderObserver | undefined) => failoverClient({
     primary: { provider: llm, name: aiProcessor(llm.baseURL).name,
       client: llmClient(llm, { ...(observe ? { observe } : {}), onCall: health.callsOf('primary') }) },
     fallback: fallbackLlm ? { provider: fallbackLlm, name: aiProcessor(fallbackLlm.baseURL).name,
       client: llmClient(fallbackLlm, { onCall: health.callsOf('fallback') }) } : null,
     on: fallbackOn, breaker: failover,
   });
+  /** Every model client this process builds: Nomi's account, or the workspace's own where it gave a key (rule 192). */
+  const modelClient = (observe: ProviderObserver | undefined) => ownKeyClient({ nomi: nomiModelClient(observe), book: ownKeys });
   if (fallbackLlm) {
     console.log(`Model fallback: ${aiProcessor(fallbackLlm.baseURL).name} (${fallbackLlm.model}) is configured and checked; `
       + (fallbackOn ? 'failing over to it is ON.' : 'failing over to it is OFF (LLM_FALLBACK=on turns it on).'));
   }
   const anthropic = modelClient((a) => watchOf?.observe(a));
+  // The probe asks whether NOMI's account answers again: never a workspace's own.
+  const nomiProbe = nomiModelClient((a) => watchOf?.observe(a));
 
-  const { transcriber, audio, image: mediaFetcher, postCaption } = media;
+  const { audio, image: mediaFetcher, postCaption } = media;
+  // Rule 192 — a workspace that gave its own OpenAI key has its voice notes heard on it, even where this installation
+  // has no ear of its own. A scripted run with no ear and no book keeps "no transcriber configured", as before.
+  const transcriber = media.transcriber || !scripted || models.ownKeys
+    ? ownKeyTranscriber({ nomi: media.transcriber, book: ownKeys }) : undefined;
   /**
    * 0128 — BILLING RESILIENCE: the provider's account, watched
    * (src/pipeline/providerWatch.ts). Its two outside calls — the probe while
@@ -207,7 +233,7 @@ export async function startWorker(
     provider: aiProcessor(llm.baseURL).name,
     probe: models.probe ?? (scripted ? null : async () => {
       // The smallest question there is; paid for only when it is answered, once per outage.
-      const res = await anthropic.messages.create({
+      const res = await nomiProbe.messages.create({
         model: llm.model, ...extras, max_tokens: 8, messages: [{ role: 'user', content: 'Reply with the word OK.' }],
       }, { timeout: 20_000, maxRetries: 0 });
       noteCall('other', llm.model, usageOf(res.usage));
@@ -514,11 +540,14 @@ export async function startWorker(
   // spread across the interval (queue/boss.ts says why).
   const onInboundJob = async ([job]: { data: InboundJob; id?: string }[]) => {
     try {
-      await onInbound(job);
+      // Rule 192 — every model call of this job is the workspace's: its own key where it gave one.
+      await (job ? asWorkspace(job.data.businessId, () => onInbound(job)) : onInbound(job));
     } catch (e) {
       console.error('[inbound failed]', loggableLine(e, false));
       // 0128 — refused for billing: retrying cannot help, so a person answers now.
       if (job && await handOverForBilling(job, e)) return;
+      // Rule 192 — the workspace's own account has failed past its 24 hours: retrying cannot help, a person answers now.
+      if (job && await handOverForOwnKey(job, e)) return;
       throw e;
     }
   };
@@ -535,7 +564,18 @@ export async function startWorker(
    * `refusing`) and the operator is told (src/pipeline/providerWatch.ts).
    * True when it was handled; false sends the error on to the queue's retry.
    */
+  async function handOverForOwnKey(job: { data: InboundJob }, e: unknown): Promise<boolean> {
+    if (!isOwnKeyHeld(e)) return false;
+    const u = unansweredIn(job.data);
+    if (!u) return true;
+    const effects = await withTenantTx(db, u.businessId, (tx) =>
+      handOverUnanswered(tx, tenantRepos(tx, u.businessId), u, { kind: 'own_key_failed' }));
+    await alertHandoff(u.businessId, u.conversationId, effects);
+    return true;
+  }
   async function handOverForBilling(job: { data: InboundJob }, e: unknown): Promise<boolean> {
+    // Rule 192 — a workspace's own account is never Nomi's: its failure is not Nomi's outage.
+    if (isOwnKeyHeld(e)) return false;
     const words = await watch.billingReason(e).catch(() => null);
     if (words === null) return false;
     const u = unansweredIn(job.data);
@@ -1000,7 +1040,7 @@ export async function startWorker(
   }
 
   return {
-    db, boss, errors, watch, health, modelClient,
+    db, boss, errors, watch, health, modelClient, ownKeys,
     primaryModel: {
       provider: aiProcessor(llm.baseURL).name, model: llm.model,
       fallback: fallbackLlm ? { provider: aiProcessor(fallbackLlm.baseURL).name, model: fallbackLlm.model } : null,

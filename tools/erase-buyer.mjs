@@ -241,6 +241,7 @@ export const RULES = Object.freeze({
   channel_audit: { do: 'redact', says: 'the entry stays; what it said about them goes' },
 
   // ── A buyer-like column name, and not a buyer ─────────────────────────────
+  model_keys: { do: 'unrelated' },  // rule 192: the workspace's own OpenAI or Anthropic key, sealed
   logins: { do: 'unrelated' },       // the business's own team signing in
   login_codes: { do: 'unrelated' },  // codes e-mailed to that team
   // ── D19 (0144) — every other table with a business_id, decided: no customer's data in it. ──

@@ -138,6 +138,12 @@ export type Signal =
    */
   | { readonly kind: 'provider_billing' }
   /**
+   * Rule 192 (0285) — the workspace answers on its own OpenAI or Anthropic account, and that key has failed for more
+   * than the 24 hours Nomi's account covered it: no reply could be written, so a person answers, and the customer is
+   * told nothing, as `provider_billing`. The owner's to fix (their own account), on Billing.
+   */
+  | { readonly kind: 'own_key_failed' }
+  /**
    * 0153 — Phase 4 gate, blocker 1 (the owner, 2026-10-14): the buyer writes in a language whose disclosure no
    * native reader signed (es, fr, pt today, and any language with no sentence at all). Nothing automated may reach
    * them, so a person answers, and the buyer is told nothing — not the hand-off sentence, not the stop line: both
@@ -246,6 +252,8 @@ export const PROBLEM_SIGNAL_KINDS = [
   'plan_limit',
   // 0128 — the model provider refused for billing; a person answers.
   'provider_billing',
+  // 0285 — the workspace's own key failed past its 24 hours; a person answers.
+  'own_key_failed',
   // 0153 — the buyer writes in a language with no signed disclosure; a person answers.
   'language_not_reviewed',
   // 0157 — after a price, a reply that may be a yes the list does not know: the owner confirms or answers.
@@ -293,6 +301,7 @@ export const SIGNAL_SAMPLES: { readonly [K in SignalKind]: Extract<Signal, { kin
   billing_trial_over: { kind: 'billing_trial_over' },
   plan_limit: { kind: 'plan_limit' },
   provider_billing: { kind: 'provider_billing' },
+  own_key_failed: { kind: 'own_key_failed' },
   language_not_reviewed: { kind: 'language_not_reviewed' },
   maybe_confirmation: { kind: 'maybe_confirmation' },
   address_unwritten: { kind: 'address_unwritten' },
@@ -344,6 +353,7 @@ export const TRIGGER_REASONS = [
   'billing_trial_over',
   'plan_limit',
   'provider_billing',
+  'own_key_failed',
   'language_not_reviewed',
   'maybe_confirmation',
   'address_unwritten',
@@ -408,6 +418,8 @@ export function toTriggerReason(s: Signal): TriggerReason {
       return 'plan_limit';
     case 'provider_billing':
       return 'provider_billing';
+    case 'own_key_failed':
+      return 'own_key_failed';
     case 'language_not_reviewed':
       return 'language_not_reviewed';
     case 'maybe_confirmation':
@@ -480,6 +492,7 @@ export function computeScores(signals: readonly Signal[]): Scores {
         problem = 100; // absolute: the owner's own step says a person takes it from here.
         break;
       case 'provider_billing':
+      case 'own_key_failed':
         problem = 100; // absolute: no reply can be written, so a person answers.
         break;
       case 'language_not_reviewed':
