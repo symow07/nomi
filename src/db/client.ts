@@ -119,6 +119,8 @@ export async function withTenantTx<T>(
 
 /** The workspace whose tenant transaction is open in this call chain, if any. */
 const OPEN_TX = new AsyncLocalStorage<BusinessId>();
+/** Rule 192 — the same, for whoever must know whose work a call is (a model call picks the workspace's own key). */
+export const openTenantId = (): string | undefined => OPEN_TX.getStore();
 
 /**
  * A tenant transaction opened inside another: refused outside production, so a test finds it; in production it is

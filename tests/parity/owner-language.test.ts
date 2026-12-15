@@ -266,7 +266,9 @@ describe('M1 · an owner alert fits a lock screen and exists in every language',
       for (const k of ALERT_KEYS) {
         const params = k.startsWith('notify.deletion_due') ? { ...base, ...deletion }
           : k.startsWith('notify.meta_errors') ? { ...base, ...metaErrors }
-          : k.startsWith('notify.backup_failed') || k.startsWith('notify.mailbox_disconnected') ? { ...base, ...backupFailed } : base;
+          : k.startsWith('notify.backup_failed') || k.startsWith('notify.mailbox_disconnected') ? { ...base, ...backupFailed }
+          // Rule 192 — a failing own key names its company and why.
+          : k.startsWith('notify.own_key_failing') ? { ...base, company: 'OpenAI', why: 'the key was refused' } : base;
         expect(t(locale, k, params), `${locale} ${k}`).not.toContain('{');
       }
     }

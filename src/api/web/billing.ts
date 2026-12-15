@@ -8,6 +8,8 @@ import { pageHead, setSection, setNotice } from './settingsPage.js';
 import * as show from './values.js';
 import { priceText } from '../../core/billing/status.js';
 import type { BillingHold, BillingState, Plan } from '../../db/billing.js';
+import type { OwnKeyState } from '../../db/modelKeys.js';
+import { GRACE_MS } from '../../llm/ownKey.js';
 
 /**
  * BILL (0117) — the Billing page: where the workspace stands, the plans on
@@ -32,7 +34,46 @@ export type BillingView = {
   readonly cardFirst?: boolean;
   /** 4.1 fix D2 — `billing_required` is on: only then does a trial that ends with no card freeze the workspace. */
   readonly trialEndHolds?: boolean;
+  /** Rule 192 — the workspace's own OpenAI or Anthropic key, as a page may say it. Null: answered on Nomi's account. */
+  readonly ownKey?: OwnKeyState | null;
+  /** Rule 192 — the installation can seal a key (CREDENTIAL_KEY): only then is the form offered. */
+  readonly ownKeyOffered?: boolean;
+  /** Rule 192 — the page's clock, for the 24 hours a failing key is covered. */
+  readonly now?: Date;
 };
+
+/** Rule 192 — where a key is checked and saved, and where it is removed (owner-only, as Billing is). */
+export const OWN_KEY_ACTION = '/app/settings/billing/own-key';
+export const OWN_KEY_REMOVE_ACTION = '/app/settings/billing/own-key/remove';
+
+/**
+ * Rule 192 (0285) — "Your own OpenAI or Anthropic account": what it is for in one line, the key as it stands (its last
+ * four characters only, and whether it fails), then the form that checks and saves one, and the way back to Nomi's.
+ */
+export function ownKeySection(v: BillingView, locale: Locale): string {
+  if (!v.ownKeyOffered) return '';
+  const k = v.ownKey ?? null;
+  const now = v.now ?? new Date();
+  const company = (p: 'openai' | 'anthropic') => (p === 'anthropic' ? 'Anthropic' : 'OpenAI');
+  const state = k ? [
+    fieldRow({ label: t(locale, 'ownKey.row.account'),
+      control: `<span class="fr-value">${esc(t(locale, 'ownKey.value.key', { company: company(k.provider), last4: k.last4 }))}</span>`,
+      desc: k.checkedAt ? t(locale, 'ownKey.checked', { date: show.date(locale, k.checkedAt) }) : undefined }),
+    ...(k.failingSince ? [setNotice({ id: 'own-key-failing', text: now.getTime() - k.failingSince.getTime() < GRACE_MS
+      ? t(locale, 'ownKey.failing.covered', { why: t(locale, `ownKey.failure.${k.failure ?? 'other'}` as MessageKey),
+        until: show.until(locale, new Date(k.failingSince.getTime() + GRACE_MS), now) })
+      : t(locale, 'ownKey.failing.held', { why: t(locale, `ownKey.failure.${k.failure ?? 'other'}` as MessageKey) }) })] : []),
+  ] : [fieldRow({ label: t(locale, 'ownKey.row.account'), control: `<span class="fr-value">${esc(t(locale, 'ownKey.value.nomi'))}</span>` })];
+  const form = `<form method="post" action="${OWN_KEY_ACTION}" class="pform" autocomplete="off">
+      ${fieldRow({ label: t(locale, 'ownKey.row.company'), control: `<span class="own-key-pick">${(['openai', 'anthropic'] as const).map((p) =>
+        `<label class="check"><input type="radio" name="provider" value="${p}"${(k?.provider ?? 'openai') === p ? ' checked' : ''} /> <span>${esc(company(p))}</span></label>`).join('')}</span>` })}
+      ${fieldRow({ label: t(locale, 'ownKey.row.key'), forId: 'own-key-secret', desc: t(locale, 'ownKey.key.desc'),
+        control: `<input id="own-key-secret" name="key" type="password" autocomplete="off" spellcheck="false" maxlength="400" required />` })}
+      <button class="btn send" type="submit">${esc(t(locale, k ? 'ownKey.replace' : 'ownKey.save'))}</button>
+    </form>`;
+  const remove = k ? `<form method="post" action="${OWN_KEY_REMOVE_ACTION}" class="own-key-remove"><button class="btn" type="submit">${esc(t(locale, 'ownKey.remove'))}</button></form>` : '';
+  return setSection({ id: 'own-key', title: t(locale, 'ownKey.title'), help: t(locale, 'ownKey.lede'), rows: `${state.join('')}${form}${remove}` });
+}
 
 export function renderBilling(v: BillingView, locale: Locale, flash: Flash | null, _backLabel = ''): string {
   // The settings overhaul (rule 104) — the one template: the title is the menu's, one line under it, then sections.
@@ -56,10 +97,12 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   // workspace is not billed); the state block with its next step is gone with the jury fix (one sentence, no detour).
   if (!v.configured) return `${head}
     ${setNotice({ id: 'billing-closed', text: t(locale, 'billing.notConfigured') })}
-    ${none}`;
+    ${none}
+    ${ownKeySection(v, locale)}`;
   if (!v.state.billed) return `${head}
     ${setNotice({ text: t(locale, 'billing.notBilled') })}
-    ${none}`;
+    ${none}
+    ${ownKeySection(v, locale)}`;
 
   const s = v.state;
   const date = (d: Date | null) => (d ? show.date(locale, d) : '—');
@@ -149,7 +192,8 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   return `${head}
     ${setSection({ id: 'plan', title: t(locale, 'billing.row.plan'), rows: `${returned}${status}${trial}${cardFirst}${trialEnd}${plans}${portal}` })}
     ${usage}
-    ${ceiling}`;
+    ${ceiling}
+    ${ownKeySection(v, locale)}`;
 }
 
 /** J3 (0263) — where the owner's ceiling on further customers is saved (owner-only, as Billing is). */
