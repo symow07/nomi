@@ -60,8 +60,9 @@ const CALL_TIMEOUT_MS = 8_000;
  */
 const READ_BUDGET_MS = 10_000;
 
-/** Ids listed in one read: five pages of a hundred. */
-const LIST_PAGES = 5;
+/** Ids listed in one read: twenty pages of a hundred. Gmail lists the newest first and the read starts from the oldest,
+ *  so a page never asked for is mail the watermark would pass unread. */
+const LIST_PAGES = 20;
 const MAX_ASKS = 5;
 /** What one process remembers of an account: the Gmail ids already dealt with, and how often one failed to come. */
 export type InboxSeen = { readonly done: Set<string>; readonly failed: Map<string, number> };

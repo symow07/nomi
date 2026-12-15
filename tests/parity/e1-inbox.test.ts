@@ -104,9 +104,11 @@ describe('E1 · the grant', () => {
   it('a minute\'s work fits in a minute: every call bounded, the whole read bounded, and a half-read inbox keeps its place', () => {
     const src = read('src/channels/email/inboxReader.ts');
     expect(src).toMatch(/signal: AbortSignal\.timeout\(CALL_TIMEOUT_MS\)/);
-    expect(src).toMatch(/if \(now\(\)\.getTime\(\) > until\) \{ finished = false; break; \}/);
-    // Gmail answers newest first: a half-read inbox must not move the mark past what it never saw.
-    expect(src).toMatch(/if \(finished\) \{[\s\S]*?markInboxRead/);
+    expect(src).toMatch(/if \(read >= MAX_PER_READ \|\| now\(\)\.getTime\(\) > until\) \{ finished = false; break; \}/);
+    // Gmail answers newest first: read oldest first, so a half-read inbox moves the mark only to the last mail dealt
+    // with, and to the time of the list only when the whole list was (mail-accounts.test.ts runs both).
+    expect(src).toMatch(/for \(const gmailId of ids\.reverse\(\)\)/);
+    expect(src).toMatch(/if \(finished\) newest = Math\.max\(newest, listedAt\);/);
   });
 
   it('E1.2 — which mailboxes may be read is asked once, across tenants, and answers ids only', () => {
@@ -124,8 +126,9 @@ describe('E1 · the grant', () => {
 
   it('the reader never answers her own mail or a machine\'s, and queues the same turn a webhook does', () => {
     const src = read('src/channels/email/inboxReader.ts');
-    expect(src).toMatch(/if \(mail\.automatic \|\| own\.has\(mail\.from\)\) \{ skipped\+\+; continue; \}/);
+    expect(src).toMatch(/if \(mail\.automatic \|\| own\.has\(mail\.from\)\) skipped\+\+;\s*else \{\s*const r = await recordInboundMail/);
     expect(src).toMatch(/evidence: 'inbound_message'/);
-    expect(read('src/main.ts')).toMatch(/enqueue: \(job\) => enqueueInbound\(boss, \{ \.\.\.job, messageType: 'text' \}\)/);
+    // In the mail's own transaction: both, or neither.
+    expect(read('src/main.ts')).toMatch(/enqueue: \(job, tx\) => enqueueInbound\(boss, \{ \.\.\.job, messageType: 'text' \}, txDatabase\(tx\)\)/);
   });
 });
