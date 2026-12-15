@@ -42,7 +42,7 @@ const ID_FIELDS = ['account', 'account_id', 'assistant', 'category', 'clientId',
   'tax_code_id', 'procedure', 'case', 'check'];
 const WORDS = {
   confirm: 'yes', note: 'authz', text: 'authz', content: 'authz', reply: 'authz', title: 'authz', kind: 'faq', body: 'authz', amount: '1',
-  date: '2026-04-20', name: 'Authz Walk', price: '3', floor: '0.5', maxDiscountPct: '10', askAbovePct: '5', rate: '7', level: 'sells',
+  date: '2026-04-20', name: 'Authz Walk', price: '30', floor: '0.5', maxDiscountPct: '10', askAbovePct: '5', rate: '7', level: 'sells',
   phone: '+971500009999', label: 'x', domain: 'example.com', selector: 's1', which: 'owner_ready', channel: 'whatsapp', enabled: 'true',
   locale: 'en', tone: 'plain', length: 'short', emoji: 'never',
   // A customer's data deleted now (G1, fix round 4): the second stage, as the page that asks sends it. Only that route
