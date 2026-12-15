@@ -11,9 +11,35 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
  * shows the alert Nomi sent (title, words, and where it leads), and opens that
  * place when the alert is tapped — only an address of this app, never one
  * handed to it from anywhere else.
+ *
+ * Rule 191 (the owner, 2026-12-15: Nomi installs on a phone, no app store) — and a third: when a page of the app
+ * is opened with no connection, the worker shows `/offline` instead of the browser's own error. It keeps ONE thing,
+ * that page, which reads nothing and names no workspace, fetched when the worker is installed. A page of the app is
+ * always asked of the network first and never kept, so nothing a person signed in to can reach is ever stored, and
+ * nothing one person saw can be shown to the next on the same phone. Anything that is not opening a page (a form,
+ * a script, a picture, a live answer) is not touched at all.
  */
-export const SERVICE_WORKER = `/* Nomi: the phone's own worker (G5b). Shows the alert Nomi sends; a tap opens the conversation. */
+export const OFFLINE_PATH = '/offline';
+const OFFLINE_KEPT = 'nomi-offline-1';
+
+export const SERVICE_WORKER = `/* Nomi: the phone's own worker (G5b). Shows the alert Nomi sends; a tap opens the conversation. Rule 191: no connection, the offline page. */
 'use strict';
+var KEPT = '${OFFLINE_KEPT}', OFFLINE = '${OFFLINE_PATH}';
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(KEPT).then(function (c) { return c.add(new Request(OFFLINE, { cache: 'reload', credentials: 'omit' })); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (names) {
+    return Promise.all(names.filter(function (n) { return n !== KEPT; }).map(function (n) { return caches.delete(n); }));
+  }).then(function () { return self.registration.navigationPreload ? self.registration.navigationPreload.enable() : 0; })
+    .then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var r = e.request;
+  if (r.mode !== 'navigate' || r.method !== 'GET') return;
+  e.respondWith(Promise.resolve(e.preloadResponse).then(function (early) { return early || fetch(r); })
+    .catch(function () { return caches.match(OFFLINE, { cacheName: KEPT }).then(function (page) { return page || Response.error(); }); }));
+});
 self.addEventListener('push', function (e) {
   var said = {};
   try { said = e.data ? e.data.json() : {}; } catch (x) { said = {}; }
@@ -45,8 +71,9 @@ export function appManifest(): string {
   // The identity system (2026-10-04) — the installed app's bar is the brand, like the seal on its icon (2026-10-31).
   const { brand, paper } = DESIGN_TOKENS.color;
   return JSON.stringify({
-    name: 'Nomi', short_name: 'Nomi', start_url: '/app', scope: '/', display: 'standalone',
-    background_color: paper, theme_color: brand,
+    // Rule 191: `id` keeps an installed Nomi the same app if its start page ever moves.
+    id: '/app', name: 'Nomi', short_name: 'Nomi', start_url: '/app', scope: '/', display: 'standalone',
+    background_color: paper, theme_color: brand, categories: ['business', 'productivity'], prefer_related_applications: false,
     icons: [
       // The seal on the paper; the maskable one has more paper round it, so a launcher's circle or squircle keeps all of it.
       { src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -56,5 +83,12 @@ export function appManifest(): string {
   });
 }
 
-/** What the shell's head carries so a phone can install it (its colours are in the manifest). */
-export const INSTALL_LINKS = `<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">`;
+/**
+ * What the shell's head carries so a phone can install it (its colours are in the manifest). Rule 191: the
+ * iPhone reads none of the manifest's words, so it is told here that Nomi opens full screen, under the name
+ * "Nomi", with the phone's own light status bar (Android reads its bar's colour from the manifest).
+ */
+export const INSTALL_LINKS = `<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">`
+  + `<meta name="mobile-web-app-capable" content="yes">`
+  + `<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nomi">`
+  + `<meta name="apple-mobile-web-app-status-bar-style" content="default">`;

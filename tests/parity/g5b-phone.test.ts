@@ -33,7 +33,50 @@ describe('G5b · the phone\'s worker', () => {
     expect(SERVICE_WORKER).toContain('showNotification(');
     expect(SERVICE_WORKER).toContain("addEventListener('notificationclick'");
     expect(SERVICE_WORKER).toMatch(/to\.charAt\(0\) !== '\/' && to\.indexOf\(here \+ '\/'\) !== 0\) to = '\/app'/);
-    for (const never of ['innerHTML', 'eval(', 'new Function', 'importScripts', 'fetch(']) expect(SERVICE_WORKER, never).not.toContain(never);
+    for (const never of ['innerHTML', 'eval(', 'new Function', 'importScripts', '.put(', 'cache.addAll', 'localStorage']) expect(SERVICE_WORKER, never).not.toContain(never);
+    // Rule 191 — the worker asks the network for exactly one thing: the page being opened, as the browser asked for it.
+    expect(SERVICE_WORKER.match(/fetch\(/g)).toEqual(['fetch(']);
+    expect(SERVICE_WORKER).toContain('fetch(r)');
+  });
+  /**
+   * Rule 191 — an installed Nomi with no connection shows `/offline`, the one page the worker keeps. It keeps it
+   * when installed, and nothing else ever: a page of the app always comes from the network, so nothing anyone
+   * signed in to can see is stored on the phone. A form, a script or a live answer is not touched.
+   */
+  it('keeps only the offline page, and shows it when a page cannot be opened', async () => {
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const kept: string[] = [];
+    const store = new Map<string, string>();
+    const caches = {
+      open: async (name: string) => ({ add: async (req: { url: string }) => { kept.push(`${name} ${req.url}`); store.set(req.url, 'the offline page'); } }),
+      keys: async () => ['nomi-offline-1', 'an-old-one'],
+      delete: async (name: string) => { kept.push(`deleted ${name}`); return true; },
+      match: async (url: string, o: { cacheName: string }) => (o.cacheName === 'nomi-offline-1' ? store.get(url) : undefined),
+    };
+    let online = true;
+    const fetch = async (r: { url: string }) => { if (!online) throw new TypeError('offline'); return `fresh ${r.url}`; };
+    class Request { constructor(readonly url: string, readonly o: unknown) {} }
+    const self = {
+      location: { origin: 'https://app.nomidoes.com' }, addEventListener: (n: string, f: (e: unknown) => void) => { handlers[n] = f; },
+      registration: { showNotification: async () => undefined, navigationPreload: { enable: async () => undefined } },
+      clients: { claim: async () => undefined }, skipWaiting: async () => undefined,
+    };
+    vm.runInNewContext(SERVICE_WORKER, { self, Promise, String, caches, fetch, Request, Response: { error: () => 'error' } });
+    let waited: Promise<unknown> = Promise.resolve();
+    handlers['install']!({ waitUntil: (p: Promise<unknown>) => { waited = p; } }); await waited;
+    handlers['activate']!({ waitUntil: (p: Promise<unknown>) => { waited = p; } }); await waited;
+    expect(kept).toEqual(['nomi-offline-1 /offline', 'deleted an-old-one']);
+    const open = async (request: object): Promise<unknown> => {
+      let answered: Promise<unknown> | null = null;
+      handlers['fetch']!({ request, preloadResponse: Promise.resolve(undefined), respondWith: (p: Promise<unknown>) => { answered = p; } });
+      return answered === null ? 'untouched' : await answered;
+    };
+    expect(await open({ mode: 'navigate', method: 'GET', url: '/app/inbox' })).toBe('fresh /app/inbox');
+    expect(await open({ mode: 'cors', method: 'GET', url: '/app/live/rail' })).toBe('untouched');
+    expect(await open({ mode: 'navigate', method: 'POST', url: '/app/inbox/x/send' })).toBe('untouched');
+    online = false;
+    expect(await open({ mode: 'navigate', method: 'GET', url: '/app/inbox' })).toBe('the offline page');
+    expect(kept).toHaveLength(2);   // nothing was kept on the way
   });
   it('a tap on an alert whose address is another site\'s opens the app instead', async () => {
     const handlers: Record<string, (e: unknown) => void> = {};
@@ -64,7 +107,11 @@ describe('G5b · installable', () => {
     expect(m.icons.map((i: { src: string; purpose: string }) => `${i.src} ${i.purpose}`)).toEqual([
       '/assets/icon-192.png any', '/assets/icon-512.png any', '/assets/icon-maskable-512.png maskable',
     ]);
-    expect(INSTALL_LINKS).toBe('<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">');
+    expect(INSTALL_LINKS).toBe('<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">'
+      // Rule 191 — an iPhone opens it full screen, named Nomi, from its home screen.
+      + '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
+      + '<meta name="apple-mobile-web-app-title" content="Nomi"><meta name="apple-mobile-web-app-status-bar-style" content="default">');
+    expect(m.id).toBe('/app');
   });
   it('the icons are PNGs of their stated size, the iPhone\'s at its own 180', () => {
     const SIZE = { '192': 192, '512': 512, 'maskable-512': 512, 'apple-touch': 180 } as const;
