@@ -2,7 +2,7 @@ import { esc } from '../web/layout.js';
 import { siteBar, siteEnd, hrefOf, type Chrome, type SitePageSlug } from './shell.js';
 import { sceneSale, sceneInvoice } from './scenes.js';
 import { SITE_SALE, languagesAlone, listed, startOf } from './facts.js';
-import { faqSection, switchboard, dialBox, priceSheet } from './pages.js';
+import { faqSection, switchboard, dialBox, priceSheet, soonSticker } from './pages.js';
 import type { SiteInput } from './site.js';
 
 /**
@@ -39,7 +39,7 @@ export function homeBody(c: Chrome, v: SiteInput, mark: string, filters: string)
   const alone = listed(languagesAlone());
 
   const hero = `<section class="hero field" id="top" aria-labelledby="hero-h"><div class="wrap hg">
-<div class="hl"><h1 id="hero-h"><span>Every message <br><u>answered.</u></span> <span>Every sale <br>in the books.</span></h1></div>
+<div class="hl"><h1 id="hero-h"><span>Every message <br><u>answered.</u></span> <span>Every sale <br>in the books.</span></h1>${soonSticker('hero')}</div>
 <div class="pile"><input class="seal-in" type="checkbox" id="seal" aria-label="Send this reply">
 <div class="slip">
 <div class="sh"><b>Emma</b><span>on Instagram</span><span class="tm">16:44</span></div>
