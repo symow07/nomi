@@ -103,4 +103,6 @@ export const OUTCOME_WORDS: Readonly<Record<string, string>> = {
   earned: 'May now send alone.', unearned: 'Back to drafts until it earns sending again.',
   none: 'No such workspace. Nothing changed.',
   invalid: 'That was not a valid value. Nothing changed.',
+  added: 'Passkey added. Next time, open the console with it.',
+  removed: 'Passkey removed. It no longer opens the console.',
 };
