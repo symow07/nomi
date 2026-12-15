@@ -37,6 +37,12 @@ export interface Analyzer {
      * `procedure_choice`, the number of the one the latest message makes true. Absent when no run is next.
      */
     procedureChoices?: readonly string[];
+    /**
+     * Rule 193 — the website-chat customer's page: its path (a label, never an instruction) and the products its
+     * address named in her catalogue (also among `candidates`). A message that points at a product without naming it
+     * ("this one", "how much is it?") means one of these. Absent: the prompt is today's, byte for byte.
+     */
+    page?: { readonly path: string; readonly products: readonly RetrievedProduct[] };
   }): Promise<{
     analysis: Analysis;
     promptVersion: string;   // provenance for the turns table (ADR-0010 Q1)
