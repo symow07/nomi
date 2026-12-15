@@ -65,6 +65,12 @@ export const GLASS_CSS = `
     block-size:40px; min-block-size:40px; padding:0; justify-content:center; }
   ${HEAD} .conversation-actions :is(.cp-open, .conv-snooze > summary, .conv-more > summary) { background:transparent; border-color:transparent; box-shadow:none; }
   ${HEAD} .conversation-actions .conv-done { font-size:0; }
+  /* Done is one more plain icon in the row, not a black disc. */
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done, ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done:hover {
+    background:transparent; border-color:transparent; box-shadow:none; color:var(--color-ink); }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) .btn.conv-done .mi { color:var(--color-ink); }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) { display:flex; align-items:center; block-size:40px; }
+  ${HEAD} .conversation-actions .conv-setaside:not(.is-aside) :is(.conv-snooze, .btn.conv-done) { block-size:40px; }
   ${HEAD} > .catchup > .cu-line > .cu-fact { display:none; }
   ${HEAD} > .catchup { grid-column:2; grid-row:1; display:grid; grid-template-columns:36px minmax(0, 1fr); grid-template-rows:auto auto; grid-template-areas:none; align-items:center;
     column-gap:var(--space-8); row-gap:0; margin:0; padding:0; min-inline-size:0; }
@@ -87,6 +93,9 @@ export const GLASS_CSS = `
   ${HEAD} { inset-block-start:env(safe-area-inset-top); }
   .owner-shell .conversation-workspace > .conv > .conv-acts:not([data-band]):has(> .takeover.dock) { position:sticky; inset-block-end:0; z-index:2;
     margin-inline:calc(-1 * var(--space-16)); padding-inline:var(--space-16); background:${SHEEN}, ${GLASS}; -webkit-backdrop-filter:${FROST}; backdrop-filter:${FROST}; }
+  /* Inside the bar, Nomi's seal and Hand to me keep the same even margin from its rim, never touching it. */
+  .owner-shell .conversation-workspace .conv-acts > .card.takeover.dock:not(.is-quiet) { padding:var(--space-8); padding-inline-start:var(--space-12); gap:var(--space-12); }
+  .owner-shell .conversation-workspace .dock .dock-seal { inline-size:32px; block-size:32px; }
   /* Its menus open in their own shape at once: their fold-in only fades, so the head stays what they hang from. */
   ${HEAD} :is(.conv-more, .conv-snooze)::details-content { transform:none; }
   ${HEAD} .conv-more-menu { max-block-size:70dvh; overflow-y:auto; }
