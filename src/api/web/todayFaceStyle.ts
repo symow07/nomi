@@ -38,7 +38,6 @@ export const TODAY_FACE_CSS = `${FACES_DISPLAY_CSS}
 .fc:has(#fc-span-m:checked) .fc-pane.is-month { display:flex; }
 .fc:has(#fc-span-m:checked) .fc-pane.is-day, .fc:has(#fc-span-m:checked) .fc-tab .fc-sd { display:none; }
 .fc:has(#fc-span-m:checked) .fc-tab .fc-sm { display:inline; }
-.owner-shell .content:has(.fc) > .help-door { display:none; }
 @media (min-width:901px) { .owner-shell .content:has(.fc > .fc-head) .sp-head.fc-head { padding-inline-end:${GUT}; align-items:flex-start; } }
 .fc .fc-date .dy-date { color:var(--color-ink); }
 .fc .fc-date .dy-date::after { content:none; }

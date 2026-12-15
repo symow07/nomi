@@ -4,7 +4,8 @@ import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { registerWebApp } from '../../src/api/web/app.js';
-import { shell, helpDoor, esc, hubFor } from '../../src/api/web/layout.js';
+import { shell, esc } from '../../src/api/web/layout.js';
+import { profileMenu } from '../../src/api/web/profileMenu.js';
 import { guideFileAt, hasVideo } from '../../src/api/web/guide.js';
 import { GUIDES, KB_SOURCES, helpFor, pageFrom, guideLines, guideTitle, guideDoor, FROM_MAX, type GuideId } from '../../src/api/web/helpTopics.js';
 import { renderHelp, helpRoutes, topicsFor, type HelpIO, type HelpViewer } from '../../src/api/web/helpPanel.js';
@@ -23,7 +24,7 @@ import { buttonsAndDoors } from './buttons-and-doors.js';
 import { unisolatedFigures } from './isolates.js';
 
 /**
- * Block 6.1 — HELP THAT ANSWERS: a "?" on every owner page, its two or three guides (with the step videos where one
+ * Block 6.1 — HELP THAT ANSWERS (since rule 196, opened from the profile pop-up's Help, not a "?" on the page), its two or three guides (with the step videos where one
  * exists), a question the advisor's model answers from those guides only, and "Write to us".
  */
 
@@ -55,24 +56,37 @@ const ownerPage = (r: string): boolean =>
   && !/\.(csv|xlsx|zip|pdf|json|js|png|jpg|webm|vtt|ics)$/.test(r) && !r.includes('*');
 
 describe('Block 6.1 · every owner page has a help panel', () => {
-  it('every registered owner page maps to two or three guides, and the shell draws its "?" with the page in it', async () => {
+  it('every registered owner page maps to two or three guides; no page draws a "?"; the pop-up\'s Help opens the page\'s help (rule 196)', async () => {
     const routes = (await appRoutes()).filter(ownerPage);
     expect(routes.length).toBeGreaterThan(100);
     const without: string[] = [];
-    let inWindow = 0;
     for (const r of routes) {
       const ids = helpFor(r);
       expect(ids.length, r).toBeGreaterThanOrEqual(2);
       expect(ids.length, r).toBeLessThanOrEqual(3);
       for (const id of ids) expect(GUIDES[id], `${r} → ${id}`).toBeDefined();
       const path = r.replace(/:[A-Za-z]+/g, '0b5e7c1a-2f3d-4e8a-9c6b-1d2e3f4a5b01');
-      const html = shell({ title: 'x', active: 'home', locale: 'en', path, bodyHtml: '<h1 class="page">x</h1>' });
-      // Rule 156 (the owner, 2026-12-09): a page in the Settings window has no "?" at all; Help is in the profile pop-up.
-      if (hubFor(path, 'home') === 'settings') { expect(html, r).not.toContain('class="help-door"'); inWindow++; continue; }
-      if (!html.includes(`<a class="help-door" href="/app/help/page?from=${path.replace(/\/+$/, '') || '/app'}" data-card`)) without.push(r);
+      const me = profileMenu('en', { id: BIZ, name: 'Sam' }, path);
+      const html = shell({ title: 'x', active: 'home', locale: 'en', path, me, bodyHtml: '<h1 class="page">x</h1>' });
+      // Rule 196 (the owner, 2026-12-15): no page draws a "?" of its own, in the Settings window or out of it.
+      expect(html, r).not.toMatch(/help-door|data-help-here/);
+      if (!me.includes(`<a class="mp-row" href="/app/help/page?from=${path.replace(/\/+$/, '') || '/app'}" data-card>`)) without.push(r);
+      // On a phone, More's Help opens the same.
+      if (!html.includes(`<a href="/app/help/page?from=${path.replace(/\/+$/, '') || '/app'}" data-card>`)) without.push(`${r} (More)`);
     }
-    expect(without, 'pages whose shell has no "?"').toEqual([]);
-    expect(inWindow, 'the Settings window\'s pages were read too').toBeGreaterThan(20);
+    expect(without, 'pages whose Help does not open their own help').toEqual([]);
+  });
+
+  it('on the help pages, the pop-up\'s Help is the help home; the page\'s help links to it', () => {
+    for (const path of ['/app/help', '/app/help/page']) {
+      const me = profileMenu('en', { id: BIZ, name: 'Sam' }, path);
+      expect(me).toContain('<a class="mp-row" href="/app/help">');
+      expect(me).not.toContain('/app/help/page');
+    }
+    expect(profileMenu('en', { id: BIZ, name: 'Sam' })).toContain('<a class="mp-row" href="/app/help">');
+    const card = renderHelp('en', { from: '/app/inbox', role: 'owner', canAsk: true, canWrite: true });
+    expect(card).toMatch(/<p class="help-all"><a class="deeper" href="\/app\/help">/);
+    expect(card).toContain(t('en', 'helpHome.all'));
   });
 
   it('every guide\'s door is a page the app has; every video it names resolves through the guide\'s own file route', async () => {
@@ -117,26 +131,15 @@ describe('Block 6.1 · every owner page has a help panel', () => {
   });
 });
 
-describe('Block 6.1 · the "?" covers no control', () => {
-  it('every area menu at a page\'s head keeps the room of the "?" (tools/check-help-door.mjs measures it in a browser)', () => {
+describe('Rule 196 · no page keeps room for a "?"', () => {
+  it('no style sheet names the help door or holds its 44 px room beside an area menu', () => {
     const web = `${ROOT}src/api/web/`;
-    const layout = readFileSync(`${web}layout.ts`, 'utf8');
-    // The room: the door's 44 px and a gap (layout.ts, beside `.help-door`).
-    const ROOM = String.raw`(?:padding|margin)-inline-end:calc\(44px \+ var\(--space-8\)\)`;
-    const rule = (sel: string): boolean => new RegExp(String.raw`\.content \.${sel}\b[^{]*\{[^}]*${ROOM}`).test(layout);
-    // Every area's phone chooser (the second-level one in Settings sits below its own row) and every area's row of links.
-    const choosers = new Set<string>(); const rows = new Set<string>();
     for (const f of readdirSync(web).filter((x) => x.endsWith('.ts'))) {
       const src = readFileSync(`${web}${f}`, 'utf8');
-      for (const m of src.matchAll(/class="area-chooser ([a-z]+-chooser)"/g)) if (m[1] !== 'sa-page-chooser') choosers.add(m[1]!);
-      for (const m of src.matchAll(/<nav class="([a-z]{2}-(?:nav|pages))"/g)) rows.add(m[1]!);
+      expect(src, f).not.toMatch(/\.help-door|helpDoor|data-help-here/);
     }
-    // The navigation block (2026-11-25): every area's own chooser and row of links gave way to the one chooser the shell
-    // draws (sections.ts), so none is left to list; the shell's keeps the room on a phone and between 721 and 960 px.
-    expect([...choosers].sort()).toEqual([]);
-    for (const c of [...choosers, ...rows]) expect(rule(c), c).toBe(true);
-    expect(layout).toMatch(/\.content \.area-nav \.area-chooser \{ margin-inline-end:calc\(44px \+ var\(--space-8\)\)/);
-    expect(SECTIONS_CSS).toContain('.owner-shell .content > .area-nav .area-chooser { display:block; margin:0; margin-inline-end:calc(44px + var(--space-16) + var(--space-8)); }');
+    expect(readFileSync(`${web}layout.ts`, 'utf8')).not.toMatch(/\.area-chooser \{ margin-inline-end:calc\(44px/);
+    expect(SECTIONS_CSS).toContain('.owner-shell .content > .area-nav .area-chooser { display:block; margin:0; }');
   });
 });
 
@@ -158,11 +161,12 @@ describe('Block 6.1 · the page a request came from is only ever a same-origin o
     ]) expect(pageFrom(bad), JSON.stringify(bad)).toBeNull();
     for (const bad of [null, undefined, 42, ['/app'], { a: 1 }]) expect(pageFrom(bad)).toBeNull();
   });
-  it('a hostile path in the shell gives the general door, never the value', () => {
+  it('a hostile path gives the pop-up\'s general Help, never the value', () => {
     for (const path of ['//evil.example', '/app/"><script>alert(1)</script>', 'https://evil.example']) {
-      const door = helpDoor('en', path);
-      expect(door).toContain('href="/app/help/page"');
-      expect(door).not.toMatch(/evil|script/);
+      const me = profileMenu('en', { id: BIZ, name: 'Sam' }, path);
+      expect(me).toContain('<a class="mp-row" href="/app/help">');
+      expect(me).not.toMatch(/evil|script/);
+      expect(shell({ title: 'x', active: 'home', locale: 'en', path, me, bodyHtml: '<h1 class="page">x</h1>' })).not.toMatch(/evil|<script>alert/);
     }
   });
   it('the help page is drawn with no way back for a refused value, and the general guides', () => {

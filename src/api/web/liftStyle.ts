@@ -118,7 +118,7 @@ export const LIFT_CSS = `
 .owner-shell main .cal-context .cal-legend { flex-basis:100%; }
 
 /* ── Customers: search and filters in one line, no frame ── */
-.owner-shell main .ca-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-16); padding-inline-end:var(--space-48); }
+.owner-shell main .ca-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-16); }
 .owner-shell main .ca-heading h1 { margin:0; }
 .owner-shell main form.ca-filters { display:grid; grid-template-columns:minmax(240px, 1.2fr) 3fr; align-items:end; gap:var(--space-12); margin-block:var(--space-16) var(--space-8); }
 .owner-shell main form.ca-filters .fbar-l { font-size:var(--font-size-caption); color:var(--color-ink-secondary); }

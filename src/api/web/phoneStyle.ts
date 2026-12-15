@@ -100,7 +100,6 @@ export const PHONE_CSS = `
   .owner-shell main div.ord-acts > .pill:first-child { margin-inline-end:calc(100% - 1px); }
   .owner-shell main .gs-heading { align-items:center; }
   .owner-shell main .gs-heading > .pill + .gs-min { margin-inline-end:auto; }
-  .owner-shell .content:not(:has(> nav.area-nav)):has(> main > .business-name:first-child + :is(.settings-area, .search-page, .alerts-page)) > .help-door { inset-block-start:calc(var(--space-24) - 6px); }
   .owner-shell main span.prod-h { flex-direction:column; align-items:flex-start; gap:0; }
   .owner-shell main .set-rows > ul.dl-files > li.row { padding-inline:0; }
   .owner-shell main .team-table tr.tm > td:has(> .tm-k + :is(form, input, select)) { display:flex; align-items:center; flex-wrap:wrap; }

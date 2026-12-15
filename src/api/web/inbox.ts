@@ -31,7 +31,7 @@ import { ownershipOf, type ConversationOwnership } from '../../core/conversation
 import { loadRefusals, loadUncertainSends, type Refusal, type UncertainSend } from './refusals.js';
 import { replyTools, replyToolForms, composerScriptMark, toast } from './composer.js';
 import { sentFile } from '../../db/replyFiles.js';
-import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, helpDoor, labelLang } from './layout.js';
+import { esc, deeper, back, byAssistant, conversationUrl, LIVE_SLOT, signalMark, atWork, NEEDS_ACT, labelLang } from './layout.js';
 import { shape } from './marks.js';
 import { face, faceLink, cardHref } from './faces.js';
 import { brandSvg } from './brandLogos.js';
@@ -3120,7 +3120,6 @@ export function renderConversationDetail(
       <a class="cp-open" href="/app/inbox/${encodeURIComponent(d.conversationId)}/copilot" data-open-tool="ask" aria-controls="conversation-tools" aria-expanded="false" title="${esc(t(locale, 'inbox.tools.open'))}">${/* The owner, 2026-12-01: "the same thing that we have been using for closing it, to be there for opening it, but as a button": the pane's own glyph, its side still empty, with Copilot's orb where the pane will stand. */ ''}<span class="cp-door" aria-hidden="true">${copilotOrb()}</span><span class="cp-open-name">${esc(t(locale, 'inbox.tools.ask'))}</span></a>
       ${shelf}
       ${more}
-      ${/* The owner, 2026-11-29: the page's "?" belongs to the conversation, at the end of its head, not over Copilot. */ ''}${helpDoor(locale, conversationUrl(d.conversationId).split('#')[0]!, true)}
     </nav>
     </div>
     ${catchUpStrip(d, locale, now, viewer)}
