@@ -192,7 +192,10 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   const party = passkeyParty(deps.publicBaseUrl);
   const json = (reply: FastifyReply, body: Record<string, unknown>) => reply.type('application/json; charset=utf-8').send(body);
   const nope = (reply: FastifyReply, say: string) => json(reply, { ok: false, say });
-  /** The JSON body as an object; a body that came through as text is parsed here (a proxy or parser in between). */
+  /**
+   * The JSON body as an object. In production the ingress app keeps every application/json body as raw text (webhook
+   * signatures are over bytes: src/api/ingress.ts), so the passkey routes parse it here.
+   */
   const jsonBody = (req: FastifyRequest): Record<string, unknown> => {
     const b: unknown = req.body;
     if (typeof b === 'string') { try { const o: unknown = JSON.parse(b); return o && typeof o === 'object' ? o as Record<string, unknown> : {}; } catch { return {}; } }
@@ -223,7 +226,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.post(`${OPERATOR_BASE}/passkey/open`, async (req, reply) => {
     const p = appPerson(req);
     if (!p || !party || !(await isOperator(deps.db, p.id))) return nope(reply, 'Sign in again, then try.');
-    const body = form(req);
+    const body = jsonBody(req);
     const credentialId = assertionCredential(body);
     const challenge = challengeOf(body['clientDataJSON']);
     const key = credentialId ? await operatorPasskeyKey(deps.db, p.id, credentialId) : null;
