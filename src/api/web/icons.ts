@@ -56,6 +56,8 @@ const ICON = {
   download: 'download-minimalistic', regular: 'repeat', calendar: 'calendar-minimalistic', person: 'user',
   file: 'paperclip', voice: 'microphone', photo: 'gallery', go: 'alt-arrow-right', back: 'alt-arrow-left', close: 'close',
   search: 'magnifier', pick: 'alt-arrow-down',
+  // Rule 197 — the website chat's round send button.
+  send: 'arrow-up',
   // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it. The paperclip and the
   // microphone are `file` and `voice`, above: the same meanings on the way out as on the way in.
   emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',

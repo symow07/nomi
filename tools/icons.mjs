@@ -50,7 +50,7 @@ export const SOLAR_WANTED = [
   'chat-round-dots', 'send-square', 'music-note', 'copy',
   // The controls pass (2026-11-25): the search box's own mark, drawn inside the box; the sidebar's look (2026-11-26):
   // an area's overview (a grid of what is in it)
-  'magnifier', 'alt-arrow-down', 'widget-2',
+  'magnifier', 'alt-arrow-down', 'arrow-up', 'widget-2',
   // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it
   'smile-circle', 'stop', 'trash-bin-minimalistic', 'stars-minimalistic',
   // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies
