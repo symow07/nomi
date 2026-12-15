@@ -12,7 +12,7 @@ or Python; nothing here is imported by `src/`.
   `pre-pilot.mjs`. **Load**: `load-test.mjs` (pages at once), `rush.mjs` (shops and customers, stand-in AI), `balancer.mjs`.
 - **Schema**: `migrate.mjs`, `migrate-mark.mjs`. **Merging**: `gated-merge.sh`.
 - **Backups**: `backup.sh`, `fetch-backup.sh`, `verify-restore.sh`.
-- **Operator**: `add-login.mjs`, `invitations.mjs`, `erase-buyer.mjs`, `erase-workspace.mjs`, `ops-flags.mjs`.
+- **Operator**: `operators.mjs` (who opens the console at /operator), `add-login.mjs`, `invitations.mjs`, `erase-buyer.mjs`, `erase-workspace.mjs`, `ops-flags.mjs`.
 - **Live model checks**: `check-*-model.mjs`. They call a paid model; ask the owner first.
 
 Rules: a tool that touches production is read-only unless its name says otherwise, connects through `lib/db.mjs`, and

@@ -154,6 +154,9 @@ const GLOBAL = new Set(['_migrations', 'backup_runs', 'backup_failures', 'signup
   'erasure_ledger',
   // 0141 (D12) — which ledger lines the operator was mailed: ids only, the operator's, no business's.
   'erasure_ledger_mailed',
+  // 0287 (rule 195) — the operator console: who is an operator, their codes, sessions and log. The installation's, no
+  // business's (a log row may name a workspace it looked at, by id only).
+  'operators', 'operator_codes', 'operator_sessions', 'operator_audit',
   // 0236 — opaque, expiring global digests; tenant isolation and expiry are asserted in instagram-comments.test.ts.
   'ig_comment_tombstones',
   // 0128 — the model provider's account: the installation's, no business's (one health row, the balance's readings and steps).
