@@ -116,11 +116,11 @@ async function ensureServer() {
   const url = new URL(BASE);
   const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost';
   if (flag('no-boot') || !local) {
-    console.error(`nothing answers ${BASE}/health — start the app (bash .claude/skills/run-nomi/smoke.sh) or pass --base`);
+    console.error(`nothing answers ${BASE}/health — start the app (bash tools/demo.sh) or pass --base`);
     process.exit(1);
   }
   console.log(`nothing answers ${BASE}/health — booting it with the run-nomi smoke script…`);
-  const r = spawnSync('bash', [path.join(ROOT, '.claude/skills/run-nomi/smoke.sh')], {
+  const r = spawnSync('bash', [path.join(ROOT, 'tools/demo.sh')], {
     cwd: ROOT, stdio: 'inherit',
     env: { ...process.env, PORT: url.port || '80', OWNER_ACCESS_CODE: CODE },
   });

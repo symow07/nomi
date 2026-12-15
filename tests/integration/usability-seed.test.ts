@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { seedRunTenant, RUN_NS, RUN_BIZ } from './tenant.js';
 import {
   usabilitySeedSql, usabilityChecks, inNamespace, USABILITY_HANDED, USABILITY_DRAFT, USABILITY_CONVERSATIONS,
-} from '../../src/demo/usability.js';
+} from '../shops/usability.js';
 
 /**
  * The usability workspace (docs/operations/USABILITY-SCRIPT.md "开始前的准备"), proven

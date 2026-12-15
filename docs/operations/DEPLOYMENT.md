@@ -60,7 +60,7 @@ host does not report a value, the page says *Not reported* rather than guessing.
 ## Verify a deployment (read-only)
 
 ```bash
-bash .claude/skills/run-nomi/verify-remote.sh https://<host> "$OWNER_ACCESS_CODE"
+bash tools/verify-remote.sh https://<host> "$OWNER_ACCESS_CODE"
 ```
 
 Only GETs plus one login POST — it never posts an owner action, never touches
@@ -239,7 +239,7 @@ of rolling back the app: `/app/channels` → Disconnect sets `channels.status =
 ## Local equivalent
 
 ```bash
-bash .claude/skills/run-nomi/smoke.sh
+bash tools/demo.sh
 ```
 
 Ephemeral Postgres, migrate, seed both tenants, build, launch, and drive the full

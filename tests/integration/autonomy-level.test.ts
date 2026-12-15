@@ -169,7 +169,7 @@ d('T1 · no autonomy until the disclosure has been read (requires DATABASE_URL)'
   afterAll(async () => { await app?.close(); await db?.destroy(); });
 
   it('the real flags: es and fr await a native reader (2026-09-29); zh and ar were read 2026-09-28 — and the gate is per language', async () => {
-    // Updated deliberately (CLAUDE.md rule 1): the owner's instruction added
+    // Updated deliberately (rule 1): the owner's instruction added
     // Spanish and French as awaiting review. A reviewer flips them, named, in
     // the same commit that updates this assertion. Since 2026-09-30 the gate
     // is per language (the owner): es/fr customers' replies wait; en/zh/ar go.

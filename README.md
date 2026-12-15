@@ -164,14 +164,12 @@ cannot bypass it. At start the program refuses to serve if that role could, or i
 | `src/trust/` | The safety scenarios |
 | `migrations/` | The schema, one numbered file a change, after `baseline.sql` |
 | `prompts/` | The texts the model is given |
-| `tests/` | `parity` (rules and pages, no database), `integration` (a real Postgres), `harness` (the safety scenarios) |
+| `tests/` | `parity` (rules and pages, no database), `integration` (a real Postgres), `harness` (the safety scenarios), `shops` (the invented shops they and the local demo use) |
 | `tools/` | The build checks, the operator's commands, the seeds |
 | `backup/` | The nightly backup, a service of its own |
 | `integrations/` | The website chat inside a Shopify theme |
 | `assets/` | Fonts, icons and the brand mark |
-| `samples/` | Recorded messages the tests replay |
 | `docs/` | The documents: architecture, operations, product, guides |
-| `.claude/`, `AGENTS.md` | The instructions an AI assistant reads before working on the code |
 
 ---
 
@@ -181,7 +179,7 @@ It needs Node 22 and a local Postgres.
 
 ```bash
 npm install
-bash .claude/skills/run-nomi/smoke.sh
+bash tools/demo.sh
 ```
 
 The script starts a Postgres of its own, migrates it, fills a demo shop, builds, starts the server and walks through
@@ -221,7 +219,7 @@ GitHub runs all of them on every pull request. A few of the checks are about the
   not as software.
 - **The gate fails closed, and workspaces stay apart.** Both are tested against a real database.
 
-How a change is checked and merged: [docs/team/verify.md](docs/team/verify.md).
+How a change is checked and merged: [docs/operations/CHECKS.md](docs/operations/CHECKS.md).
 
 ---
 
@@ -230,7 +228,7 @@ How a change is checked and merged: [docs/team/verify.md](docs/team/verify.md).
 Railway builds `main` when it changes, applies the migrations, and starts the new build only if the database matches it.
 
 ```bash
-bash .claude/skills/run-nomi/verify-remote.sh https://<host> "$OWNER_ACCESS_CODE"
+bash tools/verify-remote.sh https://<host> "$OWNER_ACCESS_CODE"
 ```
 
 That check only reads, so it is safe against production. Before a change to the schema, take a backup: a dump without

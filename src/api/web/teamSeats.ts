@@ -364,7 +364,7 @@ export function renderSeatProfile(p: SeatPerson, locale: Locale, flash: Flash | 
     fieldRow({ label: t(locale, 'seat.profile.languages'), forId: 'ts-languages', desc: t(locale, 'seat.profile.languagesHint'),
       control: `<input id="ts-languages" name="languages" maxlength="${LANGUAGES_MAX}" value="${esc(p.languages ?? '')}">` })}
     <div class="set-save"><button class="btn send" type="submit">${esc(t(locale, 'seat.profile.save'))}</button></div></form>`;
-  return `<div class="results-page seat-profile"><div class="dhead">${back(seatHref(p.id), p.name)}</div>
+  return `<div class="results-page seat-profile"><div class="dhead">${back(seatHref(p.id), p.name, '', 'own')}</div>
     <header class="results-header"><h1 class="page">${words(t(locale, 'seat.profile.title'))}</h1><p class="caption muted">${words(t(locale, 'seat.profile.lead'))}</p></header>${flashBanner(flash)}
     ${setSection({ title: t(locale, 'seat.profile.photo'), rows: [photo] })}
     ${setSection({ title: t(locale, 'seat.profile.about'), rows: [form] })}</div>`;

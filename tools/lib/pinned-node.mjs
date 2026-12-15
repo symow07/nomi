@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 /**
  * THE PINNED NODE, OR NOTHING RUNS (the owner, 2026-10-23). `.nvmrc` pins the Node that production (Railway's
  * Railpack reads it: #353 was built on 22.23.3) and CI (`node-version-file: .nvmrc`) run. The verification set ran
- * on whatever Node the shell found instead: Node 22 left this Mac on 2026-10-07, CLAUDE.md still named its path, and
+ * on whatever Node the shell found instead: Node 22 left this Mac on 2026-10-07, the notes still named its path, and
  * a PATH pointing at a folder that is not there falls through, silently, to the next Node on it (24, then 26). A
  * check on another runtime proves nothing about the pinned one, so the runners stop instead, and say why.
  *

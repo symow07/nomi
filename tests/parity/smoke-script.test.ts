@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
  * an address that renders, never one left behind to redirect.
  */
 
-const SMOKE = readFileSync('.claude/skills/run-nomi/smoke.sh', 'utf8');
+const SMOKE = readFileSync('tools/demo.sh', 'utf8');
 const APP = webAppSource();
 const LAYOUT = readFileSync('src/api/web/layout.ts', 'utf8');
 

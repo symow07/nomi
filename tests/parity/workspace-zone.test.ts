@@ -120,10 +120,10 @@ describe('TZ · no code decides Shanghai for a workspace', () => {
     const p = join(dir, f);
     return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : [];
   });
-  // The country table offers it to China; the demo workspace and the golden
+  // The country table offers it to China; the golden
   // scenarios keep it as their stated zone; format.ts's note says what it was.
   const ALLOWED = ['core/owner/zones.ts', 'core/owner/i18n/format.ts', 'trust/harness.ts', 'trust/scenarios.ts'];
-  const allowed = (p: string) => ALLOWED.some((a) => p.endsWith(join(...a.split('/')))) || p.includes(`${join('src', 'demo')}`);
+  const allowed = (p: string) => ALLOWED.some((a) => p.endsWith(join(...a.split('/'))));
 
   it('the search finds the one the country table names (positive control)', () => {
     const table = files(SRC).find((p) => p.endsWith(join('core', 'owner', 'zones.ts')))!;

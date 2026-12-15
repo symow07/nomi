@@ -11,7 +11,7 @@ import { PROBLEM_HANDOFF_THRESHOLD } from '../scoring/signals.js';
 const CENT = decimal('0.01');
 
 /**
- * The order gate. Deterministic. This REPLACES the `Claude - Order Validation`
+ * The order gate. Deterministic. This REPLACES the `Order Validation`
  * LLM call entirely.
  *
  * The old system asked a language model to check nine rules — is the UUID

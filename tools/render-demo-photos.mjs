@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Draw the beauty demo's product photos (src/demo/photos/*.jpg) — studio shots of a made-up brand, drawn, never
+ * Draw the beauty demo's product photos (tests/shops/photos/*.jpg) — studio shots of a made-up brand, drawn, never
  * downloaded: no photographer's picture and no real brand's packaging is in the repository.
  *
- *   node tools/render-demo-photos.mjs            # writes src/demo/photos/<sku>.jpg, 800 × 800
+ *   node tools/render-demo-photos.mjs            # writes tests/shops/photos/<sku>.jpg, 800 × 800
  *
  * Run it only when a product or its look changes; the pictures are committed, so the seed needs no browser. Each
  * picture is one SVG (a soft backdrop, a floor shadow, the pack in the product's own colour, a small label) rendered
- * by the pre-installed Chromium. The products and their colours come from src/demo/beauty.ts (BEAUTY_PRODUCTS).
+ * by the pre-installed Chromium. The products and their colours come from tests/shops/beauty.ts (BEAUTY_PRODUCTS).
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,11 +16,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'src', 'demo', 'photos');
+const out = join(root, 'tests', 'shops', 'photos');
 mkdirSync(out, { recursive: true });
 
 const products = JSON.parse(execFileSync('npx', ['-y', 'tsx', '-e', `
-  import { BEAUTY_PRODUCTS } from '${root}/src/demo/beauty.ts';
+  import { BEAUTY_PRODUCTS } from '${root}/tests/shops/beauty.ts';
   console.log(JSON.stringify(BEAUTY_PRODUCTS.map((p) => ({ sku: p.sku, label: p.label, look: p.look }))));
 `], { encoding: 'utf8', cwd: root }));
 

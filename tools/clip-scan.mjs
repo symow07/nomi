@@ -1,5 +1,5 @@
 /**
- * Rule 170: no word is cut. Signs in to a running local Nomi (bash .claude/skills/run-nomi/smoke.sh), switches Books on,
+ * Rule 170: no word is cut. Signs in to a running local Nomi (bash tools/demo.sh), switches Books on,
  * walks every owner page reachable from /app (one per kind of address), and in each language at each width lists every
  * place where words do not fit: a list whose chosen value or longest choice is wider than its box, a field whose hint
  * is cut, and any element that hides or ends with "…" what it holds (screen-reader-only text and message previews

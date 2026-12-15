@@ -5,7 +5,7 @@ import {
   type SandboxView,
 } from '../../src/api/web/sandbox.js';
 import { evaluateTrust, type PracticeTrust } from '../../src/trust/practiceChecks.js';
-import { sandboxSeedSql, SANDBOX_BUSINESS_ID } from '../../src/demo/sandbox.js';
+import { sandboxSeedSql, SANDBOX_BUSINESS_ID } from '../../src/trust/practiceSandbox.js';
 import { SCENARIOS, TRUST_PRODUCT_ID, analysis } from '../../src/trust/scenarios.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';

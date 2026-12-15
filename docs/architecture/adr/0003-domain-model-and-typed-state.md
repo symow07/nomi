@@ -147,7 +147,7 @@ export function toConfirmableOrder(
 except by passing every rule.** The M0 failure — an unclosable close — becomes
 unrepresentable rather than merely tested-for.
 
-This also **deletes the `Claude - Order Validation` LLM call entirely.** All nine of
+This also **deletes the `Order Validation` LLM call entirely.** All nine of
 its rules are mechanical (is the UUID present, is qty ≥ MOQ, does the email match a
 regex, is `total == qty × price`). We were paying a model to do arithmetic and regex
 — slower, costlier, occasionally wrong, and reachable by prompt injection. See

@@ -3,23 +3,7 @@
 Written by `node tools/docs-index.mjs --write`; never edit it by hand. Each line is the file's own first heading.
 **Long** marks a file too big to read whole: search it for what you need.
 
-Start at [`CLAUDE.md`](../.claude/CLAUDE.md). The folders are explained in [`README.md`](README.md).
-
-## Instructions for working on the code
-
-Read first. Short on purpose; each ends with what to read next.
-
-- [`.claude/CLAUDE.md`](../.claude/CLAUDE.md): Nomi: rules for every session.
-- [`.claude/rules/books.md`](../.claude/rules/books.md): Books.
-- [`.claude/rules/channels.md`](../.claude/rules/channels.md): src/channels: where customers write from.
-- [`.claude/rules/core.md`](../.claude/rules/core.md): src/core: the pure rules.
-- [`.claude/rules/db.md`](../.claude/rules/db.md): src/db: every query.
-- [`.claude/rules/migrations.md`](../.claude/rules/migrations.md): migrations.
-- [`.claude/rules/pipeline.md`](../.claude/rules/pipeline.md): src/pipeline: one customer turn, and the watchers.
-- [`.claude/rules/tests.md`](../.claude/rules/tests.md): tests.
-- [`.claude/rules/tools.md`](../.claude/rules/tools.md): tools.
-- [`.claude/rules/web.md`](../.claude/rules/web.md): src/api/web: the owner's pages.
-- [`AGENTS.md`](../AGENTS.md): Nomi: the map of the code.
+The folders are explained in [`README.md`](README.md).
 
 ## The product rules
 
@@ -38,15 +22,6 @@ In force. The index, then one file per area.
 - [`docs/team/rules/settings.md`](../docs/team/rules/settings.md): Rules: Settings.
 - [`docs/team/rules/words.md`](../docs/team/rules/words.md): Rules: Words and languages.
 - [`docs/team/rules/workspaces.md`](../docs/team/rules/workspaces.md): Rules: Workspaces, sign-up and the operator.
-
-## Working notes for the team
-
-Checking and merging, the Mac, the record of pull requests.
-
-- [`docs/team/history.md`](../docs/team/history.md): - Schema: 92 (deployed with #153, 2026-09-30 16:38 UTC); 93 with #159; 94 with K1 (0094 catalogimports); 95 wi.
-- [`docs/team/mac.md`](../docs/team/mac.md): Working on the owner's Mac.
-- [`docs/team/prs.md`](../docs/team/prs.md): Recent PRs, newest first:.
-- [`docs/team/verify.md`](../docs/team/verify.md): Checking and merging: the detail.
 
 ## Product
 
@@ -115,8 +90,8 @@ Running it: deploys, backups, incidents, going live.
 
 - [`docs/operations/BACKUP-RESTORE.md`](../docs/operations/BACKUP-RESTORE.md): Backup & Restore (M17.4).
 - [`docs/operations/CAPABILITY-SWEEP.md`](../docs/operations/CAPABILITY-SWEEP.md): Does the kind of reply depend on the buyer's language?.
+- [`docs/operations/CHECKS.md`](../docs/operations/CHECKS.md): Checking and merging a change.
 - [`docs/operations/DATA-DELETION-RUNBOOK.md`](../docs/operations/DATA-DELETION-RUNBOOK.md): Deleting someone's data.
-- [`docs/operations/DEMO-SCRIPT.md`](../docs/operations/DEMO-SCRIPT.md): M4 — The Cold Demo (义乌宏发日用品厂, demo company).
 - [`docs/operations/DEPLOY-DRIFT.md`](../docs/operations/DEPLOY-DRIFT.md): The outside deploy watcher.
 - [`docs/operations/DEPLOYMENT.md`](../docs/operations/DEPLOYMENT.md): Deployment (M17.1).
 - [`docs/operations/env-checklist.md`](../docs/operations/env-checklist.md): Environment variables.
@@ -151,7 +126,6 @@ Setting up each channel.
 
 Notes that sit beside the code they describe.
 
-- [`.claude/skills/run-nomi/SKILL.md`](../.claude/skills/run-nomi/SKILL.md): Prerequisites.
 - [`assets/brand/README.md`](../assets/brand/README.md): Brand assets.
 - [`assets/vendor/thinking-orbs/0.3.2/README.md`](../assets/vendor/thinking-orbs/0.3.2/README.md): thinking-orbs 0.3.2: the drawing core only.
 - [`backup/README.md`](../backup/README.md): The scheduled backup.

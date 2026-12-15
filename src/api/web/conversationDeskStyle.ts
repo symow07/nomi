@@ -216,7 +216,7 @@ a.ref-chip:focus-visible { outline:2px solid transparent; outline-offset:2px; bo
 /* The owner, 2026-12-01: once something is asked the starting cards go ("that's how it works in all of the others"),
    and the box keeps one place and one height whatever is in it. */
 [data-copilot-slot][aria-busy="true"] .cp-follow { display:none; }
-/* The owner, 2026-12-01 (after Intercom's box, and Claude's): one line, with Ask at its end; it grows upward with what is
+/* The owner, 2026-12-01 (after Intercom's box): one line, with Ask at its end; it grows upward with what is
    typed and no further than a few lines. Where a browser cannot size a field by its words, it is two lines. */
 .owner-shell :is(.layout, dialog.sheet) .cp-composer textarea:not(.bare) { min-block-size:44px; max-block-size:200px; padding:var(--space-12) var(--space-12); padding-inline-end:calc(var(--space-48) + var(--space-24));
   line-height:20px; overflow-y:auto; field-sizing:content; contain:inline-size; }

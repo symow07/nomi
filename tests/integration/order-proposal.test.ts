@@ -199,7 +199,7 @@ d('0080 · an order waits for the owner\'s tap (requires DATABASE_URL)', { timeo
       adapter: sim.adapter, logger: false, models: { analyzer, replyWriter },
       // Every capability on auto is the point here: the "yes" must still wait
       // with sending alone released. The real gate is shut while es/fr wait
-      // for a reader (CLAUDE.md rule 1), so this file opens it as a rehearsal.
+      // for a reader (rule 1), so this file opens it as a rehearsal.
       autonomyReleased: () => true,
     });
     const login = await prod.app.inject({ method: 'POST', url: '/login', headers: FORM,

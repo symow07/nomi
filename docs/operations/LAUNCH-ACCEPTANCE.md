@@ -17,7 +17,7 @@ Manager, each on their own device:
 2. **The customer** — a second Instagram account, not following the Page.
 3. **The operator** — reads what the product wrote, with the tool below.
 
-Claude never creates these accounts or types their passwords.
+The owner creates these accounts and types their passwords.
 
 ## The steps
 

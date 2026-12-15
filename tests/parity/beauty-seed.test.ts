@@ -5,10 +5,10 @@ import {
   beautySeedSql, beautyPhotoSql, beautyChecks, beautyBusinessId, beautyPhotoFile,
   BEAUTY_NAMESPACE, BEAUTY_PRODUCTS, BEAUTY_CUSTOMERS, BEAUTY_CONVERSATIONS, BEAUTY_CLAIMS,
   BEAUTY_HANDED, BEAUTY_DRAFT, BEAUTY_DRAFT_TEXT, BEAUTY_TEAMMATE, BEAUTY_REGULAR_PAST, BEAUTY_ANSWERS, BEAUTY_BUSINESS,
-} from '../../src/demo/beauty.js';
+} from '../shops/beauty.js';
 import { detectClaims } from '../../src/core/safety/claims.js';
 import { productPhotoType, PRODUCT_PHOTO_MAX_BYTES } from '../../src/db/productPhotos.js';
-import { DEMO_NAMESPACE } from '../../src/demo/factory.js';
+import { DEMO_NAMESPACE } from '../shops/homeShop.js';
 
 /**
  * THE BEAUTY DEMO, AS A FIXTURE (jury fixes L1 and L2, 2026-12-01). The integration test of the same subject
@@ -71,7 +71,7 @@ describe('the beauty demo · the fixture (L1)', () => {
   });
 
   it('every photo is on disk, a JPEG, under what WhatsApp takes', () => {
-    const dir = fileURLToPath(new URL('../../src/demo/photos/', import.meta.url));
+    const dir = fileURLToPath(new URL('../shops/photos/', import.meta.url));
     const files = new Map<string, Uint8Array>();
     for (const p of BEAUTY_PRODUCTS) {
       const f = `${dir}${beautyPhotoFile(p)}`;

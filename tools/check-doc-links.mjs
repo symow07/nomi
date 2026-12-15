@@ -4,7 +4,7 @@
  *
  * Two things are held to the tree:
  *   1. every relative markdown link (`[words](path)`) in a tracked .md file;
- *   2. every `docs/...` path that code, tests, tools, the guides or README.md names.
+ *   2. every `docs/...` path that code, tests, tools or README.md names.
  *
  * Pictures are left out on purpose.
  * Migrations are left out too: an applied migration is never edited, so a comment
@@ -25,7 +25,7 @@ const AS_WRITTEN = /^docs\/(history|architecture\/design)\//;
 /** Named on purpose though not in the tree. Each with its reason. */
 const OUTSIDE = new Map([
   ['docs/PRE-LAUNCH.md', 'kept outside the public repository since 2026-10-16 (the owner); code and tests still cite its items by number'],
-  ['docs/legal/PRIVACY-zh.md', 'removed; CLAUDE.md records the decision about its history'],
+  ['docs/legal/PRIVACY-zh.md', 'removed; its history was decided on separately'],
 ]);
 const broken = [];
 
@@ -38,7 +38,7 @@ for (const file of files.filter((f) => f.endsWith('.md'))) {
   }
 }
 
-const NAMES_DOCS = (f) => /^(src|tests|tools|\.claude|\.github|backup)\//.test(f) || f === 'AGENTS.md' || f === 'README.md' || f === 'PRODUCT.md';
+const NAMES_DOCS = (f) => /^(src|tests|tools|\.github|backup)\//.test(f) || f === 'README.md' || f === 'PRODUCT.md';
 for (const file of files.filter(NAMES_DOCS)) {
   if (!/\.(ts|mjs|js|md|sh|yml|json|py)$/.test(file) || file === 'tools/check-doc-links.mjs') continue;
   const text = readFileSync(file, 'utf8');

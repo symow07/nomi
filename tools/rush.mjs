@@ -21,7 +21,7 @@
  * Writes `rush/<stamp>.json` (every message) and prints the summary. Needs DATABASE_URL, MIGRATE_DATABASE_URL and a
  * built dist (`--no-build` skips the build). Never run it beside the integration suite: both work the same queues.
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -122,15 +122,19 @@ async function setup() {
     if (spawnSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'ignore' }).status !== 0) { console.error('build failed'); process.exit(1); }
   }
   await admin.connect();
-  const { beautySeedSql, beautyBusinessId } = await import('../dist/demo/beauty.js');
+  // The shops are test data (tests/shops), so they are rendered with tsx, as every seed is; the app's build has none.
+  const namespaces = Array.from({ length: SHOPS }, (_, i) => `${RUN}${i.toString(16).padStart(2, '0')}`.slice(0, 8).padEnd(8, '0'));
+  const seeds = JSON.parse(execFileSync('npx', ['-y', 'tsx', '-e', `
+    import { beautySeedSql, beautyBusinessId } from '${ROOT}/tests/shops/beauty.ts';
+    console.log(JSON.stringify(${JSON.stringify(namespaces)}.map((ns) => ({ ns, bid: beautyBusinessId(ns), sql: beautySeedSql(ns) }))));
+  `], { encoding: 'utf8', cwd: ROOT, maxBuffer: 1024 * 1024 * 1024 }));
   const { whatsappSimulator } = await import('../dist/channels/whatsapp/simulator.js');
 
   step(`seeding ${SHOPS} shops (a copy of the beauty demo each)`);
   const shops = [];
   for (let i = 0; i < SHOPS; i++) {
-    const ns = `${RUN}${i.toString(16).padStart(2, '0')}`.slice(0, 8).padEnd(8, '0');
-    const bid = beautyBusinessId(ns);
-    await admin.query(beautySeedSql(ns));
+    const { ns, bid, sql } = seeds[i];
+    await admin.query(sql);
     const sim = whatsappSimulator([], { tag: ns });
     await admin.query(`update channel_credentials set external_ref = $2 where business_id = $1 and channel = 'whatsapp'`, [bid, sim.phoneNumberId]);
     await admin.query(`update channels set status = 'connected', activated_at = now(), pilot_mode = false where business_id = $1 and kind = 'whatsapp'`, [bid]);

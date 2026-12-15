@@ -178,7 +178,7 @@ export type QuoteRefusal =
  * failure (an order path that could never validate) becomes unrepresentable
  * rather than merely tested for.
  *
- * This also DELETES the `Claude - Order Validation` LLM call. All nine rules are
+ * This also DELETES the `Order Validation` LLM call. All nine rules are
  * mechanical; we were paying a language model to do arithmetic and regex on a
  * money gate that prompt injection could reach.
  */

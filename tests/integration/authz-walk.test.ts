@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify from 'fastify';
 import pg from 'pg';
-import { demoSeedSql } from '../../src/demo/factory.js';
+import { demoSeedSql } from '../shops/homeShop.js';
 import { ensureQueueSchema } from './tenant.js';
 import { purgeBusinesses } from './books-db.js';
 import { SITE_SLUGS } from '../../src/api/site/shell.js';

@@ -1,4 +1,4 @@
-import { DEMO_NAMESPACE, DEMO_BUYERS, demoPhone } from '../../src/demo/factory.js';
+import { DEMO_NAMESPACE, DEMO_BUYERS, demoPhone } from '../shops/homeShop.js';
 import { FLASH_COOKIE, readFlash } from '../../src/api/web/flash.js';
 import type { Locale } from '../../src/core/owner/i18n/locale.js';
 
@@ -31,7 +31,7 @@ export const ISOLATED = MIGRATE_URL !== undefined;
 
 /**
  * Eight hex characters, unique per run. Every demo id derives from
- * DEMO_NAMESPACE, so re-namespacing is a single substitution (factory.ts).
+ * DEMO_NAMESPACE, so re-namespacing is a single substitution (homeShop.ts).
  */
 export const RUN_NS = ISOLATED
   ? `f${Date.now().toString(16).slice(-7)}`
@@ -136,8 +136,8 @@ export async function seedRunTenant(): Promise<void> {
   if (seeded) return;
   seeded = true;
 
-  const { demoSeedSql } = await import('../../src/demo/factory.js');
-  const { demoTrustSeedSql } = await import('../../src/demo/trust.js');
+  const { demoSeedSql } = await import('../shops/homeShop.js');
+  const { demoTrustSeedSql } = await import('../shops/trust.js');
   const pg = (await import('pg')).default;
   const client = new pg.Client({ connectionString: MIGRATE_URL });
   await client.connect();

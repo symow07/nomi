@@ -15,7 +15,7 @@ handed price and MOQ in context and generates free-form prose. A hallucinated un
 price, sent in writing to a B2B buyer, is a commercial and legal exposure. Prompt
 injection makes it reachable *on purpose*.
 
-**2. Order validation is an LLM call.** `Claude - Order Validation` asks a model to
+**2. Order validation is an LLM call.** `Order Validation` asks a model to
 check nine rules — is the UUID present, is qty ≥ MOQ, does the email contain `@`, does
 `total == qty × price`. **We are paying a language model to do arithmetic and regex**:
 slower, costlier, occasionally wrong, and injectable. A model deciding whether an
@@ -87,7 +87,7 @@ The nine rules are mechanical. `toConfirmableOrder()` (ADR-0003 §6) implements 
 a total function returning `Result<ConfirmableOrder, BlockingReason[]>`. **You cannot
 construct an order without one.**
 
-Removing `Claude - Order Validation` saves a round trip (~1–2s), removes a per-order
+Removing `Order Validation` saves a round trip (~1–2s), removes a per-order
 cost, and — the real win — **makes the money gate unreachable by prompt injection.**
 Nothing a customer types can talk arithmetic into a different answer.
 
