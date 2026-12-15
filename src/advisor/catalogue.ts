@@ -116,7 +116,7 @@ export const CATALOGUE: readonly Entry[] = [
   advice('I5', 'Strategy; how to grow the business.', ['A1', 'D1', 'G2', 'C1', 'F2']),
   advice('I6', 'What competitors are doing.', [], 'advisor.opinion.competitors'),
   // P · The page (rule 189, the owner 2026-12-15) — Copilot knows the page it is opened over.
-  n('P1', 'Which page the owner is on now, or what the page the owner is looking at shows ("what is on this page?", "what am I looking at?").'),
+  n('P1', 'Only which page the owner is on, or what the page as a whole shows ("which page am I on?", "what am I looking at?"); never a question about products, customers, orders or figures.'),
 ];
 
 export const entryOf = (id: string): Entry | undefined => CATALOGUE.find((e) => e.id === id);

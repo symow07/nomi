@@ -555,10 +555,13 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
           // "how many?" are about; it never supplies a name or a value (the code fills the record on screen itself).
           (page
             ? `\n\nThe owner is looking at this page while asking: ${page.slice(0, 200)}. ` +
-              'When the question says "this", "here", "these", "this page", or asks something without saying about what ' +
-              '("how many are there?", "what does it cost?"), it is about this page: pick the entry about what this page shows. ' +
-              'A question about which page this is, or what the page shows, is P1. Leave "customer", "product" and "reference" null ' +
-              'unless the question itself writes them.'
+              'Use the page only to understand what a question leaves unsaid, then pick the entry that answers the question itself: ' +
+              '"how many are there?" on a list of products is about the products; "they", "this customer", "how much is it?" or ' +
+              '"where is this order?" on the page of one customer, product or order are about that one. ' +
+              'P1 is ONLY for a question about the page as a whole: which page this is, or what the page shows ' +
+              '("which page am I on?", "what am I looking at?", "what is on this page?"). Never pick P1 for a question about ' +
+              'products, customers, orders, prices, counts, dates or messages, even when it says "this" or "here". ' +
+              'Leave "customer", "product" and "reference" null unless the question itself writes them.'
             : ''),
         messages: [{ role: 'user', content: question.slice(0, 1000) }],
       }, ADVISOR_REQUEST);

@@ -67,7 +67,8 @@ describe('rule 189 · which page Copilot is opened over', () => {
     const picked = await m.recognise({ question: 'how many are there?', entries: [{ id: 'P1', ask: 'page' }], page: HERE_FOR_MODEL.products });
     expect(picked.pick?.id).toBe('P1');
     expect(systems[0]).toContain(`The owner is looking at this page while asking: ${HERE_FOR_MODEL.products}.`);
-    expect(systems[0]).toContain('is P1');
+    expect(systems[0]).toContain('P1 is ONLY for a question about the page as a whole');
+    expect(systems[0]).toContain('Never pick P1 for a question about');
     await m.recognise({ question: 'how many are there?', entries: [{ id: 'P1', ask: 'page' }] });
     expect(systems[1]).not.toContain('looking at this page');
   });
