@@ -94,7 +94,15 @@ export function localPath(raw: unknown): string | null {
   return raw;
 }
 
-/** Parse a Cookie header into a map. Tiny, no dependency. */
+/** Percent-escapes decoded; text that is not properly escaped ("100%") comes back as it was, never as a thrown error. */
+export function decoded(s: string): string {
+  try { return decodeURIComponent(s); } catch { return s; }
+}
+
+/**
+ * Parse a Cookie header into a map. Tiny, no dependency. The header holds every cookie of the domain, ours or not: one
+ * another tool wrote with a bare "%" made every page answer 500 to that visitor (2026-12-16).
+ */
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
@@ -103,7 +111,7 @@ export function parseCookies(header: string | undefined): Record<string, string>
     if (eq < 0) continue;
     const k = part.slice(0, eq).trim();
     const v = part.slice(eq + 1).trim();
-    if (k) out[k] = decodeURIComponent(v);
+    if (k) out[k] = decoded(v);
   }
   return out;
 }

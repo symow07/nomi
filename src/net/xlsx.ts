@@ -68,14 +68,25 @@ function read(b: Buffer, e: Entry, budget: { left: number }): string | null {
   return data.toString('utf8');
 }
 
+/** A character by its number; a number no character has (a damaged or hostile file) is the replacement mark. */
+const charOf = (n: number): string => (n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd');
+
 const unescapeXml = (s: string): string => s
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#x([0-9a-fA-F]+);/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#([0-9]+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+  .replace(/&#x([0-9a-fA-F]+);/g, (_, h: string) => charOf(parseInt(h, 16)))
+  .replace(/&#([0-9]+);/g, (_, d: string) => charOf(Number(d)))
   .replace(/&amp;/g, '&');
 
-/** The text of every <t> in a string item (rich text runs joined). */
-const textOf = (xml: string): string => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unescapeXml(m[1]!)).join('');
+/**
+ * The text of every <t> in a string item (rich text runs joined). An empty one may be written `<t/>`. The reading aid
+ * Excel keeps beside Japanese and Chinese words (`<rPh>`) is not part of them.
+ */
+export const textOf = (xml: string): string => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?(?:\/>|(?<!\/)>([\s\S]*?)<\/t>)/g)]
+  .map((m) => unescapeXml(m[1] ?? '')).join('');
+
+/** The workbook's shared strings, in order. `<si/>` is one too: left out, every string after it would be read one off. */
+export const sharedStrings = (xml: string): string[] =>
+  [...xml.matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)].map((m) => textOf(m[1] ?? ''));
 
 /** "B12" → column 1 (0-based). */
 const columnOf = (ref: string): number => {
@@ -144,7 +155,7 @@ function firstSheet(b: Buffer): { readonly xml: string; readonly shared: readonl
   if (sst) {
     const xml = read(b, sst, budget);
     if (xml === null) return null;
-    for (const m of xml.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(textOf(m[1]!));
+    shared.push(...sharedStrings(xml));
   }
   const xml = read(b, sheet, budget);
   if (xml === null) return null;
@@ -206,7 +217,7 @@ export function xlsxSheets(b: Buffer): { readonly sheets: readonly XlsxSheet[]; 
   if (sst) {
     const xml = read(b, sst, budget);
     if (xml === null) return null;
-    for (const m of xml.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(textOf(m[1]!));
+    shared.push(...sharedStrings(xml));
   }
   const sheets: XlsxSheet[] = [];
   for (const s of wb.matchAll(/<sheet\b([^>]*?)\/?>/g)) {
@@ -217,11 +228,12 @@ export function xlsxSheets(b: Buffer): { readonly sheets: readonly XlsxSheet[]; 
     const xml = read(b, entry, budget);
     if (xml === null) return null;
     const rows = new Map<number, XlsxCell[]>();
-    for (const r of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>|<row\b([^>]*)\/>/g)) {
+    // A self-closing row first, as `xlsxRecords`: the other form read on into the next row and gave its cells this number.
+    for (const r of xml.matchAll(/<row\b([^>]*?)\/>|<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
       if (rows.size >= XLSX_MAX_ROWS) return null;
-      const n = Number(/\br="(\d+)"/.exec(r[1] ?? r[3] ?? '')?.[1] ?? rows.size + 1);
+      const n = Number(/\br="(\d+)"/.exec(r[1] ?? r[2] ?? '')?.[1] ?? rows.size + 1);
       const row: XlsxCell[] = [];
-      for (const c of (r[2] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      for (const c of (r[3] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
         const attrs = c[1]!;
         const ref = /\br="([A-Z]+)\d+"/.exec(attrs)?.[1];
         const col = ref ? columnOf(ref) : row.length;

@@ -22,6 +22,21 @@ export type Basket = { readonly lines: readonly BasketLine[]; readonly total: Mo
 
 export const BASKET_MAX_LINES = 5;
 
+/**
+ * The products heard, each once. "2 lipsticks in rose, 1 in nude and a blush" may come back as the lipstick twice: its
+ * quantities are added, because dropping the second line priced the order short. A line with no quantity adds none.
+ */
+export function linesHeard<L extends { readonly productId: string; readonly quantity: number | null }>(heard: readonly L[]): readonly L[] {
+  const out = new Map<string, L>();
+  for (const l of heard) {
+    const had = out.get(l.productId);
+    if (!had) { out.set(l.productId, l); continue; }
+    const quantity = had.quantity === null ? l.quantity : l.quantity === null ? had.quantity : had.quantity + l.quantity;
+    out.set(l.productId, { ...had, quantity });
+  }
+  return [...out.values()];
+}
+
 /** The lines, priced: null unless two or more different products, each priced, in one currency. */
 export function buildBasket(priced: readonly { readonly name: string; readonly quote: Quote }[]): Basket | null {
   const seen = new Set<string>();

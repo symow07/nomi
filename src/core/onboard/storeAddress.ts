@@ -71,6 +71,12 @@ export function isPublicAddress(ip: string): boolean {
   if (s === '::' || s === '::1') return false;
   const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
   if (mapped) return isPublicAddress(mapped[1]!);
+  // The same IPv4 address written in hex (`::ffff:a00:5` is 10.0.0.5: how a URL keeps it), or carried by 6to4 (2002::/16).
+  const hex = /^(?:::ffff:|2002:)([0-9a-f]{1,4}):([0-9a-f]{1,4})(?=$|:)/.exec(s);
+  if (hex) {
+    const [hi, lo] = [parseInt(hex[1]!, 16), parseInt(hex[2]!, 16)];
+    return isPublicAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
   if (/^f[cd]/.test(s)) return false;          // unique local, fc00::/7
   if (/^fe[89ab]/.test(s)) return false;       // link-local, fe80::/10
   if (/^ff/.test(s)) return false;             // multicast

@@ -60,7 +60,7 @@ import { computeScores, PROBLEM_HANDOFF_THRESHOLD, type Signal } from '../core/s
 import { statesAPrice } from '../core/safety/statesPrice.js';
 import { computeQuote, selectTier, startingQuantity } from '../core/commerce/quote.js';
 import { asksPriceOrAvailability } from '../core/channel/commentQuestions.js';
-import { buildBasket, basketContext, basketFigures, orderParts, BASKET_MAX_LINES, type Basket } from '../core/commerce/basket.js';
+import { buildBasket, basketContext, basketFigures, linesHeard, orderParts, BASKET_MAX_LINES, type Basket } from '../core/commerce/basket.js';
 import { closureNote, withheldOf } from '../core/commerce/closures.js';
 import { toConfirmableOrder } from '../core/commerce/confirmable.js';
 import { ORDER_LOOKUP_REFUSAL, orderFactNumbers, readOrderAsk, saysDelivered, type OrderContext } from '../core/commerce/shopifyOrders.js';
@@ -741,7 +741,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * the turn goes on as for one product. A business whose prices go to the owner is quoted nothing (K5).
    */
   let basket: Basket | null = null;
-  const asked = (analysis?.orderLines ?? []).filter((l, i, all) => all.findIndex((x) => x.productId === l.productId) === i);
+  const asked = linesHeard(analysis?.orderLines ?? []);
   if (asked.length >= 2 && !selling.pricesToOwner && asked.every((l) => [...retrieved, ...alsoNamed].some((r) => r.productId === l.productId))) {
     const [rules, closures] = await Promise.all([tenant.catalog.negotiationRules(), tenant.catalog.factoryClosures()]);
     const priced: { name: string; quote: Quote }[] = [];

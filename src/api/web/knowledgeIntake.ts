@@ -1,3 +1,5 @@
+import { sharedStrings, textOf } from '../../net/xlsx.js';
+import { decoded } from './session.js';
 import { inflateRawSync } from 'node:zlib';
 import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
@@ -54,7 +56,7 @@ export function siteLinks(html: string, home: string, max = SITE_PAGES_AT_MOST):
     const path = u.pathname.replace(/\/+$/, '') || '/';
     if (path === '/' || SKIP.test(path)) continue;
     const url = `${u.protocol}//${u.host}${path}`;
-    const label = strip(m[2] ?? '').slice(0, 80) || decodeURIComponent(path.split('/').pop() ?? path).replace(/[-_]+/g, ' ');
+    const label = strip(m[2] ?? '').slice(0, 80) || decoded(path.split('/').pop() ?? path).replace(/[-_]+/g, ' ');
     const words = `${path} ${label}`;
     const score = SUGGESTED.test(words) ? 3 : USEFUL.test(words) ? 2 : /\/(pages|policies|help|info)\//i.test(path) ? 1 : 0;
     const had = seen.get(url);
@@ -252,8 +254,7 @@ export function docxText(bytes: Buffer): string | null {
 export function xlsxText(bytes: Buffer): string | null {
   const z = unzip(bytes, (n) => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
   if (!z) return null;
-  const shared = [...(z.get('xl/sharedStrings.xml')?.toString('utf8') ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)]
-    .map((m) => xmlText([...m[1]!.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join('')));
+  const shared = sharedStrings(z.get('xl/sharedStrings.xml')?.toString('utf8') ?? '');
   const sheets = [...z.keys()].filter((k) => k.startsWith('xl/worksheets/'))
     .sort((a, b) => Number(/\d+/.exec(a)![0]) - Number(/\d+/.exec(b)![0]));
   const lines: string[] = [];
@@ -263,7 +264,7 @@ export function xlsxText(bytes: Buffer): string | null {
         const attrs = c[1] ?? ''; const body = c[2] ?? '';
         const v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
         if (/t="s"/.test(attrs)) return v === undefined ? '' : shared[Number(v)] ?? '';
-        if (/t="inlineStr"/.test(attrs)) return xmlText([...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join(''));
+        if (/t="inlineStr"/.test(attrs)) return textOf(body);
         return v === undefined ? '' : xmlText(v);
       }).map((x) => x.trim()).filter(Boolean);
       if (cells.length) lines.push(cells.join(' · '));

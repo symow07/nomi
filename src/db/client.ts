@@ -4,6 +4,7 @@ import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import type { Database } from './schema.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { viewerId } from './viewer.js';
+import { storable } from './storable.js';
 
 /**
  * Connection + tenant binding. (ADR-0005)
@@ -58,9 +59,19 @@ export const poolState = (db: Db): PoolState | null => {
   return p ? { borrowed: p.totalCount - p.idleCount, idle: p.idleCount, waiting: p.waitingCount, lent: lentDoing(p) } : null;
 };
 
+/** A connection whose every parameter is one Postgres can hold (./storable.ts). */
+class StorableClient extends pg.Client {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pg's own overloads: text or config, values, callback
+  override query(...args: any[]): any {
+    if (Array.isArray(args[1])) args[1] = args[1].map(storable);
+    return (super.query as (...a: unknown[]) => unknown)(...args);
+  }
+}
+
 export function createDb(connectionString: string): Db {
   const pool = new pg.Pool({
     connectionString,
+    Client: StorableClient,
     max: intEnv('DATABASE_POOL_MAX', 10),
     connectionTimeoutMillis: intEnv('DATABASE_CONNECT_TIMEOUT_MS', 10_000),
     // Server-side ceiling on any single statement — a hung query returns
@@ -81,6 +92,7 @@ export function createDb(connectionString: string): Db {
 export function createReadOnlyDb(connectionString: string): Db {
   const pool = new pg.Pool({
     connectionString,
+    Client: StorableClient,
     max: intEnv('ADVISOR_POOL_MAX', 2),
     connectionTimeoutMillis: intEnv('DATABASE_CONNECT_TIMEOUT_MS', 10_000),
     options: `-c statement_timeout=${intEnv('DATABASE_QUERY_TIMEOUT_MS', 30_000)} -c default_transaction_read_only=on`,

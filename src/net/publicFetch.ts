@@ -1,5 +1,6 @@
 import https from 'node:https';
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
+import { isIP } from 'node:net';
 import { isPublicAddress, readStoreAddress } from '../core/onboard/storeAddress.js';
 
 /**
@@ -30,6 +31,15 @@ export class StoreFetchError extends Error {
 const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
+
+/**
+ * Is this host one a request may be opened to? A name is looked up, and `publicLookup` answers only with public
+ * addresses; an address written as digits is never looked up, so it is asked here.
+ */
+export const mayConnect = (url: URL): boolean => {
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  return isIP(host) === 0 || isPublicAddress(host);
+};
 
 type LookupCb = (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void;
 
@@ -100,7 +110,7 @@ export type PublicPost = (url: string, headers: Readonly<Record<string, string>>
 export const publicPost: PublicPost = (url, headers, body) => new Promise((resolve) => {
   let target: URL;
   try { target = new URL(url); } catch { return resolve(null); }
-  if (target.protocol !== 'https:') return resolve(null);
+  if (target.protocol !== 'https:' || !mayConnect(target)) return resolve(null);
   const req = https.request(target, {
     method: 'POST', lookup: publicLookup as never, timeout: 20_000,
     headers: { ...headers, 'content-length': Buffer.byteLength(body), 'user-agent': 'Nomi/1.0 (+https://nomidoes.com)' },
@@ -120,4 +130,20 @@ export const publicPost: PublicPost = (url, headers, body) => new Promise((resol
   req.on('timeout', () => { req.destroy(); resolve(null); });
   req.on('error', () => resolve(null));
   req.end(body);
+});
+
+/**
+ * A push service asked to ring a phone. The address is the browser's word, sent by whoever is signed in, so it is
+ * reached as every other address a person gives: public addresses only, and no redirect followed.
+ */
+export const publicPush = (url: string, init: { readonly method: string; readonly headers: Record<string, string>; readonly body: Buffer; readonly signal?: AbortSignal }):
+  Promise<{ status: number }> => new Promise((resolve, reject) => {
+  const target = new URL(url);
+  if (target.protocol !== 'https:' || !mayConnect(target)) return reject(new StoreFetchError('not_public'));
+  const req = https.request(target, {
+    method: init.method, lookup: publicLookup as never, headers: { ...init.headers, 'content-length': init.body.length },
+    ...(init.signal ? { signal: init.signal } : {}),
+  }, (res) => { res.resume(); resolve({ status: res.statusCode ?? 0 }); });
+  req.on('error', reject);
+  req.end(init.body);
 });
