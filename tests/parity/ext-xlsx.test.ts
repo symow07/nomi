@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { deflateRawSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { xlsxRows, rowsAsCsv, looksLikeXlsx, XLSX_MAX_ROWS } from '../../src/net/xlsx.js';
+import { xlsxRows, xlsxRecords, xlsxSheets, rowsAsCsv, looksLikeXlsx, XLSX_MAX_ROWS } from '../../src/net/xlsx.js';
 import { parseTable } from '../../src/core/onboard/csvTable.js';
 
 /**
@@ -65,6 +65,18 @@ describe('EXT · an Excel workbook, read as the table it is', () => {
     expect(table.header).toEqual(['Name', 'Price', '', 'Size']);
     expect(table.rows[0]).toEqual(['Silk scarf & box', '24.5', '', 'S, M']);
     expect(table.rows[1]![0]).toBe('Tote "Big"');
+  });
+  it('every sheet, each row under its own number: an empty row written `<row/>` never takes the next one\'s cells', () => {
+    const prices = xlsxSheets(zip(BOOK))!.sheets.find((x) => x.name === 'Prices')!;
+    expect([...prices.rows.keys()]).toEqual([1, 2, 4]);
+    expect(prices.rows.get(4)!.map((c) => c.text)).toEqual(['Tote "Big"', '49']);
+    expect(xlsxRecords(zip(BOOK), 100)).toEqual({ records: [['Name', 'Price', '', 'Size'], ['Silk scarf & box', '24.5', '', 'S, M'], [], ['Tote "Big"', '49']] });
+  });
+  it('an empty shared string keeps its place, a reading aid is left out, and an impossible character is not a crash', () => {
+    const sst = '<sst><si><t>Name</t></si><si/><si><t/></si><si><t>東京</t><rPh sb="0" eb="2"><t>トウキョウ</t></rPh></si><si><t>a&#x110000;b</t></si></sst>';
+    const sheet = `<worksheet><sheetData><row r="1">${[0, 1, 2, 3].map((i) => `<c r="${'ABCD'[i]}1" t="s"><v>${i}</v></c>`).join('')}</row>`
+      + '<row r="2"><c r="A2" t="s"><v>4</v></c></row></sheetData></worksheet>';
+    expect(xlsxRows(zip({ ...BOOK, 'xl/sharedStrings.xml': sst, 'xl/worksheets/sheet2.xml': sheet }))).toEqual([['Name', '', '', '東京'], ['a\ufffdb']]);
   });
   it('refused, as a broken CSV is: not a ZIP, no sheet, an encrypted part, a part that inflates past its limit, too many rows', () => {
     expect(looksLikeXlsx(Buffer.from('Name,Price\nA,1'))).toBe(false);

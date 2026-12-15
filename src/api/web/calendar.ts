@@ -694,14 +694,10 @@ function owedList(locale: Locale, v: CalendarView, ask: CalendarAsk, now: Date):
   const fold = before.length
     ? `<details class="cal-earlier"><summary>${esc(t(locale, 'calendar.earlier.fold'))}</summary>${before.map(section).join('')}</details>`
     : '';
-  // Phase 9 (w4-customers-15) — the list says where its dates stop, once the month is not all behind today.
-  const lastHeld = ahead.at(-1) ?? (todayIn ? addDays(v.today, -1) : null);
-  const rest = last >= v.today && lastHeld !== null && lastHeld < last
-    ? '' : '';
-  const otherPart = keys.length || rest
+  const otherPart = keys.length
     ? `<section class="cal-part">
       <h2 class="cal-lh">${esc(t(locale, 'calendar.list.other', { month: monthName }))}</h2>
-      ${ahead.map(section).join('')}${rest}${fold}
+      ${ahead.map(section).join('')}${fold}
     </section>`
     : '';
   return `${owedPart}${otherPart}`;

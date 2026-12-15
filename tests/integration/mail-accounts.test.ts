@@ -47,13 +47,20 @@ d('C6 · her mailbox (requires DATABASE_URL)', () => {
 
   /** E1 — what Google's inbox holds, by Gmail id; the list answers with every key. */
   const gmail: Record<string, unknown> = {};
+  let gmailNewestFirst = false;
+  /** Ids Gmail fails to hand over, once each. */
+  const gmailFails = new Set<string>();
   const fetchImpl: import('../../src/connectors/oauth.js').OAuthFetch = async (url, init) => {
     wireCalls.push({ url, headers: init.headers, ...(init.body !== undefined ? { body: init.body } : {}) });
     const answer = (status: number, body: unknown) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
     if (url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages')) {
       const m = /\/messages\/([^?]+)/.exec(url);
+      if (m && gmailFails.delete(decodeURIComponent(m[1]!))) return answer(500, 'try later');
       if (m) return gmail[decodeURIComponent(m[1]!)] ? answer(200, gmail[decodeURIComponent(m[1]!)]) : answer(404, '');
-      return answer(200, { messages: Object.keys(gmail).map((id) => ({ id })) });
+      // Newest first, a page at a time, as Gmail lists them.
+      const all = Object.keys(gmail); const at = Number(new URL(url).searchParams.get('pageToken') ?? 0);
+      const newestFirst = gmailNewestFirst ? [...all].reverse() : all;
+      return answer(200, { messages: newestFirst.slice(at, at + 20).map((id) => ({ id })), ...(at + 20 < all.length ? { nextPageToken: String(at + 20) } : {}) });
     }
     if (url.endsWith('/token')) {
       const form = new URLSearchParams(init.body ?? '');
@@ -388,6 +395,41 @@ d('C6 · her mailbox (requires DATABASE_URL)', () => {
          where cc.channel_user_id = ${who}`.execute(x).then((r) => r.rows[0]));
       expect(held, who).toEqual({ sender: 'unconfirmed', consent: 0, reason: 1, assigned: 'unclaimed' });
     }
+
+    // V1 (2026-12-16) — a night's backlog, and one mail Gmail failed to hand over: every one is read, oldest first, over
+    // the next minutes. The newest twenty-five were read, the watermark moved to the newest, and the rest never came.
+    for (const k of Object.keys(gmail)) delete gmail[k];
+    gmailNewestFirst = true;
+    const start = Date.now() + 60_000;
+    for (let i = 0; i < 60; i++) {
+      const who = `night${i}-${RUN}@buyer.test`;
+      gmail[`n${i}`] = { ...mail(`n${i}`, `<${who}>`, 'Hello', `Night question ${i}`,
+        { 'Authentication-Results': `mx.google.com; dmarc=pass header.from=buyer.test` }), internalDate: String(start + i * 600_000) };
+    }
+    gmailFails.add('n30');
+    const night = { ...deps, seen: new Map() };
+    queued.length = 0;
+    const counts: number[] = [];
+    for (let minute = 0; minute < 4; minute++) {
+      const r = await readNewMail(night, B);
+      counts.push(r.outcome === 'read' ? r.recorded : -1);
+    }
+    expect(counts).toEqual([25, 5, 25, 5]);   // twenty-five a minute; the second stops at the one that did not come
+    expect(queued.map((x) => x.text)).toEqual(Array.from({ length: 60 }, (_, i) => `Night question ${i}`));
+
+    // Read to its end, the mailbox gives its turn away: what it was seen up to is now, not its last mail.
+    const upTo = async () => tx((x) => sql<{ at: Date }>`select inbox_read_at as at from mail_accounts where business_id = ${BIZ} and archived_at is null`.execute(x).then((r) => r.rows[0]!.at.getTime()));
+    for (const k of Object.keys(gmail)) delete gmail[k];
+    await tx((x) => sql`update mail_accounts set inbox_read_at = now() - interval '3 hours' where business_id = ${BIZ} and archived_at is null`.execute(x));
+    gmail['old'] = { ...mail('old', `lily@${DOMAIN}`, 'Re: Price', 'an old one'), internalDate: String(Date.now() - 3 * 3_600_000) };
+    await readNewMail(night, B);
+    expect(Date.now() - await upTo()).toBeLessThan(60_000);
+
+    // A queue that fails leaves no mail behind it: the next minute reads it again, as new.
+    gmail['q1'] = { ...mail('q1', `<queue-${RUN}@buyer.test>`, 'Hello', 'Queue question', { 'Authentication-Results': 'mx.google.com; dmarc=pass header.from=buyer.test' }), internalDate: String(start + 61 * 600_000) };
+    await expect(readNewMail({ ...night, enqueue: async () => { throw new Error('the queue is down (test)'); } }, B)).rejects.toThrow('the queue is down');
+    expect(await readNewMail(night, B)).toMatchObject({ outcome: 'read', recorded: 1 });
+    expect(queued.at(-1)?.text).toBe('Queue question');
 
     // A mailbox that only sends is left alone — and says so on the page.
     await tx((x) => connectMailAccount(x, B, {

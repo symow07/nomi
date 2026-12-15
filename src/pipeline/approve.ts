@@ -89,6 +89,11 @@ export async function applyOwnerCommand(
     outcome: ApplyOutcome; conversationId: string | null; sendText: string | null; asks?: PendingQuestion | null; notice?: 'handoff' | 'opt_out' | null;
     quoteId?: string | null;
   }> => {
+    // The conversation first, then the draft: the order every other writer takes them in. The other way round, this held
+    // the draft and waited for the conversation, while a turn recording the buyer's "stop" (or an echo) held the
+    // conversation and waited for the draft; the database then ended one of the two (2026-12-16).
+    const at = (await sql<{ conversation_id: string }>`select conversation_id from drafts where id = ${input.draftId}`.execute(tx)).rows[0];
+    if (at) await lockConversation(tx, at.conversation_id);
     // FOR UPDATE + status='pending' is the idempotency guard: a second submit
     // finds it no longer pending and does nothing.
     const dr = await sql<{
@@ -105,7 +110,6 @@ export async function applyOwnerCommand(
     if (draft.status !== 'pending') {
       return { outcome: 'already_resolved', conversationId: draft.conversation_id, sendText: null };
     }
-    await lockConversation(tx, draft.conversation_id);
 
     /*
      * 0070 — WHILE THE ASSISTANT IS STOPPED, NOTHING IT WROTE IS SENT.

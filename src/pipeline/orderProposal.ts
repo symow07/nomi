@@ -73,10 +73,11 @@ export async function confirmOrderProposal(
     outcome: ProposalOutcome; orderReference?: string; orderId?: string; sendText: string | null;
     invoiceId?: string; invoiceSkipped?: OrderInvoiceSkip; invoiceError?: unknown;
   }> => {
+    // The conversation before the proposal, as approve.ts: a turn holds the first while it writes the second.
+    await lockConversation(tx, input.conversationId);
     const p = await lockProposal(tx, input.conversationId, input.proposalId);
     if (!p) return { outcome: 'not_found', sendText: null };
     if (p.state !== 'pending') return { outcome: 'already_decided', sendText: null };
-    await lockConversation(tx, input.conversationId);
 
     // The confirmation is Nomi's sentence, sent in the assistant's place: while
     // the assistant is stopped (0070) or ops has paused sending (0071), the
