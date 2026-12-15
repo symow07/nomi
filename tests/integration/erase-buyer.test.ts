@@ -157,6 +157,8 @@ const GLOBAL = new Set(['_migrations', 'backup_runs', 'backup_failures', 'signup
   // 0287 (rule 195) — the operator console: who is an operator, their codes, sessions and log. The installation's, no
   // business's (a log row may name a workspace it looked at, by id only).
   'operators', 'operator_codes', 'operator_sessions', 'operator_audit',
+  // 0288 — an operator's passkeys and their one-time challenges: the console's, never a buyer's.
+  'operator_passkeys', 'operator_passkey_challenges',
   // 0236 — opaque, expiring global digests; tenant isolation and expiry are asserted in instagram-comments.test.ts.
   'ig_comment_tombstones',
   // 0128 — the model provider's account: the installation's, no business's (one health row, the balance's readings and steps).
