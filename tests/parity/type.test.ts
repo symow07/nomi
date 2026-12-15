@@ -8,6 +8,7 @@ import { shell, loginPage, stylesheetAt, publicDocument } from '../../src/api/we
 import { renderPrivacy } from '../../src/api/web/legal.js';
 import { renderUnsubscribed } from '../../src/api/web/unsubscribe.js';
 import { DEFAULT_PROCESSOR, HOSTING } from '../../src/core/legal/processors.js';
+import { FACES_DISPLAY_CSS, SITE_FACES_CSS } from '../../src/api/web/type.js';
 import { registerWebApp } from '../../src/api/web/app.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { sheetLinks } from './linked-css.js';
@@ -22,7 +23,7 @@ import { woff2Characters, parseUnicodeRange, isIgnorable } from '../../tools/lib
  *     order naming all three scripts — no word falls to the device;
  *   · the faces are the product's own files, never Google's;
  *   · the Sans is variable: five weights, light 300 to bold 700, from one file
- *     per slice; the Serif voice 400;
+ *     per slice; no file is kept that no page can draw with;
  *   · every face promises only the characters its file draws;
  *   · a page fetches only the faces its characters need, and links the Chinese
  *     faces' rules only when its characters need them;
@@ -44,13 +45,13 @@ describe('one font order per language', () => {
     const { family, voice } = DESIGN_TOKENS.font;
     // Rule 184 (2026-12-14): Inter leads Latin, Vazirmatn Arabic, Noto Sans SC Chinese.
     expect([first(family.en), first(family.zh), first(family.ar)]).toEqual(['Inter', 'Noto Sans SC', 'Vazirmatn']);
-    expect([first(voice.en), first(voice.zh), first(voice.ar)]).toEqual(['Noto Serif', 'Noto Serif SC', 'Noto Naskh Arabic']);
-    for (const stack of [...Object.values(family), ...Object.values(voice)]) {
+    // Speech is in the same sans since the app became one (2026-11-13); its serif files left on 2026-12-16.
+    expect(voice).toEqual(family);
+    for (const stack of Object.values(family)) {
       expect(stack).not.toMatch(/apple-system|PingFang|Songti|ui-serif/);
     }
     // The type pass: العربية on a Chinese page was Geeza Pro, 陈莉 on an Arabic page PingFang.
     for (const stack of Object.values(family)) for (const f of SANS) expect(stack, f).toContain(`"${f}"`);
-    for (const stack of Object.values(voice)) for (const f of ['Noto Serif', 'Noto Serif SC', 'Noto Naskh Arabic']) expect(stack, f).toContain(`"${f}"`);
   });
 
   it('the page wears its language\'s order, line heights and tracking: Latin in :root, Chinese and Arabic keyed on <html lang>', () => {
@@ -74,16 +75,15 @@ describe('one font order per language', () => {
 });
 
 describe('the faces are the product\'s own', () => {
-  it('each sheet declares the faces its page leads with: the Sans from 300 to 700, the voice at 400', () => {
+  it('each sheet declares the faces its page leads with: each from 300 to 700', () => {
     for (const [locale, families] of [
-      ['en', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
-      ['ar', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic', 'Noto Naskh Arabic']],
-      ['zh', ['Noto Sans SC', 'Noto Serif SC', 'Inter', 'Vazirmatn', 'Noto Sans', 'Noto Serif', 'Noto Sans Arabic']],
+      ['en', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Sans Arabic']],
+      ['ar', ['Inter', 'Vazirmatn', 'Noto Sans', 'Noto Sans Arabic']],
+      ['zh', ['Noto Sans SC', 'Inter', 'Vazirmatn', 'Noto Sans', 'Noto Sans Arabic']],
     ] as const) {
       const css = typeSheet(page(locale));
       for (const f of families) {
-        const weight = /Serif|Naskh/.test(f) ? '400' : '300 700';
-        expect(css, `${locale} ${f}`).toMatch(new RegExp(`font-family:"${f}"; font-style:normal; font-weight:${weight};`));
+        expect(css, `${locale} ${f}`).toMatch(new RegExp(`font-family:"${f}"; font-style:normal; font-weight:300 700;`));
       }
       expect(css).toContain('font-display:swap');
       expect(css).not.toMatch(/font-weight:(600|500|700);/);
@@ -99,32 +99,30 @@ describe('the faces are the product\'s own', () => {
     expect(typeHref(page('es', '<p>陈莉</p>'))).toMatch(/\/typezh\./);
     // the language switch's own names are in the first sheet: 中文 alone needs nothing more
     expect(typeHref(page('en', '<p>中文 · العربية</p>'))).toMatch(/\/type\./);
-    expect(typeSheet(page('en'))).not.toContain('Noto Serif SC');
+    expect(typeSheet(page('en'))).not.toMatch(/Noto Serif|Naskh/);
     expect(typeSheet(page('en')).length).toBeLessThan(20_000);
     // the door links the same sheets as the shell, by the same rule
     expect(typeHref(loginPage({ locale: 'zh', path: '/login' }))).toBe(typeHref(page('zh')));
     expect(typeHref(loginPage({ locale: 'en', path: '/login' }))).toBe(typeHref(page('en')));
   });
 
-  it('the Sans is variable 300–700 and the voice 400; every face is a file that is really there, named by its content', async () => {
+  it('the Sans is variable 300–700; every face is a file that is really there, named by its content', async () => {
     const { faces, versions } = await manifest();
-    expect(faces.length).toBeGreaterThan(200);
+    expect(faces.length).toBeGreaterThan(100);
     for (const f of faces) {
-      if (f.set === 'split') expect(Array.isArray(f.weight), f.file).toBe(true);   // the Split Today preview's two variable serifs
+      if (f.set === 'split') expect(Array.isArray(f.weight), f.file).toBe(true);   // Today's display serif
       else if (f.set === 'site') expect(f.family, f.file).toMatch(/ Site( Italic)?$/);   // the public site's own three (V9)
-      else if (SANS.includes(f.family)) expect(f.weight, f.file).toEqual([300, 700]);
-      else expect(f.weight, f.file).toBe(400);
+      else { expect(SANS, f.file).toContain(f.family); expect(f.weight, f.file).toEqual([300, 700]); }
       expect(f.file).toMatch(/^[a-z0-9-]+\.[0-9a-f]{16}\.woff2$/);
       expect(existsSync(new URL(f.file, FONTS)), f.file).toBe(true);
     }
-    expect(Object.keys(versions).sort()).toEqual(['noto-naskh-arabic', 'noto-serif', 'noto-serif-sc', 'variable/inter', 'variable/newsreader', 'variable/noto-naskh-arabic', 'variable/noto-sans', 'variable/noto-sans-arabic', 'variable/noto-sans-sc', 'variable/vazirmatn']);
+    expect(Object.keys(versions).sort()).toEqual(['variable/inter', 'variable/newsreader', 'variable/noto-sans', 'variable/noto-sans-arabic', 'variable/noto-sans-sc', 'variable/vazirmatn']);
     // …and nothing in the folder that the manifest does not name, but the manifest and the licence
     const listed = new Set([...faces.map((f) => f.file), 'faces.json', 'OFL.txt']);
     expect((await readdir(FONTS)).filter((n) => !listed.has(n))).toEqual([]);
     const ofl = await readFile(new URL('OFL.txt', FONTS), 'utf8');
     expect(ofl).toMatch(/SIL Open Font License, Version 1\.1/);
     for (const pkg of ['@fontsource-variable/noto-sans ', '@fontsource-variable/noto-sans-sc ', '@fontsource-variable/noto-sans-arabic ',
-      '@fontsource/noto-serif ', '@fontsource/noto-naskh-arabic ', '@fontsource/noto-serif-sc ',
       '@fontsource-variable/inter ', '@fontsource-variable/vazirmatn ']) expect(ofl, pkg).toContain(`── ${pkg}`);
     // Rule 184: the site's Hanken Grotesk is gone; the site's sans is Inter, the app's own files.
     expect(ofl).not.toContain('── Hanken Grotesk');
@@ -148,8 +146,31 @@ describe('the faces are the product\'s own', () => {
     }
     for (const mark of [0x25cb, 0x2713, 0x2715, 0x2726]) {
       expect(faces.filter((f) => (parseUnicodeRange(f.unicodeRange) as [number, number][]).some(([a, b]) => mark >= a && mark <= b))
-        .map((f) => f.family), `U+${mark.toString(16)}`).toEqual(mark === 0x25cb || mark === 0x2713 ? ['Noto Sans SC', 'Noto Serif SC'] : []);
+        .map((f) => f.family), `U+${mark.toString(16)}`).toEqual(mark === 0x25cb || mark === 0x2713 ? ['Noto Sans SC'] : []);
     }
+  });
+
+  // The owner, 2026-12-16: "there are dozens of fonts. Remove the fonts that are not being used anymore." A browser takes
+  // each character from the first family of the order that draws it, so a file that is first for none is never fetched.
+  it('no font file is kept that no page can draw with', async () => {
+    const { faces } = await manifest();
+    const { family, voice, display } = DESIGN_TOKENS.font;
+    const fetched = new Set(faces.filter((f) => f.set === 'split' || f.set === 'site').map((f) => f.file));   // declared by name: below
+    for (const stack of [family, voice, display].flatMap((o) => Object.values(o))) {
+      const taken = new Set<number>();
+      for (const [, name] of stack.matchAll(/"([^"]+)"/g)) {
+        const chars: number[] = [];
+        for (const f of faces.filter((x) => x.family === name)) {
+          for (const [a, b] of parseUnicodeRange(f.unicodeRange) as [number, number][]) for (let c = a; c <= b; c++) {
+            if (!taken.has(c)) { fetched.add(f.file); chars.push(c); }
+          }
+        }
+        for (const c of chars) taken.add(c);
+      }
+    }
+    expect(faces.filter((f) => !fetched.has(f.file)).map((f) => f.file)).toEqual([]);
+    // …and each serif file is declared by Today's sheet or the public site's.
+    for (const f of faces.filter((x) => x.set === 'split' || x.set === 'site')) expect(FACES_DISPLAY_CSS + SITE_FACES_CSS, f.file).toContain(f.file);
   });
 
   it('nothing is fetched from Google — not a font, not a stylesheet', async () => {
@@ -190,10 +211,10 @@ describe('a public page is set in the product\'s type, and still needs nothing f
     expect(faces(renderUnsubscribed('en')).filter((f) => f.family === 'Noto Sans SC')).toEqual([]);
   });
 
-  it('a page whose own rules set the voice carries the voice\'s faces too; one that does not, none', () => {
+  it('a page whose own rules set the voice carries the same faces as any other: no serif is left to fetch', () => {
     const voiced = publicDocument({ locale: 'en', title: 'T', body: '<p class="voice">Hello</p>', extraCss: 'p.voice { font-family:var(--font-voice); }' });
-    expect(faces(voiced).map((f) => f.family)).toContain('Noto Serif');
-    expect(faces(publicDocument({ locale: 'en', title: 'T', body: '<p>Hello</p>' })).map((f) => f.family)).not.toContain('Noto Serif');
+    expect(faces(voiced).map((f) => f.family)).toEqual(['Inter']);
+    expect(faces(publicDocument({ locale: 'en', title: 'T', body: '<p>Hello</p>' })).map((f) => f.family)).toEqual(['Inter']);
   });
 });
 

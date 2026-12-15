@@ -32,9 +32,9 @@ A literal colour in `src/api/web/*.ts` fails the parity tests.
 - There is no red: a consequential act is told apart by weight and edge, not hue.
 - Measured contrast pairs are in the comment above `color` in `tokens.ts`; `warmth-pass.test.ts` holds them.
 
-**Type.** One family order per language: Noto Sans, Noto Sans SC or Noto Sans Arabic first, then the other two, then
-`system-ui`. The voice (anything a person says: a draft, a customer's quoted words) is the matching Noto Serif or Noto
-Naskh Arabic. The type pass on 2026-10-04 set which role wears which size:
+**Type.** One family order per language: Inter, Noto Sans SC or Vazirmatn first, then Noto for any character they lack, then
+`system-ui`. The voice (anything a person says: a draft, a customer's quoted words) is the same sans; its serif left on
+2026-12-16, unused. Newsreader draws Today's title and big figures, and the public site's headings. The type pass on 2026-10-04 set which role wears which size:
 
 | Size | Role |
 |---|---|
