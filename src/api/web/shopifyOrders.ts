@@ -50,6 +50,8 @@ export function renderShopifyOrdersPage(locale: Locale, view: {
   readonly lookups: readonly LookupRecord[];
   readonly flash: Flash | null;
   readonly refused?: { readonly code: ShopifyConnectRefusal; readonly address: string } | null;
+  /** Rule 193 — this installation has its own Shopify app: the store connects with one button. */
+  readonly oneButton?: boolean;
 }): string {
   const text = (k: MessageKey, p?: Record<string, string | number>) => sayOnPage(locale, k, p);
   const c = view.connection;
@@ -57,7 +59,7 @@ export function renderShopifyOrdersPage(locale: Locale, view: {
   // customer is told ON the page, each one line beside what it is about.
   const head = `<h1 class="page">${text('side.shopify')}</h1><p class="lede set-lede">${text('shopifyOrders.lede')}</p>${flashBanner(view.flash)}
     ${setNotice({ html: text('shopifyOrders.rule'), id: 'rule' })}${setNotice({ html: text('shopifyOrders.drafts'), id: 'drafts' })}`;
-  if (!c) return `${head}<p class="muted">${text('shopifyOrders.notConnected')}</p>${view.owner ? connectForm(locale, view.refused ?? null) : `<p class="caption">${text('staff.ownerDecides')}</p>`}`;
+  if (!c) return `${head}<p class="muted">${text('shopifyOrders.notConnected')}</p>${view.owner ? connectForm(locale, view.refused ?? null, view.oneButton === true) : `<p class="caption">${text('staff.ownerDecides')}</p>`}`;
 
   const { readsAllOrders } = orderScopes(c.scopes);
   const writes = c.scopes.some((s) => WRITE_SCOPE.test(s));
@@ -92,7 +94,21 @@ function lookupList(locale: Locale, rows: readonly LookupRecord[]): string {
     ? `<p class="muted">${sayOnPage(locale, 'shopifyOrders.lookups.none')}</p>` : `<ul class="scard">${items}</ul>`}</section>`;
 }
 
-function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRefusal; readonly address: string } | null): string {
+/**
+ * Rule 193 — one field and one button: the store's name, then Shopify's own page to approve on. A GET, so the store
+ * name is in the address Shopify comes back to; it changes nothing here until Shopify answers.
+ */
+function oneButtonForm(locale: Locale): string {
+  const text = (k: MessageKey) => sayOnPage(locale, k);
+  return `<form method="get" action="/app/connect/shopify/start" class="pform set-form shop-one" autocomplete="off">
+      ${fieldRow({ label: t(locale, 'shopifyOrders.install.shop'), forId: 'shopify-shop', desc: t(locale, 'shopifyOrders.install.hint'),
+        control: `<input id="shopify-shop" name="shop" type="text" inputmode="url" dir="ltr" required placeholder="your-store" autocapitalize="off" spellcheck="false" />` })}
+      <p class="caption">${text('shopifyOrders.install.reads')}</p>
+      <div class="set-save"><button class="btn send" type="submit">${text('shopifyOrders.install.button')}</button></div>
+    </form>`;
+}
+
+function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRefusal; readonly address: string } | null, oneButton = false): string {
   const text = (k: MessageKey) => sayOnPage(locale, k);
   const address = refused && /^(?:https:\/\/)?[a-z0-9][a-z0-9-]*\.myshopify\.com\/?$/i.test(refused.address) ? refused.address : '';
   const secret = (field: 'token' | 'client_id' | 'client_secret', key: MessageKey) => fieldRow({
@@ -105,9 +121,11 @@ function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRef
   // admin — numbered, with Shopify's own two pages; open when a try was refused, so the reason shows at once.
   const steps = (['s1', 's2', 's3', 's4', 's5'] as const).map((k) => `<li>${text(`chs.shop.${k}`)}</li>`).join('');
   const shopifyDoc = (href: string, key: MessageKey) => `<p>${deeper(href, t(locale, key), '', 'target="_blank" rel="noopener noreferrer"', labelLang(locale, key))}</p>`;
+  // Rule 193 — with the installation's own app, the button leads and the pasted ways fold under "your own app".
+  const fold = oneButton ? 'shopifyOrders.install.ownApp' : 'chs.shop.fold';
   return `<section class="set-sec" id="connect"><h2 class="set-h">${text('shopifyOrders.connect.title')}</h2>
-    ${refused ? `<p class="perr" role="alert">${text(REFUSAL_WORDS[refused.code])}</p>` : ''}
-    <details class="sa-subject ch-fold shop-admin" id="admin"${refused ? ' open' : ''}><summary><span class="sa-sum"><span class="sa-sname">${text('chs.shop.fold')}</span><span class="sa-now">${text('chs.shop.fold.now')}</span></span></summary>
+    ${refused ? `<p class="perr" role="alert">${text(REFUSAL_WORDS[refused.code])}</p>` : ''}${oneButton ? oneButtonForm(locale) : ''}
+    <details class="sa-subject ch-fold shop-admin" id="admin"${refused ? ' open' : ''}><summary><span class="sa-sum"><span class="sa-sname">${text(fold)}</span><span class="sa-now">${text('chs.shop.fold.now')}</span></span></summary>
     <ol class="shop-steps">${steps}</ol>
     ${shopifyDoc('https://shopify.dev/docs/apps/build/authentication-authorization/client-secrets', 'storeToken.dev.helpSecrets')}
     ${shopifyDoc('https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant', 'storeToken.dev.helpGrant')}

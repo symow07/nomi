@@ -594,6 +594,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       [await liveShopifyConnection(tx, bid.value), await recentOrderLookups(tx, bid.value)] as const);
     return { title: t(locale, 'side.shopify'), bodyHtml: renderShopifyOrdersPage(locale, {
       owner: mayDo(personOf(s), 'messaging_activation'), connection, lookups, flash: takeFlash(req, reply),
+      oneButton: Boolean(deps.shopifyApp && deps.publicBaseUrl && deps.credentialKey),
     }) };
   }));
   app.post(`${SHOPIFY_ORDERS_PAGE}/connect`, { logLevel: 'warn' }, async (req, reply) => {
@@ -602,7 +603,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     const bid = parseBusinessId(s.businessId); if (!bid.ok) return flashTo(reply, SHOPIFY_ORDERS_PAGE, 'people.flash.failed');
     const again = (code: ShopifyConnectRefusal, address: string) => reply.code(400).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'side.shopify'), active: 'settings',
-      bodyHtml: renderShopifyOrdersPage(locale, { owner: true, connection: null, lookups: [], flash: null, refused: { code, address } }),
+      bodyHtml: renderShopifyOrdersPage(locale, { owner: true, connection: null, lookups: [], flash: null, refused: { code, address },
+        oneButton: Boolean(deps.shopifyApp && deps.publicBaseUrl && deps.credentialKey) }),
     }));
     const f = readShopifyForm((req.body ?? {}) as Record<string, unknown>);
     if (!f.ok) return again(f.refusal === 'not_myshopify' ? 'not_myshopify' : f.refusal === 'spaces' ? 'spaces' : 'choose_one', f.address);

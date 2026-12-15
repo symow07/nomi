@@ -9,6 +9,8 @@ import { zoneOf } from '../db/zone.js';
 import type { ShopifyTransport } from '../net/shopifyAdmin.js';
 import { readShopifySales, type SalesOutcome } from '../net/shopifySales.js';
 import { realClock, type Clock } from '../net/shopifyOrders.js';
+import { freshShopifyCiphertext } from './shopifyToken.js';
+import type { ShopifyApp } from '../channels/shopify/install.js';
 
 /**
  * Rule 166 (0276) — A STORE'S OWN SALES, read every 30 minutes for each workspace `shopify_sales_workspaces()` names.
@@ -24,6 +26,8 @@ export type ShopifySalesDeps = {
   readonly credentialKey: Buffer | null;
   readonly clock?: Clock;
   readonly now?: () => Date;
+  /** Rule 193 — this installation's Shopify app, which renews a one-button store's token. */
+  readonly shopifyApp?: ShopifyApp | null;
 };
 
 export type ShopifySalesReadOutcome = 'off' | 'skipped' | SalesOutcome;
@@ -37,7 +41,9 @@ export async function readShopifySalesFor(deps: ShopifySalesDeps, businessId: Bu
   });
   if (!ready) return 'skipped';
   const span = salesSpan(dayIn(now, ready.zone));
-  const credential = openShopifyCredential(ready.ciphertext, deps.credentialKey);
+  const sealed = await freshShopifyCiphertext({ db: deps.db, credentialKey: deps.credentialKey, app: deps.shopifyApp ?? null,
+    transport: deps.transport }, businessId, { id: ready.connectionId, shop: ready.shop, ciphertext: ready.ciphertext });
+  const credential = sealed === null ? null : openShopifyCredential(sealed, deps.credentialKey);
   const read = span && credential
     ? await readShopifySales({ shop: ready.shop, credential, scopes: ready.scopes, search: span.search, fromDay: span.fromDay, zone: ready.zone },
       { transport: deps.transport, clock: deps.clock ?? realClock })

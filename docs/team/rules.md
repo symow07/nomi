@@ -110,7 +110,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **85** The Split Today design, and the serif · [`pages`](rules/pages.md)
 - **86** Who needs you, and a cut name · [`pages`](rules/pages.md)
 - **84** Nothing of the writer's JSON reaches a customer · [`assistant`](rules/assistant.md)
-- **87** The OpenAI format under the one client; a warm sentence before a question; a customer is 您 · [`operations`](rules/operations.md)
+- **87** OpenAI format, one client; a warm sentence before a question; 您 · [`operations`](rules/operations.md)
 - **88** The page is "Inbox", in the Split look · [`inbox`](rules/inbox.md)
 - **89** The fallback, at Anthropic's own address · [`operations`](rules/operations.md)
 - **90** The assistant says "I", and promises only what happens · [`assistant`](rules/assistant.md)
@@ -147,7 +147,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **120** WhatsApp, E-mail and Shopify say what to do; who pays Meta · [`channels`](rules/channels.md)
 - **121** A WhatsApp number in both its forms; a minus before the sign · [`channels`](rules/channels.md)
 - **122** Every owner page in the owner's language; a page that sends someone away says why · [`words`](rules/words.md)
-- **126** Assistant brain 1: the writer reads the conversation; a taught price is today's; no dead ends · [`assistant`](rules/assistant.md)
+- **126** Assistant brain 1: reads the conversation, today's price, no dead ends · [`assistant`](rules/assistant.md)
 - **127** The assistant's brain, part 2: "where is my order?" is its own kind of reply · [`assistant`](rules/assistant.md)
 - **123** Ask it as a customer; topics that come to you; "Did my change break anything?" · [`assistant`](rules/assistant.md)
 - **124** The assistant in the team's own staff groups, on Telegram · [`assistant`](rules/assistant.md)
@@ -202,10 +202,10 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **176** Not here to buy: closed politely, quiet a day; 30 replies a day, then a person · [`assistant`](rules/assistant.md)
 - **177** Mentions, desk · [`workspaces`](rules/workspaces.md)
 - **178** Team chat · [`workspaces`](rules/workspaces.md)
-- **179** Website support: order check, e-mail ask, brief, mail after leaving · [`channels`](rules/channels.md)
+- **179** Website support behaves like support · [`channels`](rules/channels.md)
 - **180** No long dash or "--" to a customer · [`assistant`](rules/assistant.md)
 - **181** Cases, and Reports' Support part · [`channels`](rules/channels.md)
-- **182** One-step installs; hand-offs to the shop's helpdesk · [`channels`](rules/channels.md)
+- **182** Website installs; helpdesk hand-offs · [`channels`](rules/channels.md)
 - **183** Site: a few scenes, no screenshots · [`pages`](rules/pages.md)
 - **184** Inter and Newsreader · [`pages`](rules/pages.md)
 - **185** Spot emoji · [`pages`](rules/pages.md)
@@ -214,6 +214,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **188** Site: Coming soon · [`pages`](rules/pages.md)
 - **189** Copilot knows its page · [`assistant`](rules/assistant.md)
 - **190** Conversation holds still · [`inbox`](rules/inbox.md)
+- **193** Shopify connects with one button · [`channels`](rules/channels.md)
 
 ## Read next
 

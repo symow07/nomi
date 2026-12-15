@@ -185,6 +185,10 @@ export const COOKIES: readonly NomiCookie[] = [
     reason: 'The state of an Instagram or Messenger connection in progress, checked when Meta sends the person back.',
   },
   {
+    name: 'yf_shopify', purpose: 'legal.privacy.cookies.for.connect', lifetimeSec: 10 * 60, class: 'necessary',
+    reason: 'Rule 193 — the state of a Shopify store connection in progress, checked when Shopify sends the person back.',
+  },
+  {
     name: 'yf_signup', purpose: 'legal.privacy.cookies.for.signup', lifetimeSec: SIGNUP_MARK_DAYS * 24 * 3600, class: 'necessary',
     reason: 'Phase 1 (0148) — open sign-up gives a stranger a free trial; this is how one browser is stopped from taking trial after trial. Sent only to the sign-up form; kept only as a one-way code.',
   },
