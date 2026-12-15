@@ -18,7 +18,7 @@ import { searchHelp } from './globalSearch.js';
 import { dateFormat } from '../../core/owner/intl.js';
 
 /**
- * Block 6.1 — HELP THAT ANSWERS. The "?" on every owner page (the shell's `helpDoor`, layout.ts) is a door to
+ * Block 6.1 — HELP THAT ANSWERS. The profile pop-up's Help (profileMenu.ts; on a phone, More's), rule 196, is a door to
  * `/app/help/page?from=<the page>`: that page's two or three guides, a question box and "Still stuck? Write to us".
  * Without script it is a page of its own; with it, the app's one script lifts the page's `[data-card-body]` into the
  * sheet over the page (the profile card's way, liveScript.ts) — nothing new in the script.
@@ -172,6 +172,7 @@ export function renderHelp(locale: Locale, v: HelpView): string {
     <header class="help-head"><h1 class="page" id="pc-name" dir="auto">${esc(t(locale, 'help.title'))}</h1></header>
     ${v.flash ? flashBanner(v.flash) : ''}
     <ol class="help-guides">${((a) => a ? articleHtml(locale, a) : '')(articleFor(v.from ?? '/app'))}${notesFor(v.from ?? '/app').map((n) => noteHtml(locale, n)).join('')}${helpFor(v.from ?? '/app').map((id) => guideHtml(locale, id, false, v.from)).join('')}</ol>
+    ${/* Rule 196: Help is one row in the profile pop-up and it opens here, so the help home is one link away. */ ''}<p class="help-all">${deeper('/app/help', t(locale, 'helpHome.all'))}</p>
     ${ask}${write}
   </article>`;
 }

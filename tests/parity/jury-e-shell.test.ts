@@ -65,7 +65,9 @@ describe('E4 · the phone bar (Q2)', () => {
     expect(inBar).toEqual(['/app', '/app/inbox', '/app/customers', '/app/products']);
     const m = more(html);
     expect(m).not.toContain('href="/app/customers"');
-    for (const href of ['/app/books', '/app/results', '/app/search', '/app/alerts', '/app/help', '/app/assistant/ask', '/app/settings']) expect(m, href).toContain(`href="${href}"`);
+    for (const href of ['/app/books', '/app/results', '/app/search', '/app/alerts', '/app/assistant/ask', '/app/settings']) expect(m, href).toContain(`href="${href}"`);
+    // Rule 196: More's Help opens the help of the page it is on.
+    expect(m).toContain('href="/app/help/page?from=/app" data-card');
     expect(m.trim().endsWith('</a></div>')).toBe(true);
     const last = m.slice(m.lastIndexOf('<a '));
     expect(last).toContain('href="/app/settings/personal/account" class="nav-you"');

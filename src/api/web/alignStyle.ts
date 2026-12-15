@@ -63,7 +63,7 @@ export const ALIGN_CSS = `
   .il-menu .si-doors > .sect-head { flex-basis:100%; margin:0; }
   /* M3: the More menu stands in from the screen's edge like the bar under it. */
   .owner-shell .nav-more-menu { inset-inline-end:var(--space-8); }
-  /* M4: the area chooser's list is as wide as the page, though its button leaves room for the "?". */
+  /* M4: the area chooser's list is as wide as the page. */
   .owner-shell .content > .area-nav .area-chooser > div { inline-size:calc(100vw - var(--space-32)); }
 }
 /* I5: Hours' days use the page's two columns, so the times start where the time zone's box starts. */

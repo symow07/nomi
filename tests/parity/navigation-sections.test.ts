@@ -239,7 +239,7 @@ describe('where it is drawn', () => {
     expect(html).toMatch(/<aside class="sect" aria-label="In this area"><p class="sect-title">Settings<\/p><nav aria-label="[^"]+"><div class="sect-group"><p class="sect-head">[^<]+<\/p>/);
     // Jury fix E14 (Q7): the customer search opens Customers.
     expect(page('/app/calendar')).toMatch(/<aside class="sect" aria-label="In this area"><p class="sect-title">[^<]+<\/p><form class="sect-search" method="get" action="\/app\/customers" role="search">/);
-    expect(html).toMatch(/class="content[^"]*"[^>]*>(?:<a class="help-door[\s\S]*?<\/a>)?\s*<nav class="area-nav"/);
+    expect(html).toMatch(/class="content[^"]*"[^>]*>\s*<nav class="area-nav"/);
   });
 
   it('the Inbox list and a conversation draw none: their own column is the sidebar there', () => {
@@ -251,10 +251,11 @@ describe('where it is drawn', () => {
     expect(page('/app/assistant/ask')).not.toContain('<aside class="sect"');
   });
 
-  it('desktop: a narrow rail, then the sidebar from 961 px; between, the chooser, clear of the "?"; never printed', () => {
+  it('desktop: a narrow rail, then the sidebar from 961 px; between, the chooser; never printed', () => {
     expect(SECTIONS_CSS).toContain('.owner-shell .layout:has(> .sect) { grid-template-columns:56px 264px minmax(0, 1fr); }');
     expect(SECTIONS_CSS).toMatch(/@media \(min-width:961px\) \{\n {2}\.sect \{ display:block;/);
-    expect(SECTIONS_CSS).toContain('margin-inline-end:calc(44px + var(--space-16) + var(--space-8))');
+    // Rule 196: no page draws a "?", so the chooser keeps no room for one.
+    expect(SECTIONS_CSS).not.toContain('margin-inline-end:calc(44px + var(--space-16) + var(--space-8))');
     expect(SECTIONS_CSS).toContain('@media print { .sect, .owner-shell .content > .area-nav { display:none; } }');
   });
 });

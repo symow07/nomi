@@ -43,7 +43,6 @@ export const ALERTS_CSS = `
     text-decoration:none; white-space:nowrap; }
   .al-go .go { color:var(--color-surface); }
   @media (max-width:720px) {
-    .al-head > div { padding-inline-end:var(--space-48); }
     .al-who { flex-wrap:wrap; }
     .al-go { margin-inline-start:auto; }
   }

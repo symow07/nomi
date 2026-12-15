@@ -1084,8 +1084,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
    */
   /** The Split rail's foot: who is signed in. */
   // The owner, 2026-11-30: the face opens a profile bubble (who, their own pages, Log out), not Settings.
-  const splitRail = (person: { readonly id: string; readonly name: string }, locale: Locale): { readonly me: string } => ({
-    me: profileMenu(locale, person),
+  const splitRail = (person: { readonly id: string; readonly name: string }, locale: Locale, path: string | null = null): { readonly me: string } => ({
+    me: profileMenu(locale, person, path),
   });
   const page = (req: FastifyRequest, o: { title: string; active: string; bodyHtml: string; booksPath?:string; live?: string; wide?: boolean; split?: { readonly me: string } }): string => {
     const locale = localeOf(req), s = sessionOf(req), path = o.booksPath??req.url.split('?')[0]!;
@@ -1099,7 +1099,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     // right-to-left page (an option cannot hold a <bdi>; `isolateOptions`).
     const books = /^\/app\/(?:settings\/)?books(?:\/|$)/.test(path);
     // The rail's foot names who is signed in on every page, not only Today and the Inbox (the owner, 2026-11-25).
-    const me = o.split?.me ?? (s ? splitRail(personOf(s), locale).me : undefined);
+    // Rule 196: drawn for this page, so the pop-up's Help opens this page's help.
+    const me = s ? splitRail(personOf(s), locale, o.booksPath ?? req.url).me : o.split?.me;
     return shell({ ...o, ...(me ? { me } : {}), bodyHtml: books ? show.isolateOptions(locale, bodyHtml) : bodyHtml, locale, path: o.booksPath??req.url });
   };
 

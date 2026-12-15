@@ -27,15 +27,13 @@ describe('rule 156 · Help lives in the profile pop-up', () => {
     expect(ME).toContain('<a class="mp-row mp-install" href="/app/install">');
   });
 
-  it('the phone keeps a way to Help (no face on the phone bar): More still lists it', () => {
-    expect(/<div class="nav-more-menu">[\s\S]*?href="\/app\/help"/.test(page('/app/inbox'))).toBe(true);
+  it('the phone keeps a way to Help (no face on the phone bar): More still lists it, opening the page\'s help', () => {
+    expect(/<div class="nav-more-menu">[\s\S]*?href="\/app\/help\/page\?from=\/app\/inbox" data-card/.test(page('/app/inbox'))).toBe(true);
   });
 
-  it('the Settings window draws no "?", on its menu and on every page in it; other pages keep theirs', () => {
-    for (const p of ['/app/settings', '/app/settings/business/profile', '/app/settings/channels', '/app/settings/personal/account'])
-      expect(page(p), p).not.toContain('class="help-door"');
-    expect(page('/app/inbox')).toContain('class="help-door"');
-    expect(page('/app/products')).toContain('class="help-door"');
+  it('rule 196: no page draws a "?", in the Settings window or out of it', () => {
+    for (const p of ['/app/settings', '/app/settings/business/profile', '/app/settings/channels', '/app/settings/personal/account', '/app/inbox', '/app/products', '/app'])
+      expect(page(p), p).not.toContain('help-door');
   });
 
   it('closing the Settings window goes back to the page it was opened over (Today without the script)', () => {

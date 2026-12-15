@@ -7,7 +7,6 @@
  * the FACTS the advisor's model may word an answer from, and nothing else.
  */
 export const HELP_EN = {
-  'help.door': 'Help for this page',
   'help.title': 'Help',
   'help.video': 'Watch it done',
   'help.back': 'Back to the page',
