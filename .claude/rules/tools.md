@@ -1,3 +1,8 @@
+---
+paths:
+  - "tools/**"
+---
+
 # tools
 
 Scripts for checking the build, running the operator's jobs and looking after production. Plain Node (`.mjs`), shell
@@ -21,6 +26,6 @@ production or sends data out needs the owner's yes first.
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
-- Rules, Running it: [`docs/team/rules/operations.md`](../docs/team/rules/operations.md)
-- Rules, Workspaces and the operator: [`docs/team/rules/workspaces.md`](../docs/team/rules/workspaces.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Rules, Running it: [`docs/team/rules/operations.md`](../../docs/team/rules/operations.md)
+- Rules, Workspaces and the operator: [`docs/team/rules/workspaces.md`](../../docs/team/rules/workspaces.md)

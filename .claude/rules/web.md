@@ -1,3 +1,9 @@
+---
+paths:
+  - "src/api/web/**"
+  - "src/api/site/**"
+---
+
 # src/api/web: the owner's pages
 
 Server-rendered HTML for everything under `/app`, plus sign-in and the legal pages. No client framework; one script
@@ -31,7 +37,7 @@ Server-rendered HTML for everything under `/app`, plus sign-in and the legal pag
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../../CLAUDE.md)
-- Rules, How pages are built and behave: [`docs/team/rules/pages.md`](../../../docs/team/rules/pages.md)
-- Rules, Inbox and conversations: [`docs/team/rules/inbox.md`](../../../docs/team/rules/inbox.md)
-- Rules, Settings: [`docs/team/rules/settings.md`](../../../docs/team/rules/settings.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Rules, How pages are built and behave: [`docs/team/rules/pages.md`](../../docs/team/rules/pages.md)
+- Rules, Inbox and conversations: [`docs/team/rules/inbox.md`](../../docs/team/rules/inbox.md)
+- Rules, Settings: [`docs/team/rules/settings.md`](../../docs/team/rules/settings.md)

@@ -1,3 +1,8 @@
+---
+paths:
+  - "migrations/**"
+---
+
 # migrations
 
 Numbered SQL files applied in order by `tools/migrate.mjs`. `baseline.sql` is the first tables they start from; like an applied migration, it is never edited.
@@ -15,6 +20,6 @@ Numbered SQL files applied in order by `tools/migrate.mjs`. `baseline.sql` is th
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
-- Rules, Running it: [`docs/team/rules/operations.md`](../docs/team/rules/operations.md)
-- Queries and tables: [`src/db/CLAUDE.md`](../src/db/CLAUDE.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Rules, Running it: [`docs/team/rules/operations.md`](../../docs/team/rules/operations.md)
+- Queries and tables: [`.claude/rules/db.md`](db.md)

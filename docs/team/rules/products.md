@@ -49,4 +49,4 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)
-- The rules that bind every session: [`CLAUDE.md`](../../../CLAUDE.md)
+- The rules that bind every session: [`CLAUDE.md`](../../../.claude/CLAUDE.md)

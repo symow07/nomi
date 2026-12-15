@@ -44,7 +44,7 @@ past one screen per section; a dated account belongs in `docs/history/`.
 
 ## Read next
 
-- The rules for working here: [`CLAUDE.md`](../../CLAUDE.md)
+- The rules for working here: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Every document, one line each: [`docs/INDEX.md`](../INDEX.md)
 - How it got here: every merged pull request is in [`prs.md`](../team/prs.md). The running logs of the build
   (progress, roadmap, phase 5, the jury fixes) were removed on 2026-12-09; [`docs/README.md`](../README.md) says

@@ -1,6 +1,6 @@
 # The product rules in force
 
-Every numbered rule is in force. Before working in an area, read that area's file in full. A rule is changed only
+Every numbered rule is in force. Before working in an area, read its file in full. A rule is changed only
 by the owner's decision, in the pull request that changes the behaviour, and its number never changes. A new rule
 takes the next free number, a line here, and its text in the area's file.
 
@@ -225,6 +225,6 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 
 ## Read next
 
-- The rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
+- The rules that bind every session: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Where code lives: [`AGENTS.md`](../../AGENTS.md)
-- Why a rule was decided: the rule's own text says, and its pull request in [`prs.md`](prs.md)
+- Why a rule was decided: the rule's own text, and its pull request in [`prs.md`](prs.md)

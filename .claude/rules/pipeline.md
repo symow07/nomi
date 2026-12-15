@@ -1,3 +1,9 @@
+---
+paths:
+  - "src/pipeline/**"
+  - "src/outbound/**"
+---
+
 # src/pipeline: one customer turn, and the watchers
 
 `turn.ts` takes one inbound message from arrival to a draft or a send. The rest are steps of that turn (image, voice,
@@ -27,7 +33,7 @@ closed.
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
 - Rules, Sending: [`docs/team/rules/sending.md`](../../docs/team/rules/sending.md)
 - Rules, The assistant: [`docs/team/rules/assistant.md`](../../docs/team/rules/assistant.md)
-- The channels a reply leaves by: [`src/channels/CLAUDE.md`](../../src/channels/CLAUDE.md)
+- The channels a reply leaves by: [`.claude/rules/channels.md`](channels.md)

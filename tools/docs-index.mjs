@@ -20,7 +20,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 
 /** The groups, in reading order. The first that matches takes the file. */
 const GROUPS = [
-  ['Instructions for working on the code', 'Read first. Short on purpose; each ends with what to read next.', (f) => f === 'CLAUDE.md' || f === 'AGENTS.md' || /(^|\/)CLAUDE\.md$/.test(f)],
+  ['Instructions for working on the code', 'Read first. Short on purpose; each ends with what to read next.', (f) => f === 'AGENTS.md' || f === '.claude/CLAUDE.md' || f.startsWith('.claude/rules/')],
   ['The product rules', 'In force. The index, then one file per area.', (f) => /^docs\/team\/rules(\.md|\/)/.test(f)],
   ['Working notes for the team', 'Checking and merging, the Mac, the record of pull requests.', (f) => f.startsWith('docs/team/')],
   ['Product', 'What Nomi is and where it stands.', (f) => f.startsWith('docs/product/')],
@@ -44,7 +44,7 @@ const lines = [
   'Written by `node tools/docs-index.mjs --write`; never edit it by hand. Each line is the file\'s own first heading.',
   '**Long** marks a file too big to read whole: search it for what you need.',
   '',
-  'Start at [`CLAUDE.md`](../CLAUDE.md). The folders are explained in [`README.md`](README.md).',
+  'Start at [`CLAUDE.md`](../.claude/CLAUDE.md). The folders are explained in [`README.md`](README.md).',
 ];
 const taken = new Set();
 for (const [name, about, test] of GROUPS) {

@@ -1,3 +1,8 @@
+---
+paths:
+  - "src/channels/**"
+---
+
 # src/channels: where customers write from
 
 One folder per channel (`whatsapp`, `instagram`, `messenger`, `email`, `telegram`, `tiktok`, `web_chat`) and `meta/`
@@ -14,5 +19,5 @@ for what the Meta channels share. `contract.ts` is the shape every adapter meets
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
 - Rules, Channels and alerts: [`docs/team/rules/channels.md`](../../docs/team/rules/channels.md)

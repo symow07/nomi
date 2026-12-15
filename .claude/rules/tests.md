@@ -1,3 +1,8 @@
+---
+paths:
+  - "tests/**"
+---
+
 # tests
 
 | Folder | What | Needs |
@@ -19,5 +24,5 @@
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
-- Checking and merging: [`docs/team/verify.md`](../docs/team/verify.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
+- Checking and merging: [`docs/team/verify.md`](../../docs/team/verify.md)

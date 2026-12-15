@@ -1,21 +1,21 @@
 # Nomi: the map of the code
 
-Read [`CLAUDE.md`](CLAUDE.md) first. Its rules bind every agent, whatever tool it runs in. This file is only the map:
-find your row, then read that folder's guide before you change anything there.
+Read [`CLAUDE.md`](.claude/CLAUDE.md) first. Its rules bind every agent, whatever tool it runs in. This file is only the map:
+find your row, then read its guide before you change anything there. (Claude Code is given the guide by itself.)
 
 ## Where things live
 
-| You are working on | Go to | Local guide |
+| You are working on | Go to | Guide |
 |---|---|---|
-| A page, a route, a style | `src/api/web/` | [`src/api/web/CLAUDE.md`](src/api/web/CLAUDE.md) |
-| A decision, a guard, a price, a sentence in five languages | `src/core/` | [`src/core/CLAUDE.md`](src/core/CLAUDE.md) |
-| A query or a table | `src/db/`, `migrations/` | [`src/db/CLAUDE.md`](src/db/CLAUDE.md), [`migrations/CLAUDE.md`](migrations/CLAUDE.md) |
-| What happens to one customer message | `src/pipeline/`, `src/outbound/` | [`src/pipeline/CLAUDE.md`](src/pipeline/CLAUDE.md) |
-| WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat | `src/channels/` | [`src/channels/CLAUDE.md`](src/channels/CLAUDE.md) |
-| Books (invoices, spending, reports, country packs) | `src/core/books/`, `src/db/books*.ts`, `src/api/web/books*.ts` | [`src/books/CLAUDE.md`](src/books/CLAUDE.md) |
-| A test | `tests/` | [`tests/CLAUDE.md`](tests/CLAUDE.md) |
+| A page, a route, a style | `src/api/web/` | [`.claude/rules/web.md`](.claude/rules/web.md) |
+| A decision, a guard, a price, a sentence in five languages | `src/core/` | [`.claude/rules/core.md`](.claude/rules/core.md) |
+| A query or a table | `src/db/`, `migrations/` | [`.claude/rules/db.md`](.claude/rules/db.md), [`.claude/rules/migrations.md`](.claude/rules/migrations.md) |
+| What happens to one customer message | `src/pipeline/`, `src/outbound/` | [`.claude/rules/pipeline.md`](.claude/rules/pipeline.md) |
+| WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, web chat | `src/channels/` | [`.claude/rules/channels.md`](.claude/rules/channels.md) |
+| Books (invoices, spending, reports, country packs) | `src/core/books/`, `src/db/books*.ts`, `src/api/web/books*.ts` | [`.claude/rules/books.md`](.claude/rules/books.md) |
+| A test | `tests/` | [`.claude/rules/tests.md`](.claude/rules/tests.md) |
 | The website chat's Shopify theme embed | `integrations/shopify-theme/` | [`integrations/shopify-theme/README.md`](integrations/shopify-theme/README.md) |
-| An operator or build tool | `tools/` | [`tools/CLAUDE.md`](tools/CLAUDE.md) |
+| An operator or build tool | `tools/` | [`.claude/rules/tools.md`](.claude/rules/tools.md) |
 | Why something is the way it is | `docs/` | [`docs/README.md`](docs/README.md) |
 
 Two pages give the whole picture: `docs/architecture/OVERVIEW.md` (how the parts fit) and

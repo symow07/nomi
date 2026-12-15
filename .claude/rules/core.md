@@ -1,3 +1,8 @@
+---
+paths:
+  - "src/core/**"
+---
+
 # src/core: the pure rules
 
 Decisions, guards, prices, money, the words in five languages, Books arithmetic. Everything here is a function of its
@@ -29,7 +34,7 @@ No I/O, no clock, no randomness, no `process.env`, no `console`, and no import f
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
 - Rules, The assistant: [`docs/team/rules/assistant.md`](../../docs/team/rules/assistant.md)
 - Rules, Words and languages: [`docs/team/rules/words.md`](../../docs/team/rules/words.md)
 - Rules, Sending: [`docs/team/rules/sending.md`](../../docs/team/rules/sending.md)

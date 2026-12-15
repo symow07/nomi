@@ -1,3 +1,11 @@
+---
+paths:
+  - "src/books/**"
+  - "src/core/books/**"
+  - "src/db/books*.ts"
+  - "src/api/web/books*.ts"
+---
+
 # Books
 
 The accounting side: invoices, credit notes, payments, spending, bank matching, reports, year-end.
@@ -21,5 +29,5 @@ Books is spread over four places on purpose:
 
 ## Read next
 
-- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../../CLAUDE.md)
+- Up: the map of the code, [`AGENTS.md`](../../AGENTS.md); the rules for every session, [`CLAUDE.md`](../CLAUDE.md)
 - Rules, Books: [`docs/team/rules/books.md`](../../docs/team/rules/books.md)

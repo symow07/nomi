@@ -4,7 +4,7 @@
  *
  * Two things are held to the tree:
  *   1. every relative markdown link (`[words](path)`) in a tracked .md file;
- *   2. every `docs/...` path that code, tests, tools, CLAUDE.md or README.md names.
+ *   2. every `docs/...` path that code, tests, tools, the guides or README.md names.
  *
  * Pictures are left out on purpose: the design notes name screenshots that were
  * removed from the repository on 2026-12-09 (docs/architecture/design/README.md).
@@ -38,7 +38,7 @@ for (const file of files.filter((f) => f.endsWith('.md') && !AS_WRITTEN.test(f))
   }
 }
 
-const NAMES_DOCS = (f) => /^(src|tests|tools|\.claude|\.github|backup)\//.test(f) || f === 'CLAUDE.md' || f === 'README.md' || f === 'PRODUCT.md';
+const NAMES_DOCS = (f) => /^(src|tests|tools|\.claude|\.github|backup)\//.test(f) || f === 'AGENTS.md' || f === 'README.md' || f === 'PRODUCT.md';
 for (const file of files.filter(NAMES_DOCS)) {
   if (!/\.(ts|mjs|js|md|sh|yml|json|py)$/.test(file) || file === 'tools/check-doc-links.mjs') continue;
   const text = readFileSync(file, 'utf8');

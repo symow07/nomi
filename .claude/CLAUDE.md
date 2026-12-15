@@ -116,16 +116,16 @@ Read next: `docs/team/rules.md` (the index of every rule, and the file for each 
 - Design tokens only (`src/api/web/layout.ts`). CSS comments and class names ship to the browser and are scanned.
 - Messages: `src/core/owner/i18n/`, the same keys in every language; tests hold completeness and banned words.
 
-Read next: `AGENTS.md` (the map of the code, and the short guide inside each folder), then
+Read next: `AGENTS.md` (the map of the code, and the short guide to each part of it), then
 `docs/architecture/OVERVIEW.md` and `docs/architecture/CONVENTIONS.md`. Every other document, one line each: `docs/INDEX.md`.
 
 ## The map of instruction files
 
 ```
-CLAUDE.md  (this file: the rules)
-├─ AGENTS.md  (where code lives)
-│  └─ <folder>/CLAUDE.md  (src/api/web, src/core, src/db, src/pipeline, src/channels, src/books,
-│                          migrations, tests, tools)
+.claude/CLAUDE.md  (this file: the rules)
+├─ AGENTS.md  (where code lives; at the top of the repository, where other tools look for it)
+│  └─ .claude/rules/<part>.md  (web, core, db, pipeline, channels, books, migrations, tests, tools;
+│                               each opens with the paths it is for, and is read when one of them is opened)
 ├─ docs/team/rules.md  (the product rules, by number)
 │  └─ docs/team/rules/<area>.md
 ├─ docs/team/verify.md  (checking and merging)
