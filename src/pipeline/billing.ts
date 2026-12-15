@@ -43,14 +43,15 @@ export async function handleStripeEvent(db: Db, stripe: StripeClient, e: StripeE
     await markCardSaved(db, business, customer);
     outcome = 'applied';
   } else if (e.type.startsWith('customer.subscription.') && customer && business) {
-    const items = (o['items'] as { data?: { price?: { id?: unknown; recurring?: { usage_type?: unknown } | null } }[] } | undefined)?.data ?? [];
+    const items = (o['items'] as { data?: { price?: { id?: unknown; recurring?: { usage_type?: unknown } | null }; current_period_end?: unknown }[] } | undefined)?.data ?? [];
     // 0246 — the plan is the flat item, wherever Stripe lists it; the metered one is the further customers' price.
     const flat = items.find((i) => i.price?.recurring?.usage_type !== 'metered') ?? items[0];
     const eventAt = new Date(e.created * 1000);
     await recordSubscription(db, {
       customerId: customer, subscriptionId: str(o['id']) ?? '',
       status: e.type === 'customer.subscription.deleted' ? 'lapsed' : statusFromStripe(str(o['status']) ?? ''),
-      periodEnd: at(o['current_period_end']), trialEnd: at(o['trial_end']), priceId: str(flat?.price?.id) ?? null,
+      // Stripe writes an event in the endpoint's own API version: from 2025-03-31 the period stands on each item instead.
+      periodEnd: at(o['current_period_end']) ?? at(flat?.current_period_end), trialEnd: at(o['trial_end']), priceId: str(flat?.price?.id) ?? null,
       eventAt,
     });
     // …and which prices the subscription holds: only what Stripe has is treated as charged.

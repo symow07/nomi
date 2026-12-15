@@ -18,6 +18,8 @@ import { shape } from './marks.js';
 import { t, assistantName } from './say.js';
 import { flashBanner, type Flash } from './flash.js';
 import * as show from './values.js';
+import { workspaceZone } from './zone.js';
+import { dayKey } from '../../core/owner/i18n/format.js';
 
 /**
  * Rule 168 (the owner, 2026-12-11: the record "looks so boring, and actually it's not understandable. You cannot
@@ -67,7 +69,7 @@ export function localTime(locale: Locale, country: string | null | undefined, no
 }
 
 const monthYear = (locale: Locale, d: Date): string =>
-  show.isolate(locale, new Intl.DateTimeFormat(INTL[locale], { month: 'long', year: 'numeric' }).format(d));
+  show.month(locale, dayKey(d, workspaceZone()));
 
 function dayHeading(locale: Locale, at: Date, now: Date): string {
   const key = (d: Date) => show.dayLong(locale, d);

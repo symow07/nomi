@@ -406,7 +406,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const f = (req.body ?? {}) as Record<string, unknown>;
     const code = typeof f['code'] === 'string' ? f['code'] : '';
     const from = typeof f['from'] === 'string' ? f['from'] : '';
-    const today = todayIso();
+    const today = booksToday();
     const system = f['system'] === 'xero' ? 'xero' : f['system'] === 'odoo' ? 'odoo' : null;
     if (!bid.ok || !system || !/^[A-Z0-9_-]{1,12}$/.test(code) || !/^\d{4}-\d{2}-\d{2}$/.test(from) || from > today
         || Number.isNaN(Date.parse(`${from}T00:00:00Z`))) {
@@ -2132,7 +2132,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
    * country's by name, every other under "Customer abroad"), whether a US customer is tax-exempt, the custom fields.
    * The customer's country is the books' own unless another is chosen. A refusal is said in words, never a code.
    */
-  type PartyRead = { ok: true; edit: import('../../db/booksParties.js').PartyEdit; custom: Record<string, unknown>; code: string } | { ok: false; why: string; values: Record<string, string> };
+  type PartyRead = { ok: true; edit: import('../../db/booksParties.js').PartyEdit; custom: Record<string, unknown>; code: string; values: Record<string, string> } | { ok: false; why: string; values: Record<string, string> };
   async function readPartyForm(req: FastifyRequest, bid: BusinessId): Promise<PartyRead> {
     const locale = localeOf(req);
     const f = (req.body ?? {}) as Record<string, unknown>;
@@ -2160,7 +2160,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const custom = customFromForm((await withTenantTx(deps.db, bid, (tx) => fieldsOf(tx, bid))).filter((x) => !x.retired), 'party', form, 'cf_party_');
     const wrong = custom.wrong[0];
     if (wrong) return bad('books.flash.partyFieldRefused', { why: t(locale, wrong.why === 'required_field' ? 'books.fields.problem.required' : 'books.fields.problem.value', { label: wrong.label }) });
-    return { ok: true, code, custom: custom.values, edit: { name, email: email || null, country: country || null, language: language || null, address: address || null,
+    return { ok: true, code, values, custom: custom.values, edit: { name, email: email || null, country: country || null, language: language || null, address: address || null,
       ice: ice || null, taxNumber: taxNumber || null, registry: reg.value.registry, siret: reg.value.siret, registro: reg.value.registro,
       // Jury fix I1 (0266): a US customer who resells is tax-exempt, and their invoices carry no sales tax
       taxExempt: str('taxExempt') === '1' } };
@@ -2184,7 +2184,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         values (${bid}::uuid, ${r.code || await nextPartyCode(tx, bid, 'customer')}, ${e.name}, 'customer', ${e.country}, ${e.ice}, ${e.taxNumber}, ${e.address}, ${JSON.stringify(r.custom)}::jsonb,
                 ${e.registry}, ${e.siret}, ${e.registro}, ${e.taxExempt}, ${e.email}, ${e.language}) returning id::text as id`.execute(tx)).rows[0]!.id);
     } catch { made = null; }
-    if (!made) return fromList ? partyNewPage(req, reply, bid, r.ok ? {} : {}, [t(localeOf(req), 'books.flash.partyRefused')], 422)
+    if (!made) return fromList ? partyNewPage(req, reply, bid, r.values, [t(localeOf(req), 'books.flash.partyRefused')], 422)
       : flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused');
     return fromList ? flashTo(reply, `/app/books/customers/${made}`, 'books.flash.partyAdded') : flashTo(reply, '/app/books/invoices/new', 'books.flash.partyAdded');
   });

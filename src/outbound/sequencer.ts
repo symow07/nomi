@@ -22,6 +22,8 @@ export type OutboundRow = {
   readonly requiresOrder: boolean;
   readonly attempts: number;
   readonly sentAt: Date | null;
+  /** When a reply the provider was too busy to take may be tried again; absent or null: now. */
+  readonly retryAt?: Date | null;
   /** C4.c — which channel carried it; absent is WhatsApp, as every row before e-mail was. */
   readonly channel?: string;
 };
@@ -63,6 +65,10 @@ export function nextToSend(
 
   const candidate = bySeq.find((r) => r.status === 'queued');
   if (!candidate) return { action: 'idle' };
+  // Refused for now: it waits, and what was written after it waits behind it. Left out of the rows instead, the next
+  // message overtook it, and with none behind it nobody came back (2026-12-16).
+  const backoff = candidate.retryAt ? candidate.retryAt.getTime() - now.getTime() : 0;
+  if (backoff > 0) return { action: 'wait', blockedOn: candidate.id, recheckInMs: backoff };
 
   if (candidate.requiresOrder) {
     for (const prior of bySeq) {

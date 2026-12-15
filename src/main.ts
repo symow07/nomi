@@ -153,7 +153,7 @@ import { monthMailOn, monthReportsDue } from './pipeline/monthMail.js';
 import { readEveryConnectedSystem } from './books/readIn.js';
 import { retryStaleGrants } from './books/staleGrants.js';
 import type { QboCall } from './books/connectors/quickbooks.js';
-import { publicFetcher, publicPost } from './net/publicFetch.js';
+import { publicFetcher, publicPost, publicPush } from './net/publicFetch.js';
 import { lookAtEverySite } from './pipeline/siteReread.js';
 import { mailUnseenReplies, WEB_CHAT_MAIL_AFTER_S, type WebChatMailJob } from './pipeline/webChatMail.js';
 import { sendHelpdeskCase, takeHelpdeskReply, type HelpdeskJob } from './pipeline/helpdesk.js';
@@ -1080,7 +1080,7 @@ export async function buildProduction(
   if (!vapid) console.warn('Phone alerts are off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set (docs/operations/env-checklist.md).');
   const pushOut = vapid ? {
     keys: vapid,
-    fetch: overrides?.pushFetch ?? ((url: string, init: { method: string; headers: Record<string, string>; body: Buffer; signal?: AbortSignal }) => fetch(url, init)),
+    fetch: overrides?.pushFetch ?? publicPush,
   } : null;
   /** S7 — the chat page's way in, set once the ingress exists (messaging path only; deployment mode has none). */
   let ingestWebChat: ((e: InboundMessageEvent) => Promise<'new' | 'duplicate' | 'refused'>) | null = null;
@@ -1398,11 +1398,15 @@ export async function buildProduction(
       }
 
       const waiting = effects.find((e) => e.kind === 'waiting');
+      // A provider too busy to take it (429, 5xx) is asked again by this job and no other: without it the row said when
+      // to try again, and nothing did until the customer happened to write (2026-12-16).
+      const retry = effects.find((e) => e.kind === 'retry_scheduled');
       const progressed = effects.some((e) => e.kind === 'sent');
-      if (waiting && waiting.kind === 'waiting') {
+      const comeBackIn = waiting?.kind === 'waiting' ? waiting.recheckInMs : retry?.kind === 'retry_scheduled' ? retry.delayMs : null;
+      if (comeBackIn !== null) {
         await boss.send(QUEUES.outbound,
           { businessId: job.data.businessId, conversationId: job.data.conversationId },
-          { startAfter: Math.max(1, Math.ceil(waiting.recheckInMs / 1000)), singletonKey: job.data.conversationId });
+          { startAfter: Math.max(1, Math.ceil(comeBackIn / 1000)), singletonKey: job.data.conversationId });
       } else if (progressed) {
         await boss.send(QUEUES.outbound,
           { businessId: job.data.businessId, conversationId: job.data.conversationId },

@@ -18,7 +18,7 @@ describe('S3 · the turn on the team page', () => {
     people: [person('o', 'Symow', { isOwner: true }), person('a', 'Amina'), person('b', 'Books', { kind: 'accountant' })], justIssued: null,
     rotation: { on: true, people: [
       { id: 'o', name: 'Symow', inRotation: false, awayUntil: null, lastGivenAt: null, accountant: false },
-      { id: 'a', name: 'Amina', inRotation: true, awayUntil: new Date('2026-10-25T00:00:00Z'), lastGivenAt: new Date('2026-10-22T08:00:00Z'), accountant: false },
+      { id: 'a', name: 'Amina', inRotation: true, awayUntil: new Date('2026-10-26T00:00:00Z') /* the end of the 25th, as the form keeps it */, lastGivenAt: new Date('2026-10-22T08:00:00Z'), accountant: false },
       { id: 'b', name: 'Books', inRotation: false, awayUntil: null, lastGivenAt: null, accountant: true }] },
   };
   it('in every language: the switch, each person in turn or not and away until a day; the accountant never offered', () => {

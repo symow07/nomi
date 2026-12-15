@@ -1177,7 +1177,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
         const sent = b[`away_${p.id}`];
         if (p.accountant || typeof sent !== 'string') continue;
         const day = /^\d{4}-\d{2}-\d{2}$/.test(sent) ? sent : '';
-        if (day === awayDay(p.awayUntil, now)) continue;
+        if (day === awayDay(p.awayUntil, now, workspaceZone())) continue;
         // Away until the END of that day, in the workspace's own day; an empty box is "here".
         if (!await setPersonTurn(tx, bid, p.id, { inRotation: p.inRotation, awayUntil: day ? dayStart(addDays(day, 1), workspaceZone()) : null })) failed = true;
       }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildBasket, basketFigures, basketContext } from '../../src/core/commerce/basket.js';
+import { buildBasket, basketFigures, basketContext, linesHeard } from '../../src/core/commerce/basket.js';
 import { holdReasonOf } from '../../src/core/conversation/hold.js';
 import { guardNumerals } from '../../src/core/safety/numerals.js';
 import { usd, moneyOf } from '../../src/core/types/money.js';
@@ -32,6 +32,13 @@ describe('B8 · a basket', () => {
     expect(buildBasket([{ name: 'A', quote: quote('p1', 1, '1', '1') }])).toBeNull();
     expect(buildBasket([{ name: 'A', quote: quote('p1', 1, '1', '1') }, { name: 'A', quote: quote('p1', 2, '1', '2') }])).toBeNull();
     expect(buildBasket([{ name: 'A', quote: quote('p1', 1, '1', '1') }, { name: 'B', quote: quote('p2', 1, '1', '1', 'EUR') }])).toBeNull();
+  });
+  it('a product heard twice is one line of both quantities, never the first alone', () => {
+    const l = (productId: string, quantity: number | null) => ({ productId, quantity });
+    expect(linesHeard([l('p1', 2), l('p2', 1), l('p1', 1)])).toEqual([l('p1', 3), l('p2', 1)]);
+    expect(linesHeard([l('p1', null), l('p1', 2), l('p2', null), l('p2', null)])).toEqual([l('p1', 2), l('p2', null)]);
+    expect(linesHeard([l('p1', 2), l('p1', null)])).toEqual([l('p1', 2)]);
+    expect(linesHeard([])).toEqual([]);
   });
   it('the reply may say every line and the total, and nothing else', () => {
     const state = { quantity: null } as unknown as ConversationState;
