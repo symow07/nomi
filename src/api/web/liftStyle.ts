@@ -248,6 +248,8 @@ export const LIFT_CSS = `
 .owner-shell main #profile-form textarea { min-block-size:2.75rem; }
 .owner-shell main .set-rows .fr-c > select { field-sizing:content; inline-size:auto; min-inline-size:11rem; max-inline-size:100%; }
 .owner-shell .layout .content main :is(input[type=search]:not(.bare), .field-search, .field-search input:not(.bare)) { border-radius:var(--radius-chip); }
+/* The owner, 2026-12-15: Copilot's box is drawn by its ring, so the field under it has the ring's corners and no grey of its own. */
+.owner-shell .layout .content main .cp-composer textarea:not(.bare):is(*, :hover, :focus) { border-color:transparent; border-radius:var(--radius-panel); background-color:transparent; }
 
 /* one search bar everywhere: a bubble as wide as its place, its button inside it */
 .owner-shell main form.search-form { inline-size:100%; max-inline-size:none; }

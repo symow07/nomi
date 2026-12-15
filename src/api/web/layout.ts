@@ -488,7 +488,6 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
     .working .dots i { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     .working .dots i + i { animation-delay:var(--motion-fast); }
     .working .dots i + i + i { animation-delay:var(--motion-normal); }
-    .btn[aria-busy="true"]::after { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     .face-link[aria-busy="true"] .face { animation:nomi-breathe var(--motion-max) var(--motion-ease) infinite alternate; }
     dialog.ask, dialog.sheet, dialog.ask::backdrop, dialog.sheet::backdrop {
       transition: opacity var(--motion-fast) var(--motion-ease-in), transform var(--motion-fast) var(--motion-ease-in),
@@ -582,12 +581,9 @@ const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
   .ask-acts .btn { min-width:0; }
   .ask-acts [data-ask-yes] { flex:1 1 auto; }
   .ask-acts [data-ask-no] { flex:none; }
-  /* Phase 6 — a form on its way: its button says so, and does not take a second press. */
-  /* The UI correction's fix round (2026-11-13) — the dots take NO room: they sit in the button's own end padding, so
-     the button keeps its width while it waits and nothing beside it moves. */
-  .btn[aria-busy="true"] { cursor:progress; position:relative; }
-  .btn[aria-busy="true"]::after { content:"…"; position:absolute; inset-block:0; inset-inline-end:2px; display:flex; align-items:center;
-    font-size:0.8em; line-height:1; pointer-events:none; }
+  /* Phase 6 — a form on its way does not take a second press. The owner, 2026-12-15: no dots after the button's word
+     while it goes ("I hate that"); the button stays exactly as it was pressed. */
+  .btn[aria-busy="true"] { cursor:progress; }
   /* Undo, inside the notice that says what was done. */
   .flash.has-undo { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8) var(--space-16); flex-wrap:wrap; }
   .flash .undo { margin:0; }
