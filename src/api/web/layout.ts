@@ -1514,21 +1514,8 @@ const STYLE_PAGES = `
      and the value beside it keeps its words (up to its half of the row) instead of giving way to the line. */
   .srow.sr-two { min-height:64px; }
   .srow.sr-menu.sr-two > .sr-main { flex:1 1 0; }
-  /* ── helpPanel.ts (Block 6.1) — the "?" at the head of every page, and the help it opens. */
+  /* ── helpPanel.ts (Block 6.1) — the help the profile pop-up's Help opens (rule 196: no page draws a "?" of its own). */
   .content { position:relative; }
-  .help-door { position:absolute; z-index:2; inset-block-start:var(--space-16); inset-inline-end:var(--space-16);
-    display:inline-grid; place-items:center; inline-size:44px; block-size:44px; border-radius:var(--radius-chip);
-    color:var(--color-ink-secondary); text-decoration:none; }
-  .help-door .hdi { inline-size:26px; block-size:26px; }
-  /* On a phone the workspace's name heads the page: it keeps clear of the "?". */
-  main > .business-name { padding-inline-end:var(--space-48); }
-  /* …and so does every area's own menu at the head of a page, at every width where it is a row or a phone's chooser
-     (6.1's check: at 390 px the "?" sat on the area menu's arrow on Today, Calendar and Results; between a phone and a
-     laptop it sat on the last link of the Books, Assistant, Customers and Settings rows). Each stops short of the "?"
-     by the door and a gap. tools/check-help-door.mjs measures every shell page against every control. */
-  @media (max-width:720px) { .content .area-nav .area-chooser { margin-inline-end:calc(44px + var(--space-8)); } }
-  .help-door:hover { color:var(--color-ink); background:var(--color-sand); }
-  .help-door:focus-visible { outline:2px solid transparent; outline-offset:2px; box-shadow:0 0 12px 1px var(--color-focus-edge) !important; }
   /* The owner, 2026-11-30 ("totally misaligned ... a lot of talking for no reason"): the help is ONE centred card as wide
      as its sheet, its close inside it on the title's own line, and under the title only rows that open, a box to ask and
      a closed last resort. The rows share one tile in the app's one lift; the open row carries the brand bar at its start. */
@@ -3500,10 +3487,13 @@ export function shell(input: {
     ? { href: `/app/assistant/ask/panel${from ? `?from=${esc(from)}` : ''}`, attrs: ' data-card' } : { href: n.href, attrs: '' };
   const draw = (n: typeof NAV[number]) => entry(n.id, side(n).href, labelFor(n.id), null, behindMore.includes(n.id) ? ' nav-desktop' : '', side(n).attrs);
   const moreLinks = visible.filter((n) => behindMore.includes(n.id));
+  // Rule 196: on a phone, More's Help is the way to help (no page draws a "?"); it opens this page's help in the sheet.
+  const helpHere = !!from && from !== '/app/help' && !from.startsWith('/app/help/');
+  const moreHref = (n: typeof NAV[number]): string => n.id === 'help' && helpHere ? `/app/help/page?from=${esc(from!)}` : n.href;
   // Rule 191 — on a phone, where there is no profile pop-up, More holds the way to install Nomi (gone once installed).
   const install = `<a href="/app/install" class="mp-install"${(input.path.split(/[?#]/)[0] ?? '') === '/app/install' ? ' aria-current="page"' : ''}>${solarSvg('ni', 'download-minimalistic', 20)}${wordsHtml(locale, 'install.menu')}</a>`;
   const you = `<a href="/app/settings/personal/account" class="nav-you"${(input.path.split(/[?#]/)[0] ?? '') === '/app/settings/personal/account' ? ' aria-current="page"' : ''}>${railIcon('user')}${wordsHtml(locale, 'nav.you')}</a>`;
-  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${n.href}"${n.id === here ? ' aria-current="page"' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${install}${you}</div></details>`;
+  const more = `<details class="nav-more"><summary class="navlink${behindMore.includes(here) ? ' active' : ''}" data-nav="more">${railIcon('list')}<span class="nl-text">${wordsHtml(locale, 'nav.more')}</span></summary><div class="nav-more-menu">${moreLinks.map((n) => `<a href="${moreHref(n)}"${n.id === here ? ' aria-current="page"' : ''}${n.id === 'help' && helpHere ? ' data-card' : ''}>${navGlyph(n.id)}${wordsHtml(locale, labelFor(n.id))}</a>`).join('')}${install}${you}</div></details>`;
   // The owner, 2026-12-09 (rule 156): Help is in the profile pop-up, beside Settings, not on the rail. Where no face is
   // drawn (a fragment, a phone's bar) it stays reachable: the phone's More menu still lists it.
   const me = input.me ?? input.split?.me ?? '';
@@ -3587,25 +3577,13 @@ ${SPECULATION}</head>
   </nav>${sidebar}
   <div class="content">
     ${chooser}
-    ${/* The owner, 2026-11-29: a page that draws its own "?" in its head (the conversation) gets no second one.
-       The owner, 2026-12-09 (rule 156): the Settings window has no "?" at all; Help is in the profile pop-up. */ ''}${input.bodyHtml.includes('data-help-here') || here === 'settings' ? '' : helpDoor(locale, input.path)}
+    ${/* Rule 196 (the owner, 2026-12-15): no page draws a "?" of its own. Help is the profile pop-up's row (profileMenu.ts)
+       and, on a phone, More's; either opens this page's help. */ ''}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
 </div>${toasts}<template id="note-x"><button type="button" class="note-x" data-note-x title="${esc(t(locale, 'composer.notice.dismiss'))}" aria-label="${esc(t(locale, 'composer.notice.dismiss'))}"></button></template>${askDialog(locale)}${cardSheet(locale)}${PAGE_END}</body></html>`);
 }
 
-
-/**
- * Block 6.1 — the "?" on every owner page: a door to that page's help (helpPanel.ts), carrying the page's own
- * path, which the help page reads only through `pageFrom`. With the page's one script it opens in the sheet
- * (`data-card`, the profile card's way); without it, it is the help page. Not drawn on the help page itself.
- */
-export const helpDoor = (locale: Locale, path: string, here = false): string => {
-  const from = pageFrom(path);
-  if (from === '/app/help' || from?.startsWith('/app/help/')) return '';
-  // `pageFrom` admits plain path characters only, so the address needs no escaping beyond the attribute's.
-  return `<a class="help-door"${here ? ' data-help-here' : ''} href="/app/help/page${from ? `?from=${esc(from)}` : ''}" data-card title="${esc(t(locale, 'help.door'))}" aria-label="${esc(t(locale, 'help.door'))}">${icon('question', 'hdi')}</a>`;
-};
 
 /**
  * PHASE 5 OF THE UI REBUILD (2026-10-02) — the product's own way of asking

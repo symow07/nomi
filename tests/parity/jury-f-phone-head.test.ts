@@ -21,13 +21,13 @@ const phone = block(CONVERSATION_DESK_CSS.slice(F7), '@media (max-width:720px) {
 const small = block(CONVERSATION_DESK_CSS.slice(F7), '@media (max-width:359px) {');
 
 describe('F7 · the phone conversation head in two rows', () => {
-  it('the first row is the way back, Done and snooze, Copilot, More and "?", in that order', () => {
-    expect(phone).toContain('grid-template-areas:"back aside cp more help" "live live live live live"');
+  it('the first row is the way back, Done and snooze, Copilot and More, in that order (rule 196: no "?")', () => {
+    expect(phone).toContain('grid-template-areas:"back aside cp more" "live live live live"');
     expect(phone).toMatch(/\.conversation-actions > \.conv-setaside \{ grid-area:aside;/);
-    expect(phone).toMatch(/\.conversation-actions > \.help-door \{ grid-area:help; \}/);
+    expect(phone).not.toMatch(/help/);
   });
   it('the way back gives way first: one line, ending in an ellipsis', () => {
-    expect(phone).toContain('grid-template-columns:minmax(0, 1fr) auto auto auto auto');
+    expect(phone).toContain('grid-template-columns:minmax(0, 1fr) auto auto auto;');
     expect(phone).toMatch(/\.dhead > \.back \{[^}]*text-overflow:ellipsis;[^}]*white-space:nowrap;/);
   });
   it('the second row is the face, the name with the state under it, and who holds it at the end', () => {
@@ -35,8 +35,8 @@ describe('F7 · the phone conversation head in two rows', () => {
     expect(phone).toMatch(/> \.cu-who \{ grid-area:assign;/);
   });
   it('a long set-aside line, or a screen under 360 px, gives Done its own row', () => {
-    expect(phone).toMatch(/:has\(\.conv-setaside\.is-aside\) \.dhead \{[^}]*"back cp more help" "aside aside aside aside"/);
-    expect(small).toContain('"back cp more help" "aside aside aside aside"');
+    expect(phone).toMatch(/:has\(\.conv-setaside\.is-aside\) \.dhead \{[^}]*"back cp more" "aside aside aside"/);
+    expect(small).toContain('"back cp more" "aside aside aside"');
     expect(small).toContain('"face state state"');
   });
   it('the snooze menu hangs from the row, as wide as it, not from the clock', () => {

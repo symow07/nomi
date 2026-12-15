@@ -110,12 +110,12 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   @container (inline-size < 900px) { ${WS} .conv-top > .catchup:has(> .cu-who) > .face-link { align-self:start; } }
 }
 /* Jury fix F7 (2026-12-07) — a phone's head in two rows, not five (it stood 269 px tall over a 390 px screen):
-   the way back, Done and snooze, Copilot, More and "?" in the first; the face, the name, where things stand and
+   the way back, Done and snooze, Copilot and More in the first; the face, the name, where things stand and
    who holds it in the second. The way back gives way first: its word ends in an ellipsis where a language's words
    are long. Below 360 px, or when the conversation is set aside (its words are long), Done keeps a row of its own. */
 @media (max-width:720px) {
   ${WS} .conv-top { padding-block-end:var(--space-8); }
-  ${WS} .conv-top .dhead { display:grid; grid-template-columns:minmax(0, 1fr) auto auto auto auto; grid-template-areas:"back aside cp more help" "live live live live live";
+  ${WS} .conv-top .dhead { display:grid; grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back aside cp more" "live live live live";
     align-items:center; column-gap:var(--space-4); row-gap:0; margin-block-end:var(--space-8); }
   ${WS} .conv-top .dhead > .back { grid-area:back; display:block; justify-self:start; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:44px; margin:0; }
   ${WS} .conv-top .dhead > .back > .go { vertical-align:middle; }
@@ -123,9 +123,8 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
   ${WS} .conv-top .conversation-actions > .conv-setaside { grid-area:aside; margin:0; }
   ${WS} .conv-top .conversation-actions > .cp-open { grid-area:cp; }
   ${WS} .conv-top .conversation-actions > .conv-more { grid-area:more; }
-  ${WS} .conv-top .conversation-actions > .help-door { grid-area:help; }
   ${WS} .conv-top .conv-setaside .btn.conv-done { padding-inline:var(--space-12) var(--space-8); }
-  ${WS} .conv-top:has(.conv-setaside.is-aside) .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
+  ${WS} .conv-top:has(.conv-setaside.is-aside) .dhead { grid-template-columns:minmax(0, 1fr) auto auto; grid-template-areas:"back cp more" "aside aside aside" "live live live"; }
   ${WS} .conv-top:has(.conv-setaside.is-aside) .conversation-actions > .conv-setaside { justify-self:start; max-inline-size:100%; }
   ${WS} .conv-top > .catchup { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"face who assign" "face lang assign" "face state assign";
     align-items:center; column-gap:var(--space-12); row-gap:var(--space-4); }
@@ -143,7 +142,7 @@ ${WS} .ok-viewing { flex:none; inline-size:8px; block-size:8px; border-radius:va
 @media (max-width:359px) {
   ${WS} .conv-top > .catchup { grid-template-areas:"face who assign" "face lang lang" "face state state"; }
   ${WS} .conv-top > .catchup.bare { grid-template-areas:"who assign" "lang lang" "state state"; }
-  ${WS} .conv-top .dhead { grid-template-columns:minmax(0, 1fr) auto auto auto; grid-template-areas:"back cp more help" "aside aside aside aside" "live live live live"; }
+  ${WS} .conv-top .dhead { grid-template-columns:minmax(0, 1fr) auto auto; grid-template-areas:"back cp more" "aside aside aside" "live live live"; }
   ${WS} .conv-top .conversation-actions > .conv-setaside { justify-self:start; }
 }
 /* A narrow head (Copilot open beside it): who holds it is said whole; who spoke last is the thread's own last bubble. */
@@ -252,7 +251,7 @@ ${WS} :is(.listpane, .conv-thread, .conv-acts, .conversation-tools), ${WS} > :is
   ${WS} .conv-thread, ${WS} .conv-acts { margin-inline-end:calc(-1 * var(--space-24)); padding-inline-end:var(--space-16); scrollbar-gutter:stable; }
 }
 
-/* The head's end: what is rarely pressed is three dots, then the "?", then Copilot's door at the very edge, where the
+/* The head's end: what is rarely pressed is three dots, then Copilot's door at the very edge, where the
    pane's own corner control stands once it is open. The door is the pane's glyph with its side still empty. */
 ${WS} .conv-top .conv-more > summary { justify-content:center; inline-size:36px; min-block-size:36px; padding:0; }
 ${WS} .conv-top .conv-more > summary::before, ${WS} .conv-top .conv-more[open] > summary::before { content:""; inline-size:18px; block-size:6px; margin:0; border:0; transform:none; mask:none; -webkit-mask:none;

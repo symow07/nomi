@@ -80,8 +80,6 @@ nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .n
   .owner-shell nav.side .sp-me { justify-content:center; }
   .owner-shell nav.side .sp-me > span:not(.face) { display:none; }
   .owner-shell .content > .area-nav { display:none; }
-  /* The page's head keeps clear of the "?" now that no row of tabs pushes it down: the door, its inset and a gap. */
-  .owner-shell .content:has(> .help-door) .sp-head { padding-inline-end:max(var(--space-24), calc((100% - 1240px) / 2), calc(44px + var(--space-16) + var(--space-8))); }
 }
 /* The inbox, after the same reference (the owner, 2026-11-26: "check all the details"): the conversation you are in is a
    raised white card in the list, the head's buttons are pills, and what you can do next sits in a rounded card. */
@@ -98,8 +96,6 @@ nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .n
   .owner-shell .conversation-workspace > .conv { block-size:calc(100dvh - var(--space-16) - 2px); }
   .conversation-workspace .conv-acts:not(:empty) { margin-block-end:var(--space-16); border:1px solid var(--color-border); border-radius:var(--radius-panel); background:var(--color-surface); }
 }
-/* Today's head when it is one column: the "?" sits at the column's end, so its button keeps clear of it. */
-.owner-shell .content:has(.sp > .sp-panels.is-one) .sp-head > .sp-new { margin-inline-end:calc(44px + var(--space-8)); }
 @media (min-width:961px) {
   .owner-shell .layout:has(> .sect) { grid-template-columns:56px 264px minmax(0, 1fr); }
   /* The window's outer edge is its shadow alone (the owner, 2026-11-28: a hairline that stopped where the page scrolled away read as a white line). */
@@ -118,7 +114,7 @@ nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .n
   .owner-shell .layout > .content { border-start-start-radius:var(--radius-panel); border-end-start-radius:var(--radius-panel); }
   .owner-shell .content > .area-nav { display:block; padding:var(--space-8) var(--space-24); }
   .owner-shell .content > .area-nav .area-links { display:none; }
-  .owner-shell .content > .area-nav .area-chooser { display:block; margin:0; margin-inline-end:calc(44px + var(--space-16) + var(--space-8)); }
+  .owner-shell .content > .area-nav .area-chooser { display:block; margin:0; }
   .area-chooser > summary { display:flex; align-items:center; justify-content:space-between; gap:var(--space-8); min-block-size:44px; list-style:none; text-align:start; }
   .area-chooser > summary::before, .area-chooser > summary::-webkit-details-marker { display:none; }
   .area-chooser > div { display:flex; flex-direction:column; padding-block-end:var(--space-8); }

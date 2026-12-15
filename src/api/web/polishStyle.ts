@@ -46,7 +46,6 @@ body.owner-shell { overscroll-behavior-y:none; }
 .owner-shell .content .il-page .si-row.is-selected .sp-rname { color:var(--color-ink); }
 
 /* 3 · Edges that line up. */
-.owner-shell .content:has(> .help-door) .il-header { padding-inline-end:calc(44px + var(--space-16)); }
 .owner-shell .il-page { padding-block-start:var(--space-16); }
 .owner-shell .il-header { min-block-size:44px; align-items:center; align-content:flex-start; }
 .owner-shell .il-page .il-header > h1.page { line-height:44px; margin:0; }
@@ -70,7 +69,6 @@ body.owner-shell { overscroll-behavior-y:none; }
   .owner-shell .il-page .si-row :is(.si-said, .si-why) { margin-block-start:var(--space-4); }
   .owner-shell .il-page .si-row .sp-rday { grid-area:day; }
   .owner-shell .il-page .il-header { align-items:center; }
-  .owner-shell .content:has(.il-page) > .help-door { inset-block-start:var(--space-16); }
 }
 @media (min-width:1101px) {
   .owner-shell .il-page .si-row { grid-template-columns:8px 36px minmax(0, 1fr) 28px 12.5em 88px minmax(8.5em, max-content) 16px; }
@@ -253,20 +251,14 @@ body.owner-shell { overscroll-behavior-y:none; }
 @keyframes pl-float { from { transform:translateY(calc(-1 * var(--travel-fold))) rotate(-2deg); } to { transform:translateY(var(--travel-fold)) rotate(2deg); } }
 @keyframes pl-seal-in { from { opacity:0; scale:0.9; } }
 @keyframes pl-aura { from { opacity:0.55; transform:scale(0.96); } to { opacity:1; transform:scale(1.04); } }
-/* The "?" and the page's first line on one line (the owner, 2026-12-08: "the small details"). The "?" is centred
-   46 px down the window; each kind of page head that started elsewhere is put on that line, or the "?" is moved to it. */
+/* Each kind of page head starts on one line (the owner, 2026-12-08: "the small details"). */
 @media (min-width:721px) {
-  .owner-shell .content:has(:is(:is(.dhead, .pd-head, .kpage, .aa-content, .wa-catalogue, .book-doc-editor, .books-party-edit, main) > a.back:first-child, main > .business-name:first-child + a.back)) > .help-door { inset-block-start:var(--space-24); }
   .products-page .phead { margin-block-start:calc(-1 * var(--space-4)); }
   .saved-replies-header { margin-block-start:calc(-1 * var(--space-8)); }
   .owner-shell .content .saved-replies-header > h1.page { margin-block:0; }
   .ba-report > p:first-child { margin-block-start:calc(-1 * var(--space-8)); }
   /* Arabic titles have a taller line: lift the box by half the difference, so the title's middle stays on the "?"'s line. */
   html[lang="ar"] .owner-shell .content :is(h1.page, .ca-heading > h1):not(.il-header > h1, .sp-headt > h1, .phead > h1) { margin-block-start:calc(var(--space-4) * -0.75); }
-}
-@media (max-width:720px) {
-  /* Settings, Search and Alerts on a phone: the business's name is above the title, so the "?" moves down to the title. */
-  .owner-shell .content:not(:has(> nav.area-nav)):has(> main > .business-name:first-child + :is(.settings-area, .search-page, .alerts-page)) > .help-door { inset-block-start:calc(var(--space-24) + var(--space-16)); }
 }
 @keyframes pl-aura-on { from { opacity:0.9; transform:scale(1.02); } to { opacity:1; transform:scale(1.1); } }
 @keyframes pl-wave { 0%, 60%, 100% { transform:translateY(0); opacity:0.4; } 30% { transform:translateY(calc(-1 * var(--travel-fold) / 2)); opacity:1; } }

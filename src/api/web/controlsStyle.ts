@@ -95,9 +95,6 @@ ${AT} select:not(.bare):not([multiple]) { appearance:none; -webkit-appearance:no
 /* A7 (DESIGN-18): beside two panels it also has ONE right edge - the waiting list, the decision and the notices end where Books ends. */
 .owner-shell .sp:has(> .sp-panels:not(.is-one)) > .sp-priority :is(.sp-decide, .sp-attention, .sp-notices) { margin-inline:0; max-inline-size:none; }
 @media (min-width:721px) { .owner-shell .sp:has(> .sp-panels.is-one) > :is(.sp-head, .sp-setup) { box-sizing:content-box; max-inline-size:840px; margin-inline:auto; padding-inline:var(--space-24); } }
-/* Its title starts on the column's edge, and its button ends on it once the "?" in the corner is clear of the column. */
-@media (min-width:1320px) { .owner-shell .content:has(.sp > .sp-panels.is-one) .sp-head > .sp-new { margin-inline-end:0; } }
-.owner-shell .content:has(.sp > .sp-panels.is-one) > .help-door { inset-inline-start:auto; inset-inline-end:var(--space-16); }
 /* The view chooser is one column, so its select ends on the search box's edge (its Show button is only for no-script). */
 .owner-shell .il-view-form { grid-template-columns:minmax(0, 1fr); }
 .owner-shell .find-quiet { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; padding:0; border:0; min-block-size:0; }

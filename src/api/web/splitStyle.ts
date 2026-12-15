@@ -249,9 +249,6 @@ html[lang="ar"] .split h1.page, html[lang="zh"] .split h1.page { letter-spacing:
 .sp-also .doors { gap:0; }
 .sp-also .doors .deeper { margin:0; min-block-size:44px; display:flex; align-items:center; }
 .sp .sp-chip:not(.is-waiting):not(.is-order), .il-page .sp-chip:not(.is-waiting):not(.is-order) { padding-inline:0; background:transparent; border:0; border-radius:0; }
-@media (min-width:721px) {
-  .content:has(.sp > .sp-panels.is-one) > .help-door { inset-inline-start:min(calc(100% - 60px), calc(${GUT} + 840px - 44px)); inset-inline-end:auto; }
-}
 /* A phone: Sales first, Books below, the tab bar at the foot */
 @media (max-width: 720px) {
   .split nav.side { position:fixed; inset-block:auto 0; inset-inline:0; z-index:5; padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
@@ -466,7 +463,6 @@ html .owner-shell { --font-voice:var(--font-family); }
   /* The seven days fit the screen: a day keeps its 44 px and the cell gives up its side padding (Sunday sat 20 px past the edge). */
   .calendar-page .mo { min-inline-size:0; }
   .calendar-page .mo th, .calendar-page .mo td { padding-inline:0; }
-  .content:has(.sp, .il-page) > .help-door { inset-block-start:var(--space-8); }
   /* Focus brings the reply plus the following answer row above the layer tab bar. */
   .sp-decide textarea { scroll-margin-block-end:calc(152px + env(safe-area-inset-bottom)); }
   html:has(body.owner-shell) { scroll-padding-block-end:100px; }
@@ -538,8 +534,6 @@ html .owner-shell { --font-voice:var(--font-family); }
   .content:has(> .area-nav > .area-chooser[data-titled]) .sp-head { padding-block-start:0; }
   .content:has(> .area-nav > .area-chooser[data-titled]) .sp-new { position:absolute; inset-block-start:calc(-44px - var(--space-8)); inset-inline-end:var(--space-16); margin:0; }
   .content:has(> .area-nav > .area-chooser[data-titled]) .sp-new .sp-btn { min-block-size:44px; }
-  /* ...and it stops short of the "?" at the page's head: the button stands beside it, never under it. */
-  .content:has(> .help-door):has(> .area-nav > .area-chooser[data-titled]) .sp-new { inset-inline-end:calc(44px + var(--space-16) + var(--space-8)); }
   /* An open chooser lists its pages where the button stood: the button waits below until it closes. */
   .content:has(> .area-nav > .area-chooser[data-titled][open]) .sp-new { position:static; justify-self:end; margin-block:var(--space-8); }
   /* A row with no stage to say: the name stands in the middle of the row, not over an empty line. */
