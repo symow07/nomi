@@ -53,5 +53,7 @@ describe('rule 191 · glass on a phone', () => {
   });
   it('turns the glass solid when less transparency is asked for', () => {
     expect(GLASS_CSS).toContain('(prefers-reduced-transparency:reduce)');
+    // The conversation's foot bar is solid too.
+    expect(GLASS_CSS).toMatch(/prefers-reduced-transparency:reduce\) \{[^}]*:has\(> \.takeover\.dock\) \{ background:var\(--color-surface\)/);
   });
 });

@@ -114,6 +114,6 @@ export const GLASS_CSS = `
   }
 }
 @media (max-width:720px) and (prefers-reduced-transparency:reduce) {
-  .owner-shell::before, ${BAR}.side, ${HEAD} { background:var(--color-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .owner-shell::before, ${BAR}.side, ${HEAD}, .owner-shell .conversation-workspace > .conv > .conv-acts:not([data-band]):has(> .takeover.dock) { background:var(--color-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
 }
 `;
