@@ -372,6 +372,5 @@ body.owner-shell:has(.fc-band) { overflow-x:clip; }
   .fc .fc-row .dy-age { display:none; }
   .fc-ev a { grid-template-columns:12px 28px minmax(0, 1fr) auto; gap:var(--space-8); }
   .fc-ev .fc-at { display:none; }
-  .fc-stages .sp-fig { font-size:var(--font-size-display); }
 }
 `;

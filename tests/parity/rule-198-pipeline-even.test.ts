@@ -45,6 +45,8 @@ describe('rule 198 · the pipeline: every stage centred and even', () => {
     expect(rule('.fc-pipe.is-4 .sp-stage')).toContain('font-size:min(var(--font-size-small), 3.1cqi)');
     expect(rule('.fc-pipe.is-4 .sp-val')).toContain('font-size:min(var(--font-size-caption), 3cqi)');
     expect(rule('.fc-stages .sp-stage')).toContain('max-inline-size:84%');
+    // No phone rule fixes the figure's size again: the drawing scales the same on every width.
+    expect(TODAY_FACE_CSS.match(/\.sp-fig \{ font-size:/g)?.length).toBe(1);
     expect(rule('.fc-stages .sp-stage')).toContain('text-wrap:balance');
   });
 });
