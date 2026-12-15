@@ -120,6 +120,7 @@ import { checkMetaReadiness } from '../../core/channel/metaReadiness.js';
 import { loadKnowledgeOps } from './knowledge-insights.js';
 import type { InboundJob } from '../../queue/boss.js';
 import { asViewer } from '../../db/viewer.js';
+import { asWorkspace } from '../../llm/ownKey.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
 import type { PageTranscriber, DocumentReader, DraftTranslator, ReplyRewriter, PageFactsReader, AdvisorModel } from '../../llm/ports.js';
 import {
@@ -199,6 +200,10 @@ export const COOKIE = 'yf_session';
 const LOCALE_COOKIE = 'yf_locale';
 
 export type WebDeps = {
+  /** Rule 192 — the process's book of workspaces' own keys: a key saved or removed here is used at once. */
+  readonly ownKeys?: import('../../llm/ownKey.js').KeyBook;
+  /** Rule 192 — tests: the test call a key must answer before it is saved. Production asks the company itself. */
+  readonly ownKeyTry?: typeof import('../../llm/ownKey.js').tryOwnKey;
   readonly catalogueClient?: NonNullable<CatalogueWebDeps['catalogueClient']>;
   readonly catalogueNow?: NonNullable<CatalogueWebDeps['catalogueNow']>;
   readonly db: Db;
@@ -890,7 +895,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   app.addHook('preHandler', (req, _reply, done) => {
     const s = req.url.startsWith('/app') ? sessionOf(req) : null;
     if (!s) return done();
-    asViewer(personOf(s).id, done);
+    // Rule 192 — and every model call the request makes is its workspace's (its own key where it gave one).
+    asViewer(personOf(s).id, () => asWorkspace(s.businessId, done));
   });
   app.addHook('preHandler', (req, _reply, done) => {
     if (!req.url.startsWith('/app')) return done();

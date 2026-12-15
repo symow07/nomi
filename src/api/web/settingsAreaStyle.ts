@@ -237,5 +237,6 @@ export const SETTINGS_AREA_CSS=`
 .ws-said2 p{margin:var(--space-4) 0 0;}
 .ws-keep{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--space-8);}
 @media (max-width:640px){.ws-clash{grid-template-columns:minmax(0,1fr);}}
+.own-key-remove{margin-block-start:var(--space-12);}
 `;
 

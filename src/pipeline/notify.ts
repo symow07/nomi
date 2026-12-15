@@ -105,6 +105,8 @@ export const goesByMail = (kind: AlertKind): boolean =>
   || kind === 'connection_approved' || kind === 'connection_refused'
   // 0217 — the workspace's mailbox can no longer send: its letters, and its owner's e-mail, wait on it.
   || kind === 'mailbox_disconnected' || kind === 'comment_asking'
+  // Rule 192 — the workspace's own OpenAI or Anthropic key fails: in 24 hours its replies wait for a person.
+  || kind === 'own_key_failing'
   // BILL — money: the trial ending, a failed payment, the hold, a plan's month used.
   || isBillingAlert(kind)
   // Payment links — money that arrived through a link when the invoice owed less: the refund is the owner's, and it cannot wait in the app.
@@ -293,6 +295,8 @@ export type OperatorAlertDetail = {
   readonly backupFailure?: { readonly name: string; readonly at: Date; readonly step: string; readonly reason: string };
   /** 0217 — `mailbox_disconnected`: the mailbox, and since when it cannot send. */
   readonly mailbox?: { readonly address: string; readonly since: Date };
+  /** Rule 192 — `own_key_failing`: whose account, why, and since when. */
+  readonly ownKey?: { readonly provider: 'openai' | 'anthropic'; readonly failure: 'refused' | 'no_credit' | 'limited' | 'other'; readonly since: Date };
   /** 0167 — what production runs, main's head, how long it has waited, and its first line. */
   readonly deploy?: { readonly running: string; readonly main: string; readonly minutes: number; readonly title: string };
   /** 2026-10-29 — `deploy_unseen` / `deploy_seen_again`: production's commit, minutes out of sight, GitHub's reason. */
@@ -503,6 +507,15 @@ export function renderOwnerAlert(
       reason: f?.reason ?? '—',
     });
   }
+  if (kind === 'own_key_failing') {
+    const k = detail.ownKey;
+    const until = k ? new Date(k.since.getTime() + 24 * 60 * 60 * 1000) : null;
+    return t(locale, 'notify.own_key_failing', {
+      company: k?.provider === 'anthropic' ? 'Anthropic' : 'OpenAI',
+      why: t(locale, `ownKey.failure.${k?.failure ?? 'other'}` as MessageKey),
+      until: until ? `${formatDate(locale, until, detail.zone ?? 'UTC')} ${formatTime(locale, until, detail.zone ?? 'UTC')}` : '—',
+    });
+  }
   if (kind === 'mailbox_disconnected') {
     const m = detail.mailbox;
     return t(locale, 'notify.mailbox_disconnected', {
@@ -609,6 +622,7 @@ export async function deliverOwnerAlert(deps: NotifyDeps, job: NotifyJob): Promi
 /** Every kind is classified: an operator alert or an account letter, an interruption, or quiet. */
 type Unclassified = Exclude<AlertKind, typeof OPERATOR_ALERT_KINDS[number] | typeof BILLING_ALERT_KINDS[number]
   | 'connection_approved' | 'connection_refused' | 'mailbox_disconnected' | 'payment_paid_over' | 'comment_asking' | 'site_changed'
+  | 'own_key_failing'
   | typeof INTERRUPTION_KINDS[number] | typeof QUIET_KINDS[number] | typeof DAILY_KINDS[number] | typeof DESK_KINDS[number]>;
 const everyKindClassified: [Unclassified] extends [never] ? true : false = true;
 void everyKindClassified;
@@ -687,6 +701,7 @@ async function deliverOperatorAlert(deps: NotifyDeps, bid: BusinessId, job: Noti
     : job.kind === 'payment_paid_over' ? PAYMENT_LINKS_PAGE
     : job.kind === 'comment_asking' ? '/app/channels/instagram/comments'
     : job.kind === 'site_changed' ? '/app/settings/channels/chat#site'
+    : job.kind === 'own_key_failing' ? `${BILLING_PAGE}#own-key`
     : isBillingAlert(job.kind) ? BILLING_PAGE : null;
   const body = opens && deps.publicBaseUrl
     // A payment letter opens a page, not a conversation: its own line says which.
@@ -1046,6 +1061,7 @@ function operatorDetailOf(job: NotifyJob): OperatorAlertDetail {
     // 0217 — a failed backup; a dead mailbox.
     ...(job.backupFailure ? { backupFailure: { ...job.backupFailure, at: new Date(job.backupFailure.at) } } : {}),
     ...(job.mailbox ? { mailbox: { address: job.mailbox.address, since: new Date(job.mailbox.since) } } : {}),
+    ...(job.ownKey ? { ownKey: { ...job.ownKey, since: new Date(job.ownKey.since) } } : {}),
     ...(job.providerRefusal ? { providerRefusal: {
       provider: job.providerRefusal.provider, since: new Date(job.providerRefusal.since), step: job.providerRefusal.step,
       words: job.providerRefusal.words, ...(job.providerRefusal.until ? { until: new Date(job.providerRefusal.until) } : {}),
