@@ -103,16 +103,17 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
   }, 90_000);
   afterAll(async () => { await app?.close(); await db?.destroy(); await admin?.end(); });
 
-  it('a signed-in page carries its "?"; the help page draws that page\'s guides for the owner and a team member', async () => {
-    // Rule 156 (the owner, 2026-12-09): the Settings window draws no "?" (Help is in the profile pop-up); its guides stay.
+  it('a signed-in page\'s profile pop-up opens its help (no "?" on the page); the help page draws that page\'s guides for the owner and a team member', async () => {
+    // Rule 196 (the owner, 2026-12-15): no page draws a "?"; the pop-up's Help opens the help of the page it is on.
     const settings = await app.inject({ method: 'GET', url: '/app/settings/channels', headers: { cookie: owner } });
     expect(settings.statusCode).toBe(200);
-    expect(settings.body).not.toContain('class="help-door"');
-    expect(settings.body).toContain('<a class="mp-row" href="/app/help">');
+    expect(settings.body).not.toContain('help-door');
+    expect(settings.body).toContain('<a class="mp-row" href="/app/help/page?from=/app/settings/channels" data-card>');
     for (const [cookie, page] of [[owner, '/app/inbox'], [staff, '/app/products']] as const) {
       const p = await app.inject({ method: 'GET', url: page, headers: { cookie } });
       expect(p.statusCode, page).toBe(200);
-      expect(p.body).toContain(`<a class="help-door" href="/app/help/page?from=${page}" data-card`);
+      expect(p.body).not.toContain('help-door');
+      expect(p.body).toContain(`<a class="mp-row" href="/app/help/page?from=${page}" data-card>`);
       const h = await app.inject({ method: 'GET', url: `/app/help/page?from=${page}`, headers: { cookie } });
       expect(h.statusCode).toBe(200);
       expect(h.body).toContain('action="/app/advisor" data-card-form');

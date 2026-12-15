@@ -83,10 +83,7 @@ export const CONVERSATION_CSS = `
      and the row keeps clear of the help door, which stands at its end. */
   main:has(.conversation-workspace) > .business-name { display:none; }
   .conversation-workspace .conv-top .dhead { column-gap:var(--space-4); }
-  .conversation-workspace .conv-top .conversation-actions > .help-door { order:3; }
 }
-/* The owner, 2026-11-29: the "?" is the conversation head's last control, in the row (not over the page). */
-.owner-shell .conversation-workspace .conversation-actions > .help-door { position:static; flex:none; }
 /* A phone (the fix rounds of 2026-11-13; the owner's rule: no control rests under the tab bar, no control covers
    content). Held by CONSTRUCTION, not by measuring a conversation:
    1. On a conversation the tab bar is a ROW of the screen, not a layer over the page. The screen is a column — the
@@ -188,8 +185,6 @@ export const CONVERSATION_CSS = `
     font-size:var(--font-size-caption); line-height:1.4; }
 }
 .order-action-note { margin:var(--space-4) 0 0; font-size:var(--font-size-caption); line-height:1.3; color:var(--color-ink-secondary); }
-/* A desk: the page's help door sits in the corner; the row keeps clear of it. */
-@media (min-width:1100px) { .conversation-workspace .conv-top .dhead { padding-inline-end:var(--space-48); } }
 .conversation-workspace .conversation-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8) var(--space-12); margin:0; margin-inline-start:auto; }
 .conversation-workspace .dhead .live + .conversation-actions { margin-inline-start:0; }
 .conversation-workspace .conversation-actions .btn { min-height:44px; padding-block:var(--space-8); }

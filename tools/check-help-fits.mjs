@@ -2,8 +2,8 @@
 /**
  * Block 6.1 — THE HELP PAGE FITS. A browser check, not a CI gate (CI has no browser): it drives Chromium against a
  * running, seeded Nomi and, for each sign-in given, draws the help page (`/app/help/page`, from several pages) at each
- * width and language, and fails any view that scrolls sideways (`scrollWidth` past the viewport). Where the shell's "?"
- * lifts the same card into its sheet, the sheet is measured too (its own `scrollWidth` past its own width).
+ * width and language, and fails any view that scrolls sideways (`scrollWidth` past the viewport). Where Help (the profile
+ * pop-up's, rule 196) lifts the same card into its sheet, the sheet is measured too (its own `scrollWidth` past its own width).
  *
  * Why: the notice's list ("We get exactly this…", `ul.help-sends`) is English in every language, each line left to
  * right by its own `dir="auto"`. Inside an Arabic page its bullet hung outside the list's left edge, past the page:
@@ -54,11 +54,11 @@ try {
         if (m.scroll > m.client) problems.push({ who, locale, width, path, why: `scrolls sideways: scrollWidth ${m.scroll} > ${m.client}` });
         if (who !== 'accountant' && !m.sends) problems.push({ who, locale, width, path, why: 'no notice list drawn (nothing measured)' });
       }
-      // The same card in the shell's sheet, lifted by the "?" from the first page.
+      // The same card in the shell's sheet, lifted by Help (the profile pop-up's, or More's on a phone; rule 196) from the first page.
       await page.goto(`${BASE}${froms[0]}`, { waitUntil: 'load' });
-      const door = page.locator('a.help-door').first();
+      const door = page.locator('a[href^="/app/help/page"][data-card]').first();
       if (await door.count()) {
-        await door.click();
+        await door.evaluate((el) => el.click());
         const sheet = page.locator('dialog.sheet[open] .help');
         if (await sheet.first().waitFor({ timeout: 3000 }).then(() => true, () => false)) {
           const m = await sheet.first().evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, doc: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));

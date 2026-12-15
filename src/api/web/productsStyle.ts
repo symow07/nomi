@@ -63,7 +63,7 @@ main:has(.product-area){max-width:var(--measure-column);}
 .product-detail .chips>.chip{display:inline-flex;align-items:center;}.product-detail .chip-off{display:inline-flex;align-items:center;gap:var(--space-4);padding-block:0;padding-inline-end:0;}
 .product-detail .chip-off .btn{min-height:44px;min-width:44px;border:0;background:transparent;padding:0;}
 .products-page .phead>h1.page{margin-bottom:0;}
-.products-page .phead{margin-bottom:var(--space-24);padding-inline-end:var(--space-48);}
+.products-page .phead{margin-bottom:var(--space-24);}
 .pa-products .prod{position:relative;}
 .pa-products .prod-open{color:inherit;text-decoration:none;}
 .pa-products .prod-open::after{content:"";position:absolute;inset:0;}
