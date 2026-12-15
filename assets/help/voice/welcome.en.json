@@ -1,14 +1,15 @@
 {
-  "1": "Welcome to Nomi. In the next two minutes, we will take a quick tour, so you know where everything lives before you set up your shop.",
-  "2": "This is Today, your home page. It shows how your shop is doing right now: conversations, replies, orders and sales.",
-  "3": "Customers waiting for you are counted up here. One tap takes you straight to them.",
-  "4": "The Inbox brings every conversation together. WhatsApp, Instagram, Messenger and e-mail, all in one list.",
-  "5": "Needs you puts the customers who are waiting on you first, and each one shows why.",
-  "6": "Open a conversation to see the whole chat. When Nomi writes a reply that needs your OK, it waits right here.",
-  "7": "Send it as it is, change the words first, or take the conversation over yourself. Nothing goes out until you say so.",
-  "8": "Customers keeps everyone who has written to you, with their conversations and orders in one place.",
-  "9": "Products is your catalogue. Nomi only quotes the prices you set here, and never goes below your lowest price.",
-  "10": "Reports shows how sales and replies are going, compared with last month.",
-  "11": "Your settings, your team, and Help are all behind your name, in one menu.",
-  "12": "That is the tour. Next, you will set up your business profile, so Nomi knows exactly who it speaks for."
+  "1": "Welcome to Nomi. You are about to meet the assistant that answers your customers, in your voice, on every channel. Give us two minutes, and you will know your way around.",
+  "2": "This is Today, your home page. One calm screen that shows how your shop is doing right now: conversations, replies, orders and sales.",
+  "3": "See this number? These are the customers waiting for you. One tap, and you are with them.",
+  "4": "Now, the Inbox. Instagram and WhatsApp, beautifully gathered in one list. No more jumping between apps.",
+  "5": "Needs you puts the people who are waiting on you first. So the important ones never slip by.",
+  "6": "Open a conversation, and here is the best part. Nomi has already written the reply. It is simply waiting for your OK.",
+  "7": "Send it, change a word, or take over yourself. You are always in control, and nothing goes out until you say so.",
+  "8": "Customers remembers everyone who has ever written to you, with their conversations and orders side by side.",
+  "9": "Products is your catalogue. Nomi quotes your prices exactly as you set them, and never goes below your lowest.",
+  "10": "And Reports tells you, in plain numbers, how this month compares with the last.",
+  "11": "Settings, your team and Help all live behind your name. One menu, and nothing to hunt for.",
+  "12": "That is the whole map. Simple, right? Next, we will tell Nomi about your business, so it speaks for you from the very first message.",
+  "voice": "gpt-4o-mini-tts marin: Bright, warm and confident, like the host of a polished product launch video who loves the product. Energetic, yet calm and reassuring. A smile in the voice. Crisp pacing with natural pauses between sentences. Never salesy, never rushed."
 }
