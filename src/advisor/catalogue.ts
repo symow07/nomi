@@ -84,7 +84,8 @@ export const CATALOGUE: readonly Entry[] = [
   g('E5', 'When the business is closed; its closures.'),
   { id: 'E6', kind: 'grounded', ask: 'When a named customer\'s order will arrive; a delivery date.' },
   // F · Products
-  g('F1', 'What the business sells; the price of a product.'),
+  // Rule 189 — the count too: "how many products?" (F1's read starts with it). Stock is F5.
+  g('F1', 'What the business sells; how many products it has; the price of a product.'),
   n('F2', 'Which products sell best in a period.'),
   n('F3', 'Which products customers ask about most in a period.'),
   g('F4', 'Products that have no price.'),
