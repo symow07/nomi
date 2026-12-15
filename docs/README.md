@@ -30,9 +30,9 @@ migrations are never edited, so a comment in one may still name the old path:
 | `docs/DATA-DELETION-RUNBOOK.md` | `docs/operations/DATA-DELETION-RUNBOOK.md` |
 | `docs/BACKUP-RESTORE.md` | `docs/operations/BACKUP-RESTORE.md` |
 | `docs/cgnc/` | `docs/product/cgnc/` |
-| `PROGRESS.md`, `ROADMAP.md`, `PHASE-5.md`, `JURY-FIXES.md` (in `docs/`, `docs/product/` or `docs/history/`) | Removed on 2026-12-09, the owner's order: the running logs of the build. [`product/STATE.md`](product/STATE.md) is their one page. Code and tests still cite their sections by name; the last text is in git: `git show c1f3fa4:docs/history/PHASE-5.md` |
+| `PROGRESS.md`, `ROADMAP.md`, `PHASE-5.md`, `JURY-FIXES.md` (in `docs/`, `docs/product/` or `docs/history/`) | Removed on 2026-12-09, the owner's order: the running logs of the build. [`product/STATE.md`](product/STATE.md) is their one page. Code and tests still cite their sections by name; the last text is in git: `git show 3072ac8f:docs/history/PHASE-5.md` |
 | `docs/PRE-LAUNCH.md` | Kept outside the public repository since 2026-10-16 |
 
-| `docs/history/` and `docs/architecture/design/` (the dated audits, reports and design rounds), `docs/product/TRUST-PLAYBOOK.md`, `TRUST-PSYCHOLOGY.md`, `GTM-READINESS.md`, `PLAN-OWN-POWER.md`, `PLAN-ACCOUNTS-TEAM-ASSISTANTS.md`, `UI-PASS-CANDIDATES.md` | Removed on 2026-12-16, the owner's order, at the end of V1: records, not instructions. A comment that gives its source may still name one; read it from git: `git show 59142c7f:docs/history/UI-AUDIT.md`. One was still true and was kept: `design/ui-correction/DESIGN-SYSTEM.md` is [`architecture/DESIGN-AS-SHIPPED.md`](architecture/DESIGN-AS-SHIPPED.md) |
+| `docs/history/` and `docs/architecture/design/` (the dated audits, reports and design rounds), `docs/product/TRUST-PLAYBOOK.md`, `TRUST-PSYCHOLOGY.md`, `GTM-READINESS.md`, `PLAN-OWN-POWER.md`, `PLAN-ACCOUNTS-TEAM-ASSISTANTS.md`, `UI-PASS-CANDIDATES.md` | Removed on 2026-12-16, the owner's order, at the end of V1: records, not instructions. A comment that gives its source may still name one; read it from git: `git show 15cd741d:docs/history/UI-AUDIT.md`. One was still true and was kept: `design/ui-correction/DESIGN-SYSTEM.md` is [`architecture/DESIGN-AS-SHIPPED.md`](architecture/DESIGN-AS-SHIPPED.md) |
 
 Any other file: same name, inside one of the folders above.
