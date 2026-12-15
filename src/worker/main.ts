@@ -215,8 +215,10 @@ export async function startWorker(
   const nomiProbe = nomiModelClient((a) => watchOf?.observe(a));
 
   const { audio, image: mediaFetcher, postCaption } = media;
-  // Rule 192 — a workspace that gave its own OpenAI key has its voice notes heard on it.
-  const transcriber = ownKeyTranscriber({ nomi: media.transcriber, book: ownKeys });
+  // Rule 192 — a workspace that gave its own OpenAI key has its voice notes heard on it, even where this installation
+  // has no ear of its own. A scripted run with no ear and no book keeps "no transcriber configured", as before.
+  const transcriber = media.transcriber || !scripted || models.ownKeys
+    ? ownKeyTranscriber({ nomi: media.transcriber, book: ownKeys }) : undefined;
   /**
    * 0128 — BILLING RESILIENCE: the provider's account, watched
    * (src/pipeline/providerWatch.ts). Its two outside calls — the probe while

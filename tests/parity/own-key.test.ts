@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type Anthropic from '@anthropic-ai/sdk';
 import {
   GRACE_MS, OwnKeyHeld, asWorkspace, keyBook, keyFailureOf, keyShapeOk, lastFour, ownKeyClient, ownKeyEmbeddings,
-  ownKeyTranscriber, routeFor, tryOwnKey, workspaceOfCall, type BookEntry, type KeyBook,
+  ownKeyTranscriber, transcriptionFailureOf, routeFor, tryOwnKey, workspaceOfCall, type BookEntry, type KeyBook,
 } from '../../src/llm/ownKey.js';
 import { modelOf } from '../../src/llm/provider.js';
 import { renderBilling, ownKeySection, OWN_KEY_ACTION, OWN_KEY_REMOVE_ACTION, type BillingView } from '../../src/api/web/billing.js';
@@ -215,13 +215,38 @@ describe('rule 192 · search meanings and voice notes on their OpenAI key', () =
       expect(used).toEqual(want);
     }
   });
-  it('voice notes the same; with no transcriber of Nomi\'s there is none here either', async () => {
+  it('voice notes: their OpenAI key hears it, even with no ear of Nomi\'s; an Anthropic key leaves it to Nomi\'s', async () => {
+    const audio = { base64: '', mediaType: 'audio/ogg' };
+    const nomi = async () => ({ ok: true as const, text: 'nomi', language: null });
+    const mine = () => async () => ({ ok: true as const, text: 'theirs', language: null });
     const { book } = memoryBook(entry({ provider: 'openai', key: OPENAI_KEY }));
-    expect(ownKeyTranscriber({ nomi: undefined, book })).toBeUndefined();
-    const t = ownKeyTranscriber({ nomi: async () => ({ ok: true, text: 'nomi', language: null }), book,
-      make: () => async () => ({ ok: true, text: 'theirs', language: null }) })!;
-    expect(await asWorkspace(B, () => t({ base64: '', mediaType: 'audio/ogg' }))).toMatchObject({ text: 'theirs' });
-    expect(await t({ base64: '', mediaType: 'audio/ogg' })).toMatchObject({ text: 'nomi' });
+    const t = ownKeyTranscriber({ nomi, book, make: mine, clock: () => NOW });
+    expect(await asWorkspace(B, () => t(audio))).toMatchObject({ text: 'theirs' });
+    expect(await t(audio)).toMatchObject({ text: 'nomi' });
+    const alone = ownKeyTranscriber({ nomi: undefined, book, make: mine, clock: () => NOW });
+    expect(await asWorkspace(B, () => alone(audio))).toMatchObject({ text: 'theirs' });
+    expect(await alone(audio)).toMatchObject({ ok: false });
+    const anth = memoryBook(entry());
+    expect(await asWorkspace(B, () => ownKeyTranscriber({ nomi, book: anth.book, make: mine, clock: () => NOW })(audio))).toMatchObject({ text: 'nomi' });
+  });
+  it('voice notes keep the 24 hours: a refused key is recorded and Nomi\'s ear stands in; past them the note waits', async () => {
+    const audio = { base64: '', mediaType: 'audio/ogg' };
+    const nomi = async () => ({ ok: true as const, text: 'nomi', language: null });
+    const refused = () => async () => ({ ok: false as const, retryable: false, error: 'transcription 401 invalid_api_key' });
+    const fresh = memoryBook(entry({ provider: 'openai', key: OPENAI_KEY }));
+    const t = ownKeyTranscriber({ nomi, book: fresh.book, make: refused, clock: () => NOW });
+    expect(await asWorkspace(B, () => t(audio))).toMatchObject({ text: 'nomi' });
+    expect(fresh.reported).toEqual([`failed:${B}:refused`]);
+    const old = memoryBook(entry({ provider: 'openai', key: OPENAI_KEY, failingSince: new Date(NOW - GRACE_MS - 1) }));
+    let heard = 0;
+    const late = ownKeyTranscriber({ nomi: async () => { heard += 1; return { ok: true as const, text: 'nomi', language: null }; },
+      book: old.book, make: refused, clock: () => NOW });
+    expect(await asWorkspace(B, () => late(audio))).toMatchObject({ ok: false, error: 'own key held' });
+    expect(heard).toBe(0);
+    expect(transcriptionFailureOf('transcription 429 insufficient_quota')).toBe('no_credit');
+    expect(transcriptionFailureOf('transcription 429 rate_limit_exceeded')).toBe('limited');
+    expect(transcriptionFailureOf('transcription 503')).toBeNull();
+    expect(transcriptionFailureOf('unsupported audio: audio/x')).toBeNull();
   });
 });
 
@@ -286,5 +311,14 @@ describe('rule 192 · the wiring', () => {
     const save = route.slice(route.indexOf('app.post(OWN_KEY_ACTION'), route.indexOf('app.post(OWN_KEY_REMOVE_ACTION'));
     expect(save).not.toMatch(/log\.(info|warn|error)/);
     expect(save).toContain('encryptSecret(key, deps.credentialKey)');
+  });
+});
+
+describe('rule 192 · work outside a tenant transaction names its workspace', () => {
+  it('the team groups\' questions, recaps and writes go on the workspace\'s own key', () => {
+    const s = src('src/teamGroups/handle.ts');
+    expect(s).toContain('asWorkspace(bid, () => answerFollowUp(');
+    expect(s).toContain('asWorkspace(bid, () => p.model.recap(');
+    expect(s).toContain('asWorkspace(bid, () => p.model.understand(');
   });
 });

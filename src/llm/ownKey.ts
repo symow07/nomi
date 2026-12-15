@@ -3,7 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { classifyProviderFailure, type ProviderFailure } from './providerFailure.js';
 import { llmClient, markAnsweredBy, requestExtrasFor, type LlmProvider } from './provider.js';
 import { openAiEmbeddings, type EmbeddingProvider } from './embed.js';
-import { whisperTranscriber, type Transcriber } from './transcribe.js';
+import { whisperTranscriber, type Transcriber, type TranscriptResult } from './transcribe.js';
 import { openTenantId } from '../db/client.js';
 
 /**
@@ -275,26 +275,55 @@ export function ownKeyEmbeddings(o: {
   };
 }
 
-/** Voice notes: their OpenAI key where they gave one (and it is not failing), else Nomi's transcriber, if any. */
+/**
+ * A refused transcription in the failure words of rule 192, from the status the transcriber reports
+ * ("transcription 429 insufficient_quota"). Null: not the key's fault (a bad file, their server down).
+ */
+export function transcriptionFailureOf(error: string): KeyFailure | null {
+  const m = /^transcription (\d{3})(?: (\S+))?/.exec(error);
+  if (!m) return null;
+  const status = Number(m[1]);
+  const code = m[2] ?? '';
+  if (status === 401 || status === 403) return 'refused';
+  if (status === 402 || /quota|billing|credit/i.test(code)) return 'no_credit';
+  if (status === 429) return 'limited';
+  return null;
+}
+
+const NOT_HEARD = (error: string): TranscriptResult => ({ ok: false, retryable: false, error });
+
+/**
+ * Voice notes, under the same rule 192 as every other call: an OpenAI key of theirs hears it; a failure of that key is
+ * recorded, Nomi's ear stands in for the 24 hours, and after them the note waits for a person. An Anthropic key has no
+ * ear, so Nomi's hears it while that key works, as search meanings stay on Nomi's. Without an ear of Nomi's, a key of
+ * theirs still hears.
+ */
 export function ownKeyTranscriber(o: {
   readonly nomi: Transcriber | undefined;
   readonly book: KeyBook;
   readonly workspace?: () => string | undefined;
+  readonly clock?: () => number;
   readonly make?: (key: string) => Transcriber;
-}): Transcriber | undefined {
+}): Transcriber {
   const workspace = o.workspace ?? workspaceOfCall;
+  const clock = o.clock ?? Date.now;
   const make = o.make ?? ((key: string) => whisperTranscriber({ apiKey: key, baseUrl: OWN_ENGINES.openai.baseURL }));
-  const nomi = o.nomi;
-  // No transcriber of Nomi's: none here either, and a voice note goes to a person as before.
-  if (!nomi) return undefined;
+  const nomi: Transcriber = o.nomi ?? (async () => NOT_HEARD('no transcriber configured'));
   return async (audio) => {
     const b = workspace();
-    const e = b ? o.book.entry(b) : null;
-    if (e?.provider === 'openai' && e.key && e.failingSince === null) {
-      const got = await make(e.key)(audio);
-      if (got.ok) return got;
-    }
-    return nomi(audio);
+    const route = b ? routeFor(o.book.entry(b), clock()) : ({ kind: 'nomi' } as const);
+    if (route.kind === 'nomi' || !b) return nomi(audio);
+    if (route.kind === 'held') return NOT_HEARD('own key held');
+    if (route.provider !== 'openai') return nomi(audio);
+    const got = await make(route.key)(audio);
+    if (got.ok) { o.book.answered(b); return got; }
+    const why = transcriptionFailureOf(got.error);
+    if (why !== null) o.book.failed(b, why);
+    // Not the key's fault and not worth a second try (a bad file): the same answer from Nomi's ear.
+    else if (!got.retryable) return got;
+    const now = routeFor(o.book.entry(b), clock());
+    if (now.kind === 'own' && now.thenNomi) return nomi(audio);
+    return NOT_HEARD('own key held');
   };
 }
 
