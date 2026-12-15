@@ -125,6 +125,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **Level in a row.** A Find or Use button sits on its field's line; a switch or list in the team table sits level with its word; Going live's time and button share one line.
    - Tests: `tests/parity/rule-187-phone-level.test.ts`.
 
+191. **Nomi installs from the browser, with no app store (the owner, 2026-12-14/15: "people on the phone can download it without it being on App Store and Google Play"; no migration; `phone.ts`, `installPage.ts`, `offlinePage.ts`, the script's `homeScreen`).** The manifest (`/manifest.webmanifest`: `id` and `start_url` `/app`, standalone, the seal's icons, maskable included) and the alert worker were G5b's; this rule makes the rest.
+   - **Full screen on an iPhone.** Every app page and the sign-in door carry `INSTALL_LINKS`: the manifest, the 180 px icon, and the iPhone's own tags (`apple-mobile-web-app-capable`, title "Nomi", the default status bar). The shell's viewport is `viewport-fit=cover`, so the bottom bars' `env(safe-area-inset-bottom)` clears the home indicator.
+   - **The worker on every page.** The page's script registers `/sw.js` on every page, not only when alerts are turned on, so a browser can offer to install it.
+   - **Offline, one page and nothing else.** The worker keeps ONE page, `/offline` (public, reads nothing, names no workspace; the mark, "No connection", Try again), fetched when it installs; on activation it deletes every other store. Only a GET that opens a page is handled: network first (with navigation preload), and the offline page only when the network fails. Nothing a person signed in to sees is ever kept on the phone, so nothing passes from one person to the next on a shared phone; forms, scripts, pictures and live answers are untouched.
+   - **Where to install.** `/app/install` (anyone signed in): one line, then three short step lists (iPhone or iPad with Safari's Share, Android with Chrome's menu, a computer with Chrome or Edge); the script puts this device's first, shows the browser's own "Install Nomi" button where it offers one (`beforeinstallprompt`), and says so when Nomi is already open as the installed app. Its doors: the profile pop-up's "Install Nomi" row and, on a phone, the More menu's; both hidden once Nomi runs installed (`display-mode: standalone`).
+   - **Today, on a phone.** The iPhone's alerts card (C8) became "Put Nomi on your home screen" for any phone not running it installed: the browser's Install where there is one, else "Show me how"; "Not now" puts it away on that phone for good.
+   - Tests: `tests/parity/g5b-phone.test.ts` (the worker keeps only the offline page and shows it offline; the head's tags), `third-party-gate.test.ts`, `navigation-ready.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)

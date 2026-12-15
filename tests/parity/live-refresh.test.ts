@@ -173,7 +173,10 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // under it) by tab, arrow key, swipe or a trackpad's sideways scroll — 77,284 measured; 76,100 became 77,300, deliberately.
     // The owner again (2026-12-14): one trackpad swipe moves one card and past the deck's ends stays the browser's back and
     // forward; Settings' close goes back from every page in its window — 77,497 measured; 77,300 became 77,600, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(77_600);
+    // Rule 191 (2026-12-15): Nomi installs from the browser — the worker registered on every page, the browser's own
+    // Install kept for a button, Today's card on any phone, the install page's own steps first — 79,351 measured;
+    // 77,600 became 79,400, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(79_400);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
@@ -185,9 +188,11 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // browser's own way to hand over a push subscription, `JSON.stringify(sub)`:
     // never words she reads. Area 2 adds one JSON Accept header and response reader for read-only reply validation.
     expect(LIVE_SCRIPT.match(/\.json\(\)|application\/json|JSON\.stringify\(sub\)/g)).toHaveLength(5);
+    // Rule 191 — and the browser's own install question, `installAsk.prompt()`, the one way to ask it: a method, never a word she reads.
+    expect(LIVE_SCRIPT.match(/installAsk\.prompt\(\)/g)).toHaveLength(1);
     // The panel also uses JavaScript's null literal for absent state and the backend's explicit no-draft identity.
     // Rendered owner copy is independently checked in the catalogue and page suites.
-    const text = LIVE_SCRIPT.replace(/\.json\(\)|application\/json|JSON\.stringify\(sub\)|\bnull\b/g, '').toLowerCase();
+    const text = LIVE_SCRIPT.replace(/\.json\(\)|application\/json|JSON\.stringify\(sub\)|installAsk\.prompt\(\)|\bnull\b/g, '').toLowerCase();
     for (const banned of [...BANNED_OWNER_TERMS, 'stack']) {
       const b = banned.toLowerCase();
       const hit = /^[a-z ]+$/.test(b) ? new RegExp(`(?<![a-z-])${b}(?![a-z-])`).test(text) : text.includes(b);

@@ -38,6 +38,7 @@ import { JURY_DOOR_EN, JURY_DOOR_ZH, JURY_DOOR_AR, JURY_DOOR_ES, JURY_DOOR_FR } 
 import { TEAM_GROUPS_EN, TEAM_GROUPS_ZH, TEAM_GROUPS_AR, TEAM_GROUPS_ES, TEAM_GROUPS_FR } from './teamGroups.js';
 import { JURY_G_EN, JURY_G_ZH, JURY_G_AR, JURY_G_ES, JURY_G_FR } from './juryG.js';
 import { COPILOT_JURY_EN, COPILOT_JURY_ZH, COPILOT_JURY_AR, COPILOT_JURY_ES, COPILOT_JURY_FR } from './copilotJury.js';
+import { INSTALL_APP_EN, INSTALL_APP_ZH, INSTALL_APP_AR, INSTALL_APP_ES, INSTALL_APP_FR } from './installApp.js';
 import { COPILOT_HERE_EN, COPILOT_HERE_ZH, COPILOT_HERE_AR, COPILOT_HERE_ES, COPILOT_HERE_FR } from './copilotHere.js';
 import { SETTINGS_PAGES_EN, SETTINGS_PAGES_ZH, SETTINGS_PAGES_AR, SETTINGS_PAGES_ES, SETTINGS_PAGES_FR } from './settingsPages.js';
 import { SETTINGS_SEARCH_EN, SETTINGS_SEARCH_ZH, SETTINGS_SEARCH_AR, SETTINGS_SEARCH_ES, SETTINGS_SEARCH_FR } from './settingsSearch.js';
@@ -94,6 +95,7 @@ const EN = {
   ...JURY_G_EN,
   ...COPILOT_JURY_EN,
   ...COPILOT_HERE_EN,
+  ...INSTALL_APP_EN,
   ...SETTINGS_PAGES_EN,
   ...SETTINGS_SEARCH_EN,
   ...SETTINGS_CHANNELS_EN,
@@ -123,8 +125,6 @@ const EN = {
   'split.waiting.oldest': 'longest {time}',
   'split.waiting.byChannel': 'By channel',
   'split.waiting.byPerson': 'By person',
-  'split.a2hs.title': 'Get alerts on this iPhone',
-  'split.a2hs.go': 'Turn on alerts',
   'split.a2hs.dismiss': 'Not now',
   'split.q.price': 'Send {name} the price?',
   'split.q.price.anon': 'Send this customer the price?',
@@ -6141,6 +6141,7 @@ const ZH: Record<MessageKey, string> = {
   ...JURY_G_ZH,
   ...COPILOT_JURY_ZH,
   ...COPILOT_HERE_ZH,
+  ...INSTALL_APP_ZH,
   ...SETTINGS_PAGES_ZH,
   ...SETTINGS_SEARCH_ZH,
   ...SETTINGS_CHANNELS_ZH,
@@ -6170,8 +6171,6 @@ const ZH: Record<MessageKey, string> = {
   'split.waiting.oldest': '最久 {time}',
   'split.waiting.byChannel': '按渠道',
   'split.waiting.byPerson': '按负责人',
-  'split.a2hs.title': '在这台 iPhone 上接收提醒',
-  'split.a2hs.go': '开启提醒',
   'split.a2hs.dismiss': '暂不',
   'split.q.price': '把价格发给 {name}？',
   'split.q.price.anon': '把价格发给这位客户？',
@@ -12214,6 +12213,7 @@ const AR: Record<MessageKey, string> = {
   ...JURY_G_AR,
   ...COPILOT_JURY_AR,
   ...COPILOT_HERE_AR,
+  ...INSTALL_APP_AR,
   ...SETTINGS_PAGES_AR,
   ...SETTINGS_SEARCH_AR,
   ...SETTINGS_CHANNELS_AR,
@@ -12243,8 +12243,6 @@ const AR: Record<MessageKey, string> = {
   'split.waiting.oldest': 'الأطول {time}',
   'split.waiting.byChannel': 'حسب القناة',
   'split.waiting.byPerson': 'حسب الشخص',
-  'split.a2hs.title': 'تلقّي التنبيهات على هذا الـiPhone',
-  'split.a2hs.go': 'تفعيل التنبيهات',
   'split.a2hs.dismiss': 'ليس الآن',
   'split.q.price': 'إرسال السعر إلى {name}؟',
   'split.q.price.anon': 'إرسال السعر إلى هذا العميل؟',
@@ -18289,6 +18287,7 @@ const ES: Record<MessageKey, string> = {
   ...JURY_G_ES,
   ...COPILOT_JURY_ES,
   ...COPILOT_HERE_ES,
+  ...INSTALL_APP_ES,
   ...SETTINGS_PAGES_ES,
   ...SETTINGS_SEARCH_ES,
   ...SETTINGS_CHANNELS_ES,
@@ -18318,8 +18317,6 @@ const ES: Record<MessageKey, string> = {
   'split.waiting.oldest': 'la más larga {time}',
   'split.waiting.byChannel': 'Por canal',
   'split.waiting.byPerson': 'Por persona',
-  'split.a2hs.title': 'Recibe avisos en este iPhone',
-  'split.a2hs.go': 'Activar avisos',
   'split.a2hs.dismiss': 'Ahora no',
   'split.q.price': '¿Enviar el precio a {name}?',
   'split.q.price.anon': '¿Enviar el precio a este cliente?',
@@ -24304,6 +24301,7 @@ const FR: Record<MessageKey, string> = {
   ...JURY_G_FR,
   ...COPILOT_JURY_FR,
   ...COPILOT_HERE_FR,
+  ...INSTALL_APP_FR,
   ...SETTINGS_PAGES_FR,
   ...SETTINGS_SEARCH_FR,
   ...SETTINGS_CHANNELS_FR,
@@ -24333,8 +24331,6 @@ const FR: Record<MessageKey, string> = {
   'split.waiting.oldest': 'la plus longue {time}',
   'split.waiting.byChannel': 'Par canal',
   'split.waiting.byPerson': 'Par personne',
-  'split.a2hs.title': 'Recevoir les alertes sur cet iPhone',
-  'split.a2hs.go': 'Activer les alertes',
   'split.a2hs.dismiss': 'Plus tard',
   'split.q.price': 'Envoyer le prix à {name} ?',
   'split.q.price.anon': 'Envoyer le prix à ce client ?',

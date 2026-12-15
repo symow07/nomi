@@ -643,11 +643,15 @@ function waitingGlance(w: NonNullable<TodayData['waiting']>, locale: Locale, now
   return `<div class="sp-waiting">${w.oldest ? `<p class="sp-wold">${esc(t(locale, 'split.waiting.oldest', { time: show.waited(locale, w.oldest, now) }))}</p>` : ''}${channels}${holders}</div>`;
 }
 
-/** Jury fix C0/C8 — the iPhone's one extra step for alerts, shown by the page's script only where it applies. */
+/**
+ * Jury fix C0/C8, widened by rule 191 (2026-12-15) — on a phone that has not installed Nomi, one card offers it:
+ * the browser's own Install where it has one (Android), else "Show me how" (`/app/install`; an iPhone has no
+ * Install button). Shown by the page's script only where it applies; "Not now" puts it away on that phone.
+ */
 const homeScreenCard = (locale: Locale): string => `<section class="sp-card sp-a2hs" data-homescreen hidden aria-labelledby="sp-a2hs">
-    <h2 class="sp-cap" id="sp-a2hs">${esc(t(locale, 'split.a2hs.title'))}</h2>
-    <p>${esc(t(locale, 'alerts.phone.iphone'))}</p>
-    <div class="sp-acts"><a class="sp-btn" href="/app/settings/alerts">${esc(t(locale, 'split.a2hs.go'))}</a><button class="sp-btn" type="button" data-homescreen-dismiss>${esc(t(locale, 'split.a2hs.dismiss'))}</button></div>
+    <h2 class="sp-cap" id="sp-a2hs">${esc(t(locale, 'install.card.title'))}</h2>
+    <p>${esc(t(locale, 'install.card.body'))}</p>
+    <div class="sp-acts"><button class="sp-btn" type="button" data-install-now hidden>${esc(t(locale, 'install.now'))}</button><a class="sp-btn" href="/app/install" data-install-how>${esc(t(locale, 'install.card.how'))}</a><button class="sp-btn" type="button" data-homescreen-dismiss>${esc(t(locale, 'split.a2hs.dismiss'))}</button></div>
   </section>`;
 
 // ── The page ─────────────────────────────────────────────────────────────────

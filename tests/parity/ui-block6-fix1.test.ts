@@ -121,11 +121,14 @@ describe('UI Block 6 fix 1 — the live-refresh pin says the limit it asserts', 
   // The owner (2026-12-11) to 75,300: a page's notice goes to the corner with an X.
   // Rule 166 (2026-12-11) to 76,100: Today's deck of cards and its tabs. The owner (2026-12-14) to 77,300: the deck
   // moves as a pile of cards. Then to 77,600: one swipe moves one card; Settings' close from every page in its window.
-  it('the comment above the 77,600 ceiling names 77,600 and what it measured', () => {
+  // Rule 191 (2026-12-15) to 79,400: Nomi installs from the browser.
+  it('the comment above the 79,400 ceiling names 79,400 and what it measured', () => {
     const test = src('./live-refresh.test.ts');
-    const at = test.indexOf('toBeLessThan(77_600)');
+    const at = test.indexOf('toBeLessThan(79_400)');
     expect(at).toBeGreaterThan(0);
     const comment = test.slice(test.lastIndexOf('// Block 2 fix round 2', at), at);
+    expect(comment).toContain('79,400');
+    expect(comment).toContain('79,351');
     expect(comment).toContain('77,600');
     expect(comment).toContain('77,497');
     expect(comment).toContain('77,300');
