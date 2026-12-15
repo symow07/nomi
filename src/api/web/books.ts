@@ -214,6 +214,8 @@ export const ACCOUNTANT_ALSO: ReadonlySet<string> = new Set([
   'POST /logout', 'GET /app/help/page', 'GET /app/help', 'GET /app/settings/account', 'POST /app/settings/account/password', 'GET /app/settings/language',
   // Rule 104 — Account's one Save: their own password and their own language.
   'POST /app/settings/personal/account',
+  // Rule 191 — how to install Nomi: the profile pop-up offers it to everyone signed in.
+  'GET /app/install',
 ]);
 
 export const booksRouteOf = (method: string, url: string | undefined): (typeof BOOKS_ROUTES)[number] | null =>
