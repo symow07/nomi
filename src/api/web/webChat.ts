@@ -174,6 +174,7 @@ function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentN
 function waitFor(){waitTill=Date.now()+45000;typing();[2500,5000,9000,14000,20000,30000,45000].forEach(function(t){setTimeout(function(){look();typing();},t);});}
 var asks=document.querySelectorAll('form.chat-ask');for(var i=0;i<asks.length;i++)asks[i].addEventListener('submit',function(e){var t=this.querySelector('input[name=text]').value;e.preventDefault();var ta=f.querySelector('textarea');ta.value=t;var box=document.querySelector('.chat-asks');if(box)box.parentNode.removeChild(box);if(f.requestSubmit)f.requestSubmit();else f.submit();});
 f.querySelector('textarea').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(this.value.trim()){if(f.requestSubmit)f.requestSubmit();else f.submit();}}});
+window.addEventListener('message',function(e){var q=e.source===parent&&e.data?e.data.nomiChatPage:null;if(typeof q!=='string'||q.charAt(0)!=='/'||q.length>200)return;var pi=f.querySelector('input[name=p]');if(pi)pi.value=q;});
 var cl=document.querySelector('[data-close]');if(cl)cl.addEventListener('click',function(){try{parent.postMessage('nomi-chat-close','*')}catch(e){}});
 setInterval(function(){if(document.hidden)return;fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.text():m}).then(function(n){if(n!==m)look();}).catch(function(){});},E);})();</script>`;
 }

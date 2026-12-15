@@ -24,11 +24,12 @@ describe('rule 193 · reading a page address', () => {
     expect(productWords('/en/products/rose-lip-oil?variant=4')).toBe('rose lip oil');
     expect(productWords('/collections/lips/products/matte_lipstick.html')).toBe('matte lipstick');
     expect(productWords('/p/12345')).toBeNull();
-    expect(productWords('/shop/linen-shirt/98765/')).toBe('linen shirt');
+    expect(productWords('/product-page/linen-shirt/98765/')).toBe('linen shirt');
+    expect(productWords('/shop/p/linen-shirt')).toBe('linen shirt');
     expect(productWords('/produit/cr%C3%A8me-de-nuit')).toBe('crème de nuit');
   });
-  it('pages that show no one product name none', () => {
-    for (const p of ['/', '/cart', '/checkout', '/pages/shipping', '/policies/refund-policy', '/collections/all', '/products', '/blogs/news/spring', '/en/']) {
+  it('pages that show no one product name none: a collection or category lists many', () => {
+    for (const p of ['/collections/lips', '/en/collections/summer-dresses', '/category/serums/', '/shop/linen-shirt', '/', '/cart', '/checkout', '/pages/shipping', '/policies/refund-policy', '/collections/all', '/products', '/blogs/news/spring', '/en/']) {
       expect(productWords(p)).toBeNull();
     }
   });

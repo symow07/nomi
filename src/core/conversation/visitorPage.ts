@@ -29,6 +29,10 @@ const GENERIC = new Set([
   'www', 'html', 'htm', 'php', 'aspx', 'variant', 'variants', 'view', 'details', 'detail', 'dp', 'gp',
 ]);
 
+/** Address parts that open a list of many products, and parts that open one product's page. */
+const LISTS: ReadonlySet<string> = new Set(['collections', 'collection', 'category', 'categories', 'c', 'catalog', 'catalogue', 'tag', 'tags', 'shop', 'store', 'boutique', 'tienda', 'search', 'brands', 'brand']);
+const ONE: ReadonlySet<string> = new Set(['products', 'product', 'produit', 'produits', 'producto', 'productos', 'p', 'item', 'items', 'dp', 'gp']);
+
 /** Pages that show no one product, whatever their address's last word. */
 const NOT_A_PRODUCT = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:cart|checkout|account|login|search|pages|policies|blogs?|contact|about|faq)(?:\/|$)/i;
 
@@ -45,6 +49,10 @@ export function productWords(path: string): string | null {
   const clean = path.split(/[?#]/)[0] ?? '';
   if (NOT_A_PRODUCT.test(clean)) return null;
   const parts = clean.split('/').filter((s) => s.length > 0);
+  // A collection or category page lists many products: it names none, unless a product's own part follows
+  // ("/collections/lips/products/rose-lip-oil").
+  const lastKind = (set: ReadonlySet<string>): number => parts.reduce((at, p, i) => set.has(p.toLowerCase()) ? i : at, -1);
+  if (lastKind(LISTS) > lastKind(ONE)) return null;
   // The last part that is a word, not a kind of page and not a number or an id.
   for (let i = parts.length - 1; i >= 0; i--) {
     let seg = parts[i]!;
