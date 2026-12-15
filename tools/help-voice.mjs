@@ -10,7 +10,8 @@
  *   railway run --service nomi -- node tools/help-voice.mjs --lessons welcome --locales en
  *
  * Output: `assets/help/voice/<lesson>.<locale>.<n>.mp3`, one per spoken line. A line whose file exists and whose
- * words have not changed is not asked for again (`<lesson>.<locale>.json` keeps the words each file was made from).
+ * words and voice have not changed is not asked for again (`<lesson>.<locale>.json` keeps what each file was made
+ * from).
  */
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -39,9 +40,11 @@ for (const id of wanted) {
     const ledger = JSON.parse(await readFile(ledgerFile, 'utf8').catch(() => '{}'));
     const lines = lesson.beats.map((b) => b.say?.[locale]).filter((s) => s !== undefined);
     if (lines.length !== lesson.beats.filter((b) => b.say).length) { console.error(`✗ ${id} has lines missing in ${locale}`); process.exit(2); }
+    const how = `${VOICE.model} ${VOICE.voice}: ${VOICE.instructions[locale] ?? VOICE.instructions.en}`;
+    const made = {};
     for (const [n, text] of lines.entries()) {
       const file = path.join(OUT, `${id}.${locale}.${n + 1}.mp3`);
-      if (ledger[n + 1] === text && (await readFile(file).then(() => true, () => false))) continue;
+      if (ledger.voice === how && ledger[n + 1] === text && (await readFile(file).then(() => true, () => false))) { made[n + 1] = text; continue; }
       const res = await fetch(`${base}/audio/speech`, {
         method: 'POST',
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
@@ -49,10 +52,10 @@ for (const id of wanted) {
       });
       if (!res.ok) { console.error(`✗ ${id}.${locale}.${n + 1}: OpenAI answered ${res.status} ${(await res.text()).slice(0, 200)}`); process.exit(1); }
       await writeFile(file, Buffer.from(await res.arrayBuffer()));
-      ledger[n + 1] = text; asked++;
+      made[n + 1] = text; asked++;
       console.log(`✓ ${path.relative(ROOT, file)}`);
     }
-    await writeFile(ledgerFile, JSON.stringify(ledger, null, 2) + '\n');
+    await writeFile(ledgerFile, JSON.stringify({ voice: how, ...made }, null, 2) + '\n');
   }
 }
 console.log(`${asked} line(s) read aloud; the rest were already there.`);
