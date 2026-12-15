@@ -14,9 +14,9 @@ takes the next free number, a line here, and its text in the area's file.
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
 | Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; alerts. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
-| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator-only work. |
+| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator work. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
-| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Who changes money, billing, the public site, passwords, deletion. |
+| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Money, billing, the public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
 
 ## Every rule, by number
@@ -40,7 +40,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **15** A buyer's data can be deleted; /data-deletion says how · [`money`](rules/money.md)
 - **16** The conversation page always shows the newest messages · [`inbox`](rules/inbox.md)
 - **17** Errors are reported and the app has a heartbeat · [`operations`](rules/operations.md)
-- **18** Asked in chat to delete their data: a person answers, the assistant says nothing · [`assistant`](rules/assistant.md)
+- **18** Asked in chat to delete their data: a person answers, not the assistant · [`assistant`](rules/assistant.md)
 - **19** "Wants a person", in two layers · [`assistant`](rules/assistant.md)
 - **20** Buyers is ONE list · [`inbox`](rules/inbox.md)
 - **21** A page left open says when something new arrived · [`inbox`](rules/inbox.md)
@@ -96,11 +96,11 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **71** The installation has a daily spend ceiling; past it the beta waits · [`operations`](rules/operations.md)
 - **72** The sign-up's own guards before open mode · [`workspaces`](rules/workspaces.md)
 - **73** The operator approves each workspace's first connection · [`workspaces`](rules/workspaces.md)
-- **74** A workspace with no channel in 90 days goes — OFF until the owner turns it on · [`workspaces`](rules/workspaces.md)
+- **74** A workspace with no channel in 90 days goes (OFF until the owner says) · [`workspaces`](rules/workspaces.md)
 - **75** Billing · [`money`](rules/money.md)
 - **76** The site's button follows sign-up as it stands · [`money`](rules/money.md)
 - **77** Lists the parser cannot read, and the pages of her own site · [`products`](rules/products.md)
-- **78** A shared post or a story reply is matched to a product by the shop's own caption · [`assistant`](rules/assistant.md)
+- **78** A shared post or story reply matched to a product by the shop's caption · [`assistant`](rules/assistant.md)
 - **79** The owner's pages in Spanish · [`words`](rules/words.md)
 - **80** A business's OWN WhatsApp number; after 24 hours, one approved template · [`channels`](rules/channels.md)
 - **81** The guided path, with videos · [`pages`](rules/pages.md)
@@ -149,7 +149,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **122** Every owner page in the owner's language; a page that sends someone away says why · [`words`](rules/words.md)
 - **126** Assistant brain 1: reads the conversation, today's price, no dead ends · [`assistant`](rules/assistant.md)
 - **127** The assistant's brain, part 2: "where is my order?" is its own kind of reply · [`assistant`](rules/assistant.md)
-- **123** Ask it as a customer; topics that come to you; "Did my change break anything?" · [`assistant`](rules/assistant.md)
+- **123** Ask as a customer; topics come to you; "Did my change break anything?" · [`assistant`](rules/assistant.md)
 - **124** The assistant in the team's own staff groups, on Telegram · [`assistant`](rules/assistant.md)
 - **125** The rail says its words; Search, Alerts and Help at its foot; one Stop · [`pages`](rules/pages.md)
 - **128** The phone shell and the shared language work · [`pages`](rules/pages.md)
@@ -176,7 +176,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **150** One truth per fact, on every page · [`pages`](rules/pages.md)
 - **151** The lift: type, lines, alignment; one state mark; no fold for a short choice · [`pages`](rules/pages.md)
 - **152** Settings is a window over the app; rounder, with no frames · [`settings`](rules/settings.md)
-- **153** The answer bank: a good answer is said again, even when every model is down · [`assistant`](rules/assistant.md)
+- **153** The answer bank: a good answer is said again, even with every model down · [`assistant`](rules/assistant.md)
 - **154** No name of its own to customers: "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
 - **156** Help in the profile pop-up; no underlines; pages ready on hover · [`pages`](rules/pages.md)
@@ -221,6 +221,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **195** The operator's console · [`workspaces`](rules/workspaces.md)
 - **196** No "?" on pages; Help opens the page's help · [`pages`](rules/pages.md)
 - **197** Website chat window: calm and white · [`channels`](rules/channels.md)
+- **198** Today's pipeline stages centred · [`pages`](rules/pages.md)
 
 ## Read next
 
