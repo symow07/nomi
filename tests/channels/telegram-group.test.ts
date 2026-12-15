@@ -111,7 +111,8 @@ describe('what a group may be told', () => {
     for (const id of MONEY_ENTRIES) expect(noMoney).not.toContain(id);
     expect(noMoney).toContain('B1');
     expect(noMoney).toContain('D11');
-    expect(entriesFor('team', true)).toHaveLength(CATALOGUE.length);
+    // Rule 189 — every entry but P1 (the app page Copilot is opened over; a group chat has none).
+    expect(entriesFor('team', true)).toEqual(CATALOGUE.map((e) => e.id).filter((id) => id !== 'P1'));
   });
 
   it('the team level holds only while everyone in the group is a matched team member', () => {

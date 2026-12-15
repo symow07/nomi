@@ -32,6 +32,7 @@ import type { Product, PriceTier, PricingPolicy, NegotiationRule } from '../core
 import { chosenName } from '../db/assistants.js';
 import { conversationUrl } from '../core/owner/addresses.js';
 import { PEOPLE_DRAWN, type Picture } from './picture.js';
+import { HERE_FACTS, type Here } from './here.js';
 
 /**
  * THE ADVISOR'S READS — the ONLY place an advisor fact comes from (the owner, 2026-10-06: "every factual
@@ -78,7 +79,22 @@ export type ReadCtx = {
    * knowledge says, what was told customers before). Never a source of facts: it only chooses which records are read.
    */
   readonly question?: string;
+  /**
+   * Rule 189 — the page Copilot was opened over (src/advisor/here.ts), and the one record it is about, read by
+   * `hereFocus`. Never a source of facts on its own: it says which page P1 describes, and which customer "this
+   * customer" is. Absent: Copilot was opened over no page it knows.
+   */
+  readonly here?: Here | null;
+  readonly focus?: Focus;
 };
+
+/** Rule 189 — the one record on screen, by id and by the name the reads know it by; null where the page has none. */
+export type Focus = {
+  readonly customerId: string | null; readonly customer: string | null;
+  readonly productId: string | null; readonly product: string | null;
+  readonly reference: string | null;
+};
+export const NO_FOCUS: Focus = { customerId: null, customer: null, productId: null, product: null, reference: null };
 
 /** H1 (jury fix) — one record a line came from: a link inside this workspace, and its name. */
 export type Source = { readonly label: string; readonly href: string };
@@ -309,6 +325,11 @@ async function findCustomers(tx: Tx, said: string): Promise<{ readonly id: strin
 /** One customer named in the question, or the sheet that says why not. */
 async function oneCustomer(ctx: ReadCtx, tx: Tx): Promise<{ readonly id: string; readonly name: string | null } | Sheet> {
   const said = ctx.params.customer;
+  // Rule 189 — the customer on screen, by id: named by the page (no name in the question), or by their own name.
+  const f = ctx.focus;
+  if (f?.customerId && (!said || (f.customer !== null && said.trim().toLowerCase() === f.customer.trim().toLowerCase()))) {
+    return { id: f.customerId, name: f.customer };
+  }
   if (!said) return nothing('advisor.none.whichCustomer');
   const found = await findCustomers(tx, said);
   if (found.length === 0) return nothing('advisor.none.noSuchCustomer', { name: said });
@@ -980,12 +1001,16 @@ async function products(ctx: ReadCtx): Promise<Sheet> {
      where p.is_active and (${ctx.params.product}::text is null or position(lower(${ctx.params.product ?? ''}) in lower(p.name)) > 0)
      order by p.name, t.min_qty nulls first limit 80`.execute(tx)).rows);
   if (rows.length === 0) return ctx.params.product ? nothing('advisor.none.noSuchProduct', { name: ctx.params.product }, PRODUCTS) : nothing('advisor.none.products', undefined, PRODUCTS);
+  // Rule 189 — "how many products are there?": the count is a fact of its own (the model never counts lines).
+  const many = ctx.params.product ? null : await ro(ctx, async (tx) => (await sql<{ n: number }>`
+    select count(*)::int as n from products where is_active`.execute(tx)).rows[0]!.n);
   const lines = rows.map((r) => {
     const m = r.price !== null && r.currency ? moneyOr(ctx, r.price, r.currency) : null;
     return m ? L(ctx, 'advisor.k.tier', { name: r.name, min: r.min_qty === null ? '1' : show.count(ctx.locale, r.min_qty), unit: r.unit, price: m })
       : L(ctx, 'advisor.k.noPriceOne', { name: r.name });
   });
-  return sheet(cap(ctx, lines, 25), rows.map((r) => r.name), PRODUCTS);
+  return sheet([...(many !== null ? [L(ctx, 'here.k.products', { n: count(ctx, many) })] : []), ...cap(ctx, lines, 25)],
+    rows.map((r) => r.name), PRODUCTS);
 }
 
 /** F2 — what sells best (new): the period's standing orders grouped by product (one product per order). */
@@ -1248,7 +1273,71 @@ async function toldBefore(ctx: ReadCtx): Promise<Sheet> {
   });
 }
 
-/** Every read, by catalogue id (src/advisor/catalogue.ts). 50 in all: 37 grounded, 3 split, 8 new, 2 approved metrics. */
+// ── P · The page Copilot is opened over (rule 189) ───────────────────────────
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Rule 189 — the one record the page is about (a conversation's customer, a customer, a product, an order), read in
+ * this workspace only (row security): an id from another workspace, or one of the owner's own tests, finds nothing.
+ */
+export async function hereFocus(ctx: Omit<ReadCtx, 'params'>, here: Here | null | undefined): Promise<Focus> {
+  const id = here?.id;
+  if (!here || !id || !UUID_RE.test(id)) return NO_FOCUS;
+  return ro({ ...ctx, params: { period: null, customer: null, product: null, reference: null } }, async (tx) => {
+    switch (here.kind) {
+      case 'customer': case 'conversation': {
+        const r = (await (here.kind === 'customer'
+          ? sql<{ id: string; name: string | null }>`
+              select cl.id::text as id, cl.display_name as name from clients cl
+               where cl.id = ${id}::uuid and exists (select 1 from conversations c where c.client_id = cl.id and not c.owner_testing)`
+          : sql<{ id: string; name: string | null }>`
+              select cl.id::text as id, cl.display_name as name from conversations c join clients cl on cl.id = c.client_id
+               where c.id = ${id}::uuid and not c.owner_testing`).execute(tx)).rows[0];
+        return r ? { ...NO_FOCUS, customerId: r.id, customer: r.name } : NO_FOCUS;
+      }
+      case 'product': {
+        const r = (await sql<{ name: string }>`select name from products where id = ${id}::uuid`.execute(tx)).rows[0];
+        return r ? { ...NO_FOCUS, productId: id, product: r.name } : NO_FOCUS;
+      }
+      case 'order': {
+        const r = (await sql<{ ref: string; client: string | null; name: string | null }>`
+          select o.order_reference as ref, o.client_id::text as client, cl.display_name as name
+            from orders o left join clients cl on cl.id = o.client_id where o.id = ${id}::uuid and ${notOwnerTesting('o.conversation_id')}`.execute(tx)).rows[0];
+        return r ? { ...NO_FOCUS, reference: r.ref, customerId: r.client, customer: r.name } : NO_FOCUS;
+      }
+      default: return NO_FOCUS;
+    }
+  });
+}
+
+/**
+ * P1 — WHICH PAGE THIS IS, AND WHAT IS ON IT (rule 189). The page's name, then the facts of the read that shows the
+ * same thing (`HERE_FACTS`: the Inbox's "needs you" on the Inbox, the product count and list on Products, one
+ * customer's card on their record…), as they are now. A page the advisor reads nothing of (Books, Settings, Help) is
+ * its name alone. Opened over no page it knows: its fixed sentence.
+ */
+async function pageNow(ctx: ReadCtx): Promise<Sheet> {
+  const here = ctx.here;
+  if (!here) return nothing('here.none');
+  const f = ctx.focus ?? NO_FOCUS;
+  const on = f.customer && (here.kind === 'customer' || here.kind === 'conversation')
+    ? L(ctx, `here.on.${here.kind}`, { name: f.customer })
+    : f.product && here.kind === 'product' ? L(ctx, 'here.on.product', { name: f.product })
+    : f.reference && here.kind === 'order' ? L(ctx, 'here.on.order', { ref: f.reference })
+    : L(ctx, 'here.on', { page: L(ctx, `here.page.${here.kind}`) });
+  const facts = HERE_FACTS[here.kind];
+  // A page about one record whose record is not found (deleted, another workspace's) is its name alone.
+  const lost = (here.kind === 'customer' || here.kind === 'conversation') ? !f.customerId : here.kind === 'product' ? !f.productId : here.kind === 'order' ? !f.reference : false;
+  const read = facts && !lost ? READS[facts.entry] : undefined;
+  if (!read) return sheet([on], [f.customer ?? '', f.product ?? '']);
+  const params: Params = { period: facts!.period ?? null, customer: f.customer, product: f.product, reference: f.reference };
+  const s = await read({ ...ctx, params });
+  const lines = s.empty ? [t(ctx.locale, s.none ?? 'advisor.failed', { ...(s.noneParams ?? {}) })] : s.lines;
+  return { ...s, empty: false, lines: [on, ...lines], names: [...s.names, ...(f.customer ? [f.customer] : []), ...(f.product ? [f.product] : [])] };
+}
+
+/** Every read, by catalogue id (src/advisor/catalogue.ts). 55 in all. */
 export const READS: Readonly<Record<string, (ctx: ReadCtx) => Promise<Sheet>>> = {
   A1: customersCount, A2: customersList, A3: customerAbout, A4: lastContact, A5: recentContacts, A6: newCustomers,
   A7: bestCustomers, A8: regulars, A10: channels,
@@ -1280,6 +1369,7 @@ export const READS: Readonly<Record<string, (ctx: ReadCtx) => Promise<Sheet>>> =
   F1: products, F2: bestSellers, F3: mostAsked, F4: noPrice,
   G1: alone, G2: handled, G3: aloneVsApproved, G4: edits, G5: gaps, G6: reasons, G7: checks, G8: hold,
   H1: terms, H2: hours, H3: knowledge, H4: knowledgeAbout, H5: toldBefore,
+  P1: pageNow,
 };
 
 /** The workspace's customers' and products' names: an answer may name only those its facts carry. */

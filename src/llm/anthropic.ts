@@ -527,7 +527,7 @@ const ADVISOR_REQUEST = { timeout: 30_000, maxRetries: 1 } as const;
  */
 export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, extra: RequestExtras = {}): AdvisorModel {
   return {
-    async recognise({ question, entries, earlier }) {
+    async recognise({ question, entries, earlier, page }) {
       const res = await client.messages.create({
         model,
         ...extra,
@@ -550,6 +550,15 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
               'then copy the name or value from there. A pronoun in any language counts ("她", "他"), and so does a verb about one person with no name, ' +
               'in a language that drops the subject ("¿Cuándo nos escribió?"). Never take a name or value from them otherwise.\n' +
               earlier.slice(-3).map((e, i) => `${i + 1}. "${e.question.slice(0, 300)}" -> ${e.entry} ${JSON.stringify(e.params)}`).join('\n')
+            : '') +
+          // Rule 189 — the page the owner is looking at while asking. It decides what "this", "here", "these" or a bare
+          // "how many?" are about; it never supplies a name or a value (the code fills the record on screen itself).
+          (page
+            ? `\n\nThe owner is looking at this page while asking: ${page.slice(0, 200)}. ` +
+              'When the question says "this", "here", "these", "this page", or asks something without saying about what ' +
+              '("how many are there?", "what does it cost?"), it is about this page: pick the entry about what this page shows. ' +
+              'A question about which page this is, or what the page shows, is P1. Leave "customer", "product" and "reference" null ' +
+              'unless the question itself writes them.'
             : ''),
         messages: [{ role: 'user', content: question.slice(0, 1000) }],
       }, ADVISOR_REQUEST);

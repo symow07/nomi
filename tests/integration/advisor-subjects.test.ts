@@ -36,7 +36,10 @@ const NAMES_CUSTOMERS = ['A2', 'A3', 'A4', 'A5', 'A7', 'A8', 'B1', 'B7', 'C1', '
 const QUOTES_CUSTOMERS = ['G5'] as const;
 /** The entries that never name or quote one: counts, totals, products, the assistant, the business. */
 const NAMES_NO_CUSTOMER = ['A1', 'A6', 'A10', 'B2', 'B3', 'B4', 'B5', 'B8', 'B9', 'B10', 'D1', 'D2', 'D4', 'D5', 'D7', 'D8', 'E5',
-  'F1', 'F2', 'F3', 'F4', 'G1', 'G2', 'G3', 'G4', 'G6', 'G7', 'G8', 'H1', 'H2', 'H3', 'H4'] as const;
+  'F1', 'F2', 'F3', 'F4', 'G1', 'G2', 'G3', 'G4', 'G6', 'G7', 'G8', 'H1', 'H2', 'H3', 'H4',
+  // Rule 189 — P1 names nobody unless opened over one customer's page; there it is A3's sheet, with A3's subjects
+  // (tests/integration/copilot-here.test.ts). Asked here, over no page, it is its fixed sentence.
+  'P1'] as const;
 
 describe('the advisor\'s subjects · every factual entry is classified', () => {
   it('the three lists are exactly the catalogue\'s grounded, new and metric entries, each once (opinions cite these; not stored runs nothing)', () => {

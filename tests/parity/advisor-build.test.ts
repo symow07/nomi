@@ -144,6 +144,8 @@ describe('the wall · the advisor reaches no send, queue, model, pipeline or set
       '../db/opsFlags.js: loadKillSwitches',
       '../db/ramp.js: rampState',
       '../db/zone.js: zoneOf',
+      // Rule 189 — which read shows a page's facts: data, from a file that imports nothing (src/advisor/here.ts).
+      './here.js: HERE_FACTS',
       // The picture of an answer (2026-11-26): how many people a picture draws — a number, from a file that imports nothing.
       './picture.js: PEOPLE_DRAWN',
       'kysely: sql',
@@ -246,14 +248,15 @@ describe('the catalogue · every question has a read or a fixed sentence; opinio
   // The picture of an answer (the owner, 2026-11-26): B10, where the business stands, is the read the flow is drawn from.
   // Jury fix H1 (2026-12-07, DESK-7): H4 (what the business's taught answers say, searched by the question) and H5 (what
   // was told customers before) — two new reads, so Copilot answers from knowledge and past conversations.
-  it('the approved shape: 37 grounded and 3 split (built as grounded), 12 new, 2 metrics, 8 not stored, 7 opinions — 69 entries, 54 reads', () => {
+  // Rule 189 (the owner, 2026-12-15): P1, which page Copilot was opened over and what is on it — one new read.
+  it('the approved shape: 37 grounded and 3 split (built as grounded), 13 new, 2 metrics, 8 not stored, 7 opinions — 70 entries, 55 reads', () => {
     expect(new Set(CATALOGUE.map((e) => e.id)).size).toBe(CATALOGUE.length);
     expect(kinds('grounded')).toHaveLength(40);
-    expect(kinds('new')).toHaveLength(12);
+    expect(kinds('new')).toHaveLength(13);
     expect(kinds('metric')).toEqual(['B8', 'D8']);
     expect(kinds('notStored')).toEqual(['A9', 'B6', 'D6', 'D9', 'D10', 'F5', 'F6', 'H2n']);
     expect(kinds('opinion')).toEqual(['G9', 'I1', 'I2', 'I3', 'I4', 'I5', 'I6']);
-    expect(Object.keys(READS)).toHaveLength(54);
+    expect(Object.keys(READS)).toHaveLength(55);
     expect(Object.keys(READS).sort()).toEqual([...kinds('grounded'), ...kinds('new'), ...kinds('metric')].sort());
   });
 
