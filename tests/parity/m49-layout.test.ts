@@ -347,6 +347,8 @@ describe('M49 · buttons and empty states', () => {
       // The owner's correction (2026-10-04) — "+2 / more" on two lines under the centred faces, clear of the chosen day's ring.
       // Jury fix G1/G2 — the product's photo box: its one line, "Choose a photo, or drop it here", centred in the square.
       ['productsStyle.ts  .pd-drop', 'the empty photo box\'s invitation, centred in its square drop target'],
+      // Rule 191 — the page an installed Nomi shows with no connection: the mark, two lines and Try again, centred alone on the screen.
+      ['offlinePage.ts  main.offline', 'the offline page: the mark, its two lines and one button, alone in the middle of the screen'],
       ['layout.ts  .mo-more', '"+N more" in a day\'s narrow cell on a phone, centred under the faces it follows when it takes two lines'],
     ]);
     const rogue: string[] = [];

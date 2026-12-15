@@ -549,6 +549,7 @@ export const PUBLIC_ROUTES: readonly {
   { method: 'GET', url: '/cookies', why: 'PRE-LAUNCH item 5 — the cookie policy, the privacy page\'s own cookie section at its own address; names no tenant' },
   { method: 'GET', url: '/refunds', why: 'PRE-LAUNCH item 5 — the refund terms, linked beside the subscribe button; reads the installation\'s trial, names no tenant' },
   { method: 'GET', url: '/sw.js', why: 'G5b — the phone\'s own worker: shows an alert Nomi sent and opens the app when it is tapped. The same text for everyone; names no tenant' },
+  { method: 'GET', url: '/offline', why: 'Rule 191 — what an installed Nomi shows when it opens with no connection; the phone\'s worker keeps it. Reads nothing and names no tenant' },
   { method: 'GET', url: '/manifest.webmanifest', why: 'G5b — what a phone needs to install the app on its home screen; names no tenant' },
   { method: 'GET', url: '/assets/icon-192.png', why: 'G5b — the app\'s home-screen icon; names no tenant' },
   { method: 'GET', url: '/assets/icon-512.png', why: 'G5b — the app\'s home-screen icon; names no tenant' },

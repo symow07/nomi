@@ -15,7 +15,8 @@ import { SITE_SLUGS } from '../site/shell.js';
 import { renderRequestPage, renderRequestSent, checkRequest, type RequestValues, type RequestError } from '../site/request.js';
 import { keepSiteRequest, markSiteRequestTold } from '../../db/siteRequests.js';
 import { notifyOperatorOfSiteRequest } from '../../pipeline/notify.js';
-import { SERVICE_WORKER, appManifest } from './phone.js';
+import { SERVICE_WORKER, appManifest, OFFLINE_PATH } from './phone.js';
+import { renderOffline } from './offlinePage.js';
 import { APP_ICONS, FAVICON_ICO, MAIL_SEAL_PNG } from './appIcons.js';
 import { applyUnsubscribe, claimFrom, renderUnsubscribe, renderUnsubscribed } from './unsubscribe.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -356,6 +357,9 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   app.get('/sw.js', async (_req, reply) => reply
     .header('cache-control', 'no-cache').header('x-content-type-options', 'nosniff')
     .header('service-worker-allowed', '/').type('text/javascript; charset=utf-8').send(SERVICE_WORKER));
+  // Rule 191 — the page the worker keeps, shown when an installed Nomi opens with no connection. Reads nothing.
+  app.get(OFFLINE_PATH, async (req, reply) => reply
+    .header('cache-control', 'no-cache').header('x-robots-tag', 'noindex').type('text/html; charset=utf-8').send(renderOffline(localeOf(req))));
   app.get('/manifest.webmanifest', async (_req, reply) => reply
     .header('cache-control', 'public, max-age=3600').type('application/manifest+json').send(appManifest()));
   const ICON_FILES = { 'icon-192': '192', 'icon-512': '512', 'icon-maskable-512': 'maskable-512', 'apple-touch-icon': 'apple-touch' } as const;
