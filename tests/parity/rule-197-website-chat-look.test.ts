@@ -56,3 +56,56 @@ describe('rule 197 · the button on the shop\'s site', () => {
     expect(js).toContain('@media (prefers-reduced-motion:reduce){.nomi-chat-b{transition:none}.nomi-chat-f,.nomi-chat-n{animation:none}}');
   });
 });
+
+describe('rule 197 · after the owner tried it live (2026-12-15)', () => {
+  it('the head reads the site\'s own icon first: the sharpest it names, then /favicon.ico; https only', async () => {
+    const { iconCandidates, iconType } = await import('../../src/core/channel/siteIcon.js');
+    const html = '<link rel="icon" href="/f-32.png" sizes="32x32"><link rel="apple-touch-icon" href="https://cdn.shop.com/t.png">'
+      + '<link rel="stylesheet" href="/a.css"><link rel="shortcut icon" href="http://shop.com/old.ico">';
+    expect(iconCandidates(html, 'https://shop.com/')).toEqual(['https://cdn.shop.com/t.png', 'https://shop.com/f-32.png', 'https://shop.com/favicon.ico']);
+    expect(iconCandidates('', 'https://shop.com/')).toEqual(['https://shop.com/favicon.ico']);
+    expect(iconType('image/png; charset=binary', 'x')).toBe('image/png');
+    expect(iconType('text/html', 'https://shop.com/favicon.ico')).toBe(null);
+    expect(iconType('application/octet-stream', 'https://shop.com/favicon.ico')).toBe('image/x-icon');
+  });
+  it('a site icon read once is kept; a page never waits on the site longer than it says', async () => {
+    const { siteIconReader } = await import('../../src/net/siteIcon.js');
+    let asked = 0;
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+    const reader = siteIconReader({ get: async (url: string) => { asked++; return url.endsWith('/') ? { status: 200, contentType: 'text/html', body: '<link rel=icon href=/i.png>' } : { status: 200, contentType: 'image/png', body: '', bytes: png }; } }, () => 1000);
+    expect((await reader.get('https://shop.com', 1000))?.type).toBe('image/png');
+    expect(reader.known('https://shop.com')?.bytes).toEqual(png);
+    await reader.get('https://shop.com', 1000);
+    expect(asked).toBe(2);
+    const slow = siteIconReader({ get: () => new Promise(() => {}) });
+    expect(await slow.get('https://slow.com', 20)).toBe(null);
+  });
+  it('waiting for an answer, the page asks its own mark every 1.2 s for a minute, not at 2.5, 5, 9, 14 s', () => {
+    const html = renderChatPage({ ...base, lines: [], look });
+    expect(html).toContain('Q=1200;');
+    expect(html).toMatch(/function quick\(\)\{typing\(\);if\(Date\.now\(\)>=waitTill\)return;fetch\(u,/);
+    expect(html).not.toContain('[2500,5000,9000');
+  });
+  it('the typing dots are three small dots in a bubble beside the shop\'s mark, moving 2 px, never the 16 px rise', () => {
+    const html = renderChatPage({ ...base, lines: [], look });
+    expect(html).toContain("bu.className='chat-dots';bu.innerHTML='<i></i><i></i><i></i>'");
+    expect(html).toContain("var hm=document.querySelector('.chat-head .chat-logo')");
+    expect(html).toContain('30% { opacity:.9; transform:translateY(calc(-1 * var(--travel-nudge))); }');
+    expect(html).not.toContain('translateY(var(--travel-rise))');
+  });
+  it('the box grows with each new line up to 160 px, and shrinks back once sent; a sent message takes the questions away', () => {
+    const html = renderChatPage({ ...base, lines: [], look });
+    expect(html).toContain("function grow(){tx.style.height='auto';tx.style.height=Math.min(tx.scrollHeight,160)+'px';}tx.addEventListener('input',grow);");
+    expect(html).toContain("ta.value='';grow();var qs=document.querySelector('.chat-asks');if(qs)qs.parentNode.removeChild(qs);");
+  });
+});
+
+describe('rule 197 · the site icon\'s last try', () => {
+  it('/favicon.ico is always tried, however many icons the page names', async () => {
+    const { iconCandidates } = await import('../../src/core/channel/siteIcon.js');
+    const html = [1, 2, 3, 4, 5].map((n) => `<link rel="icon" href="/i${n}.png" sizes="${n * 16}x${n * 16}">`).join('');
+    const c = iconCandidates(html, 'https://shop.com/');
+    expect(c).toHaveLength(4);
+    expect(c.at(-1)).toBe('https://shop.com/favicon.ico');
+  });
+});
