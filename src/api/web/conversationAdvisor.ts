@@ -82,7 +82,11 @@ export function conversationAdvisorRoutes(app: FastifyInstance, io: Conversation
     const free = asked !== null || (io.db !== null && knownQuestion(q) !== null);
     if (!free && (able !== 'available' || !io.model)) return draw(req, reply, view(req, c, able, q, failed(req, able), null, false, null, memoryState.keep));
     const bid = parseBusinessId(v.businessId);
-    const workspace = io.db && bid.ok ? { db: io.db, businessId: v.businessId, viewerId: v.viewerId, now: new Date() } : null;
+    // Rule 189 — Copilot beside a conversation is on that conversation's page: "which page am I on?" says so, and the
+    // customer beside it is the one on screen (no read: the conversation's own context names them).
+    const workspace = io.db && bid.ok ? { db: io.db, businessId: v.businessId, viewerId: v.viewerId, now: new Date(),
+      here: { kind: 'conversation' as const, id: c.conversationId },
+      focus: { customerId: c.customerId, customer: c.customerName, productId: null, product: null, reference: null } } : null;
     const mayAsk = able === 'available' && io.model !== null;
     const before = io.allowance ? await io.allowance(v.businessId).catch(() => null) : null;
     let answered = await answerConversation(c, q, io.locale(req), io.model ?? NO_MODEL, asked, workspace, mayAsk);

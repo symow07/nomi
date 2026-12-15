@@ -157,9 +157,9 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
     // (the control's row has no conversation: it is no customer, and counts in no answer below)
   });
 
-  it('every one of the fifty-four reads runs on it — none writes, none fails — for a workspace with data and one with none', async () => {
+  it('every one of the fifty-five reads runs on it — none writes, none fails — for a workspace with data and one with none', async () => {
     const { READS } = await import('../../src/advisor/reads.js');
-    expect(Object.keys(READS)).toHaveLength(54); // Phase 2b — C5, the deals that went nowhere; 2026-11-26 — B10, where things stand; jury fix H1 — H4, H5
+    expect(Object.keys(READS)).toHaveLength(55); // Phase 2b — C5, the deals that went nowhere; 2026-11-26 — B10, where things stand; jury fix H1 — H4, H5; rule 189 — P1, the page Copilot is opened over
     for (const biz of [BIZ, EMPTY]) {
       for (const [key, run] of Object.entries(READS)) {
         const sheet = await run(await ctx({ biz, params: { customer: 'Amira', product: 'tote', reference: REF } }));
