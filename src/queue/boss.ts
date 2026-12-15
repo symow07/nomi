@@ -294,6 +294,12 @@ export const QUIET_QUEUES: readonly string[] = ([
  * queues add a row every few minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default.
  */
 export const FINISHED_KEPT = { deleteAfterSeconds: 2 * 24 * 3600 } as const;
+/**
+ * Rule 197 — the reply going out waits on the outbound queue's poll: it is asked every 0.5 s (pg-boss's least) instead
+ * of every 2 s, so a reply leaves within half a second of being written. The inbound queue already has several workers
+ * whose polls are spread over the 2 s, so a customer's message waits a fraction of a second there.
+ */
+export const OUTBOUND_POLL = { pollingIntervalSeconds: 0.5 } as const;
 
 export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
   const boss = new PgBoss({
