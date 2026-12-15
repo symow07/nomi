@@ -18,7 +18,7 @@
  *
  * Nothing reaches a customer or Meta: the instance runs with messaging disabled, and no lesson presses Send.
  *
- *   SK=<scratch dir> PORT=8791 bash .claude/skills/run-nomi/smoke.sh     # once: the seeded app
+ *   PORT=8791 bash tools/demo.sh                                           # once: the seeded app
  *   node tools/record-help.mjs --base http://127.0.0.1:8791                # every lesson
  *   node tools/record-help.mjs --lessons welcome --locales en
  *
